@@ -33,3 +33,7 @@ This specification and staged collection/analysis/publication implementation are
 ## Report normalization (qualification PR)
 
 Flag entries in the published assessment now contain only the observation ID and rule. Resolve exact instance metadata through `findings.instances.records` by ID. The internal analytical assessment is unchanged. This removes repeated metadata without dropping source observations or flag associations. The full limitations are retained at `findings.assessment.limitations`; the decision rationale points there rather than duplicating the same text. No change to score, coverage, degradation, call counts, or the lack of supported financial estimates. The compact report remains unqualified until reviewed and validated.
+
+## Recorded staged acceptance
+
+See [evidence record](../../../../../evidence/aws-rds/db_cost_optimizer.md) for the exact passing review head, test results, measured tradeoffs and remaining gates. The candidate is still unqualified. The follow-up stdio fixture uses synthetic credentials and a replaced SDK send method; it is never imported by production.
