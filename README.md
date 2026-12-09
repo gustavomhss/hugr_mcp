@@ -6,7 +6,7 @@ Free, open-source, self-hosted MCP tools for operational diagnosis, correlation 
 
 ## Project status
 
-This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. Imported implementations still depend on support code that must be recovered and validated. There is no public runtime release at this stage.
+This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code; full verification and qualification remain required. There is no public runtime release at this stage.
 
 ## Start here
 
@@ -25,7 +25,7 @@ designs/               # historical triage and design evidence
 docs/                  # architecture, standards, roadmap
 packages/kernel/      # neutral HTTP and tool contracts
 packages/shared/      # protocol, analysis and compatibility primitives
-packages/<provider>/src/tools/  # imported tool candidates; not exposed yet
+packages/<provider>/   # adapters, build/test config and imported candidates
 scripts/               # deterministic repository checks
 ```
 

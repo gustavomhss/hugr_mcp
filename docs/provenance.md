@@ -24,3 +24,7 @@ The PagerDuty support adapter, formatter, types and adapter test were restored f
 ## HTTP provider candidate recovery
 
 Recovered 41 support files across Stripe, Vercel, Sentry and Supabase, including existing adapter tests and incident helpers. The four constants files omit the original tier quotas and trial definitions. All candidate tool directories remain unchanged. No old hosted server, registration, billing or deployment configuration was imported. All workspaces use the existing pinned dependency closure and Linux CI.
+
+## Remaining provider workspace recovery
+
+Recovered the 49 support files across seven AWS packages and Cloudflare from the pinned upstream source. Removed only the SaaS tier/trial and free-tool allowlist constants, preserving provider-specific defaults. Added workspace manifests, compiler and test configurations with pinned dependency closure. Existing tool candidates remain unchanged and unregistered. No hosted server or deployment configuration was imported.

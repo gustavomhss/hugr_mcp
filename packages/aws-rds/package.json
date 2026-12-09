@@ -1,0 +1,22 @@
+{
+  "name": "@hugr/aws-rds",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "aws-rds imported diagnostic candidates; not exposed to MCP",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@hugr-datadog/shared": "workspace:*",
+    "@hugr/kernel": "workspace:*",
+    "zod": "4.4.3",
+    "@aws-sdk/client-rds": "3.1055.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.0",
+    "fast-check": "4.8.0"
+  }
+}
