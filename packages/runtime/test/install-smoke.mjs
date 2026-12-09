@@ -1,0 +1,90 @@
+// Run using only runtime dependencies after a production-only checkout install.
+// No Vitest, TypeScript compiler, live provider, credentials, or network calls.
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
+
+const exec=promisify(execFile);
+const launcher=fileURLToPath(new URL("../bin/hugr-mcp.mjs",import.meta.url));
+const cwd=await mkdtemp(join(tmpdir(),"hugr standalone smoke "));
+const env={...process.env,HUGR_MCP_TEXT_MODE:"json"};
+// Do not depend on inherited loader configuration.
+delete env.NODE_OPTIONS;
+delete env.NODE_PATH;
+const inv=JSON.parse(await readFile(new URL("../../../catalog/inventory.json",import.meta.url),"utf8"));
+const expected=inv.tools.filter(t=>t.status==="qualified").map(t=>t.mcpName).sort();
+const cases=[
+  ["stripe_price_migration_snapshot",{
+    cutover:200,asOf:300,oldPriceId:"old",target:{priceId:"new",currency:"usd",unitAmountMinor:100},
+    items:[{id:"item",beforePriceId:"old",currentPriceId:"new",invoice:null}],
+  },100],
+  ["stripe_balance_reconciliation_snapshot",{
+    windowStart:100,windowEnd:200,basis:"normalized_total_ledger",
+    currencies:[{currency:"usd",state:"complete",openingMinor:100,closingMinor:180,
+      entries:[{id:"posting",at:110,kind:"payment",grossMinor:100,feeMinor:20,netMinor:80}]}],
+  },100],
+  ["vercel_build_duration_snapshot",{
+    projectAlias:"sample",comparisonKey:"same",thresholdPercent:130,cacheStatus:"unknown",
+    current:{id:"current",completedAt:500,outcome:"success",durationMs:150},
+    baseline:[90,100,110].map((durationMs,i)=>({id:"base-"+i,completedAt:100+i,outcome:"success",durationMs})),
+  },100],
+  ["vercel_artifact_storage_snapshot",{
+    scopeAlias:"sample",cacheStatus:"unknown",largeThresholdBytes:100,
+    samples:[{id:"a",state:"measured",sizeBytes:150,tag:null},{id:"b",state:"measured",sizeBytes:0,tag:null}],
+  },50],
+];
+async function withClient(mode,fn){
+  const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
+  const transport=new StdioClientTransport({command:process.execPath,args:[launcher],cwd,stderr:"pipe",env:{...env,HUGR_MCP_TEXT_MODE:mode}});
+  try{await client.connect(transport);return await fn(client);}
+  finally{await client.close();}
+}
+try{
+  const catalogResult=await exec(process.execPath,[launcher,"--catalog"],{cwd,env,timeout:15000});
+  const catalog=JSON.parse(catalogResult.stdout);
+  assert.equal(catalogResult.stderr,"");
+  assert.deepEqual(catalog.qualified.map(t=>t.name).sort(),expected);
+  assert.equal(catalog.importedCandidates,inv.tools.length-expected.length);
+  assert.ok(expected.length>=cases.length);
+  assert.ok(catalog.qualified.every(t=>t.scope==="offline_snapshot"));
+  await assert.rejects(exec(process.execPath,[launcher,"--not-a-supported-option"],{cwd,env,timeout:15000}),err=>{
+    assert.equal(err.code,1);
+    assert.equal(err.stdout,"");
+    assert.match(err.stderr,/startup failed/i);
+    return true;
+  });
+  for(const mode of ["json","summary"]){
+    await withClient(mode,async client=>{
+      assert.equal(client.getServerVersion()?.name,"hugr-mcp");
+      const list=await client.listTools();
+      assert.deepEqual(list.tools.map(t=>t.name).sort(),expected);
+      for(const t of list.tools){
+        assert.equal(t.annotations?.openWorldHint,false);
+        assert.equal(t.annotations?.readOnlyHint,true);
+      }
+      for(const [name,args,score] of cases){
+        const r=CallToolResultSchema.parse(await client.callTool({name,arguments:args}));
+        assert.notEqual(r.isError,true);
+        assert.equal(r.structuredContent?.tool,name);
+        assert.equal(r.structuredContent?.decision?.score,score);
+        const item=r.content[0];
+        assert.equal(item.type,"text");
+        if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
+        else assert.equal(JSON.parse(item.text).score,score);
+      }
+      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health"]){
+        assert.ok(!expected.includes(name));
+        const r=CallToolResultSchema.parse(await client.callTool({name,arguments:{}}));
+        assert.equal(r.isError,true);
+      }
+    });
+  }
+  console.log(JSON.stringify({standalone:"PASS",qualified:expected.length,invoked:cases.length,textModes:2,cwdIndependent:true,productionDependenciesOnly:true}));
+}finally{await rm(cwd,{recursive:true,force:true});}

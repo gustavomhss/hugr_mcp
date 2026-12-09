@@ -1,10 +1,29 @@
 # Standalone runtime foundation
 
-Run from the repository checkout after a frozen install:
+### Install and connect from a source checkout
 
-`pnpm --filter @hugr/mcp-runtime exec tsx src/cli.ts --catalog`
+Requires Node.js 22.12+ and pnpm 10.32.1. From the repository root:
 
-The MCP stdio entrypoint is `packages/runtime/src/cli.ts`. Use a direct executable (Node with the local tsx loader, or the local tsx executable) in an MCP client configuration; do not wrap protocol traffic in a package-manager command that prints lifecycle banners to stdout.
+```sh
+corepack enable
+pnpm --filter @hugr/mcp-runtime... install --prod --frozen-lockfile
+node packages/runtime/bin/hugr-mcp.mjs --catalog
+```
+
+The launcher resolves the local TypeScript loader and catalog relative to the checkout, not the client's working directory. It does not run pnpm during an MCP session. Use the client's normal stdio configuration, replacing both absolute paths with your installed paths:
+
+```json
+{
+  "mcpServers": {
+    "hugr-mcp": {
+      "command": "/absolute/path/to/node",
+      "args": ["/absolute/path/to/hugr_mcp/packages/runtime/bin/hugr-mcp.mjs"]
+    }
+  }
+}
+```
+
+No credential configuration is required for the currently qualified offline tools. JSON is the default text policy. Set the optional environment variable only if the client consumes structured results. The launcher is a source-checkout entrypoint, not a published npm package or native executable. CI exercises a fresh production-dependency install on Linux and the launcher from an unrelated working directory. Full development tests use the existing full frozen install.
 
 The runtime is local-only and uses the pinned official MCP SDK. No HuGR login, billing, license service, remote gateway or telemetry. It does not load provider credentials. The explicit registry contains the four reviewed offline Stripe and Vercel snapshot implementations only. Original live handlers, RDS and synthetic test fixtures remain unregistered.
 
