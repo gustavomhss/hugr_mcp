@@ -13,6 +13,7 @@ This is an extraction and qualification project, not a production-ready MCP serv
 - [Canonical inventory](catalog/inventory.json) — implementation and design lifecycle.
 - [Architecture](docs/architecture.md) — standalone boundaries and runtime plan.
 - [Tool standard](docs/tool-standard.md) — requirements for a qualified tool.
+- [Protocol migration](docs/protocol-migration.md) — canonical result boundary and legacy migration.
 - [Foundation and expansion roadmap](docs/roadmap.md) — phase gates.
 - [Provenance](docs/provenance.md) — source commit, scope and historical ledgers.
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md).

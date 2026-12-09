@@ -28,3 +28,14 @@ test("provider workspace requires a manifest, scripts, license and configs", () 
   assert.match(validateProviderWorkspaces(sample(),()=>({...manifest,scripts:{}}),()=>false).join(), /missing provider script.*missing provider config/s);
   assert.match(validateProviderWorkspaces(sample(),()=>({...manifest,license:"UNLICENSED"}),()=>true).join(), /invalid provider license/);
 });
+
+test("qualified tools require a canonical contract and matching evidence", () => {
+  const i=sample();
+  i.tools[0]={...candidate,status:"qualified",mcpName:"demo_health",evidence:"evidence/demo.md"};
+  const exists=p=>valid(p)||p==="evidence/demo.md";
+  assert.match(validateInventory(i,actual,exists).join(),/missing\/unsupported qualified contract/);
+  i.tools[0].contractVersion="hugr/1";
+  assert.deepEqual(validateInventory(i,actual,exists),[]);
+  i.tools[0].contractVersion="legacy";
+  assert.match(validateInventory(i,actual,exists).join(),/missing\/unsupported qualified contract/);
+});

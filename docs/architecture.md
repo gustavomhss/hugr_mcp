@@ -21,6 +21,8 @@ MCP client (any compliant client)
 
 Use one small runtime and provider modules, not a server implementation per tool. Reuse the existing shared protocol where justified; do not carry SaaS-specific authentication, payments, entitlements or deployment topology into the local product.
 
-Current provider directories contain imported code and tests, not installable packages. Recovery must be selective: use pinned upstream source and license, preserve existing tool bodies, and import only support dependencies needed by candidates. Keep registry membership explicit and verify it in CI. No old, discarded tool is reintroduced merely because upstream had it.
+All 13 provider workspaces are structurally recovered and have a green build/regression baseline; their candidates are not yet qualified for exposure. Recovery must be selective: use pinned upstream source and license, preserve existing tool bodies, and import only support dependencies needed by candidates. Keep registry membership explicit and verify it in CI. No old, discarded tool is reintroduced merely because upstream had it.
 
 The existing protocol and incident-format variants need an explicit compatibility plan. A migration must preserve semantics and distinguish verified evidence from heuristic scores. No global score comparability without calibration. Missing/partial/paginated data, scope, time window and assumptions are part of the output contract. Maintain a compact structured MCP result with an accessible evidence path.
+
+See [protocol migration](protocol-migration.md) for the canonical publication boundary and legacy migration rules.

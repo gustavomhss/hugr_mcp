@@ -1,12 +1,12 @@
 # Roadmap — foundation before expansion
 
-## F0 — inventory and product contract (this change)
+## F0 — inventory and product contract (green baseline)
 - Preserve all 108 imported tool bodies and original triage records.
 - Establish a canonical, deduplicated inventory and automated structural checks.
 - Adopt MIT from the source toolkit. Freeze the standalone, no-entitlement product boundary.
 - Make the existing shared protocol independently typecheckable with a pinned dependency lock.
 
-## F1 — independent build and dependency recovery
+## F1 — independent build and dependency recovery (provider baseline green; contract migration ongoing)
 - Recover the dependency closure from the pinned upstream revision; do not copy excluded tools.
 - Extract only neutral kernel/adapter/protocol functionality; eliminate required hosted HuGR authentication/entitlements.
 - Create installable provider workspace packages and full typecheck/test commands.
@@ -29,3 +29,8 @@
 - Reconstruct specifications for the 128 unique pending designs; prioritize usefulness, supported sources and dependency reuse.
 - Keep the 23 unresolved historical REFACTOR names separate pending review. They are not automatic implementation commitments.
 - Each new tool must pass the same qualification standard before registry exposure. No raw endpoint inflation.
+
+## Baseline evidence
+
+- All 13 provider workspaces passed frozen installation, typecheck and existing regression suites at commit `a45f284e3565bf682af900692bf7cb503897a7af`: [Linux CI run 48236860908](https://github.com/gustavomhss/hugr_mcp/actions/runs/48236860908), 1,713 tests passed. This does not qualify any tool for production.
+- [Protocol migration and publication boundary](protocol-migration.md) is the next acceptance layer. Existing handlers are not automatically converted.

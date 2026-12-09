@@ -13,3 +13,5 @@ Before promoting a tool:
 8. Promote the catalog entry and register the tool only after the gates pass; preserve compatibility or document breaking changes.
 
 For new designs, reconstruct a complete specification before coding. Names in historical ledgers are ideas, not implementation specifications. Prefer a smaller number of genuinely useful composites over count-driven expansion.
+
+The [protocol migration contract](protocol-migration.md) governs publication. A qualified entry must declare `contractVersion: "hugr/1"` and use a tool-specific findings schema. No legacy output is automatically promoted.

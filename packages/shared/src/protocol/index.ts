@@ -22,3 +22,4 @@ export { withAwsRetry, resolveRetryPolicy, isRetryableAwsError, paginate, mapLim
 export { injectSkill, allSkillRules, type SkillSpec } from "./skill.js";
 export { buildEnvelope, renderEnvelope, clamp, round2, DEFAULT_MAX_CHARS, type EnvelopeParts } from "./envelope.js";
 export { hugrEnvelopeSchema, extractEnvelope } from "./schema.js";
+export { prepareQualifiedEnvelope, QUALIFIED_PROTOCOL, DEFAULT_QUALIFIED_PAYLOAD_BYTES, MAX_QUALIFIED_PAYLOAD_BYTES, type QualificationFailure } from "./qualification.js";
