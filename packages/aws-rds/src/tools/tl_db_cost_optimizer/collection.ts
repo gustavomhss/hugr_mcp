@@ -20,11 +20,13 @@ type Instance = CostSnapshot["instances"]["records"][number];
 type Reservation = CostSnapshot["reservations"]["records"][number];
 
 export interface CostReader {
+  region():Promise<string>;
   instance(id:string, signal:AbortSignal):Promise<unknown>;
   reservations(marker:string|undefined, signal:AbortSignal):Promise<unknown>;
 }
 export function createRdsCostReader(client: RDSClient): CostReader {
   return {
+    region:()=>client.config.region(),
     instance:(id,signal)=>client.send(new DescribeDBInstancesCommand({DBInstanceIdentifier:id}),{abortSignal:signal}),
     reservations:(marker,signal)=>client.send(new DescribeReservedDBInstancesCommand({MaxRecords:100,...(marker===undefined?{}:{Marker:marker})}),{abortSignal:signal}),
   };
@@ -70,6 +72,8 @@ function providerCode(error:unknown):DegradedCode {
 
 export async function collectCostSnapshot(rawScope:unknown, reader:CostReader, signal:AbortSignal):Promise<CollectedCostSnapshot> {
   const scope=CostScopeSchema.parse(rawScope);
+  checkAbort(signal);
+  if(await reader.region()!==scope.region)throw new Error("configured_region_mismatch");
   checkAbort(signal);
   const instances:Instance[]=[];
   const reservations:Reservation[]=[];

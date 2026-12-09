@@ -14,10 +14,14 @@ The staged, pure `assessment.ts` core consumes a bounded snapshot of instance co
 
 ## Remaining acceptance gates
 
-- Integrate scoped, read-only provider observations with validated pagination and explicit source failures; no implicit account discovery, live credentials in tests or mutation.
-- Define the tool-specific hugr/1 output schema and qualify semantics for partial/empty inputs. Do not invent a numerical score when the evidence is missing.
+- Staged in `collection.ts`: exact selected-instance reads (up to 10 IDs), configured-region match, opt-in regional reservation context (up to 4 pages / 100 records), duplicate/cursor/response checks and explicit source failures. Only two describe operations; tests mock the provider. A local host must bind the scope and configure the client explicitly with least-privilege credentials, bounded SDK retries and cooperative cancellation before exposure.
+- Staged in `report.ts`: a losslessly validated hugr/1 findings schema. Score is the review-flag share among assessable selected instances; confidence is metadata coverage of the selected set, not statistical certainty. No score is published for an empty denominator. Reservation context is ancillary and never interpreted as actual RI coverage. The candidate returns a typed non-publication outcome when evidence is insufficient; the production error mapping remains an explicit acceptance gate.
 - Prove parity of supported observations and explicitly retire unsupported legacy claims. Keep all existing tests passing; add integration and bounded-result tests.
 - Validate costs only against actual region/engine/pricing/billing evidence, if supported; otherwise leave savings null.
 - Add review evidence, documented permissions and benchmark fixtures before catalog promotion. Do not add this pilot to the public registry yet.
 
-This specification and pure implementation are not a qualified tool, benchmark result, or operational recommendation.
+## Permissions and boundaries
+
+Only `rds:DescribeDBInstances` for the explicitly selected databases and, if the operator enables reservation context, `rds:DescribeReservedDBInstances` in the configured region. The collector does not create clients, resolve credentials, discover accounts or execute recommendations. The integration host must ensure that the selected account and region are the intended ones. Reservation context is regional/account-level, so it is disabled unless explicitly opted in. No live provider calls were run in CI.
+
+This specification and staged collection/analysis/publication implementation are not a qualified tool, benchmark result, or operational recommendation.

@@ -4,7 +4,7 @@ import { DescribeDBInstancesCommand,DescribeReservedDBInstancesCommand,RDSClient
 const scope={region:"us-east-1",instanceIds:["db-b","db-a"],includeReservations:false};
 const sig=()=>new AbortController().signal;
 const row=(id:string)=>({DBInstanceIdentifier:id,DBInstanceClass:"db.m5.large",StorageType:"gp2",AllocatedStorage:50});
-const reader=()=>({instance:vi.fn(async(id:string,_signal:AbortSignal):Promise<unknown>=>({DBInstances:[row(id)]})),reservations:vi.fn(async(_marker:string|undefined,_signal:AbortSignal):Promise<unknown>=>({ReservedDBInstances:[]}))});
+const reader=()=>({region:vi.fn(async()=>"us-east-1"),instance:vi.fn(async(id:string,_signal:AbortSignal):Promise<unknown>=>({DBInstances:[row(id)]})),reservations:vi.fn(async(_marker:string|undefined,_signal:AbortSignal):Promise<unknown>=>({ReservedDBInstances:[]}))});
 const reserved=(id:string)=>({ReservedDBInstanceId:id,DBInstanceClass:"db.m5.large",State:"active",DBInstanceCount:1});
 describe("scoped RDS cost collection",()=>{
   it("reads only explicitly selected IDs and disables reservation context by default",async()=>{
@@ -19,6 +19,11 @@ describe("scoped RDS cost collection",()=>{
     const r=reader();
     await expect(collectCostSnapshot({...scope,instanceIds:["db-a","db-a"]},r,sig())).rejects.toThrow();
     await expect(collectCostSnapshot({...scope,instanceIds:["*"]},r,sig())).rejects.toThrow();
+    expect(r.instance).not.toHaveBeenCalled();expect(r.reservations).not.toHaveBeenCalled();
+  });
+  it("rejects a client configured for a different region before reading resources",async()=>{
+    const r=reader();r.region.mockResolvedValueOnce("eu-west-1");
+    await expect(collectCostSnapshot(scope,r,sig())).rejects.toThrow("configured_region_mismatch");
     expect(r.instance).not.toHaveBeenCalled();expect(r.reservations).not.toHaveBeenCalled();
   });
   it("distinguishes a missing selected instance from unavailable upstream",async()=>{
