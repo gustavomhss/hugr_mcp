@@ -1,3 +1,4 @@
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { describe, it, expect } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -149,7 +150,7 @@ describe("real child-process stdio", () => {
 describe("explicit structured-output text policy",()=>{
   it("keeps the complete JSON text fallback by default",async()=>{
     await withClient(async client=>{
-      const result=await client.callTool({name:fixtureName,arguments:{samples:[20,40]}});
+      const result=CallToolResultSchema.parse(await client.callTool({name:fixtureName,arguments:{samples:[20,40]}}));
       if(!("structuredContent" in result)||!result.structuredContent)throw Error("missing structured result");
       const item=result.content[0];
       if(item?.type!=="text")throw Error("missing text fallback");
@@ -160,11 +161,11 @@ describe("explicit structured-output text policy",()=>{
     let baseline:unknown;
     let fullBytes=0;
     await withClient(async client=>{
-      const result=await client.callTool({name:fixtureName,arguments:{samples:[20,40]}});
+      const result=CallToolResultSchema.parse(await client.callTool({name:fixtureName,arguments:{samples:[20,40]}}));
       baseline=result.structuredContent;fullBytes=Buffer.byteLength(JSON.stringify(result),"utf8");
     });
     await withClient(async client=>{
-      const result=await client.callTool({name:fixtureName,arguments:{samples:[20,40]}});
+      const result=CallToolResultSchema.parse(await client.callTool({name:fixtureName,arguments:{samples:[20,40]}}));
       expect(result.structuredContent).toEqual(baseline);
       const item=result.content[0];
       if(item?.type!=="text")throw Error("missing summary");
