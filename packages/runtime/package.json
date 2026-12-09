@@ -18,13 +18,13 @@
     "zod": "4.4.3",
     "@hugr/stripe": "workspace:*",
     "@hugr/vercel": "workspace:*",
-    "@hugr/sentry": "workspace:*"
+    "@hugr/sentry": "workspace:*",
+    "@hugr/pagerduty": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.0",
     "@aws-sdk/client-rds": "3.1055.0",
-    "@hugr/aws-rds": "workspace:*",
-    "@hugr/pagerduty": "workspace:*"
+    "@hugr/aws-rds": "workspace:*"
   },
   "bin": {
     "hugr-mcp": "./bin/hugr-mcp.mjs"

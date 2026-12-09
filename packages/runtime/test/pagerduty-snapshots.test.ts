@@ -48,10 +48,15 @@ describe("PagerDuty staged offline snapshots over stdio",()=>{
       expect(await call(client,recovery,{...recoveryInput,services:[recoveryInput.services[2]]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
     });
   });
-  it("keeps staged and live legacy names out of production",async()=>{
+  it("invokes both reviewed offline PagerDuty tools through the production CLI",async()=>{
     await child(production,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      for(const name of [fields,recovery,"pd_required_field_audit","pd_incident_health_snapshot"]){
+      for(const name of [fields,recovery])expect(names).toContain(name);
+      const f=await call(client,fields,fieldInput),r=await call(client,recovery,recoveryInput);
+      expect(f.isError).not.toBe(true);expect(r.isError).not.toBe(true);
+      expect(f.structuredContent).toMatchObject({tool:fields,decision:{score:33.33,confidence:0.75},findings:{counts:{known:3,missing:1,unknown:1}}});
+      expect(r.structuredContent).toMatchObject({tool:recovery,decision:{score:50,confidence:1},findings:{counts:{recovered:1,comparablePriorImpacted:2}}});
+      for(const name of ["pd_required_field_audit","pd_incident_health_snapshot","aws_rds_db_cost_optimizer"]){
         expect(names).not.toContain(name);expect(await call(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       }
       expect(names).toContain("sentry_predeploy_issue_snapshot");

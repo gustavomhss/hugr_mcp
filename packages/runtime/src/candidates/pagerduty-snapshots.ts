@@ -1,4 +1,4 @@
-// Explicit offline candidate implementations; no live provider access.
+// Reviewed offline implementations; no live provider access.
 import { assessFieldSnapshot,FieldSnapshotInput,FieldSnapshotFindings,FIELD_SNAPSHOT_TOOL } from "@hugr/pagerduty/required-field-presence-snapshot";
 import { assessRecoverySnapshot,RecoverySnapshotInput,RecoverySnapshotFindings,RECOVERY_SNAPSHOT_TOOL } from "@hugr/pagerduty/service-recovery-snapshot";
 import { defineLocalTool,LocalToolFailure } from "../registry.js";
