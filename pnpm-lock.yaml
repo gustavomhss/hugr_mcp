@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/aws-rds':
+        specifier: workspace:*
+        version: link:../aws-rds
       '@hugr-datadog/shared':
         specifier: workspace:*
         version: link:../shared

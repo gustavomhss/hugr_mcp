@@ -18,5 +18,9 @@
   "devDependencies": {
     "@types/node": "22.20.0",
     "fast-check": "4.8.0"
+  },
+  "exports": {
+    "./cost-review": "./src/tools/tl_db_cost_optimizer/local.ts",
+    "./cost-review/report": "./src/tools/tl_db_cost_optimizer/report.ts"
   }
 }

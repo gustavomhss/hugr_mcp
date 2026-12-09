@@ -23,6 +23,14 @@ export function errorResult(code: string): CallToolResult {
   return { isError: true, content: [{ type: "text", text: JSON.stringify({ error: code }) }] };
 }
 
+// A narrow, safe failure classification for staged provider adapters. Never
+// serialize arbitrary exception text or unvalidated provider payloads.
+export class LocalToolFailure extends Error {
+  constructor(readonly code:"not_configured"|"insufficient_evidence"){
+    super(code);
+  }
+}
+
 export interface LocalTool {
   readonly id: string;
   readonly descriptor: Tool;
@@ -70,8 +78,8 @@ export function defineLocalTool<I extends z.ZodType, F extends z.ZodType>(config
         const result = prepareQualifiedEnvelope(config.name, value, config.findings);
         if (!result.ok) return errorResult(result.reason);
         return { content: [{ type: "text", text: result.json }], structuredContent: { ...result.envelope } };
-      } catch {
-        return errorResult("tool_failed");
+      } catch (error) {
+        return errorResult(error instanceof LocalToolFailure ? error.code : "tool_failed");
       }
     },
   };
