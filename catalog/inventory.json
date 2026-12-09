@@ -468,7 +468,11 @@
     {
       "id": "vercel/artifact_storage_audit",
       "path": "packages/vercel/src/tools/tl_artifact_storage_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_artifact_storage_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/artifact_storage_snapshot.md"
     },
     {
       "id": "vercel/broken_env_recovery_check",
@@ -478,7 +482,11 @@
     {
       "id": "vercel/build_cache_health",
       "path": "packages/vercel/src/tools/tl_build_cache_health",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_build_duration_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/build_duration_snapshot.md"
     },
     {
       "id": "vercel/canary_health_snapshot",

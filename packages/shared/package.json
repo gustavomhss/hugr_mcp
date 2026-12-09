@@ -23,7 +23,8 @@
     "./formatter/errors": "./src/formatter/errors.ts",
     "./formatter/idResolver": "./src/formatter/idResolver.ts",
     "./correlator/temporal": "./src/correlator/temporal.ts",
-    "./correlator/hintFilter": "./src/correlator/hintFilter.ts"
+    "./correlator/hintFilter": "./src/correlator/hintFilter.ts",
+    "./protocol/snapshot": "./src/protocol/snapshot.ts"
   },
   "dependencies": {
     "zod": "4.4.3",
