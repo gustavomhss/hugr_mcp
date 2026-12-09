@@ -28,7 +28,7 @@ export const BuildSnapshotFindings=z.strictObject({
   counts:z.strictObject({
     selectedBaseline:z.number().int().nonnegative(),
     assessableBaseline:z.number().int().nonnegative(),
-    fasterBaseline:z.number().int().nonnegative(),
+    fasterBaseline:z.number().int().nonnegative().nullable(),
   }),
   medianMs:z.number().positive().nullable(),
   currentToMedianRatio:z.number().positive().nullable(),
@@ -52,13 +52,13 @@ export function assessBuildSnapshot(raw:unknown,now:()=>Date=()=>new Date()):Sna
   const ready=comparable(s.current)&&assessableBaseline>=3;
   const medianMs=assessableBaseline>=3?median(assessable.map(r=>r.durationMs)):null;
   const currentMs=comparable(s.current)?s.current.durationMs:null;
-  const fasterBaseline=ready?assessable.filter(r=>r.durationMs<currentMs!).length:0;
+  const fasterBaseline=ready?assessable.filter(r=>r.durationMs<currentMs!).length:null;
   const thresholdExceeded=ready?currentMs!*100>medianMs!*s.thresholdPercent:null;
   const findings=BuildSnapshotFindings.parse({
     comparisonKey:s.comparisonKey,current:s.current,baseline,thresholdPercent:s.thresholdPercent,cacheStatus:s.cacheStatus,
     counts:{selectedBaseline,assessableBaseline,fasterBaseline},
-    medianMs,currentToMedianRatio:ready?Math.round(currentMs!/medianMs!*10000)/10000:null,
-    thresholdExceeded,baselineFasterPercent:ready?pct(fasterBaseline,assessableBaseline):null,
+    medianMs,currentToMedianRatio:ready?currentMs!/medianMs!:null,
+    thresholdExceeded,baselineFasterPercent:fasterBaseline===null?null:pct(fasterBaseline,assessableBaseline),
   });
   if(findings.baselineFasterPercent===null)return {kind:"not_scored",reason:"insufficient_evidence",findings};
   const missing=selectedBaseline-assessableBaseline;
@@ -68,7 +68,7 @@ export function assessBuildSnapshot(raw:unknown,now:()=>Date=()=>new Date()):Sna
     decision:{verdict:thresholdExceeded?"duration_threshold_exceeded":"duration_threshold_not_exceeded",
       headline:"Current successful build "+currentMs+" ms; baseline median "+medianMs+" ms ("+assessableBaseline+" eligible builds).",
       score:findings.baselineFasterPercent,score_semantics:"Percent of assessable baseline builds strictly faster than the current build; higher is slower.",
-      confidence:coverage,counts:{selected: selectedBaseline+1,assessable:assessableBaseline+1,...findings.counts},
+      confidence:coverage,counts:{selected:selectedBaseline+1,assessable:assessableBaseline+1,selectedBaseline,assessableBaseline,fasterBaseline:fasterBaseline!},
       rationale:["Threshold uses the median of supplied earlier successful builds. Coverage is assessable / selected, not probability. Cache status does not establish causation."]},
     sources:[{source:"supplied_builds",status:missing?"degraded":"ok",records:selectedBaseline+1}],
     degraded:missing?[{source:"supplied_builds",code:"partial_data",reason:"Some baseline observations are unsuccessful or lack positive durations.",impact:"Excluded from median and comparison denominator.",confidence_penalty:1-coverage}]:[],

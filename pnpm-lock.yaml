@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/vercel':
+        specifier: workspace:*
+        version: link:../vercel
       '@hugr/stripe':
         specifier: workspace:*
         version: link:../stripe

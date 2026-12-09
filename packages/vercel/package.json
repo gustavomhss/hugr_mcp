@@ -16,5 +16,9 @@
   },
   "devDependencies": {
     "@types/node": "22.20.0"
+  },
+  "exports": {
+    "./build-duration-snapshot": "./src/tools/tl_build_cache_health/snapshot.ts",
+    "./artifact-storage-snapshot": "./src/tools/tl_artifact_storage_audit/snapshot.ts"
   }
 }
