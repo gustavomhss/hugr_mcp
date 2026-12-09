@@ -1,0 +1,30 @@
+# Architecture
+
+## Non-negotiable product boundaries
+
+- MIT, standalone, free; no paid capabilities, account entitlement, proprietary host or Orchestra prerequisite.
+- Local-first, user-owned deployment. Start with standard MCP stdio, using the official SDK; add a self-hosted network transport only after an independent review of isolation and authentication.
+- Users supply their own least-privilege provider credentials. Never request a HuGR token for local use. No credentials in source control, output or logs. No mandatory telemetry or remote license check.
+- Default to read-only diagnostics of explicitly authorized environments. Recommendations are data, never automatically executed. Unreviewed imported candidates are not exposed through discovery or invocation.
+- Every integration uses explicit provider configuration. An absent optional source must be visible as degraded; an absent required source must fail closed. No implicit access to other accounts.
+
+## Target boundaries
+
+```text
+MCP client (any compliant client)
+  -> local stdio runtime / validated registry
+     -> qualified provider tools
+        -> provider adapters (user credentials)
+        -> shared protocol (versioned evidence + verdict)
+        -> local, scoped optional history
+```
+
+Use one small runtime and provider modules, not a server implementation per tool. Reuse the existing shared protocol where justified; do not carry SaaS-specific authentication, payments, entitlements or deployment topology into the local product.
+
+All 13 provider workspaces are structurally recovered and have a green build/regression baseline; their candidates are not yet qualified for exposure. Recovery must be selective: use pinned upstream source and license, preserve existing tool bodies, and import only support dependencies needed by candidates. Keep registry membership explicit and verify it in CI. No old, discarded tool is reintroduced merely because upstream had it.
+
+The existing protocol and incident-format variants need an explicit compatibility plan. A migration must preserve semantics and distinguish verified evidence from heuristic scores. No global score comparability without calibration. Missing/partial/paginated data, scope, time window and assumptions are part of the output contract. Maintain a compact structured MCP result with an accessible evidence path.
+
+See [protocol migration](protocol-migration.md) for the canonical publication boundary and legacy migration rules.
+
+The standalone transport foundation lives in `packages/runtime`: official SDK stdio, a checked-in qualified registry, offline catalog, strict result boundary, bounded admission and cooperative cancellation. The production registry starts empty; no provider integration is exposed merely because its workspace compiles. The runtime does not yet load credentials or persist history.

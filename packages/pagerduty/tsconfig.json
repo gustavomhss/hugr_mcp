@@ -1,0 +1,17 @@
+{
+  "extends": "../shared/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "dist",
+    "node_modules"
+  ]
+}

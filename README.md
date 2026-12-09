@@ -1,43 +1,53 @@
-# hugr_mcp
+# HuGR MCP
 
-Clean monorepo of HuGR MCP tools that passed adversarial triage.
+Free, open-source, self-hosted MCP tools for operational diagnosis, correlation and decision support.
 
-## What's here
+**Standalone by design.** Use your own MCP client and provider credentials. HuGR Orchestra, a HuGR account, paid tiers, a HuGR-hosted gateway and mandatory telemetry are not requirements. Third-party infrastructure/API charges, if any, remain the user's responsibility.
 
-- **Protocol** — shared primitives for composite tools (Decision, Onset, Join, Memory, Impact, next_actions, Degraded, Skill)
-- **SOTA tools** — the composite tools built after triage (AWS, Stripe, Vercel, Sentry, PagerDuty, Supabase, CloudWatch)
-- **Ledger** — triage results for the original toolkit (which tools were REFACTOR candidates vs KILL)
+## Project status
 
-## Triage summary (original toolkit)
+This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code; full verification and qualification remain required. There is no public runtime release at this stage.
 
-| Package | KEEP | REFACTOR | KILL |
-|---------|------|----------|------|
-| Stripe  | 0    | 15       | 35   |
-| Vercel  | 0    | 18       | 22   |
-| PagerDuty | 0  | 12       | 22   |
-| Sentry  | 0    | ~5       | ~5   |
+## Start here
 
-The original tools had **0 KEEP**. The REFACTOR candidates are listed in `TRIAGE_LEDGER.md` and can be elevated with joins.
+- [Canonical inventory](catalog/inventory.json) — implementation and design lifecycle.
+- [Architecture](docs/architecture.md) — standalone boundaries and runtime plan.
+- [Tool standard](docs/tool-standard.md) — requirements for a qualified tool.
+- [Qualification workflow](docs/qualification-workflow.md) — repeatable per-tool review and evidence.
+- [Protocol migration](docs/protocol-migration.md) — canonical result boundary and legacy migration.
+- [Foundation and expansion roadmap](docs/roadmap.md) — phase gates.
+- [Provenance](docs/provenance.md) — source commit, scope and historical ledgers.
+- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
-## Structure
+## Repository layout
 
-```
-packages/
-  shared/          # protocol primitives
-  aws-ec2/         # SOTA tools
-  aws-iam/
-  aws-cloudwatch/
-  stripe/
-  vercel/
-  sentry/
-  pagerduty/
-  supabase/
+```text
+catalog/               # canonical lifecycle inventory
+designs/               # historical triage and design evidence
+docs/                  # architecture, standards, roadmap
+packages/kernel/      # neutral HTTP and tool contracts
+packages/shared/      # protocol, analysis and compatibility primitives
+packages/runtime/     # local MCP transport and explicit qualified registry
+packages/<provider>/   # adapters, build/test config and imported candidates
+scripts/               # deterministic repository checks
 ```
 
-## Install
+## Development — foundation only
 
-```bash
-git clone https://github.com/gustavomhss/hugr_mcp
-cd hugr_mcp
-pnpm install
+Requires Node.js 22.12+ and pnpm 10.32.1.
+
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+pnpm check
 ```
+
+These checks cover the inventory, all provider workspace manifests, kernel and shared typechecks, provider typechecks and existing mocked test suites. A green run is a build and regression baseline, not proof of production qualification or MCP runtime availability. See the roadmap for those gates.
+
+## License
+
+[MIT](LICENSE). Free for personal and commercial use, modification and self-hosting. No paid tool tier.
+
+## Runtime development
+
+See [standalone runtime](packages/runtime/README.md). The production registry remains empty until individual qualification; the test fixture is isolated from the public CLI.

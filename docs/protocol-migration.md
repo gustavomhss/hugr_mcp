@@ -1,0 +1,28 @@
+# Protocol migration and publication contract
+
+## Canonical boundary
+
+New and qualified tools publish explicit `hugr/1` envelopes using the tool-specific findings schema. This is a versioned machine-readable contract, not a Markdown convention. `prepareQualifiedEnvelope` validates the schema, tool identity, basic cross-field invariants and JSON serialization without discarding fields. The default payload limit is 20,000 UTF-8 bytes (not a token count). Oversize results fail explicitly rather than silently deleting evidence. A tool that needs a compact result must supply a deliberately bounded evidence summary and state its source limits; the runtime must not guess how to shrink it. The legacy renderer remains unchanged for imported tests.
+
+This boundary does not certify truth, redaction, causal inference, provider permissions, completeness or calibrated confidence. Those are tool-level review and test requirements. Recommendation fields are advisory data only; the host never executes them.
+
+## Existing formats
+
+| Source | Representation | Migration |
+| --- | --- | --- |
+| `shared/src/protocol` | hugr/1 envelope, often rendered as fenced JSON | Pass the explicit envelope and findings schema at the tool boundary; verify parity with existing output. |
+| `shared/src/incident` | incident result with structured payload and skill | Map typed analysis results into the canonical contract inside each reviewed tool; preserve data gaps and recurrence semantics. |
+| `shared/src/incident/protocol` | typed incident verdict rendered into Markdown and a separate skill | Use the original typed verdict before rendering. Do not reconstruct verdicts by scraping human text. |
+| Older handlers | prose, CSV, hints, pagination | Reconstruct the operator question and implement an explicit typed contract using original observations. Keep legacy behavior covered until migration. |
+
+Never fabricate a score, timestamp, source join, financial estimate or memory observation merely to populate a field. If a required v1 field has no defensible semantics, leave the candidate unqualified and resolve the contract through a separately reviewed version change. A zero is a measured zero, not a placeholder for missing data.
+
+## Qualification sequence
+
+1. Identify the source format for each catalogued candidate.
+2. Establish deterministic semantics, permissions, evidence and limitations in its specification.
+3. Produce an explicit envelope before rendering, with a dedicated findings schema.
+4. Validate using the publication boundary; preserve existing regression tests and add parity, missing-source and bounded-output tests.
+5. Add a reviewable evidence record and the catalog's qualified contract version and name. Runtime registration remains a separate gate.
+
+All 108 imported implementations are still unqualified. No automatic promotion or generic legacy converter is authorized. The standalone transport is independent of the provider packages and will be tested with a benign local fixture before any real provider is exposed.

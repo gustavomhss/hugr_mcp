@@ -1,0 +1,27 @@
+{
+  "name": "@hugr/aws-security",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "aws-security imported diagnostic candidates; not exposed to MCP",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@hugr-datadog/shared": "workspace:*",
+    "@hugr/kernel": "workspace:*",
+    "zod": "4.4.3",
+    "@aws-sdk/client-guardduty": "3.1055.0",
+    "@aws-sdk/client-inspector2": "3.1055.0",
+    "@aws-sdk/client-kms": "3.1055.0",
+    "@aws-sdk/client-secrets-manager": "3.1055.0",
+    "@aws-sdk/client-securityhub": "3.1055.0",
+    "@aws-sdk/client-wafv2": "3.1055.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.0",
+    "fast-check": "4.8.0"
+  }
+}
