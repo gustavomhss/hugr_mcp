@@ -1,0 +1,31 @@
+# Roadmap — foundation before expansion
+
+## F0 — inventory and product contract (this change)
+- Preserve all 108 imported tool bodies and original triage records.
+- Establish a canonical, deduplicated inventory and automated structural checks.
+- Adopt MIT from the source toolkit. Freeze the standalone, no-entitlement product boundary.
+- Make the existing shared protocol independently typecheckable with a pinned dependency lock.
+
+## F1 — independent build and dependency recovery
+- Recover the dependency closure from the pinned upstream revision; do not copy excluded tools.
+- Extract only neutral kernel/adapter/protocol functionality; eliminate required hosted HuGR authentication/entitlements.
+- Create installable provider workspace packages and full typecheck/test commands.
+- Reconcile old incident and hugr/1 formats through explicit migration contracts.
+- All imported candidates must remain preserved, and broken imports/test fixtures must be fixed or documented as unresolved. No fake adapters, skipped failing gates or dummy success.
+
+## F2 — standalone MCP runtime
+- Implement standard stdio lifecycle, discovery, validated invocation, bounded provider calls and error handling.
+- Expose only explicitly qualified tools; credentials remain user-supplied and locally scoped.
+- Add conformance/smoke tests using the official MCP client and mock providers, reproducible local installation, and an offline catalog.
+- Optional network self-hosting requires separate authentication/isolation tests; no public binding by default.
+
+## F3 — requalification
+- Requalify all 108 imported implementations, one at a time or in isolated provider batches.
+- Record evidence; benchmark real operational value against conventional MCP use.
+- Establish release, documentation, packaging and Linux CI gates. No claims of SOTA until measured.
+
+## E1+ — expansion
+- Expand only after F1–F3 gates are green.
+- Reconstruct specifications for the 128 unique pending designs; prioritize usefulness, supported sources and dependency reuse.
+- Keep the 23 unresolved historical REFACTOR names separate pending review. They are not automatic implementation commitments.
+- Each new tool must pass the same qualification standard before registry exposure. No raw endpoint inflation.

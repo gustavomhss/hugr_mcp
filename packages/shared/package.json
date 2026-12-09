@@ -1,0 +1,14 @@
+{
+  "name": "@hugr-datadog/shared",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "HuGR shared protocol primitives; legacy package name retained during extraction",
+  "exports": {
+    "./protocol": "./src/protocol/index.ts"
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  }
+}

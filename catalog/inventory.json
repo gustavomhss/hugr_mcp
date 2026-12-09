@@ -1,0 +1,1219 @@
+{
+  "schemaVersion": 1,
+  "baseline": "2595c07b8430b88f2b6242d06e6c0055fb170589",
+  "tools": [
+    {
+      "id": "aws-cloudwatch/alarm_triage",
+      "path": "packages/aws-cloudwatch/src/tools/tl_alarm_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-cloudwatch/filter_log_events",
+      "path": "packages/aws-cloudwatch/src/tools/tl_filter_log_events",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-cloudwatch/get_metric_data",
+      "path": "packages/aws-cloudwatch/src/tools/tl_get_metric_data",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-cloudwatch/get_metric_statistics",
+      "path": "packages/aws-cloudwatch/src/tools/tl_get_metric_statistics",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-cloudwatch/log_error_investigation",
+      "path": "packages/aws-cloudwatch/src/tools/tl_log_error_investigation",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-cloudwatch/metric_anomaly_check",
+      "path": "packages/aws-cloudwatch/src/tools/tl_metric_anomaly_check",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-ec2/elastic_ip_inventory",
+      "path": "packages/aws-ec2/src/tools/tl_elastic_ip_inventory",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-ec2/instance_health_triage",
+      "path": "packages/aws-ec2/src/tools/tl_instance_health_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-ec2/network_interface_diagnosis",
+      "path": "packages/aws-ec2/src/tools/tl_network_interface_diagnosis",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-ec2/security_group_audit",
+      "path": "packages/aws-ec2/src/tools/tl_security_group_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-iam/policy_overprivilege_scan",
+      "path": "packages/aws-iam/src/tools/tl_policy_overprivilege_scan",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-iam/role_permission_blast_radius",
+      "path": "packages/aws-iam/src/tools/tl_role_permission_blast_radius",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-lambda/concurrency_capacity_planner",
+      "path": "packages/aws-lambda/src/tools/tl_concurrency_capacity_planner",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-lambda/event_source_triage",
+      "path": "packages/aws-lambda/src/tools/tl_event_source_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-lambda/function_health_snapshot",
+      "path": "packages/aws-lambda/src/tools/tl_function_health_snapshot",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-lambda/function_url_exposure",
+      "path": "packages/aws-lambda/src/tools/tl_function_url_exposure",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-rds/db_cost_optimizer",
+      "path": "packages/aws-rds/src/tools/tl_db_cost_optimizer",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-rds/db_event_log",
+      "path": "packages/aws-rds/src/tools/tl_db_event_log",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-rds/db_instance_health",
+      "path": "packages/aws-rds/src/tools/tl_db_instance_health",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-security-ext/detective_finding_groups",
+      "path": "packages/aws-security-ext/src/tools/tl_detective_finding_groups",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-security-ext/macie_finding_summary",
+      "path": "packages/aws-security-ext/src/tools/tl_macie_finding_summary",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-security/guardduty_finding_details",
+      "path": "packages/aws-security/src/tools/tl_guardduty_finding_details",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-security/secrets_rotation_compliance",
+      "path": "packages/aws-security/src/tools/tl_secrets_rotation_compliance",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "aws-security/vulnerability_triage",
+      "path": "packages/aws-security/src/tools/tl_vulnerability_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/account_security_investigation",
+      "path": "packages/cloudflare/src/tools/tl_account_security_investigation",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/bgp_anomaly_investigation",
+      "path": "packages/cloudflare/src/tools/tl_bgp_anomaly_investigation",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/campaign_ioc_investigation",
+      "path": "packages/cloudflare/src/tools/tl_campaign_ioc_investigation",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/connectivity_investigation",
+      "path": "packages/cloudflare/src/tools/tl_connectivity_investigation",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/device_posture_triage",
+      "path": "packages/cloudflare/src/tools/tl_device_posture_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/dlp_violation_triage",
+      "path": "packages/cloudflare/src/tools/tl_dlp_violation_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/dns_incident_triage",
+      "path": "packages/cloudflare/src/tools/tl_dns_incident_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/emergency_network_triage",
+      "path": "packages/cloudflare/src/tools/tl_emergency_network_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/identity_incident_triage",
+      "path": "packages/cloudflare/src/tools/tl_identity_incident_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/incident_triage",
+      "path": "packages/cloudflare/src/tools/tl_incident_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/platform_incident_triage",
+      "path": "packages/cloudflare/src/tools/tl_platform_incident_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/sre_alert_investigation",
+      "path": "packages/cloudflare/src/tools/tl_sre_alert_investigation",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/threat_triage",
+      "path": "packages/cloudflare/src/tools/tl_threat_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/waf_incident_triage",
+      "path": "packages/cloudflare/src/tools/tl_waf_incident_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/waf_rule_investigation",
+      "path": "packages/cloudflare/src/tools/tl_waf_rule_investigation",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/weekly_threat_landscape",
+      "path": "packages/cloudflare/src/tools/tl_weekly_threat_landscape",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "cloudflare/worker_dependency_diagnosis",
+      "path": "packages/cloudflare/src/tools/tl_worker_dependency_diagnosis",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/alert_grouping_diagnosis",
+      "path": "packages/pagerduty/src/tools/tl_alert_grouping_diagnosis",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/deployment_rca",
+      "path": "packages/pagerduty/src/tools/tl_deployment_rca",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/escalation_resolver",
+      "path": "packages/pagerduty/src/tools/tl_escalation_resolver",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/incident_automation_triage",
+      "path": "packages/pagerduty/src/tools/tl_incident_automation_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/incident_context",
+      "path": "packages/pagerduty/src/tools/tl_incident_context",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/incident_health_snapshot",
+      "path": "packages/pagerduty/src/tools/tl_incident_health_snapshot",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/oncall_program_health_audit",
+      "path": "packages/pagerduty/src/tools/tl_oncall_program_health_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/related_incident_audit",
+      "path": "packages/pagerduty/src/tools/tl_related_incident_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/required_field_audit",
+      "path": "packages/pagerduty/src/tools/tl_required_field_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/service_topology_snapshot",
+      "path": "packages/pagerduty/src/tools/tl_service_topology_snapshot",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/status_post_ready",
+      "path": "packages/pagerduty/src/tools/tl_status_post_ready",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "pagerduty/workflow_finder",
+      "path": "packages/pagerduty/src/tools/tl_workflow_finder",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/alert_noise_audit",
+      "path": "packages/sentry/src/tools/tl_alert_noise_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/deploy_regression_report",
+      "path": "packages/sentry/src/tools/tl_deploy_regression_report",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/error_backlog_overview",
+      "path": "packages/sentry/src/tools/tl_error_backlog_overview",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/incident_triage",
+      "path": "packages/sentry/src/tools/tl_incident_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/issue_triage_and_forensics",
+      "path": "packages/sentry/src/tools/tl_issue_triage_and_forensics",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/latency_spike_investigation",
+      "path": "packages/sentry/src/tools/tl_latency_spike_investigation",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/postmortem_builder",
+      "path": "packages/sentry/src/tools/tl_postmortem_builder",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/pre_deploy_baseline_snapshot",
+      "path": "packages/sentry/src/tools/tl_pre_deploy_baseline_snapshot",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/prevent_security_context",
+      "path": "packages/sentry/src/tools/tl_prevent_security_context",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/release_regression_analysis",
+      "path": "packages/sentry/src/tools/tl_release_regression_analysis",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "sentry/replay_evidence_harvest",
+      "path": "packages/sentry/src/tools/tl_replay_evidence_harvest",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/account_capability_inspector",
+      "path": "packages/stripe/src/tools/tl_account_capability_inspector",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/authorization_pattern_analysis",
+      "path": "packages/stripe/src/tools/tl_authorization_pattern_analysis",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/balance_fund_flow_reconciliation",
+      "path": "packages/stripe/src/tools/tl_balance_fund_flow_reconciliation",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/cancellation_spike_analysis",
+      "path": "packages/stripe/src/tools/tl_cancellation_spike_analysis",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/card_cancellation_verifier",
+      "path": "packages/stripe/src/tools/tl_card_cancellation_verifier",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/dispute_portfolio_review",
+      "path": "packages/stripe/src/tools/tl_dispute_portfolio_review",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/entitlement_rollout_verifier",
+      "path": "packages/stripe/src/tools/tl_entitlement_rollout_verifier",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/fraud_coverage_gap_analysis",
+      "path": "packages/stripe/src/tools/tl_fraud_coverage_gap_analysis",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/ops_charge_refund_resolver",
+      "path": "packages/stripe/src/tools/tl_ops_charge_refund_resolver",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/payment_3ds_diagnosis",
+      "path": "packages/stripe/src/tools/tl_payment_3ds_diagnosis",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/payment_failure_triage",
+      "path": "packages/stripe/src/tools/tl_payment_failure_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/price_migration_verifier",
+      "path": "packages/stripe/src/tools/tl_price_migration_verifier",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/terminal_fleet_audit",
+      "path": "packages/stripe/src/tools/tl_terminal_fleet_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/transaction_dispute_evidence_chain",
+      "path": "packages/stripe/src/tools/tl_transaction_dispute_evidence_chain",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "stripe/webhook_delivery_lag_vs_edge",
+      "path": "packages/stripe/src/tools/tl_webhook_delivery_lag_vs_edge",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/connection_pool_diagnostics",
+      "path": "packages/supabase/src/tools/tl_connection_pool_diagnostics",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/edge_deploy_readiness",
+      "path": "packages/supabase/src/tools/tl_edge_deploy_readiness",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/fleet_cost_audit",
+      "path": "packages/supabase/src/tools/tl_fleet_cost_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/incident_triage",
+      "path": "packages/supabase/src/tools/tl_incident_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/jwt_rotation_scope",
+      "path": "packages/supabase/src/tools/tl_jwt_rotation_scope",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/network_threat_view",
+      "path": "packages/supabase/src/tools/tl_network_threat_view",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/pitr_restore_readiness",
+      "path": "packages/supabase/src/tools/tl_pitr_restore_readiness",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/replica_scale_readiness",
+      "path": "packages/supabase/src/tools/tl_replica_scale_readiness",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/schema_deploy_gate",
+      "path": "packages/supabase/src/tools/tl_schema_deploy_gate",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/session_compromise_assessment",
+      "path": "packages/supabase/src/tools/tl_session_compromise_assessment",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "supabase/storage_compliance_snapshot",
+      "path": "packages/supabase/src/tools/tl_storage_compliance_snapshot",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/access_group_restructure_audit",
+      "path": "packages/vercel/src/tools/tl_access_group_restructure_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/artifact_storage_audit",
+      "path": "packages/vercel/src/tools/tl_artifact_storage_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/broken_env_recovery_check",
+      "path": "packages/vercel/src/tools/tl_broken_env_recovery_check",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/build_cache_health",
+      "path": "packages/vercel/src/tools/tl_build_cache_health",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/canary_health_snapshot",
+      "path": "packages/vercel/src/tools/tl_canary_health_snapshot",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/canary_rollback_context",
+      "path": "packages/vercel/src/tools/tl_canary_rollback_context",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/check_gated_promotion",
+      "path": "packages/vercel/src/tools/tl_check_gated_promotion",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/deployment_failure_triage",
+      "path": "packages/vercel/src/tools/tl_deployment_failure_triage",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/edge_config_investigation",
+      "path": "packages/vercel/src/tools/tl_edge_config_investigation",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/feature_flag_deployment_state",
+      "path": "packages/vercel/src/tools/tl_feature_flag_deployment_state",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/firewall_bypass_audit",
+      "path": "packages/vercel/src/tools/tl_firewall_bypass_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/firewall_incident_state",
+      "path": "packages/vercel/src/tools/tl_firewall_incident_state",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/log_drain_health_check",
+      "path": "packages/vercel/src/tools/tl_log_drain_health_check",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/route_exposure_audit",
+      "path": "packages/vercel/src/tools/tl_route_exposure_audit",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/sandbox_incident_inspector",
+      "path": "packages/vercel/src/tools/tl_sandbox_incident_inspector",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/ssl_cert_health",
+      "path": "packages/vercel/src/tools/tl_ssl_cert_health",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/sso_lockout_diagnosis",
+      "path": "packages/vercel/src/tools/tl_sso_lockout_diagnosis",
+      "status": "imported_unverified"
+    },
+    {
+      "id": "vercel/webhook_registration_check",
+      "path": "packages/vercel/src/tools/tl_webhook_registration_check",
+      "status": "imported_unverified"
+    }
+  ],
+  "designs": [
+    {
+      "id": "access_policy_change_onset_aligner",
+      "group": "Okta + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "advise_restart_from_history",
+      "group": "Kafka",
+      "status": "designed"
+    },
+    {
+      "id": "attack_or_organic",
+      "group": "Cross-Provider 3+",
+      "status": "designed"
+    },
+    {
+      "id": "auth_failure_cause_classifier",
+      "group": "Okta",
+      "status": "designed"
+    },
+    {
+      "id": "blast_radius_mapper",
+      "group": "Cross-Provider 3+",
+      "status": "designed"
+    },
+    {
+      "id": "block_vs_absorb_breakeven",
+      "group": "Edge Cost",
+      "status": "designed"
+    },
+    {
+      "id": "born_old_session_rate",
+      "group": "Vercel",
+      "status": "designed"
+    },
+    {
+      "id": "browser_vs_api_divergence",
+      "group": "Vendor Status",
+      "status": "designed"
+    },
+    {
+      "id": "brute_force_protection_false_positive",
+      "group": "Okta + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "cache_miss_tax",
+      "group": "Edge Cost",
+      "status": "designed"
+    },
+    {
+      "id": "cache_regression_origin_cost",
+      "group": "Terraform + Cloudflare Audit + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "cert_onset_lag",
+      "group": "Cross-Provider 3+",
+      "status": "designed"
+    },
+    {
+      "id": "cf_access_lockout",
+      "group": "Cloudflare",
+      "status": "designed"
+    },
+    {
+      "id": "cf_cache_refill_eta",
+      "group": "Cloudflare",
+      "status": "designed"
+    },
+    {
+      "id": "cf_not_our_fault",
+      "group": "Cloudflare",
+      "status": "designed"
+    },
+    {
+      "id": "cf_origin_failure_mode",
+      "group": "Cloudflare",
+      "status": "designed"
+    },
+    {
+      "id": "cf_probe_blind_spot",
+      "group": "Cloudflare",
+      "status": "designed"
+    },
+    {
+      "id": "cf_worker_regression_cost",
+      "group": "Cloudflare",
+      "status": "designed"
+    },
+    {
+      "id": "change_causality_engine",
+      "group": "Cross-Provider 3+",
+      "status": "designed"
+    },
+    {
+      "id": "change_collision_finder",
+      "group": "Mix A (CF+DD)",
+      "status": "designed"
+    },
+    {
+      "id": "co_tenant_culprit",
+      "group": "Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "colo_wave_propagation_fingerprint",
+      "group": "Terraform",
+      "status": "designed"
+    },
+    {
+      "id": "compat_date_drift_ci_vs_edge",
+      "group": "GitHub Actions + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "compute_edge_shed_rate",
+      "group": "Kafka",
+      "status": "designed"
+    },
+    {
+      "id": "credential_stuffing_detector",
+      "group": "Okta",
+      "status": "designed"
+    },
+    {
+      "id": "customer_comms_trigger",
+      "group": "Vendor Status + Synthetics + Cloudflare",
+      "status": "designed"
+    },
+    {
+      "id": "deploy_blame_ledger",
+      "group": "Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "deploy_transient_filter",
+      "group": "On-Call Pain Researcher",
+      "status": "designed"
+    },
+    {
+      "id": "detect_coordinator_broker_fault",
+      "group": "Kafka",
+      "status": "designed"
+    },
+    {
+      "id": "detect_retry_storm_feeding_lag",
+      "group": "Kafka + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "dispute_duplicate_charge_linkage",
+      "group": "Stripe + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "dpl_cachekey_collision",
+      "group": "Vercel",
+      "status": "designed"
+    },
+    {
+      "id": "drift_birth_dater",
+      "group": "Terraform",
+      "status": "designed"
+    },
+    {
+      "id": "earlier_detection_hindsight_engine",
+      "group": "Cross-Provider 3+",
+      "status": "designed"
+    },
+    {
+      "id": "edge_5xx_blame_router",
+      "group": "GitHub Actions",
+      "status": "designed"
+    },
+    {
+      "id": "edge_bundle_no_green_artifact",
+      "group": "GitHub Actions + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "egress_bleed_by_fingerprint",
+      "group": "Edge Cost",
+      "status": "designed"
+    },
+    {
+      "id": "explain_edge_5xx_by_partition",
+      "group": "Kafka",
+      "status": "designed"
+    },
+    {
+      "id": "exploit_in_progress",
+      "group": "Mix B",
+      "status": "designed"
+    },
+    {
+      "id": "fault_dimension_solver",
+      "group": "Mix A (CF+DD)",
+      "status": "designed"
+    },
+    {
+      "id": "fix_proof_gate",
+      "group": "On-Call Pain Researcher",
+      "status": "designed"
+    },
+    {
+      "id": "forced_reload_blast_radius",
+      "group": "Vercel + Cloudflare + Datadog RUM",
+      "status": "designed"
+    },
+    {
+      "id": "hotfix_revert_detector",
+      "group": "Terraform",
+      "status": "designed"
+    },
+    {
+      "id": "impossible_travel_cross_source",
+      "group": "Okta + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "incident_price_tag",
+      "group": "On-Call Pain Researcher",
+      "status": "designed"
+    },
+    {
+      "id": "incident_rhyme",
+      "group": "Mix B",
+      "status": "designed"
+    },
+    {
+      "id": "is_it_us_or_the_internet",
+      "group": "Cross-Provider 3+",
+      "status": "designed"
+    },
+    {
+      "id": "isolate_poison_partition",
+      "group": "Kafka",
+      "status": "designed"
+    },
+    {
+      "id": "kafka_edge_time_to_5xx",
+      "group": "Kafka",
+      "status": "designed"
+    },
+    {
+      "id": "known_user_lockout_wave",
+      "group": "Okta + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "lambda_denial_of_wallet_meter",
+      "group": "Edge Cost",
+      "status": "designed"
+    },
+    {
+      "id": "lb_failover_go",
+      "group": "Vendor Status",
+      "status": "designed"
+    },
+    {
+      "id": "llm_scraper_token_burn",
+      "group": "Edge Cost",
+      "status": "designed"
+    },
+    {
+      "id": "lockout_threshold_policy_regression",
+      "group": "Okta + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "mfa_fatigue_detector",
+      "group": "Okta",
+      "status": "designed"
+    },
+    {
+      "id": "mitigation_roi_ranker",
+      "group": "Stripe",
+      "status": "designed"
+    },
+    {
+      "id": "negative_cached_chunk_404",
+      "group": "Vercel",
+      "status": "designed"
+    },
+    {
+      "id": "new_asn_concentration",
+      "group": "Okta + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "new_error_causal_yield",
+      "group": "Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "orphaned_charge_after_5xx_detector",
+      "group": "Stripe",
+      "status": "designed"
+    },
+    {
+      "id": "out_of_band_deploy",
+      "group": "GitHub Actions",
+      "status": "designed"
+    },
+    {
+      "id": "override_drift_audit",
+      "group": "On-Call Pain Researcher",
+      "status": "designed"
+    },
+    {
+      "id": "page_consequence_score",
+      "group": "Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "page_the_right_human",
+      "group": "Mix B",
+      "status": "designed"
+    },
+    {
+      "id": "pending_revert_forecaster",
+      "group": "Terraform",
+      "status": "designed"
+    },
+    {
+      "id": "pinned_truth",
+      "group": "On-Call Pain Researcher",
+      "status": "designed"
+    },
+    {
+      "id": "pool_hog_throttle",
+      "group": "Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "postmortem_decay_watch",
+      "group": "On-Call Pain Researcher",
+      "status": "designed"
+    },
+    {
+      "id": "project_cache_masking_expiry",
+      "group": "Kafka + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "purge_refill_cost",
+      "group": "Mix A (CF+DD)",
+      "status": "designed"
+    },
+    {
+      "id": "quantify_dlq_silent_failures",
+      "group": "Kafka",
+      "status": "designed"
+    },
+    {
+      "id": "ray_trace_gap",
+      "group": "Mix A (CF+DD)",
+      "status": "designed"
+    },
+    {
+      "id": "recovery_confirmation_gate",
+      "group": "Stripe",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_5xx_attribution_splitter",
+      "group": "Redis + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_cold_cache_restart_warmup",
+      "group": "Redis + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_collapse_causality_judge",
+      "group": "Redis + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_collapse_colo_blast_radius",
+      "group": "Redis + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_collapse_recovery_verdict",
+      "group": "Redis + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_connection_leak_vs_load",
+      "group": "Redis",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_double_miss_stampede",
+      "group": "Redis",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_harmful_eviction_ratio",
+      "group": "Redis",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_miss_amplification_factor",
+      "group": "Redis + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_noeviction_oom_write_wall",
+      "group": "Redis",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_origin_knee_headroom",
+      "group": "Redis",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_phantom_hit_ratio",
+      "group": "Redis + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_pool_exhaustion_lead_time",
+      "group": "Redis",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_stale_if_error_eligibility",
+      "group": "Redis + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "redis_cf_time_to_maxmemory_forecaster",
+      "group": "Redis + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "regional_blast_radius",
+      "group": "Mix B",
+      "status": "designed"
+    },
+    {
+      "id": "regional_concordance_proof",
+      "group": "Vendor Status",
+      "status": "designed"
+    },
+    {
+      "id": "resolved_but_still_broken",
+      "group": "Vendor Status",
+      "status": "designed"
+    },
+    {
+      "id": "retry_storm_amplifier",
+      "group": "Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "revenue_bleed_by_layer",
+      "group": "Stripe",
+      "status": "designed"
+    },
+    {
+      "id": "revenue_bleed_meter",
+      "group": "Mix B",
+      "status": "designed"
+    },
+    {
+      "id": "reverse_skew_after_rollback",
+      "group": "Vercel + Cloudflare + Datadog RUM",
+      "status": "designed"
+    },
+    {
+      "id": "reviewed_vs_applied_plan_diff",
+      "group": "Terraform",
+      "status": "designed"
+    },
+    {
+      "id": "rollback_impact_predictor",
+      "group": "Okta + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "rollback_recovery_verifier",
+      "group": "Terraform + Cloudflare Audit + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "rollback_safety_check",
+      "group": "Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "rum_funnel_vs_stripe_gap",
+      "group": "Stripe",
+      "status": "designed"
+    },
+    {
+      "id": "run_blast_radius_tracer",
+      "group": "Terraform + Cloudflare Audit + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "runless_state_serial_hunter",
+      "group": "Terraform",
+      "status": "designed"
+    },
+    {
+      "id": "safe_mitigation_recommender",
+      "group": "Cross-Provider 3+",
+      "status": "designed"
+    },
+    {
+      "id": "safe_rollback_point_finder",
+      "group": "Terraform + Cloudflare Audit + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "scim_deprovision_false_lockout",
+      "group": "Okta",
+      "status": "designed"
+    },
+    {
+      "id": "session_expiry_reauth_storm",
+      "group": "Okta",
+      "status": "designed"
+    },
+    {
+      "id": "simulate_scale_vs_skew",
+      "group": "Kafka",
+      "status": "designed"
+    },
+    {
+      "id": "skew_window_expiry_forecast",
+      "group": "Vercel + Cloudflare + Datadog RUM",
+      "status": "designed"
+    },
+    {
+      "id": "skipped_required_check_live",
+      "group": "GitHub Actions + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "sla_evidence_packet",
+      "group": "Vendor Status",
+      "status": "designed"
+    },
+    {
+      "id": "slo_rescue_plan",
+      "group": "Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "split_collapse_detector",
+      "group": "Vercel",
+      "status": "designed"
+    },
+    {
+      "id": "stale_tail_vs_history",
+      "group": "Vercel + Cloudflare + Datadog RUM",
+      "status": "designed"
+    },
+    {
+      "id": "state_rollback_resurrection_guard",
+      "group": "Terraform",
+      "status": "designed"
+    },
+    {
+      "id": "stripe_429_retry_storm",
+      "group": "Stripe + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "sw_vs_edge_pinning",
+      "group": "Vercel",
+      "status": "designed"
+    },
+    {
+      "id": "swr_masking_bad_origin",
+      "group": "Vercel + Cloudflare + Datadog RUM",
+      "status": "designed"
+    },
+    {
+      "id": "telemetry_bill_onset",
+      "group": "On-Call Pain Researcher",
+      "status": "designed"
+    },
+    {
+      "id": "telemetry_trust_check",
+      "group": "On-Call Pain Researcher",
+      "status": "designed"
+    },
+    {
+      "id": "terraform_token_moonlighting_detector",
+      "group": "Terraform",
+      "status": "designed"
+    },
+    {
+      "id": "three_ds_return_path_failure",
+      "group": "Stripe + Cloudflare + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "tls_onset_tracer",
+      "group": "Mix B",
+      "status": "designed"
+    },
+    {
+      "id": "triangulated_compromise",
+      "group": "Cross-Provider 3+",
+      "status": "designed"
+    },
+    {
+      "id": "vendor_or_us",
+      "group": "Mix B",
+      "status": "designed"
+    },
+    {
+      "id": "waf_change_false_positive_quantifier",
+      "group": "Terraform + Cloudflare Audit + Datadog",
+      "status": "designed"
+    },
+    {
+      "id": "waf_false_positive_cost",
+      "group": "Mix A (CF+DD)",
+      "status": "designed"
+    },
+    {
+      "id": "waf_rule_false_positive_cost",
+      "group": "Stripe",
+      "status": "designed"
+    },
+    {
+      "id": "webhook_delivery_lag_vs_edge",
+      "group": "Stripe",
+      "status": "implemented_unverified",
+      "toolId": "stripe/webhook_delivery_lag_vs_edge"
+    },
+    {
+      "id": "wrong_door_reroute",
+      "group": "On-Call Pain Researcher",
+      "status": "designed"
+    }
+  ],
+  "unresolvedRefactorNames": [
+    "cold_start_diagnosis",
+    "dashboard_widgets",
+    "deploy_impact",
+    "detect_anomalies",
+    "error_analysis",
+    "findings_unified",
+    "incident_timeline",
+    "latency_breakdown",
+    "log_anomalies",
+    "log_errors",
+    "log_patterns",
+    "log_to_trace",
+    "monitor_groups",
+    "oauth_chain_investigation",
+    "p99_deep_dive",
+    "root_cause",
+    "slo_history",
+    "slow_db_queries",
+    "trace_errors",
+    "trace_outliers",
+    "user_risk_audit",
+    "webhook_health_investigation",
+    "what_changed"
+  ]
+}

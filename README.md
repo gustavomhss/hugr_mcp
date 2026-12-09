@@ -1,43 +1,45 @@
-# hugr_mcp
+# HuGR MCP
 
-Clean monorepo of HuGR MCP tools that passed adversarial triage.
+Free, open-source, self-hosted MCP tools for operational diagnosis, correlation and decision support.
 
-## What's here
+**Standalone by design.** Use your own MCP client and provider credentials. HuGR Orchestra, a HuGR account, paid tiers, a HuGR-hosted gateway and mandatory telemetry are not requirements. Third-party infrastructure/API charges, if any, remain the user's responsibility.
 
-- **Protocol** — shared primitives for composite tools (Decision, Onset, Join, Memory, Impact, next_actions, Degraded, Skill)
-- **SOTA tools** — the composite tools built after triage (AWS, Stripe, Vercel, Sentry, PagerDuty, Supabase, CloudWatch)
-- **Ledger** — triage results for the original toolkit (which tools were REFACTOR candidates vs KILL)
+## Project status
 
-## Triage summary (original toolkit)
+This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. Imported implementations still depend on support code that must be recovered and validated. There is no public runtime release at this stage.
 
-| Package | KEEP | REFACTOR | KILL |
-|---------|------|----------|------|
-| Stripe  | 0    | 15       | 35   |
-| Vercel  | 0    | 18       | 22   |
-| PagerDuty | 0  | 12       | 22   |
-| Sentry  | 0    | ~5       | ~5   |
+## Start here
 
-The original tools had **0 KEEP**. The REFACTOR candidates are listed in `TRIAGE_LEDGER.md` and can be elevated with joins.
+- [Canonical inventory](catalog/inventory.json) — implementation and design lifecycle.
+- [Architecture](docs/architecture.md) — standalone boundaries and runtime plan.
+- [Tool standard](docs/tool-standard.md) — requirements for a qualified tool.
+- [Foundation and expansion roadmap](docs/roadmap.md) — phase gates.
+- [Provenance](docs/provenance.md) — source commit, scope and historical ledgers.
+- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
-## Structure
+## Repository layout
 
-```
-packages/
-  shared/          # protocol primitives
-  aws-ec2/         # SOTA tools
-  aws-iam/
-  aws-cloudwatch/
-  stripe/
-  vercel/
-  sentry/
-  pagerduty/
-  supabase/
+```text
+catalog/               # canonical lifecycle inventory
+designs/               # historical triage and design evidence
+docs/                  # architecture, standards, roadmap
+packages/shared/      # shared protocol (currently independently typechecked)
+packages/<provider>/src/tools/  # imported tool candidates; not exposed yet
+scripts/               # deterministic repository checks
 ```
 
-## Install
+## Development — foundation only
 
-```bash
-git clone https://github.com/gustavomhss/hugr_mcp
-cd hugr_mcp
-pnpm install
+Requires Node.js 22.12+ and pnpm 10.32.1.
+
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+pnpm check
 ```
+
+These checks validate the inventory, foundation tests and shared protocol types. They do not claim that the provider handlers compile, pass their tests or can be served over MCP. See the roadmap for those gates.
+
+## License
+
+[MIT](LICENSE). Free for personal and commercial use, modification and self-hosting. No paid tool tier.

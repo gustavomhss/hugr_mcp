@@ -1,0 +1,10 @@
+# Extraction provenance
+
+- Initial HuGR MCP baseline: [`2595c07b8430b88f2b6242d06e6c0055fb170589`](https://github.com/gustavomhss/hugr_mcp/commit/2595c07b8430b88f2b6242d06e6c0055fb170589).
+- Original toolkit source reference for dependency recovery: [`c18f78c6252306aea6b4d793f32474071d60345e`](https://github.com/gustavomhss/HuGR_Tools/commit/c18f78c6252306aea6b4d793f32474071d60345e).
+- The MIT license text is copied from the original toolkit at that pinned revision.
+- [TOOLS.md](../TOOLS.md), [TRIAGE_LEDGER.md](../TRIAGE_LEDGER.md) and [designs/APPROVED_LEDGER.md](../designs/APPROVED_LEDGER.md) are historical evidence, not live shipping claims.
+- [designs/UNBUILT.md](../designs/UNBUILT.md) lists 128 unique pending names; [designs/BUILT_FROM_DESIGNS.md](../designs/BUILT_FROM_DESIGNS.md) lists one implemented name. Historical headings and the 157 KEEP tally include duplicate/inconsistent group counts. The canonical inventory records the 129 distinct names represented by the deduplicated lists.
+- The 23 unresolved names in TOOLS.md are historical REFACTOR entries without a directory at baseline. Their provenance and implementation status must be resolved separately.
+- Tool IDs are provider-qualified. The same directory basename across providers does not represent the same tool.
+- No existing tool body was rewritten as part of inventory adoption.

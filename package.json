@@ -2,18 +2,25 @@
   "name": "hugr-mcp",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
-  "workspaces": ["packages/*"],
-  "engines": { "node": ">=18.17.0" },
+  "description": "Free, standalone, self-hosted composite MCP tools",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "packageManager": "pnpm@10.32.1",
   "scripts": {
-    "typecheck": "tsc --noEmit -p packages/shared/tsconfig.json",
-    "test": "pnpm -r test"
-  },
-  "dependencies": {
-    "zod": "^4.4.3"
+    "check:catalog": "node scripts/check-catalog.mjs",
+    "test:foundation": "node --test scripts/check-catalog.test.mjs",
+    "typecheck:protocol": "tsc --noEmit -p packages/shared/tsconfig.json",
+    "typecheck": "pnpm typecheck:protocol",
+    "test": "pnpm test:foundation",
+    "check": "pnpm check:catalog && pnpm typecheck:protocol && pnpm test:foundation"
   },
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "typescript": "5.9.3"
   }
 }
