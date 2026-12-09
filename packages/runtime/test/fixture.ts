@@ -22,7 +22,7 @@ export function fixtureEnvelope(input: z.output<typeof fixtureInput>) {
   };
 }
 export const makeFixtureTool = (run: (input: z.output<typeof fixtureInput>, signal: AbortSignal) => Promise<unknown> = async input => fixtureEnvelope(input)) =>
-  defineLocalTool({ id: fixtureId, name: fixtureName, description: "Compute the mean of synthetic numbers. Test fixture only.", input: fixtureInput, findings: fixtureFindings, run });
+  defineLocalTool({ id: fixtureId, name: fixtureName, description: "Compute the mean of synthetic numbers. Test fixture only.", input: fixtureInput, findings: fixtureFindings, openWorld: false, run });
 export function fixtureCatalog(): Catalog {
   return {
     schemaVersion: 1,

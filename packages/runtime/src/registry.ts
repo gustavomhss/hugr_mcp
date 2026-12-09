@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { hugrEnvelopeSchema, prepareQualifiedEnvelope, QUALIFIED_PROTOCOL } from "@hugr-datadog/shared/protocol";
-import type { Tool, CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { ToolSchema, type Tool, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
 const localName = /^[a-zA-Z0-9_.-]{1,128}$/;
 const qualifiedId = /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_]*$/;
@@ -40,6 +40,7 @@ export function defineLocalTool<I extends z.ZodType, F extends z.ZodType>(config
   description: string;
   input: I;
   findings: F;
+  openWorld?: boolean;
   run: (input: z.output<I>, signal: AbortSignal) => Promise<unknown>;
 }): LocalTool {
   if (!qualifiedId.test(config.id) || !localName.test(config.name) || !config.description.trim()) {
@@ -48,12 +49,15 @@ export function defineLocalTool<I extends z.ZodType, F extends z.ZodType>(config
   const input = z.toJSONSchema(config.input, { io: "input" });
   const output = z.toJSONSchema(hugrEnvelopeSchema(config.findings), { io: "output" });
   if (input.type !== "object" || output.type !== "object") throw new Error("object schema required");
-  const descriptor: Tool = {
+  // Zod's JSON Schema types also permit boolean property schemas; the MCP SDK
+  // descriptor restricts top-level property values to objects. Validate the
+  // actual wire representation with the SDK instead of coercing its types.
+  const descriptor = ToolSchema.parse({
     name: config.name, description: config.description,
-    inputSchema: { ...input, type: "object" },
-    outputSchema: { ...output, type: "object" },
-    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-  };
+    inputSchema: JSON.parse(JSON.stringify(input)),
+    outputSchema: JSON.parse(JSON.stringify(output)),
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: config.openWorld ?? true },
+  });
   return {
     id: config.id, descriptor,
     async invoke(raw, signal) {
