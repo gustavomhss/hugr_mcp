@@ -16,7 +16,8 @@
     "@hugr-datadog/shared": "workspace:*",
     "@modelcontextprotocol/sdk": "1.29.0",
     "tsx": "4.22.4",
-    "zod": "4.4.3"
+    "zod": "4.4.3",
+    "@hugr/stripe": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.0",

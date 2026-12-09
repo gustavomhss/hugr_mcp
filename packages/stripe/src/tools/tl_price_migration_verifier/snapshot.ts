@@ -27,7 +27,7 @@ export const PriceSnapshotInput=z.strictObject({
 }).superRefine((s,ctx)=>{
   if(s.cutover>s.asOf||s.oldPriceId===s.target.priceId)ctx.addIssue({code:"custom",message:"Invalid migration boundary or identical price IDs"});
   if(new Set(s.items.map(i=>i.id)).size!==s.items.length)ctx.addIssue({code:"custom",message:"Duplicate cohort item"});
-  for(const i of s.items)if(i.invoice&&i.invoice.createdAt>s.asOf)ctx.addIssue({code:"custom",message:"Invoice after snapshot cutoff"});
+  for(const i of s.items)if(i.invoice&&(i.invoice.createdAt>s.asOf||i.invoice.periodStart>s.asOf))ctx.addIssue({code:"custom",message:"Invoice after snapshot cutoff"});
 });
 const migrationState=z.enum(["migrated","still_old","unexpected_price","baseline_not_old","unknown"]);
 const invoiceState=z.enum(["not_supplied","not_migrated","pre_cutover","unsupported_basis","currency_mismatch","price_mismatch","amount_mismatch","matches"]);
@@ -85,7 +85,7 @@ export function assessPriceSnapshot(raw:unknown,now:()=>Date=()=>new Date()):Sna
   const review=rows.filter(r=>r.migration!=="migrated"||["currency_mismatch","price_mismatch","amount_mismatch"].includes(r.invoiceCheck)).map(r=>r.id);
   return snapshotReport({
     tool:PRICE_SNAPSHOT_TOOL,scope:{cutover:s.cutover,as_of:s.asOf,source:"operator-supplied item snapshot"},
-    decision:{verdict:unresolved?"partial_cohort":migrated<assessable?"migration_incomplete":invoiceMatches<invoiceComparable||review.length?"invoice_review_needed":"observed_migration_complete",
+    decision:{verdict:unresolved?"partial_cohort":migrated<assessable?"migration_incomplete":invoiceMatches<invoiceComparable||review.length?"invoice_review_needed":"observed_price_state_complete",
       headline:migrated+" / "+assessable+" assessable items on target price; "+invoiceMatches+" / "+invoiceComparable+" comparable lines match.",
       score:findings.migrationPercent,score_semantics:"Migrated / assessable items (%), not billing correctness.",
       confidence:assessable/selected,counts,

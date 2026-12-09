@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/stripe':
+        specifier: workspace:*
+        version: link:../stripe
       '@hugr/aws-rds':
         specifier: workspace:*
         version: link:../aws-rds

@@ -16,5 +16,9 @@
   },
   "devDependencies": {
     "@types/node": "22.20.0"
+  },
+  "exports": {
+    "./price-migration-snapshot": "./src/tools/tl_price_migration_verifier/snapshot.ts",
+    "./balance-reconciliation-snapshot": "./src/tools/tl_balance_fund_flow_reconciliation/snapshot.ts"
   }
 }
