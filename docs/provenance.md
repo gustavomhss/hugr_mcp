@@ -20,3 +20,7 @@ The 15 source files under `packages/kernel/src/{formatter,http,ports,tool}` were
 ## Pilot provider workspace and regression tests
 
 The PagerDuty support adapter, formatter, types and adapter test were restored from the pinned upstream revision. Its constants file omits the historical tier/trial section. The 12 existing handler directories are unchanged. Three upstream shared regression suites were restored. Vitest and its pinned transitive closure were extracted from the original lock; unrelated upstream dependencies and workspace packages were not copied. No hosted server or registration was imported.
+
+## HTTP provider candidate recovery
+
+Recovered 41 support files across Stripe, Vercel, Sentry and Supabase, including existing adapter tests and incident helpers. The four constants files omit the original tier quotas and trial definitions. All candidate tool directories remain unchanged. No old hosted server, registration, billing or deployment configuration was imported. All workspaces use the existing pinned dependency closure and Linux CI.

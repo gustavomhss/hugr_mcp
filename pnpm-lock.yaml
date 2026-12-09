@@ -47,6 +47,70 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
 
+  packages/stripe:
+    dependencies:
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@hugr/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      zod:
+        specifier: 4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.0
+        version: 22.20.0
+
+  packages/vercel:
+    dependencies:
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@hugr/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      zod:
+        specifier: 4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.0
+        version: 22.20.0
+
+  packages/sentry:
+    dependencies:
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@hugr/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      zod:
+        specifier: 4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.0
+        version: 22.20.0
+
+  packages/supabase:
+    dependencies:
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@hugr/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      zod:
+        specifier: 4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.0
+        version: 22.20.0
+
 packages:
 
   '@babel/helper-string-parser@7.29.7':
