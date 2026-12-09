@@ -46,7 +46,7 @@ type Row=Findings["currencies"][number];
  */
 export function assessBalanceSnapshot(raw:unknown,now:()=>Date=()=>new Date()):SnapshotReport<Findings>{
   const s=BalanceSnapshotInput.parse(raw);
-  const rows:Row[]=s.currencies.map(c=>{
+  const rows=s.currencies.map<Row>(c=>{
     const observedNetMinor=c.state==="unavailable"?null:c.entries.reduce((sum,r)=>sum+r.netMinor,0);
     const complete=c.state==="complete"&&c.openingMinor!==null&&c.closingMinor!==null&&observedNetMinor!==null;
     const expectedClosingMinor=complete?c.openingMinor!+observedNetMinor!:null;
