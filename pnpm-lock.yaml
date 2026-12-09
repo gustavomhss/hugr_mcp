@@ -347,6 +347,9 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
+      '@hugr/pagerduty':
+        specifier: workspace:*
+        version: link:../pagerduty
       '@hugr/aws-rds':
         specifier: workspace:*
         version: link:../aws-rds
