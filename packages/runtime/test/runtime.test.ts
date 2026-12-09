@@ -145,3 +145,39 @@ describe("real child-process stdio", () => {
     expect(stderr).toBe("");
   });
 });
+
+describe("explicit structured-output text policy",()=>{
+  it("keeps the complete JSON text fallback by default",async()=>{
+    await withClient(async client=>{
+      const result=await client.callTool({name:fixtureName,arguments:{samples:[20,40]}});
+      if(!("structuredContent" in result)||!result.structuredContent)throw Error("missing structured result");
+      const item=result.content[0];
+      if(item?.type!=="text")throw Error("missing text fallback");
+      expect(JSON.parse(item.text)).toEqual(result.structuredContent);
+    });
+  });
+  it("summarizes only the text fallback while preserving full validated structured evidence",async()=>{
+    let baseline:unknown;
+    let fullBytes=0;
+    await withClient(async client=>{
+      const result=await client.callTool({name:fixtureName,arguments:{samples:[20,40]}});
+      baseline=result.structuredContent;fullBytes=Buffer.byteLength(JSON.stringify(result),"utf8");
+    });
+    await withClient(async client=>{
+      const result=await client.callTool({name:fixtureName,arguments:{samples:[20,40]}});
+      expect(result.structuredContent).toEqual(baseline);
+      const item=result.content[0];
+      if(item?.type!=="text")throw Error("missing summary");
+      expect(JSON.parse(item.text)).toMatchObject({tool:fixtureName,score:30,confidence:1});
+      expect(item.text).toContain("structuredContent");
+      expect(Buffer.byteLength(JSON.stringify(result),"utf8")).toBeLessThan(fullBytes);
+      console.info("HUGR_MCP_TEXT_POLICY "+JSON.stringify({fullBytes,summaryBytes:Buffer.byteLength(JSON.stringify(result),"utf8")}));
+    },makeFixtureTool(),{textMode:"summary"});
+  });
+  it("preserves fixed errors in summary mode",async()=>{
+    await withClient(async client=>{
+      expect(await client.callTool({name:"unknown",arguments:{}})).toMatchObject(failure("unknown_tool"));
+      expect(await client.callTool({name:fixtureName,arguments:{samples:[]}})).toMatchObject(failure("invalid_arguments"));
+    },makeFixtureTool(),{textMode:"summary"});
+  });
+});

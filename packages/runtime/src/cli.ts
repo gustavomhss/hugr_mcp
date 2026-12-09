@@ -3,6 +3,7 @@ import { loadCatalog, summarizeCatalog } from "./catalog.js";
 import { buildRegistry } from "./registry.js";
 import { createLocalServer } from "./server.js";
 import { qualifiedTools } from "./qualified.js";
+import { readResultTextMode } from "./result-text.js";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -13,7 +14,7 @@ async function main() {
     process.stdout.write(JSON.stringify(summarizeCatalog(catalog), null, 2) + "\n");
     return;
   }
-  const server = createLocalServer(registry);
+  const server = createLocalServer(registry, {textMode:readResultTextMode(process.env.HUGR_MCP_TEXT_MODE)});
   await server.connect(new StdioServerTransport());
 }
 main().catch(() => {

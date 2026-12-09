@@ -1,6 +1,7 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { ListToolsRequestSchema, CallToolRequestSchema, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { errorResult, type LocalTool } from "./registry.js";
+import { compactResultText, type ResultTextMode } from "./result-text.js";
 
 export const DEFAULT_TIMEOUT_MS = 30_000;
 export const DEFAULT_MAX_ACTIVE = 4;
@@ -9,6 +10,7 @@ export const MAX_ARGUMENT_BYTES = 16_384;
 export interface RuntimeOptions {
   timeoutMs?: number;
   maxActive?: number;
+  textMode?: ResultTextMode;
 }
 
 /** One stdio session; no HTTP listener, external auth, telemetry or provider
@@ -19,6 +21,8 @@ export interface RuntimeOptions {
 export function createLocalServer(registry: ReadonlyMap<string, LocalTool>, options: RuntimeOptions = {}) {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxActive = options.maxActive ?? DEFAULT_MAX_ACTIVE;
+  const textMode = options.textMode ?? "json";
+  if (textMode !== "json" && textMode !== "summary") throw new Error("invalid_result_text_mode");
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > DEFAULT_TIMEOUT_MS
     || !Number.isSafeInteger(maxActive) || maxActive < 1 || maxActive > DEFAULT_MAX_ACTIVE) {
     throw new Error("invalid runtime limits");
@@ -53,7 +57,7 @@ export function createLocalServer(registry: ReadonlyMap<string, LocalTool>, opti
       .catch(() => errorResult("tool_failed"))
       .finally(() => { active--; });
     try {
-      return await Promise.race([work, interrupted]);
+      return compactResultText(await Promise.race([work, interrupted]), textMode);
     } finally {
       clearTimeout(timer);
       extra.signal.removeEventListener("abort", onAbort);
