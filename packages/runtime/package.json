@@ -1,0 +1,23 @@
+{
+  "name": "@hugr/mcp-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Local stdio MCP runtime; explicit reviewed registry only",
+  "scripts": {
+    "start": "tsx src/cli.ts",
+    "catalog": "tsx src/cli.ts --catalog",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@hugr-datadog/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "tsx": "4.22.4",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.0"
+  }
+}

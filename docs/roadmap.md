@@ -13,7 +13,7 @@
 - Reconcile old incident and hugr/1 formats through explicit migration contracts.
 - All imported candidates must remain preserved, and broken imports/test fixtures must be fixed or documented as unresolved. No fake adapters, skipped failing gates or dummy success.
 
-## F2 — standalone MCP runtime
+## F2 — standalone MCP runtime (transport foundation implementation underway)
 - Implement standard stdio lifecycle, discovery, validated invocation, bounded provider calls and error handling.
 - Expose only explicitly qualified tools; credentials remain user-supplied and locally scoped.
 - Add conformance/smoke tests using the official MCP client and mock providers, reproducible local installation, and an offline catalog.
@@ -34,3 +34,5 @@
 
 - All 13 provider workspaces passed frozen installation, typecheck and existing regression suites at commit `a45f284e3565bf682af900692bf7cb503897a7af`: [Linux CI run 48236860908](https://github.com/gustavomhss/hugr_mcp/actions/runs/48236860908), 1,713 tests passed. This does not qualify any tool for production.
 - [Protocol migration and publication boundary](protocol-migration.md) is the next acceptance layer. Existing handlers are not automatically converted.
+
+- The canonical contract baseline at `100e6a34a19a249dd5360a48ad8fa7426a9b2baf` passed [Linux CI run 48237844464](https://github.com/gustavomhss/hugr_mcp/actions/runs/48237844464), 1,728 tests passed. Tool-level migrations remain open.

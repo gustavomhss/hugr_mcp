@@ -1,0 +1,102 @@
+import { z } from "zod";
+import { hugrEnvelopeSchema, prepareQualifiedEnvelope, QUALIFIED_PROTOCOL } from "@hugr-datadog/shared/protocol";
+import type { Tool, CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+
+const localName = /^[a-zA-Z0-9_.-]{1,128}$/;
+const qualifiedId = /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_]*$/;
+
+export const catalogSchema = z.object({
+  schemaVersion: z.literal(1),
+  tools: z.array(z.object({
+    id: z.string().regex(qualifiedId),
+    status: z.enum(["imported_unverified","implemented_unverified","qualified"]),
+    mcpName: z.string().optional(),
+    contractVersion: z.string().optional(),
+    evidence: z.string().optional(),
+  })),
+  designs: z.array(z.object({ id: z.string(), status: z.enum(["designed","implemented_unverified","qualified"]) })),
+  unresolvedRefactorNames: z.array(z.string()),
+});
+export type Catalog = z.infer<typeof catalogSchema>;
+
+export function errorResult(code: string): CallToolResult {
+  return { isError: true, content: [{ type: "text", text: JSON.stringify({ error: code }) }] };
+}
+
+export interface LocalTool {
+  readonly id: string;
+  readonly descriptor: Tool;
+  invoke(raw: unknown, signal: AbortSignal): Promise<CallToolResult>;
+}
+
+/** Accept only explicit, typed local read-only handlers. No shell, dynamic
+ * imports, remote discovery or automatic registration is provided here.
+ * Provider-specific access controls and credential policies are outside this
+ * transport foundation and must be reviewed before adding any real tool.
+ */
+export function defineLocalTool<I extends z.ZodType, F extends z.ZodType>(config: {
+  id: string;
+  name: string;
+  description: string;
+  input: I;
+  findings: F;
+  run: (input: z.output<I>, signal: AbortSignal) => Promise<unknown>;
+}): LocalTool {
+  if (!qualifiedId.test(config.id) || !localName.test(config.name) || !config.description.trim()) {
+    throw new Error("invalid local tool definition");
+  }
+  const input = z.toJSONSchema(config.input, { io: "input" });
+  const output = z.toJSONSchema(hugrEnvelopeSchema(config.findings), { io: "output" });
+  if (input.type !== "object" || output.type !== "object") throw new Error("object schema required");
+  const descriptor: Tool = {
+    name: config.name, description: config.description,
+    inputSchema: { ...input, type: "object" },
+    outputSchema: { ...output, type: "object" },
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+  };
+  return {
+    id: config.id, descriptor,
+    async invoke(raw, signal) {
+      if (signal.aborted) return errorResult("cancelled");
+      const parsed = config.input.safeParse(raw);
+      if (!parsed.success) return errorResult("invalid_arguments");
+      try {
+        const value = await config.run(parsed.data, signal);
+        if (signal.aborted) return errorResult("cancelled");
+        const result = prepareQualifiedEnvelope(config.name, value, config.findings);
+        if (!result.ok) return errorResult(result.reason);
+        return { content: [{ type: "text", text: result.json }], structuredContent: { ...result.envelope } };
+      } catch {
+        return errorResult("tool_failed");
+      }
+    },
+  };
+}
+
+/** Exact set equality: a candidate cannot be listed or called by accident.
+ * The production entries come only from a checked-in, explicitly reviewed
+ * registry, never from a request, environment variable or directory scan.
+ */
+export function buildRegistry(catalog: Catalog, entries: readonly LocalTool[]): ReadonlyMap<string, LocalTool> {
+  const knownIds = new Set<string>();
+  const expected = new Map<string, string>();
+  for (const row of catalog.tools) {
+    if (knownIds.has(row.id)) throw new Error("duplicate catalog id");
+    knownIds.add(row.id);
+    if (row.status !== "qualified") continue;
+    if (row.contractVersion !== QUALIFIED_PROTOCOL || !row.mcpName || !localName.test(row.mcpName)
+      || !row.evidence || !/^evidence\/[a-zA-Z0-9_./-]+\.md$/.test(row.evidence)
+      || row.evidence.split("/").includes("..")
+      || expected.has(row.mcpName)) throw new Error("invalid qualified catalog entry");
+    expected.set(row.mcpName, row.id);
+  }
+  const registry = new Map<string, LocalTool>();
+  for (const entry of entries) {
+    if (expected.get(entry.descriptor.name) !== entry.id || registry.has(entry.descriptor.name)) {
+      throw new Error("registry differs from qualified catalog");
+    }
+    registry.set(entry.descriptor.name, entry);
+  }
+  if (registry.size !== expected.size) throw new Error("qualified registry incomplete");
+  return registry;
+}

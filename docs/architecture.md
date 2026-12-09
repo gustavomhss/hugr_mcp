@@ -26,3 +26,5 @@ All 13 provider workspaces are structurally recovered and have a green build/reg
 The existing protocol and incident-format variants need an explicit compatibility plan. A migration must preserve semantics and distinguish verified evidence from heuristic scores. No global score comparability without calibration. Missing/partial/paginated data, scope, time window and assumptions are part of the output contract. Maintain a compact structured MCP result with an accessible evidence path.
 
 See [protocol migration](protocol-migration.md) for the canonical publication boundary and legacy migration rules.
+
+The standalone transport foundation lives in `packages/runtime`: official SDK stdio, a checked-in qualified registry, offline catalog, strict result boundary, bounded admission and cooperative cancellation. The production registry starts empty; no provider integration is exposed merely because its workspace compiles. The runtime does not yet load credentials or persist history.

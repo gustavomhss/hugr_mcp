@@ -26,6 +26,7 @@ designs/               # historical triage and design evidence
 docs/                  # architecture, standards, roadmap
 packages/kernel/      # neutral HTTP and tool contracts
 packages/shared/      # protocol, analysis and compatibility primitives
+packages/runtime/     # local MCP transport and explicit qualified registry
 packages/<provider>/   # adapters, build/test config and imported candidates
 scripts/               # deterministic repository checks
 ```
@@ -45,3 +46,7 @@ These checks cover the inventory, all provider workspace manifests, kernel and s
 ## License
 
 [MIT](LICENSE). Free for personal and commercial use, modification and self-hosting. No paid tool tier.
+
+## Runtime development
+
+See [standalone runtime](packages/runtime/README.md). The production registry remains empty until individual qualification; the test fixture is isolated from the public CLI.

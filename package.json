@@ -25,7 +25,9 @@
     "test:shared": "tsc -p packages/shared/tsconfig.build.json && node --test packages/shared/test/foundation.test.mjs",
     "typecheck:providers": "pnpm -r --if-present run typecheck",
     "test:shared:upstream": "vitest run --config vitest.shared.config.ts",
-    "test:providers": "pnpm -r --if-present run test"
+    "test:providers": "pnpm -r --if-present run test",
+    "start": "pnpm --filter @hugr/mcp-runtime start",
+    "catalog": "pnpm --filter @hugr/mcp-runtime run catalog"
   },
   "devDependencies": {
     "typescript": "5.9.3",
