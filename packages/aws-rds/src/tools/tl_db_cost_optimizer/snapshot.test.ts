@@ -18,11 +18,13 @@ const assess=(raw:unknown=base())=>{
 describe("offline selected RDS cost review",()=>{
   it("reuses the established analytical rules and preserves evidence references",()=>{
     const s=base(),e=assess(s),a=assessCostSnapshot({instances:s.instances,reservations:s.reservations});
-    expect(e.findings.assessment).toEqual({...a,findings:a.findings.map(({id,rule})=>({id,rule}))});
+    const restored=e.findings.assessment.findings.flatMap(g=>g.rules.map(rule=>({id:e.findings.instances.records[g.recordIndex]!.id,rule})));
+    expect(restored).toEqual(a.findings.map(({id,rule})=>({id,rule})));
+    expect({...e.findings.assessment,findings:restored}).toEqual({...a,findings:a.findings.map(({id,rule})=>({id,rule}))});
     expect(e.decision).toMatchObject({score:50,confidence:1,verdict:"review_flags_observed"});
     expect(e.impact.affected_resources).toEqual(["a"]);
     expect(e.impact.estimated_cost_usd).toBeNull();
-    for(const flag of e.findings.assessment.findings)expect(e.findings.instances.records.filter(r=>r.id===flag.id)).toHaveLength(1);
+    for(const flag of e.findings.assessment.findings)expect(e.findings.instances.records[flag.recordIndex]).toBeDefined();
   });
   it("retains missing selected aliases and uses the selected denominator for coverage",()=>{
     const s=base(),e=assess({...s,selectedInstanceIds:["a","b","c"],instances:{state:"partial",records:[instance("a","db.r4.large","gp2"),instance("b")]}});
@@ -77,11 +79,30 @@ describe("offline selected RDS cost review",()=>{
     const records=Array.from({length:24},(_,i)=>instance(alias("i",i),"db.r4.large","gp2",1_000_000));
     const q={...s,selectedInstanceIds:records.map(r=>r.id),instances:{state:"complete",records},reservations:{state:"complete",records:Array.from({length:24},(_,i)=>reservation(alias("r",i),"db.r4.large",1_000_000))}};
     const e=assess(q);
-    expect(e.findings.assessment.findings).toHaveLength(48);
+    expect(e.findings.assessment.findings).toHaveLength(24);
+    expect(e.findings.assessment.findings.flatMap(g=>g.rules)).toHaveLength(48);
     expect(e.findings.reservations?.records).toHaveLength(24);
     expect(e.findings.assessment.classCounts).toEqual([{instanceClass:"db.r4.large",observedInstances:24,observedActiveReservedUnits:24_000_000}]);
     const checked=prepareQualifiedEnvelope(RDS_SNAPSHOT_TOOL,e,RdsSnapshotFindings);
     if(!checked.ok)throw Error(checked.reason);
     console.info("HUGR_RDS_OFFLINE_SNAPSHOT "+JSON.stringify({instances:24,reservations:24,inputBytes:Buffer.byteLength(JSON.stringify(q)),envelopeBytes:checked.utf8Bytes,providerCalls:0}));
+  });
+
+  it("keeps maximum-length distinct classes and complete or partial source states inside the output budget",()=>{
+    const alias=(p:string,i:number)=>p+String(i).padStart(2,"0")+"x".repeat(45);
+    const className=(i:number)=>"db.r4."+String(i).padStart(2,"0")+"x".repeat(52);
+    const records=Array.from({length:24},(_,i)=>instance(alias("i",i),className(i),"gp2",1_000_000));
+    const reserve=Array.from({length:24},(_,i)=>reservation(alias("r",i),className(i),1_000_000));
+    for(const state of ["complete","partial"] as const){
+      const q={scopeAlias:"s".repeat(48),capturedAt:4_102_444_800,selectedInstanceIds:records.map(r=>r.id),instances:{state,records},reservations:{state,records:reserve}};
+      const e=assess(q);
+      expect(e.findings.assessment.classCounts).toHaveLength(24);
+      expect(e.findings.assessment.findings.flatMap(g=>g.rules)).toHaveLength(48);
+      expect(e.findings.instances.records).toEqual(records);
+      expect(e.findings.reservations?.records).toEqual(reserve);
+      const checked=prepareQualifiedEnvelope(RDS_SNAPSHOT_TOOL,e,RdsSnapshotFindings);
+      if(!checked.ok)throw Error(checked.reason);
+      console.info("HUGR_RDS_OFFLINE_BOUND "+JSON.stringify({state,instances:24,reservations:24,classes:24,inputBytes:Buffer.byteLength(JSON.stringify(q)),envelopeBytes:checked.utf8Bytes,providerCalls:0}));
+    }
   });
 });

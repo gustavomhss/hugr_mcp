@@ -29,7 +29,9 @@ export const RdsSnapshotInput=z.strictObject({
       ctx.addIssue({code:"custom",message:"Duplicate or unavailable reservation observations"});
   }
 });
-const flagReference=CostAssessmentSchema.shape.findings.element.pick({id:true,rule:true}).extend({id:observationId});
+// Group each instance's rules by its position in the sorted records.
+const rule=CostAssessmentSchema.shape.findings.element.shape.rule;
+const flagReference=z.strictObject({recordIndex:z.number().int().min(0).max(23),rules:z.array(rule).min(1).max(2)});
 const count=z.number().int().nonnegative();
 export const RdsSnapshotFindings=z.strictObject({
   selectedInstanceIds:RdsSnapshotInput.shape.selectedInstanceIds,
@@ -37,7 +39,7 @@ export const RdsSnapshotFindings=z.strictObject({
   reservations:reservations.nullable(),
   missingInstanceIds:z.array(observationId).max(24),
   assessment:CostAssessmentSchema.extend({
-    findings:z.array(flagReference).max(48),
+    findings:z.array(flagReference).max(24),
     classCounts:CostAssessmentSchema.shape.classCounts.max(24),
   }),
   counts:z.strictObject({selected:count,observed:count,assessable:count,flaggedAssessable:count,flaggedObserved:count}),
@@ -58,8 +60,12 @@ export function assessRdsReviewSnapshot(raw:unknown,now:()=>Date=()=>new Date())
   const affected=[...new Set(assessment.findings.map(r=>r.id))].sort(compare);
   const counts={selected:selectedInstanceIds.length,observed:assessment.observedInstances,assessable:assessment.fullyAssessableInstances,
     flaggedAssessable:assessment.flaggedAssessableInstances,flaggedObserved:affected.length};
+  const grouped=instances.records.flatMap((r,recordIndex)=>{
+    const rules=assessment.findings.filter(f=>f.id===r.id).map(f=>f.rule);
+    return rules.length?[{recordIndex,rules}]:[];
+  });
   const findings=RdsSnapshotFindings.parse({selectedInstanceIds,instances,reservations,missingInstanceIds,
-    assessment:{...assessment,findings:assessment.findings.map(({id,rule})=>({id,rule}))},counts});
+    assessment:{...assessment,findings:grouped},counts});
   if(assessment.reviewSharePercent===null)return {kind:"not_scored",reason:"insufficient_evidence",findings};
   const coverage=counts.assessable/counts.selected;
   const incomplete=instances.state!=="complete"||counts.assessable!==counts.selected;
@@ -77,8 +83,8 @@ export function assessRdsReviewSnapshot(raw:unknown,now:()=>Date=()=>new Date())
     sources:[{source:"supplied_instances",status:incomplete?"degraded":"ok",records:counts.observed},
       {source:"supplied_reservations",status:reservations===null?"skipped":reserveIncomplete?"degraded":"ok",records:reservations?.records.length??0}],
     degraded,affected,impact:"Configuration review flags only; financial and operational impact unknown.",
-    skillPath:"packages/aws-rds/src/tools/tl_db_cost_optimizer/MIGRATION.md",
-    rules:["Supply only normalized non-sensitive aliases and observed metadata.","Exact-class reservation units are descriptive, not billing coverage.","No resource lookup, inferred utilization, or changes."],
+    skillPath:"packages/aws-rds/src/tools/tl_db_cost_optimizer/OFFLINE-SNAPSHOT.md",
+    rules:["Resolve flag groups by zero-based index into findings.instances.records.","Supply normalized non-sensitive observations only.","Exact-class reservation units are descriptive, not billing coverage.","No resource lookup, inferred utilization, or changes."],
     findings,nextAction:affected.length||incomplete||reserveIncomplete?{action:"Review the supplied flags and missing metadata against workload, compatibility and billing evidence.",why:"Configuration observations alone cannot justify a migration or savings estimate."}:undefined,
   },now);
 }
