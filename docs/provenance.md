@@ -16,3 +16,7 @@ The 15 source files under `packages/kernel/src/{formatter,http,ports,tool}` were
 ## Shared analysis recovery
 
 40 shared source files were recovered from the pinned upstream commit, including the incident compatibility modules, provider signal clients and supporting pure utilities. Of these, constants.ts was adapted to remove SaaS tier quotas, free-tool allowlists and subscription cache constants. The shared entrypoint, package manifest and tests are local additions. The original nine hugr/1 files are unchanged. No hosted middleware, deployment bindings or excluded tool implementations were imported.
+
+## Pilot provider workspace and regression tests
+
+The PagerDuty support adapter, formatter, types and adapter test were restored from the pinned upstream revision. Its constants file omits the historical tier/trial section. The 12 existing handler directories are unchanged. Three upstream shared regression suites were restored. Vitest and its pinned transitive closure were extracted from the original lock; unrelated upstream dependencies and workspace packages were not copied. No hosted server or registration was imported.
