@@ -18,7 +18,8 @@
     "zod": "4.4.3",
     "@hugr/stripe": "workspace:*",
     "@hugr/vercel": "workspace:*",
-    "@hugr/sentry": "workspace:*"
+    "@hugr/sentry": "workspace:*",
+    "@hugr/pagerduty": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.0",

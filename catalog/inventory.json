@@ -235,7 +235,11 @@
     {
       "id": "pagerduty/incident_health_snapshot",
       "path": "packages/pagerduty/src/tools/tl_incident_health_snapshot",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_service_recovery_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/service_recovery_snapshot.md"
     },
     {
       "id": "pagerduty/oncall_program_health_audit",
@@ -250,7 +254,11 @@
     {
       "id": "pagerduty/required_field_audit",
       "path": "packages/pagerduty/src/tools/tl_required_field_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_required_field_presence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/required_field_presence_snapshot.md"
     },
     {
       "id": "pagerduty/service_topology_snapshot",

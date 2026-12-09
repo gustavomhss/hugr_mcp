@@ -51,6 +51,14 @@ const cases=[
       {id:"b",projectAlias:"project",priority:"medium",lastSeen:1_000_000,ownerState:"assigned"},
     ],
   },50],
+  ["pd_required_field_presence_snapshot",{
+    scopeAlias:"sample",capturedAt:500,requiredFields:["owner","purpose"],
+    services:[{alias:"a",teamAlias:"team",fieldStates:["present","missing"]},{alias:"b",teamAlias:null,fieldStates:["unknown","present"]}],
+  },33.33],
+  ["pd_service_recovery_snapshot",{
+    cohortAlias:"sample",beforeAt:100,afterAt:200,
+    services:[{alias:"a",kind:"business",before:"impacted",after:"operational"},{alias:"b",kind:"technical",before:"impacted",after:"impacted"},{alias:"c",kind:"business",before:"operational",after:"operational"}],
+  },50],
 ];
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
@@ -91,7 +99,7 @@ try{
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
         else assert.equal(JSON.parse(item.text).score,score);
       }
-      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview"]){
+      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot"]){
         assert.ok(!expected.includes(name));
         const r=CallToolResultSchema.parse(await client.callTool({name,arguments:{}}));
         assert.equal(r.isError,true);

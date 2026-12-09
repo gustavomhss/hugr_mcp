@@ -16,5 +16,9 @@
   },
   "devDependencies": {
     "@types/node": "22.20.0"
+  },
+  "exports": {
+    "./required-field-presence-snapshot": "./src/tools/tl_required_field_audit/snapshot.ts",
+    "./service-recovery-snapshot": "./src/tools/tl_incident_health_snapshot/snapshot.ts"
   }
 }

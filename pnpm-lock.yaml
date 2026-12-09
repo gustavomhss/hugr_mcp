@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/pagerduty':
+        specifier: workspace:*
+        version: link:../pagerduty
       '@hugr/sentry':
         specifier: workspace:*
         version: link:../sentry
