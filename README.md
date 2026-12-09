@@ -6,7 +6,7 @@ Free, open-source, self-hosted MCP tools for operational diagnosis, correlation 
 
 ## Project status
 
-This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code; full verification and qualification remain required. There is no public runtime release at this stage.
+This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code. Two IDs now have reviewed offline-only snapshot implementations; their original live handlers remain unqualified. The other 106 IDs still require individual qualification. There is no public runtime release at this stage.
 
 ## Start here
 
@@ -50,4 +50,4 @@ These checks cover the inventory, all provider workspace manifests, kernel and s
 
 ## Runtime development
 
-See [standalone runtime](packages/runtime/README.md). The production registry remains empty until individual qualification; the test fixture is isolated from the public CLI.
+See [standalone runtime](packages/runtime/README.md). The explicit registry exposes only the reviewed offline Stripe price migration and balance reconciliation snapshots. No live provider access or synthetic fixture is exposed.

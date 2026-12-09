@@ -20,8 +20,13 @@ async function clientTest(fn:(client:Client)=>Promise<void>){
 }
 const call=async(client:Client,name:string,args:Record<string,unknown>)=>CallToolResultSchema.parse(await client.callTool({name,arguments:args}));
 describe("offline Stripe snapshot MCP candidates",()=>{
-  it("does not publish unqualified candidates",()=>{
-    expect(qualifiedTools.some(t=>tools.some(c=>c.id===t.id))).toBe(false);
+  it("registers the reviewed offline names, not legacy live names",()=>{
+    for(const t of tools){
+      const actual=qualifiedTools.find(q=>q.id===t.id);
+      expect(actual?.descriptor.name).toBe(t.descriptor.name);
+      expect(actual?.descriptor.annotations).toMatchObject({openWorldHint:false,readOnlyHint:true,destructiveHint:false});
+    }
+    expect(qualifiedTools.some(t=>["stripe_price_migration_verifier","stripe_balance_fund_flow_reconciliation"].includes(t.descriptor.name))).toBe(false);
   });
   it("discovers both strict, local read-only tools and checks price migration",async()=>{
     await clientTest(async client=>{

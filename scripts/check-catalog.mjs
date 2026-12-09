@@ -21,6 +21,7 @@ export function validateInventory(inv, actual, exists) {
     if (!actual.has(t.path)) errors.push("missing tool directory: " + t.path);
     for (const f of required) if (!exists(t.path + "/" + f)) errors.push("missing artifact: " + t.path + "/" + f);
     if (!["imported_unverified", "implemented_unverified", "qualified"].includes(t.status)) errors.push("invalid tool status: " + t.id);
+    if (t.qualificationScope !== undefined && (t.status !== "qualified" || t.qualificationScope !== "offline_snapshot")) errors.push("invalid qualification scope: " + t.id);
     if (t.status === "qualified") {
       if (t.contractVersion !== "hugr/1") errors.push("missing/unsupported qualified contract: " + t.id);
       if (typeof t.mcpName !== "string" || !/^[a-zA-Z0-9_.-]+$/.test(t.mcpName)) errors.push("missing/invalid MCP name: " + t.id);

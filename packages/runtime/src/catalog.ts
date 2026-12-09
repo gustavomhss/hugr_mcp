@@ -9,7 +9,7 @@ export function summarizeCatalog(catalog: Catalog) {
   return {
     schemaVersion: catalog.schemaVersion,
     importedCandidates: catalog.tools.filter(t => t.status !== "qualified").length,
-    qualified: catalog.tools.filter(t => t.status === "qualified").map(t => ({ id: t.id, name: t.mcpName })),
+    qualified: catalog.tools.filter(t => t.status === "qualified").map(t => ({ id: t.id, name: t.mcpName, ...(t.qualificationScope ? {scope:t.qualificationScope} : {}) })),
     pendingDesigns: catalog.designs.filter(d => d.status === "designed").length,
     unresolvedRefactors: catalog.unresolvedRefactorNames.length,
   };

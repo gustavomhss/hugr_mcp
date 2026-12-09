@@ -1,4 +1,5 @@
-// Candidate-only, explicit offline inputs. No credential or provider imports.
+// Explicit offline inputs. Only the reviewed snapshot implementations are registered.
+// No credential or provider imports; the original live handlers are not used.
 import { assessPriceSnapshot, PriceSnapshotInput, PriceSnapshotFindings, PRICE_SNAPSHOT_TOOL } from "@hugr/stripe/price-migration-snapshot";
 import { assessBalanceSnapshot, BalanceSnapshotInput, BalanceSnapshotFindings, BALANCE_SNAPSHOT_TOOL } from "@hugr/stripe/balance-reconciliation-snapshot";
 import { defineLocalTool, LocalToolFailure } from "../registry.js";

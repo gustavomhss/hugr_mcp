@@ -61,11 +61,18 @@ describe("Stripe offline candidate stdio",()=>{
       expect(partial).not.toHaveProperty("structuredContent");
     });
   });
-  it("keeps both staged candidates absent from the production CLI",async()=>{
+  it("invokes both reviewed offline tools through the actual production CLI, but not live legacy handlers",async()=>{
     await child(production,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      expect(names).not.toContain(price);expect(names).not.toContain(balance);
-      for(const name of [price,balance])expect(await call(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
+      expect(names).toContain(price);expect(names).toContain(balance);
+      const p=await call(client,price,priceInput),b=await call(client,balance,balanceInput);
+      expect(p.isError).not.toBe(true);expect(b.isError).not.toBe(true);
+      expect(p.structuredContent).toMatchObject({tool:price,decision:{score:50},findings:{counts:{invoiceMatches:1}}});
+      expect(b.structuredContent).toMatchObject({tool:balance,decision:{score:100},findings:{currencies:[{residualMinor:0}]}});
+      for(const name of ["stripe_price_migration_verifier","stripe_balance_fund_flow_reconciliation","aws_rds_db_cost_optimizer"]){
+        expect(names).not.toContain(name);
+        expect(await call(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
+      }
     });
   });
 });
