@@ -23,6 +23,7 @@ export const meta = {
   outputSchema: hugrEnvelopeSchema(TriageFindingsSchema),
   requiredPermissions: ["ec2:DescribeInstances", "ec2:DescribeInstanceStatus", "cloudwatch:GetMetricData"],
   optionalPermissions: [],
+  /** Provider credentials arrive as BYOK request headers (see src/server.ts), never from worker env. */
   requiredHeaders: ["AWS-ACCESS-KEY-ID", "AWS-SECRET-ACCESS-KEY", "AWS-REGION"],
   optionalHeaders: ["AWS-SESSION-TOKEN", "DD-API-KEY", "DD-APPLICATION-KEY", "DD-SITE"],
   envVars: {
