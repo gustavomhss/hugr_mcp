@@ -13,7 +13,7 @@
 - Reconcile old incident and hugr/1 formats through explicit migration contracts.
 - All imported candidates must remain preserved, and broken imports/test fixtures must be fixed or documented as unresolved. No fake adapters, skipped failing gates or dummy success.
 
-## F2 — standalone MCP runtime (transport foundation implementation underway)
+## F2 — standalone MCP runtime (transport foundation verified; provider integration staged)
 - Implement standard stdio lifecycle, discovery, validated invocation, bounded provider calls and error handling.
 - Expose only explicitly qualified tools; credentials remain user-supplied and locally scoped.
 - Add conformance/smoke tests using the official MCP client and mock providers, reproducible local installation, and an offline catalog.
@@ -36,3 +36,6 @@
 - [Protocol migration and publication boundary](protocol-migration.md) is the next acceptance layer. Existing handlers are not automatically converted.
 
 - The canonical contract baseline at `100e6a34a19a249dd5360a48ad8fa7426a9b2baf` passed [Linux CI run 48237844464](https://github.com/gustavomhss/hugr_mcp/actions/runs/48237844464), 1,728 tests passed. Tool-level migrations remain open.
+
+- Runtime and staged RDS collection/report baseline: [Linux CI run 48240356373](https://github.com/gustavomhss/hugr_mcp/actions/runs/48240356373), 1,776 tests passed. Local provider wiring, benchmark and individual review remain separate gates.
+- [Qualification workflow](qualification-workflow.md) defines the per-tool acceptance record and batch method.

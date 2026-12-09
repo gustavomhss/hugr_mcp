@@ -15,3 +15,5 @@ Before promoting a tool:
 For new designs, reconstruct a complete specification before coding. Names in historical ledgers are ideas, not implementation specifications. Prefer a smaller number of genuinely useful composites over count-driven expansion.
 
 The [protocol migration contract](protocol-migration.md) governs publication. A qualified entry must declare `contractVersion: "hugr/1"` and use a tool-specific findings schema. No legacy output is automatically promoted.
+
+Use the [qualification workflow](qualification-workflow.md) and [evidence record template](qualification-record-template.md) for every candidate. The CI matrix is a regression gate, not automatic qualification.

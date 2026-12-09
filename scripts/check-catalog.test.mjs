@@ -1,3 +1,4 @@
+import { planWorkspaces } from "./ci-workspaces.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -38,4 +39,11 @@ test("qualified tools require a canonical contract and matching evidence", () =>
   assert.deepEqual(validateInventory(i,actual,exists),[]);
   i.tools[0].contractVersion="legacy";
   assert.match(validateInventory(i,actual,exists).join(),/missing\/unsupported qualified contract/);
+});
+
+test("CI matrix covers every catalogued provider and the runtime exactly once",()=>{
+  const input={schemaVersion:1,tools:[{id:"b/two"},{id:"a/one"},{id:"b/three"}]};
+  assert.deepEqual(planWorkspaces(input),["@hugr/mcp-runtime","@hugr/a","@hugr/b"]);
+  assert.throws(()=>planWorkspaces({schemaVersion:1,tools:[]}),/invalid inventory/);
+  assert.throws(()=>planWorkspaces({schemaVersion:1,tools:[{id:"../bad"}]}),/invalid tool id/);
 });
