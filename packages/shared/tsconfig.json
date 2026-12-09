@@ -5,7 +5,8 @@
     "moduleResolution": "bundler",
     "lib": [
       "ES2022",
-      "DOM"
+      "DOM",
+      "DOM.Iterable"
     ],
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -15,6 +16,6 @@
     "isolatedModules": true
   },
   "include": [
-    "src/protocol/**/*.ts"
+    "src/**/*.ts"
   ]
 }

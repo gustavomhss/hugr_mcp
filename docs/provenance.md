@@ -12,3 +12,7 @@
 ## Neutral kernel recovery
 
 The 15 source files under `packages/kernel/src/{formatter,http,ports,tool}` were copied byte-for-byte from the pinned upstream revision. The local package manifest, entrypoint, compiler config and foundation tests are new. Hosted identity, entitlements, payments and the old network gateway were not imported.
+
+## Shared analysis recovery
+
+40 shared source files were recovered from the pinned upstream commit, including the incident compatibility modules, provider signal clients and supporting pure utilities. Of these, constants.ts was adapted to remove SaaS tier quotas, free-tool allowlists and subscription cache constants. The shared entrypoint, package manifest and tests are local additions. The original nine hugr/1 files are unchanged. No hosted middleware, deployment bindings or excluded tool implementations were imported.

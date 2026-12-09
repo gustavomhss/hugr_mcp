@@ -6,9 +6,27 @@
   "type": "module",
   "description": "HuGR shared protocol primitives; legacy package name retained during extraction",
   "exports": {
-    "./protocol": "./src/protocol/index.ts"
+    ".": "./src/index.ts",
+    "./protocol": "./src/protocol/index.ts",
+    "./incident": "./src/incident/index.ts",
+    "./incident/testing": "./src/incident/testing.ts",
+    "./incident/protocol": "./src/incident/protocol/index.ts",
+    "./types": "./src/types/index.ts",
+    "./constants": "./src/constants.ts",
+    "./aws/pagination": "./src/aws/pagination.ts",
+    "./datadog/client": "./src/datadog/client.ts",
+    "./datadog/retry": "./src/datadog/retry.ts",
+    "./datadog/circuitBreaker": "./src/datadog/circuitBreaker.ts",
+    "./datadog/rateLimitManager": "./src/datadog/rateLimitManager.ts",
+    "./datadog/queryEscape": "./src/datadog/queryEscape.ts",
+    "./formatter/output": "./src/formatter/output.ts",
+    "./formatter/errors": "./src/formatter/errors.ts",
+    "./formatter/idResolver": "./src/formatter/idResolver.ts",
+    "./correlator/temporal": "./src/correlator/temporal.ts",
+    "./correlator/hintFilter": "./src/correlator/hintFilter.ts"
   },
   "dependencies": {
-    "zod": "4.4.3"
+    "zod": "4.4.3",
+    "@hugr/kernel": "workspace:*"
   }
 }

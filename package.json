@@ -15,12 +15,14 @@
   "scripts": {
     "check:catalog": "node scripts/check-catalog.mjs",
     "test:foundation": "node --test scripts/check-catalog.test.mjs",
-    "typecheck:protocol": "tsc --noEmit -p packages/shared/tsconfig.json",
-    "typecheck": "pnpm typecheck:protocol && pnpm typecheck:kernel",
-    "test": "pnpm test:foundation && pnpm test:kernel",
+    "typecheck:protocol": "tsc --noEmit -p packages/shared/tsconfig.protocol.json",
+    "typecheck": "pnpm typecheck:kernel && pnpm typecheck:shared",
+    "test": "pnpm test:foundation && pnpm test:kernel && pnpm test:shared",
     "check": "pnpm check:catalog && pnpm typecheck && pnpm test",
     "typecheck:kernel": "tsc --noEmit -p packages/kernel/tsconfig.json",
-    "test:kernel": "tsc -p packages/kernel/tsconfig.build.json && node --test packages/kernel/test/foundation.test.mjs"
+    "test:kernel": "tsc -p packages/kernel/tsconfig.build.json && node --test packages/kernel/test/foundation.test.mjs",
+    "typecheck:shared": "tsc --noEmit -p packages/shared/tsconfig.json",
+    "test:shared": "tsc -p packages/shared/tsconfig.build.json && node --test packages/shared/test/foundation.test.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"

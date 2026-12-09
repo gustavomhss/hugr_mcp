@@ -23,7 +23,8 @@ This is an extraction and qualification project, not a production-ready MCP serv
 catalog/               # canonical lifecycle inventory
 designs/               # historical triage and design evidence
 docs/                  # architecture, standards, roadmap
-packages/shared/      # shared protocol (currently independently typechecked)
+packages/kernel/      # neutral HTTP and tool contracts
+packages/shared/      # protocol, analysis and compatibility primitives
 packages/<provider>/src/tools/  # imported tool candidates; not exposed yet
 scripts/               # deterministic repository checks
 ```
@@ -38,7 +39,7 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-These checks validate the inventory, foundation tests and shared protocol types. They do not claim that the provider handlers compile, pass their tests or can be served over MCP. See the roadmap for those gates.
+These checks validate the inventory, kernel and shared typechecks, and deterministic foundation tests. They do not claim that the provider handlers compile, pass their tests or can be served over MCP. See the roadmap for those gates.
 
 ## License
 
