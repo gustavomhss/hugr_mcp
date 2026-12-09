@@ -19,7 +19,8 @@
     "@hugr/stripe": "workspace:*",
     "@hugr/vercel": "workspace:*",
     "@hugr/sentry": "workspace:*",
-    "@hugr/pagerduty": "workspace:*"
+    "@hugr/pagerduty": "workspace:*",
+    "@hugr/aws-cloudwatch": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.0",

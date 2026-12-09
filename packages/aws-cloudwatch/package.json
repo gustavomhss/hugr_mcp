@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "aws-cloudwatch imported diagnostic candidates; not exposed to MCP",
+  "description": "CloudWatch offline snapshots and unqualified legacy live handlers",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config vitest.config.ts"
@@ -12,12 +12,16 @@
   "dependencies": {
     "@hugr-datadog/shared": "workspace:*",
     "@hugr/kernel": "workspace:*",
-    "zod": "4.4.3",
-    "@aws-sdk/client-cloudwatch": "3.1055.0",
-    "@aws-sdk/client-cloudwatch-logs": "3.1055.0"
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@types/node": "22.20.0",
-    "fast-check": "4.8.0"
+    "fast-check": "4.8.0",
+    "@aws-sdk/client-cloudwatch": "3.1055.0",
+    "@aws-sdk/client-cloudwatch-logs": "3.1055.0"
+  },
+  "exports": {
+    "./metric-statistics-snapshot": "./src/tools/tl_get_metric_statistics/snapshot.ts",
+    "./metric-deviation-snapshot": "./src/tools/tl_metric_anomaly_check/snapshot.ts"
   }
 }
