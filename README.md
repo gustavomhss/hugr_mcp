@@ -39,7 +39,7 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-These checks validate the inventory, kernel and shared typechecks, and deterministic foundation tests. They do not claim that the provider handlers compile, pass their tests or can be served over MCP. See the roadmap for those gates.
+These checks cover the inventory, all provider workspace manifests, kernel and shared typechecks, provider typechecks and existing mocked test suites. A green run is a build and regression baseline, not proof of production qualification or MCP runtime availability. See the roadmap for those gates.
 
 ## License
 

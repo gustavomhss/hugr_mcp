@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { check, validateInventory } from "./check-catalog.mjs";
+import { check, validateInventory, validateProviderWorkspaces } from "./check-catalog.mjs";
 
 const candidate = {id:"demo/health", path:"packages/demo/src/tools/tl_health", status:"imported_unverified"};
 const sample = () => ({schemaVersion:1,tools:[{...candidate}],designs:[{id:"next",group:"demo",status:"designed"}],unresolvedRefactorNames:[]});
@@ -20,3 +20,11 @@ test("qualified entry requires evidence and MCP name", () => { const i=sample();
 test("design cannot be qualified before implementation", () => { const i=sample(); i.designs[0]={id:"next",group:"demo",status:"qualified",toolId:candidate.id}; assert.match(validateInventory(i,actual,valid).join(), /design qualified before/); });
 test("a duplicate design is rejected", () => { const i=sample(); i.designs.push({...i.designs[0]}); assert.match(validateInventory(i,actual,valid).join(), /duplicate design/); });
 test("provider-qualified tool ids distinguish same basename", () => { const i=sample(); i.tools.push({id:"other/health",path:"packages/other/src/tools/tl_health",status:"imported_unverified"}); const a=new Set(i.tools.map(t=>t.path)); assert.deepEqual(validateInventory(i,a,()=>true),[]); });
+
+test("provider workspace requires a manifest, scripts, license and configs", () => {
+  const manifest = {name:"@hugr/demo",license:"MIT",scripts:{typecheck:"tsc --noEmit",test:"vitest run"}};
+  assert.deepEqual(validateProviderWorkspaces(sample(),()=>manifest,()=>true),[]);
+  assert.match(validateProviderWorkspaces(sample(),()=>null,()=>true).join(), /missing provider workspace/);
+  assert.match(validateProviderWorkspaces(sample(),()=>({...manifest,scripts:{}}),()=>false).join(), /missing provider script.*missing provider config/s);
+  assert.match(validateProviderWorkspaces(sample(),()=>({...manifest,license:"UNLICENSED"}),()=>true).join(), /invalid provider license/);
+});

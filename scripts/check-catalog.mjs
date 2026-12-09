@@ -61,10 +61,36 @@ export function inventoryPaths(root) {
   }
   return found;
 }
+export function validateProviderWorkspaces(inv, readManifest, exists) {
+  const errors = [];
+  const providers = new Set(inv.tools.map(t => t.id.split("/")[0]));
+  for (const provider of providers) {
+    const dir = "packages/" + provider;
+    const manifest = readManifest(dir + "/package.json");
+    if (!manifest) {
+      errors.push("missing provider workspace: " + provider);
+      continue;
+    }
+    if (manifest.name !== "@hugr/" + provider) errors.push("invalid provider package name: " + provider);
+    if (manifest.license !== "MIT") errors.push("invalid provider license: " + provider);
+    for (const script of ["typecheck", "test"]) {
+      if (typeof manifest.scripts?.[script] !== "string" || !manifest.scripts[script].trim()) errors.push("missing provider script: " + provider + "/" + script);
+    }
+    for (const file of ["tsconfig.json", "vitest.config.ts"]) {
+      if (!exists(dir + "/" + file)) errors.push("missing provider config: " + provider + "/" + file);
+    }
+  }
+  return errors;
+}
+
 export function check(root) {
   const inv = JSON.parse(readFileSync(join(root, "catalog", "inventory.json"), "utf8"));
   const exists = (p) => { const f = join(root, p); return existsSync(f) && statSync(f).isFile(); };
-  const errors = validateInventory(inv, inventoryPaths(root), exists);
+  const readManifest = p => exists(p) ? JSON.parse(readFileSync(join(root, p), "utf8")) : null;
+  const errors = [
+    ...validateInventory(inv, inventoryPaths(root), exists),
+    ...validateProviderWorkspaces(inv, readManifest, exists),
+  ];
   if (errors.length) throw new Error(errors.join("\n"));
   return { tools: inv.tools.length, qualified: inv.tools.filter(t => t.status === "qualified").length, pendingDesigns: inv.designs.filter(d => d.status === "designed").length, designs: inv.designs.length, unresolvedRefactors: inv.unresolvedRefactorNames.length };
 }

@@ -28,3 +28,7 @@ Recovered 41 support files across Stripe, Vercel, Sentry and Supabase, including
 ## Remaining provider workspace recovery
 
 Recovered the 49 support files across seven AWS packages and Cloudflare from the pinned upstream source. Removed only the SaaS tier/trial and free-tool allowlist constants, preserving provider-specific defaults. Added workspace manifests, compiler and test configurations with pinned dependency closure. Existing tool candidates remain unchanged and unregistered. No hosted server or deployment configuration was imported.
+
+## Cloudflare metadata compatibility
+
+The 17 Cloudflare tool entrypoints were adjusted to use the local kernel ToolModule type and remove legacy premium metadata. A compatibility type entrypoint restores the original handler imports without changing handler logic. The inventory gate now requires a manifest, MIT license, typecheck/test scripts and compiler/test configuration for every catalogued provider.
