@@ -39,6 +39,18 @@ const cases=[
     scopeAlias:"sample",cacheStatus:"unknown",largeThresholdBytes:100,
     samples:[{id:"a",state:"measured",sizeBytes:150,tag:null},{id:"b",state:"measured",sizeBytes:0,tag:null}],
   },50],
+  ["sentry_predeploy_issue_snapshot",{
+    releaseAlias:"release",environmentAlias:"prod",capturedAt:1_000_000,
+    basis:"distinct_unresolved_issues",reviewAbove:10,
+    projects:[{alias:"a",state:"complete",observedUnresolved:15},{alias:"b",state:"unavailable",observedUnresolved:null}],
+  },100],
+  ["sentry_backlog_review_snapshot",{
+    scopeAlias:"sample",asOf:1_000_000,staleAfterDays:7,sampleState:"complete",
+    issues:[
+      {id:"a",projectAlias:"project",priority:"high",lastSeen:100_000,ownerState:"unassigned"},
+      {id:"b",projectAlias:"project",priority:"medium",lastSeen:1_000_000,ownerState:"assigned"},
+    ],
+  },50],
 ];
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
@@ -52,7 +64,7 @@ try{
   assert.equal(catalogResult.stderr,"");
   assert.deepEqual(catalog.qualified.map(t=>t.name).sort(),expected);
   assert.equal(catalog.importedCandidates,inv.tools.length-expected.length);
-  assert.ok(expected.length>=cases.length);
+  assert.deepEqual(cases.map(([name])=>name).sort(),expected,"Every qualified tool requires exactly one install-smoke fixture");
   assert.ok(catalog.qualified.every(t=>t.scope==="offline_snapshot"));
   await assert.rejects(exec(process.execPath,[launcher,"--not-a-supported-option"],{cwd,env,timeout:15000}),err=>{
     assert.equal(err.code,1);
@@ -79,7 +91,7 @@ try{
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
         else assert.equal(JSON.parse(item.text).score,score);
       }
-      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health"]){
+      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview"]){
         assert.ok(!expected.includes(name));
         const r=CallToolResultSchema.parse(await client.callTool({name,arguments:{}}));
         assert.equal(r.isError,true);

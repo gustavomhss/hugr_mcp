@@ -25,7 +25,7 @@ The launcher resolves the local TypeScript loader and catalog relative to the ch
 
 No credential configuration is required for the currently qualified offline tools. JSON is the default text policy. Set the optional environment variable only if the client consumes structured results. The launcher is a source-checkout entrypoint, not a published npm package or native executable. CI exercises a fresh production-dependency install on Linux and the launcher from an unrelated working directory. Full development tests use the existing full frozen install.
 
-The runtime is local-only and uses the pinned official MCP SDK. No HuGR login, billing, license service, remote gateway or telemetry. It does not load provider credentials. The explicit registry contains the four reviewed offline Stripe and Vercel snapshot implementations only. Original live handlers, RDS and synthetic test fixtures remain unregistered.
+The runtime is local-only and uses the pinned official MCP SDK. No HuGR login, billing, license service, remote gateway or telemetry. It does not load provider credentials. The explicit registry contains the six reviewed offline Stripe, Vercel and Sentry snapshot implementations only. Original live handlers, RDS and synthetic test fixtures remain unregistered.
 
 The offline catalog command reports candidate and design counts. `tools/list` lists only the exact explicit qualified registry. Unknown names, invalid inputs, malformed outputs and oversized responses fail explicitly. Limits currently bound admission and response time; cancellation is cooperative, and timed-out calls occupy their slot until their work settles. These limits are not a sandbox or a guarantee of upstream cancellation.
 
@@ -43,4 +43,7 @@ No network server, execution outside reviewed handlers, package distribution rel
 - `vercel_build_duration_snapshot`: one successful build compared with at most 30 explicitly comparable earlier observations (minimum three eligible baseline builds).
 - `vercel_artifact_storage_snapshot`: measured sizes and tag groups for up to 50 unique selected artifact aliases; unknown sizes and cache status are explicit.
 
-All four require no provider credentials, read no files, make no provider requests and perform no mutation. Supply normalized, non-sensitive aliases and observations; the tools do not attest data provenance, bank settlement, cache efficiency, storage cost, or live account correctness. See the tool migration specifications and evidence records in the repository. All other tools remain unqualified.
+- `sentry_predeploy_issue_snapshot`: supplied distinct unresolved issue counts for up to 40 project aliases, preserving incomplete and unavailable observations.
+- `sentry_backlog_review_snapshot`: supplied normalized unresolved high/medium issue aliases (up to 40), staleness and ownership-state review, no issue text or owner identities.
+
+All six require no provider credentials, read no files, make no provider requests and perform no mutation. Supply normalized, non-sensitive aliases and observations; the tools do not attest data provenance, bank settlement, cache efficiency, storage cost, release readiness, or live account correctness. See the tool migration specifications and evidence records in the repository. All other tools remain unqualified.

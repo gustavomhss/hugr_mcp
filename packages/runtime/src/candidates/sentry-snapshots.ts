@@ -1,4 +1,4 @@
-// Explicit offline candidates, no live provider access.
+// Reviewed offline implementations; no live provider access.
 import { assessPredeploySnapshot,PredeploySnapshotInput,PredeploySnapshotFindings,BASELINE_SNAPSHOT_TOOL } from "@hugr/sentry/predeploy-issue-snapshot";
 import { assessBacklogSnapshot,BacklogSnapshotInput,BacklogSnapshotFindings,BACKLOG_SNAPSHOT_TOOL } from "@hugr/sentry/backlog-review-snapshot";
 import { defineLocalTool,LocalToolFailure } from "../registry.js";

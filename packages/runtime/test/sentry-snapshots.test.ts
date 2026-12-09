@@ -45,10 +45,15 @@ describe("Sentry staged offline snapshots over stdio",()=>{
       expect(await call(client,backlog,{...backlogInput,issues:[]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
     });
   });
-  it("keeps staged and legacy Sentry names out of production",async()=>{
+  it("invokes both reviewed offline Sentry tools through the production CLI",async()=>{
     await child(production,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      for(const name of [baseline,backlog,"sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview"]){
+      for(const name of [baseline,backlog])expect(names).toContain(name);
+      const b=await call(client,baseline,baselineInput),l=await call(client,backlog,backlogInput);
+      expect(b.isError).not.toBe(true);expect(l.isError).not.toBe(true);
+      expect(b.structuredContent).toMatchObject({tool:baseline,decision:{score:100,confidence:0.5,verdict:"partial_baseline"},findings:{observedLowerBound:15,completeScopeTotal:null}});
+      expect(l.structuredContent).toMatchObject({tool:backlog,decision:{score:50},findings:{counts:{flaggedAssessable:1}}});
+      for(const name of ["sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","aws_rds_db_cost_optimizer"]){
         expect(names).not.toContain(name);
         expect(await call(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       }
