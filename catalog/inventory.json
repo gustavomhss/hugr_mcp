@@ -280,7 +280,11 @@
     {
       "id": "sentry/error_backlog_overview",
       "path": "packages/sentry/src/tools/tl_error_backlog_overview",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_backlog_review_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/backlog_review_snapshot.md"
     },
     {
       "id": "sentry/incident_triage",
@@ -305,7 +309,11 @@
     {
       "id": "sentry/pre_deploy_baseline_snapshot",
       "path": "packages/sentry/src/tools/tl_pre_deploy_baseline_snapshot",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_predeploy_issue_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/predeploy_issue_snapshot.md"
     },
     {
       "id": "sentry/prevent_security_context",

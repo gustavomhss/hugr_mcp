@@ -16,5 +16,9 @@
   },
   "devDependencies": {
     "@types/node": "22.20.0"
+  },
+  "exports": {
+    "./predeploy-issue-snapshot": "./src/tools/tl_pre_deploy_baseline_snapshot/snapshot.ts",
+    "./backlog-review-snapshot": "./src/tools/tl_error_backlog_overview/snapshot.ts"
   }
 }

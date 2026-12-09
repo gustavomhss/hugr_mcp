@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/sentry':
+        specifier: workspace:*
+        version: link:../sentry
       '@hugr/vercel':
         specifier: workspace:*
         version: link:../vercel
