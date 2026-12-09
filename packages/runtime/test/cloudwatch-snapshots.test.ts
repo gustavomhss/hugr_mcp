@@ -43,10 +43,15 @@ describe("CloudWatch staged offline snapshots over stdio",()=>{
       expect(await call(client,deviation,{...deviationInput,points:deviationInput.points.map(p=>({...p,value:10}))})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
     });
   });
-  it("keeps staged CloudWatch candidates and live legacy names out of production",async()=>{
+  it("invokes both reviewed offline CloudWatch tools through the production CLI",async()=>{
     await child(production,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      for(const name of [statistics,deviation,"aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check"]){
+      for(const name of [statistics,deviation])expect(names).toContain(name);
+      const s=await call(client,statistics,statsInput),d=await call(client,deviation,deviationInput);
+      expect(s.isError).not.toBe(true);expect(d.isError).not.toBe(true);
+      expect(s.structuredContent).toMatchObject({tool:statistics,decision:{score:66.67,verdict:"partial_metric_window"},findings:{weightedMean:25,observedMinimum:10,observedMaximum:40,missingStarts:[300]}});
+      expect(d.structuredContent).toMatchObject({tool:deviation,decision:{score:50,confidence:1},findings:{baselineMean:10,recentMean:15,outsideBandStarts:[600]}});
+      for(const name of ["aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_rds_db_cost_optimizer"]){
         expect(names).not.toContain(name);expect(await call(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       }
       expect(names).toContain("pd_service_recovery_snapshot");

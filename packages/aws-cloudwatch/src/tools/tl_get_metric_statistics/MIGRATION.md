@@ -1,4 +1,4 @@
-# Metric statistics — offline weighted aggregate snapshot candidate
+# Metric statistics — offline weighted aggregate snapshot scope
 
 The original handler and its regression tests remain intact. Its overall mean weights each bucket equally and its reported extrema are extrema of bucket averages rather than the underlying reported minimum and maximum.
 
@@ -6,4 +6,6 @@ The proposed `aws_cloudwatch_metric_statistics_snapshot` consumes a single opera
 
 The report sums observed bucket sums and sample counts, computes their weighted mean, and takes the observed extrema of reported extrema. Summation is compensated binary64 arithmetic; not exact decimal accounting or verification of the underlying raw samples. No nonempty samples means null numerical statistics. Score = observed / expected slots (%); confidence = the same coverage ratio, not health or probability. No observed slots yields a not-scored outcome. Even a fully observed empty window is not a health claim.
 
-No provider access, resource discovery, credentials, log data, file reads or mutation. This is the offline aggregate analysis only, not a qualified CloudWatch API integration. Production registration requires reviewed evidence and green CI.
+No provider access, resource discovery, credentials, log data, file reads or mutation. This is the offline aggregate analysis only, not a qualified CloudWatch API integration. This offline implementation alone is proposed for qualification. The legacy live handler remains unregistered, with its SDK dependencies retained for development and regression tests. Publication requires full production CLI and install CI.
+
+See [acceptance evidence](../../../../../evidence/aws-cloudwatch/metric_statistics_snapshot.md).

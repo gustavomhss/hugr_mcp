@@ -1,4 +1,4 @@
-// Offline-only metric candidates. No provider clients or credential imports.
+// Reviewed offline metric implementations. No provider clients or credential imports.
 import { assessMetricStatisticsSnapshot,MetricStatisticsSnapshotInput,MetricStatisticsSnapshotFindings,STATISTICS_SNAPSHOT_TOOL } from "@hugr/aws-cloudwatch/metric-statistics-snapshot";
 import { assessMetricDeviationSnapshot,MetricDeviationSnapshotInput,MetricDeviationSnapshotFindings,DEVIATION_SNAPSHOT_TOOL } from "@hugr/aws-cloudwatch/metric-deviation-snapshot";
 import { defineLocalTool,LocalToolFailure } from "../registry.js";
