@@ -335,7 +335,11 @@
     {
       "id": "stripe/balance_fund_flow_reconciliation",
       "path": "packages/stripe/src/tools/tl_balance_fund_flow_reconciliation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_balance_reconciliation_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/balance_reconciliation_snapshot.md"
     },
     {
       "id": "stripe/cancellation_spike_analysis",
@@ -380,7 +384,11 @@
     {
       "id": "stripe/price_migration_verifier",
       "path": "packages/stripe/src/tools/tl_price_migration_verifier",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_price_migration_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/price_migration_snapshot.md"
     },
     {
       "id": "stripe/terminal_fleet_audit",

@@ -12,6 +12,7 @@ export const catalogSchema = z.object({
     status: z.enum(["imported_unverified","implemented_unverified","qualified"]),
     mcpName: z.string().optional(),
     contractVersion: z.string().optional(),
+    qualificationScope: z.enum(["offline_snapshot"]).optional(),
     evidence: z.string().optional(),
   })),
   designs: z.array(z.object({ id: z.string(), status: z.enum(["designed","implemented_unverified","qualified"]) })),
@@ -92,6 +93,7 @@ export function defineLocalTool<I extends z.ZodType, F extends z.ZodType>(config
 export function buildRegistry(catalog: Catalog, entries: readonly LocalTool[]): ReadonlyMap<string, LocalTool> {
   const knownIds = new Set<string>();
   const expected = new Map<string, string>();
+  const offlineNames = new Set<string>();
   for (const row of catalog.tools) {
     if (knownIds.has(row.id)) throw new Error("duplicate catalog id");
     knownIds.add(row.id);
@@ -101,11 +103,15 @@ export function buildRegistry(catalog: Catalog, entries: readonly LocalTool[]): 
       || row.evidence.split("/").includes("..")
       || expected.has(row.mcpName)) throw new Error("invalid qualified catalog entry");
     expected.set(row.mcpName, row.id);
+    if(row.qualificationScope === "offline_snapshot") offlineNames.add(row.mcpName);
   }
   const registry = new Map<string, LocalTool>();
   for (const entry of entries) {
     if (expected.get(entry.descriptor.name) !== entry.id || registry.has(entry.descriptor.name)) {
       throw new Error("registry differs from qualified catalog");
+    }
+    if(offlineNames.has(entry.descriptor.name) && (entry.descriptor.annotations?.openWorldHint !== false || entry.descriptor.annotations?.readOnlyHint !== true || entry.descriptor.annotations?.destructiveHint !== false)) {
+      throw new Error("offline qualification requires explicit read-only local annotations");
     }
     registry.set(entry.descriptor.name, entry);
   }

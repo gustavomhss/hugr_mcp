@@ -25,4 +25,4 @@ Never fabricate a score, timestamp, source join, financial estimate or memory ob
 4. Validate using the publication boundary; preserve existing regression tests and add parity, missing-source and bounded-output tests.
 5. Add a reviewable evidence record and the catalog's qualified contract version and name. Runtime registration remains a separate gate.
 
-All 108 imported implementations are still unqualified. No automatic promotion or generic legacy converter is authorized. The standalone transport is independent of the provider packages and will be tested with a benign local fixture before any real provider is exposed.
+Two Stripe catalog IDs have an explicitly scoped offline snapshot implementation; the original live handlers remain unqualified. The other 106 IDs remain unqualified, including RDS. No automatic promotion or generic legacy converter is authorized. A scope-limited qualification does not certify unsupported live integration. The standalone runtime exposes only the explicitly reviewed local implementations.

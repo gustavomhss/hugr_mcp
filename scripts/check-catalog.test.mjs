@@ -47,3 +47,14 @@ test("CI matrix covers every catalogued provider and the runtime exactly once",(
   assert.throws(()=>planWorkspaces({schemaVersion:1,tools:[]}),/invalid inventory/);
   assert.throws(()=>planWorkspaces({schemaVersion:1,tools:[{id:"../bad"}]}),/invalid tool id/);
 });
+
+
+test("offline qualification scope is explicit and cannot be attached to unqualified entries", () => {
+  const i=sample();i.tools[0].qualificationScope="offline_snapshot";
+  assert.match(validateInventory(i,actual,valid).join(),/invalid qualification scope/);
+  i.tools[0]={...candidate,status:"qualified",mcpName:"demo_snapshot",contractVersion:"hugr/1",qualificationScope:"offline_snapshot",evidence:"evidence/demo.md"};
+  const exists=p=>valid(p)||p==="evidence/demo.md";
+  assert.deepEqual(validateInventory(i,actual,exists),[]);
+  i.tools[0].qualificationScope="live";
+  assert.match(validateInventory(i,actual,exists).join(),/invalid qualification scope/);
+});
