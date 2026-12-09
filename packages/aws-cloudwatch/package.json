@@ -19,5 +19,9 @@
   "devDependencies": {
     "@types/node": "22.20.0",
     "fast-check": "4.8.0"
+  },
+  "exports": {
+    "./metric-statistics-snapshot": "./src/tools/tl_get_metric_statistics/snapshot.ts",
+    "./metric-deviation-snapshot": "./src/tools/tl_metric_anomaly_check/snapshot.ts"
   }
 }

@@ -31,10 +31,11 @@ export function sum(values:number[]):number {
   return total+correction;
 }
 export function mean(values:number[]):number|null{
-  return values.length?sum(values)/values.length:null;
+  return values.length?(values.every(v=>v===values[0])?values[0]!:sum(values)/values.length):null;
 }
 export function sampleDeviation(values:number[],center:number):number|null{
   if(values.length<2)return null;
+  if(values.every(v=>v===values[0]))return 0;
   const deviations=values.map(v=>v-center);
   const scale=Math.max(...deviations.map(Math.abs));
   if(scale===0)return 0;
