@@ -49,14 +49,37 @@ describe("Vercel staged offline tools over stdio",()=>{
       expect(await call(client,artifact,{...artifactInput,samples:[artifactInput.samples[2]]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
     });
   });
-  it("does not expose staged Vercel tools or legacy live names in production",async()=>{
+  it("invokes both reviewed offline Vercel tools through the production CLI",async()=>{
     await child(production,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      for(const name of [build,artifact,"vercel_build_cache_health","vercel_artifact_storage_audit"]){
+      for(const name of [build,artifact])expect(names).toContain(name);
+      const b=await call(client,build,buildInput),a=await call(client,artifact,artifactInput);
+      expect(b.isError).not.toBe(true);expect(a.isError).not.toBe(true);
+      expect(b.structuredContent).toMatchObject({tool:build,decision:{score:100},findings:{medianMs:100,thresholdExceeded:true}});
+      expect(a.structuredContent).toMatchObject({tool:artifact,decision:{score:50},findings:{observedTotalBytes:150,counts:{measured:2,large:1}}});
+      for(const name of ["vercel_build_cache_health","vercel_artifact_storage_audit","aws_rds_db_cost_optimizer"]){
         expect(names).not.toContain(name);expect(await call(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       }
       expect(names).toContain("stripe_price_migration_snapshot");
       expect(names).toContain("stripe_balance_reconciliation_snapshot");
+    });
+  });
+
+  it("retains the maximum supported artifact sample and tag evidence in production",async()=>{
+    await child(production,[],async client=>{
+      const alias=(n:number)=>"a"+String(n).padStart(2,"0")+"x".repeat(45);
+      const samples=Array.from({length:50},(_,i)=>({id:alias(i),state:"measured",sizeBytes:1_000_000_000_000,tag:alias(i)}));
+      const input={scopeAlias:"s".repeat(48),cacheStatus:"disabled",largeThresholdBytes:999_999_999_999,samples};
+      expect(bytes(input)).toBeLessThanOrEqual(16_384);
+      const result=await call(client,artifact,input);
+      expect(result.isError).not.toBe(true);
+      const e=result.structuredContent;
+      expect(e).toMatchObject({tool:artifact,decision:{score:100,confidence:1},findings:{
+        observedTotalBytes:50_000_000_000_000,counts:{selected:50,measured:50,large:50},
+        samples:samples.map(s=>({...s,overThreshold:true})),tagBreakdown:samples.map(s=>({tag:s.tag,measured:1,observedBytes:s.sizeBytes})),
+      }});
+      expect(bytes(e)).toBeLessThanOrEqual(20_000);
+      console.info("HUGR_VERCEL_PRODUCTION_BOUND "+JSON.stringify({rows:50,inputBytes:bytes(input),structuredBytes:bytes(e)}));
     });
   });
 });

@@ -1,4 +1,4 @@
-// Explicit offline candidates: supplied build and artifact observations only.
+// Reviewed offline implementations: supplied build and artifact observations only.
 import { assessBuildSnapshot,BuildSnapshotInput,BuildSnapshotFindings,BUILD_SNAPSHOT_TOOL } from "@hugr/vercel/build-duration-snapshot";
 import { assessArtifactSnapshot,ArtifactSnapshotInput,ArtifactSnapshotFindings,ARTIFACT_SNAPSHOT_TOOL } from "@hugr/vercel/artifact-storage-snapshot";
 import { defineLocalTool,LocalToolFailure } from "../registry.js";
