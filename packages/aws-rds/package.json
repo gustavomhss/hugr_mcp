@@ -21,6 +21,7 @@
   },
   "exports": {
     "./cost-review": "./src/tools/tl_db_cost_optimizer/local.ts",
-    "./cost-review/report": "./src/tools/tl_db_cost_optimizer/report.ts"
+    "./cost-review/report": "./src/tools/tl_db_cost_optimizer/report.ts",
+    "./cost-review/snapshot": "./src/tools/tl_db_cost_optimizer/snapshot.ts"
   }
 }
