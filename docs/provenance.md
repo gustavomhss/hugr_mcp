@@ -8,3 +8,7 @@
 - The 23 unresolved names in TOOLS.md are historical REFACTOR entries without a directory at baseline. Their provenance and implementation status must be resolved separately.
 - Tool IDs are provider-qualified. The same directory basename across providers does not represent the same tool.
 - No existing tool body was rewritten as part of inventory adoption.
+
+## Neutral kernel recovery
+
+The 15 source files under `packages/kernel/src/{formatter,http,ports,tool}` were copied byte-for-byte from the pinned upstream revision. The local package manifest, entrypoint, compiler config and foundation tests are new. Hosted identity, entitlements, payments and the old network gateway were not imported.
