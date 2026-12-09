@@ -41,13 +41,36 @@ describe("RDS offline snapshot over isolated stdio",()=>{
       expect(await call(client,name,{...input,instances:{state:"unavailable",records:[]}})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
     });
   });
-  it("keeps the staged offline and live RDS names out of production",async()=>{
+  it("invokes the reviewed offline RDS tool without exposing the live pilot",async()=>{
     await child(production,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      for(const tool of [name,"aws_rds_db_cost_optimizer"]){
+      expect(names).toContain(name);
+      const r=await call(client,name,input);
+      expect(r.isError).not.toBe(true);
+      expect(r.structuredContent).toMatchObject({tool:name,decision:{score:50,verdict:"partial_configuration_observations"},findings:{missingInstanceIds:["c"],reservations:null,counts:{selected:3,observed:2,assessable:2,flaggedAssessable:1}}});
+      for(const tool of ["aws_rds_db_cost_optimizer"]){
         expect(names).not.toContain(tool);expect(await call(client,tool,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       }
       expect(names).toContain("aws_cloudwatch_metric_statistics_snapshot");
+    });
+  });
+
+  it("retains 24 distinct maximum-length classes and all reservation evidence in production",async()=>{
+    await child(production,[],async client=>{
+      const alias=(p:string,i:number)=>p+String(i).padStart(2,"0")+"x".repeat(45);
+      const className=(i:number)=>"db.r4."+String(i).padStart(2,"0")+"x".repeat(52);
+      const records=Array.from({length:24},(_,i)=>({id:alias("i",i),instanceClass:className(i),storageType:"gp2",allocatedGiB:1_000_000}));
+      const reservations=Array.from({length:24},(_,i)=>({id:alias("r",i),instanceClass:className(i),active:true,count:1_000_000}));
+      const q={scopeAlias:"s".repeat(48),capturedAt:4_102_444_800,selectedInstanceIds:records.map(r=>r.id),instances:{state:"complete",records},reservations:{state:"complete",records:reservations}};
+      const result=await call(client,name,q);
+      expect(result.isError).not.toBe(true);
+      expect(result.structuredContent).toMatchObject({tool:name,decision:{score:100,confidence:1},findings:{selectedInstanceIds:q.selectedInstanceIds,instances:q.instances,reservations:q.reservations,assessment:{
+        findings:records.map((_r,i)=>({recordIndex:i,rules:["review_gp2_storage","review_older_class"]})),
+        classCounts:records.map(r=>({instanceClass:r.instanceClass,observedInstances:1,observedActiveReservedUnits:1_000_000})),
+      }}});
+      expect(bytes(q)).toBeLessThanOrEqual(16_384);
+      expect(bytes(result.structuredContent)).toBeLessThanOrEqual(20_000);
+      console.info("HUGR_RDS_OFFLINE_PRODUCTION_BOUND "+JSON.stringify({instances:24,reservations:24,classes:24,inputBytes:bytes(q),structuredBytes:bytes(result.structuredContent)}));
     });
   });
 });

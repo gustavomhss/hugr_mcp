@@ -1,4 +1,4 @@
-// Offline candidate. The staged live RDS adapter remains separate.
+// Reviewed offline implementation. The unqualified live RDS adapter remains separate.
 import { assessRdsReviewSnapshot,RdsSnapshotInput,RdsSnapshotFindings,RDS_SNAPSHOT_TOOL } from "@hugr/aws-rds/cost-review/snapshot";
 import { defineLocalTool,LocalToolFailure } from "../registry.js";
 export function createRdsOfflineCandidate(now:()=>Date=()=>new Date()){

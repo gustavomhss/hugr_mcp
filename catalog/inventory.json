@@ -93,7 +93,11 @@
     {
       "id": "aws-rds/db_cost_optimizer",
       "path": "packages/aws-rds/src/tools/tl_db_cost_optimizer",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_rds_cost_review_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-rds/cost_review_snapshot.md"
     },
     {
       "id": "aws-rds/db_event_log",
