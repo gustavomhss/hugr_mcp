@@ -38,11 +38,13 @@ describe("RDS cost pilot regression benchmark (synthetic, no network)",()=>{
       const report=await buildRdsCostReport(scope,reader,new AbortController().signal,now);
       if(report.kind!=="validated")throw Error("expected validated fixture report");
       const e=report.envelope;
+      const previousEnvelopeBytes=scenario==="complete"?3776:4278;
       const measurement={
         scenario,scope:"two synthetic instances, optional reservation context",
         legacy:{serializedResultBytes:bytes(legacy),logicalProviderCalls:legacyCalls},
         candidate:{serializedEnvelopeBytes:report.utf8Bytes,logicalProviderCalls:e.findings.calls.instance+e.findings.calls.reservation,
           mcpResultBytes:bytes({content:[{type:"text",text:JSON.stringify(e)}],structuredContent:e})},
+        previousEnvelopeBytes, envelopeReductionPercent:Math.round((1-report.utf8Bytes/previousEnvelopeBytes)*10000)/100,
         evidence:{selected:e.decision.counts.selected,assessable:e.decision.counts.assessable,flagged:e.decision.counts.flagged_assessable,
           reservationState:e.findings.reservationContext.state,savingsUsd:e.impact.estimated_cost_usd},
       };
@@ -50,6 +52,8 @@ describe("RDS cost pilot regression benchmark (synthetic, no network)",()=>{
       expect(measurement.legacy.logicalProviderCalls).toBe(2);
       expect(measurement.candidate.logicalProviderCalls).toBe(3);
       expect(measurement.candidate.serializedEnvelopeBytes).toBeLessThanOrEqual(20000);
+      expect(measurement.candidate.serializedEnvelopeBytes).toBeLessThan(previousEnvelopeBytes);
+      expect(e.findings.assessment.findings.every(flag=>e.findings.instances.records.some(row=>row.id===flag.id))).toBe(true);
       expect(e.decision.score).toBe(50);
       expect(e.impact.estimated_cost_usd).toBeNull();
       if(scenario==="reservation_unavailable"){

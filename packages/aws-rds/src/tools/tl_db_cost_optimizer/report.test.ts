@@ -16,6 +16,24 @@ describe("RDS cost canonical candidate report",()=>{
     expect(r.envelope.degraded).toContainEqual(expect.objectContaining({code:"not_configured",confidence_penalty:0}));
     expect(r.envelope.next_actions.every(a=>!a.mutating&&!a.command)).toBe(true);
   });
+  it("retains exact evidence for every normalized flag reference",async()=>{
+    const rd=reader();
+    rd.instance.mockImplementation(async id=>({DBInstances:[{...row(id),DBInstanceClass:"db.r4.large",StorageType:"gp2"}]}));
+    const r=await buildRdsCostReport(scope,rd,signal(),now);
+    if(r.kind!=="validated")throw Error("not scored");
+    const {assessment,instances}=r.envelope.findings;
+    expect(assessment.findings).toEqual([
+      {id:"db-a",rule:"review_gp2_storage"},{id:"db-a",rule:"review_older_class"},
+      {id:"db-b",rule:"review_gp2_storage"},{id:"db-b",rule:"review_older_class"},
+    ]);
+    for(const flag of assessment.findings){
+      const observed=instances.records.filter(row=>row.id===flag.id);
+      expect(observed).toHaveLength(1);
+      expect(observed[0]).toMatchObject({instanceClass:"db.r4.large",storageType:"gp2",allocatedGiB:50});
+    }
+    expect(assessment.limitations.join(" ")).toContain("savings and actual reservation coverage are unknown");
+    expect(r.envelope.decision.rationale).toEqual(["Confidence is assessable / selected, not probability. See findings.assessment.limitations."]);
+  });
   it("uses a coverage proxy and reports failure separately from zero",async()=>{
     const rd=reader();rd.instance.mockRejectedValueOnce(new Error("403 private fixture value"));
     const r=await buildRdsCostReport(scope,rd,signal(),now);

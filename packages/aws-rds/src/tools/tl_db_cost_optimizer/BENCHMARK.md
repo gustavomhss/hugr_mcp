@@ -20,3 +20,7 @@ These are not token counts, LLM accuracy, real AWS latency, or proof of state-of
 | Reservation unavailable | 952 | 4,278 | 9,006 | 2 / 3 |
 
 Both scenarios observed two assessable selected instances and one flagged instance, with no supported savings estimate. Missing reservation context remained unavailable rather than zero. The larger output and higher logical call count are measured tradeoffs, not efficiency improvements. The runtime's optional summary text policy addresses duplicated transport representation, not the underlying envelope size or token/agent accuracy. The candidate remains unqualified pending review.
+
+## Compact-envelope follow-up
+
+The qualification PR normalizes flag references and repeated limitation text. The benchmark compares each new envelope to the recorded candidate baseline above and fails if it is not smaller. It also checks every flag resolves to its source observation and preserves the previous semantic assertions. Record the observed result from CI before promoting the candidate.
