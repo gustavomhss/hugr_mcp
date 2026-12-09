@@ -24,3 +24,14 @@ Both scenarios observed two assessable selected instances and one flagged instan
 ## Compact-envelope follow-up
 
 The qualification PR normalizes flag references and repeated limitation text. The benchmark compares each new envelope to the recorded candidate baseline above and fails if it is not smaller. It also checks every flag resolves to its source observation and preserves the previous semantic assertions. Record the observed result from CI before promoting the candidate.
+
+### Observed normalized results
+
+See [CI 48362151210](https://github.com/gustavomhss/hugr_mcp/actions/runs/48362151210), reviewed head `c5043309b28188121772fd8b166885c958a235aa`, all 17 jobs passed.
+
+| Scenario | Normalized envelope | Full MCP | Summary MCP |
+| --- | ---: | ---: | ---: |
+| Complete | 3,043 B | 6,476 B | 3,368 B |
+| Reservation unavailable | 3,438 B | 7,298 B | 3,763 B |
+
+Full structured evidence is identical across both text modes. Relative to the first full MCP candidate, Summary reduces bytes by 57.73% and 58.22%, respectively. These are not token counts. See the [staged acceptance record](../../../../../evidence/aws-rds/db_cost_optimizer.md).
