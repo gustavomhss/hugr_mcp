@@ -331,9 +331,6 @@ importers:
       '@hugr/stripe':
         specifier: workspace:*
         version: link:../stripe
-      '@hugr/aws-rds':
-        specifier: workspace:*
-        version: link:../aws-rds
       '@hugr-datadog/shared':
         specifier: workspace:*
         version: link:../shared
@@ -347,6 +344,9 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
+      '@hugr/aws-rds':
+        specifier: workspace:*
+        version: link:../aws-rds
       '@aws-sdk/client-rds':
         specifier: 3.1055.0
         version: 3.1055.0

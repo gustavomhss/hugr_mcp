@@ -48,6 +48,14 @@ These checks cover the inventory, all provider workspace manifests, kernel and s
 
 [MIT](LICENSE). Free for personal and commercial use, modification and self-hosting. No paid tool tier.
 
-## Runtime development
+## Local installation (source checkout)
 
-See [standalone runtime](packages/runtime/README.md). The explicit registry exposes only the reviewed offline Stripe price migration and balance reconciliation snapshots and Vercel build duration and artifact storage snapshots. No live provider access or synthetic fixture is exposed.
+Install the runtime's production dependency closure from this checkout:
+
+```sh
+corepack enable
+pnpm --filter @hugr/mcp-runtime... install --prod --frozen-lockfile
+node packages/runtime/bin/hugr-mcp.mjs --catalog
+```
+
+Use an absolute path to `packages/runtime/bin/hugr-mcp.mjs` as the Node argument in your MCP client. See [standalone runtime and client configuration](packages/runtime/README.md). The explicit registry exposes only the reviewed offline Stripe price migration and balance reconciliation snapshots and Vercel build duration and artifact storage snapshots. No live provider access or synthetic fixture is exposed.

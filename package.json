@@ -27,7 +27,8 @@
     "test:shared:upstream": "vitest run --config vitest.shared.config.ts",
     "test:providers": "pnpm -r --if-present run test",
     "start": "pnpm --filter @hugr/mcp-runtime start",
-    "catalog": "pnpm --filter @hugr/mcp-runtime run catalog"
+    "catalog": "pnpm --filter @hugr/mcp-runtime run catalog",
+    "check:standalone": "node packages/runtime/test/install-smoke.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",

@@ -6,13 +6,12 @@
   "type": "module",
   "description": "Local stdio MCP runtime; explicit reviewed registry only",
   "scripts": {
-    "start": "tsx src/cli.ts",
-    "catalog": "tsx src/cli.ts --catalog",
+    "start": "node bin/hugr-mcp.mjs",
+    "catalog": "node bin/hugr-mcp.mjs --catalog",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
-    "@hugr/aws-rds": "workspace:*",
     "@hugr-datadog/shared": "workspace:*",
     "@modelcontextprotocol/sdk": "1.29.0",
     "tsx": "4.22.4",
@@ -22,6 +21,13 @@
   },
   "devDependencies": {
     "@types/node": "22.20.0",
-    "@aws-sdk/client-rds": "3.1055.0"
+    "@aws-sdk/client-rds": "3.1055.0",
+    "@hugr/aws-rds": "workspace:*"
+  },
+  "bin": {
+    "hugr-mcp": "./bin/hugr-mcp.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }
