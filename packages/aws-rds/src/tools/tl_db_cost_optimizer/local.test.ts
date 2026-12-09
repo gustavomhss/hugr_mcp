@@ -21,6 +21,19 @@ describe("operator-owned RDS configuration",()=>{
     }
     expect(factory).not.toHaveBeenCalled();
   });
+  it("does not accept arbitrary endpoint configuration or unsupported partitions",()=>{
+    const factory=vi.fn((_c:RDSClientConfig)=>{throw Error("unexpected client");});
+    for(const region of ["localhost","evil.example","cn-north-1","us-iso-east-1","us-gov-west-1"]){
+      expect(()=>createRdsCostSession({...env(),HUGR_RDS_REGION:region},factory)).toThrow("invalid_rds_local_configuration");
+    }
+    expect(factory).not.toHaveBeenCalled();
+  });
+  it("uses the explicitly selected standard regional endpoint despite ambient endpoint settings",()=>{
+    const factory=vi.fn((_c:RDSClientConfig)=>new RDSClient({region:"sa-east-1",credentials:{accessKeyId:"fixture",secretAccessKey:"fixture"}}));
+    const s=createRdsCostSession({...env(),HUGR_RDS_REGION:"sa-east-1",AWS_ENDPOINT_URL:"https://example.invalid",AWS_ENDPOINT_URL_RDS:"https://example.invalid"},factory);
+    try{expect(factory.mock.calls[0]?.[0]).toMatchObject({endpoint:"https://rds.sa-east-1.amazonaws.com",region:"sa-east-1"});}
+    finally{s?.close();}
+  });
   it("binds the selected region, explicit credentials and scope to one client; closes once",async()=>{
     const cfg=env();
     const client=new RDSClient({region:"us-east-1",credentials:{accessKeyId:"fixture",secretAccessKey:"fixture"}});
@@ -35,7 +48,7 @@ describe("operator-owned RDS configuration",()=>{
     const session=createRdsCostSession(cfg,factory);
     if(!session)throw Error("not configured");
     try{
-      expect(factory.mock.calls[0]?.[0]).toMatchObject({region:"us-east-1",maxAttempts:1,ignoreConfiguredEndpointUrls:true,credentials:{accessKeyId:"fixture-key",secretAccessKey:"fixture-secret",sessionToken:"fixture-session"}});
+      expect(factory.mock.calls[0]?.[0]).toMatchObject({region:"us-east-1",maxAttempts:1,endpoint:"https://rds.us-east-1.amazonaws.com",useFipsEndpoint:false,useDualstackEndpoint:false,credentials:{accessKeyId:"fixture-key",secretAccessKey:"fixture-secret",sessionToken:"fixture-session"}});
       cfg.HUGR_RDS_INSTANCE_IDS="db-other";
       const result=await session.readReport(new AbortController().signal);
       expect(result.kind).toBe("validated");

@@ -17,6 +17,15 @@ export interface RdsCostSession {
 const usable=(v:string|undefined,max:number):v is string=>typeof v==="string"&&v.length>0&&v.length<=max&&v.trim()===v&&!/[\x00-\x20\x7f]/.test(v);
 function configurationError():never { throw new Error("invalid_rds_local_configuration"); }
 
+// Standard public commercial-region RDS endpoints only. Other partitions,
+// FIPS/dualstack and private endpoints need their own reviewed configuration.
+// AWS SDK explicit client endpoint settings take precedence over ambient URLs.
+// https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html
+function regionalEndpoint(region:string):string {
+  if(!/^(?:us|eu|ap|ca|sa|af|me|il|mx)-[a-z]+-[1-9][0-9]*$/.test(region))configurationError();
+  return "https://rds."+region+".amazonaws.com";
+}
+
 export function createRdsCostSession(
   env:LocalEnv, createClient:(config:RDSClientConfig)=>RDSClient=(config)=>new RDSClient(config),
 ):RdsCostSession|null {
@@ -32,7 +41,7 @@ export function createRdsCostSession(
   // credential mutation and no user-supplied endpoint or SDK retry expansion.
   const client=createClient({
     region:scope.region,credentials:{accessKeyId,secretAccessKey,...(sessionToken===undefined?{}:{sessionToken})},
-    maxAttempts:1,ignoreConfiguredEndpointUrls:true,
+    maxAttempts:1,endpoint:regionalEndpoint(scope.region),useFipsEndpoint:false,useDualstackEndpoint:false,
   });
   const reader=createRdsCostReader(client);
   let closed=false;
