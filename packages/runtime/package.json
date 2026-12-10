@@ -27,7 +27,8 @@
   },
   "devDependencies": {
     "@types/node": "22.20.0",
-    "@aws-sdk/client-rds": "3.1055.0"
+    "@aws-sdk/client-rds": "3.1055.0",
+    "@hugr/aws-ec2": "workspace:*"
   },
   "bin": {
     "hugr-mcp": "./bin/hugr-mcp.mjs"
