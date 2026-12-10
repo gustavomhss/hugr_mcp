@@ -1,0 +1,16 @@
+import { describe,it,expect } from "vitest";
+import { prepareQualifiedEnvelope } from "@hugr-datadog/shared/protocol";
+import { assessPairedCountSeries,PairedCountSeriesInput,PairedCountSeriesFindings,TOOL } from "./snapshot.js";
+const now=()=>new Date("2026-01-01T00:00:00Z");
+const base=()=>({scopeAlias:"sample",comparisonKey:"same",windowStart:100,windowEnd:400,periodSeconds:100,basis:"matching_distinct_count_measurements",selectionState:"complete",reviewAbsoluteDifference:5,rows:[{start:200,left:10,right:5},{start:100,left:0,right:5},{start:300,left:10,right:10}]});
+const assess=(raw:unknown=base())=>{const r=assessPairedCountSeries(raw,now);if(r.kind!=="validated_candidate")throw Error("expected scored report");const c=prepareQualifiedEnvelope(TOOL,r.envelope,PairedCountSeriesFindings);if(!c.ok)throw Error(c.reason);return r.envelope;};
+describe(TOOL,()=>{
+ it("aligns slots and preserves opposite differences even when totals match",()=>{const e=assess();expect(e.decision.score).toBe(66.67);expect(e.findings.rows.map(r=>[r.start,r.difference])).toEqual([[100,5],[200,-5],[300,0]]);expect(e.findings.comparableTotals).toEqual({left:20,right:20,positiveDifference:5,negativeMagnitude:5});});
+ it("does not impute missing observations or include unmatched slots in totals",()=>{const b=base();const e=assess({...b,rows:[{start:100,left:0,right:0},{start:200,left:null,right:5},{start:300,left:8,right:null}]});expect(e.findings.counts).toMatchObject({comparable:1,incomplete:2,leftMissing:1,rightMissing:1});expect(e.findings.comparableTotals).toEqual({left:0,right:0,positiveDifference:0,negativeMagnitude:0});expect(e.decision.score).toBe(0);});
+ it("does not score wholly unmatched slots",()=>{const b=base();expect(assessPairedCountSeries({...b,rows:b.rows.map(r=>({...r,right:null}))},now)).toMatchObject({kind:"not_scored"});});
+ it("rejects missing, duplicate and misaligned slots",()=>{const b=base();for(const rows of [b.rows.slice(0,2),[b.rows[0],b.rows[0],b.rows[2]],[{...b.rows[0]!,start:201},b.rows[1],b.rows[2]]])expect(PairedCountSeriesInput.safeParse({...b,rows}).success).toBe(false);});
+ it("rejects invalid numeric data and unsupported fields",()=>{const b=base();for(const q of [{...b,periodSeconds:0},{...b,reviewAbsoluteDifference:0},{...b,rows:[{...b.rows[0]!,left:-1},...b.rows.slice(1)]},{...b,metricName:"unsupported"}])expect(PairedCountSeriesInput.safeParse(q).success).toBe(false);});
+ it("sorts deterministically without changing declared slots",()=>{const b=base();expect(assess(b)).toEqual(assess({...b,rows:[...b.rows].reverse()}));});
+ it("keeps partial selection explicit even with complete supplied slots",()=>{expect(assess({...base(),selectionState:"partial"}).decision.verdict).toBe("partial_paired_count_series");});
+ it("preserves exact bounded totals and records the 24-slot envelope",()=>{const b=base();const rows=Array.from({length:24},(_,i)=>({start:100+i*100,left:1_000_000_000,right:999_999_999}));const e=assess({...b,windowEnd:2500,rows});expect(e.findings.comparableTotals).toMatchObject({left:24_000_000_000,negativeMagnitude:24});const c=prepareQualifiedEnvelope(TOOL,e,PairedCountSeriesFindings);if(!c.ok)throw Error(c.reason);console.info("HUGR_THROUGHPUT_SERIES_DURATION "+JSON.stringify({tool:TOOL,rows:24,envelopeBytes:c.utf8Bytes,providerCalls:0}));});
+});
