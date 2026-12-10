@@ -423,7 +423,11 @@
     {
       "id": "stripe/entitlement_rollout_verifier",
       "path": "packages/stripe/src/tools/tl_entitlement_rollout_verifier",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_entitlement_cohort_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/entitlement_cohort_snapshot.md"
     },
     {
       "id": "stripe/fraud_coverage_gap_analysis",
