@@ -23,7 +23,8 @@
     "@hugr/aws-cloudwatch": "workspace:*",
     "@hugr/aws-rds": "workspace:*",
     "@hugr/aws-lambda": "workspace:*",
-    "@hugr/supabase": "workspace:*"
+    "@hugr/supabase": "workspace:*",
+    "@hugr/aws-ec2": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.0",

@@ -48,7 +48,11 @@
     {
       "id": "aws-ec2/instance_health_triage",
       "path": "packages/aws-ec2/src/tools/tl_instance_health_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_ec2_status_check_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-ec2/status_check_snapshot.md"
     },
     {
       "id": "aws-ec2/network_interface_diagnosis",
@@ -306,7 +310,11 @@
     {
       "id": "sentry/alert_noise_audit",
       "path": "packages/sentry/src/tools/tl_alert_noise_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_alert_frequency_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/alert_frequency_snapshot.md"
     },
     {
       "id": "sentry/deploy_regression_report",
@@ -611,7 +619,11 @@
     {
       "id": "vercel/log_drain_health_check",
       "path": "packages/vercel/src/tools/tl_log_drain_health_check",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_log_drain_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/log_drain_evidence_snapshot.md"
     },
     {
       "id": "vercel/route_exposure_audit",
