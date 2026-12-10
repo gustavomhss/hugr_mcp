@@ -24,7 +24,8 @@
     "@hugr/aws-rds": "workspace:*",
     "@hugr/aws-lambda": "workspace:*",
     "@hugr/supabase": "workspace:*",
-    "@hugr/aws-ec2": "workspace:*"
+    "@hugr/aws-ec2": "workspace:*",
+    "@hugr/cloudflare": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.0",
