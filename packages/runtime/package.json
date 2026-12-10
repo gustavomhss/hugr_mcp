@@ -22,12 +22,12 @@
     "@hugr/pagerduty": "workspace:*",
     "@hugr/aws-cloudwatch": "workspace:*",
     "@hugr/aws-rds": "workspace:*",
-    "@hugr/aws-lambda": "workspace:*"
+    "@hugr/aws-lambda": "workspace:*",
+    "@hugr/supabase": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.0",
-    "@aws-sdk/client-rds": "3.1055.0",
-    "@hugr/supabase": "workspace:*"
+    "@aws-sdk/client-rds": "3.1055.0"
   },
   "bin": {
     "hugr-mcp": "./bin/hugr-mcp.mjs"

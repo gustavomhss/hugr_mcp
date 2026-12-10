@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "supabase imported diagnostic candidates; not exposed to MCP",
+  "description": "Supabase offline charge and utilization snapshots; legacy live handlers unqualified",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config vitest.config.ts"

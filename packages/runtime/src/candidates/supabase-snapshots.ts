@@ -1,4 +1,4 @@
-// Explicit offline analysis only. No live provider clients or discovery.
+// Reviewed offline analysis only. No live provider clients or discovery.
 import { assessProjectChargeSnapshot,ProjectChargeSnapshotInput,ProjectChargeSnapshotFindings,PROJECT_CHARGE_SNAPSHOT_TOOL } from "@hugr/supabase/project-charge-snapshot";
 import { assessConnectionUtilizationSnapshot,ConnectionUtilizationSnapshotInput,ConnectionUtilizationSnapshotFindings,CONNECTION_UTILIZATION_SNAPSHOT_TOOL } from "@hugr/supabase/connection-utilization-snapshot";
 import { defineLocalTool,LocalToolFailure } from "../registry.js";

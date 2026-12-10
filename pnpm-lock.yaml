@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/supabase':
+        specifier: workspace:*
+        version: link:../supabase
       '@hugr/aws-lambda':
         specifier: workspace:*
         version: link:../aws-lambda
@@ -359,9 +362,6 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
-      '@hugr/supabase':
-        specifier: workspace:*
-        version: link:../supabase
       '@aws-sdk/client-rds':
         specifier: 3.1055.0
         version: 3.1055.0

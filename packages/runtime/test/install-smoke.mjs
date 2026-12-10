@@ -81,6 +81,14 @@ const cases=[
     functionAlias:"sample",capturedAt:500,functionState:"active",updateState:"successful",sampleState:"complete",
     allocations:[{alias:"a",requested:5,allocated:5},{alias:"b",requested:10,allocated:7},{alias:"c",requested:0,allocated:0}],
   },50],
+  ["supabase_project_charge_review_snapshot",{
+    scopeAlias:"sample",periodStart:100,periodEnd:200,currency:"USD",basis:"nonnegative_gross_charges",selectionState:"complete",
+    projects:[{alias:"a",chargeState:"complete",observedGrossMinor:1500,observedAddonMinor:400,budgetMinor:1000},{alias:"b",chargeState:"complete",observedGrossMinor:800,observedAddonMinor:0,budgetMinor:1000}],
+  },50],
+  ["supabase_connection_utilization_snapshot",{
+    scopeAlias:"sample",capturedAt:500,measurementBasis:"client_connections",selectionState:"complete",reviewAtPercent:80,
+    observations:[{alias:"a",observedConnections:80,capacity:100},{alias:"b",observedConnections:50,capacity:100},{alias:"c",observedConnections:110,capacity:100}],
+  },66.67],
 ];
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
@@ -121,7 +129,7 @@ try{
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
         else assert.equal(JSON.parse(item.text).score,score);
       }
-      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot"]){
+      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot","supabase_fleet_cost_audit","supabase_connection_pool_diagnostics"]){
         assert.ok(!expected.includes(name));
         const r=CallToolResultSchema.parse(await client.callTool({name,arguments:{}}));
         assert.equal(r.isError,true);

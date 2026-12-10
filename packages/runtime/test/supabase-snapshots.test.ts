@@ -24,10 +24,16 @@ describe("Supabase staged offline snapshots",()=>{
       expect(await callSnapshot(client,utilization,{...utilizationInput,observations:[{alias:"a",observedConnections:0,capacity:0}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
     });
   });
-  it("keeps staged snapshots and unqualified legacy live names out of production",async()=>{
+  it("invokes the reviewed offline snapshots without exposing legacy live names",async()=>{
     await withSnapshotClient(productionEntry,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      for(const name of [charge,utilization,"supabase_fleet_cost_audit","supabase_connection_pool_diagnostics"]){
+      for(const t of cases){
+        expect(names).toContain(t.name);
+        const result=await callSnapshot(client,t.name,t.args);
+        expect(result.isError).not.toBe(true);
+        expect(result.structuredContent).toMatchObject({tool:t.name,...t.expected});
+      }
+      for(const name of ["supabase_fleet_cost_audit","supabase_connection_pool_diagnostics","aws_rds_db_cost_optimizer"]){
         expect(names).not.toContain(name);
         expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       }
