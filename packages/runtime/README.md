@@ -25,7 +25,7 @@ The launcher resolves the local TypeScript loader and catalog relative to the ch
 
 No credential configuration is required for the currently qualified offline tools. JSON is the default text policy. Set the optional environment variable only if the client consumes structured results. The launcher is a source-checkout entrypoint, not a published npm package or native executable. CI exercises a fresh production-dependency install on Linux and the launcher from an unrelated working directory. Full development tests use the existing full frozen install.
 
-The runtime is local-only and uses the pinned official MCP SDK. No HuGR login, billing, license service, remote gateway or telemetry. It does not load provider credentials. The explicit registry contains the twenty-seven reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase and EC2 snapshot implementations only. Original live handlers, the staged RDS live collector and synthetic test fixtures remain unregistered.
+The runtime is local-only and uses the pinned official MCP SDK. No HuGR login, billing, license service, remote gateway or telemetry. It does not load provider credentials. The explicit registry contains the twenty-eight reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase and EC2 snapshot implementations only. Original live handlers, the staged RDS live collector and synthetic test fixtures remain unregistered.
 
 The offline catalog command reports candidate and design counts. `tools/list` lists only the exact explicit qualified registry. Unknown names, invalid inputs, malformed outputs and oversized responses fail explicitly. Limits currently bound admission and response time; cancellation is cooperative, and timed-out calls occupy their slot until their work settles. These limits are not a sandbox or a guarantee of upstream cancellation.
 
@@ -65,6 +65,7 @@ No network server, execution outside reviewed handlers, package distribution rel
 - `vercel_canary_check_evidence_snapshot`: preserves up to 40 selected check outcomes and separate lifecycle observations; no rollout approval.
 
 - `stripe_refund_amount_review_snapshot`: compares supplied confirmed refund amounts and accounting expectations; pending and inconsistent amounts remain distinct.
+- `stripe_entitlement_cohort_snapshot`: reconciles up to 24 supplied disjoint aggregate cohorts of distinct expected recipients, separating observed presence, confirmed absence and unknown; no live entitlement lookup or eligibility claim.
 - `pd_assignment_burden_snapshot`: compares supplied anonymous aggregate unique assignment minutes against a median multiplier; no identities or personnel decisions.
 - `supabase_recovery_window_evidence_snapshot`: compares supplied target times with reported recovery intervals, preserving gaps and incomplete evidence; no restore authorization or actual recoverability claim.
 
