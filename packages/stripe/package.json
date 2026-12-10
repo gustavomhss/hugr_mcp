@@ -21,6 +21,7 @@
     "./price-migration-snapshot": "./src/tools/tl_price_migration_verifier/snapshot.ts",
     "./balance-reconciliation-snapshot": "./src/tools/tl_balance_fund_flow_reconciliation/snapshot.ts",
     "./cancellation-rate-snapshot": "./src/tools/tl_cancellation_spike_analysis/snapshot.ts",
-    "./refund-amount-review-snapshot": "./src/tools/tl_ops_charge_refund_resolver/snapshot.ts"
+    "./refund-amount-review-snapshot": "./src/tools/tl_ops_charge_refund_resolver/snapshot.ts",
+    "./entitlement-cohort-snapshot": "./src/tools/tl_entitlement_rollout_verifier/snapshot.ts"
   }
 }
