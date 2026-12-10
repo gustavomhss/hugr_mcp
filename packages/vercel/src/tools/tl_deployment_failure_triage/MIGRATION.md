@@ -1,3 +1,5 @@
-# Deployment failure triage — offline outcome evidence candidate
+# Deployment failure triage — offline outcome evidence scope
 
 The original live handler and tests are unchanged. The narrower `vercel_deployment_outcome_snapshot` accepts 1–40 unique non-sensitive aliases of explicitly supplied distinct deployment attempts in a declared window. Preserve succeeded, failed, cancelled, pending and unknown states, and production, preview and unknown targets. Score is failed / (succeeded + failed), not runtime error rate; coverage is comparable / selected. Each target group's denominator is separate, and absent groups have no rate. A wholly unscorable selection remains insufficient evidence. No inference about rollback, production traffic, regression cause, readiness, actual availability or release approval. No live access, logs, URLs, credentials or changes.
+
+Only the bounded offline implementation is proposed for qualification. The original live handler and name remain unqualified and unregistered. Publication requires the full registration CI gate, including production CLI invocation and clean standalone installation. See [acceptance evidence](../../../../../evidence/vercel/deployment_outcome_snapshot.md).
