@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/supabase':
+        specifier: workspace:*
+        version: link:../supabase
       '@hugr/aws-lambda':
         specifier: workspace:*
         version: link:../aws-lambda

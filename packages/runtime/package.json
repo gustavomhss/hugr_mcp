@@ -22,7 +22,8 @@
     "@hugr/pagerduty": "workspace:*",
     "@hugr/aws-cloudwatch": "workspace:*",
     "@hugr/aws-rds": "workspace:*",
-    "@hugr/aws-lambda": "workspace:*"
+    "@hugr/aws-lambda": "workspace:*",
+    "@hugr/supabase": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.0",

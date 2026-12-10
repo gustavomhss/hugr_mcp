@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "supabase imported diagnostic candidates; not exposed to MCP",
+  "description": "Supabase offline charge and utilization snapshots; legacy live handlers unqualified",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config vitest.config.ts"
@@ -16,5 +16,9 @@
   },
   "devDependencies": {
     "@types/node": "22.20.0"
+  },
+  "exports": {
+    "./project-charge-snapshot": "./src/tools/tl_fleet_cost_audit/snapshot.ts",
+    "./connection-utilization-snapshot": "./src/tools/tl_connection_pool_diagnostics/snapshot.ts"
   }
 }

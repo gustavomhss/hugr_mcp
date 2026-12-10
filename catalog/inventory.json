@@ -444,7 +444,11 @@
     {
       "id": "supabase/connection_pool_diagnostics",
       "path": "packages/supabase/src/tools/tl_connection_pool_diagnostics",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_connection_utilization_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/connection_utilization_snapshot.md"
     },
     {
       "id": "supabase/edge_deploy_readiness",
@@ -454,7 +458,11 @@
     {
       "id": "supabase/fleet_cost_audit",
       "path": "packages/supabase/src/tools/tl_fleet_cost_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_project_charge_review_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/project_charge_review_snapshot.md"
     },
     {
       "id": "supabase/incident_triage",

@@ -6,7 +6,8 @@ import { createPagerDutySnapshotCandidates } from "./candidates/pagerduty-snapsh
 import { createCloudWatchSnapshotCandidates } from "./candidates/cloudwatch-snapshots.js";
 import { createRdsOfflineCandidate } from "./candidates/rds-offline.js";
 import { createLambdaSnapshotCandidates } from "./candidates/lambda-snapshots.js";
+import { createSupabaseSnapshotCandidates } from "./candidates/supabase-snapshots.js";
 
 // Explicit offline-only registry. No live provider adapters are registered.
 // Qualification scope and evidence are recorded in the canonical catalog.
-export const qualifiedTools: readonly LocalTool[] = Object.freeze([...createStripeSnapshotCandidates(), ...createVercelSnapshotCandidates(), ...createSentrySnapshotCandidates(), ...createPagerDutySnapshotCandidates(), ...createCloudWatchSnapshotCandidates(), createRdsOfflineCandidate(), ...createLambdaSnapshotCandidates()]);
+export const qualifiedTools: readonly LocalTool[] = Object.freeze([...createStripeSnapshotCandidates(), ...createVercelSnapshotCandidates(), ...createSentrySnapshotCandidates(), ...createPagerDutySnapshotCandidates(), ...createCloudWatchSnapshotCandidates(), createRdsOfflineCandidate(), ...createLambdaSnapshotCandidates(), ...createSupabaseSnapshotCandidates()]);
