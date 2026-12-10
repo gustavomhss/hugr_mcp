@@ -31,10 +31,16 @@ describe("refund, assignment and recovery-window staged offline reviews",()=>{
       expect(await callSnapshot(client,recovery,{...recoveryInput,intervalState:"unavailable",intervals:[]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
     });
   });
-  it("keeps staged snapshots and unqualified legacy names out of production",async()=>{
+  it("invokes reviewed offline snapshots without exposing legacy live names",async()=>{
     await withSnapshotClient(productionEntry,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      for(const name of [refund,burden,recovery,"stripe_ops_charge_refund_resolver","pd_oncall_program_health_audit","supabase_pitr_restore_readiness"]){
+      for(const t of cases){
+        expect(names).toContain(t.name);
+        const result=await callSnapshot(client,t.name,t.args);
+        expect(result.isError).not.toBe(true);
+        expect(result.structuredContent).toMatchObject({tool:t.name,...t.expected});
+      }
+      for(const name of ["stripe_ops_charge_refund_resolver","pd_oncall_program_health_audit","supabase_pitr_restore_readiness","aws_rds_db_cost_optimizer"]){
         expect(names).not.toContain(name);
         expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       }

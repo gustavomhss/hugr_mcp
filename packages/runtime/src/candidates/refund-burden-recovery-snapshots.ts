@@ -1,4 +1,4 @@
-// Bounded offline candidates only. No live provider imports or calls.
+// Reviewed bounded offline implementations only. No live provider imports or calls.
 import { assessRefundReviewSnapshot,RefundReviewSnapshotInput,RefundReviewSnapshotFindings,REFUND_REVIEW_SNAPSHOT_TOOL } from "@hugr/stripe/refund-amount-review-snapshot";
 import { assessAssignmentBurdenSnapshot,AssignmentBurdenSnapshotInput,AssignmentBurdenSnapshotFindings,ASSIGNMENT_BURDEN_SNAPSHOT_TOOL } from "@hugr/pagerduty/assignment-burden-snapshot";
 import { assessRecoveryWindowSnapshot,RecoveryWindowSnapshotInput,RecoveryWindowSnapshotFindings,RECOVERY_WINDOW_SNAPSHOT_TOOL } from "@hugr/supabase/recovery-window-evidence-snapshot";
