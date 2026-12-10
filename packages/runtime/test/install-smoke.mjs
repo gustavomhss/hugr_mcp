@@ -89,6 +89,22 @@ const cases=[
     scopeAlias:"sample",capturedAt:500,measurementBasis:"client_connections",selectionState:"complete",reviewAtPercent:80,
     observations:[{alias:"a",observedConnections:80,capacity:100},{alias:"b",observedConnections:50,capacity:100},{alias:"c",observedConnections:110,capacity:100}],
   },66.67],
+  ["stripe_cancellation_rate_snapshot",{
+    scopeAlias:"sample",comparisonKey:"same",basis:"start_cohort_cancelled_fraction",selectionState:"complete",
+    baselineStart:100,baselineEnd:200,recentStart:300,recentEnd:400,minimumPopulation:10,increaseThresholdBasisPoints:100,
+    rows:[{alias:"a",baseline:{state:"complete",population:100,affected:2},recent:{state:"complete",population:100,affected:3}},
+      {alias:"b",baseline:{state:"complete",population:100,affected:2},recent:{state:"complete",population:100,affected:1}}],
+  },50],
+  ["sentry_release_error_rate_snapshot",{
+    scopeAlias:"sample",comparisonKey:"same",basis:"request_error_fraction",selectionState:"complete",releaseAlias:"release",releaseAt:250,
+    baselineStart:100,baselineEnd:200,recentStart:300,recentEnd:400,minimumPopulation:10,increaseThresholdBasisPoints:100,
+    rows:[{alias:"a",baseline:{state:"complete",population:1000,affected:10},recent:{state:"complete",population:1000,affected:30}},
+      {alias:"b",baseline:{state:"complete",population:1000,affected:50},recent:{state:"complete",population:1000,affected:30}}],
+  },50],
+  ["vercel_canary_check_evidence_snapshot",{
+    rolloutAlias:"sample",capturedAt:500,stageState:"active",deploymentState:"ready",selectionState:"complete",
+    checks:[{alias:"a",state:"passed"},{alias:"b",state:"pending"},{alias:"c",state:"skipped"}],
+  },33.33],
 ];
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
@@ -129,7 +145,7 @@ try{
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
         else assert.equal(JSON.parse(item.text).score,score);
       }
-      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot","supabase_fleet_cost_audit","supabase_connection_pool_diagnostics"]){
+      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot","supabase_fleet_cost_audit","supabase_connection_pool_diagnostics","stripe_cancellation_spike_analysis","sentry_deploy_regression_report","vercel_canary_health_snapshot"]){
         assert.ok(!expected.includes(name));
         const r=CallToolResultSchema.parse(await client.callTool({name,arguments:{}}));
         assert.equal(r.isError,true);

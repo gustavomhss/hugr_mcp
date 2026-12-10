@@ -1,4 +1,4 @@
-// Test-staged bounded offline analytical implementations; no live provider clients.
+// Reviewed bounded offline analytical implementations; no live provider clients.
 import { assessCancellationRateSnapshot,CancellationRateSnapshotInput,CancellationRateSnapshotFindings,CANCELLATION_RATE_SNAPSHOT_TOOL } from "@hugr/stripe/cancellation-rate-snapshot";
 import { assessReleaseRateSnapshot,ReleaseRateSnapshotInput,ReleaseRateSnapshotFindings,RELEASE_RATE_SNAPSHOT_TOOL } from "@hugr/sentry/release-error-rate-snapshot";
 import { assessCanaryCheckSnapshot,CanaryCheckSnapshotInput,CanaryCheckSnapshotFindings,CANARY_CHECK_SNAPSHOT_TOOL } from "@hugr/vercel/canary-check-evidence-snapshot";

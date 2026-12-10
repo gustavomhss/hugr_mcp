@@ -28,10 +28,16 @@ describe("operational review staged offline snapshots",()=>{
       expect(await callSnapshot(client,vercel,{...vercelInput,checks:[{alias:"a",state:"unknown"}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
     });
   });
-  it("keeps staged tools and unqualified live names out of production",async()=>{
+  it("invokes the reviewed offline tools without exposing legacy live names",async()=>{
     await withSnapshotClient(productionEntry,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      for(const name of [stripe,sentry,vercel,"stripe_cancellation_spike_analysis","sentry_deploy_regression_report","vercel_canary_health_snapshot"]){
+      for(const t of cases){
+        expect(names).toContain(t.name);
+        const result=await callSnapshot(client,t.name,t.args);
+        expect(result.isError).not.toBe(true);
+        expect(result.structuredContent).toMatchObject({tool:t.name,...t.expected});
+      }
+      for(const name of ["stripe_cancellation_spike_analysis","sentry_deploy_regression_report","vercel_canary_health_snapshot","aws_rds_db_cost_optimizer"]){
         expect(names).not.toContain(name);
         expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       }
