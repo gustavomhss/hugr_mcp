@@ -159,7 +159,7 @@ const unknownRows=[
   ]
 ];
 const legacy=["pd_alert_grouping_diagnosis","supabase_replica_scale_readiness","vercel_feature_flag_deployment_state"];
-describe("staged offline grouping, connection budget and release flag observations",()=>{
+describe("qualified offline grouping, connection budget and release flag observations",()=>{
  it("preserves canonical results in both real stdio modes",async()=>{
   await verifySnapshotTextParity(fixture,cases,"HUGR_GROUPING_POOL_RELEASE_STDIO");
  });
@@ -173,10 +173,14 @@ describe("staged offline grouping, connection budget and release flag observatio
    }
   });
  });
- it("does not expose staged or legacy names through production CLI",async()=>{
+ it("exposes the reviewed offline tools but not legacy names through production CLI",async()=>{
   await withSnapshotClient(productionEntry,[],async client=>{
    const names=(await client.listTools()).tools.map(t=>t.name);
-   for(const name of [...cases.map(t=>t.name),...legacy]){
+   for(const t of cases){
+    expect(names).toContain(t.name);
+    expect(await callSnapshot(client,t.name,t.args)).toMatchObject({structuredContent:{tool:t.name,...t.expected}});
+   }
+   for(const name of legacy){
     expect(names).not.toContain(name);
     expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
    }
