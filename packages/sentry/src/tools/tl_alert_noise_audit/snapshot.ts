@@ -30,7 +30,7 @@ export const AlertFrequencySnapshotFindings=z.strictObject({
 });
 type Findings=z.infer<typeof AlertFrequencySnapshotFindings>;
 type Row=Findings["rules"][number];
-export function assessAlertFrequencySnapshot(raw:unknown,now:()=>new Date()):SnapshotReport<Findings>{
+export function assessAlertFrequencySnapshot(raw:unknown,now:()=>Date=()=>new Date()):SnapshotReport<Findings>{
   const s=AlertFrequencySnapshotInput.parse(raw);
   const rules=s.rules.map<Row>(r=>({...r,
     review:r.state==="unavailable"?"unavailable":
