@@ -1,4 +1,4 @@
-// Offline-only candidate analyses. Never loads an SDK client, credentials, or live handler.
+// Reviewed offline analyses. Never loads an SDK client, credentials, or live handler.
 import { assessEc2StatusSnapshot,Ec2StatusSnapshotInput,Ec2StatusSnapshotFindings,EC2_STATUS_SNAPSHOT_TOOL } from "@hugr/aws-ec2/status-check-snapshot";
 import { assessAlertFrequencySnapshot,AlertFrequencySnapshotInput,AlertFrequencySnapshotFindings,ALERT_FREQUENCY_SNAPSHOT_TOOL } from "@hugr/sentry/alert-frequency-snapshot";
 import { assessLogDrainEvidenceSnapshot,LogDrainEvidenceInput,LogDrainEvidenceFindings,LOG_DRAIN_SNAPSHOT_TOOL } from "@hugr/vercel/log-drain-evidence-snapshot";

@@ -10,7 +10,8 @@ import { createSupabaseSnapshotCandidates } from "./candidates/supabase-snapshot
 import { createOperationalReviewCandidates } from "./candidates/operational-review-snapshots.js";
 import { createRefundBurdenRecoveryCandidates } from "./candidates/refund-burden-recovery-snapshots.js";
 import { createLatencyDeploymentStorageCandidates } from "./candidates/latency-deployment-storage-snapshots.js";
+import { createInstanceAlertDrainCandidates } from "./candidates/instance-alert-drain-snapshots.js";
 
 // Explicit offline-only registry. No live provider adapters are registered.
 // Qualification scope and evidence are recorded in the canonical catalog.
-export const qualifiedTools: readonly LocalTool[] = Object.freeze([...createStripeSnapshotCandidates(), ...createVercelSnapshotCandidates(), ...createSentrySnapshotCandidates(), ...createPagerDutySnapshotCandidates(), ...createCloudWatchSnapshotCandidates(), createRdsOfflineCandidate(), ...createLambdaSnapshotCandidates(), ...createSupabaseSnapshotCandidates(), ...createOperationalReviewCandidates(), ...createRefundBurdenRecoveryCandidates(), ...createLatencyDeploymentStorageCandidates()]);
+export const qualifiedTools: readonly LocalTool[] = Object.freeze([...createStripeSnapshotCandidates(), ...createVercelSnapshotCandidates(), ...createSentrySnapshotCandidates(), ...createPagerDutySnapshotCandidates(), ...createCloudWatchSnapshotCandidates(), createRdsOfflineCandidate(), ...createLambdaSnapshotCandidates(), ...createSupabaseSnapshotCandidates(), ...createOperationalReviewCandidates(), ...createRefundBurdenRecoveryCandidates(), ...createLatencyDeploymentStorageCandidates(), ...createInstanceAlertDrainCandidates()]);

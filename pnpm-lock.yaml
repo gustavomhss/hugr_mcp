@@ -138,15 +138,6 @@ importers:
 
   packages/aws-ec2:
     dependencies:
-      '@aws-sdk/client-cloudwatch':
-        specifier: 3.1055.0
-        version: 3.1055.0
-      '@aws-sdk/client-cloudwatch-logs':
-        specifier: 3.1055.0
-        version: 3.1055.0
-      '@aws-sdk/client-ec2':
-        specifier: 3.1055.0
-        version: 3.1055.0
       '@hugr-datadog/shared':
         specifier: workspace:*
         version: link:../shared
@@ -157,6 +148,15 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
+      '@aws-sdk/client-ec2':
+        specifier: 3.1055.0
+        version: 3.1055.0
+      '@aws-sdk/client-cloudwatch':
+        specifier: 3.1055.0
+        version: 3.1055.0
+      '@aws-sdk/client-cloudwatch-logs':
+        specifier: 3.1055.0
+        version: 3.1055.0
       '@types/node':
         specifier: 22.20.0
         version: 22.20.0
@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/aws-ec2':
+        specifier: workspace:*
+        version: link:../aws-ec2
       '@hugr/supabase':
         specifier: workspace:*
         version: link:../supabase
@@ -362,9 +365,6 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
-      '@hugr/aws-ec2':
-        specifier: workspace:*
-        version: link:../aws-ec2
       '@aws-sdk/client-rds':
         specifier: 3.1055.0
         version: 3.1055.0

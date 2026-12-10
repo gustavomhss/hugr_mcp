@@ -37,10 +37,16 @@ describe("offline EC2 status, Sentry alert frequency and Vercel drain observatio
       expect(await callSnapshot(client,vercel,{...vercelInput,drains:[{alias:"a",configState:"complete",enabledState:"enabled",sourceState:"present",probeState:"not_tested"}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
     });
   });
-  it("keeps staged snapshots and legacy live names out of production",async()=>{
+  it("invokes reviewed offline tools through production without exposing legacy names",async()=>{
     await withSnapshotClient(productionEntry,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      for(const name of [ec2,sentry,vercel,"aws_ec2_instance_health_triage","sentry_alert_noise_audit","vercel_log_drain_health_check"]){
+      for(const t of cases){
+        expect(names).toContain(t.name);
+        const result=await callSnapshot(client,t.name,t.args);
+        expect(result.isError).not.toBe(true);
+        expect(result.structuredContent).toMatchObject({tool:t.name,...t.expected});
+      }
+      for(const name of ["aws_ec2_instance_health_triage","sentry_alert_noise_audit","vercel_log_drain_health_check","aws_rds_db_cost_optimizer"]){
         expect(names).not.toContain(name);
         expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       }

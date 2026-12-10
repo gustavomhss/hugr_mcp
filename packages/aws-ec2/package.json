@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "aws-ec2 imported diagnostic candidates; not exposed to MCP",
+  "description": "EC2 offline check observation analysis and unqualified legacy handlers",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config vitest.config.ts"
@@ -12,15 +12,15 @@
   "dependencies": {
     "@hugr-datadog/shared": "workspace:*",
     "@hugr/kernel": "workspace:*",
-    "zod": "4.4.3",
-    "@aws-sdk/client-cloudwatch": "3.1055.0",
-    "@aws-sdk/client-cloudwatch-logs": "3.1055.0",
-    "@aws-sdk/client-ec2": "3.1055.0"
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@types/node": "22.20.0",
     "aws-sdk-client-mock": "4.1.0",
-    "fast-check": "4.8.0"
+    "fast-check": "4.8.0",
+    "@aws-sdk/client-ec2": "3.1055.0",
+    "@aws-sdk/client-cloudwatch": "3.1055.0",
+    "@aws-sdk/client-cloudwatch-logs": "3.1055.0"
   },
   "exports": {
     "./status-check-snapshot": "./src/tools/tl_instance_health_triage/snapshot.ts"
