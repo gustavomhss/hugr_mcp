@@ -18,5 +18,9 @@
   "devDependencies": {
     "@types/node": "22.20.0",
     "fast-check": "4.8.0"
+  },
+  "exports": {
+    "./reserved-capacity-snapshot": "./src/tools/tl_concurrency_capacity_planner/snapshot.ts",
+    "./provisioned-allocation-snapshot": "./src/tools/tl_function_health_snapshot/snapshot.ts"
   }
 }

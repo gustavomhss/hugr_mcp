@@ -356,6 +356,9 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
+      '@hugr/aws-lambda':
+        specifier: workspace:*
+        version: link:../aws-lambda
       '@aws-sdk/client-rds':
         specifier: 3.1055.0
         version: 3.1055.0
