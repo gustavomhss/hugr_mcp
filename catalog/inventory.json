@@ -238,7 +238,11 @@
     {
       "id": "pagerduty/alert_grouping_diagnosis",
       "path": "packages/pagerduty/src/tools/tl_alert_grouping_diagnosis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_grouping_observation_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/grouping_observation_snapshot.md"
     },
     {
       "id": "pagerduty/deployment_rca",
@@ -527,7 +531,11 @@
     {
       "id": "supabase/replica_scale_readiness",
       "path": "packages/supabase/src/tools/tl_replica_scale_readiness",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_projected_connection_budget_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/projected_connection_budget_snapshot.md"
     },
     {
       "id": "supabase/schema_deploy_gate",
@@ -608,7 +616,11 @@
     {
       "id": "vercel/feature_flag_deployment_state",
       "path": "packages/vercel/src/tools/tl_feature_flag_deployment_state",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_release_flag_comparison_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/release_flag_comparison_snapshot.md"
     },
     {
       "id": "vercel/firewall_bypass_audit",
