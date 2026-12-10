@@ -20,6 +20,7 @@
   "exports": {
     "./required-field-presence-snapshot": "./src/tools/tl_required_field_audit/snapshot.ts",
     "./service-recovery-snapshot": "./src/tools/tl_incident_health_snapshot/snapshot.ts",
-    "./assignment-burden-snapshot": "./src/tools/tl_oncall_program_health_audit/snapshot.ts"
+    "./assignment-burden-snapshot": "./src/tools/tl_oncall_program_health_audit/snapshot.ts",
+    "./grouping-observation-snapshot": "./src/tools/tl_alert_grouping_diagnosis/snapshot.ts"
   }
 }
