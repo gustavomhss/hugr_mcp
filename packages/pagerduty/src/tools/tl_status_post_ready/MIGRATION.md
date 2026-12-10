@@ -1,0 +1,3 @@
+# Communication schedule — supplemental offline scope
+
+Compares up to 24 supplied anonymous software-service status update observations with operator-supplied due times. Published equality counts as on time, confirmed unpublished updates become overdue only after the deadline, and unknowns never imply publication or absence. Not-yet-overdue unpublished updates are outside the score. No actual status page identifiers, message text, personal identities, publishing approval, provider calls or changes. Original handler and regressions remain unchanged and unqualified. Registration requires candidate CI, scope-limited review and complete production registration CI.
