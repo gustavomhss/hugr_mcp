@@ -31,10 +31,16 @@ describe("latency, deployment and storage staged offline reviews",()=>{
       expect(await callSnapshot(client,storage,{...storageInput,observations:[{alias:"a",capacityMiB:0,freeMiB:0}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
     });
   });
-  it("keeps staged candidates and unqualified live names out of production",async()=>{
+  it("invokes the reviewed offline snapshots without exposing legacy live names",async()=>{
     await withSnapshotClient(productionEntry,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      for(const name of [latency,deployment,storage,"sentry_latency_spike_investigation","vercel_deployment_failure_triage","aws_rds_db_instance_health"]){
+      for(const t of cases){
+        expect(names).toContain(t.name);
+        const result=await callSnapshot(client,t.name,t.args);
+        expect(result.isError).not.toBe(true);
+        expect(result.structuredContent).toMatchObject({tool:t.name,...t.expected});
+      }
+      for(const name of ["sentry_latency_spike_investigation","vercel_deployment_failure_triage","aws_rds_db_instance_health","aws_rds_db_cost_optimizer"]){
         expect(names).not.toContain(name);
         expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       }

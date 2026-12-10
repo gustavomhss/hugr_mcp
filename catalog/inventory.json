@@ -115,7 +115,11 @@
     {
       "id": "aws-rds/db_instance_health",
       "path": "packages/aws-rds/src/tools/tl_db_instance_health",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_rds_storage_headroom_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-rds/storage_headroom_snapshot.md"
     },
     {
       "id": "aws-security-ext/detective_finding_groups",
@@ -335,7 +339,11 @@
     {
       "id": "sentry/latency_spike_investigation",
       "path": "packages/sentry/src/tools/tl_latency_spike_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_latency_quantile_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/latency_quantile_snapshot.md"
     },
     {
       "id": "sentry/postmortem_builder",
@@ -574,7 +582,11 @@
     {
       "id": "vercel/deployment_failure_triage",
       "path": "packages/vercel/src/tools/tl_deployment_failure_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_deployment_outcome_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/deployment_outcome_snapshot.md"
     },
     {
       "id": "vercel/edge_config_investigation",

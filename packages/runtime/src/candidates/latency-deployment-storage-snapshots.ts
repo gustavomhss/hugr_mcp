@@ -1,4 +1,4 @@
-// Bounded offline analysis only; no live provider imports.
+// Reviewed bounded offline analysis only; no live provider imports.
 import { assessLatencySnapshot,LatencySnapshotInput,LatencySnapshotFindings,LATENCY_SNAPSHOT_TOOL } from "@hugr/sentry/latency-quantile-snapshot";
 import { assessDeploymentOutcomeSnapshot,DeploymentOutcomeSnapshotInput,DeploymentOutcomeSnapshotFindings,DEPLOYMENT_OUTCOME_SNAPSHOT_TOOL } from "@hugr/vercel/deployment-outcome-snapshot";
 import { assessStorageHeadroomSnapshot,StorageHeadroomSnapshotInput,StorageHeadroomSnapshotFindings,STORAGE_HEADROOM_SNAPSHOT_TOOL } from "@hugr/aws-rds/storage-headroom-snapshot";
