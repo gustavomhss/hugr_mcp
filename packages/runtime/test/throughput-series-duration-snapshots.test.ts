@@ -207,7 +207,7 @@ const unknownRows=[
   ]
 ];
 const legacy=["cf_platform_incident_triage","aws_cloudwatch_get_metric_data","vercel_check_gated_promotion"];
-describe("staged offline throughput, paired counts and check duration",()=>{
+describe("qualified offline throughput, paired counts and check duration",()=>{
  it("preserves canonical results in both real stdio modes",async()=>{
   await verifySnapshotTextParity(fixture,cases,"HUGR_THROUGHPUT_SERIES_DURATION_STDIO");
  });
@@ -221,10 +221,14 @@ describe("staged offline throughput, paired counts and check duration",()=>{
    }
   });
  });
- it("does not expose staged or legacy names through production CLI",async()=>{
+ it("exposes reviewed offline tools but not legacy names through production CLI",async()=>{
   await withSnapshotClient(productionEntry,[],async client=>{
    const names=(await client.listTools()).tools.map(t=>t.name);
-   for(const name of [...cases.map(t=>t.name),...legacy]){
+   for(const t of cases){
+    expect(names).toContain(t.name);
+    expect(await callSnapshot(client,t.name,t.args)).toMatchObject({structuredContent:{tool:t.name,...t.expected}});
+   }
+   for(const name of legacy){
     expect(names).not.toContain(name);
     expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
    }
