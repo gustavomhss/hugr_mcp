@@ -264,7 +264,11 @@
     {
       "id": "pagerduty/oncall_program_health_audit",
       "path": "packages/pagerduty/src/tools/tl_oncall_program_health_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_assignment_burden_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/assignment_burden_snapshot.md"
     },
     {
       "id": "pagerduty/related_incident_audit",
@@ -413,7 +417,11 @@
     {
       "id": "stripe/ops_charge_refund_resolver",
       "path": "packages/stripe/src/tools/tl_ops_charge_refund_resolver",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_refund_amount_review_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/refund_amount_review_snapshot.md"
     },
     {
       "id": "stripe/payment_3ds_diagnosis",
@@ -490,7 +498,11 @@
     {
       "id": "supabase/pitr_restore_readiness",
       "path": "packages/supabase/src/tools/tl_pitr_restore_readiness",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_recovery_window_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/recovery_window_evidence_snapshot.md"
     },
     {
       "id": "supabase/replica_scale_readiness",
