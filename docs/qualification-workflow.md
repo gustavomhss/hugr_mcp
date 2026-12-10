@@ -16,3 +16,7 @@ Use provider-sized batches with isolated changes and reproducible fixture suites
 ## Continuous integration
 
 The Foundation workflow derives the provider matrix from the canonical inventory and includes the standalone runtime. Inventory checks, shared/kernel checks and all provider/runtime typechecks and tests run in independent Linux jobs. The aggregate Foundation gates job succeeds only if all required lanes succeed; failed jobs do not cancel the other provider lanes. The local full-suite command remains `pnpm check`.
+
+### Offline snapshot test harness
+
+For new bounded offline candidates, reuse `packages/runtime/test/offline-snapshot-harness.ts` with a checked-in synthetic fixture server and explicit expected findings. Verify discovery, typed results, JSON/Summary evidence equality, and serialized byte measurements through the actual subprocess transport. The helper is test-only; it does not discover or register runtime implementations. Each promotion must also exercise the production CLI, retain negative checks for unqualified legacy names, and add exactly one fixture per newly registered tool to the standalone install smoke test. Provider SDKs used only by unqualified handlers stay in development dependencies. A green isolated test does not substitute for the full registration CI gate.

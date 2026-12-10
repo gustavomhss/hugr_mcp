@@ -21,7 +21,8 @@
     "@hugr/sentry": "workspace:*",
     "@hugr/pagerduty": "workspace:*",
     "@hugr/aws-cloudwatch": "workspace:*",
-    "@hugr/aws-rds": "workspace:*"
+    "@hugr/aws-rds": "workspace:*",
+    "@hugr/aws-lambda": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.0",
