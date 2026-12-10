@@ -1,0 +1,3 @@
+# Dispute amount reconciliation — supplemental offline scope
+
+Reconciles supplied mutually exclusive aggregate historical dispute outcome amounts in one currency, up to 24 anonymous cohorts. Amounts use bounded integer minor units. Observed lost amount share among adjudicated amounts is not a case win rate, net loss, expected value or recommendation. Open, other closed and unknown amounts remain distinct. No dispute IDs, payment/customer data, reason codes, provider access or financial actions. Legacy handler and regression tests remain unchanged and unqualified. Candidate registration requires exact analytical CI, review and full production registration CI.
