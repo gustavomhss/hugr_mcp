@@ -186,7 +186,7 @@ const unknownRows=[
   ]
 ];
 const legacy=["aws_rds_db_event_log","pd_related_incident_audit","stripe_payment_failure_triage"];
-describe("staged offline event volume, related review and payment attempt observations",()=>{
+describe("qualified offline event volume, related review and payment attempt observations",()=>{
  it("preserves canonical results in both real stdio modes",async()=>{
   await verifySnapshotTextParity(fixture,cases,"HUGR_EVENT_RELATED_PAYMENT_STDIO");
  });
@@ -200,10 +200,14 @@ describe("staged offline event volume, related review and payment attempt observ
    }
   });
  });
- it("does not expose staged or legacy names through production CLI",async()=>{
+ it("exposes reviewed offline tools but not legacy names through production CLI",async()=>{
   await withSnapshotClient(productionEntry,[],async client=>{
    const names=(await client.listTools()).tools.map(t=>t.name);
-   for(const name of [...cases.map(t=>t.name),...legacy]){
+   for(const t of cases){
+    expect(names).toContain(t.name);
+    expect(await callSnapshot(client,t.name,t.args)).toMatchObject({structuredContent:{tool:t.name,...t.expected}});
+   }
+   for(const name of legacy){
     expect(names).not.toContain(name);
     expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
    }
