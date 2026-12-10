@@ -154,6 +154,18 @@ const cases=[
     scopeAlias:"sample",capturedAt:500,basis:"disjoint_unique_expected_recipients",selectionState:"complete",
     cohorts:[{alias:"a",expectedRecipients:10,present:0,confirmedAbsent:10,unknown:0},{alias:"b",expectedRecipients:90,present:90,confirmedAbsent:0,unknown:0}],
   },10],
+  ["pd_grouping_observation_snapshot",{
+    scopeAlias:"sample",windowStart:100,windowEnd:200,selectionState:"complete",basis:"disjoint_alerts_partitioned_into_nonempty_groups",
+    rows:[{alias:"a",state:"complete",distinctAlerts:10,distinctGroups:2},{alias:"b",state:"complete",distinctAlerts:90,distinctGroups:90}],
+  },8],
+  ["supabase_projected_connection_budget_snapshot",{
+    scopeAlias:"sample",capturedAt:500,selectionState:"complete",basis:"matching_nonoverlapping_connection_budget",
+    rows:[{alias:"a",budget:100,observed:80,additional:20},{alias:"b",budget:100,observed:90,additional:20}],
+  },50],
+  ["vercel_release_flag_comparison_snapshot",{
+    scopeAlias:"sample",capturedAt:500,selectionState:"complete",basis:"matching_nonsecurity_release_flags",
+    rows:[{alias:"a",expected:"enabled",observed:"disabled"},{alias:"b",expected:"disabled",observed:"disabled"}],
+  },50],
 ];
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
@@ -194,7 +206,7 @@ try{
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
         else assert.equal(JSON.parse(item.text).score,score);
       }
-      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot","supabase_fleet_cost_audit","supabase_connection_pool_diagnostics","stripe_cancellation_spike_analysis","sentry_deploy_regression_report","vercel_canary_health_snapshot","stripe_ops_charge_refund_resolver","pd_oncall_program_health_audit","supabase_pitr_restore_readiness","sentry_latency_spike_investigation","vercel_deployment_failure_triage","aws_rds_db_instance_health","aws_ec2_instance_health_triage","sentry_alert_noise_audit","vercel_log_drain_health_check","stripe_entitlement_rollout_verifier"]){
+      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot","supabase_fleet_cost_audit","supabase_connection_pool_diagnostics","stripe_cancellation_spike_analysis","sentry_deploy_regression_report","vercel_canary_health_snapshot","stripe_ops_charge_refund_resolver","pd_oncall_program_health_audit","supabase_pitr_restore_readiness","sentry_latency_spike_investigation","vercel_deployment_failure_triage","aws_rds_db_instance_health","aws_ec2_instance_health_triage","sentry_alert_noise_audit","vercel_log_drain_health_check","stripe_entitlement_rollout_verifier","pd_alert_grouping_diagnosis","supabase_replica_scale_readiness","vercel_feature_flag_deployment_state"]){
         assert.ok(!expected.includes(name));
         const r=CallToolResultSchema.parse(await client.callTool({name,arguments:{}}));
         assert.equal(r.isError,true);
