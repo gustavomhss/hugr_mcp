@@ -303,7 +303,11 @@
     {
       "id": "sentry/deploy_regression_report",
       "path": "packages/sentry/src/tools/tl_deploy_regression_report",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_release_error_rate_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/release_error_rate_snapshot.md"
     },
     {
       "id": "sentry/error_backlog_overview",
@@ -380,7 +384,11 @@
     {
       "id": "stripe/cancellation_spike_analysis",
       "path": "packages/stripe/src/tools/tl_cancellation_spike_analysis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_cancellation_rate_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/cancellation_rate_snapshot.md"
     },
     {
       "id": "stripe/card_cancellation_verifier",
@@ -535,7 +543,11 @@
     {
       "id": "vercel/canary_health_snapshot",
       "path": "packages/vercel/src/tools/tl_canary_health_snapshot",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_canary_check_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/canary_check_evidence_snapshot.md"
     },
     {
       "id": "vercel/canary_rollback_context",
