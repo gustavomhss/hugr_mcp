@@ -210,7 +210,7 @@ const unknownRows=[
   ]
 ];
 const legacy=["pd_status_post_ready","stripe_terminal_fleet_audit","aws_lambda_event_source_triage"];
-describe("staged offline communication, inventory and work-count observations",()=>{
+describe("qualified offline communication, inventory and work-count observations",()=>{
  it("preserves canonical results in both real stdio modes",async()=>{
   await verifySnapshotTextParity(fixture,cases,"HUGR_COMMUNICATION_INVENTORY_PROCESSING_STDIO");
  });
@@ -224,10 +224,14 @@ describe("staged offline communication, inventory and work-count observations",(
    }
   });
  });
- it("does not expose staged or legacy names through production CLI",async()=>{
+ it("exposes reviewed offline tools but not legacy names through production CLI",async()=>{
   await withSnapshotClient(productionEntry,[],async client=>{
    const names=(await client.listTools()).tools.map(t=>t.name);
-   for(const name of [...cases.map(t=>t.name),...legacy]){
+   for(const t of cases){
+    expect(names).toContain(t.name);
+    expect(await callSnapshot(client,t.name,t.args)).toMatchObject({structuredContent:{tool:t.name,...t.expected}});
+   }
+   for(const name of legacy){
     expect(names).not.toContain(name);
     expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
    }
