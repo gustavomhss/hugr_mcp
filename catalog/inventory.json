@@ -15,7 +15,11 @@
     {
       "id": "aws-cloudwatch/get_metric_data",
       "path": "packages/aws-cloudwatch/src/tools/tl_get_metric_data",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_cloudwatch_paired_count_series_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-cloudwatch/paired_count_series_snapshot.md"
     },
     {
       "id": "aws-cloudwatch/get_metric_statistics",
@@ -211,7 +215,11 @@
     {
       "id": "cloudflare/platform_incident_triage",
       "path": "packages/cloudflare/src/tools/tl_platform_incident_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_workload_throughput_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/workload_throughput_snapshot.md"
     },
     {
       "id": "cloudflare/sre_alert_investigation",
@@ -633,7 +641,11 @@
     {
       "id": "vercel/check_gated_promotion",
       "path": "packages/vercel/src/tools/tl_check_gated_promotion",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_check_duration_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/check_duration_snapshot.md"
     },
     {
       "id": "vercel/deployment_failure_triage",
