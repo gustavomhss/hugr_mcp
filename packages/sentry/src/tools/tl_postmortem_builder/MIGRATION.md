@@ -1,0 +1,3 @@
+# Software incident phase duration — supplemental offline scope
+
+Compares supplied anonymous software-service milestone intervals; retains missing timestamps and inconsistent chronology without causal or performance claims. Up to 24 normalized observations. Operator attests comparable milestone definitions. A missing endpoint is not scored; missing intermediate timestamps are not inferred. No actual incident identifiers, personal identities, raw logs, provider calls or changes. Legacy handler and regression tests are unchanged and unqualified. Candidate registration requires exact analytical CI, review and full production registration CI.
