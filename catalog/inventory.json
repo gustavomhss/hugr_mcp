@@ -114,7 +114,11 @@
     {
       "id": "aws-rds/db_event_log",
       "path": "packages/aws-rds/src/tools/tl_db_event_log",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_rds_event_volume_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-rds/event_volume_snapshot.md"
     },
     {
       "id": "aws-rds/db_instance_health",
@@ -285,7 +289,11 @@
     {
       "id": "pagerduty/related_incident_audit",
       "path": "packages/pagerduty/src/tools/tl_related_incident_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_related_review_coverage_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/related_review_coverage_snapshot.md"
     },
     {
       "id": "pagerduty/required_field_audit",
@@ -455,7 +463,11 @@
     {
       "id": "stripe/payment_failure_triage",
       "path": "packages/stripe/src/tools/tl_payment_failure_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_payment_attempt_outcome_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/payment_attempt_outcome_snapshot.md"
     },
     {
       "id": "stripe/price_migration_verifier",
