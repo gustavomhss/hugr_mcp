@@ -73,6 +73,14 @@ const cases=[
     instances:{state:"partial",records:[{id:"a",instanceClass:"db.r4.large",storageType:"gp2",allocatedGiB:50},{id:"b",instanceClass:"db.m5.large",storageType:"gp3",allocatedGiB:50}]},
     reservations:null,
   },50],
+  ["aws_lambda_reserved_capacity_snapshot",{
+    scopeAlias:"sample",capturedAt:500,inventoryState:"complete",allocationBasis:"reserved_only_partition",quota:1000,reportedUnreserved:700,
+    functions:[{alias:"a",state:"reserved",reservedUnits:100},{alias:"b",state:"reserved",reservedUnits:200},{alias:"c",state:"not_configured",reservedUnits:null}],
+  },100],
+  ["aws_lambda_provisioned_allocation_snapshot",{
+    functionAlias:"sample",capturedAt:500,functionState:"active",updateState:"successful",sampleState:"complete",
+    allocations:[{alias:"a",requested:5,allocated:5},{alias:"b",requested:10,allocated:7},{alias:"c",requested:0,allocated:0}],
+  },50],
 ];
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
@@ -113,7 +121,7 @@ try{
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
         else assert.equal(JSON.parse(item.text).score,score);
       }
-      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check"]){
+      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot"]){
         assert.ok(!expected.includes(name));
         const r=CallToolResultSchema.parse(await client.callTool({name,arguments:{}}));
         assert.equal(r.isError,true);

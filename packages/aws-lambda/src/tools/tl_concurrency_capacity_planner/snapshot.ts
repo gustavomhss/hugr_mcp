@@ -10,6 +10,7 @@ const observation=z.strictObject({
 export const CapacitySnapshotInput=z.strictObject({
   scopeAlias:observationId,capturedAt:epochSeconds,
   inventoryState:z.enum(["complete","partial"]),
+  allocationBasis:z.literal("reserved_only_partition").describe("Operator-attested partition: quota equals reserved function allocations plus the unreserved allocation; excludes unrelated deductions and live available capacity."),
   quota:units.nullable(),reportedUnreserved:units.nullable(),
   functions:z.array(observation).min(1).max(32),
 }).superRefine((s,ctx)=>{
@@ -18,6 +19,7 @@ export const CapacitySnapshotInput=z.strictObject({
 });
 export const CapacitySnapshotFindings=z.strictObject({
   inventoryState:CapacitySnapshotInput.shape.inventoryState,
+  allocationBasis:CapacitySnapshotInput.shape.allocationBasis,
   quota:units.nullable(),reportedUnreserved:units.nullable(),
   functions:CapacitySnapshotInput.shape.functions,
   counts:z.strictObject({selected:count,known:count,reserved:count,notConfigured:count,unknown:count,zeroReserved:count}),
@@ -43,7 +45,7 @@ export function assessCapacitySnapshot(raw:unknown,now:()=>Date=()=>new Date()):
   const reconciliationResidual=s.inventoryState==="complete"&&exactSelectedReservedUnits!==null&&reportedReservedBudget!==null?reportedReservedBudget-exactSelectedReservedUnits:null;
   const reconciliationState:Findings["reconciliationState"]=invalidBudget?"invalid_reported_budget":reconciliationResidual===null?"not_comparable":reconciliationResidual===0?"matches":"difference";
   const findings=CapacitySnapshotFindings.parse({
-    inventoryState:s.inventoryState,quota:s.quota,reportedUnreserved:s.reportedUnreserved,
+    inventoryState:s.inventoryState,allocationBasis:s.allocationBasis,quota:s.quota,reportedUnreserved:s.reportedUnreserved,
     functions,counts,observedReservedUnits,exactSelectedReservedUnits,reportedReservedBudget,reconciliationResidual,reconciliationState,coveragePercent:pct(known,selected),
   });
   if(!known)return {kind:"not_scored",reason:"insufficient_evidence",findings};
@@ -55,12 +57,12 @@ export function assessCapacitySnapshot(raw:unknown,now:()=>Date=()=>new Date()):
     decision:{verdict:review?"reported_budget_review":partial?"partial_capacity_observations":"observed_budget_reconciles",
       headline:known+" / "+selected+" selected reservation states known; observed reserved units "+observedReservedUnits+".",
       score:findings.coveragePercent,score_semantics:"Known reservation states / selected functions (%), not utilization or free execution capacity.",
-      confidence:coverage,counts,rationale:["Reported reserved budget is quota minus reported unreserved allocation when both are known and consistent. Reconcile only with a complete declared inventory and all states known. Provisioned allocations are not added to this sum."]},
+      confidence:coverage,counts,rationale:["Within the attested reserved-only partition, reported reserved budget is quota minus reported unreserved allocation when both are known and consistent. Reconcile only with a complete declared inventory and all states known. Provisioned allocations are not added to this sum."]},
     sources:[{source:"supplied_reservation_states",status:partial||review?"degraded":"ok",records:selected}],
     degraded:partial||review?[{source:"supplied_reservation_states",code:"partial_data",reason:review?"Supplied budget and inventory require consistency review.":"Some scope or allocation observations are incomplete.",impact:"No account-wide capacity or utilization inference.",confidence_penalty:1-coverage}]:[],
     affected:[],impact:"Declared allocation accounting only; no runtime utilization, throttling, or cost estimate.",
     skillPath:"packages/aws-lambda/src/tools/tl_concurrency_capacity_planner/MIGRATION.md",
-    rules:["Use observations for one operator-attested allocation scope and capture time.","Unknown is not unconfigured; reserved zero is an explicit configuration.","No provider discovery, quota changes or live capacity claims."],
+    rules:["Use one operator-attested reserved-only allocation partition and capture time; do not substitute live available capacity or raw provider fields of another basis.","Unknown is not unconfigured; reserved zero is an explicit configuration.","No provider discovery, quota changes or live capacity claims."],
     findings,nextAction:partial||review?{action:"Review the supplied allocation accounting and complete missing observations.",why:"Allocation metadata does not establish actual available execution capacity."}:undefined,
   },now);
 }

@@ -4,7 +4,7 @@ import { prepareQualifiedEnvelope } from "@hugr-datadog/shared/protocol";
 const now=()=>new Date("2026-01-01T00:00:00Z");
 type State="reserved"|"not_configured"|"unknown";
 const row=(alias:string,state:State,reservedUnits:number|null)=>({alias,state,reservedUnits});
-const base=()=>({scopeAlias:"sample",capturedAt:500,inventoryState:"complete",quota:1000,reportedUnreserved:700,functions:[
+const base=()=>({scopeAlias:"sample",capturedAt:500,inventoryState:"complete",allocationBasis:"reserved_only_partition",quota:1000,reportedUnreserved:700,functions:[
   row("b","reserved",200),row("a","reserved",100),row("c","not_configured",null),
 ]});
 const assess=(raw:unknown=base())=>{
@@ -66,6 +66,8 @@ describe("offline reserved allocation accounting",()=>{
     expect(CapacitySnapshotInput.safeParse({...s,functions:[]}).success).toBe(false);
     expect(CapacitySnapshotInput.safeParse({...s,functions:Array.from({length:33},(_,i)=>row("f"+i,"reserved",1))}).success).toBe(false);
     expect(CapacitySnapshotInput.safeParse({...s,inventoryState:"unavailable"}).success).toBe(false);
+    expect(CapacitySnapshotInput.safeParse({...s,allocationBasis:"live_available_capacity"}).success).toBe(false);
+    expect(CapacitySnapshotInput.safeParse({...s,allocationBasis:undefined}).success).toBe(false);
   });
   it("retains deterministic evidence and exact integer accounting at the supported boundary",()=>{
     const functions=Array.from({length:32},(_,i)=>row("f"+String(i).padStart(2,"0")+"x".repeat(45),"reserved",1_000_000_000));

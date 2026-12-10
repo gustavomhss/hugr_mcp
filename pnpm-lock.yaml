@@ -194,9 +194,6 @@ importers:
 
   packages/aws-lambda:
     dependencies:
-      '@aws-sdk/client-lambda':
-        specifier: 3.1055.0
-        version: 3.1055.0
       '@hugr-datadog/shared':
         specifier: workspace:*
         version: link:../shared
@@ -207,6 +204,9 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
+      '@aws-sdk/client-lambda':
+        specifier: 3.1055.0
+        version: 3.1055.0
       '@types/node':
         specifier: 22.20.0
         version: 22.20.0
@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/aws-lambda':
+        specifier: workspace:*
+        version: link:../aws-lambda
       '@hugr/aws-rds':
         specifier: workspace:*
         version: link:../aws-rds
@@ -356,9 +359,6 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
-      '@hugr/aws-lambda':
-        specifier: workspace:*
-        version: link:../aws-lambda
       '@aws-sdk/client-rds':
         specifier: 3.1055.0
         version: 3.1055.0

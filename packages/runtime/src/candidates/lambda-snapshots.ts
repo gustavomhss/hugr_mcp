@@ -6,7 +6,7 @@ export function createLambdaSnapshotCandidates(now:()=>Date=()=>new Date()){
   return [
     defineLocalTool({
       id:"aws-lambda/concurrency_capacity_planner",name:CAPACITY_SNAPSHOT_TOOL,
-      description:"Offline: reconcile supplied reserved allocation metadata and distinguish unknown, unconfigured, and zero states. Not live available capacity.",
+      description:"Offline: reconcile an explicitly attested reserved-only allocation partition and distinguish unknown, unconfigured, and zero states. Not live available capacity.",
       input:CapacitySnapshotInput,findings:CapacitySnapshotFindings,openWorld:false,
       async run(input){
         const r=assessCapacitySnapshot(input,now);
