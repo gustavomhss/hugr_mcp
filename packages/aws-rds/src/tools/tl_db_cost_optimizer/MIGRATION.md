@@ -1,6 +1,6 @@
-# RDS cost optimizer — migration specification (pilot, not qualified)
+# RDS cost optimizer — live migration specification (pilot, not qualified)
 
-Catalog ID: `aws-rds/db_cost_optimizer`. Current status: imported/unverified.
+Catalog ID: `aws-rds/db_cost_optimizer`. This document concerns the unqualified live pilot only. The proposed offline qualification uses a different MCP name; see [offline scope](OFFLINE-SNAPSHOT.md). Neither qualification nor activation of the live collector is implied.
 
 ## Operator question
 
@@ -37,3 +37,5 @@ Flag entries in the published assessment now contain only the observation ID and
 ## Recorded staged acceptance
 
 See [evidence record](../../../../../evidence/aws-rds/db_cost_optimizer.md) for the exact passing review head, test results, measured tradeoffs and remaining gates. The candidate is still unqualified. The follow-up stdio fixture uses synthetic credentials and a replaced SDK send method; it is never imported by production.
+
+The offline snapshot reuses the pure assessment but has a separate input and output contract. See [its separate acceptance record](../../../../../evidence/aws-rds/cost_review_snapshot.md).

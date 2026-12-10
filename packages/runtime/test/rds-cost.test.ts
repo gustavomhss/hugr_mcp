@@ -30,8 +30,9 @@ async function withCandidate<T>(tool:ReturnType<typeof createRdsCostCandidate>,f
   finally{await client.close();await server.close();}
 }
 describe("isolated RDS cost candidate MCP integration",()=>{
-  it("does not register the unqualified candidate in production",()=>{
-    expect(qualifiedTools.some(t=>t.id===id)).toBe(false);
+  it("does not register the unqualified live candidate in production",()=>{
+    expect(qualifiedTools.some(t=>t.descriptor.name===name)).toBe(false);
+    expect(qualifiedTools.filter(t=>t.id===id).map(t=>t.descriptor.name)).toEqual(["aws_rds_cost_review_snapshot"]);
   });
   it("publishes a validated result through the SDK client",async()=>{
     const s=session();

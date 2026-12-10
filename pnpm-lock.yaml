@@ -216,9 +216,6 @@ importers:
 
   packages/aws-rds:
     dependencies:
-      '@aws-sdk/client-rds':
-        specifier: 3.1055.0
-        version: 3.1055.0
       '@hugr-datadog/shared':
         specifier: workspace:*
         version: link:../shared
@@ -229,6 +226,9 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
+      '@aws-sdk/client-rds':
+        specifier: 3.1055.0
+        version: 3.1055.0
       '@types/node':
         specifier: 22.20.0
         version: 22.20.0
@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/aws-rds':
+        specifier: workspace:*
+        version: link:../aws-rds
       '@hugr/aws-cloudwatch':
         specifier: workspace:*
         version: link:../aws-cloudwatch
@@ -353,9 +356,6 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
-      '@hugr/aws-rds':
-        specifier: workspace:*
-        version: link:../aws-rds
       '@aws-sdk/client-rds':
         specifier: 3.1055.0
         version: 3.1055.0

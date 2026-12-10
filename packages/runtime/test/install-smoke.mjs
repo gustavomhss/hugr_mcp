@@ -68,6 +68,11 @@ const cases=[
     baselineStart:100,recentStart:600,windowEnd:800,periodSeconds:100,deviationThreshold:2,
     points:[8,9,10,11,12,20,10].map((value,i)=>({start:100+i*100,value})),
   },50],
+  ["aws_rds_cost_review_snapshot",{
+    scopeAlias:"sample",capturedAt:500,selectedInstanceIds:["a","b","c"],
+    instances:{state:"partial",records:[{id:"a",instanceClass:"db.r4.large",storageType:"gp2",allocatedGiB:50},{id:"b",instanceClass:"db.m5.large",storageType:"gp3",allocatedGiB:50}]},
+    reservations:null,
+  },50],
 ];
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
