@@ -368,7 +368,11 @@
     {
       "id": "sentry/postmortem_builder",
       "path": "packages/sentry/src/tools/tl_postmortem_builder",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_incident_phase_duration_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/incident_phase_duration_snapshot.md"
     },
     {
       "id": "sentry/pre_deploy_baseline_snapshot",
@@ -430,7 +434,11 @@
     {
       "id": "stripe/dispute_portfolio_review",
       "path": "packages/stripe/src/tools/tl_dispute_portfolio_review",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_dispute_amount_reconciliation_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/dispute_amount_reconciliation_snapshot.md"
     },
     {
       "id": "stripe/entitlement_rollout_verifier",
@@ -552,7 +560,11 @@
     {
       "id": "supabase/schema_deploy_gate",
       "path": "packages/supabase/src/tools/tl_schema_deploy_gate",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_migration_sequence_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/migration_sequence_evidence_snapshot.md"
     },
     {
       "id": "supabase/session_compromise_assessment",
