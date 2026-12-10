@@ -1,0 +1,3 @@
+# Paired count series — supplemental offline scope
+
+Compares two supplied anonymous normalized aggregate count series over an explicit aligned time grid of up to 24 nonoverlapping slots. Every slot is declared, missing values are null, and only matched pairs contribute to totals. Signed differences remain separate. This is descriptive arithmetic, not metric retrieval, statistical correlation, health or root-cause inference. No metric identifiers, query expressions, dimensions, resource identities, provider calls or changes. The original live handler and regressions remain unchanged and unqualified. Registration requires exact candidate CI, scope-limited review and final registration CI.
