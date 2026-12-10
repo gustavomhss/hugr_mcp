@@ -19,6 +19,7 @@
   },
   "exports": {
     "./build-duration-snapshot": "./src/tools/tl_build_cache_health/snapshot.ts",
-    "./artifact-storage-snapshot": "./src/tools/tl_artifact_storage_audit/snapshot.ts"
+    "./artifact-storage-snapshot": "./src/tools/tl_artifact_storage_audit/snapshot.ts",
+    "./canary-check-evidence-snapshot": "./src/tools/tl_canary_health_snapshot/snapshot.ts"
   }
 }
