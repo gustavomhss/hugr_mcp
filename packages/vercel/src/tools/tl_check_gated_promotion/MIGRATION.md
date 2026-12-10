@@ -1,0 +1,3 @@
+# CI check duration — supplemental offline scope
+
+Compares up to 24 supplied anonymous ordinary CI check execution intervals with operator-supplied duration budgets. Only completed intervals enter the score, with equality within budget; running, not-started and unknown observations remain distinct. This is not a check outcome, security assessment, deployment readiness or promotion decision. No actual deployment or check identifiers, logs, configuration, provider access or changes. Original live handler and regressions remain unchanged and unqualified. Registration requires exact candidate CI, scope-limited review and final registration CI.
