@@ -1,0 +1,16 @@
+import { describe,it,expect } from "vitest";
+import { prepareQualifiedEnvelope } from "@hugr-datadog/shared/protocol";
+import { assessReleaseFlagComparison,ReleaseFlagComparisonInput,ReleaseFlagComparisonFindings,TOOL } from "./snapshot.js";
+const now=()=>new Date("2026-01-01T00:00:00Z");
+const base=()=>({scopeAlias:"sample",capturedAt:500,selectionState:"complete",basis:"matching_nonsecurity_release_flags",rows:[{alias:"a",expected:"enabled",observed:"disabled"},{alias:"b",expected:"disabled",observed:"disabled"}]});
+const assess=(raw:unknown=base())=>{const r=assessReleaseFlagComparison(raw,now);if(r.kind!=="validated_candidate")throw Error("expected scored report");const checked=prepareQualifiedEnvelope(TOOL,r.envelope,ReleaseFlagComparisonFindings);if(!checked.ok)throw Error(checked.reason);return r.envelope;};
+describe("vercel_release_flag_comparison_snapshot",()=>{
+ it("preserves matches and differences",()=>{const e=assess();expect(e.decision.score).toBe(50);expect(e.findings.rows.map(r=>r.check)).toEqual(["different","matched"]);});
+ it("keeps confirmed absence distinct from disabled and unknown",()=>{const e=assess({...base(),rows:[{alias:"a",expected:"confirmed_absent",observed:"disabled"},{alias:"b",expected:"enabled",observed:"unknown"},{alias:"c",expected:"confirmed_absent",observed:"confirmed_absent"}]});expect(e.findings.counts).toMatchObject({selected:3,comparable:2,different:1,unknown:1,matched:1});});
+ it("does not score wholly unknown observations",()=>{expect(assessReleaseFlagComparison({...base(),rows:[{alias:"a",expected:"enabled",observed:"unknown"}]},now)).toMatchObject({kind:"not_scored"});});
+ it("rejects raw flag rules and unsupported states",()=>{const s=base();expect(ReleaseFlagComparisonInput.safeParse({...s,rows:[{alias:"a",expected:"enabled",observed:"disabled",rules:[]}]}).success).toBe(false);expect(ReleaseFlagComparisonInput.safeParse({...s,rows:[{alias:"a",expected:"on",observed:"disabled"}]}).success).toBe(false);});
+ it("bounds the maximum fixture",()=>{const e=assess({...base(),rows:Array.from({length:24},(_,i)=>({alias:"a"+String(i).padStart(2,"0")+"x".repeat(45),expected:"enabled",observed:"disabled"}))});expect(e.findings.counts.different).toBe(24);expect(e.findings.rows).toHaveLength(24);});
+ it("sorts deterministically and never extrapolates partial selection",()=>{const b=base();expect(assess(b)).toEqual(assess({...b,rows:[...b.rows].reverse()}));expect(assess({...b,selectionState:"partial"}).decision.verdict).toMatch(/^partial_/);});
+ it("rejects excess rows, duplicate aliases and unexpected fields",()=>{const b=base();const r=b.rows[0]!;for(const q of [{...b,rows:[]},{...b,rows:[r,r]},{...b,rows:Array.from({length:25},(_,i)=>({...r,alias:"a"+i}))},{...b,rawProviderField:"unsupported"}])expect(ReleaseFlagComparisonInput.safeParse(q).success).toBe(false);});
+ it("reports the serialized bound for a 24-row fixture",()=>{const b=base();const rows=Array.from({length:24},(_,i)=>({...b.rows[0]!,alias:"a"+String(i).padStart(2,"0")+"x".repeat(45)}));const e=assess({...b,rows});const c=prepareQualifiedEnvelope(TOOL,e,ReleaseFlagComparisonFindings);if(!c.ok)throw Error(c.reason);console.info("HUGR_OFFLINE_OBSERVATION "+JSON.stringify({tool:TOOL,rows:24,envelopeBytes:c.utf8Bytes,providerCalls:0}));});
+});
