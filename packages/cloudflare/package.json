@@ -17,5 +17,8 @@
   "devDependencies": {
     "@types/node": "22.20.0",
     "fast-check": "4.8.0"
+  },
+  "exports": {
+    "./workload-throughput-snapshot": "./src/tools/tl_platform_incident_triage/snapshot.ts"
   }
 }

@@ -325,6 +325,9 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/cloudflare':
+        specifier: workspace:*
+        version: link:../cloudflare
       '@hugr/aws-ec2':
         specifier: workspace:*
         version: link:../aws-ec2
