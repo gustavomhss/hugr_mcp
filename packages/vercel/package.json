@@ -22,6 +22,7 @@
     "./artifact-storage-snapshot": "./src/tools/tl_artifact_storage_audit/snapshot.ts",
     "./canary-check-evidence-snapshot": "./src/tools/tl_canary_health_snapshot/snapshot.ts",
     "./deployment-outcome-snapshot": "./src/tools/tl_deployment_failure_triage/snapshot.ts",
-    "./log-drain-evidence-snapshot": "./src/tools/tl_log_drain_health_check/snapshot.ts"
+    "./log-drain-evidence-snapshot": "./src/tools/tl_log_drain_health_check/snapshot.ts",
+    "./release-flag-comparison-snapshot": "./src/tools/tl_feature_flag_deployment_state/snapshot.ts"
   }
 }
