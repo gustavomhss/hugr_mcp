@@ -202,6 +202,18 @@ const cases=[
     scopeAlias:"sample",windowStart:100,windowEnd:200,selectionState:"complete",basis:"supplied_disjoint_normalized_work_unit_counts",
     rows:[{alias:"b",opening:10,admitted:20,completed:25,otherTerminal:0,closing:7,observationState:"complete"},{alias:"a",opening:10,admitted:20,completed:25,otherTerminal:0,closing:3,observationState:"complete"},{alias:"c",opening:10,admitted:20,completed:25,otherTerminal:2,closing:3,observationState:"complete"}],
   },66.67],
+  ["cf_workload_throughput_snapshot",{
+    scopeAlias:"sample",capturedAt:500,selectionState:"complete",basis:"supplied_distinct_completed_work_units",
+    rows:[{alias:"b",state:"complete",completed:100,elapsedSeconds:60,targetPerMinute:100},{alias:"a",state:"complete",completed:49,elapsedSeconds:30,targetPerMinute:100}],
+  },50],
+  ["aws_cloudwatch_paired_count_series_snapshot",{
+    scopeAlias:"sample",comparisonKey:"same",windowStart:100,windowEnd:400,periodSeconds:100,basis:"matching_distinct_count_measurements",selectionState:"complete",reviewAbsoluteDifference:5,
+    rows:[{start:200,left:10,right:5},{start:100,left:0,right:5},{start:300,left:10,right:10}],
+  },66.67],
+  ["vercel_check_duration_snapshot",{
+    scopeAlias:"sample",capturedAt:500,selectionState:"complete",basis:"supplied_ordinary_ci_check_execution_times",
+    rows:[{alias:"b",state:"completed",startedAt:100,finishedAt:200,budgetSeconds:100},{alias:"a",state:"completed",startedAt:100,finishedAt:210,budgetSeconds:100}],
+  },50],
 ];
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
@@ -242,7 +254,7 @@ try{
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
         else assert.equal(JSON.parse(item.text).score,score);
       }
-      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot","supabase_fleet_cost_audit","supabase_connection_pool_diagnostics","stripe_cancellation_spike_analysis","sentry_deploy_regression_report","vercel_canary_health_snapshot","stripe_ops_charge_refund_resolver","pd_oncall_program_health_audit","supabase_pitr_restore_readiness","sentry_latency_spike_investigation","vercel_deployment_failure_triage","aws_rds_db_instance_health","aws_ec2_instance_health_triage","sentry_alert_noise_audit","vercel_log_drain_health_check","stripe_entitlement_rollout_verifier","pd_alert_grouping_diagnosis","supabase_replica_scale_readiness","vercel_feature_flag_deployment_state","aws_rds_db_event_log","pd_related_incident_audit","stripe_payment_failure_triage","sentry_postmortem_builder","supabase_schema_deploy_gate","stripe_dispute_portfolio_review","pd_status_post_ready","stripe_terminal_fleet_audit","aws_lambda_event_source_triage"]){
+      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot","supabase_fleet_cost_audit","supabase_connection_pool_diagnostics","stripe_cancellation_spike_analysis","sentry_deploy_regression_report","vercel_canary_health_snapshot","stripe_ops_charge_refund_resolver","pd_oncall_program_health_audit","supabase_pitr_restore_readiness","sentry_latency_spike_investigation","vercel_deployment_failure_triage","aws_rds_db_instance_health","aws_ec2_instance_health_triage","sentry_alert_noise_audit","vercel_log_drain_health_check","stripe_entitlement_rollout_verifier","pd_alert_grouping_diagnosis","supabase_replica_scale_readiness","vercel_feature_flag_deployment_state","aws_rds_db_event_log","pd_related_incident_audit","stripe_payment_failure_triage","sentry_postmortem_builder","supabase_schema_deploy_gate","stripe_dispute_portfolio_review","pd_status_post_ready","stripe_terminal_fleet_audit","aws_lambda_event_source_triage","cf_platform_incident_triage","aws_cloudwatch_get_metric_data","vercel_check_gated_promotion"]){
         assert.ok(!expected.includes(name));
         const r=CallToolResultSchema.parse(await client.callTool({name,arguments:{}}));
         assert.equal(r.isError,true);
