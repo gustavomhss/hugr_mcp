@@ -1,0 +1,3 @@
+# Terminal inventory counts — supplemental offline scope
+
+Reconciles up to 24 supplied disjoint anonymous aggregate inventory count cohorts against operator-supplied expected counts. Keeps shortfall and excess separate; unknown and partial observations do not enter the comparison. This is only aggregate arithmetic, not the original live configuration compliance audit. No reader identities, locations, configuration details, payment data, provider access or changes. Original handler and regressions remain unchanged and unqualified. Registration requires candidate CI, scope-limited review and complete production registration CI.
