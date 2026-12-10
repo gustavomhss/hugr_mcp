@@ -86,7 +86,11 @@
     {
       "id": "aws-lambda/event_source_triage",
       "path": "packages/aws-lambda/src/tools/tl_event_source_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_lambda_work_count_reconciliation_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-lambda/work_count_reconciliation_snapshot.md"
     },
     {
       "id": "aws-lambda/function_health_snapshot",
@@ -312,7 +316,11 @@
     {
       "id": "pagerduty/status_post_ready",
       "path": "packages/pagerduty/src/tools/tl_status_post_ready",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_communication_schedule_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/communication_schedule_snapshot.md"
     },
     {
       "id": "pagerduty/workflow_finder",
@@ -489,7 +497,11 @@
     {
       "id": "stripe/terminal_fleet_audit",
       "path": "packages/stripe/src/tools/tl_terminal_fleet_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_terminal_inventory_count_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/terminal_inventory_count_snapshot.md"
     },
     {
       "id": "stripe/transaction_dispute_evidence_chain",
