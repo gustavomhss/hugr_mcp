@@ -18,7 +18,8 @@ Given operator-supplied normalized Function URL authentication and resource-poli
 - `public_invoke_supported`: AuthType NONE plus at least one unrestricted wildcard Allow for InvokeFunctionUrl (or unknown action conservatively treated as potentially matching), and no matching unrestricted wildcard Deny in the supplied statements.
 - `iam_authenticated`: AuthType AWS_IAM. This describes the configured auth mode, not the correctness of the caller's IAM policy.
 - `public_auth_mode_policy_unverified`: AuthType NONE but policy is unavailable/partial or contains unknown fields.
-- `no_public_allow_observed`: complete supplied policy evidence contains no matching unrestricted wildcard Allow, or an unrestricted wildcard Deny is also supplied.
+- `public_allow_overridden_by_deny`: both an unrestricted wildcard Allow and an unrestricted wildcard Deny for Function URL invocation are supplied.
+- `no_public_allow_observed`: complete supplied policy evidence contains no matching unrestricted wildcard Allow.
 - `indeterminate`: AuthType unknown.
 
 ## Explicit exclusions and limitations
