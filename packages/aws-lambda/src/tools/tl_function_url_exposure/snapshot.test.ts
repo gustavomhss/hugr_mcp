@@ -2,9 +2,10 @@ import {describe,it,expect} from "vitest";
 import {assessFunctionUrlPosture,FunctionUrlPostureInput,FunctionUrlPostureFindings,TOOL} from "./snapshot.js";
 import {prepareQualifiedEnvelope} from "@hugr-datadog/shared/protocol";
 const now=()=>new Date("2026-01-01T00:00:00Z");
-const allow={alias:"s1",principal:"wildcard",action:"invoke_function_url",hasRestrictingCondition:false,effect:"allow"};
+const allow={alias:"s1",principal:"wildcard",action:"invoke_function_url",conditionKind:"function_url_auth_type_none",effect:"allow"};
+const invokeAllow={alias:"s2",principal:"wildcard",action:"invoke_function",conditionKind:"invoked_via_function_url",effect:"allow"};
 const base=()=>({scopeAlias:"sample",capturedAt:500,selectionState:"complete",functions:[
-  {functionAlias:"public",authType:"NONE",policyState:"complete",statements:[allow]},
+  {functionAlias:"public",authType:"NONE",policyState:"complete",statements:[allow,invokeAllow]},
   {functionAlias:"iam",authType:"AWS_IAM",policyState:"complete",statements:[]},
   {functionAlias:"closed",authType:"NONE",policyState:"complete",statements:[]},
 ]});
@@ -24,6 +25,12 @@ describe("offline Lambda Function URL posture",()=>{
   });
   it("does not classify AuthType NONE alone as public invocation evidence",()=>{
     const s=base();s.functions[0]!.statements=[];
+    const e=assess(s);
+    expect(e.findings.counts.publicInvokeSupported).toBe(0);
+    expect(e.findings.counts.noPublicAllowObserved).toBe(2);
+  });
+  it("requires both public invocation actions and does not infer access from InvokeFunctionUrl alone",()=>{
+    const s=base();s.functions[0]!.statements=[allow];
     const e=assess(s);
     expect(e.findings.counts.publicInvokeSupported).toBe(0);
     expect(e.findings.counts.noPublicAllowObserved).toBe(2);
@@ -49,14 +56,14 @@ describe("offline Lambda Function URL posture",()=>{
     expect(assessFunctionUrlPosture(s,now)).toMatchObject({kind:"not_scored",reason:"insufficient_evidence"});
   });
   it("does not call a public allow effective when an unrestricted wildcard deny is also supplied",()=>{
-    const s=base();s.functions[0]!.statements=[allow,{...allow,alias:"s2",effect:"deny"}];
+    const s=base();s.functions[0]!.statements=[allow,invokeAllow,{...invokeAllow,alias:"s3",effect:"deny"}];
     const e=assess(s);
     expect(e.findings.counts.publicInvokeSupported).toBe(0);
     expect(e.findings.counts.publicAllowOverriddenByDeny).toBe(1);
     expect(e.findings.counts.noPublicAllowObserved).toBe(1);
   });
   it("does not treat a conditioned allow as unrestricted public invocation",()=>{
-    const s=base();s.functions[0]!.statements=[{...allow,hasRestrictingCondition:true}];
+    const s=base();s.functions[0]!.statements=[{...allow,conditionKind:"restricting"},invokeAllow];
     const e=assess(s);
     expect(e.findings.counts.publicInvokeSupported).toBe(0);
   });
