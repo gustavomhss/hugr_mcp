@@ -10,8 +10,10 @@ import { unscoredCases as findingAutomationAccessGroupUnscoredCases } from "./fi
 import { unscoredCases as workerJwtPaymentActionUnscoredCases } from "./worker-jwt-payment-action-cases.mjs";
 import { unscoredCases as postureReplayConfigUnscoredCases } from "./posture-replay-config-cases.mjs";
 import { unscoredCases as issuingReleaseBgpUnscoredCases } from "./issuing-release-bgp-cases.mjs";
+import { unscoredCases as cardIncidentDnsUnscoredCases } from "./card-incident-dns-cases.mjs";
 
 export const unscoredCases = [
+  ...cardIncidentDnsUnscoredCases,
   ...issuingReleaseBgpUnscoredCases,
   ...postureReplayConfigUnscoredCases,
   ...workerJwtPaymentActionUnscoredCases,
