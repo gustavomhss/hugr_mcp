@@ -22,6 +22,7 @@
     "./connection-utilization-snapshot": "./src/tools/tl_connection_pool_diagnostics/snapshot.ts",
     "./recovery-window-evidence-snapshot": "./src/tools/tl_pitr_restore_readiness/snapshot.ts",
     "./projected-connection-budget-snapshot": "./src/tools/tl_replica_scale_readiness/snapshot.ts",
-    "./migration-sequence-evidence-snapshot": "./src/tools/tl_schema_deploy_gate/snapshot.ts"
+    "./migration-sequence-evidence-snapshot": "./src/tools/tl_schema_deploy_gate/snapshot.ts",
+    "./storage-volume-reconciliation-snapshot": "./src/tools/tl_storage_compliance_snapshot/snapshot.ts"
   }
 }

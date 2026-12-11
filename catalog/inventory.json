@@ -268,7 +268,11 @@
     {
       "id": "pagerduty/escalation_resolver",
       "path": "packages/pagerduty/src/tools/tl_escalation_resolver",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_handoff_record_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/handoff_record_evidence_snapshot.md"
     },
     {
       "id": "pagerduty/incident_automation_triage",
@@ -519,7 +523,11 @@
     {
       "id": "stripe/webhook_delivery_lag_vs_edge",
       "path": "packages/stripe/src/tools/tl_webhook_delivery_lag_vs_edge",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_delivery_duration_distribution_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/delivery_duration_distribution_snapshot.md"
     },
     {
       "id": "supabase/connection_pool_diagnostics",
@@ -594,7 +602,11 @@
     {
       "id": "supabase/storage_compliance_snapshot",
       "path": "packages/supabase/src/tools/tl_storage_compliance_snapshot",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_storage_volume_reconciliation_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/storage_volume_reconciliation_snapshot.md"
     },
     {
       "id": "vercel/access_group_restructure_audit",

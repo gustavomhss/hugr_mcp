@@ -23,6 +23,7 @@
     "./assignment-burden-snapshot": "./src/tools/tl_oncall_program_health_audit/snapshot.ts",
     "./grouping-observation-snapshot": "./src/tools/tl_alert_grouping_diagnosis/snapshot.ts",
     "./related-review-coverage-snapshot": "./src/tools/tl_related_incident_audit/snapshot.ts",
-    "./communication-schedule-snapshot": "./src/tools/tl_status_post_ready/snapshot.ts"
+    "./communication-schedule-snapshot": "./src/tools/tl_status_post_ready/snapshot.ts",
+    "./handoff-record-evidence-snapshot": "./src/tools/tl_escalation_resolver/snapshot.ts"
   }
 }

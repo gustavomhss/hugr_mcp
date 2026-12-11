@@ -214,6 +214,18 @@ const cases=[
     scopeAlias:"sample",capturedAt:500,selectionState:"complete",basis:"supplied_ordinary_ci_check_execution_times",
     rows:[{alias:"b",state:"completed",startedAt:100,finishedAt:200,budgetSeconds:100},{alias:"a",state:"completed",startedAt:100,finishedAt:210,budgetSeconds:100}],
   },50],
+  ["stripe_delivery_duration_distribution_snapshot",{
+    scopeAlias:"sample",windowStart:100,windowEnd:200,selectionState:"complete",basis:"supplied_disjoint_completed_delivery_duration_bands",reviewAboveSeconds:30,
+    bands:[{upperInclusiveSeconds:10,count:40},{upperInclusiveSeconds:30,count:30},{upperInclusiveSeconds:60,count:20}],overflowCount:10,
+  },30],
+  ["pd_handoff_record_evidence_snapshot",{
+    scopeAlias:"sample",capturedAt:500,selectionState:"complete",basis:"supplied_anonymous_handoff_documentation_observations",
+    rows:[{alias:"b",requestRecord:"present",acknowledgmentRecord:"present"},{alias:"a",requestRecord:"present",acknowledgmentRecord:"confirmed_absent"},{alias:"c",requestRecord:"confirmed_absent",acknowledgmentRecord:"present"}],
+  },50],
+  ["supabase_storage_volume_reconciliation_snapshot",{
+    scopeAlias:"sample",capturedAt:500,selectionState:"complete",basis:"supplied_disjoint_comparable_object_count_and_logical_bytes",
+    rows:[{alias:"b",declared:{state:"complete",objects:10,logicalBytes:100},observed:{state:"complete",objects:12,logicalBytes:100}},{alias:"a",declared:{state:"complete",objects:10,logicalBytes:100},observed:{state:"complete",objects:10,logicalBytes:90}},{alias:"c",declared:{state:"complete",objects:0,logicalBytes:0},observed:{state:"complete",objects:0,logicalBytes:0}},{alias:"d",declared:{state:"complete",objects:10,logicalBytes:100},observed:{state:"complete",objects:8,logicalBytes:110}}],
+  },75],
 ];
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
@@ -254,7 +266,7 @@ try{
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
         else assert.equal(JSON.parse(item.text).score,score);
       }
-      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot","supabase_fleet_cost_audit","supabase_connection_pool_diagnostics","stripe_cancellation_spike_analysis","sentry_deploy_regression_report","vercel_canary_health_snapshot","stripe_ops_charge_refund_resolver","pd_oncall_program_health_audit","supabase_pitr_restore_readiness","sentry_latency_spike_investigation","vercel_deployment_failure_triage","aws_rds_db_instance_health","aws_ec2_instance_health_triage","sentry_alert_noise_audit","vercel_log_drain_health_check","stripe_entitlement_rollout_verifier","pd_alert_grouping_diagnosis","supabase_replica_scale_readiness","vercel_feature_flag_deployment_state","aws_rds_db_event_log","pd_related_incident_audit","stripe_payment_failure_triage","sentry_postmortem_builder","supabase_schema_deploy_gate","stripe_dispute_portfolio_review","pd_status_post_ready","stripe_terminal_fleet_audit","aws_lambda_event_source_triage","cf_platform_incident_triage","aws_cloudwatch_get_metric_data","vercel_check_gated_promotion"]){
+      for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot","supabase_fleet_cost_audit","supabase_connection_pool_diagnostics","stripe_cancellation_spike_analysis","sentry_deploy_regression_report","vercel_canary_health_snapshot","stripe_ops_charge_refund_resolver","pd_oncall_program_health_audit","supabase_pitr_restore_readiness","sentry_latency_spike_investigation","vercel_deployment_failure_triage","aws_rds_db_instance_health","aws_ec2_instance_health_triage","sentry_alert_noise_audit","vercel_log_drain_health_check","stripe_entitlement_rollout_verifier","pd_alert_grouping_diagnosis","supabase_replica_scale_readiness","vercel_feature_flag_deployment_state","aws_rds_db_event_log","pd_related_incident_audit","stripe_payment_failure_triage","sentry_postmortem_builder","supabase_schema_deploy_gate","stripe_dispute_portfolio_review","pd_status_post_ready","stripe_terminal_fleet_audit","aws_lambda_event_source_triage","cf_platform_incident_triage","aws_cloudwatch_get_metric_data","vercel_check_gated_promotion","stripe_webhook_delivery_lag_vs_edge","pd_escalation_resolver","supabase_storage_compliance_snapshot"]){
         assert.ok(!expected.includes(name));
         const r=CallToolResultSchema.parse(await client.callTool({name,arguments:{}}));
         assert.equal(r.isError,true);
