@@ -34,6 +34,16 @@ describe("offline Lambda Function URL posture",()=>{
     expect(e.findings.counts.policyUnverified).toBe(1);
     expect(e.decision).toMatchObject({score:0,verdict:"partial_function_url_posture"});
   });
+  it("keeps public allow evidence unverified when policy selection or another statement is incomplete",()=>{
+    const partial=base();partial.functions[0]!.policyState="partial";
+    const a=assess(partial);
+    expect(a.findings.counts.publicInvokeSupported).toBe(0);
+    expect(a.findings.counts.policyUnverified).toBe(1);
+    const unknown=base();unknown.functions[0]!.statements.push({...allow,alias:"unknown",effect:"unknown"});
+    const b=assess(unknown);
+    expect(b.findings.counts.publicInvokeSupported).toBe(0);
+    expect(b.findings.counts.policyUnverified).toBe(1);
+  });
   it("does not score when all observations are unverified or unknown",()=>{
     const s=base();s.functions=s.functions.map(f=>({...f,authType:"unknown" as const,policyState:"unavailable" as const,statements:[]}));
     expect(assessFunctionUrlPosture(s,now)).toMatchObject({kind:"not_scored",reason:"insufficient_evidence"});
