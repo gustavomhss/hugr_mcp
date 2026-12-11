@@ -59,7 +59,7 @@ describe("versioned unscored publication boundary",()=>{
   it("rejects non-JSON findings rather than silently converting them",()=>{
     const cycle:Record<string,unknown>={};cycle.self=cycle;
     for(const invalid of [NaN,Infinity,undefined,1n,new Date("2026-01-01T00:00:00Z"),()=>0,Symbol("x"),cycle]){
-      expect(prepareUnscoredEvidence(name,envelope(invalid),z.unknown())).toEqual({ok:false,reason:"non_json_result"});
+      expect(prepareUnscoredEvidence(name,{...envelope(),findings:invalid},z.unknown())).toEqual({ok:false,reason:"non_json_result"});
     }
   });
   it("enforces a UTF-8 payload boundary with no truncation",()=>{

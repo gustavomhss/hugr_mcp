@@ -58,7 +58,8 @@ describe("Stripe offline candidate stdio",()=>{
       expect(JSON.stringify(bad)).not.toContain("synthetic-secret");
       const partial=await call(client,balance,{...balanceInput,currencies:[{...balanceInput.currencies[0],state:"partial"}]});
       expect(partial).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
-      expect(partial).not.toHaveProperty("structuredContent");
+      expect(partial.structuredContent).toMatchObject({protocol:"hugr/unscored/1",tool:balance,findings:{counts:{assessable:0},currencies:[{state:"partial",observedNetMinor:50,expectedClosingMinor:null,residualMinor:null}]}});
+      expect(partial.structuredContent).not.toHaveProperty("decision");
     });
   });
   it("invokes both reviewed offline tools through the actual production CLI, but not live legacy handlers",async()=>{
