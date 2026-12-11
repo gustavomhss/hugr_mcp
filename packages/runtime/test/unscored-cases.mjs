@@ -3085,6 +3085,43 @@ export const unscoredCases = [
       "matchingSharePercent": null
     }
   }
+  {
+    "name": "aws_lambda_function_url_posture_snapshot",
+    "args": {
+      "scopeAlias": "unscored_function_url",
+      "capturedAt": 500,
+      "selectionState": "complete",
+      "functions": [
+        {
+          "functionAlias": "unknown",
+          "authType": "unknown",
+          "policyState": "unavailable",
+          "statements": []
+        }
+      ]
+    },
+    "expectedFindings": {
+      "functions": [
+        {
+          "functionAlias": "unknown",
+          "authType": "unknown",
+          "policyState": "unavailable",
+          "statements": [],
+          "status": "indeterminate"
+        }
+      ],
+      "counts": {
+        "selected": 1,
+        "publicInvokeSupported": 0,
+        "publicAllowOverriddenByDeny": 0,
+        "iamAuthenticated": 0,
+        "policyUnverified": 0,
+        "noPublicAllowObserved": 0,
+        "indeterminate": 1
+      },
+      "publicInvokeSharePercent": null
+    }
+  },
 ];
 
 // Contrast with the same tools above: known empty vs unavailable manifest,
