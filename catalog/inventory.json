@@ -5,7 +5,11 @@
     {
       "id": "aws-cloudwatch/alarm_triage",
       "path": "packages/aws-cloudwatch/src/tools/tl_alarm_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_cloudwatch_evaluation_sequence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-cloudwatch/evaluation_sequence_snapshot.md"
     },
     {
       "id": "aws-cloudwatch/filter_log_events",
@@ -210,7 +214,11 @@
     {
       "id": "cloudflare/incident_triage",
       "path": "packages/cloudflare/src/tools/tl_incident_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_interruption_interval_union_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/interruption_interval_union_snapshot.md"
     },
     {
       "id": "cloudflare/platform_incident_triage",
@@ -736,7 +744,11 @@
     {
       "id": "vercel/webhook_registration_check",
       "path": "packages/vercel/src/tools/tl_webhook_registration_check",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_subscription_manifest_overlap_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/subscription_manifest_overlap_snapshot.md"
     }
   ],
   "designs": [
