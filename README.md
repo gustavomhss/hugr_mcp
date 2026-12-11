@@ -15,6 +15,7 @@ This is an extraction and qualification project, not a production-ready MCP serv
 - [Tool standard](docs/tool-standard.md) — requirements for a qualified tool.
 - [Qualification workflow](docs/qualification-workflow.md) — repeatable per-tool review and evidence.
 - [Protocol migration](docs/protocol-migration.md) — canonical result boundary and legacy migration.
+- [Unscored evidence](docs/unscored-evidence.md) — retain findings when valid offline observations cannot support a score.
 - [Foundation and expansion roadmap](docs/roadmap.md) — phase gates.
 - [Provenance](docs/provenance.md) — source commit, scope and historical ledgers.
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md).

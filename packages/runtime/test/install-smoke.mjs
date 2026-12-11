@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import { unscoredCases,unscoredDistinctionCases } from "./unscored-cases.mjs";
 
 const exec=promisify(execFile);
 const launcher=fileURLToPath(new URL("../bin/hugr-mcp.mjs",import.meta.url));
@@ -242,6 +243,19 @@ const cases=[
   ["cf_interruption_interval_union_snapshot",{"scopeAlias":"sample","capturedAt":1000,"windowSeconds":1000,"selectionState":"complete","basis":"supplied_same_software_observation_window","coverageIntervals":[{"startOffsetSeconds":300,"endOffsetSeconds":600},{"startOffsetSeconds":0,"endOffsetSeconds":400},{"startOffsetSeconds":800,"endOffsetSeconds":1000}],"interruptionIntervals":[{"startOffsetSeconds":200,"endOffsetSeconds":400},{"startOffsetSeconds":100,"endOffsetSeconds":300},{"startOffsetSeconds":850,"endOffsetSeconds":950}]},50],
   ["vercel_subscription_manifest_overlap_snapshot",{"scopeAlias":"sample","capturedAt":500,"selectionState":"complete","basis":"supplied_disjoint_ordinary_manifest_set_cardinalities","rows":[{"alias":"b","state":"complete","expectedCount":6,"observedCount":6,"commonCount":6},{"alias":"a","state":"complete","expectedCount":10,"observedCount":10,"commonCount":8},{"alias":"c","state":"complete","expectedCount":0,"observedCount":0,"commonCount":0}]},22.22],
 ];
+function assertSubset(actual,expected,path="findings"){
+  if(Array.isArray(expected)){
+    assert.ok(Array.isArray(actual),path);
+    assert.equal(actual.length,expected.length,path);
+    expected.forEach((value,i)=>assertSubset(actual[i],value,path+"["+i+"]"));
+  }else if(expected!==null&&typeof expected==="object"){
+    assert.ok(actual!==null&&typeof actual==="object"&&!Array.isArray(actual),path);
+    for(const [key,value] of Object.entries(expected)){
+      assert.ok(Object.prototype.hasOwnProperty.call(actual,key),path+"."+key);
+      assertSubset(actual[key],value,path+"."+key);
+    }
+  }else assert.deepEqual(actual,expected,path);
+}
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
   const transport=new StdioClientTransport({command:process.execPath,args:[launcher],cwd,stderr:"pipe",env:{...env,HUGR_MCP_TEXT_MODE:mode}});
@@ -256,6 +270,10 @@ try{
   assert.equal(catalog.importedCandidates,inv.tools.length-expected.length);
   assert.deepEqual(cases.map(([name])=>name).sort(),expected,"Every qualified tool requires exactly one install-smoke fixture");
   assert.ok(catalog.qualified.every(t=>t.scope==="offline_snapshot"));
+  assert.deepEqual(unscoredCases.map(t=>t.name).sort(),expected,"Every qualified tool requires one unscored install fixture");
+  assert.equal(new Set(unscoredCases.map(t=>t.name)).size,expected.length);
+  assert.ok(unscoredDistinctionCases.every(t=>expected.includes(t.name)));
+  const unscoredJson=new Map();
   await assert.rejects(exec(process.execPath,[launcher,"--not-a-supported-option"],{cwd,env,timeout:15000}),err=>{
     assert.equal(err.code,1);
     assert.equal(err.stdout,"");
@@ -281,6 +299,24 @@ try{
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
         else assert.equal(JSON.parse(item.text).score,score);
       }
+      for(const [index,fixture] of [...unscoredCases,...unscoredDistinctionCases].entries()){
+        const r=CallToolResultSchema.parse(await client.callTool({name:fixture.name,arguments:fixture.args}));
+        assert.equal(r.isError,true,fixture.name);
+        assert.equal(r.content.length,2,fixture.name);
+        assert.deepEqual(r.content[0],{type:"text",text:'{"error":"insufficient_evidence"}'},fixture.name);
+        assert.ok(r.structuredContent,fixture.name);
+        assert.deepEqual(Object.keys(r.structuredContent).sort(),["error","findings","protocol","tool"],fixture.name);
+        assert.equal(r.structuredContent.protocol,"hugr/unscored/1",fixture.name);
+        assert.equal(r.structuredContent.tool,fixture.name);
+        assert.equal(r.structuredContent.error,"insufficient_evidence",fixture.name);
+        assertSubset(r.structuredContent.findings,fixture.expectedFindings,fixture.name);
+        const detail=r.content[1];
+        assert.equal(detail.type,"text",fixture.name);
+        assert.deepEqual(JSON.parse(detail.text),r.structuredContent,fixture.name);
+        assert.ok(Buffer.byteLength(detail.text,"utf8")<=20_000,fixture.name);
+        if(mode==="json")unscoredJson.set(index,r);
+        else assert.deepEqual(r,unscoredJson.get(index),fixture.name+" unscored mode parity");
+      }
       for(const name of ["aws_rds_db_cost_optimizer","stripe_price_migration_verifier","vercel_build_cache_health","sentry_pre_deploy_baseline_snapshot","sentry_error_backlog_overview","pd_required_field_audit","pd_incident_health_snapshot","aws_cloudwatch_get_metric_statistics","aws_cloudwatch_metric_anomaly_check","aws_lambda_concurrency_capacity_planner","aws_lambda_function_health_snapshot","supabase_fleet_cost_audit","supabase_connection_pool_diagnostics","stripe_cancellation_spike_analysis","sentry_deploy_regression_report","vercel_canary_health_snapshot","stripe_ops_charge_refund_resolver","pd_oncall_program_health_audit","supabase_pitr_restore_readiness","sentry_latency_spike_investigation","vercel_deployment_failure_triage","aws_rds_db_instance_health","aws_ec2_instance_health_triage","sentry_alert_noise_audit","vercel_log_drain_health_check","stripe_entitlement_rollout_verifier","pd_alert_grouping_diagnosis","supabase_replica_scale_readiness","vercel_feature_flag_deployment_state","aws_rds_db_event_log","pd_related_incident_audit","stripe_payment_failure_triage","sentry_postmortem_builder","supabase_schema_deploy_gate","stripe_dispute_portfolio_review","pd_status_post_ready","stripe_terminal_fleet_audit","aws_lambda_event_source_triage","cf_platform_incident_triage","aws_cloudwatch_get_metric_data","vercel_check_gated_promotion","stripe_webhook_delivery_lag_vs_edge","pd_escalation_resolver","supabase_storage_compliance_snapshot","sentry_release_regression_analysis","pd_workflow_finder","supabase_edge_deploy_readiness","aws_cloudwatch_alarm_triage","cf_incident_triage","vercel_webhook_registration_check"]){
         assert.ok(!expected.includes(name));
         const r=CallToolResultSchema.parse(await client.callTool({name,arguments:{}}));
@@ -288,5 +324,5 @@ try{
       }
     });
   }
-  console.log(JSON.stringify({standalone:"PASS",qualified:expected.length,invoked:cases.length,textModes:2,cwdIndependent:true,productionDependenciesOnly:true}));
+  console.log(JSON.stringify({standalone:"PASS",qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,unscoredEvidenceParity:true,textModes:2,cwdIndependent:true,productionDependenciesOnly:true}));
 }finally{await rm(cwd,{recursive:true,force:true});}

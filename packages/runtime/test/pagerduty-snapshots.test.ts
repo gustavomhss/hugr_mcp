@@ -44,8 +44,8 @@ describe("PagerDuty staged offline snapshots over stdio",()=>{
       const bad=await call(client,fields,{...fieldInput,services:[{...fieldInput.services[0],values:["synthetic-private-detail"]}]});
       expect(bad).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       expect(JSON.stringify(bad)).not.toContain("synthetic-private-detail");
-      expect(await call(client,fields,{...fieldInput,services:[{alias:"a",teamAlias:null,fieldStates:["unknown","unknown"]}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
-      expect(await call(client,recovery,{...recoveryInput,services:[recoveryInput.services[2]]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+      expect(await call(client,fields,{...fieldInput,services:[{alias:"a",teamAlias:null,fieldStates:["unknown","unknown"]}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
+      expect(await call(client,recovery,{...recoveryInput,services:[recoveryInput.services[2]]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
     });
   });
   it("invokes both reviewed offline PagerDuty tools through the production CLI",async()=>{

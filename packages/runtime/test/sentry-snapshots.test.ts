@@ -41,8 +41,8 @@ describe("Sentry staged offline snapshots over stdio",()=>{
       const bad=await call(client,backlog,{...backlogInput,issues:[{...backlogInput.issues[0],title:"synthetic-private-detail"}]});
       expect(bad).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       expect(JSON.stringify(bad)).not.toContain("synthetic-private-detail");
-      expect(await call(client,baseline,{...baselineInput,projects:[baselineInput.projects[1]]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
-      expect(await call(client,backlog,{...backlogInput,issues:[]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+      expect(await call(client,baseline,{...baselineInput,projects:[baselineInput.projects[1]]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
+      expect(await call(client,backlog,{...backlogInput,issues:[]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
     });
   });
   it("invokes both reviewed offline Sentry tools through the production CLI",async()=>{
