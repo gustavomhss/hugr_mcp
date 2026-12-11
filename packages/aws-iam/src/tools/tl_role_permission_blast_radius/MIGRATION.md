@@ -13,13 +13,13 @@ Given a complete operator-supplied normalized inventory of a role's inline/attac
 - Explicit completeness state for the selected permission-policy set and trust policy.
 - Permission statements preserve policy kind, Effect, action scope, resource scope and whether a condition is absent, present or unknown.
 - Trust statements preserve Effect, principal class, condition state and whether the action is AssumeRole.
-- Bounded to 20 policies in the upstream source model, 256 normalized permission statements and 32 trust statements.
+- Bounded to 20 policies in the upstream source model, 64 normalized permission statements and 32 trust statements.
 
 ## Classification rules
 - Unrestricted admin scope: Allow with Action=* and Resource=* and no condition.
 - Conditional admin scope: same action/resource scope with a supplied condition. The condition is not evaluated.
-- Service-wide scope: Allow with a service wildcard action and Resource=*; condition presence is preserved separately.
-- Wildcard-resource scope: Allow with Resource=* and narrower action scope.
+- Service-wide scope: Allow with a service wildcard action; broad action scope is retained even when Resource is specific. Condition presence is preserved separately.
+- Wildcard-resource scope: Allow with Resource=* and narrower action scope. Action=* with a specific Resource is separately classified as broad action scope.
 - Specific/conditioned Allow: known Allow that does not meet the broad-scope patterns.
 - Deny observations are preserved independently and are never used to claim effective permissions or cancel Allows.
 - Wildcard trust: Allow with Principal=* and AssumeRole, distinguishing no condition from a supplied condition.
