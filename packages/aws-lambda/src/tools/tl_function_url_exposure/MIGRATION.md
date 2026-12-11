@@ -12,13 +12,13 @@ Given operator-supplied normalized Function URL authentication and resource-poli
 - Synthetic function aliases and capture timestamp.
 - Function URL AuthType: `NONE`, `AWS_IAM`, or unknown.
 - Policy evidence state: complete, partial, or unavailable.
-- Normalized statements with synthetic aliases, principal class, action class, whether a restricting condition is present, and effect.
+- Normalized statements with synthetic aliases, principal class, action class, recognized condition class, and effect.
 
 ## Classification rules
-- `public_invoke_supported`: AuthType NONE plus at least one unrestricted wildcard Allow for InvokeFunctionUrl (or unknown action conservatively treated as potentially matching), and no matching unrestricted wildcard Deny in the supplied statements.
+- `public_invoke_supported`: AuthType NONE plus unrestricted wildcard Allows for both `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction`, using only the recognized URL-auth condition (`FunctionUrlAuthType=NONE`) and URL-invocation condition (`InvokedViaFunctionUrl=true`) or no condition, with no matching wildcard Deny for either action.
 - `iam_authenticated`: AuthType AWS_IAM. This describes the configured auth mode, not the correctness of the caller's IAM policy.
 - `public_auth_mode_policy_unverified`: AuthType NONE but policy is unavailable/partial or contains unknown fields.
-- `public_allow_overridden_by_deny`: both an unrestricted wildcard Allow and an unrestricted wildcard Deny for Function URL invocation are supplied.
+- `public_allow_overridden_by_deny`: a supplied wildcard Allow for either required action is paired with an unrestricted wildcard Deny for a required action.
 - `no_public_allow_observed`: complete supplied policy evidence contains no matching unrestricted wildcard Allow.
 - `indeterminate`: AuthType unknown.
 
