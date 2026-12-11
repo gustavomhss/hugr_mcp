@@ -615,7 +615,7 @@ const unscoredCases=[
 const legacy=["aws_ec2_elastic_ip_inventory","pd_service_topology_snapshot","vercel_ssl_cert_health"];
 const bytes=(value:unknown)=>Buffer.byteLength(JSON.stringify(value),"utf8");
 
-describe("staged offline address bindings, dependency reachability and certificate validity",()=>{
+describe("qualified offline address bindings, dependency reachability and certificate validity",()=>{
  it("preserves canonical scored results in both real stdio modes",async()=>{
   await verifySnapshotTextParity(fixture,cases,"HUGR_BINDING_TOPOLOGY_VALIDITY_STDIO");
  });
@@ -655,10 +655,14 @@ describe("staged offline address bindings, dependency reachability and certifica
    }
   });
  });
- it("keeps unqualified candidates and legacy names out of the production CLI",async()=>{
+ it("invokes qualified snapshots and rejects legacy names through the production CLI",async()=>{
   await withSnapshotClient(productionEntry,[],async client=>{
    const names=(await client.listTools()).tools.map(t=>t.name);
-   for(const name of [...cases.map(t=>t.name),...legacy]){
+   for(const t of cases){
+    expect(names).toContain(t.name);
+    expect(await callSnapshot(client,t.name,t.args)).toMatchObject({structuredContent:{tool:t.name,...t.expected}});
+   }
+   for(const name of legacy){
     expect(names).not.toContain(name);
     expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
    }

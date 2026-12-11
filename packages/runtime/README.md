@@ -25,7 +25,7 @@ The launcher resolves the local TypeScript loader and catalog relative to the ch
 
 No credential configuration is required for the currently qualified offline tools. JSON is the default text policy. Set the optional environment variable only if the client consumes structured results. The launcher is a source-checkout entrypoint, not a published npm package or native executable. CI exercises a fresh production-dependency install on Linux and the launcher from an unrelated working directory. Full development tests use the existing full frozen install.
 
-The runtime is local-only and uses the pinned official MCP SDK. No HuGR login, billing, license service, remote gateway or telemetry. It does not load provider credentials. The explicit registry contains the fifty-two reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2 and Cloudflare snapshot implementations only. Original live handlers, the staged RDS live collector and synthetic test fixtures remain unregistered.
+The runtime is local-only and uses the pinned official MCP SDK. No HuGR login, billing, license service, remote gateway or telemetry. It does not load provider credentials. The explicit registry contains the fifty-five reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2 and Cloudflare snapshot implementations only. Original live handlers, the staged RDS live collector and synthetic test fixtures remain unregistered.
 
 The offline catalog command reports candidate and design counts. `tools/list` lists only the exact explicit qualified registry. Unknown names, invalid inputs, malformed outputs and oversized responses fail explicitly. Limits currently bound admission and response time; cancellation is cooperative, and timed-out calls occupy their slot until their work settles. These limits are not a sandbox or a guarantee of upstream cancellation.
 
@@ -105,4 +105,9 @@ Valid but wholly unscorable observations retain `isError: true` and the first te
 - `sentry_alert_frequency_snapshot`: up to 32 supplied rule-attributed distinct incident counts; partial counts are lower bounds, not false-positive noise.
 - `vercel_log_drain_evidence_snapshot`: up to 24 supplied anonymous drain configuration and probe observations; an observed probe success is not ongoing delivery assurance.
 
+- `aws_ec2_address_binding_snapshot`: reconciles up to 24 supplied selected address bindings against explicit target expectations; unknown observations remain distinct from known unassociated addresses, with no cost, release or connectivity conclusion.
+- `pd_dependency_reachability_snapshot`: observed dependent unions and cycles across up to 24 supplied service aliases, 64 directed dependency edges and one to four focus aliases; incomplete graph evidence is preserved, with no actual impact or independence claim.
+- `vercel_certificate_validity_snapshot`: compares up to 24 supplied X.509 validity intervals at an explicit assessment time, including both endpoints and an inclusive review horizon; partial endpoints retain signed deltas, with no trust, renewal or live TLS assurance.
+
 All listed offline tools require no provider credentials, read no files, make no provider requests and perform no mutation. Supply normalized, non-sensitive aliases and observations; the tools do not attest data provenance, bank settlement, cache efficiency, storage cost, release readiness, account-wide compliance, fleet recovery, metric health, statistical significance, database migration feasibility, or live account correctness. See the tool migration specifications and evidence records in the repository. All other tools remain unqualified.
+

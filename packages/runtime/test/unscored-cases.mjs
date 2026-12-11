@@ -1,4 +1,4 @@
-// Explicit synthetic fixtures for every qualified offline tool at main 681dd4b6.
+// Explicit synthetic fixtures for every currently qualified offline tool.
 // These valid inputs have no defensible aggregate decision score. Findings still
 // preserve known observations, denominators and the reason for non-comparability.
 // No provider data, credentials, dev imports or runtime tool discovery.
@@ -1853,6 +1853,190 @@ export const unscoredCases = [
         }
       ],
       "observedMismatchSharePercent": null
+    }
+  },
+  {
+    "name": "aws_ec2_address_binding_snapshot",
+    "args": {
+      "scopeAlias": "selected_scope",
+      "capturedAt": 500,
+      "selectionState": "complete",
+      "basis": "supplied_selected_address_binding_expectations",
+      "rows": [
+        {
+          "alias": "z_unknown",
+          "expectedTargetAlias": "target_z",
+          "observationState": "unknown",
+          "observedTargetAlias": null
+        },
+        {
+          "alias": "a_unknown",
+          "expectedTargetAlias": null,
+          "observationState": "unknown",
+          "observedTargetAlias": null
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "selected_scope",
+      "capturedAt": 500,
+      "selectionState": "complete",
+      "basis": "supplied_selected_address_binding_expectations",
+      "rows": [
+        {
+          "alias": "a_unknown",
+          "expectedTargetAlias": null,
+          "observationState": "unknown",
+          "observedTargetAlias": null,
+          "classification": "unknown"
+        },
+        {
+          "alias": "z_unknown",
+          "expectedTargetAlias": "target_z",
+          "observationState": "unknown",
+          "observedTargetAlias": null,
+          "classification": "unknown"
+        }
+      ],
+      "counts": {
+        "selected": 2,
+        "known": 0,
+        "unknown": 2,
+        "matchedAssociation": 0,
+        "matchedUnassociated": 0,
+        "missingAssociation": 0,
+        "unexpectedAssociation": 0,
+        "differentTarget": 0,
+        "mismatches": 0
+      },
+      "mismatchSharePercent": null
+    }
+  },
+  {
+    "name": "pd_dependency_reachability_snapshot",
+    "args": {
+      "scopeAlias": "sample",
+      "capturedAt": 500,
+      "selectionState": "complete",
+      "basis": "supplied_selected_service_dependencies",
+      "focusAliases": [
+        "f"
+      ],
+      "services": [
+        {
+          "alias": "f",
+          "state": "complete",
+          "dependsOn": [
+            "f"
+          ]
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "sample",
+      "capturedAt": 500,
+      "basis": "supplied_selected_service_dependencies",
+      "selectionState": "complete",
+      "focusAliases": [
+        "f"
+      ],
+      "services": [
+        {
+          "alias": "f",
+          "state": "complete",
+          "dependsOn": [
+            "f"
+          ]
+        }
+      ],
+      "directDependents": [],
+      "transitiveDependents": [],
+      "withoutObservedPath": [],
+      "cycleComponents": [
+        [
+          "f"
+        ]
+      ],
+      "coverage": {
+        "state": "complete",
+        "completeDependencyListFraction": 1
+      },
+      "counts": {
+        "selectedServices": 1,
+        "focusServices": 1,
+        "nonFocusServices": 0,
+        "observedEdges": 1,
+        "completeDependencyLists": 1,
+        "partialDependencyLists": 0,
+        "unavailableDependencyLists": 0,
+        "directDependents": 0,
+        "transitiveDependents": 0,
+        "withoutObservedPath": 0,
+        "cycleComponents": 1
+      },
+      "observedDependentSharePercent": null
+    }
+  },
+  {
+    "name": "vercel_certificate_validity_snapshot",
+    "args": {
+      "scopeAlias": "sample",
+      "asOf": 1000,
+      "reviewHorizonSeconds": 100,
+      "selectionState": "complete",
+      "basis": "supplied_x509_validity_intervals",
+      "rows": [
+        {
+          "alias": "b",
+          "state": "unavailable",
+          "notBefore": null,
+          "notAfter": null
+        },
+        {
+          "alias": "a",
+          "state": "partial",
+          "notBefore": 900,
+          "notAfter": 1100
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "sample",
+      "asOf": 1000,
+      "reviewHorizonSeconds": 100,
+      "selectionState": "complete",
+      "basis": "supplied_x509_validity_intervals",
+      "rows": [
+        {
+          "alias": "a",
+          "state": "partial",
+          "notBefore": 900,
+          "notAfter": 1100,
+          "secondsUntilStart": -100,
+          "secondsUntilEnd": 100,
+          "check": "incomplete"
+        },
+        {
+          "alias": "b",
+          "state": "unavailable",
+          "notBefore": null,
+          "notAfter": null,
+          "secondsUntilStart": null,
+          "secondsUntilEnd": null,
+          "check": "incomplete"
+        }
+      ],
+      "counts": {
+        "selected": 2,
+        "comparable": 0,
+        "incomplete": 2,
+        "expired": 0,
+        "notYetValid": 0,
+        "withinReviewHorizon": 0,
+        "beyondReviewHorizon": 0,
+        "reviewFlags": 0
+      },
+      "reviewSharePercent": null
     }
   }
 ];

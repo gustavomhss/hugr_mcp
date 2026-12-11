@@ -51,7 +51,11 @@
     {
       "id": "aws-ec2/elastic_ip_inventory",
       "path": "packages/aws-ec2/src/tools/tl_elastic_ip_inventory",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_ec2_address_binding_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-ec2/address_binding_snapshot.md"
     },
     {
       "id": "aws-ec2/instance_health_triage",
@@ -331,7 +335,11 @@
     {
       "id": "pagerduty/service_topology_snapshot",
       "path": "packages/pagerduty/src/tools/tl_service_topology_snapshot",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_dependency_reachability_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/dependency_reachability_snapshot.md"
     },
     {
       "id": "pagerduty/status_post_ready",
@@ -734,7 +742,11 @@
     {
       "id": "vercel/ssl_cert_health",
       "path": "packages/vercel/src/tools/tl_ssl_cert_health",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_certificate_validity_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/certificate_validity_snapshot.md"
     },
     {
       "id": "vercel/sso_lockout_diagnosis",
