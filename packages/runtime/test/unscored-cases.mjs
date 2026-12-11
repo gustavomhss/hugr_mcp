@@ -2323,6 +2323,332 @@ export const unscoredCases = [
       "baselineMismatchSharePercent": null,
       "currentMismatchSharePercent": null
     }
+  },
+  {
+    "name": "aws_iam_action_pattern_snapshot",
+    "args": {
+      "scopeAlias": "selected_scope",
+      "capturedAt": 500,
+      "selectionState": "complete",
+      "basis": "supplied_selected_action_statements_and_candidate_actions",
+      "statements": [
+        {
+          "alias": "z_unknown_allow",
+          "effect": "Allow",
+          "actionPatterns": null
+        },
+        {
+          "alias": "b_known_deny",
+          "effect": "Deny",
+          "actionPatterns": [
+            "s3:Get*",
+            "iam:*"
+          ]
+        },
+        {
+          "alias": "a_unknown_deny",
+          "effect": "Deny",
+          "actionPatterns": null
+        }
+      ],
+      "candidateActions": [
+        "s3:GetObject",
+        "ec2:StartInstances",
+        "IAM:PassRole"
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "selected_scope",
+      "capturedAt": 500,
+      "selectionState": "complete",
+      "basis": "supplied_selected_action_statements_and_candidate_actions",
+      "statements": [
+        {
+          "alias": "a_unknown_deny",
+          "effect": "Deny",
+          "actionPatterns": null
+        },
+        {
+          "alias": "b_known_deny",
+          "effect": "Deny",
+          "actionPatterns": [
+            "iam:*",
+            "s3:Get*"
+          ]
+        },
+        {
+          "alias": "z_unknown_allow",
+          "effect": "Allow",
+          "actionPatterns": null
+        }
+      ],
+      "candidates": [
+        {
+          "action": "ec2:StartInstances",
+          "allowMatchState": "unknown",
+          "denyMatchState": "unknown",
+          "allowMatches": [],
+          "denyMatches": []
+        },
+        {
+          "action": "IAM:PassRole",
+          "allowMatchState": "unknown",
+          "denyMatchState": "matched",
+          "allowMatches": [],
+          "denyMatches": [
+            {
+              "statementAlias": "b_known_deny",
+              "patternIndexes": [
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "action": "s3:GetObject",
+          "allowMatchState": "unknown",
+          "denyMatchState": "matched",
+          "allowMatches": [],
+          "denyMatches": [
+            {
+              "statementAlias": "b_known_deny",
+              "patternIndexes": [
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "unknownStatements": {
+        "allow": [
+          "z_unknown_allow"
+        ],
+        "deny": [
+          "a_unknown_deny"
+        ]
+      },
+      "counts": {
+        "candidates": 3,
+        "statements": 3,
+        "knownStatements": 1,
+        "unknownStatements": 2,
+        "allowMatched": 0,
+        "allowNotMatched": 0,
+        "allowUnknown": 3,
+        "allowKnown": 0,
+        "denyMatched": 2,
+        "denyNotMatched": 0,
+        "denyUnknown": 1,
+        "denyKnown": 2,
+        "bothMatched": 0
+      },
+      "allowMatchSharePercent": null
+    }
+  },
+  {
+    "name": "aws_secrets_rotation_timing_snapshot",
+    "args": {
+      "scopeAlias": "sample",
+      "asOf": 1000,
+      "selectionState": "complete",
+      "basis": "supplied_rotation_timing_observations",
+      "maxCompletionAgeSeconds": 100,
+      "reviewHorizonSeconds": 20,
+      "rows": [
+        {
+          "alias": "z_unknown",
+          "configuration": "unknown",
+          "completionState": "unknown",
+          "lastCompletedAt": null,
+          "deadlineState": "unknown",
+          "nextDeadlineAt": null
+        },
+        {
+          "alias": "b_none",
+          "configuration": "disabled",
+          "completionState": "none_recorded",
+          "lastCompletedAt": null,
+          "deadlineState": "none_recorded",
+          "nextDeadlineAt": null
+        },
+        {
+          "alias": "a_future",
+          "configuration": "enabled",
+          "completionState": "recorded",
+          "lastCompletedAt": 1001,
+          "deadlineState": "recorded",
+          "nextDeadlineAt": 999
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "sample",
+      "asOf": 1000,
+      "selectionState": "complete",
+      "basis": "supplied_rotation_timing_observations",
+      "maxCompletionAgeSeconds": 100,
+      "reviewHorizonSeconds": 20,
+      "rows": [
+        {
+          "alias": "a_future",
+          "configuration": "enabled",
+          "completionState": "recorded",
+          "lastCompletedAt": 1001,
+          "deadlineState": "recorded",
+          "nextDeadlineAt": 999,
+          "secondsSinceCompletion": -1,
+          "secondsUntilDeadline": -1,
+          "completionCheck": "after_assessment",
+          "deadlineCheck": "past_deadline"
+        },
+        {
+          "alias": "b_none",
+          "configuration": "disabled",
+          "completionState": "none_recorded",
+          "lastCompletedAt": null,
+          "deadlineState": "none_recorded",
+          "nextDeadlineAt": null,
+          "secondsSinceCompletion": null,
+          "secondsUntilDeadline": null,
+          "completionCheck": "none_recorded",
+          "deadlineCheck": "none_recorded"
+        },
+        {
+          "alias": "z_unknown",
+          "configuration": "unknown",
+          "completionState": "unknown",
+          "lastCompletedAt": null,
+          "deadlineState": "unknown",
+          "nextDeadlineAt": null,
+          "secondsSinceCompletion": null,
+          "secondsUntilDeadline": null,
+          "completionCheck": "unknown",
+          "deadlineCheck": "unknown"
+        }
+      ],
+      "counts": {
+        "selected": 3,
+        "configurationEnabled": 1,
+        "configurationDisabled": 1,
+        "configurationUnknown": 1,
+        "ageComparable": 0,
+        "ageWithinLimit": 0,
+        "ageOverLimit": 0,
+        "completionAfterAssessment": 1,
+        "completionNoneRecorded": 1,
+        "completionUnknown": 1,
+        "deadlineRecorded": 1,
+        "deadlinePast": 1,
+        "deadlineAtAssessment": 0,
+        "deadlineWithinReviewHorizon": 0,
+        "deadlineBeyondReviewHorizon": 0,
+        "deadlineNoneRecorded": 1,
+        "deadlineUnknown": 1
+      },
+      "overAgeSharePercent": null
+    }
+  },
+  {
+    "name": "aws_detective_related_reference_overlap_snapshot",
+    "args": {
+      "scopeAlias": "sample",
+      "capturedAt": 500,
+      "selectionState": "complete",
+      "basis": "supplied_selected_investigation_related_references",
+      "investigations": [
+        {
+          "alias": "c",
+          "state": "unavailable",
+          "findingAliases": [],
+          "findingGroupAliases": []
+        },
+        {
+          "alias": "b",
+          "state": "partial",
+          "findingAliases": [],
+          "findingGroupAliases": []
+        },
+        {
+          "alias": "a",
+          "state": "complete",
+          "findingAliases": [],
+          "findingGroupAliases": []
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "sample",
+      "capturedAt": 500,
+      "basis": "supplied_selected_investigation_related_references",
+      "selectionState": "complete",
+      "investigations": [
+        {
+          "alias": "a",
+          "state": "complete",
+          "findingAliases": [],
+          "findingGroupAliases": []
+        },
+        {
+          "alias": "b",
+          "state": "partial",
+          "findingAliases": [],
+          "findingGroupAliases": []
+        },
+        {
+          "alias": "c",
+          "state": "unavailable",
+          "findingAliases": [],
+          "findingGroupAliases": []
+        }
+      ],
+      "references": [],
+      "pairs": [
+        {
+          "leftAlias": "a",
+          "rightAlias": "b",
+          "state": "partial",
+          "observedFindingOverlapCount": 0,
+          "observedFindingGroupOverlapCount": 0,
+          "observedReferenceOverlapCount": 0
+        },
+        {
+          "leftAlias": "a",
+          "rightAlias": "c",
+          "state": "unavailable",
+          "observedFindingOverlapCount": null,
+          "observedFindingGroupOverlapCount": null,
+          "observedReferenceOverlapCount": null
+        },
+        {
+          "leftAlias": "b",
+          "rightAlias": "c",
+          "state": "unavailable",
+          "observedFindingOverlapCount": null,
+          "observedFindingGroupOverlapCount": null,
+          "observedReferenceOverlapCount": null
+        }
+      ],
+      "coverage": {
+        "state": "partial",
+        "completeObservationListFraction": 0.3333333333333333
+      },
+      "counts": {
+        "selectedInvestigations": 3,
+        "completeObservationLists": 1,
+        "partialObservationLists": 1,
+        "unavailableObservationLists": 1,
+        "observedReferenceOccurrences": 0,
+        "distinctFindingReferences": 0,
+        "distinctFindingGroupReferences": 0,
+        "distinctReferences": 0,
+        "repeatedReferences": 0,
+        "pairs": 3,
+        "completePairs": 0,
+        "partialPairs": 1,
+        "unavailablePairs": 2
+      },
+      "observedRepeatedReferenceSharePercent": null
+    }
   }
 ];
 

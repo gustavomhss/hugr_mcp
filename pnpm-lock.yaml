@@ -169,9 +169,6 @@ importers:
 
   packages/aws-iam:
     dependencies:
-      '@aws-sdk/client-iam':
-        specifier: 3.1055.0
-        version: 3.1055.0
       '@hugr-datadog/shared':
         specifier: workspace:*
         version: link:../shared
@@ -182,6 +179,9 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
+      '@aws-sdk/client-iam':
+        specifier: 3.1055.0
+        version: 3.1055.0
       '@types/node':
         specifier: 22.20.0
         version: 22.20.0
@@ -238,6 +238,16 @@ importers:
 
   packages/aws-security-ext:
     dependencies:
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@hugr/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      zod:
+        specifier: 4.4.3
+        version: 4.4.3
+    devDependencies:
       '@aws-sdk/client-detective':
         specifier: 3.1055.0
         version: 3.1055.0
@@ -250,6 +260,15 @@ importers:
       '@aws-sdk/client-sso-admin':
         specifier: 3.1055.0
         version: 3.1055.0
+      '@types/node':
+        specifier: 22.20.0
+        version: 22.20.0
+      fast-check:
+        specifier: 4.8.0
+        version: 4.8.0
+
+  packages/aws-security:
+    dependencies:
       '@hugr-datadog/shared':
         specifier: workspace:*
         version: link:../shared
@@ -260,15 +279,6 @@ importers:
         specifier: 4.4.3
         version: 4.4.3
     devDependencies:
-      '@types/node':
-        specifier: 22.20.0
-        version: 22.20.0
-      fast-check:
-        specifier: 4.8.0
-        version: 4.8.0
-
-  packages/aws-security:
-    dependencies:
       '@aws-sdk/client-guardduty':
         specifier: 3.1055.0
         version: 3.1055.0
@@ -287,16 +297,6 @@ importers:
       '@aws-sdk/client-wafv2':
         specifier: 3.1055.0
         version: 3.1055.0
-      '@hugr-datadog/shared':
-        specifier: workspace:*
-        version: link:../shared
-      '@hugr/kernel':
-        specifier: workspace:*
-        version: link:../kernel
-      zod:
-        specifier: 4.4.3
-        version: 4.4.3
-    devDependencies:
       '@types/node':
         specifier: 22.20.0
         version: 22.20.0
@@ -325,6 +325,15 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@hugr/aws-iam':
+        specifier: workspace:*
+        version: link:../aws-iam
+      '@hugr/aws-security':
+        specifier: workspace:*
+        version: link:../aws-security
+      '@hugr/aws-security-ext':
+        specifier: workspace:*
+        version: link:../aws-security-ext
       '@hugr/cloudflare':
         specifier: workspace:*
         version: link:../cloudflare

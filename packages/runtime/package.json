@@ -25,7 +25,10 @@
     "@hugr/aws-lambda": "workspace:*",
     "@hugr/supabase": "workspace:*",
     "@hugr/aws-ec2": "workspace:*",
-    "@hugr/cloudflare": "workspace:*"
+    "@hugr/cloudflare": "workspace:*",
+    "@hugr/aws-iam": "workspace:*",
+    "@hugr/aws-security": "workspace:*",
+    "@hugr/aws-security-ext": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "22.20.0",
