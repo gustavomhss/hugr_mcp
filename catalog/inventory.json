@@ -305,7 +305,11 @@
     {
       "id": "cloudflare/worker_dependency_diagnosis",
       "path": "packages/cloudflare/src/tools/tl_worker_dependency_diagnosis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_worker_binding_target_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/worker_binding_target_snapshot.md"
     },
     {
       "id": "pagerduty/alert_grouping_diagnosis",
@@ -566,7 +570,11 @@
     {
       "id": "stripe/payment_3ds_diagnosis",
       "path": "packages/stripe/src/tools/tl_payment_3ds_diagnosis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_payment_action_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/payment_action_evidence_snapshot.md"
     },
     {
       "id": "stripe/payment_failure_triage",
@@ -644,7 +652,11 @@
     {
       "id": "supabase/jwt_rotation_scope",
       "path": "packages/supabase/src/tools/tl_jwt_rotation_scope",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_jwt_configuration_inventory_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/jwt_configuration_inventory_snapshot.md"
     },
     {
       "id": "supabase/network_threat_view",
