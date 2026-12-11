@@ -45,14 +45,15 @@ type Status = z.infer<typeof status>;
 function classify(f: Input["functions"][number]): Status {
   if (f.authType === "AWS_IAM") return "iam_authenticated";
   if (f.authType === "unknown") return "indeterminate";
+  const hasUnknownPolicyFact = f.policyState !== "complete" || f.statements.some((s: Statement) =>
+    s.effect === "unknown" || s.principal === "unknown" || s.action === "unknown" || s.hasRestrictingCondition === null,
+  );
+  if (hasUnknownPolicyFact) return "public_auth_mode_policy_unverified";
   const matchesPublicInvoke = (s: Statement) => s.principal === "wildcard" &&
-    (s.action === "invoke_function_url" || s.action === "unknown") && s.hasRestrictingCondition === false;
+    s.action === "invoke_function_url" && s.hasRestrictingCondition === false;
   const publicDeny = f.statements.some((s: Statement) => s.effect === "deny" && matchesPublicInvoke(s));
   const publicAllow = f.statements.some((s: Statement) => s.effect === "allow" && matchesPublicInvoke(s));
   if (publicAllow && !publicDeny) return "public_invoke_supported";
-  if (f.policyState !== "complete" || f.statements.some((s: Statement) =>
-    s.effect === "unknown" || s.principal === "unknown" || s.action === "unknown" || s.hasRestrictingCondition === null,
-  )) return "public_auth_mode_policy_unverified";
   return "no_public_allow_observed";
 }
 export const FunctionUrlPostureFindings = z.strictObject({
