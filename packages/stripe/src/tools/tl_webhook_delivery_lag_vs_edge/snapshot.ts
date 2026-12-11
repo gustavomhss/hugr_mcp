@@ -3,7 +3,7 @@ import { z } from "zod";
 import { observationId,epochSeconds,pct,snapshotReport,type SnapshotReport } from "@hugr-datadog/shared/protocol/snapshot";
 export const TOOL="stripe_delivery_duration_distribution_snapshot";
 const n=z.number().int().min(0).max(1_000_000_000);
-const sum=z.number().int().min(0).max(24_000_000_000);
+const sum=z.number().int().min(0).max(25_000_000_000);
 const duration=z.number().int().min(1).max(2_678_400);
 const row=z.strictObject({upperInclusiveSeconds:duration,count:n.nullable()});
 export const DeliveryDurationDistributionInput=z.strictObject({
@@ -20,7 +20,7 @@ export const DeliveryDurationDistributionFindings=z.strictObject({
  basis:DeliveryDurationDistributionInput.shape.basis,selectionState:DeliveryDurationDistributionInput.shape.selectionState,reviewAboveSeconds:duration,
  bands:z.array(row.extend({lowerExclusiveSeconds:duration.nullable(),aboveReview:z.boolean()})).max(24),
  overflowCount:n.nullable(),
- counts:z.strictObject({knownBands:n,unknownBands:n,observedCompleted:sum.max(25_000_000_000),observedAboveReview:sum.max(25_000_000_000)}),
+ counts:z.strictObject({knownBands:n,unknownBands:n,observedCompleted:sum,observedAboveReview:sum}),
  observedAboveReviewPercent:z.number().min(0).max(100).nullable(),
 });
 type Findings=z.infer<typeof DeliveryDurationDistributionFindings>;
