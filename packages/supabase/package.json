@@ -24,6 +24,7 @@
     "./projected-connection-budget-snapshot": "./src/tools/tl_replica_scale_readiness/snapshot.ts",
     "./migration-sequence-evidence-snapshot": "./src/tools/tl_schema_deploy_gate/snapshot.ts",
     "./storage-volume-reconciliation-snapshot": "./src/tools/tl_storage_compliance_snapshot/snapshot.ts",
-    "./build-repeat-size-snapshot": "./src/tools/tl_edge_deploy_readiness/snapshot.ts"
+    "./build-repeat-size-snapshot": "./src/tools/tl_edge_deploy_readiness/snapshot.ts",
+    "./jwt-configuration-inventory-snapshot": "./src/tools/tl_jwt_rotation_scope/snapshot.ts"
   }
 }

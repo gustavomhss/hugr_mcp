@@ -7,8 +7,10 @@
 
 import { unscoredCases as recurrenceRelationshipThresholdUnscoredCases } from "./recurrence-relationship-threshold-cases.mjs";
 import { unscoredCases as findingAutomationAccessGroupUnscoredCases } from "./finding-automation-access-group-cases.mjs";
+import { unscoredCases as workerJwtPaymentActionUnscoredCases } from "./worker-jwt-payment-action-cases.mjs";
 
 export const unscoredCases = [
+  ...workerJwtPaymentActionUnscoredCases,
   ...findingAutomationAccessGroupUnscoredCases,
   ...recurrenceRelationshipThresholdUnscoredCases,
   {
