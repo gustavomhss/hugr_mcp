@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "EC2 offline check observation analysis and unqualified legacy handlers",
+  "description": "EC2 imported diagnostic candidates and bounded offline snapshots",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config vitest.config.ts"
@@ -24,6 +24,7 @@
   },
   "exports": {
     "./status-check-snapshot": "./src/tools/tl_instance_health_triage/snapshot.ts",
-    "./address-binding-snapshot": "./src/tools/tl_elastic_ip_inventory/snapshot.ts"
+    "./address-binding-snapshot": "./src/tools/tl_elastic_ip_inventory/snapshot.ts",
+    "./ingress-rule-match-snapshot": "./src/tools/tl_security_group_audit/snapshot.ts"
   }
 }
