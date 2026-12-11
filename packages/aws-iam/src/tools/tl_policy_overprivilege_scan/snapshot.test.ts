@@ -337,7 +337,7 @@ describe("offline selected IAM Action-pattern matching", () => {
     expect(envelope.onset.detected).toBe(false);
     expect(envelope.memory.store).toBe("disabled");
     expect(envelope.findings).not.toHaveProperty("effectivePermissions");
-    expect(envelope.next_actions[0]).toMatchObject({ mutating: false, command: "", api_call: "" });
+    expect(envelope.next_actions).toEqual([]);
   });
 
   it("retains all maximum-sized positive witnesses beneath the 20,000-byte publication cap", () => {
@@ -349,7 +349,13 @@ describe("offline selected IAM Action-pattern matching", () => {
       )),
       candidateActions: Array.from({ length: 12 }, (_, index) => "s:" + "a".repeat(92) + String(index).padStart(2, "0")),
     };
-    const envelope = scored(input);
+    const report = assessActionPattern(input, now);
+    if (report.kind !== "validated_candidate") throw Error("Expected scored maximum Action-pattern report");
+    const envelope = report.envelope;
+    console.info("HUGR_ACTION_ROTATION_REFERENCE " + JSON.stringify({
+      tool: TOOL, reference: "source-reviewed", stage: "before_publication_check", statements: 8, candidates: 12,
+      inputBytes: Buffer.byteLength(JSON.stringify(input)), envelopeBytes: Buffer.byteLength(JSON.stringify(envelope)), providerCalls: 0,
+    }));
     expect(envelope.findings.statements).toEqual(input.statements);
     expect(envelope.findings.candidates).toHaveLength(12);
     for (const candidate of envelope.findings.candidates) {
@@ -361,10 +367,6 @@ describe("offline selected IAM Action-pattern matching", () => {
     if (!checked.ok) throw Error(checked.reason);
     expect(checked.utf8Bytes).toBeLessThan(20_000);
     expect(envelope).not.toHaveProperty("truncated");
-    console.info("HUGR_ACTION_ROTATION_REFERENCE " + JSON.stringify({
-      tool: TOOL, reference: "source-reviewed", statements: 8, candidates: 12,
-      inputBytes: Buffer.byteLength(JSON.stringify(input)), envelopeBytes: checked.utf8Bytes, providerCalls: 0,
-    }));
   });
 
   it("bounds maximum unscored evidence while retaining all known Deny witnesses", () => {

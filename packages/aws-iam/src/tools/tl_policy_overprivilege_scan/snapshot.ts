@@ -226,20 +226,19 @@ export function assessActionPattern(
     scope: {
       scope: input.scopeAlias,
       captured_at: input.capturedAt,
-      source: "operator-supplied selected Action statements and candidate actions",
+      source: "supplied Action patterns and candidate actions",
     },
     decision: {
       verdict: partial ? "partial_action_pattern_observations"
         : counts.allowMatched > 0 ? "allow_action_pattern_matches" : "no_allow_action_pattern_matches",
-      headline: `${counts.allowMatched} / ${counts.allowKnown} determinate supplied candidate actions have an observed Allow Action-pattern match; ${counts.denyMatched} have observed Deny matches.`,
+      headline: `${counts.allowMatched}/${counts.allowKnown} determinate candidates match Allow patterns; ${counts.denyMatched} match Deny patterns.`,
       score: findings.allowMatchSharePercent,
-      score_semantics: "Supplied candidate actions with an observed Allow Action-pattern match / candidates with a determinate Allow match state (%), rounded to two decimals; unknown states are excluded. This is pattern matching, not effective permissions or risk.",
+      score_semantics: "Allow-matched / (Allow-matched + Allow-not-matched) candidates (%), rounded to two decimals; unknown states are excluded. Not permissions or risk.",
       confidence: coverage,
       counts,
       rationale: [
-        "Allow and Deny witnesses remain independent; resources, conditions, principals, NotAction and policy precedence are not evaluated.",
-        "Positive matches remain known. Missing matches are unknown for partial selections or unavailable patterns of that effect.",
-        "Excluding unknown Allow states can yield 100% for partial evidence. Confidence is determinate Allow states / supplied candidates, not authorization confidence.",
+        "Allow and Deny witnesses are independent; other policy context is not evaluated.",
+        "A partial selection can score 100%. Confidence is determinate Allow states / supplied candidates.",
       ],
     },
     sources: [
@@ -249,25 +248,19 @@ export function assessActionPattern(
     degraded: partial ? [{
       source: "supplied_action_statements",
       code: "partial_data",
-      reason: "The selected collection is partial or includes unavailable Action patterns.",
-      impact: "Positive witnesses remain known; affected absence claims are unknown. Effective permissions are not assessed.",
+      reason: "Partial selection or unavailable Action patterns.",
+      impact: "Positive matches remain known; missing matches can be unknown.",
       confidence_penalty: 1 - coverage,
     }] : [],
     affected: findings.statements.filter(item => findings.candidates.some(candidate =>
       [...candidate.allowMatches, ...candidate.denyMatches].some(match => match.statementAlias === item.alias),
     )).map(item => item.alias),
-    impact: "Matched statement aliases identify string evidence. Effective permissions, escalation, exposure and operational impact are not assessed.",
+    impact: "Matched statement aliases are evidence references; operational impact and effective permissions are not assessed.",
     skillPath: "packages/aws-iam/src/tools/tl_policy_overprivilege_scan/MIGRATION.md",
     rules: [
-      "Use synthetic aliases. Omit policy documents, ARNs, resources, principals and credentials.",
-      "Only bounded ASCII literal namespaces, action-name wildcards and global * are accepted; NotAction is unsupported.",
-      "Action existence and provenance are unverified. Complete refers only to the declared selection.",
-      "Matches do not establish authorization or overprivilege. No provider calls, persistence or changes.",
+      "Only supplied Action strings are compared; action existence and provenance are unverified.",
+      "No provider calls, credentials, policy evaluation, persistence or changes.",
     ],
     findings,
-    nextAction: partial || counts.bothMatched > 0 ? {
-      action: "Review the retained pattern witnesses and fill unknown selected Action evidence.",
-      why: "Action-pattern evidence alone cannot resolve resource scope, conditions or effective authorization.",
-    } : undefined,
   }, now);
 }

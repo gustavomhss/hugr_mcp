@@ -55,9 +55,9 @@ const cases:SnapshotCase[]=[
     "expected": {
       "decision": {
         "verdict": "partial_action_pattern_observations",
-        "headline": "4 / 6 determinate supplied candidate actions have an observed Allow Action-pattern match; 2 have observed Deny matches.",
+        "headline": "4/6 determinate candidates match Allow patterns; 2 match Deny patterns.",
         "score": 66.67,
-        "score_semantics": "Supplied candidate actions with an observed Allow Action-pattern match / candidates with a determinate Allow match state (%), rounded to two decimals; unknown states are excluded. This is pattern matching, not effective permissions or risk.",
+        "score_semantics": "Allow-matched / (Allow-matched + Allow-not-matched) candidates (%), rounded to two decimals; unknown states are excluded. Not permissions or risk.",
         "confidence": 1,
         "counts": {
           "candidates": 6,
@@ -75,9 +75,8 @@ const cases:SnapshotCase[]=[
           "bothMatched": 1
         },
         "rationale": [
-          "Allow and Deny witnesses remain independent; resources, conditions, principals, NotAction and policy precedence are not evaluated.",
-          "Positive matches remain known. Missing matches are unknown for partial selections or unavailable patterns of that effect.",
-          "Excluding unknown Allow states can yield 100% for partial evidence. Confidence is determinate Allow states / supplied candidates, not authorization confidence."
+          "Allow and Deny witnesses are independent; other policy context is not evaluated.",
+          "A partial selection can score 100%. Confidence is determinate Allow states / supplied candidates."
         ]
       },
       "findings": {
