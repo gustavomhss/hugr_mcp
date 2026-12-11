@@ -231,7 +231,7 @@ const unknownPatches=[
   }
 ];
 const legacy=["aws_cloudwatch_alarm_triage","cf_incident_triage","vercel_webhook_registration_check"];
-describe("staged offline evaluation sequences, interval unions and manifest overlaps",()=>{
+describe("qualified offline evaluation sequences, interval unions and manifest overlaps",()=>{
  it("preserves canonical results in both real stdio modes",async()=>{
   await verifySnapshotTextParity(fixture,cases,"HUGR_SEQUENCE_INTERVAL_MANIFEST_STDIO");
  });
@@ -245,10 +245,14 @@ describe("staged offline evaluation sequences, interval unions and manifest over
    }
   });
  });
- it("does not expose staged or legacy names through production CLI",async()=>{
+ it("invokes qualified snapshots and rejects legacy names through production CLI",async()=>{
   await withSnapshotClient(productionEntry,[],async client=>{
    const names=(await client.listTools()).tools.map(t=>t.name);
-   for(const name of [...cases.map(t=>t.name),...legacy]){
+   for(const t of cases){
+    expect(names).toContain(t.name);
+    expect(await callSnapshot(client,t.name,t.args)).toMatchObject({structuredContent:{tool:t.name,...t.expected}});
+   }
+   for(const name of legacy){
     expect(names).not.toContain(name);
     expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
    }
