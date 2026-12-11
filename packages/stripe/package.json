@@ -29,6 +29,7 @@
     "./delivery-duration-distribution-snapshot": "./src/tools/tl_webhook_delivery_lag_vs_edge/snapshot.ts",
     "./capability-requirement-transition-snapshot": "./src/tools/tl_account_capability_inspector/snapshot.ts",
     "./payment-action-evidence-snapshot": "./src/tools/tl_payment_3ds_diagnosis/snapshot.ts",
-    "./issuing-evidence-chain-snapshot": "./src/tools/tl_transaction_dispute_evidence_chain/snapshot.ts"
+    "./issuing-evidence-chain-snapshot": "./src/tools/tl_transaction_dispute_evidence_chain/snapshot.ts",
+    "./card-authorization-evidence-snapshot": "./src/tools/tl_card_cancellation_verifier/snapshot.ts"
   }
 }
