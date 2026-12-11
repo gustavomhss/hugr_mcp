@@ -29,6 +29,7 @@
     "./certificate-validity-snapshot": "./src/tools/tl_ssl_cert_health/snapshot.ts",
     "./env-presence-transition-snapshot": "./src/tools/tl_broken_env_recovery_check/snapshot.ts",
     "./access-group-assignment-comparison-snapshot": "./src/tools/tl_access_group_restructure_audit/snapshot.ts",
-    "./edge-config-fingerprint-snapshot": "./src/tools/tl_edge_config_investigation/snapshot.ts"
+    "./edge-config-fingerprint-snapshot": "./src/tools/tl_edge_config_investigation/snapshot.ts",
+    "./release-target-reference-snapshot": "./src/tools/tl_canary_rollback_context/snapshot.ts"
   }
 }
