@@ -34,11 +34,11 @@ describe("Lambda Function URL candidate through actual MCP stdio",()=>{
       expect(result.structuredContent).not.toHaveProperty("decision.score");
     });
   });
-  it("keeps the candidate and legacy name out of the production registry",async()=>{
+  it("exposes the qualified snapshot while keeping the legacy name out of production",async()=>{
     await withSnapshotClient(productionEntry,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
-      expect(names).not.toContain(cases[0]!.name);
-      expect(await callSnapshot(client,cases[0]!.name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
+      expect(names).toContain(cases[0]!.name);
+      expect(await callSnapshot(client,cases[0]!.name,cases[0]!.args)).toMatchObject({isError:false,structuredContent:{tool:cases[0]!.name}});
       expect(names).not.toContain("aws_lambda_function_url_exposure");
       expect(await callSnapshot(client,"aws_lambda_function_url_exposure",{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       expect(names).toContain("aws_lambda_provisioned_allocation_snapshot");
