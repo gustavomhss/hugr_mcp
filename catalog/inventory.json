@@ -237,7 +237,11 @@
     {
       "id": "cloudflare/device_posture_triage",
       "path": "packages/cloudflare/src/tools/tl_device_posture_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_device_posture_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/device_posture_evidence_snapshot.md"
     },
     {
       "id": "cloudflare/dlp_violation_triage",
@@ -496,7 +500,11 @@
     {
       "id": "sentry/replay_evidence_harvest",
       "path": "packages/sentry/src/tools/tl_replay_evidence_harvest",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_replay_issue_association_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/replay_issue_association_snapshot.md"
     },
     {
       "id": "stripe/account_capability_inspector",
@@ -775,7 +783,11 @@
     {
       "id": "vercel/edge_config_investigation",
       "path": "packages/vercel/src/tools/tl_edge_config_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_edge_config_fingerprint_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/edge_config_fingerprint_snapshot.md"
     },
     {
       "id": "vercel/feature_flag_deployment_state",

@@ -25,7 +25,7 @@ Never fabricate a score, timestamp, source join, financial estimate or memory ob
 4. Validate using the publication boundary; preserve existing regression tests and add parity, missing-source and bounded-output tests.
 5. Add a reviewable evidence record and the catalog's qualified contract version and name. Runtime registration remains a separate gate.
 
-Seventy-four Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2, Cloudflare, IAM, AWS Security and AWS Security Ext catalog IDs have explicitly scoped offline snapshot implementations; the original live handlers remain unqualified. The other 34 IDs remain unqualified. The staged RDS live collector remains unqualified. No automatic promotion or generic legacy converter is authorized. A scope-limited qualification does not certify unsupported live integration. The standalone runtime exposes only the explicitly reviewed local implementations.
+Seventy-seven Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2, Cloudflare, IAM, AWS Security and AWS Security Ext catalog IDs have explicitly scoped offline snapshot implementations; the original live handlers remain unqualified. The other 31 IDs remain unqualified. The staged RDS live collector remains unqualified. No automatic promotion or generic legacy converter is authorized. A scope-limited qualification does not certify unsupported live integration. The standalone runtime exposes only the explicitly reviewed local implementations.
 
 ## Valid but unscorable offline observations
 

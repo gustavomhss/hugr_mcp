@@ -39,4 +39,4 @@
 
 - Runtime and staged RDS collection/report baseline: [Linux CI run 48240356373](https://github.com/gustavomhss/hugr_mcp/actions/runs/48240356373), 1,776 tests passed. Local provider wiring, benchmark and individual review remain separate gates.
 - [Qualification workflow](qualification-workflow.md) defines the per-tool acceptance record and batch method.
-- The canonical catalog now has 74 qualified offline snapshots out of 108 imported IDs; 34 imported IDs remain unqualified. This does not qualify the preserved legacy live handlers or imply a public runtime release.
+- The canonical catalog now has 77 qualified offline snapshots out of 108 imported IDs; 31 imported IDs remain unqualified. This does not qualify the preserved legacy live handlers or imply a public runtime release.
