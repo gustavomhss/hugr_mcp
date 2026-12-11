@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "aws-security-ext imported diagnostic candidates; not exposed to MCP",
+  "description": "Offline investigation reference analysis and unqualified AWS security extension handlers",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config vitest.config.ts"
@@ -12,14 +12,17 @@
   "dependencies": {
     "@hugr-datadog/shared": "workspace:*",
     "@hugr/kernel": "workspace:*",
-    "zod": "4.4.3",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.0",
+    "fast-check": "4.8.0",
     "@aws-sdk/client-detective": "3.1055.0",
     "@aws-sdk/client-fms": "3.1055.0",
     "@aws-sdk/client-macie2": "3.1055.0",
     "@aws-sdk/client-sso-admin": "3.1055.0"
   },
-  "devDependencies": {
-    "@types/node": "22.20.0",
-    "fast-check": "4.8.0"
+  "exports": {
+    "./related-reference-overlap-snapshot": "./src/tools/tl_detective_finding_groups/snapshot.ts"
   }
 }

@@ -4,7 +4,10 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "aws-iam imported diagnostic candidates; not exposed to MCP",
+  "description": "aws-iam imported diagnostic candidates and bounded offline snapshots",
+  "exports": {
+    "./action-pattern-snapshot": "./src/tools/tl_policy_overprivilege_scan/snapshot.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config vitest.config.ts"
@@ -12,12 +15,12 @@
   "dependencies": {
     "@hugr-datadog/shared": "workspace:*",
     "@hugr/kernel": "workspace:*",
-    "zod": "4.4.3",
-    "@aws-sdk/client-iam": "3.1055.0"
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@types/node": "22.20.0",
     "aws-sdk-client-mock": "4.1.0",
-    "fast-check": "4.8.0"
+    "fast-check": "4.8.0",
+    "@aws-sdk/client-iam": "3.1055.0"
   }
 }

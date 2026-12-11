@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
@@ -11,6 +12,36 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { unscoredCases,unscoredDistinctionCases } from "./unscored-cases.mjs";
+
+// Resolve from each newly included provider, so a runtime-only lookup cannot hide
+// a live SDK left in that provider's production dependency closure.
+const excludedLiveSdkClients={
+  "aws-iam": [
+    "@aws-sdk/client-iam"
+  ],
+  "aws-security": [
+    "@aws-sdk/client-guardduty",
+    "@aws-sdk/client-inspector2",
+    "@aws-sdk/client-kms",
+    "@aws-sdk/client-secrets-manager",
+    "@aws-sdk/client-securityhub",
+    "@aws-sdk/client-wafv2"
+  ],
+  "aws-security-ext": [
+    "@aws-sdk/client-detective",
+    "@aws-sdk/client-fms",
+    "@aws-sdk/client-macie2",
+    "@aws-sdk/client-sso-admin"
+  ]
+};
+let excludedLiveSdkClientCount=0;
+for(const [provider,clients] of Object.entries(excludedLiveSdkClients)){
+  const providerRequire=createRequire(new URL("../../"+provider+"/package.json",import.meta.url));
+  for(const client of clients){
+    assert.throws(()=>providerRequire.resolve(client),{code:"MODULE_NOT_FOUND"},provider+": "+client+" must remain development-only");
+    excludedLiveSdkClientCount++;
+  }
+}
 
 const exec=promisify(execFile);
 const launcher=fileURLToPath(new URL("../bin/hugr-mcp.mjs",import.meta.url));
@@ -330,5 +361,5 @@ try{
       }
     });
   }
-  console.log(JSON.stringify({standalone:"PASS",qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,unscoredEvidenceParity:true,textModes:2,cwdIndependent:true,productionDependenciesOnly:true}));
+  console.log(JSON.stringify({standalone:"PASS",qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,unscoredEvidenceParity:true,textModes:2,cwdIndependent:true,productionDependenciesOnly:true,excludedLiveSdkClients:excludedLiveSdkClientCount}));
 }finally{await rm(cwd,{recursive:true,force:true});}
