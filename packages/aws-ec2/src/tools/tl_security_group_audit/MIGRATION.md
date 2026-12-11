@@ -67,10 +67,16 @@ The maximum input has twelve rules and twelve probes, producing at most 144 rule
 
 `snapshot.test.ts` contains independently expected cases for CIDR/port boundaries, protocol categories, unknowns, exclusions, partial selection, partial and unavailable rule inventories, empty selections, deterministic ordering, invalid input and invalid findings. Maximum-cardinality tests preserve all witness references with 48-character aliases. The scored case combines one matching rule and eleven unresolved rules for twelve probes, plus partial selection and rule collection metadata. The unscored case retains all 144 unresolved references. Both tests log `HUGR_INGRESS_CAPABILITY_FINDING` with byte counts before applying the unchanged 20,000-byte gate. `providerCalls:0` is explicitly marked source-reviewed.
 
-These are checked-in validation cases, not a claim that validation has run. Qualification depends on the repository's authorized Linux CI, runtime discovery/invocation, canonical evidence and clean production-install gates. The separately supplied handoff fixture has literal independently derived decision/findings expectations for a 2/3 comparable match share and a full unscored case. No live provider request, mutation, credential access, local persistence or project execution is needed for this implementation.
+These cases were staged without local execution; observed Linux CI results are recorded below. Qualification requires runtime discovery/invocation, canonical evidence and clean production-install gates. The separately supplied handoff fixture has literal independently derived decision/findings expectations for a 2/3 comparable match share and a full unscored case. No live provider request, mutation, credential access, local persistence or project execution is needed for this implementation.
 
 ## Primary semantic references
 
 - [AWS VPC security group rules](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html): source forms, TCP/UDP protocol numbers, port ranges, rule aggregation and referenced-group semantics.
 - [EC2 `IpPermission`](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_IpPermission.html): source arrays, port bounds, protocol names/numbers and `-1` all-protocol semantics.
 - [EC2 `AuthorizeSecurityGroupIngress`](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_AuthorizeSecurityGroupIngress.html): normalized source choices, TCP/UDP port requirements and CIDR canonicalization. This is a semantic reference; the snapshot does not invoke this API.
+
+## Qualification evidence
+
+The scoped candidate passed [Foundation run 48830875626](https://github.com/gustavomhss/hugr_mcp/actions/runs/48830875626) at commit `1c0f61a4c9a4b4b8604baabbbc13fb103b8a52b2`, with all 18 jobs successful. Its provider suite passed 112 tests, including 64 new analytical cases. The 130-test runtime suite exercised the three candidate adapters through real stdio in both text modes, including complete unscored records and production quarantine.
+
+See the [qualification record](../../../../../evidence/aws-ec2/ingress_rule_match_snapshot.md) for reviewed semantics, exact measured payload sizes, source-review limits and the separate production-registration gate tracked in [PR #31](https://github.com/gustavomhss/hugr_mcp/pull/31). The original live name remains unqualified.

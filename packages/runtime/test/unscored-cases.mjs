@@ -2649,6 +2649,441 @@ export const unscoredCases = [
       },
       "observedRepeatedReferenceSharePercent": null
     }
+  },
+  {
+    "name": "aws_ec2_ingress_rule_match_snapshot",
+    "args": {
+      "scopeAlias": "selected_group",
+      "capturedAt": 500,
+      "basis": "supplied_selected_group_ingress_rules_and_ipv4_probes",
+      "selectionState": "complete",
+      "rulesState": "partial",
+      "rules": [
+        {
+          "alias": "b_unknown_source",
+          "protocol": "tcp",
+          "fromPort": 443,
+          "toPort": 443,
+          "source": {
+            "kind": "ipv4_cidr",
+            "cidr": null
+          }
+        },
+        {
+          "alias": "a_excluded",
+          "protocol": "tcp",
+          "fromPort": 1000,
+          "toPort": null,
+          "source": {
+            "kind": "ipv4_cidr",
+            "cidr": "255.255.255.255/0"
+          }
+        }
+      ],
+      "probes": [
+        {
+          "alias": "b_unknown",
+          "sourceIpv4": "255.255.255.255",
+          "protocol": "tcp",
+          "port": 443
+        },
+        {
+          "alias": "a_unobserved_match",
+          "sourceIpv4": "255.255.255.255",
+          "protocol": "udp",
+          "port": 65535
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "selected_group",
+      "capturedAt": 500,
+      "basis": "supplied_selected_group_ingress_rules_and_ipv4_probes",
+      "selectionState": "complete",
+      "rulesState": "partial",
+      "rules": [
+        {
+          "alias": "a_excluded",
+          "protocol": "tcp",
+          "fromPort": 1000,
+          "toPort": null,
+          "source": {
+            "kind": "ipv4_cidr",
+            "cidr": "255.255.255.255/0"
+          },
+          "canonicalCidr": "0.0.0.0/0"
+        },
+        {
+          "alias": "b_unknown_source",
+          "protocol": "tcp",
+          "fromPort": 443,
+          "toPort": 443,
+          "source": {
+            "kind": "ipv4_cidr",
+            "cidr": null
+          },
+          "canonicalCidr": null
+        }
+      ],
+      "probes": [
+        {
+          "alias": "a_unobserved_match",
+          "sourceIpv4": "255.255.255.255",
+          "protocol": "udp",
+          "port": 65535,
+          "classification": "rule_match_unknown",
+          "matchingRuleAliases": [],
+          "unresolvedRuleAliases": []
+        },
+        {
+          "alias": "b_unknown",
+          "sourceIpv4": "255.255.255.255",
+          "protocol": "tcp",
+          "port": 443,
+          "classification": "rule_match_unknown",
+          "matchingRuleAliases": [],
+          "unresolvedRuleAliases": [
+            "b_unknown_source"
+          ]
+        }
+      ],
+      "counts": {
+        "selected": 2,
+        "suppliedRules": 2,
+        "matched": 0,
+        "noMatch": 0,
+        "unknown": 2,
+        "comparable": 0,
+        "unresolvedPairs": 1
+      },
+      "matchSharePercent": null,
+      "probeResolutionFraction": 0
+    }
+  },
+  {
+    "name": "stripe_capability_requirement_transition_snapshot",
+    "args": {
+      "scopeAlias": "unknown_sample",
+      "basis": "supplied_same_account_capability_observations",
+      "baselineAt": 100,
+      "currentAt": 200,
+      "selectionState": "partial",
+      "capabilities": [
+        {
+          "alias": "card",
+          "baseline": {
+            "requested": false,
+            "status": "unknown",
+            "deadline": {
+              "state": "known",
+              "timestamp": 90
+            },
+            "requirements": {
+              "currentlyDue": {
+                "state": "complete",
+                "aliases": [
+                  "tax"
+                ]
+              },
+              "pastDue": {
+                "state": "partial",
+                "aliases": []
+              },
+              "eventuallyDue": {
+                "state": "unavailable",
+                "aliases": []
+              },
+              "pendingVerification": {
+                "state": "complete",
+                "aliases": [
+                  "review"
+                ]
+              }
+            }
+          },
+          "current": {
+            "requested": true,
+            "status": "unknown",
+            "deadline": {
+              "state": "known",
+              "timestamp": 200
+            },
+            "requirements": {
+              "currentlyDue": {
+                "state": "complete",
+                "aliases": [
+                  "new_tax"
+                ]
+              },
+              "pastDue": {
+                "state": "complete",
+                "aliases": [
+                  "tax"
+                ]
+              },
+              "eventuallyDue": {
+                "state": "partial",
+                "aliases": [
+                  "future"
+                ]
+              },
+              "pendingVerification": {
+                "state": "complete",
+                "aliases": []
+              }
+            }
+          }
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "unknown_sample",
+      "basis": "supplied_same_account_capability_observations",
+      "baselineAt": 100,
+      "currentAt": 200,
+      "selectionState": "partial",
+      "capabilities": [
+        {
+          "alias": "card",
+          "baseline": {
+            "requested": false,
+            "status": "unknown",
+            "deadline": {
+              "state": "known",
+              "timestamp": 90
+            },
+            "requirements": {
+              "currentlyDue": {
+                "state": "complete",
+                "aliases": [
+                  "tax"
+                ]
+              },
+              "pastDue": {
+                "state": "partial",
+                "aliases": []
+              },
+              "eventuallyDue": {
+                "state": "unavailable",
+                "aliases": []
+              },
+              "pendingVerification": {
+                "state": "complete",
+                "aliases": [
+                  "review"
+                ]
+              }
+            }
+          },
+          "current": {
+            "requested": true,
+            "status": "unknown",
+            "deadline": {
+              "state": "known",
+              "timestamp": 200
+            },
+            "requirements": {
+              "currentlyDue": {
+                "state": "complete",
+                "aliases": [
+                  "new_tax"
+                ]
+              },
+              "pastDue": {
+                "state": "complete",
+                "aliases": [
+                  "tax"
+                ]
+              },
+              "eventuallyDue": {
+                "state": "partial",
+                "aliases": [
+                  "future"
+                ]
+              },
+              "pendingVerification": {
+                "state": "complete",
+                "aliases": []
+              }
+            }
+          },
+          "statusComparison": "both_unknown",
+          "requestedComparison": "requested",
+          "activeTransition": "unknown",
+          "baselineDeadline": {
+            "relation": "before_capture",
+            "secondsToDeadline": -10
+          },
+          "currentDeadline": {
+            "relation": "at_capture",
+            "secondsToDeadline": 0
+          },
+          "deadlineShiftSeconds": 110,
+          "deadlineComparison": "moved_later",
+          "requirementChanges": {
+            "currentlyDue": {
+              "comparable": true,
+              "added": [
+                "new_tax"
+              ],
+              "removed": [
+                "tax"
+              ],
+              "observedIntersectionCount": 0
+            },
+            "pastDue": {
+              "comparable": false,
+              "added": null,
+              "removed": null,
+              "observedIntersectionCount": 0
+            },
+            "eventuallyDue": {
+              "comparable": false,
+              "added": null,
+              "removed": null,
+              "observedIntersectionCount": 0
+            },
+            "pendingVerification": {
+              "comparable": true,
+              "added": [],
+              "removed": [
+                "review"
+              ],
+              "observedIntersectionCount": 0
+            }
+          }
+        }
+      ],
+      "counts": {
+        "selectedCapabilities": 1,
+        "comparableStatusPairs": 0,
+        "changedStatusPairs": 0,
+        "comparableRequestPairs": 1,
+        "changedRequestPairs": 1,
+        "unknownStatuses": 2,
+        "unknownRequests": 0,
+        "activeGains": 0,
+        "activeLosses": 0,
+        "completeRequirementPairs": 2,
+        "incompleteRequirementPairs": 2,
+        "observedRequirementMemberships": 5,
+        "knownDeadlines": 2,
+        "absentDeadlines": 0,
+        "unknownDeadlines": 0,
+        "comparableDeadlinePairs": 1,
+        "changedDeadlinePairs": 1
+      },
+      "statusPairCoverageFraction": 0,
+      "statusTransitionPercent": null,
+      "hasIncompleteEvidence": true
+    }
+  },
+  {
+    "name": "aws_inspector_finding_selection_snapshot",
+    "args": {
+      "scopeAlias": "sample",
+      "capturedAt": 1000,
+      "selectionState": "partial",
+      "basis": "supplied_inspector_finding_observations",
+      "criteria": {
+        "statuses": [
+          "ACTIVE"
+        ],
+        "severities": [
+          "UNTRIAGED",
+          "HIGH"
+        ],
+        "exploitAvailability": [
+          "YES"
+        ],
+        "fixAvailability": [
+          "PARTIAL",
+          "YES"
+        ]
+      },
+      "rows": [
+        {
+          "alias": "b_unknown",
+          "status": null,
+          "severity": null,
+          "exploitAvailable": null,
+          "fixAvailable": null
+        },
+        {
+          "alias": "a_native",
+          "status": "ACTIVE",
+          "severity": "UNTRIAGED",
+          "exploitAvailable": null,
+          "fixAvailable": "PARTIAL"
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "sample",
+      "capturedAt": 1000,
+      "selectionState": "partial",
+      "basis": "supplied_inspector_finding_observations",
+      "criteria": {
+        "statuses": [
+          "ACTIVE"
+        ],
+        "severities": [
+          "HIGH",
+          "UNTRIAGED"
+        ],
+        "exploitAvailability": [
+          "YES"
+        ],
+        "fixAvailability": [
+          "YES",
+          "PARTIAL"
+        ]
+      },
+      "rows": [
+        {
+          "alias": "a_native",
+          "status": "ACTIVE",
+          "severity": "UNTRIAGED",
+          "exploitAvailable": null,
+          "fixAvailable": "PARTIAL",
+          "statusCheck": "matched",
+          "severityCheck": "matched",
+          "exploitAvailabilityCheck": "unknown",
+          "fixAvailabilityCheck": "matched",
+          "selectionCheck": "unknown"
+        },
+        {
+          "alias": "b_unknown",
+          "status": null,
+          "severity": null,
+          "exploitAvailable": null,
+          "fixAvailable": null,
+          "statusCheck": "unknown",
+          "severityCheck": "unknown",
+          "exploitAvailabilityCheck": "unknown",
+          "fixAvailabilityCheck": "unknown",
+          "selectionCheck": "unknown"
+        }
+      ],
+      "counts": {
+        "selected": 2,
+        "determinate": 0,
+        "matched": 0,
+        "notMatched": 0,
+        "unknown": 2,
+        "fullyObserved": 0,
+        "statusKnown": 1,
+        "statusUnknown": 1,
+        "severityKnown": 1,
+        "severityUnknown": 1,
+        "exploitAvailabilityKnown": 0,
+        "exploitAvailabilityUnknown": 2,
+        "fixAvailabilityKnown": 1,
+        "fixAvailabilityUnknown": 1
+      },
+      "classificationCoverageFraction": 0,
+      "matchingSharePercent": null
+    }
   }
 ];
 

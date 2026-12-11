@@ -57,7 +57,7 @@ Tests also cover all 25 status pairs, nine requested-flag pairs, all nine list-s
 
 The large scored and unscored fixtures exercise six rows, 48 memberships, 48-character aliases, extreme signed timestamp arithmetic, and all 48 membership aliases repeated in exact added/removed deltas. Four lists of 12 form two complete disjoint comparison pairs; other requirement lists are explicitly unavailable and empty. The scored fixture changes all six known status pairs so all six long capability aliases also appear in `affected_resources`. Both fixtures print `HUGR_INGRESS_CAPABILITY_FINDING` byte measurements before the publication gate or findings-validation assertion and require a canonical payload at most 20,000 UTF-8 bytes. These fixtures exercise the approved bounds; they are not a mathematical proof of an exhaustive maximum over every schema combination. No evidence is truncated.
 
-Tests are staged for Linux CI. They were not run locally during implementation; no typecheck or analyzer execution was performed locally. Runtime registration, manifests, catalog lifecycle, production smoke tests and qualification evidence are owned by the root integration change.
+These tests run through the authorized Linux CI; observed results are recorded below. They were not run locally during implementation; no typecheck or analyzer execution was performed locally. Runtime registration, manifests, catalog lifecycle, production smoke tests and qualification evidence are owned by the root integration change.
 
 ## Source rationale and exclusions
 
@@ -74,3 +74,9 @@ Primary sources reviewed:
 - [Official Stripe Capability SDK model](https://github.com/stripe/stripe-go/blob/master/capability.go), fetched blob `6b44c78f39651d7e5bed4ee2b8f32a37e8a0737f`
 
 The nested API reference requirement query could not be retrieved during review. The official SDK supplies the current capability-specific deadline and overlapping verification definitions. No account-specific conclusion or unsupported ownership assignment is taken from those sources.
+
+## Qualification evidence
+
+The scoped candidate passed [Foundation run 48830875626](https://github.com/gustavomhss/hugr_mcp/actions/runs/48830875626) at commit `1c0f61a4c9a4b4b8604baabbbc13fb103b8a52b2`, with all 18 jobs successful. Its provider suite passed 453 tests, including 32 new analytical cases. The 130-test runtime suite exercised the three candidate adapters through real stdio in both text modes, including complete unscored records and production quarantine.
+
+See the [qualification record](../../../../../evidence/stripe/capability_requirement_transition_snapshot.md) for reviewed semantics, exact measured payload sizes, source-review limits and the separate production-registration gate tracked in [PR #31](https://github.com/gustavomhss/hugr_mcp/pull/31). The original live name remains unqualified.

@@ -78,7 +78,11 @@
     {
       "id": "aws-ec2/security_group_audit",
       "path": "packages/aws-ec2/src/tools/tl_security_group_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_ec2_ingress_rule_match_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-ec2/ingress_rule_match_snapshot.md"
     },
     {
       "id": "aws-iam/policy_overprivilege_scan",
@@ -184,7 +188,11 @@
     {
       "id": "aws-security/vulnerability_triage",
       "path": "packages/aws-security/src/tools/tl_vulnerability_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_inspector_finding_selection_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-security/finding_selection_snapshot.md"
     },
     {
       "id": "cloudflare/account_security_investigation",
@@ -465,7 +473,11 @@
     {
       "id": "stripe/account_capability_inspector",
       "path": "packages/stripe/src/tools/tl_account_capability_inspector",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_capability_requirement_transition_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/capability_requirement_transition_snapshot.md"
     },
     {
       "id": "stripe/authorization_pattern_analysis",
