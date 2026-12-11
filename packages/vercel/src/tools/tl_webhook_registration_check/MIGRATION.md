@@ -1,0 +1,3 @@
+# Subscription manifest overlap — supplemental offline scope
+
+Compares up to 24 supplied anonymous disjoint ordinary manifest set cardinality pairs using independently supplied intersection counts. Computes missing, unexpected, common and union cardinalities without enumerating actual members. Equal counts do not establish equal sets. The score is weighted by observed union membership, with incomplete pairs excluded and empty unions unscored. No actual subscription types, endpoint URLs, resource identities, routing, configuration, delivery diagnosis, provider calls or changes. Original live handler and regressions remain unchanged and unqualified. Registration requires exact candidate CI, scope-limited review and final registration CI.
