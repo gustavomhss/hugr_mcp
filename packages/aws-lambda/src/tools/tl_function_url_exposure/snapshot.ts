@@ -45,12 +45,11 @@ type Status = z.infer<typeof status>;
 function classify(f: Input["functions"][number]): Status {
   if (f.authType === "AWS_IAM") return "iam_authenticated";
   if (f.authType === "unknown") return "indeterminate";
-  const publicAllow = f.statements.some((s: Statement) =>
-    s.effect === "allow" && s.principal === "wildcard" &&
-    (s.action === "invoke_function_url" || s.action === "unknown") &&
-    s.hasRestrictingCondition === false,
-  );
-  if (publicAllow) return "public_invoke_supported";
+  const matchesPublicInvoke = (s: Statement) => s.principal === "wildcard" &&
+    (s.action === "invoke_function_url" || s.action === "unknown") && s.hasRestrictingCondition === false;
+  const publicDeny = f.statements.some((s: Statement) => s.effect === "deny" && matchesPublicInvoke(s));
+  const publicAllow = f.statements.some((s: Statement) => s.effect === "allow" && matchesPublicInvoke(s));
+  if (publicAllow && !publicDeny) return "public_invoke_supported";
   if (f.policyState !== "complete" || f.statements.some((s: Statement) =>
     s.effect === "unknown" || s.principal === "unknown" || s.action === "unknown" || s.hasRestrictingCondition === null,
   )) return "public_auth_mode_policy_unverified";
@@ -73,7 +72,7 @@ export function assessFunctionUrlPosture(raw: unknown, now:()=>Date=()=>new Date
   const policyUnverified=countStatus("public_auth_mode_policy_unverified");
   const noPublicAllowObserved=countStatus("no_public_allow_observed");
   const indeterminate=countStatus("indeterminate");
-  const known=selected-indeterminate;
+  const known=selected-indeterminate-policyUnverified;
   const findings=findingsSchema.parse({functions,counts:{selected,publicInvokeSupported,iamAuthenticated,policyUnverified,noPublicAllowObserved,indeterminate},publicInvokeSharePercent:known?pct(publicInvokeSupported,known):null});
   if(findings.publicInvokeSharePercent===null)return {kind:"not_scored",reason:"insufficient_evidence",findings};
   const partial=input.selectionState==="partial"||policyUnverified>0||indeterminate>0;
