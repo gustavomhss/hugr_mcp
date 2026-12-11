@@ -25,6 +25,7 @@
     "./entitlement-cohort-snapshot": "./src/tools/tl_entitlement_rollout_verifier/snapshot.ts",
     "./payment-attempt-outcome-snapshot": "./src/tools/tl_payment_failure_triage/snapshot.ts",
     "./dispute-amount-reconciliation-snapshot": "./src/tools/tl_dispute_portfolio_review/snapshot.ts",
-    "./terminal-inventory-count-snapshot": "./src/tools/tl_terminal_fleet_audit/snapshot.ts"
+    "./terminal-inventory-count-snapshot": "./src/tools/tl_terminal_fleet_audit/snapshot.ts",
+    "./delivery-duration-distribution-snapshot": "./src/tools/tl_webhook_delivery_lag_vs_edge/snapshot.ts"
   }
 }
