@@ -3084,7 +3084,7 @@ export const unscoredCases = [
       "classificationCoverageFraction": 0,
       "matchingSharePercent": null
     }
-  }
+  },
   {
     "name": "aws_lambda_function_url_posture_snapshot",
     "args": {
