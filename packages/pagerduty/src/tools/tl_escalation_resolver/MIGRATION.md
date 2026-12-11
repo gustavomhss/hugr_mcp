@@ -1,0 +1,3 @@
+# Handoff record evidence — supplemental offline scope
+
+Compares up to 24 anonymous supplied request and acknowledgment documentation observations. Separates confirmed absent records from unknown, and records acknowledgments without observed requests separately. Only observed request records with known acknowledgment observations enter the score. Documentation presence or absence does not establish actual handoff outcomes. No teams, policies, identities, contacts, incident identifiers, routing, provider access or changes. Original live handler and regressions remain unchanged and unqualified. Registration requires exact candidate CI, scope-limited review and final registration CI.
