@@ -38,7 +38,9 @@ describe("Lambda Function URL candidate through actual MCP stdio",()=>{
     await withSnapshotClient(productionEntry,[],async client=>{
       const names=(await client.listTools()).tools.map(t=>t.name);
       expect(names).toContain(cases[0]!.name);
-      expect(await callSnapshot(client,cases[0]!.name,cases[0]!.args)).toMatchObject({isError:false,structuredContent:{tool:cases[0]!.name}});
+      const result=await callSnapshot(client,cases[0]!.name,cases[0]!.args);
+      expect(result.isError).not.toBe(true);
+      expect(result.structuredContent).toMatchObject({tool:cases[0]!.name});
       expect(names).not.toContain("aws_lambda_function_url_exposure");
       expect(await callSnapshot(client,"aws_lambda_function_url_exposure",{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
       expect(names).toContain("aws_lambda_provisioned_allocation_snapshot");
