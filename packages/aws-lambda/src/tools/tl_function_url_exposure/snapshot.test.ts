@@ -77,7 +77,7 @@ describe("offline Lambda Function URL posture",()=>{
     ]) expect(FunctionUrlPostureInput.safeParse(v).success).toBe(false);
   });
   it("is deterministic and bounded at 24 maximum-length function aliases",()=>{
-    const functions=Array.from({length:24},(_,i)=>({functionAlias:"f"+String(i).padStart(2,"0")+"x".repeat(45),authType:"NONE" as const,policyState:"complete" as const,statements:[{...allow,alias:"s"+i}]}));
+    const functions=Array.from({length:24},(_,i)=>({functionAlias:"f"+String(i).padStart(2,"0")+"x".repeat(45),authType:"NONE" as const,policyState:"complete" as const,statements:[{...allow,alias:"s"+i},{...invokeAllow,alias:"i"+i}]}));
     const s={...base(),scopeAlias:"x".repeat(48),functions};
     const a=assess(s),b=assess({...s,functions:[...functions].reverse()});
     expect(a).toEqual(b);
