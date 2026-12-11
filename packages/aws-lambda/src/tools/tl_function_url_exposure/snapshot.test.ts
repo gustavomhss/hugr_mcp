@@ -18,7 +18,7 @@ const assess=(raw:unknown=base())=>{
 describe("offline Lambda Function URL posture",()=>{
   it("requires both NONE auth and an unrestricted wildcard Allow for public invocation",()=>{
     const e=assess();
-    expect(e.findings.counts).toEqual({selected:3,publicInvokeSupported:1,iamAuthenticated:1,policyUnverified:0,noPublicAllowObserved:1,indeterminate:0});
+    expect(e.findings.counts).toEqual({selected:3,publicInvokeSupported:1,publicAllowOverriddenByDeny:0,iamAuthenticated:1,policyUnverified:0,noPublicAllowObserved:1,indeterminate:0});
     expect(e.decision).toMatchObject({score:33.33,verdict:"public_function_url_invocation_supported"});
     expect(e.impact.affected_resources).toEqual(["public"]);
   });
@@ -52,7 +52,8 @@ describe("offline Lambda Function URL posture",()=>{
     const s=base();s.functions[0]!.statements=[allow,{...allow,alias:"s2",effect:"deny"}];
     const e=assess(s);
     expect(e.findings.counts.publicInvokeSupported).toBe(0);
-    expect(e.findings.counts.noPublicAllowObserved).toBe(2);
+    expect(e.findings.counts.publicAllowOverriddenByDeny).toBe(1);
+    expect(e.findings.counts.noPublicAllowObserved).toBe(1);
   });
   it("does not treat a conditioned allow as unrestricted public invocation",()=>{
     const s=base();s.functions[0]!.statements=[{...allow,hasRestrictingCondition:true}];
