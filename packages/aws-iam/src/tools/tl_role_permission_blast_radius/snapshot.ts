@@ -41,7 +41,7 @@ export const RolePermissionScopeInput=z.strictObject({
 type Input=z.infer<typeof RolePermissionScopeInput>;
 type Permission=z.infer<typeof permissionStatement>;
 type Trust=z.infer<typeof trustStatement>;
-const permissionClass=z.enum(["unrestricted_admin_scope","conditional_admin_scope","unrestricted_service_scope","conditional_service_scope","unrestricted_wildcard_resource","conditional_wildcard_resource","specific_or_conditioned_allow","deny_observation","unverified"]);
+const permissionClass=z.enum(["unrestricted_admin_scope","conditional_admin_scope","broad_action_scope","unrestricted_service_scope","conditional_service_scope","service_action_scope","conditional_service_action_scope","unrestricted_wildcard_resource","conditional_wildcard_resource","specific_or_conditioned_allow","deny_observation","unverified"]);
 const trustClass=z.enum(["unrestricted_wildcard_trust","conditional_wildcard_trust","scoped_trust","deny_observation","unverified"]);
 const count=z.number().int().min(0).max(256);
 export const RolePermissionScopeFindings=z.strictObject({
@@ -61,7 +61,9 @@ function classifyPermission(s:Permission):z.infer<typeof permissionClass>{
   if(s.effect==="unknown"||s.actionScope==="unknown"||s.resourceScope==="unknown"||s.conditionState==="unknown")return "unverified";
   if(s.effect==="deny")return "deny_observation";
   if(s.actionScope==="all"&&s.resourceScope==="all")return s.conditionState==="none"?"unrestricted_admin_scope":"conditional_admin_scope";
+  if(s.actionScope==="all")return "broad_action_scope";
   if(s.actionScope==="service_wildcard"&&s.resourceScope==="all")return s.conditionState==="none"?"unrestricted_service_scope":"conditional_service_scope";
+  if(s.actionScope==="service_wildcard")return s.conditionState==="none"?"service_action_scope":"conditional_service_action_scope";
   if(s.resourceScope==="all")return s.conditionState==="none"?"unrestricted_wildcard_resource":"conditional_wildcard_resource";
   return "specific_or_conditioned_allow";
 }
@@ -79,10 +81,10 @@ export function assessRolePermissionScope(raw:unknown,now:()=>Date=()=>new Date(
     .sort((a,b)=>a.statementAlias.localeCompare(b.statementAlias));
   const allow=permissions.filter(s=>s.effect==="allow"&&s.classification!=="unverified");
   const deny=permissions.filter(s=>s.classification==="deny_observation");
-  const broad=permissions.filter(s=>["unrestricted_admin_scope","conditional_admin_scope","unrestricted_service_scope","conditional_service_scope","unrestricted_wildcard_resource","conditional_wildcard_resource"].includes(s.classification));
+  const broad=permissions.filter(s=>["unrestricted_admin_scope","conditional_admin_scope","broad_action_scope","unrestricted_service_scope","conditional_service_scope","service_action_scope","conditional_service_action_scope","unrestricted_wildcard_resource","conditional_wildcard_resource"].includes(s.classification));
   const unrestrictedAdmin=permissions.filter(s=>s.classification==="unrestricted_admin_scope");
   const conditionalAdmin=permissions.filter(s=>s.classification==="conditional_admin_scope");
-  const serviceWildcard=permissions.filter(s=>s.classification==="unrestricted_service_scope"||s.classification==="conditional_service_scope");
+  const serviceWildcard=permissions.filter(s=>s.classification==="unrestricted_service_scope"||s.classification==="conditional_service_scope"||s.classification==="service_action_scope"||s.classification==="conditional_service_action_scope");
   const wildcardResource=permissions.filter(s=>s.classification==="unrestricted_wildcard_resource"||s.classification==="conditional_wildcard_resource");
   const unverifiedPermission=permissions.filter(s=>s.classification==="unverified");
   const unrestrictedTrust=trust.filter(s=>s.classification==="unrestricted_wildcard_trust");
