@@ -42,4 +42,16 @@ The normalized conditions accepted for the two actions are `FunctionUrlAuthType=
 - No exploitability, data sensitivity, business impact, remediation safety or cost savings is claimed.
 
 ## Decision
-Candidate qualification: PASS for the bounded offline analyzer and isolated MCP invocation. Production registration is conditional on the final promotion commit, full Foundation run, scored/unscored production fixtures in both text modes, exact tested-tree agreement and review of the resulting registry/catalog diff.
+Candidate qualification: PASS for the bounded offline analyzer and isolated MCP invocation. ## Final promotion validation
+
+- Promotion commit: `a25c7d2804f1d06aef5540bd6106db9f2dad0f8e`.
+- [Final Foundation run 48837861245](https://github.com/gustavomhss/hugr_mcp/actions/runs/48837861245): **18/18 jobs PASS**.
+- Tested merge commit: `777264e7ce4dc53cc90da13f78e4f2eca3f6aeb5`; tested merge tree `eacef102895637555a3920c6b11f763b7eba02e7) equals the promotion branch tree exactly.
+- Runtime workspace: **134 tests PASS**. This includes the candidate's four actual MCP stdio tests and production invocation from the existing Lambda test group.
+- Lambda provider workspace: **50 tests PASS**, including original live-handler regressions and ten new snapshot tests.
+- Standalone production-only installation: **65 scored + 65 unscored fixtures + three distinction cases PASS**, in JSON and Summary modes, from an unrelated working directory; all **11 live SDK exclusion checks** remain green.
+- Candidate actual-MCP fixture: full text **9,638 bytes**, Summary **4,970 bytes**, structured evidence **4,588 bytes**; no provider calls.
+- Maximum 24-function fixture: **14,799-byte canonical envelope**, below the unchanged 20,000-byte cap.
+- Final catalog/runtime registry diff is limited to this existing catalog ID and explicit offline candidate. No lockfile/dependency changes; original live handler and its tests remain intact.
+
+The promotion is qualified for the bounded offline snapshot only. Live AWS provider collection, account authorization, complete IAM policy evaluation, distribution packaging and public release remain unqualified.
