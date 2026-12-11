@@ -23,6 +23,7 @@
     "@aws-sdk/client-cloudwatch-logs": "3.1055.0"
   },
   "exports": {
-    "./status-check-snapshot": "./src/tools/tl_instance_health_triage/snapshot.ts"
+    "./status-check-snapshot": "./src/tools/tl_instance_health_triage/snapshot.ts",
+    "./address-binding-snapshot": "./src/tools/tl_elastic_ip_inventory/snapshot.ts"
   }
 }

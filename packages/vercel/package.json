@@ -25,6 +25,7 @@
     "./log-drain-evidence-snapshot": "./src/tools/tl_log_drain_health_check/snapshot.ts",
     "./release-flag-comparison-snapshot": "./src/tools/tl_feature_flag_deployment_state/snapshot.ts",
     "./check-duration-snapshot": "./src/tools/tl_check_gated_promotion/snapshot.ts",
-    "./subscription-manifest-overlap-snapshot": "./src/tools/tl_webhook_registration_check/snapshot.ts"
+    "./subscription-manifest-overlap-snapshot": "./src/tools/tl_webhook_registration_check/snapshot.ts",
+    "./certificate-validity-snapshot": "./src/tools/tl_ssl_cert_health/snapshot.ts"
   }
 }
