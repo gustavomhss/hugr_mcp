@@ -1,0 +1,3 @@
+# Release issue count delta — supplemental offline scope
+
+Compares supplied normalized aggregate new and resolved issue counts for up to 24 anonymous disjoint cohorts in a common observation window. Signed deltas remain separate; partial and unavailable observations are excluded. Counts may overlap across outcome categories and do not establish backlog movement or release attribution. No actual project, release or issue identifiers, error content, provider access, root cause, approval or changes. Original handler and regression tests remain unchanged and unqualified. Registration requires exact candidate CI, scope-limited review and final registration CI.
