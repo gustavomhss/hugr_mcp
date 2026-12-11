@@ -6,8 +6,10 @@
 // from these inputs and the documented analytical rules, not captured output.
 
 import { unscoredCases as recurrenceRelationshipThresholdUnscoredCases } from "./recurrence-relationship-threshold-cases.mjs";
+import { unscoredCases as findingAutomationAccessGroupUnscoredCases } from "./finding-automation-access-group-cases.mjs";
 
 export const unscoredCases = [
+  ...findingAutomationAccessGroupUnscoredCases,
   ...recurrenceRelationshipThresholdUnscoredCases,
   {
     "name": "aws_cloudwatch_evaluation_sequence_snapshot",

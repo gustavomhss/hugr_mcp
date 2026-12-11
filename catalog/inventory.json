@@ -190,7 +190,11 @@
     {
       "id": "aws-security/guardduty_finding_details",
       "path": "packages/aws-security/src/tools/tl_guardduty_finding_details",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_guardduty_finding_detail_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-security/guardduty_finding_detail_snapshot.md"
     },
     {
       "id": "aws-security/secrets_rotation_compliance",
@@ -333,7 +337,11 @@
     {
       "id": "pagerduty/incident_automation_triage",
       "path": "packages/pagerduty/src/tools/tl_incident_automation_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_incident_automation_definition_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/incident_automation_definition_snapshot.md"
     },
     {
       "id": "pagerduty/incident_context",
@@ -687,7 +695,11 @@
     {
       "id": "vercel/access_group_restructure_audit",
       "path": "packages/vercel/src/tools/tl_access_group_restructure_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_access_group_assignment_comparison_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/access_group_assignment_comparison_snapshot.md"
     },
     {
       "id": "vercel/artifact_storage_audit",
