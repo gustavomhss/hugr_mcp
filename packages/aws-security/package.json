@@ -25,6 +25,7 @@
     "@aws-sdk/client-wafv2": "3.1055.0"
   },
   "exports": {
-    "./rotation-timing-snapshot": "./src/tools/tl_secrets_rotation_compliance/snapshot.ts"
+    "./rotation-timing-snapshot": "./src/tools/tl_secrets_rotation_compliance/snapshot.ts",
+    "./finding-selection-snapshot": "./src/tools/tl_vulnerability_triage/snapshot.ts"
   }
 }
