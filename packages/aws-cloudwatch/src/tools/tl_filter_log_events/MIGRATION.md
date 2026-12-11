@@ -1,0 +1,27 @@
+# Normalized log-event selection — supplemental offline scope
+
+`aws_cloudwatch_log_event_selection_snapshot` answers which of at most 24 supplied normalized events match an explicit half-open window, exact category and minimum severity. It retains every supplied row, all three criterion results, the resulting selection, matched and indeterminate event aliases, and matched counts by known stream with a separate unknown-stream count. This supplemental implementation preserves the imported live handler and its regressions unchanged and unqualified.
+
+## Input and interpretation
+
+Use anonymous caller-assigned aliases, explicit epoch-second `windowStart` and `windowEnd`, `basis: "supplied_normalized_log_events"`, and `selectionState: "complete"` or `"partial"`. The state describes the caller's supplied selection; it is not verified CloudWatch log completeness. All records have an explicit unique `eventAlias`, `occurredAt`, `streamAlias`, `categoryAlias` and `severity`. The last four fields accept `null` for unknown observations. An empty array is a known empty supplied selection, distinct from supplied rows with unknown fields.
+
+`categoryFilter: null` and `minimumSeverity: null` disable their respective selectors. A requested category is an exact case-sensitive alias comparison. The normalized severity order is `debug < info < warning < error < critical`; equality meets the minimum. These labels are caller-supplied observations, not inferred classifications of a message. Time membership is `windowStart <= occurredAt < windowEnd`. No current time is used for selection.
+
+Each criterion is `match`, `mismatch` or `unknown`; disabled category/severity selectors are `not_requested`. Any known mismatch resolves the event to `excluded`, even if another criterion is unknown. An event is `matched` only when every requested criterion matches. Otherwise it is `indeterminate`. An unknown stream does not prevent selection, and unknown attributes do not impede unrequested selectors. Known timestamps sort ascending with event-alias tie breaking; null timestamps sort last. Matched stream counts sort by stream alias.
+
+## Two separate denominators
+
+The score is `100 * matched / resolvedInWindow`, rounded to two decimal places. `resolvedInWindow` equals matched events plus excluded events whose timestamp is known to be within the window. The result is query yield among resolved supplied in-window events. Outside-window events and unknown-time events never enter this denominator, even when another criterion conclusively excludes them. It is not an error rate, source completeness estimate, incident diagnosis or health score.
+
+`selectionResolutionFraction` and the scored envelope's `confidence` equal `(matched + excluded) / supplied`. This is the fraction of supplied event selections that can be resolved, not statistical confidence or source completeness. A declared partial selection or any indeterminate event produces a degraded result. Unknown observations that cannot affect an already excluded event do not make its selection indeterminate; their individual unknown criterion evidence remains visible.
+
+No resolved in-window denominator returns `not_scored` with all typed findings and a null `queryYieldPercent`. Empty selections have a null resolution fraction; nonempty all-outside selections can have resolution fraction one while still having no query-yield denominator. A known resolved in-window population with zero matches has a valid zero query yield. The runtime adapter must opt in to unscored evidence and throw `UnscoredSnapshotFailure(findings)` for `not_scored`, preserving the full `hugr/unscored/1` record in JSON and Summary modes.
+
+## Bounds, limits and validation
+
+Strict schemas reject unsupported fields, duplicate event aliases and invalid windows. Aliases are 1–48 characters using the shared anonymous-alias pattern; timestamps use the shared bounded integer epoch-second schema. There is no provider client, credential lookup, live collection, AWS filter syntax, regex or raw-message processing. No request/trace tokens, operational identifiers, live log-group or stream names, onset, causality, availability, cost or remediation execution is inferred. Aliases, normalization, provenance and selection completeness remain caller assertions. No observations outside the supplied evidence are reconstructed or silently truncated.
+
+Analytical fixtures cover half-open boundaries, exact category and ordered severity filters, three-valued selection, distinct denominators, missing observations, empty input, partial selection, invalid input, permutation determinism and maximum bounds. Real 24-row maximum-alias fixtures retain every finding and check the existing `prepareQualifiedEnvelope` publication boundary with a 20,000-byte limit. The CI test emits `HUGR_EVENT_CHANGE_ENVIRONMENT` with the measured serialized `envelopeBytes`; measurements become evidence only when Linux CI actually runs. The marker's literal `providerCalls: 0` records the source-reviewed pure implementation and is not an instrumented network trace. The maximum unscored record is also checked without dropping evidence.
+
+The implementation adds no scheduling, persistence, cancellation or transport guarantees beyond the existing bounded runtime. Qualification, official SDK discovery/invocation, production installation and registry exposure remain subject to the root-owned Linux CI and independent review gates.
