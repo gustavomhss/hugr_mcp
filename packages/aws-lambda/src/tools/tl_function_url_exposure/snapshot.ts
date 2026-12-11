@@ -19,7 +19,7 @@ const row = z.strictObject({
   policyState,
   statements: z.array(statement).max(32),
 });
-const status = z.enum(["public_invoke_supported", "iam_authenticated", "public_auth_mode_policy_unverified", "no_public_allow_observed", "indeterminate"]);
+const status = z.enum(["public_invoke_supported", "public_allow_overridden_by_deny", "iam_authenticated", "public_auth_mode_policy_unverified", "no_public_allow_observed", "indeterminate"]);
 const count = z.number().int().min(0).max(24);
 
 export const FunctionUrlPostureInput = z.strictObject({
@@ -54,11 +54,12 @@ function classify(f: Input["functions"][number]): Status {
   const publicDeny = f.statements.some((s: Statement) => s.effect === "deny" && matchesPublicInvoke(s));
   const publicAllow = f.statements.some((s: Statement) => s.effect === "allow" && matchesPublicInvoke(s));
   if (publicAllow && !publicDeny) return "public_invoke_supported";
+  if (publicAllow && publicDeny) return "public_allow_overridden_by_deny";
   return "no_public_allow_observed";
 }
 export const FunctionUrlPostureFindings = z.strictObject({
   functions: z.array(row.extend({status})).min(1).max(24),
-  counts: z.strictObject({selected:count,publicInvokeSupported:count,iamAuthenticated:count,policyUnverified:count,noPublicAllowObserved:count,indeterminate:count}),
+  counts: z.strictObject({selected:count,publicInvokeSupported:count,publicAllowOverriddenByDeny:count,iamAuthenticated:count,policyUnverified:count,noPublicAllowObserved:count,indeterminate:count}),
   publicInvokeSharePercent: z.number().min(0).max(100).nullable(),
 });
 type Findings = z.infer<typeof FunctionUrlPostureFindings>;
@@ -69,12 +70,13 @@ export function assessFunctionUrlPosture(raw: unknown, now:()=>Date=()=>new Date
   const countStatus=(s:Status)=>functions.filter(f=>f.status===s).length;
   const selected=functions.length;
   const publicInvokeSupported=countStatus("public_invoke_supported");
+  const publicAllowOverriddenByDeny=countStatus("public_allow_overridden_by_deny");
   const iamAuthenticated=countStatus("iam_authenticated");
   const policyUnverified=countStatus("public_auth_mode_policy_unverified");
   const noPublicAllowObserved=countStatus("no_public_allow_observed");
   const indeterminate=countStatus("indeterminate");
   const known=selected-indeterminate-policyUnverified;
-  const findings=FunctionUrlPostureFindings.parse({functions,counts:{selected,publicInvokeSupported,iamAuthenticated,policyUnverified,noPublicAllowObserved,indeterminate},publicInvokeSharePercent:known?pct(publicInvokeSupported,known):null});
+  const findings=FunctionUrlPostureFindings.parse({functions,counts:{selected,publicInvokeSupported,publicAllowOverriddenByDeny,iamAuthenticated,policyUnverified,noPublicAllowObserved,indeterminate},publicInvokeSharePercent:known?pct(publicInvokeSupported,known):null});
   if(findings.publicInvokeSharePercent===null)return {kind:"not_scored",reason:"insufficient_evidence",findings};
   const partial=input.selectionState==="partial"||policyUnverified>0||indeterminate>0;
   const affected=functions.filter(f=>f.status==="public_invoke_supported"||f.status==="public_auth_mode_policy_unverified"||f.status==="indeterminate").map(f=>f.functionAlias);
