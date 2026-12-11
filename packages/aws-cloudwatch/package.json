@@ -25,6 +25,7 @@
     "./metric-deviation-snapshot": "./src/tools/tl_metric_anomaly_check/snapshot.ts",
     "./paired-count-series-snapshot": "./src/tools/tl_get_metric_data/snapshot.ts",
     "./evaluation-sequence-snapshot": "./src/tools/tl_alarm_triage/snapshot.ts",
-    "./log-event-selection-snapshot": "./src/tools/tl_filter_log_events/snapshot.ts"
+    "./log-event-selection-snapshot": "./src/tools/tl_filter_log_events/snapshot.ts",
+    "./log-signature-recurrence-snapshot": "./src/tools/tl_log_error_investigation/snapshot.ts"
   }
 }
