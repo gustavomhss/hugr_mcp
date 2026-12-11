@@ -255,7 +255,11 @@
     {
       "id": "cloudflare/dns_incident_triage",
       "path": "packages/cloudflare/src/tools/tl_dns_incident_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_dns_record_selection_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/dns_record_selection_evidence_snapshot.md"
     },
     {
       "id": "cloudflare/emergency_network_triage",
@@ -358,7 +362,11 @@
     {
       "id": "pagerduty/incident_context",
       "path": "packages/pagerduty/src/tools/tl_incident_context",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_incident_service_context_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/incident_service_context_snapshot.md"
     },
     {
       "id": "pagerduty/incident_health_snapshot",
@@ -545,7 +553,11 @@
     {
       "id": "stripe/card_cancellation_verifier",
       "path": "packages/stripe/src/tools/tl_card_cancellation_verifier",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_card_authorization_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/card_authorization_evidence_snapshot.md"
     },
     {
       "id": "stripe/dispute_portfolio_review",

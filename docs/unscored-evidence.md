@@ -37,7 +37,7 @@ JSON and Summary return the same complete unscored error response. Summary conti
 
 ## Coverage and limits
 
-All 80 currently qualified offline adapters opt in. Existing qualified tools retain their analytical implementations, input schemas, names, catalog qualification scopes and unscored evidence behavior. The unregistered live RDS adapter keeps its existing classified errors.
+All 83 currently qualified offline adapters opt in. Existing qualified tools retain their analytical implementations, input schemas, names, catalog qualification scopes and unscored evidence behavior. The unregistered live RDS adapter keeps its existing classified errors.
 
 Examples of bounded snapshots covered by this contract include the following. `aws_ec2_address_binding_snapshot` retains all supplied expectations and binding observations when every observation is unknown. `pd_dependency_reachability_snapshot` retains the supplied graph and derived findings when every dependency list is unavailable or no selected non-focus denominator exists. `vercel_certificate_validity_snapshot` retains supplied endpoints and independently known signed deltas when no complete interval is comparable. Each returns typed findings without inventing a score or successful envelope.
 
@@ -59,6 +59,14 @@ The Issuing, release-target and BGP snapshots also preserve their complete typed
 - `cf_bgp_prefix_event_association_snapshot`: four selected prefix associations remain unresolved under partial/unavailable event sources and an unknown event prefix reference. All four announcements, both supplied event rows, unused observations and the unavailable empty event family remain visible. Two known announcement witnesses for one prefix do not establish an event association.
 
 Each nonempty unresolved primary selection has zero resolution coverage and a null score share. Empty primary selections have null coverage. Full unscored records preserve every accepted row and source state in JSON, Summary and structured content; no evidence is trimmed and no unknown observation becomes a zero score.
+
+The card-authorization, incident/service-context and DNS-selection snapshots preserve independent dimensions even when their comparisons cannot be scored. Their [complete hand-computed cases](../packages/runtime/test/card-incident-dns-cases.mjs) retain full literal findings:
+
+- `stripe_card_authorization_evidence_snapshot`: five selected authorizations retain a matched card observation labeled canceled, its creation offset, known nonpending status with unknown membership, explicit other-card/absent references, and both unresolved pending witnesses. Unknown membership remains eligible even with known nonpending status; only known other-card and absent references leave the coverage denominator. Current canceled metadata does not establish cancellation effectiveness or supply a score.
+- `pd_incident_service_context_snapshot`: all six incident observations and five service lookups survive, including three identity-matched joins, a returned-identity mismatch, explicit no-service and an omitted lookup. Unknown policy references and partial team sets leave all ten eligible dimensions unscored while preserving observed team witnesses, known status/urgency and both unused service observations. An explicit no-service reference excludes its two dimensions; unresolved references stay eligible.
+- `cf_dns_record_selection_evidence_snapshot`: two owner/type queries remain unresolved in a complete record selection because each has a compatible unknown key. All five records remain, including three unused rows; unavailable zone context, a known reported DNSSEC error, configured secondary state with zero reported peers and unknown check time remain separate observations. None supplies a DNS failure or cause conclusion.
+
+These snapshots distinguish an empty eligible denominator, with null coverage, from a nonempty unresolved denominator, with zero coverage. A known independent observation or bounded negative may remain available without a scored comparison. Both text modes and structured content retain every accepted field and witness under the same unscored publication contract.
 
 A checked-in matrix includes one valid unscorable fixture for each registered tool and additional cases distinguishing known empty from unavailable, absent samples from flat baseline, and unknown capacity from zero capacity. Production stdio and the clean production-only installation both exercise the exact matrix in JSON and Summary modes. Existing scored and partial-result regressions remain required.
 
