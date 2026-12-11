@@ -23,7 +23,7 @@ export const RolePermissionScopeInput=z.strictObject({
   capturedAt:epochSeconds,
   policySetState:z.enum(["complete","partial","unavailable"]),
   trustPolicyState:z.enum(["complete","partial","unavailable"]),
-  permissionStatements:z.array(permissionStatement).max(256),
+  permissionStatements:z.array(permissionStatement).max(64),
   trustStatements:z.array(trustStatement).max(32),
 }).superRefine((v,ctx)=>{
   const seen=new Set<string>();
@@ -43,9 +43,9 @@ type Permission=z.infer<typeof permissionStatement>;
 type Trust=z.infer<typeof trustStatement>;
 const permissionClass=z.enum(["unrestricted_admin_scope","conditional_admin_scope","broad_action_scope","unrestricted_service_scope","conditional_service_scope","service_action_scope","conditional_service_action_scope","unrestricted_wildcard_resource","conditional_wildcard_resource","specific_or_conditioned_allow","deny_observation","unverified"]);
 const trustClass=z.enum(["unrestricted_wildcard_trust","conditional_wildcard_trust","scoped_trust","deny_observation","unverified"]);
-const count=z.number().int().min(0).max(256);
+const count=z.number().int().min(0).max(64);
 export const RolePermissionScopeFindings=z.strictObject({
-  permissionStatements:z.array(permissionStatement.extend({classification:permissionClass})).max(256),
+  permissionStatements:z.array(permissionStatement.extend({classification:permissionClass})).max(64),
   trustStatements:z.array(trustStatement.extend({classification:trustClass})).max(32),
   counts:z.strictObject({
     permissionStatementCount:count,allowStatementCount:count,denyStatementCount:count,broadAllowStatementCount:count,
