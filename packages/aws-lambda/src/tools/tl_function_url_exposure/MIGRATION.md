@@ -31,4 +31,8 @@ Given operator-supplied normalized Function URL authentication and resource-poli
 ## Validation
 - AWS requires both `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction` permissions for Function URL invocation; new Function URLs have required both since October 2025. See [AWS access-control documentation](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html).
 - Candidate analyzer, boundary tests and isolated actual-MCP stdio fixture passed [Foundation run 48835559248](https://github.com/gustavomhss/hugr_mcp/actions/runs/48835559248), 18/18 jobs, 134 runtime tests and 49 Lambda workspace tests.
-- The final production promotion is in progress on the same isolated branch. Catalog/registry and clean-install parity are not approved until the separate promotion gate finishes.
+- - Final promotion [Foundation run 48837861245](https://github.com/gustavomhss/hugr_mcp/actions/runs/48837861245): 18/18 jobs PASS.
+- Runtime suite: 134 tests PASS, including production CLI invocation, actual MCP stdio parity and complete unscored evidence.
+- Clean production-only install: 65 scored + 65 unscored + three distinction fixtures PASS in JSON and Summary, with all 11 SDK exclusion checks retained.
+- Final tested merge tree exactly matches promotion tree; no dependency or lockfile changes. Original live handler and regressions remain unchanged.
+- Production registry and catalog promotion are qualified for this offline snapshot only. Live AWS provider collection and full IAM authorization evaluation remain outside scope.
