@@ -2,15 +2,16 @@ import {describe,it,expect} from "vitest";
 import {fileURLToPath} from "node:url";
 import {withSnapshotClient,callSnapshot,productionEntry,verifySnapshotTextParity,type SnapshotCase} from "./offline-snapshot-harness.js";
 const fixture=fileURLToPath(new URL("./lambda-function-url-fixture-server.ts",import.meta.url));
-const allow={alias:"allow",principal:"wildcard",action:"invoke_function_url",hasRestrictingCondition:false,effect:"allow"};
+const allow={alias:"allow",principal:"wildcard",action:"invoke_function_url",conditionKind:"function_url_auth_type_none",effect:"allow"};
+const invokeAllow={alias:"invoke",principal:"wildcard",action:"invoke_function",conditionKind:"invoked_via_function_url",effect:"allow"};
 const base={scopeAlias:"fixture",capturedAt:500,selectionState:"complete"};
 const cases:SnapshotCase[]=[{
   name:"aws_lambda_function_url_posture_snapshot",
   args:{...base,functions:[
-    {functionAlias:"public",authType:"NONE",policyState:"complete",statements:[allow]},
+    {functionAlias:"public",authType:"NONE",policyState:"complete",statements:[allow,invokeAllow]},
     {functionAlias:"iam",authType:"AWS_IAM",policyState:"complete",statements:[]},
     {functionAlias:"closed",authType:"NONE",policyState:"complete",statements:[]},
-    {functionAlias:"denied",authType:"NONE",policyState:"complete",statements:[allow,{...allow,alias:"deny",effect:"deny"}]},
+    {functionAlias:"denied",authType:"NONE",policyState:"complete",statements:[allow,invokeAllow,{...invokeAllow,alias:"deny",effect:"deny"}]},
   ]},
   expected:{decision:{score:25,verdict:"public_function_url_invocation_supported"},findings:{counts:{selected:4,publicInvokeSupported:1,publicAllowOverriddenByDeny:1,iamAuthenticated:1,noPublicAllowObserved:1}}},
 }];
