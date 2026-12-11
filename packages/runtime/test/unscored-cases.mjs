@@ -9,8 +9,10 @@ import { unscoredCases as recurrenceRelationshipThresholdUnscoredCases } from ".
 import { unscoredCases as findingAutomationAccessGroupUnscoredCases } from "./finding-automation-access-group-cases.mjs";
 import { unscoredCases as workerJwtPaymentActionUnscoredCases } from "./worker-jwt-payment-action-cases.mjs";
 import { unscoredCases as postureReplayConfigUnscoredCases } from "./posture-replay-config-cases.mjs";
+import { unscoredCases as issuingReleaseBgpUnscoredCases } from "./issuing-release-bgp-cases.mjs";
 
 export const unscoredCases = [
+  ...issuingReleaseBgpUnscoredCases,
   ...postureReplayConfigUnscoredCases,
   ...workerJwtPaymentActionUnscoredCases,
   ...findingAutomationAccessGroupUnscoredCases,

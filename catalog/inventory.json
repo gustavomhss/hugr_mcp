@@ -222,7 +222,11 @@
     {
       "id": "cloudflare/bgp_anomaly_investigation",
       "path": "packages/cloudflare/src/tools/tl_bgp_anomaly_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_bgp_prefix_event_association_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/bgp_prefix_event_association_snapshot.md"
     },
     {
       "id": "cloudflare/campaign_ioc_investigation",
@@ -614,7 +618,11 @@
     {
       "id": "stripe/transaction_dispute_evidence_chain",
       "path": "packages/stripe/src/tools/tl_transaction_dispute_evidence_chain",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_issuing_evidence_chain_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/issuing_evidence_chain_snapshot.md"
     },
     {
       "id": "stripe/webhook_delivery_lag_vs_edge",
@@ -760,7 +768,11 @@
     {
       "id": "vercel/canary_rollback_context",
       "path": "packages/vercel/src/tools/tl_canary_rollback_context",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_release_target_reference_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/release_target_reference_snapshot.md"
     },
     {
       "id": "vercel/check_gated_promotion",
