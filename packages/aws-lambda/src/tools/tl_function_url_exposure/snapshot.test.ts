@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {assessFunctionUrlPosture,FunctionUrlPostureInput,TOOL} from "./snapshot.js";
+import {assessFunctionUrlPosture,FunctionUrlPostureInput,FunctionUrlPostureFindings,TOOL} from "./snapshot.js";
 import {prepareQualifiedEnvelope} from "@hugr-datadog/shared/protocol";
 const now=()=>new Date("2026-01-01T00:00:00Z");
 const allow={alias:"s1",principal:"wildcard",action:"invoke_function_url",hasRestrictingCondition:false,effect:"allow"};
@@ -11,7 +11,7 @@ const base=()=>({scopeAlias:"sample",capturedAt:500,selectionState:"complete",fu
 const assess=(raw:unknown=base())=>{
   const r=assessFunctionUrlPosture(raw,now);
   if(r.kind!=="validated_candidate")throw Error("expected scored report");
-  const checked=prepareQualifiedEnvelope(TOOL,r.envelope);
+  const checked=prepareQualifiedEnvelope(TOOL,r.envelope,FunctionUrlPostureFindings);
   expect(checked.ok).toBe(true);
   return r.envelope;
 };
@@ -63,7 +63,7 @@ describe("offline Lambda Function URL posture",()=>{
     const s={...base(),scopeAlias:"x".repeat(48),functions};
     const a=assess(s),b=assess({...s,functions:[...functions].reverse()});
     expect(a).toEqual(b);
-    const checked=prepareQualifiedEnvelope(TOOL,a);
+    const checked=prepareQualifiedEnvelope(TOOL,a,FunctionUrlPostureFindings);
     if(!checked.ok)throw Error(checked.reason);
     console.info("HUGR_LAMBDA_FUNCTION_URL_POSTURE "+JSON.stringify({rows:24,envelopeBytes:checked.utf8Bytes,providerCalls:0}));
   });
