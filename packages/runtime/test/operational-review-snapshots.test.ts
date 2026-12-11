@@ -23,9 +23,9 @@ describe("operational review staged offline snapshots",()=>{
       expect(bad).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       expect(JSON.stringify(bad)).not.toContain("synthetic-private-detail");
       expect(await callSnapshot(client,sentry,{...sentryInput,releaseAt:199})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
-      expect(await callSnapshot(client,stripe,{...stripeInput,rows:[pair("a",0,0,0)]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
-      expect(await callSnapshot(client,sentry,{...sentryInput,rows:[{alias:"a",baseline:{state:"unavailable",population:null,affected:null},recent:{state:"complete",population:1000,affected:1}}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
-      expect(await callSnapshot(client,vercel,{...vercelInput,checks:[{alias:"a",state:"unknown"}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+      expect(await callSnapshot(client,stripe,{...stripeInput,rows:[pair("a",0,0,0)]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
+      expect(await callSnapshot(client,sentry,{...sentryInput,rows:[{alias:"a",baseline:{state:"unavailable",population:null,affected:null},recent:{state:"complete",population:1000,affected:1}}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
+      expect(await callSnapshot(client,vercel,{...vercelInput,checks:[{alias:"a",state:"unknown"}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
     });
   });
   it("invokes the reviewed offline tools without exposing legacy live names",async()=>{

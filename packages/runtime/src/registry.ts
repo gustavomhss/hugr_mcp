@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { hugrEnvelopeSchema, prepareQualifiedEnvelope, QUALIFIED_PROTOCOL } from "@hugr-datadog/shared/protocol";
 import { ToolSchema, type Tool, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { prepareUnscoredEvidence,unscoredEvidenceSchema,UNSCORED_PROTOCOL } from "./unscored-evidence.js";
 
 const localName = /^[a-zA-Z0-9_.-]{1,128}$/;
 const qualifiedId = /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_]*$/;
@@ -32,6 +33,12 @@ export class LocalToolFailure extends Error {
   }
 }
 
+// Only reviewed offline adapters may attach their typed analytical findings.
+// The runtime constructs the outer record; exception messages never enter it.
+export class UnscoredSnapshotFailure extends LocalToolFailure {
+  constructor(readonly findings:unknown){super("insufficient_evidence");}
+}
+
 export interface LocalTool {
   readonly id: string;
   readonly descriptor: Tool;
@@ -50,13 +57,20 @@ export function defineLocalTool<I extends z.ZodType, F extends z.ZodType>(config
   input: I;
   findings: F;
   openWorld?: boolean;
+  unscoredEvidence?: boolean;
   run: (input: z.output<I>, signal: AbortSignal) => Promise<unknown>;
 }): LocalTool {
-  if (!qualifiedId.test(config.id) || !localName.test(config.name) || !config.description.trim()) {
+  if (!qualifiedId.test(config.id) || !localName.test(config.name) || !config.description.trim()
+    || (config.unscoredEvidence === true && config.openWorld !== false)) {
     throw new Error("invalid local tool definition");
   }
   const input = z.toJSONSchema(config.input, { io: "input" });
-  const output = z.toJSONSchema(hugrEnvelopeSchema(config.findings), { io: "output" });
+  const scoredOutput = z.toJSONSchema(hugrEnvelopeSchema(config.findings), { io: "output" });
+  // An error carrying structuredContent is also validated by MCP clients.
+  // Keep successful hugr/1 unchanged and explicitly advertise the second shape.
+  const output = config.unscoredEvidence === true
+    ? { type: "object", anyOf: [scoredOutput,z.toJSONSchema(unscoredEvidenceSchema(config.findings),{io:"output"})] }
+    : scoredOutput;
   if (input.type !== "object" || output.type !== "object") throw new Error("object schema required");
   // Zod's JSON Schema types also permit boolean property schemas; the MCP SDK
   // descriptor restricts top-level property values to objects. Validate the
@@ -80,6 +94,18 @@ export function defineLocalTool<I extends z.ZodType, F extends z.ZodType>(config
         if (!result.ok) return errorResult(result.reason);
         return { content: [{ type: "text", text: result.json }], structuredContent: { ...result.envelope } };
       } catch (error) {
+        if (signal.aborted) return errorResult("cancelled");
+        if (config.unscoredEvidence === true && error instanceof UnscoredSnapshotFailure) {
+          const result=prepareUnscoredEvidence(config.name,{
+            protocol:UNSCORED_PROTOCOL,tool:config.name,error:"insufficient_evidence",findings:error.findings,
+          },config.findings);
+          if(!result.ok)return errorResult(result.reason);
+          return {
+            isError:true,
+            content:[...errorResult("insufficient_evidence").content,{type:"text",text:result.json}],
+            structuredContent:{...result.evidence},
+          };
+        }
         return errorResult(error instanceof LocalToolFailure ? error.code : "tool_failed");
       }
     },

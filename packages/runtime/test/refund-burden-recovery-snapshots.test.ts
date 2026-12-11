@@ -26,9 +26,9 @@ describe("refund, assignment and recovery-window staged offline reviews",()=>{
       expect(JSON.stringify(bad)).not.toContain("synthetic-private-detail");
       expect(await callSnapshot(client,burden,{...burdenInput,members:[{...burdenInput.members[0],schedule:"unsupported"},...burdenInput.members.slice(1)]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       expect(await callSnapshot(client,recovery,{...recoveryInput,basis:"backup_creation_range"})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
-      expect(await callSnapshot(client,refund,{...refundInput,cases:[{...refundInput.cases[0],expectedRefundMinor:1001}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
-      expect(await callSnapshot(client,burden,{...burdenInput,members:burdenInput.members.map(r=>({...r,assignedMinutes:0}))})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
-      expect(await callSnapshot(client,recovery,{...recoveryInput,intervalState:"unavailable",intervals:[]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+      expect(await callSnapshot(client,refund,{...refundInput,cases:[{...refundInput.cases[0],expectedRefundMinor:1001}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
+      expect(await callSnapshot(client,burden,{...burdenInput,members:burdenInput.members.map(r=>({...r,assignedMinutes:0}))})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
+      expect(await callSnapshot(client,recovery,{...recoveryInput,intervalState:"unavailable",intervals:[]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
     });
   });
   it("invokes reviewed offline snapshots without exposing legacy live names",async()=>{

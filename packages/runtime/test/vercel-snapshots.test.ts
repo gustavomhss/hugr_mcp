@@ -45,8 +45,8 @@ describe("Vercel staged offline tools over stdio",()=>{
       const bad=await call(client,build,{...buildInput,token:"synthetic-secret"});
       expect(bad).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       expect(JSON.stringify(bad)).not.toContain("synthetic-secret");
-      expect(await call(client,build,{...buildInput,baseline:[]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
-      expect(await call(client,artifact,{...artifactInput,samples:[artifactInput.samples[2]]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+      expect(await call(client,build,{...buildInput,baseline:[]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
+      expect(await call(client,artifact,{...artifactInput,samples:[artifactInput.samples[2]]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
     });
   });
   it("invokes both reviewed offline Vercel tools through the production CLI",async()=>{

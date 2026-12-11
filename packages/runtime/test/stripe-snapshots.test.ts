@@ -57,7 +57,7 @@ describe("offline Stripe snapshot MCP candidates",()=>{
   it("does not publish fake scores with insufficient evidence",async()=>{
     await clientTest(async client=>{
       for(const [name,args] of [[price,{...priceInput,items:[{...priceInput.items[0],beforePriceId:null}]}],[balance,{...balanceInput,currencies:[{...balanceInput.currencies[0],state:"partial"}]}]] as const){
-        expect(await call(client,name,args)).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+        expect(await call(client,name,args)).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
       }
     });
   });

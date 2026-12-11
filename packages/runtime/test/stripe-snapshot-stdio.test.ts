@@ -57,7 +57,7 @@ describe("Stripe offline candidate stdio",()=>{
       expect(bad).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       expect(JSON.stringify(bad)).not.toContain("synthetic-secret");
       const partial=await call(client,balance,{...balanceInput,currencies:[{...balanceInput.currencies[0],state:"partial"}]});
-      expect(partial).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+      expect(partial).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
       expect(partial).not.toHaveProperty("structuredContent");
     });
   });

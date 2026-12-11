@@ -35,6 +35,10 @@ No network server, execution outside reviewed handlers, package distribution rel
 
 `HUGR_MCP_TEXT_MODE=json` (default) preserves the complete serialized JSON in the MCP text fallback and the validated structured output. For MCP clients explicitly verified to consume `structuredContent`, the operator may set `HUGR_MCP_TEXT_MODE=summary`: only the duplicate text fallback becomes a concise decision summary. The full validated structured result, including evidence and limitations, stays unchanged. This option is not suitable for text-only clients. Unknown values fail startup. Error results and noncanonical content are unchanged. No token savings are claimed without measuring the actual model/client path.
 
+### Valid observations without a score
+
+Valid but wholly unscorable observations retain `isError: true` and the first text block `{"error":"insufficient_evidence"}`. They now also return their complete, schema-validated findings in a separate `hugr/unscored/1` structured record and matching second JSON text block. JSON and Summary preserve the same error evidence. The discovery output schema explicitly accepts the successful and unscored records. This preserves the error code and first block; the complete response and discovery shape are extended. See [the unscored evidence contract](../../docs/unscored-evidence.md) for validation, byte limits and client compatibility.
+
 ### Available offline tools
 
 - `stripe_price_migration_snapshot`: supplied stable subscription-item baseline/current price observations and optional eligible invoice line evidence (up to 24 items).

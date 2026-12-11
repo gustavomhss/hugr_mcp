@@ -22,8 +22,8 @@ describe("Lambda staged offline snapshots",()=>{
       const bad=await callSnapshot(client,capacity,{...capacityInput,credential:"synthetic-private-detail"});
       expect(bad).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       expect(JSON.stringify(bad)).not.toContain("synthetic-private-detail");
-      expect(await callSnapshot(client,capacity,{...capacityInput,functions:[{alias:"a",state:"unknown",reservedUnits:null}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
-      expect(await callSnapshot(client,provision,{...provisionInput,allocations:[{alias:"a",requested:0,allocated:0}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+      expect(await callSnapshot(client,capacity,{...capacityInput,functions:[{alias:"a",state:"unknown",reservedUnits:null}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
+      expect(await callSnapshot(client,provision,{...provisionInput,allocations:[{alias:"a",requested:0,allocated:0}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
     });
   });
   it("invokes the reviewed offline Lambda tools through production",async()=>{

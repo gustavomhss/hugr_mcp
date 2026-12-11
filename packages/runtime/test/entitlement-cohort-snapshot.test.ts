@@ -17,7 +17,7 @@ describe("qualified offline entitlement cohort MCP candidate",()=>{
       expect(JSON.stringify(bad)).not.toContain("synthetic-unsupported-detail");
       expect(await callSnapshot(client,name,{...input,cohorts:[{alias:"a",expectedRecipients:1,present:1,confirmedAbsent:1,unknown:0}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       for(const cohorts of [[{alias:"a",expectedRecipients:1,present:0,confirmedAbsent:0,unknown:1}],[{alias:"a",expectedRecipients:0,present:0,confirmedAbsent:0,unknown:0}]]){
-        expect(await callSnapshot(client,name,{...input,cohorts})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+        expect(await callSnapshot(client,name,{...input,cohorts})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
       }
     });
   });

@@ -7,9 +7,9 @@ import { CallToolResultSchema,type CallToolResult } from "@modelcontextprotocol/
 import { fileURLToPath } from "node:url";
 const cwd=fileURLToPath(new URL("..",import.meta.url));
 export const productionEntry=fileURLToPath(new URL("../src/cli.ts",import.meta.url));
-export async function withSnapshotClient<T>(entry:string,args:string[],fn:(client:Client)=>Promise<T>):Promise<T>{
+export async function withSnapshotClient<T>(entry:string,args:string[],fn:(client:Client)=>Promise<T>,textMode?:"json"|"summary"):Promise<T>{
   const client=new Client({name:"offline-snapshot-test",version:"0.1.0"});
-  const transport=new StdioClientTransport({command:process.execPath,args:["--import","tsx",entry,...args],cwd,stderr:"pipe"});
+  const transport=new StdioClientTransport({command:process.execPath,args:["--import","tsx",entry,...args],cwd,stderr:"pipe",...(textMode?{env:{HUGR_MCP_TEXT_MODE:textMode}}:{})});
   try{await client.connect(transport);return await fn(client);}
   finally{await client.close();}
 }

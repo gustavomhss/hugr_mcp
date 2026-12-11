@@ -38,7 +38,7 @@ describe("RDS offline snapshot over isolated stdio",()=>{
       expect(bad).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       expect(JSON.stringify(bad)).not.toContain("synthetic-private-detail");
       expect(await call(client,name,{...input,selectedInstanceIds:["a"]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
-      expect(await call(client,name,{...input,instances:{state:"unavailable",records:[]}})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+      expect(await call(client,name,{...input,instances:{state:"unavailable",records:[]}})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
     });
   });
   it("invokes the reviewed offline RDS tool without exposing the live pilot",async()=>{

@@ -20,8 +20,8 @@ describe("Supabase staged offline snapshots",()=>{
       const bad=await callSnapshot(client,charge,{...chargeInput,credential:"synthetic-private-detail"});
       expect(bad).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       expect(JSON.stringify(bad)).not.toContain("synthetic-private-detail");
-      expect(await callSnapshot(client,charge,{...chargeInput,projects:[{alias:"a",chargeState:"unavailable",observedGrossMinor:null,observedAddonMinor:null,budgetMinor:1000}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
-      expect(await callSnapshot(client,utilization,{...utilizationInput,observations:[{alias:"a",observedConnections:0,capacity:0}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+      expect(await callSnapshot(client,charge,{...chargeInput,projects:[{alias:"a",chargeState:"unavailable",observedGrossMinor:null,observedAddonMinor:null,budgetMinor:1000}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
+      expect(await callSnapshot(client,utilization,{...utilizationInput,observations:[{alias:"a",observedConnections:0,capacity:0}]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
     });
   });
   it("invokes the reviewed offline snapshots without exposing legacy live names",async()=>{

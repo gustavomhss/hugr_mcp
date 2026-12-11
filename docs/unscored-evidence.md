@@ -1,0 +1,44 @@
+# Valid offline observations without a defensible score
+
+## Contract
+
+A qualified offline tool can receive valid observations but lack a defensible decision denominator. Examples include unknown evaluation slots, missing samples, a flat baseline, pending outcomes and a known empty manifest union. These cases retain their analytical findings and remain errors for callers expecting a scored decision.
+
+The runtime publishes a separate versioned record:
+
+```json
+{
+  "protocol": "hugr/unscored/1",
+  "tool": "qualified_snapshot_name",
+  "error": "insufficient_evidence",
+  "findings": {}
+}
+```
+
+The actual findings use the existing tool-specific schema and preserve all supplied analytical distinctions. No score, verdict, timestamp, confidence or scope is invented to fit a successful `hugr/1` envelope.
+
+## MCP representation and compatibility
+
+`isError` remains `true`. The first text block remains exactly `{"error":"insufficient_evidence"}`. A second text block contains the complete serialized `hugr/unscored/1` record, and `structuredContent` contains the same record.
+
+This preserves the error code and first text block used by existing clients. The full response gains a second block and structured evidence; consumers that assume a single block must handle the documented extension. Successful `hugr/1` envelopes keep their existing format and scoring semantics.
+
+The output schema advertised during discovery is an object accepting either the existing successful envelope or the new unscored record. Clients must validate the advertised schema rather than assume a top-level `properties.protocol` layout. The pinned official TypeScript SDK validates present structured content even when `isError` is true; tests discover tools before invoking them so that this validation is exercised.
+
+References: [MCP structured results](https://modelcontextprotocol.io/specification/2025-11-25/server/tools#structured-content), [pinned SDK client](https://github.com/modelcontextprotocol/typescript-sdk/blob/v1.29.0/src/client/index.ts) and [pinned SDK schemas](https://github.com/modelcontextprotocol/typescript-sdk/blob/v1.29.0/src/types.ts).
+
+## Publication boundary
+
+Only explicitly opted-in, reviewed offline adapters can attach findings through `UnscoredSnapshotFailure`. The runtime supplies the fixed protocol, configured tool identity and fixed error code. Generic errors, staged live adapters, invalid inputs and arbitrary exception text do not gain an evidence payload.
+
+Before publication, the runtime validates JSON representability, the strict outer record and the tool-specific findings schema. It compares original and validated JSON without depending on object key order, rejecting transformations or dropped fields. The canonical payload is limited to 20,000 UTF-8 bytes; excess fails explicitly without truncation. This is a payload bound, not a cap on the complete MCP response with its text and structured copies.
+
+JSON and Summary return the same complete unscored error response. Summary continues to compact only successful duplicate text. Cancellation and timeout take precedence over late findings.
+
+## Coverage and limits
+
+All 52 currently qualified offline adapters opt in. Their analytical implementations, input schemas, names and catalog qualification scopes remain unchanged. The unregistered live RDS adapter keeps its existing classified errors.
+
+A checked-in matrix includes one valid unscorable fixture for each registered tool and additional cases distinguishing known empty from unavailable, absent samples from flat baseline, and unknown capacity from zero capacity. Production stdio and the clean production-only installation both exercise the exact matrix in JSON and Summary modes. Existing scored and partial-result regressions remain required.
+
+Findings describe supplied observations. This record does not prove provenance, completeness or correctness of those inputs, and it does not qualify live provider access. Historical qualification records remain evidence for their named commits; this runtime contract supersedes the earlier transport limitation tracked in [issue #16](https://github.com/gustavomhss/hugr_mcp/issues/16).

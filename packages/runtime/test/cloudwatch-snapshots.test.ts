@@ -39,8 +39,8 @@ describe("CloudWatch staged offline snapshots over stdio",()=>{
       const bad=await call(client,statistics,{...statsInput,credential:"synthetic-private-detail"});
       expect(bad).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"invalid_arguments"}'}]});
       expect(JSON.stringify(bad)).not.toContain("synthetic-private-detail");
-      expect(await call(client,statistics,{...statsInput,buckets:[]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
-      expect(await call(client,deviation,{...deviationInput,points:deviationInput.points.map(p=>({...p,value:10}))})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'}]});
+      expect(await call(client,statistics,{...statsInput,buckets:[]})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
+      expect(await call(client,deviation,{...deviationInput,points:deviationInput.points.map(p=>({...p,value:10}))})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"insufficient_evidence"}'},{type:"text",text:expect.any(String)}],structuredContent:{protocol:"hugr/unscored/1",error:"insufficient_evidence"}});
     });
   });
   it("invokes both reviewed offline CloudWatch tools through the production CLI",async()=>{
