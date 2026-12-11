@@ -14,7 +14,11 @@
     {
       "id": "aws-cloudwatch/filter_log_events",
       "path": "packages/aws-cloudwatch/src/tools/tl_filter_log_events",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_cloudwatch_log_event_selection_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-cloudwatch/log_event_selection_snapshot.md"
     },
     {
       "id": "aws-cloudwatch/get_metric_data",
@@ -275,7 +279,11 @@
     {
       "id": "pagerduty/deployment_rca",
       "path": "packages/pagerduty/src/tools/tl_deployment_rca",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_change_window_association_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/change_window_association_snapshot.md"
     },
     {
       "id": "pagerduty/escalation_resolver",
@@ -653,7 +661,11 @@
     {
       "id": "vercel/broken_env_recovery_check",
       "path": "packages/vercel/src/tools/tl_broken_env_recovery_check",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_env_presence_transition_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/env_presence_transition_snapshot.md"
     },
     {
       "id": "vercel/build_cache_health",

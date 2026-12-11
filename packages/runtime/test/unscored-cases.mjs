@@ -2038,6 +2038,291 @@ export const unscoredCases = [
       },
       "reviewSharePercent": null
     }
+  },
+  {
+    "name": "aws_cloudwatch_log_event_selection_snapshot",
+    "args": {
+      "scopeAlias": "selected_logs",
+      "windowStart": 100,
+      "windowEnd": 200,
+      "selectionState": "partial",
+      "basis": "supplied_normalized_log_events",
+      "categoryFilter": "request",
+      "minimumSeverity": "warning",
+      "rows": [
+        {
+          "eventAlias": "event_u2",
+          "occurredAt": null,
+          "streamAlias": "stream_u2",
+          "categoryAlias": "other",
+          "severity": null
+        },
+        {
+          "eventAlias": "event_u3",
+          "occurredAt": 200,
+          "streamAlias": "stream_u3",
+          "categoryAlias": "request",
+          "severity": "error"
+        },
+        {
+          "eventAlias": "event_u1",
+          "occurredAt": 150,
+          "streamAlias": null,
+          "categoryAlias": null,
+          "severity": "critical"
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "selected_logs",
+      "windowStart": 100,
+      "windowEnd": 200,
+      "selectionState": "partial",
+      "basis": "supplied_normalized_log_events",
+      "categoryFilter": "request",
+      "minimumSeverity": "warning",
+      "rows": [
+        {
+          "eventAlias": "event_u1",
+          "occurredAt": 150,
+          "streamAlias": null,
+          "categoryAlias": null,
+          "severity": "critical",
+          "timeCheck": "match",
+          "categoryCheck": "unknown",
+          "severityCheck": "match",
+          "selection": "indeterminate"
+        },
+        {
+          "eventAlias": "event_u3",
+          "occurredAt": 200,
+          "streamAlias": "stream_u3",
+          "categoryAlias": "request",
+          "severity": "error",
+          "timeCheck": "mismatch",
+          "categoryCheck": "match",
+          "severityCheck": "match",
+          "selection": "excluded"
+        },
+        {
+          "eventAlias": "event_u2",
+          "occurredAt": null,
+          "streamAlias": "stream_u2",
+          "categoryAlias": "other",
+          "severity": null,
+          "timeCheck": "unknown",
+          "categoryCheck": "mismatch",
+          "severityCheck": "unknown",
+          "selection": "excluded"
+        }
+      ],
+      "counts": {
+        "supplied": 3,
+        "knownInWindow": 1,
+        "knownOutsideWindow": 1,
+        "unknownTime": 1,
+        "matched": 0,
+        "excluded": 2,
+        "indeterminate": 1,
+        "resolvedInWindow": 0,
+        "inWindowExcluded": 0,
+        "matchedKnownStream": 0,
+        "matchedUnknownStream": 0,
+        "matchedDistinctKnownStreams": 0
+      },
+      "matchedEventAliases": [],
+      "indeterminateEventAliases": [
+        "event_u1"
+      ],
+      "matchedStreamCounts": [],
+      "queryYieldPercent": null,
+      "selectionResolutionFraction": 0.6666666666666666
+    }
+  },
+  {
+    "name": "pd_change_window_association_snapshot",
+    "args": {
+      "scopeAlias": "sample",
+      "capturedAt": 1767225600,
+      "selectionState": "complete",
+      "basis": "supplied_common_origin_change_offsets",
+      "windowSeconds": 7200,
+      "eventOffsetSeconds": null,
+      "beforeSeconds": 600,
+      "afterSeconds": 300,
+      "changes": [
+        {
+          "alias": "late",
+          "offsetSeconds": 3901
+        },
+        {
+          "alias": "missing",
+          "offsetSeconds": null
+        },
+        {
+          "alias": "early",
+          "offsetSeconds": 2999
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "sample",
+      "capturedAt": 1767225600,
+      "selectionState": "complete",
+      "basis": "supplied_common_origin_change_offsets",
+      "windowSeconds": 7200,
+      "eventOffsetSeconds": null,
+      "beforeSeconds": 600,
+      "afterSeconds": 300,
+      "reviewWindow": null,
+      "changes": [
+        {
+          "alias": "early",
+          "offsetSeconds": 2999,
+          "signedDeltaSeconds": null,
+          "check": "unknown_event_time"
+        },
+        {
+          "alias": "late",
+          "offsetSeconds": 3901,
+          "signedDeltaSeconds": null,
+          "check": "unknown_event_time"
+        },
+        {
+          "alias": "missing",
+          "offsetSeconds": null,
+          "signedDeltaSeconds": null,
+          "check": "unknown_both_times"
+        }
+      ],
+      "counts": {
+        "selected": 3,
+        "knownChangeTimes": 2,
+        "comparable": 0,
+        "beforeWindow": 0,
+        "withinBeforeEvent": 0,
+        "atEvent": 0,
+        "withinAfterEvent": 0,
+        "afterWindow": 0,
+        "unknownEventTime": 2,
+        "unknownChangeTime": 0,
+        "unknownBothTimes": 1,
+        "withinWindow": 0,
+        "outsideWindow": 0
+      },
+      "nearestBeforeInWindowAliases": [],
+      "atEventAliases": [],
+      "nearestAfterInWindowAliases": [],
+      "coverage": {
+        "state": "partial",
+        "comparableChangeFraction": 0
+      },
+      "inWindowSharePercent": null
+    }
+  },
+  {
+    "name": "vercel_env_presence_transition_snapshot",
+    "args": {
+      "scopeAlias": "sample",
+      "target": "production",
+      "baselineAt": 1000,
+      "currentAt": 2000,
+      "selectionState": "complete",
+      "basis": "supplied_same_scope_target_env_presence",
+      "rows": [
+        {
+          "alias": "d",
+          "expected": "unknown",
+          "baseline": "unknown",
+          "current": "unknown"
+        },
+        {
+          "alias": "b",
+          "expected": "absent",
+          "baseline": "present",
+          "current": "unknown"
+        },
+        {
+          "alias": "a",
+          "expected": "present",
+          "baseline": "unknown",
+          "current": "confirmed_absent"
+        },
+        {
+          "alias": "c",
+          "expected": "unknown",
+          "baseline": "confirmed_absent",
+          "current": "present"
+        }
+      ]
+    },
+    "expectedFindings": {
+      "scopeAlias": "sample",
+      "target": "production",
+      "baselineAt": 1000,
+      "currentAt": 2000,
+      "selectionState": "complete",
+      "basis": "supplied_same_scope_target_env_presence",
+      "rows": [
+        {
+          "alias": "a",
+          "expected": "present",
+          "baseline": "unknown",
+          "current": "confirmed_absent",
+          "baselineCheck": "unknown",
+          "currentCheck": "mismatched",
+          "presenceTransition": "unknown",
+          "alignmentTransition": "incomplete"
+        },
+        {
+          "alias": "b",
+          "expected": "absent",
+          "baseline": "present",
+          "current": "unknown",
+          "baselineCheck": "mismatched",
+          "currentCheck": "unknown",
+          "presenceTransition": "unknown",
+          "alignmentTransition": "incomplete"
+        },
+        {
+          "alias": "c",
+          "expected": "unknown",
+          "baseline": "confirmed_absent",
+          "current": "present",
+          "baselineCheck": "unknown",
+          "currentCheck": "unknown",
+          "presenceTransition": "became_present",
+          "alignmentTransition": "incomplete"
+        },
+        {
+          "alias": "d",
+          "expected": "unknown",
+          "baseline": "unknown",
+          "current": "unknown",
+          "baselineCheck": "unknown",
+          "currentCheck": "unknown",
+          "presenceTransition": "unknown",
+          "alignmentTransition": "incomplete"
+        }
+      ],
+      "counts": {
+        "selected": 4,
+        "baselineComparable": 1,
+        "currentComparable": 1,
+        "comparable": 0,
+        "incomplete": 4,
+        "baselineMatched": 0,
+        "baselineMismatched": 1,
+        "currentMatched": 0,
+        "currentMismatched": 1,
+        "sustainedMatch": 0,
+        "newMatch": 0,
+        "newMismatch": 0,
+        "persistentMismatch": 0
+      },
+      "baselineMismatchSharePercent": null,
+      "currentMismatchSharePercent": null
+    }
   }
 ];
 
