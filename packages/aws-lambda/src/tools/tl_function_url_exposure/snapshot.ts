@@ -55,12 +55,12 @@ function classify(f: Input["functions"][number]): Status {
   )) return "public_auth_mode_policy_unverified";
   return "no_public_allow_observed";
 }
-const findingsSchema = z.strictObject({
+export const FunctionUrlPostureFindings = z.strictObject({
   functions: z.array(row.extend({status})).min(1).max(24),
   counts: z.strictObject({selected:count,publicInvokeSupported:count,iamAuthenticated:count,policyUnverified:count,noPublicAllowObserved:count,indeterminate:count}),
   publicInvokeSharePercent: z.number().min(0).max(100).nullable(),
 });
-type Findings = z.infer<typeof findingsSchema>;
+type Findings = z.infer<typeof FunctionUrlPostureFindings>;
 
 export function assessFunctionUrlPosture(raw: unknown, now:()=>Date=()=>new Date()): SnapshotReport<Findings> {
   const input = FunctionUrlPostureInput.parse(raw);
@@ -73,7 +73,7 @@ export function assessFunctionUrlPosture(raw: unknown, now:()=>Date=()=>new Date
   const noPublicAllowObserved=countStatus("no_public_allow_observed");
   const indeterminate=countStatus("indeterminate");
   const known=selected-indeterminate-policyUnverified;
-  const findings=findingsSchema.parse({functions,counts:{selected,publicInvokeSupported,iamAuthenticated,policyUnverified,noPublicAllowObserved,indeterminate},publicInvokeSharePercent:known?pct(publicInvokeSupported,known):null});
+  const findings=FunctionUrlPostureFindings.parse({functions,counts:{selected,publicInvokeSupported,iamAuthenticated,policyUnverified,noPublicAllowObserved,indeterminate},publicInvokeSharePercent:known?pct(publicInvokeSupported,known):null});
   if(findings.publicInvokeSharePercent===null)return {kind:"not_scored",reason:"insufficient_evidence",findings};
   const partial=input.selectionState==="partial"||policyUnverified>0||indeterminate>0;
   const affected=functions.filter(f=>f.status==="public_invoke_supported"||f.status==="public_auth_mode_policy_unverified"||f.status==="indeterminate").map(f=>f.functionAlias);
