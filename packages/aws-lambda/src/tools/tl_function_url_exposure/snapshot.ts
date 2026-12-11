@@ -6,11 +6,12 @@ const authType = z.enum(["NONE", "AWS_IAM", "unknown"]);
 const policyState = z.enum(["complete", "partial", "unavailable"]);
 const principalKind = z.enum(["wildcard", "account", "service", "unknown"]);
 const actionKind = z.enum(["invoke_function_url", "invoke_function", "other", "unknown"]);
+const conditionKind = z.enum(["none", "function_url_auth_type_none", "invoked_via_function_url", "restricting", "unknown"]);
 const statement = z.strictObject({
   alias: observationId,
   principal: principalKind,
   action: actionKind,
-  hasRestrictingCondition: z.boolean().nullable(),
+  conditionKind,
   effect: z.enum(["allow", "deny", "unknown"]),
 });
 const row = z.strictObject({
@@ -46,17 +47,20 @@ function classify(f: Input["functions"][number]): Status {
   if (f.authType === "AWS_IAM") return "iam_authenticated";
   if (f.authType === "unknown") return "indeterminate";
   const hasUnknownPolicyFact = f.policyState !== "complete" || f.statements.some((s: Statement) =>
-    s.effect === "unknown" || s.principal === "unknown" || s.action === "unknown" || s.hasRestrictingCondition === null,
+    s.effect === "unknown" || s.principal === "unknown" || s.action === "unknown" || s.conditionKind === "unknown",
   );
   if (hasUnknownPolicyFact) return "public_auth_mode_policy_unverified";
-  const matchesPublicInvoke = (s: Statement) => s.principal === "wildcard" &&
-    s.action === "invoke_function_url" && s.hasRestrictingCondition === false;
-  const publicDeny = f.statements.some((s: Statement) => s.effect === "deny" && matchesPublicInvoke(s));
-  const publicAllow = f.statements.some((s: Statement) => s.effect === "allow" && matchesPublicInvoke(s));
-  if (publicAllow && !publicDeny) return "public_invoke_supported";
-  if (publicAllow && publicDeny) return "public_allow_overridden_by_deny";
+  const matchesPublicAction = (s: Statement) => s.principal === "wildcard" &&
+    ((s.action === "invoke_function_url" && (s.conditionKind === "none" || s.conditionKind === "function_url_auth_type_none")) ||
+     (s.action === "invoke_function" && (s.conditionKind === "none" || s.conditionKind === "invoked_via_function_url")));
+  const publicUrlAllow = f.statements.some((s: Statement) => s.effect === "allow" && s.action === "invoke_function_url" && matchesPublicAction(s));
+  const publicInvokeAllow = f.statements.some((s: Statement) => s.effect === "allow" && s.action === "invoke_function" && matchesPublicAction(s));
+  const publicDeny = f.statements.some((s: Statement) => s.effect === "deny" && matchesPublicAction(s));
+  if (publicUrlAllow && publicInvokeAllow && !publicDeny) return "public_invoke_supported";
+  if (publicDeny && (publicUrlAllow || publicInvokeAllow)) return "public_allow_overridden_by_deny";
   return "no_public_allow_observed";
 }
+
 export const FunctionUrlPostureFindings = z.strictObject({
   functions: z.array(row.extend({status})).min(1).max(24),
   counts: z.strictObject({selected:count,publicInvokeSupported:count,publicAllowOverriddenByDeny:count,iamAuthenticated:count,policyUnverified:count,noPublicAllowObserved:count,indeterminate:count}),
@@ -87,9 +91,9 @@ export function assessFunctionUrlPosture(raw: unknown, now:()=>Date=()=>new Date
       verdict:partial?"partial_function_url_posture":publicInvokeSupported>0?"public_function_url_invocation_supported":"no_public_function_url_invocation_observed",
       headline:publicInvokeSupported+" / "+known+" functions have supplied evidence supporting wildcard public invocation.",
       score:findings.publicInvokeSharePercent,
-      score_semantics:"Functions with an explicit unrestricted wildcard Allow for InvokeFunctionUrl and AuthType NONE / functions with classifiable authentication and policy evidence (%); not exploitability or impact.",
+      score_semantics:"Functions with AuthType NONE and unrestricted wildcard Allows for both InvokeFunctionUrl and InvokeFunction / functions with classifiable authentication and policy evidence (%); not exploitability or impact.",
       confidence:known/selected,counts:findings.counts,
-      rationale:["AuthType NONE alone is an authentication mode, not proof of effective public invocation; a supplied unrestricted wildcard Allow for InvokeFunctionUrl is required.","A policy that is unavailable, partial or contains unknown fields remains unverified, not safe.","This snapshot does not evaluate AWS policy conditions, SCPs, permissions boundaries, endpoint policies, organization controls or network reachability beyond the supplied normalized facts."]
+      rationale:["AuthType NONE alone is not proof of public invocation. The supplied complete policy must include unrestricted wildcard Allows for both InvokeFunctionUrl and InvokeFunction; the recognized FunctionUrlAuthType=NONE and InvokedViaFunctionUrl=true conditions are retained.","A policy that is unavailable, partial or contains unknown fields remains unverified, not safe.","This snapshot does not evaluate AWS policy conditions, SCPs, permissions boundaries, endpoint policies, organization controls or network reachability beyond the supplied normalized facts."]
     },
     sources:[{source:"supplied_function_url_auth_and_policy_observations",status:partial?"degraded":"ok",records:selected}],
     degraded:partial?[{source:"supplied_function_url_auth_and_policy_observations",code:"partial_data",reason:"Selection or policy evidence is incomplete or indeterminate.",impact:"No conclusion is made for unverified functions or omitted controls.",confidence_penalty:1-known/selected}]:[],
