@@ -27,6 +27,7 @@
     "./handoff-record-evidence-snapshot": "./src/tools/tl_escalation_resolver/snapshot.ts",
     "./workflow-rehearsal-repeatability-snapshot": "./src/tools/tl_workflow_finder/snapshot.ts",
     "./dependency-reachability-snapshot": "./src/tools/tl_service_topology_snapshot/snapshot.ts",
-    "./change-window-association-snapshot": "./src/tools/tl_deployment_rca/snapshot.ts"
+    "./change-window-association-snapshot": "./src/tools/tl_deployment_rca/snapshot.ts",
+    "./incident-automation-definition-snapshot": "./src/tools/tl_incident_automation_triage/snapshot.ts"
   }
 }
