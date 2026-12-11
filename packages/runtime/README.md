@@ -60,6 +60,7 @@ Valid but wholly unscorable observations retain `isError: true` and the first te
 
 - `aws_lambda_reserved_capacity_snapshot`: up to 32 supplied reservation states and optional normalized allocation budget, with an explicit reserved-only partition basis.
 - `aws_lambda_provisioned_allocation_snapshot`: up to 32 supplied requested/allocated pairs and normalized lifecycle observations. No actual runtime-health or cold-start claim.
+- `aws_lambda_function_url_posture_snapshot`: supplied Function URL AuthType and normalized policy statements; requires both public invocation actions and recognizes explicit Deny, incomplete evidence and the two URL-specific conditions. Not a full AWS IAM authorization evaluator.
 
 - `supabase_project_charge_review_snapshot`: up to 24 selected supplied gross-charge and budget observations in one currency and interval; explicit partial amounts and add-on subsets.
 - `supabase_connection_utilization_snapshot`: up to 32 supplied comparable count/capacity pairs in one normalized measurement basis with an explicit review threshold; no causal diagnosis.

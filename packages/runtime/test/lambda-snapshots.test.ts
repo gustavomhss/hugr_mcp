@@ -1,7 +1,7 @@
 import { describe,it,expect } from "vitest";
 import { fileURLToPath } from "node:url";
 import { withSnapshotClient,callSnapshot,productionEntry,verifySnapshotTextParity,type SnapshotCase } from "./offline-snapshot-harness.js";
-const capacity="aws_lambda_reserved_capacity_snapshot",provision="aws_lambda_provisioned_allocation_snapshot";
+const capacity="aws_lambda_reserved_capacity_snapshot",provision="aws_lambda_provisioned_allocation_snapshot",functionUrl="aws_lambda_function_url_posture_snapshot";
 const fixture=fileURLToPath(new URL("./lambda-snapshot-fixture-server.ts",import.meta.url));
 const capacityInput={scopeAlias:"sample",capturedAt:500,inventoryState:"complete",allocationBasis:"reserved_only_partition",quota:1000,reportedUnreserved:700,functions:[
   {alias:"a",state:"reserved",reservedUnits:100},{alias:"b",state:"reserved",reservedUnits:200},{alias:"c",state:"not_configured",reservedUnits:null},
@@ -12,6 +12,19 @@ const provisionInput={functionAlias:"sample",capturedAt:500,functionState:"activ
 const cases:SnapshotCase[]=[
   {name:capacity,args:capacityInput,expected:{decision:{score:100,confidence:1,verdict:"observed_budget_reconciles"},findings:{observedReservedUnits:300,reconciliationResidual:0}}},
   {name:provision,args:provisionInput,expected:{decision:{score:50,confidence:1},findings:{observedRequestedUnits:15,observedAllocatedUnits:12}}},
+  {name:functionUrl,args:{scopeAlias:"sample",capturedAt:500,selectionState:"complete",functions:[
+    {functionAlias:"public",authType:"NONE",policyState:"complete",statements:[
+      {alias:"public-url",principal:"wildcard",action:"invoke_function_url",conditionKind:"function_url_auth_type_none",effect:"allow"},
+      {alias:"public-invoke",principal:"wildcard",action:"invoke_function",conditionKind:"invoked_via_function_url",effect:"allow"},
+    ]},
+    {functionAlias:"iam",authType:"AWS_IAM",policyState:"complete",statements:[]},
+    {functionAlias:"closed",authType:"NONE",policyState:"complete",statements:[]},
+    {functionAlias:"denied",authType:"NONE",policyState:"complete",statements:[
+      {alias:"denied-url",principal:"wildcard",action:"invoke_function_url",conditionKind:"function_url_auth_type_none",effect:"allow"},
+      {alias:"denied-invoke",principal:"wildcard",action:"invoke_function",conditionKind:"invoked_via_function_url",effect:"allow"},
+      {alias:"deny-invoke",principal:"wildcard",action:"invoke_function",conditionKind:"invoked_via_function_url",effect:"deny"},
+    ]},
+  ]},expected:{decision:{score:25,confidence:1,verdict:"public_function_url_invocation_supported"},findings:{counts:{selected:4,publicInvokeSupported:1,publicAllowOverriddenByDeny:1,iamAuthenticated:1,noPublicAllowObserved:1}}}},
 ];
 describe("Lambda staged offline snapshots",()=>{
   it("preserves canonical evidence through real stdio in both text modes",async()=>{

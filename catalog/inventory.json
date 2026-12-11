@@ -128,7 +128,11 @@
     {
       "id": "aws-lambda/function_url_exposure",
       "path": "packages/aws-lambda/src/tools/tl_function_url_exposure",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_lambda_function_url_posture_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-lambda/function_url_posture_snapshot.md"
     },
     {
       "id": "aws-rds/db_cost_optimizer",

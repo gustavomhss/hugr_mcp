@@ -113,6 +113,21 @@ const cases=[
     functionAlias:"sample",capturedAt:500,functionState:"active",updateState:"successful",sampleState:"complete",
     allocations:[{alias:"a",requested:5,allocated:5},{alias:"b",requested:10,allocated:7},{alias:"c",requested:0,allocated:0}],
   },50],
+  ["aws_lambda_function_url_posture_snapshot",{
+    scopeAlias:"sample",capturedAt:500,selectionState:"complete",functions:[
+      {functionAlias:"public",authType:"NONE",policyState:"complete",statements:[
+        {alias:"public-url",principal:"wildcard",action:"invoke_function_url",conditionKind:"function_url_auth_type_none",effect:"allow"},
+        {alias:"public-invoke",principal:"wildcard",action:"invoke_function",conditionKind:"invoked_via_function_url",effect:"allow"},
+      ]},
+      {functionAlias:"iam",authType:"AWS_IAM",policyState:"complete",statements:[]},
+      {functionAlias:"closed",authType:"NONE",policyState:"complete",statements:[]},
+      {functionAlias:"denied",authType:"NONE",policyState:"complete",statements:[
+        {alias:"denied-url",principal:"wildcard",action:"invoke_function_url",conditionKind:"function_url_auth_type_none",effect:"allow"},
+        {alias:"denied-invoke",principal:"wildcard",action:"invoke_function",conditionKind:"invoked_via_function_url",effect:"allow"},
+        {alias:"deny-invoke",principal:"wildcard",action:"invoke_function",conditionKind:"invoked_via_function_url",effect:"deny"},
+      ]},
+    ],
+  },25],
   ["supabase_project_charge_review_snapshot",{
     scopeAlias:"sample",periodStart:100,periodEnd:200,currency:"USD",basis:"nonnegative_gross_charges",selectionState:"complete",
     projects:[{alias:"a",chargeState:"complete",observedGrossMinor:1500,observedAddonMinor:400,budgetMinor:1000},{alias:"b",chargeState:"complete",observedGrossMinor:800,observedAddonMinor:0,budgetMinor:1000}],
