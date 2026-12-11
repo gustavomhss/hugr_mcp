@@ -1,0 +1,3 @@
+# Ordinary evaluation sequence — supplemental offline scope
+
+Describes up to 24 supplied anonymous aligned ordinary evaluation slots. Counts observed outside-reference states, comparable adjacent transitions and longest consecutive observed outside-reference run. Unknown breaks a run and makes adjacency incomparable; no continuous behavior or missing-state inference. No alarm discovery, actual configuration, incident onset, health or causal assessment, resource identities, provider calls or changes. Original live handler and regressions remain unchanged and unqualified. Registration requires exact candidate CI, scope-limited review and final registration CI.
