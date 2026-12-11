@@ -19,16 +19,16 @@ Given operator-supplied normalized Function URL authentication and resource-poli
 - `iam_authenticated`: AuthType AWS_IAM. This describes the configured auth mode, not the correctness of the caller's IAM policy.
 - `public_auth_mode_policy_unverified`: AuthType NONE but policy is unavailable/partial or contains unknown fields.
 - `public_allow_overridden_by_deny`: a supplied wildcard Allow for either required action is paired with an unrestricted wildcard Deny for a required action.
-- `no_public_allow_observed`: complete supplied policy evidence contains no matching unrestricted wildcard Allow.
+- `no_public_allow_observed`: complete supplied policy evidence does not establish the full pair of required unrestricted wildcard Allows.
 - `indeterminate`: AuthType unknown.
 
 ## Explicit exclusions and limitations
 - No live AWS SDK calls, account discovery, credentials, raw ARNs, function URLs, raw policy JSON or policy retrieval.
 - No full AWS IAM evaluation: SCPs, permission boundaries, identity policies, VPC endpoint policies, organization controls, resource-policy condition semantics, aliases/versions, and external network reachability are outside this normalized snapshot.
-- A negative result means only that no unrestricted wildcard Allow was observed in the complete supplied statements; it is not proof of private reachability or absence of all public paths.
+- A negative result means only that a complete public permission pair was not established in the supplied statements; it is not proof of private reachability or absence of all public paths.
 - No exploitability, data sensitivity, business impact or remediation authorization is inferred.
 
 ## Validation
-- Analyzer and synthetic boundary tests are being developed on an isolated branch.
-- All typecheck, original regression, runtime registry, production install, scored/unscored stdio, byte-bound and independent review gates remain NOT_RUN until corresponding CI evidence is attached.
-- Catalog remains `imported_unverified`; production registry must not expose this candidate before all gates pass.
+- AWS requires both `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction` permissions for Function URL invocation; new Function URLs have required both since October 2025. See [AWS access-control documentation](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html).
+- Candidate analyzer, boundary tests and isolated actual-MCP stdio fixture passed [Foundation run 48835559248](https://github.com/gustavomhss/hugr_mcp/actions/runs/48835559248), 18/18 jobs, 134 runtime tests and 49 Lambda workspace tests.
+- The final production promotion is in progress on the same isolated branch. Catalog/registry and clean-install parity are not approved until the separate promotion gate finishes.
