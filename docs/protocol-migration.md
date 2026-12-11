@@ -25,8 +25,9 @@ Never fabricate a score, timestamp, source join, financial estimate or memory ob
 4. Validate using the publication boundary; preserve existing regression tests and add parity, missing-source and bounded-output tests.
 5. Add a reviewable evidence record and the catalog's qualified contract version and name. Runtime registration remains a separate gate.
 
-Fifty-two Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2 and Cloudflare catalog IDs have explicitly scoped offline snapshot implementations; the original live handlers remain unqualified. The other 56 IDs remain unqualified. The staged RDS live collector remains unqualified. No automatic promotion or generic legacy converter is authorized. A scope-limited qualification does not certify unsupported live integration. The standalone runtime exposes only the explicitly reviewed local implementations.
+Fifty-five Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2 and Cloudflare catalog IDs have explicitly scoped offline snapshot implementations; the original live handlers remain unqualified. The other 53 IDs remain unqualified. The staged RDS live collector remains unqualified. No automatic promotion or generic legacy converter is authorized. A scope-limited qualification does not certify unsupported live integration. The standalone runtime exposes only the explicitly reviewed local implementations.
 
 ## Valid but unscorable offline observations
 
 The separately versioned [hugr/unscored/1 contract](unscored-evidence.md) preserves tool-specific findings when valid observations cannot support a score. It retains the existing error code and first text block, adds schema-validated structured evidence and a JSON fallback, and explicitly extends the advertised output schema. Successful hugr/1 semantics and catalog contract versions are unchanged. No generic exception or invalid input is converted into evidence. This resolves the transport limitation previously tracked in issue #16 for all currently qualified offline adapters.
+

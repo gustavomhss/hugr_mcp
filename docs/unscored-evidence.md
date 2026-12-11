@@ -37,8 +37,11 @@ JSON and Summary return the same complete unscored error response. Summary conti
 
 ## Coverage and limits
 
-All 52 currently qualified offline adapters opt in. Their analytical implementations, input schemas, names and catalog qualification scopes remain unchanged. The unregistered live RDS adapter keeps its existing classified errors.
+All 55 currently qualified offline adapters opt in. Existing qualified tools retain their analytical implementations, input schemas, names, catalog qualification scopes and unscored evidence behavior. The unregistered live RDS adapter keeps its existing classified errors.
+
+The same contract covers the three additional bounded snapshots. `aws_ec2_address_binding_snapshot` retains all supplied expectations and binding observations when every observation is unknown. `pd_dependency_reachability_snapshot` retains the supplied graph and derived findings when every dependency list is unavailable or no selected non-focus denominator exists. `vercel_certificate_validity_snapshot` retains supplied endpoints and independently known signed deltas when no complete interval is comparable. Each returns typed findings without inventing a score or successful envelope.
 
 A checked-in matrix includes one valid unscorable fixture for each registered tool and additional cases distinguishing known empty from unavailable, absent samples from flat baseline, and unknown capacity from zero capacity. Production stdio and the clean production-only installation both exercise the exact matrix in JSON and Summary modes. Existing scored and partial-result regressions remain required.
 
 Findings describe supplied observations. This record does not prove provenance, completeness or correctness of those inputs, and it does not qualify live provider access. Historical qualification records remain evidence for their named commits; this runtime contract supersedes the earlier transport limitation tracked in [issue #16](https://github.com/gustavomhss/hugr_mcp/issues/16).
+
