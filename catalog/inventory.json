@@ -41,7 +41,11 @@
     {
       "id": "aws-cloudwatch/log_error_investigation",
       "path": "packages/aws-cloudwatch/src/tools/tl_log_error_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_cloudwatch_log_signature_recurrence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-cloudwatch/log_signature_recurrence_snapshot.md"
     },
     {
       "id": "aws-cloudwatch/metric_anomaly_check",
@@ -73,7 +77,11 @@
     {
       "id": "aws-ec2/network_interface_diagnosis",
       "path": "packages/aws-ec2/src/tools/tl_network_interface_diagnosis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_ec2_interface_relationship_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-ec2/interface_relationship_snapshot.md"
     },
     {
       "id": "aws-ec2/security_group_audit",
@@ -173,7 +181,11 @@
     {
       "id": "aws-security-ext/macie_finding_summary",
       "path": "packages/aws-security-ext/src/tools/tl_macie_finding_summary",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_macie_bucket_finding_threshold_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-security-ext/macie_bucket_finding_threshold_snapshot.md"
     },
     {
       "id": "aws-security/guardduty_finding_details",

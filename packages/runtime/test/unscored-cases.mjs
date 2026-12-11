@@ -5,7 +5,10 @@
 // Expected findings are deliberately partial assertions, independently derived
 // from these inputs and the documented analytical rules, not captured output.
 
+import { unscoredCases as recurrenceRelationshipThresholdUnscoredCases } from "./recurrence-relationship-threshold-cases.mjs";
+
 export const unscoredCases = [
+  ...recurrenceRelationshipThresholdUnscoredCases,
   {
     "name": "aws_cloudwatch_evaluation_sequence_snapshot",
     "args": {

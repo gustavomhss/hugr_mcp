@@ -1,10 +1,10 @@
 # Selected interface relationship snapshot
 
 Original catalog ID: `aws-ec2/network_interface_diagnosis`.
-Candidate MCP name: `aws_ec2_interface_relationship_snapshot`.
+Qualified offline MCP name: `aws_ec2_interface_relationship_snapshot`.
 
 The imported live handler, input and regressions remain unchanged and unqualified.
-This candidate is a separate bounded offline analysis. It does not call an AWS
+This snapshot is a separate bounded offline analysis. It does not call an AWS
 client, read credentials or discover interfaces.
 
 ## Operator question
@@ -112,6 +112,7 @@ tamper rejection and maximum-length bounded publication fixtures.
 
 The scored and unscored fixtures exercise all 16 interface and 24 check slots,
 maximum-length aliases and the 20,000 UTF-8 byte canonical publication limit.
-The runtime must still pass actual stdio, JSON/Summary equality and production
-installation gates before catalog promotion. Fixture byte measurements are
+Actual stdio, JSON/Summary equality and production-install results are linked
+from [the qualification record](../../../../../evidence/aws-ec2/interface_relationship_snapshot.md).
+Candidate and registration results remain distinct. Fixture byte measurements are
 not token savings, live-provider latency or an exhaustive maximum-size proof.

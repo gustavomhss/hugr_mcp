@@ -37,4 +37,4 @@ Tests cover inclusive thresholds, independent unknown severity and attribution, 
 
 Input provenance, normalized severity accuracy, row uniqueness and completeness are caller assertions. The analyzer cannot establish data coverage, affected objects or people, sensitive-data exposure, incident causality, policy compliance, remediation success or live provider behavior. No raw live API counters are imported as proof of finding-to-bucket joins.
 
-Catalog promotion, real MCP-client validation, production-install parity and the full Linux CI gate are separate integration steps.
+Candidate validation and final catalog/registry and production-install gates are recorded separately in [the qualification evidence](../../../../../evidence/aws-security-ext/macie_bucket_finding_threshold_snapshot.md).

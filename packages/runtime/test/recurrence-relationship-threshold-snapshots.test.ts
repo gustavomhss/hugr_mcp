@@ -79,10 +79,17 @@ describe("offline log recurrence, interface relationships and bucket finding thr
     });
   });
 
-  it("keeps candidates and legacy names outside the production registry before qualification", async () => {
+  it("invokes registered snapshots and rejects preserved legacy names through the production CLI", async () => {
     await withSnapshotClient(productionEntry, [], async client => {
       const names = (await client.listTools()).tools.map(tool => tool.name);
-      for (const name of [...scoredCases.map(testCase => testCase.name), ...legacyNames]) {
+      for (const testCase of scoredCases) {
+        expect(names).toContain(testCase.name);
+        const result = await callSnapshot(client, testCase.name, testCase.args);
+        expect(result.isError).not.toBe(true);
+        expect(result.structuredContent).toMatchObject({ tool: testCase.name, ...testCase.expected });
+        expect(result.structuredContent?.findings).toEqual(testCase.expected.findings);
+      }
+      for (const name of legacyNames) {
         expect(names).not.toContain(name);
         expect(await callSnapshot(client, name, {})).toMatchObject({
           isError: true,
