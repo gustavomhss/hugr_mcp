@@ -23,6 +23,7 @@
     "./release-error-rate-snapshot": "./src/tools/tl_deploy_regression_report/snapshot.ts",
     "./latency-quantile-snapshot": "./src/tools/tl_latency_spike_investigation/snapshot.ts",
     "./alert-frequency-snapshot": "./src/tools/tl_alert_noise_audit/snapshot.ts",
-    "./incident-phase-duration-snapshot": "./src/tools/tl_postmortem_builder/snapshot.ts"
+    "./incident-phase-duration-snapshot": "./src/tools/tl_postmortem_builder/snapshot.ts",
+    "./release-issue-delta-snapshot": "./src/tools/tl_release_regression_analysis/snapshot.ts"
   }
 }

@@ -24,6 +24,7 @@
     "./grouping-observation-snapshot": "./src/tools/tl_alert_grouping_diagnosis/snapshot.ts",
     "./related-review-coverage-snapshot": "./src/tools/tl_related_incident_audit/snapshot.ts",
     "./communication-schedule-snapshot": "./src/tools/tl_status_post_ready/snapshot.ts",
-    "./handoff-record-evidence-snapshot": "./src/tools/tl_escalation_resolver/snapshot.ts"
+    "./handoff-record-evidence-snapshot": "./src/tools/tl_escalation_resolver/snapshot.ts",
+    "./workflow-rehearsal-repeatability-snapshot": "./src/tools/tl_workflow_finder/snapshot.ts"
   }
 }
