@@ -337,7 +337,11 @@
     {
       "id": "pagerduty/workflow_finder",
       "path": "packages/pagerduty/src/tools/tl_workflow_finder",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_workflow_rehearsal_repeatability_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/workflow_rehearsal_repeatability_snapshot.md"
     },
     {
       "id": "sentry/alert_noise_audit",
@@ -411,7 +415,11 @@
     {
       "id": "sentry/release_regression_analysis",
       "path": "packages/sentry/src/tools/tl_release_regression_analysis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_release_issue_delta_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/release_issue_delta_snapshot.md"
     },
     {
       "id": "sentry/replay_evidence_harvest",
@@ -541,7 +549,11 @@
     {
       "id": "supabase/edge_deploy_readiness",
       "path": "packages/supabase/src/tools/tl_edge_deploy_readiness",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_build_repeat_size_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/build_repeat_size_snapshot.md"
     },
     {
       "id": "supabase/fleet_cost_audit",
