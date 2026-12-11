@@ -234,7 +234,7 @@ const unknownPatches=[
   }
 ];
 const legacy=["stripe_webhook_delivery_lag_vs_edge","pd_escalation_resolver","supabase_storage_compliance_snapshot"];
-describe("staged offline delivery durations, handoff records and storage volumes",()=>{
+describe("qualified offline delivery durations, handoff records and storage volumes",()=>{
  it("preserves canonical results in both real stdio modes",async()=>{
   await verifySnapshotTextParity(fixture,cases,"HUGR_DELIVERY_HANDOFF_STORAGE_STDIO");
  });
@@ -248,10 +248,14 @@ describe("staged offline delivery durations, handoff records and storage volumes
    }
   });
  });
- it("does not expose staged or legacy names through production CLI",async()=>{
+ it("exposes reviewed offline tools but not legacy names through production CLI",async()=>{
   await withSnapshotClient(productionEntry,[],async client=>{
    const names=(await client.listTools()).tools.map(t=>t.name);
-   for(const name of [...cases.map(t=>t.name),...legacy]){
+   for(const t of cases){
+    expect(names).toContain(t.name);
+    expect(await callSnapshot(client,t.name,t.args)).toMatchObject({structuredContent:{tool:t.name,...t.expected}});
+   }
+   for(const name of legacy){
     expect(names).not.toContain(name);
     expect(await callSnapshot(client,name,{})).toMatchObject({isError:true,content:[{type:"text",text:'{"error":"unknown_tool"}'}]});
    }
