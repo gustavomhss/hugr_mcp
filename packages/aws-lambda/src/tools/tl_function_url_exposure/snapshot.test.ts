@@ -20,7 +20,7 @@ describe("offline Lambda Function URL posture",()=>{
     const e=assess();
     expect(e.findings.counts).toEqual({selected:3,publicInvokeSupported:1,iamAuthenticated:1,policyUnverified:0,noPublicAllowObserved:1,indeterminate:0});
     expect(e.decision).toMatchObject({score:33.33,verdict:"public_function_url_invocation_supported"});
-    expect(e.affected).toEqual(["public"]);
+    expect(e.impact.affected_resources).toEqual(["public"]);
   });
   it("does not classify AuthType NONE alone as public invocation evidence",()=>{
     const s=base();s.functions[0]!.statements=[];
