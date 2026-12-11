@@ -26,6 +26,7 @@
   },
   "exports": {
     "./rotation-timing-snapshot": "./src/tools/tl_secrets_rotation_compliance/snapshot.ts",
-    "./finding-selection-snapshot": "./src/tools/tl_vulnerability_triage/snapshot.ts"
+    "./finding-selection-snapshot": "./src/tools/tl_vulnerability_triage/snapshot.ts",
+    "./guardduty-finding-detail-snapshot": "./src/tools/tl_guardduty_finding_details/snapshot.ts"
   }
 }
