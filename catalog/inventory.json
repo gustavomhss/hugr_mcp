@@ -83,7 +83,11 @@
     {
       "id": "aws-iam/policy_overprivilege_scan",
       "path": "packages/aws-iam/src/tools/tl_policy_overprivilege_scan",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_iam_action_pattern_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-iam/action_pattern_snapshot.md"
     },
     {
       "id": "aws-iam/role_permission_blast_radius",
@@ -152,7 +156,11 @@
     {
       "id": "aws-security-ext/detective_finding_groups",
       "path": "packages/aws-security-ext/src/tools/tl_detective_finding_groups",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_detective_related_reference_overlap_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-security-ext/related_reference_overlap_snapshot.md"
     },
     {
       "id": "aws-security-ext/macie_finding_summary",
@@ -167,7 +175,11 @@
     {
       "id": "aws-security/secrets_rotation_compliance",
       "path": "packages/aws-security/src/tools/tl_secrets_rotation_compliance",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_secrets_rotation_timing_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-security/rotation_timing_snapshot.md"
     },
     {
       "id": "aws-security/vulnerability_triage",

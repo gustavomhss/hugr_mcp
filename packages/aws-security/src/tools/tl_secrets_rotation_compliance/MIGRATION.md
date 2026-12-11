@@ -85,4 +85,10 @@ The narrow package export exposes only this snapshot. All six SDK dependencies u
 
 The analytical suite covers every classification; exact, zero and maximum thresholds; one-second neighbors; future completion exclusions; independent configuration and deadlines; explicit absence versus unknown; unscored evidence retention; strict state/null refinements and input bounds; duplicate aliases; ordering and clock determinism; and 24 maximum-length aliases with both scored and unscored payload-size checks. The maximum-selection fixtures assert less than 20,000 UTF-8 bytes for the canonical scored envelope and unscored record. They log actual serialized sizes under `HUGR_ACTION_ROTATION_REFERENCE` when executed. Their literal `providerCalls: 0` is supported by source inspection and is not network instrumentation.
 
-No local project tests or typechecks were run for this staged implementation. Exact test counts, byte measurements, Linux CI evidence, official SDK scored/unscored parity, sanitized invalid input, preserved legacy-name rejection and clean production-install results must be recorded from the implementation actually reviewed. The test code and this migration specification do not establish a passing gate. No fleet-wide conclusion, policy compliance, successful rotation, ongoing secret security, real provider integration or public distribution release is certified.
+No fleet-wide conclusion, policy compliance, successful rotation, ongoing secret security, real provider integration or public distribution release is certified.
+
+## Recorded candidate gate
+
+Candidate `08e6eddbf582cf77d2629b4bebc19713b00bcb08` passed [Foundation CI 48825832601](https://github.com/gustavomhss/hugr_mcp/actions/runs/48825832601) with 18/18 jobs. This provider passed 34 tests, including 25 new analytical cases; the runtime passed 126 tests. Full semantics, observed byte measurements, independent review and dependency-isolation evidence are recorded in [the qualification record](../../../../../evidence/aws-security/rotation_timing_snapshot.md).
+
+The separate production-registration commit and its final CI gate are recorded in [PR #30](https://github.com/gustavomhss/hugr_mcp/pull/30). Registration must retain every original live-name rejection and exercise all 61 scored and unscored tools in the clean production installation before merge.

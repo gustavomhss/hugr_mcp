@@ -81,3 +81,9 @@ Checked-in tests contain an independently derived complete mixed fixture; known-
 The maximum scored fixture simultaneously uses eight 48-character statement aliases, four distinct 96-character matching patterns per statement, twelve distinct 96-character candidates, both effects, a maximum-length scope alias and maximum timestamp. It logs serialized envelope bytes before the publication check, so a size failure still reports the actual payload. Its source-reviewed measurement marker is `HUGR_ACTION_ROTATION_REFERENCE`, with `providerCalls: 0`. The fixture is a bounded offline correctness/reference check, not a live-provider benchmark or a claim of superiority over conventional MCP use.
 
 The provider tests are paired with root-owned discovery, actual stdio invocation, JSON/Summary parity, negative legacy-name checks, unscored publication and clean production-install smoke coverage. Candidate implementation and test source are not evidence of a green run; qualification requires the recorded Linux CI gate.
+
+## Recorded candidate gate
+
+Candidate `08e6eddbf582cf77d2629b4bebc19713b00bcb08` passed [Foundation CI 48825832601](https://github.com/gustavomhss/hugr_mcp/actions/runs/48825832601) with 18/18 jobs. This provider passed 40 tests, including 30 new analytical cases; the runtime passed 126 tests. Full semantics, observed byte measurements, independent review and dependency-isolation evidence are recorded in [the qualification record](../../../../../evidence/aws-iam/action_pattern_snapshot.md).
+
+The separate production-registration commit and its final CI gate are recorded in [PR #30](https://github.com/gustavomhss/hugr_mcp/pull/30). Registration must retain every original live-name rejection and exercise all 61 scored and unscored tools in the clean production installation before merge.

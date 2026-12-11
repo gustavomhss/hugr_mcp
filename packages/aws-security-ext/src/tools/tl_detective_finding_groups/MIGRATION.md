@@ -67,8 +67,14 @@ The snapshot imports only Zod and the shared snapshot primitives. It does not im
 
 The bounded synchronous calculation uses the existing runtime admission, response-size and cooperative cancellation behavior; it adds no independent cancellation or timeout guarantee. `providerCalls: 0` is supported by source inspection of the pure import/call path, not an instrumented network trace. No paid service, HuGR account, hosted gateway or proprietary runtime is required by this offline tool.
 
-## Qualification evidence to collect
+## Qualification coverage
 
 The checked-in analytical tests cover independent hand-calculated findings and scores, typed namespace collisions, deduplicated unions, reverse witnesses, pair nulls, partial-only positive observations, known-empty and unavailable unscored distinctions, selection/list completeness, strict validation, bounds, deterministic permutation and canonical payload size. A maximum-bound fixture preserves six investigations, 24 distinct typed references including six group references, 64 occurrences and all 15 pair rows. Tests emit `HUGR_ACTION_ROTATION_REFERENCE` with measured scored/unscored bytes and the source-reviewed provider-call statement when executed in Linux CI.
 
-These files do not claim executed validation. Required subsequent evidence includes unchanged legacy regressions, provider typecheck/tests, official SDK subprocess discovery and invocation, JSON/Summary equality, unscored parity, negative legacy-name invocation, explicit production registration and the clean production-only install smoke gate. Root-owned Linux CI records the actual results before qualification or merge.
+The checked-in source and fixtures are paired with the execution evidence recorded below. Explicit production registration and its separate complete CI gate remain required before merge.
+
+## Recorded candidate gate
+
+Candidate `08e6eddbf582cf77d2629b4bebc19713b00bcb08` passed [Foundation CI 48825832601](https://github.com/gustavomhss/hugr_mcp/actions/runs/48825832601) with 18/18 jobs. This provider passed 24 tests, including 17 new analytical cases; the runtime passed 126 tests. Full semantics, observed byte measurements, independent review and dependency-isolation evidence are recorded in [the qualification record](../../../../../evidence/aws-security-ext/related_reference_overlap_snapshot.md).
+
+The separate production-registration commit and its final CI gate are recorded in [PR #30](https://github.com/gustavomhss/hugr_mcp/pull/30). Registration must retain every original live-name rejection and exercise all 61 scored and unscored tools in the clean production installation before merge.

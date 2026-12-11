@@ -6,7 +6,7 @@ Free, open-source, self-hosted MCP tools for operational diagnosis, correlation 
 
 ## Project status
 
-This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code. Fifty-eight IDs now have reviewed offline-only snapshot implementations; their original live handlers remain unqualified. The other 50 IDs still require individual qualification. There is no public runtime release at this stage.
+This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code. Sixty-one IDs now have reviewed offline-only snapshot implementations; their original live handlers remain unqualified. The other 47 IDs still require individual qualification. There is no public runtime release at this stage.
 
 ## Start here
 
@@ -59,5 +59,5 @@ pnpm --filter @hugr/mcp-runtime... install --prod --frozen-lockfile
 node packages/runtime/bin/hugr-mcp.mjs --catalog
 ```
 
-Use an absolute path to `packages/runtime/bin/hugr-mcp.mjs` as the Node argument in your MCP client. See [standalone runtime and client configuration](packages/runtime/README.md). The explicit registry exposes only the reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2 and Cloudflare snapshots (fifty-eight tools). No live provider access or synthetic fixture is exposed.
+Use an absolute path to `packages/runtime/bin/hugr-mcp.mjs` as the Node argument in your MCP client. See [standalone runtime and client configuration](packages/runtime/README.md). The explicit registry exposes only the reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2, Cloudflare, IAM, AWS Security and AWS Security Ext snapshots (sixty-one tools). No live provider access or synthetic fixture is exposed.
 
