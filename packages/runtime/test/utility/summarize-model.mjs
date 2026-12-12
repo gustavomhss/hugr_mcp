@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
+import { checkOperatorModel } from "./operator-models.mjs";
 import { operatorCases } from "./operator-cases.ts";
 import { pairs } from "./paired.ts";
 import { trials } from "./model-tasks.ts";
@@ -9,11 +10,19 @@ import { trials } from "./model-tasks.ts";
 export function summarize(lines) {
   const [meta, ...rows] = lines;
   const operator = meta.experiment === "operator";
+  const summary = meta.presentation === "summary";
+  if (meta.presentation !== undefined) assert.ok(operator && summary);
+  if (meta.formatHint !== undefined) {
+    assert.ok(operator && meta.model === "ministral-3:14b" && meta.formatHint === "ministral");
+  }
   const paired = !operator && meta.model === "qwen3:4b-instruct";
   const matrix = operator ? operatorCases.map(task => ({ task })) : paired ? pairs : trials.map(task => ({ task }));
   if (paired || operator) {
-    assert.equal(meta.model, "qwen3:4b-instruct");
-    assert.equal(meta.variant.toLowerCase(), "instruct");
+    if (operator) checkOperatorModel(meta);
+    else {
+      assert.equal(meta.model, "qwen3:4b-instruct");
+      assert.equal(meta.variant.toLowerCase(), "instruct");
+    }
     assert.equal(meta.think, false);
     assert.deepEqual(meta.options, { num_thread: 2, num_ctx: 4096, num_predict: 128, temperature: 0, seed: 42 });
   }
@@ -81,6 +90,14 @@ export function summarize(lines) {
     if (operator) {
       assert.equal(row.complete, row.coverage.distinct === spec.reads.length);
       const shown = row.display.status === "supported";
+      if (summary) {
+        const successful = row.calls.filter(c => c.name === "read_deployment_bundle" && c.error === null).length;
+        assert.ok(Number.isSafeInteger(row.projections) && row.projections >= 0 && row.projections <= successful);
+        if (shown) assert.ok(row.projections > 0);
+        g.projections = (g.projections ?? 0) + row.projections;
+      } else {
+        assert.equal(row.projections, undefined);
+      }
       if (shown) {
         assert.ok(row.calls.some(c => c.name === "read_deployment_bundle" && c.error === null));
         assert.ok(row.complete);
@@ -110,7 +127,8 @@ export function summarize(lines) {
       else if (g.cached !== null) g.cached += r.cached;
     }
   }
-  return { model: meta.model, digest: meta.digest, groups };
+  return { model: meta.model, digest: meta.digest, ...(meta.formatHint ? { formatHint: meta.formatHint } : {}),
+    ...(summary ? { presentation: "summary" } : {}), groups };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

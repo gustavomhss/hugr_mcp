@@ -22,7 +22,8 @@ const response = z.object({
 type Chat = (request: { messages: unknown[]; tools: unknown[] }) => Promise<unknown>;
 
 export async function evaluate(t: Trial, chat: Chat, setup = fixture(t),
-  onResult?: (result: z.output<typeof CallToolResultSchema>, name: string, args: unknown) => void) {
+  onResult?: (result: z.output<typeof CallToolResultSchema>, name: string, args: unknown) => void,
+  modelText?: (name: string) => string | undefined) {
   const server = createLocalServer(new Map(setup.tools.map(x => [x.descriptor.name, x])));
   const client = new Client({ name: "offline-model-test", version: "1" });
   const [local, remote] = InMemoryTransport.createLinkedPair();
@@ -67,7 +68,9 @@ export async function evaluate(t: Trial, chat: Chat, setup = fixture(t),
         const error = result.isError ? JSON.parse(first.text).error : null;
         if (error === "tool_failed") throw Error("fixture failed");
         calls.push({ name: fn.name, turn, error });
-        messages.push({ role: "tool", tool_name: fn.name, content: first.text });
+        // Optional client-side presentation. Errors always retain the original tool text.
+        const content = result.isError ? first.text : modelText?.(fn.name) ?? first.text;
+        messages.push({ role: "tool", tool_name: fn.name, content });
       }
     }
     const coverage = setup.coverage();
