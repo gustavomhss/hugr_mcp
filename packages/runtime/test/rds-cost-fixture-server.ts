@@ -4,13 +4,14 @@
 import { RDSClient, DescribeDBInstancesCommand } from "@aws-sdk/client-rds";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createRdsCostSession } from "@hugr/aws-rds/cost-review";
+import { createRdsEvidenceCandidate } from "../src/candidates/rds-cost-evidence.js";
 import { createRdsCostCandidate } from "../src/candidates/rds-cost.js";
 import { buildRegistry, type Catalog } from "../src/registry.js";
 import { createLocalServer } from "../src/server.js";
 import { readResultTextMode } from "../src/result-text.js";
 
 const scenario=process.argv[2];
-if(!["complete","unavailable","not_configured"].includes(scenario??""))throw Error("invalid synthetic scenario");
+if(!["complete","unavailable","not_configured","partial_unscored"].includes(scenario??""))throw Error("invalid synthetic scenario");
 const textMode=readResultTextMode(process.argv[3]);
 const configured={
   HUGR_RDS_REGION:"us-east-1",
@@ -26,6 +27,10 @@ const session=createRdsCostSession(scenario==="not_configured"?{}:configured,con
     const id=command.input.DBInstanceIdentifier;
     if(id!=="fixture-a"&&id!=="fixture-b")throw Error("unexpected synthetic selection");
     if(scenario==="unavailable")throw new Error("403 synthetic-private-detail");
+    if(scenario==="partial_unscored") {
+      if(id==="fixture-b")throw new Error("403 synthetic-private-detail");
+      return {DBInstances:[{DBInstanceIdentifier:id,StorageType:"gp2"}]};
+    }
     return {DBInstances:[{
       DBInstanceIdentifier:id,DBInstanceClass:"db.m5.large",
       StorageType:id==="fixture-a"?"gp2":"gp3",AllocatedStorage:50,
@@ -34,7 +39,8 @@ const session=createRdsCostSession(scenario==="not_configured"?{}:configured,con
   client.send=send as unknown as typeof client.send;
   return client;
 });
-const candidate=createRdsCostCandidate(session);
+const candidate=process.argv[4]==="retain-evidence"
+  ? createRdsEvidenceCandidate(session) : createRdsCostCandidate(session);
 const catalog:Catalog={schemaVersion:1,tools:[{
   id:candidate.id,status:"qualified",contractVersion:"hugr/1",mcpName:candidate.descriptor.name,
   evidence:"evidence/synthetic-test-only.md",
