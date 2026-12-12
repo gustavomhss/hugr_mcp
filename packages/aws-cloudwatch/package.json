@@ -21,6 +21,7 @@
     "@aws-sdk/client-cloudwatch-logs": "3.1055.0"
   },
   "exports": {
+    "./operations-read-pilot": "./src/tools/tl_alarm_triage/operations.ts",
     "./metric-statistics-snapshot": "./src/tools/tl_get_metric_statistics/snapshot.ts",
     "./metric-deviation-snapshot": "./src/tools/tl_metric_anomaly_check/snapshot.ts",
     "./paired-count-series-snapshot": "./src/tools/tl_get_metric_data/snapshot.ts",

@@ -20,6 +20,7 @@
     "@aws-sdk/client-lambda": "3.1055.0"
   },
   "exports": {
+    "./operations-read-pilot": "./src/tools/tl_event_source_triage/operations.ts",
     "./reserved-capacity-snapshot": "./src/tools/tl_concurrency_capacity_planner/snapshot.ts",
     "./provisioned-allocation-snapshot": "./src/tools/tl_function_health_snapshot/snapshot.ts",
     "./work-count-reconciliation-snapshot": "./src/tools/tl_event_source_triage/snapshot.ts",
