@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { hugrEnvelopeSchema, prepareQualifiedEnvelope, QUALIFIED_PROTOCOL } from "@hugr-datadog/shared/protocol";
+import { outputSchema } from "./output-schema.js";
+import { prepareQualifiedEnvelope, QUALIFIED_PROTOCOL } from "@hugr-datadog/shared/protocol";
 import { ToolSchema, type Tool, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { prepareUnscoredEvidence,unscoredEvidenceSchema,UNSCORED_PROTOCOL } from "./unscored-evidence.js";
+import { prepareUnscoredEvidence,UNSCORED_PROTOCOL } from "./unscored-evidence.js";
 
 const localName = /^[a-zA-Z0-9_.-]{1,128}$/;
 const qualifiedId = /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_]*$/;
@@ -65,12 +66,7 @@ export function defineLocalTool<I extends z.ZodType, F extends z.ZodType>(config
     throw new Error("invalid local tool definition");
   }
   const input = z.toJSONSchema(config.input, { io: "input" });
-  const scoredOutput = z.toJSONSchema(hugrEnvelopeSchema(config.findings), { io: "output" });
-  // An error carrying structuredContent is also validated by MCP clients.
-  // Keep successful hugr/1 unchanged and explicitly advertise the second shape.
-  const output = config.unscoredEvidence === true
-    ? { type: "object", anyOf: [scoredOutput,z.toJSONSchema(unscoredEvidenceSchema(config.findings),{io:"output"})] }
-    : scoredOutput;
+  const output = outputSchema(config.findings, config.unscoredEvidence === true);
   if (input.type !== "object" || output.type !== "object") throw new Error("object schema required");
   // Zod's JSON Schema types also permit boolean property schemas; the MCP SDK
   // descriptor restricts top-level property values to objects. Validate the
