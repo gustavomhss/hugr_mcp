@@ -33,6 +33,7 @@
     "./release-target-reference-snapshot": "./src/tools/tl_canary_rollback_context/snapshot.ts",
     "./sandbox-command-age-snapshot": "./src/tools/tl_sandbox_incident_inspector/snapshot.ts",
     "./sso-access-evidence-snapshot": "./src/tools/tl_sso_lockout_diagnosis/snapshot.ts",
-    "./route-configuration-comparison-snapshot": "./src/tools/tl_route_exposure_audit/snapshot.ts"
+    "./route-configuration-comparison-snapshot": "./src/tools/tl_route_exposure_audit/snapshot.ts",
+    "./firewall-control-comparison-snapshot": "./src/tools/tl_firewall_incident_state/snapshot.ts"
   }
 }
