@@ -9,6 +9,7 @@
     "start": "node bin/hugr-mcp.mjs",
     "catalog": "node bin/hugr-mcp.mjs --catalog",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "demo:health": "node --import tsx test/utility/health/demo.ts",
     "demo:operations": "node --import tsx test/utility/operations/demo.ts",
     "demo:parallel": "node --import tsx test/utility/parallel-demo.ts",
     "demo:sentry": "node --import tsx test/utility/sentry-demo.ts",

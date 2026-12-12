@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./health-read-pilot": "./src/tools/tl_incident_health_snapshot/health.ts",
     "./operations-read-pilot": "./src/tools/tl_incident_context/operations.ts",
     "./incident-timeline-pilot": "./src/tools/tl_deployment_rca/timeline.ts",
     "./grouping-read-pilot": "./src/tools/tl_alert_grouping_diagnosis/collect.ts",
