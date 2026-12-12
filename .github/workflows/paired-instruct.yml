@@ -27,7 +27,11 @@ jobs:
       - name: Start isolated CPU inference on loopback
         run: |
           docker run --name model -d --publish 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama@sha256:0d86bde2e2f8bb0fd4798d233811601dead1f662d72164283f77e73ba1530fae
-          curl --retry 10 --retry-connrefused -fsS http://127.0.0.1:11434/api/version | jq -e '.version == "0.40.21"'
+          for n in {1..60}; do
+            if curl -fsS --max-time 3 http://127.0.0.1:11434/api/version -o version.json; then break; fi
+            sleep 1
+          done
+          jq -e '.version == "0.40.21"' version.json
           curl -fsS http://127.0.0.1:11434/api/pull -d '{"model":"qwen3:4b-instruct","stream":false}' | jq -e '.status == "success"'
           curl -fsS http://127.0.0.1:11434/api/tags | jq -e '.models[] | select(.name=="qwen3:4b-instruct") | .digest == "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"'
       - name: Run frozen pairs and validate receipts
@@ -37,6 +41,9 @@ jobs:
           set -euo pipefail
           node --import tsx test/utility/local-model.mjs qwen3:4b-instruct --paired | tee instruct.jsonl
           node --import tsx test/utility/summarize-model.mjs instruct.jsonl | tee summary.json
+      - name: Report container startup if the job failed
+        if: failure()
+        run: docker logs --tail 20 model
       - uses: actions/upload-artifact@v4
         if: always()
         with:
