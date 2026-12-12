@@ -19,7 +19,9 @@ const observedFailure = z.enum(["timeout", "not_found", "unavailable", "access_d
 const incomplete = z.union([observedFailure, z.enum(["pagination_mismatch", "duplicate", "coverage_unknown", "page_limit"])]);
 const settingIds = z.array(id).max(400).refine(ids => new Set(ids).size === ids.length);
 const unresolved = z.discriminatedUnion("state", [
-  z.strictObject({ state: z.enum(["service_ambiguous", "no_exact_service"]) }),
+  z.strictObject({ state: z.enum(["service_ambiguous", "no_exact_service", "service_mismatch", "outside_scope"]) }),
+  z.strictObject({ state: z.literal("strategy_only"), serviceId: id, settingId: id,
+    strategy: z.enum(["intelligent", "content_based", "content_based_intelligent"]) }),
   z.strictObject({ state: z.literal("service_unavailable"), reason: observedFailure }),
   z.strictObject({ state: z.literal("service_incomplete"), reason: incomplete }),
   z.strictObject({ state: z.literal("reference_mismatch"), serviceId: id }),
@@ -29,10 +31,11 @@ const unresolved = z.discriminatedUnion("state", [
 ]);
 const grouping = z.discriminatedUnion("state", [
   z.strictObject({ state: z.literal("configured"), serviceId: id, settingId: id, strategy: z.literal("time"),
-    windowSeconds: z.number().int().nonnegative().safe() }),
+    windowSeconds: z.number().int().positive().safe() }),
+  z.strictObject({ state: z.literal("until_resolved"), serviceId: id, settingId: id, strategy: z.literal("time") }),
   z.strictObject({ state: z.literal("absent"), serviceId: id }),
-  z.strictObject({ state: z.literal("list_unavailable"), serviceId: id, reason: z.string() }),
-  z.strictObject({ state: z.literal("detail_unavailable"), serviceId: id, settingId: id, reason: z.string() }),
+  z.strictObject({ state: z.literal("list_unavailable"), serviceId: id, reason: observedFailure }),
+  z.strictObject({ state: z.literal("detail_unavailable"), serviceId: id, settingId: id, reason: observedFailure }),
 ]);
 const names = z.array(z.string().min(1).max(256)).max(132);
 const checks = z.strictObject({
@@ -53,13 +56,15 @@ function project(request: Request, report: NonNullable<CallToolResult["structure
       if (!issue.success) return null;
       const { state } = issue.data;
       return { answer: state, stages: { grouping: state },
+        ...("strategy" in issue.data ? { strategy: issue.data.strategy } : {}),
         ...("reason" in issue.data ? { reason: issue.data.reason } : {}) };
     }
     const parsed = grouping.safeParse(report.evidence);
     if (!parsed.success) return null;
     const e = parsed.data;
     const answer = e.state === "configured" ? "time:" + e.windowSeconds : e.state;
-    return answer === report.answer ? { answer, stages: { grouping: e.state } } : null;
+    return answer === report.answer ? { answer, stages: { grouping: e.state },
+      ...("reason" in e ? { reason: e.reason } : {}) } : null;
   }
   const parsed = checks.safeParse(report.evidence);
   const scope = selection.safeParse({ ...request.policy, ...request.args });

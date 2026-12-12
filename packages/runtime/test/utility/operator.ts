@@ -2,6 +2,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import type { LocalTool } from "../../src/registry.js";
 import { createLocalServer } from "../../src/server.js";
 import { operatorView } from "./operator-view.js";
 import { target } from "./check-cases.js";
@@ -35,9 +36,7 @@ export function batchSession() {
   return { ...view, modelText, projections: () => projections };
 }
 
-export async function deliver(task: Trial, verified = false) {
-  const setup = pairedFixture(task, "revised");
-  const tool = setup.tools[0]!;
+export async function callPilot(tool: LocalTool, args: Record<string, unknown>) {
   const name = tool.descriptor.name;
   const server = createLocalServer(new Map([[name, tool]]));
   const client = new Client({ name: "offline-operator", version: "1" });
@@ -45,16 +44,23 @@ export async function deliver(task: Trial, verified = false) {
   try {
     await server.connect(remote);
     await client.connect(local);
-    const { args, view } = viewFor(name);
-    const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }));
-    if (verified) {
-      view.capture(result, name, args);
-      return { name, report: view.current(), coverage: setup.coverage() };
-    }
-    if (result.isError || !result.structuredContent) throw Error("Pilot report unavailable");
-    return { name, report: result.structuredContent, coverage: setup.coverage() };
+    return CallToolResultSchema.parse(await client.callTool({ name, arguments: args }));
   } finally {
     await client.close();
     await server.close();
   }
+}
+
+export async function deliver(task: Trial, verified = false) {
+  const setup = pairedFixture(task, "revised");
+  const tool = setup.tools[0]!;
+  const name = tool.descriptor.name;
+  const { args, view } = viewFor(name);
+  const result = await callPilot(tool, args);
+  if (verified) {
+    view.capture(result, name, args);
+    return { name, report: view.current(), coverage: setup.coverage() };
+  }
+  if (result.isError || !result.structuredContent) throw Error("Pilot report unavailable");
+  return { name, report: result.structuredContent, coverage: setup.coverage() };
 }
