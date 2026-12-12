@@ -370,6 +370,13 @@ try{
     assert.match(err.stderr,/startup failed/i);
     return true;
   });
+  const observedSummaries = new Map([
+    ["sentry_release_issue_delta_snapshot", {counts:{selected:3,comparable:3},totals:{newIssues:9,resolvedIssues:9,netDelta:0,positiveDelta:3,negativeMagnitude:3}}],
+    ["pd_grouping_observation_snapshot", {counts:{alerts:100,groups:92,selected:2,comparable:2}}],
+    ["vercel_check_duration_snapshot", {counts:{selected:2,comparable:2,overBudget:1,withinBudget:1}}],
+    ["stripe_issuing_evidence_chain_snapshot", {counts:{selectedDisputes:5,determinableChains:4,unknownChains:1}}],
+    ["aws_rds_cost_review_snapshot", {counts:{selected:3,observed:2,assessable:2,flaggedAssessable:1}}],
+  ]);
   for(const mode of ["json","summary"]){
     await withClient(mode,async client=>{
       assert.equal(client.getServerVersion()?.name,"hugr-mcp");
@@ -387,8 +394,18 @@ try{
         const item=r.content[0];
         assert.equal(item.type,"text");
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
-        else assert.equal(JSON.parse(item.text).score,score);
+        else {
+          const summary=JSON.parse(item.text);
+          assert.equal(summary.score,score);
+          if(observedSummaries.has(name)){
+            assertSubset(summary.observations,observedSummaries.get(name),name);
+            assertSubset(r.structuredContent.findings,summary.observations,name);
+            assert.ok(summary.limitation.length>0,name);
+            observedSummaries.delete(name);
+          }
+        }
       }
+      if(mode==="summary")assert.equal(observedSummaries.size,0);
       for(const [index,fixture] of [...unscoredCases,...unscoredDistinctionCases].entries()){
         const r=CallToolResultSchema.parse(await client.callTool({name:fixture.name,arguments:fixture.args}));
         assert.equal(r.isError,true,fixture.name);
