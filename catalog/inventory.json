@@ -514,7 +514,11 @@
     {
       "id": "sentry/prevent_security_context",
       "path": "packages/sentry/src/tools/tl_prevent_security_context",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_prevent_repository_context_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/prevent_repository_context_snapshot.md"
     },
     {
       "id": "sentry/release_regression_analysis",
@@ -753,7 +757,11 @@
     {
       "id": "supabase/session_compromise_assessment",
       "path": "packages/supabase/src/tools/tl_session_compromise_assessment",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_auth_identity_chronology_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/auth_identity_chronology_snapshot.md"
     },
     {
       "id": "supabase/storage_compliance_snapshot",
@@ -876,7 +884,11 @@
     {
       "id": "vercel/route_exposure_audit",
       "path": "packages/vercel/src/tools/tl_route_exposure_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_route_configuration_comparison_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/route_configuration_comparison_snapshot.md"
     },
     {
       "id": "vercel/sandbox_incident_inspector",
