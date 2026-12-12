@@ -35,3 +35,5 @@ node --import tsx test/utility/summarize-model.mjs operator-run.jsonl
 ```
 
 The tool receives no scenario key. The view receives only the expected request, actual tool name, actual arguments and MCP result. The answer key is used for grading after projection. A displayed answer requires complete reader coverage to score. Count withheld views and wrong displays separately. Keep attempts with errors, no calls, truncation or timeout. One wrong approval or unsupported serving relationship blocks promotion.
+
+[Three-model comparison](operator-models.md) includes both tool result presentations, frozen per-attempt receipts and a separate protocol diagnostic.
