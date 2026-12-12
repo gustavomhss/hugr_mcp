@@ -1,7 +1,7 @@
 // Offline pilot only. Neither the question nor the evaluator's expected answer is an input.
 import { ToolSchema } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { GroupingRequest, inspectGrouping } from "@hugr/pagerduty/grouping-read-pilot";
+import { GroupingRequest, inspectGrouping, restGroupingInspector } from "@hugr/pagerduty/grouping-read-pilot";
 import { bundleScope, inspectChecks, readDeploymentBundle, selection } from "@hugr/vercel/checks-read-pilot";
 import type { LocalTool } from "../../src/registry.js";
 
@@ -37,13 +37,22 @@ function pilot<T extends z.ZodObject>(name: string, description: string, input: 
 }
 
 export function groupingPilot(reader: Reader) {
+  return groupingTool((input, signal) => inspectGrouping(reader, input, signal));
+}
+
+export function restGroupingPilot(reader: Reader, scope: unknown) {
+  return groupingTool(restGroupingInspector(reader, scope));
+}
+
+function groupingTool(inspect: (input: unknown, signal: AbortSignal) =>
+  ReturnType<typeof inspectGrouping> | ReturnType<ReturnType<typeof restGroupingInspector>>) {
   return pilot("inspect_grouping", "Inspect PagerDuty alert grouping settings and window for a service name.",
     GroupingRequest.options[0], async (input, signal) => {
-      const evidence = await inspectGrouping(reader, input, signal);
+      const evidence = await inspect(input, signal);
       let answer: string | null = null;
       if (evidence.state === "configured" && evidence.strategy === "time" && evidence.windowSeconds !== null) {
         answer = "time:" + evidence.windowSeconds;
-      } else if (["absent", "list_unavailable", "detail_unavailable"].includes(evidence.state)) {
+      } else if (["absent", "until_resolved", "list_unavailable", "detail_unavailable"].includes(evidence.state)) {
         answer = evidence.state;
       }
       return { answer, evidence };
