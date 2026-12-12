@@ -281,7 +281,11 @@
     {
       "id": "cloudflare/identity_incident_triage",
       "path": "packages/cloudflare/src/tools/tl_identity_incident_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_identity_provider_application_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/identity_provider_application_snapshot.md"
     },
     {
       "id": "cloudflare/incident_triage",
@@ -323,7 +327,11 @@
     {
       "id": "cloudflare/waf_rule_investigation",
       "path": "packages/cloudflare/src/tools/tl_waf_rule_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_waf_group_configuration_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/waf_group_configuration_snapshot.md"
     },
     {
       "id": "cloudflare/weekly_threat_landscape",
@@ -873,7 +881,11 @@
     {
       "id": "vercel/firewall_bypass_audit",
       "path": "packages/vercel/src/tools/tl_firewall_bypass_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_firewall_exception_reference_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/firewall_exception_reference_snapshot.md"
     },
     {
       "id": "vercel/firewall_incident_state",
