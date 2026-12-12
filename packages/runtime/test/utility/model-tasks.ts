@@ -62,7 +62,7 @@ function tool<T extends z.ZodRawShape>(name: string, description: string, fields
 export function fixture(t: Trial) {
   const seen = new Set<number>();
   let reads = 0;
-  const isGrouping = t.question === grouping;
+  const isGrouping = t.reads[0]?.path === "/services";
   const get = async (path: string, query: Record<string, string> = {}) => {
     reads++;
     const i = t.reads.findIndex(r => r.path === path && isDeepStrictEqual(r.query ?? {}, query));
