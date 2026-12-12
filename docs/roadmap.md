@@ -1,6 +1,6 @@
 # Roadmap — foundation before expansion
 
-For present acceptance decisions, use the [foundation gate map](foundation-gates.md). The imported-ID campaign is complete at 108/108 offline snapshots. F3-P1 standalone packaging is the next bounded block; operational utility remains a separate open gate, so E1+ is not yet unlocked. Batch sections below are historical receipts and do not reopen earlier candidate counts.
+For present acceptance decisions, use the [foundation gate map](foundation-gates.md). The imported-ID campaign is complete at 108/108 offline snapshots, F3-P1 standalone packaging was accepted in [PR #56](https://github.com/gustavomhss/hugr_mcp/pull/56), and [F3-U1 representative utility measurement](../benchmarks/utility48/RESULTS.md) is complete. The comparison found equal correctness and higher HuGR costs in its small sample; it does not establish general utility of all 108 tools. No expansion batch has been selected. Batch sections below are historical receipts and do not reopen earlier candidate counts.
 
 ## F0 — inventory and product contract (green baseline)
 
@@ -24,16 +24,18 @@ For present acceptance decisions, use the [foundation gate map](foundation-gates
 - Add conformance/smoke tests using the official MCP client and mock providers, reproducible local installation, and an offline catalog.
 - Optional network self-hosting requires separate authentication/isolation tests; no public binding by default.
 
-## F3 — qualification complete offline; utility and distribution gates remain
+## F3 — offline qualification, archive and representative measurement complete
 
 - Requalify all 108 imported implementations, one at a time or in isolated provider batches.
 - Record evidence; benchmark real operational value against conventional MCP use.
 - Establish release, documentation, packaging and Linux CI gates. No claims of SOTA until measured.
-- Current bounded work: [F3-P1 standalone archive](distribution.md), with an isolated Linux consumption gate and no npm/public-release publication. Track its observed result in the [foundation gate map](foundation-gates.md); packaging does not close operational utility.
+- The [F3-P1 standalone archive](distribution.md) passed its isolated Linux consumption gate in PR #56, without npm/public-release publication.
+- F3-U1 records fourteen independent consumers across seven comparable tasks, with independent expected answers and source acquisition/normalization included. Both arms answered all seven correctly; four HuGR consumers used snapshots and three chose raw sources. The recorded comparison did not demonstrate an advantage in correctness, operations or JSON volume. Its historical replay gate preserves those results without forcing new product work to reproduce the old archive hash.
 
 ## E1+ — expansion
 
 - Expand only after F1–F3 gates are green.
+- The bounded offline prerequisites have evidence in the gate map. Select a new design separately and justify the user work it removes, including source collection and input preparation; do not treat a larger tool count or a valid snapshot contract as proof of operational value.
 - Reconstruct specifications for the 128 unique pending designs; prioritize usefulness, supported sources and dependency reuse.
 - Keep the 23 unresolved historical REFACTOR names separate pending review. They are not automatic implementation commitments.
 - Each new tool must pass the same qualification standard before registry exposure. No raw endpoint inflation.
