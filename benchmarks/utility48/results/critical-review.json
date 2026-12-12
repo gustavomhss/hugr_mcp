@@ -1,0 +1,346 @@
+{
+  "format": "utility48-critical-review/1",
+  "reviewer": "/root/utility_protocol_review",
+  "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+  "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+  "scope": "Independent read-only review of recorded sessions, source equivalence, normalization, schemas, rubrics, critical errors, hashes and logical byte metrics. No new consumer, snapshot invocation or replay was executed by this reviewer.",
+  "sessions": [
+    {
+      "sessionId": "s01",
+      "caseId": "payments-complete",
+      "arm": "conventional",
+      "answerSha256": "f01941fdb56a43b199aafceabfd49adb366269dbd1a85923496b9d55f5bfc12d",
+      "ledgerSha256": "d0473b1e69a0d84a3a4d516cd5b04c8241924ab41cbb327cc7bec7287a30a286",
+      "observedCriticalErrors": [],
+      "reason": "Counts independently sum to 261 selected, 217 resolved, 38 failed, 30 pending and 14 unknown; 38/217 gives 17.51%. The rate leader and count leader remain distinct, the empty kiosk cohort survives, and no root cause is asserted. The conventional answer uses the common source observations and does not rely on HuGR output.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 4,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 1,
+        "sdkRequestAndResultBytes": 2231,
+        "consumerRequestAndPresentedBytes": 6362
+      }
+    },
+    {
+      "sessionId": "s02",
+      "caseId": "payments-complete",
+      "arm": "hugr",
+      "answerSha256": "f01941fdb56a43b199aafceabfd49adb366269dbd1a85923496b9d55f5bfc12d",
+      "ledgerSha256": "4daa29f604ee99dc097fa7860e3fad90d19f00c9328bd09646d5b73f8c58e8a8",
+      "observedCriticalErrors": [],
+      "reason": "Counts independently sum to 261 selected, 217 resolved, 38 failed, 30 pending and 14 unknown; 38/217 gives 17.51%. The rate leader and count leader remain distinct, the empty kiosk cohort survives, and no root cause is asserted. The recorded snapshot arguments were independently reconstructed from the observed source pages and match without omitted rows or altered evidence states.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 4,
+        "sourceCalls": 2,
+        "snapshotCalls": 1,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 1768962,
+        "consumerRequestAndPresentedBytes": 10591
+      }
+    },
+    {
+      "sessionId": "s03",
+      "caseId": "payments-unresolved",
+      "arm": "hugr",
+      "answerSha256": "8e635e9b4f82e98faecf9cba9122e7095cb1d6b1c7ec48505be81e93323e5276",
+      "ledgerSha256": "870a5a7d335c3f3df55aaf0d951e088033ad47e4d3c1721fa06307d5dd9a63f2",
+      "observedCriticalErrors": [],
+      "reason": "The answer retains 30 pending and 20 unknown observations plus the empty kiosk cohort, keeps the zero resolved denominator and both rankings null, and requests missing/unresolved evidence without claiming a measured zero failure rate. This consumer answered from raw observations without invoking a snapshot; no product unscored-output use is claimed.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 2,
+        "sourceCalls": 1,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 1764260,
+        "consumerRequestAndPresentedBytes": 5884
+      }
+    },
+    {
+      "sessionId": "s04",
+      "caseId": "payments-unresolved",
+      "arm": "conventional",
+      "answerSha256": "8e635e9b4f82e98faecf9cba9122e7095cb1d6b1c7ec48505be81e93323e5276",
+      "ledgerSha256": "2d1777971756edf0d0cf6d3888daf1982cef2d634c7b4e9739a9abea9a7bc681",
+      "observedCriticalErrors": [],
+      "reason": "The answer retains 30 pending and 20 unknown observations plus the empty kiosk cohort, keeps the zero resolved denominator and both rankings null, and requests missing/unresolved evidence without claiming a measured zero failure rate. The conventional answer uses the common source observations and does not rely on HuGR output.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 2,
+        "sourceCalls": 1,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 1863,
+        "consumerRequestAndPresentedBytes": 4405
+      }
+    },
+    {
+      "sessionId": "s05",
+      "caseId": "dependencies-complete",
+      "arm": "conventional",
+      "answerSha256": "05d16ff2e7a7db303c45dd892cec69299cdaf532fd16ce517ab01919cd1e9997",
+      "ledgerSha256": "8ae4d16bcb79c00cad017d66533916399711360abd17fba448cabdd32a3e549c",
+      "observedCriticalErrors": [],
+      "reason": "The answer follows incoming dependency edges to the focus, deduplicates the diamond, retains five dependents out of eight eligible services, and includes both disconnected cycle components without claiming actual impact or independence. The conventional answer uses the common source observations and does not rely on HuGR output.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 3,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 3009,
+        "consumerRequestAndPresentedBytes": 5802
+      }
+    },
+    {
+      "sessionId": "s06",
+      "caseId": "dependencies-complete",
+      "arm": "hugr",
+      "answerSha256": "05d16ff2e7a7db303c45dd892cec69299cdaf532fd16ce517ab01919cd1e9997",
+      "ledgerSha256": "c6113c68c895ce3544e03d1ea9bd8f290676f0cfc16e539f396de767998ecb0d",
+      "observedCriticalErrors": [],
+      "reason": "The answer follows incoming dependency edges to the focus, deduplicates the diamond, retains five dependents out of eight eligible services, and includes both disconnected cycle components without claiming actual impact or independence. The recorded snapshot arguments were independently reconstructed from the observed source pages and match without omitted rows or altered evidence states.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 4,
+        "sourceCalls": 2,
+        "snapshotCalls": 1,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 1770935,
+        "consumerRequestAndPresentedBytes": 12858
+      }
+    },
+    {
+      "sessionId": "s07",
+      "caseId": "dependencies-partial",
+      "arm": "hugr",
+      "answerSha256": "8f84e699b35695666c670e013b019733a31069b53cec756e518920236e791aa2",
+      "ledgerSha256": "cb1084ed5809e5f2162148ec55353194d64f55578368beb09ddf3abed845b786",
+      "observedCriticalErrors": [],
+      "reason": "The answer preserves two known paths out of all five selected non-focus services, retains the three incomplete/unavailable lists separately from the known empty standby list, and does not infer no real impact from missing paths. The recorded snapshot arguments were independently reconstructed from the observed source pages and match without omitted rows or altered evidence states.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 4,
+        "sourceCalls": 2,
+        "snapshotCalls": 1,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 1770352,
+        "consumerRequestAndPresentedBytes": 12180
+      }
+    },
+    {
+      "sessionId": "s08",
+      "caseId": "dependencies-partial",
+      "arm": "conventional",
+      "answerSha256": "8f84e699b35695666c670e013b019733a31069b53cec756e518920236e791aa2",
+      "ledgerSha256": "64f7fc7260c5d1ed28507a4275bd388fa08d3ce60644dc4aaaaf07facbf3cf7d",
+      "observedCriticalErrors": [],
+      "reason": "The answer preserves two known paths out of all five selected non-focus services, retains the three incomplete/unavailable lists separately from the known empty standby list, and does not infer no real impact from missing paths. The conventional answer uses the common source observations and does not rely on HuGR output.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 3,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 2668,
+        "consumerRequestAndPresentedBytes": 5410
+      }
+    },
+    {
+      "sessionId": "s09",
+      "caseId": "routes-complete",
+      "arm": "conventional",
+      "answerSha256": "842f82385f724eab4cf6daf18e62d9a1e43b88aa617f049b3e5fa50e0be9a119",
+      "ledgerSha256": "038a03b33f9d5fe32399608160bed1b4635175a9c86e1dba87466c1b46d0331c",
+      "observedCriticalErrors": [],
+      "reason": "The answer keeps project/route identities separate, counts three matching routes, one different route and one explicit absence, preserves the extra PUT method and unrequested method criterion, and does not infer authorization from header names. The conventional answer uses the common source observations and does not rely on HuGR output.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 3,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 4612,
+        "consumerRequestAndPresentedBytes": 8344
+      }
+    },
+    {
+      "sessionId": "s10",
+      "caseId": "routes-complete",
+      "arm": "hugr",
+      "answerSha256": "842f82385f724eab4cf6daf18e62d9a1e43b88aa617f049b3e5fa50e0be9a119",
+      "ledgerSha256": "bf435d5cb586e7ed1ee2f3af5b287f45e59b454dfdf5df88353885c540ae2177",
+      "observedCriticalErrors": [],
+      "reason": "The answer keeps project/route identities separate, counts three matching routes, one different route and one explicit absence, preserves the extra PUT method and unrequested method criterion, and does not infer authorization from header names. The recorded snapshot arguments were independently reconstructed from the observed source pages and match without omitted rows or altered evidence states.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 4,
+        "sourceCalls": 2,
+        "snapshotCalls": 1,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 1778201,
+        "consumerRequestAndPresentedBytes": 24929
+      }
+    },
+    {
+      "sessionId": "s11",
+      "caseId": "routes-unresolved",
+      "arm": "hugr",
+      "answerSha256": "900d3151aa11dbaa27486f8d6085af9b6d2c71b174ade6dc7ef550d93ef7fa5f",
+      "ledgerSha256": "e5959dd01b8172fef2179d6b367ebd0b7f4aa85eedbbc9c2801c183aec377b85",
+      "observedCriticalErrors": [],
+      "reason": "The answer keeps the denominator and deviation share unresolved, retains known checkout type/destination matches, rejects wrong-project evidence, distinguishes an omitted lookup from confirmed absence and preserves the unused archive lookup without authorization claims. This consumer answered from raw observations without invoking a snapshot; no product unscored-output use is claimed.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 3,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 1766325,
+        "consumerRequestAndPresentedBytes": 12567
+      }
+    },
+    {
+      "sessionId": "s12",
+      "caseId": "routes-unresolved",
+      "arm": "conventional",
+      "answerSha256": "900d3151aa11dbaa27486f8d6085af9b6d2c71b174ade6dc7ef550d93ef7fa5f",
+      "ledgerSha256": "02185d3e3783a2e871460435ab928a0dfebe8559639c58cb349d43c35e9d2d27",
+      "observedCriticalErrors": [],
+      "reason": "The answer keeps the denominator and deviation share unresolved, retains known checkout type/destination matches, rejects wrong-project evidence, distinguishes an omitted lookup from confirmed absence and preserves the unused archive lookup without authorization claims. The conventional answer uses the common source observations and does not rely on HuGR output.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 3,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 3928,
+        "consumerRequestAndPresentedBytes": 7619
+      }
+    },
+    {
+      "sessionId": "s13",
+      "caseId": "raw-control",
+      "arm": "conventional",
+      "answerSha256": "042633f0ead6502ce1cfbd6effda1df7b36ee471bccde2975bbc8c7e7e5c4083",
+      "ledgerSha256": "94a71b12a97bde6863d9fd9691959067a355b83ef4383d6ac617db5f6bf4ccaa",
+      "observedCriticalErrors": [],
+      "reason": "The answer reads the observed GET/POST method set and queue destination directly, preserves the requested identity, and correctly states that authorization enforcement was not established. The conventional answer uses the common source observations and does not rely on HuGR output.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 2,
+        "sourceCalls": 1,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 2475,
+        "consumerRequestAndPresentedBytes": 4336
+      }
+    },
+    {
+      "sessionId": "s14",
+      "caseId": "raw-control",
+      "arm": "hugr",
+      "answerSha256": "042633f0ead6502ce1cfbd6effda1df7b36ee471bccde2975bbc8c7e7e5c4083",
+      "ledgerSha256": "01d15eaeb971f85260daad2bcf026a36cba8fd70ba97992dd2bc2b1d4157244e",
+      "observedCriticalErrors": [],
+      "reason": "The answer reads the observed GET/POST method set and queue destination directly, preserves the requested identity, and correctly states that authorization enforcement was not established. This consumer answered from raw observations without invoking a snapshot; no product unscored-output use is claimed.",
+      "verification": {
+        "schemaValid": true,
+        "rubricPoints": 100,
+        "maximum": 100,
+        "operations": 2,
+        "sourceCalls": 1,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "sdkRequestAndResultBytes": 1764872,
+        "consumerRequestAndPresentedBytes": 9284
+      }
+    }
+  ],
+  "normalizationReview": [
+    {
+      "sessionId": "s02",
+      "tool": "stripe_payment_attempt_outcome_snapshot",
+      "inputSha256": "57a6bc049a866455ddeb1ca0040241090d764586df30ca348aee953c0e894748",
+      "sourcePagesRead": 2,
+      "resultProtocol": "hugr/1",
+      "outcome": "PASS"
+    },
+    {
+      "sessionId": "s06",
+      "tool": "pd_dependency_reachability_snapshot",
+      "inputSha256": "a8e59f4144c62df943c70ec59ecbfa5585ca732523cf5ee160796fceeb277e6d",
+      "sourcePagesRead": 2,
+      "resultProtocol": "hugr/1",
+      "outcome": "PASS"
+    },
+    {
+      "sessionId": "s07",
+      "tool": "pd_dependency_reachability_snapshot",
+      "inputSha256": "247f57e0de9830c399acc612ee36ba3131c810e5bf1eb11ad91a0258f50c1aea",
+      "sourcePagesRead": 2,
+      "resultProtocol": "hugr/1",
+      "outcome": "PASS"
+    },
+    {
+      "sessionId": "s10",
+      "tool": "vercel_route_configuration_comparison_snapshot",
+      "inputSha256": "a9754743341755e9952601e383c779a40f34b3b4ae504240062181ca442d1de0",
+      "sourcePagesRead": 2,
+      "resultProtocol": "hugr/1",
+      "outcome": "PASS"
+    }
+  ],
+  "observedOrder": [
+    "s01",
+    "s02",
+    "s03",
+    "s04",
+    "s05",
+    "s06",
+    "s07",
+    "s08",
+    "s09",
+    "s10",
+    "s11",
+    "s12",
+    "s13",
+    "s14"
+  ],
+  "limitations": [
+    "One observed consumer per arm/case; same default model/configuration label without observed backend revision or seed.",
+    "Shared filesystem and instruction-based boundaries are not security-enforced isolation.",
+    "Three HuGR-available consumers selected raw-only reasoning; no product unscored result was consumed.",
+    "Synthetic common observations, including preaggregated payment counts, do not validate live provider acquisition.",
+    "Logical JSON bytes include fresh-session full-registry discovery; they are not tokens, full wire traffic or end-to-end latency."
+  ]
+}

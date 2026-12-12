@@ -1,5 +1,7 @@
 # Architecture
 
+Operational comparison evidence lives in [utility48](../benchmarks/utility48/RESULTS.md). Its synthetic source MCP server and calculation bridge are test infrastructure, not another product runtime or registered provider. Consumers use the actual accepted standalone package when they choose a snapshot and prepare their own inputs from the shared sources. The CI replay binds the historical package and evidence; current distribution and contract gates remain separate.
+
 ## Non-negotiable product boundaries
 
 - MIT, standalone, free; no paid capabilities, account entitlement, proprietary host or Orchestra prerequisite.

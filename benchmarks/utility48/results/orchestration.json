@@ -1,0 +1,110 @@
+{
+  "format": "utility48-orchestration/1",
+  "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+  "consumerTemplateSha256": "94c97973bdd22437087583c8d6214d6a42fb5e045abe0d567c4d945159d479c2",
+  "frozenCommit": "7e5af2ad6a30beb226883cca508a0fcc86183dde",
+  "modelSelection": "The same inherited default model was selected for every consumer, without an override. Exact backend revision and sampling seed were not exposed.",
+  "contextPolicy": "Every consumer was spawned with fork_turns none and the same frozen CONSUMER.md text, replacing only CLI and SESSION paths.",
+  "replacementSessions": [],
+  "boundaryLimit": "Independent contexts and recorded CLI operations; shared filesystem access was limited by instructions, not a security boundary. The ledger is not an attestation of hidden model activity.",
+  "sessions": [
+    {
+      "sessionId": "s01",
+      "launchOrdinal": 1,
+      "agent": "/root/utility48_s01",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s02",
+      "launchOrdinal": 2,
+      "agent": "/root/utility48_s02",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s03",
+      "launchOrdinal": 3,
+      "agent": "/root/utility48_s03",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s04",
+      "launchOrdinal": 4,
+      "agent": "/root/utility48_s04",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s05",
+      "launchOrdinal": 5,
+      "agent": "/root/utility48_s05",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s06",
+      "launchOrdinal": 6,
+      "agent": "/root/utility48_s06",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s07",
+      "launchOrdinal": 7,
+      "agent": "/root/utility48_s07",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s08",
+      "launchOrdinal": 8,
+      "agent": "/root/utility48_s08",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s09",
+      "launchOrdinal": 9,
+      "agent": "/root/utility48_s09",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s10",
+      "launchOrdinal": 10,
+      "agent": "/root/utility48_s10",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s11",
+      "launchOrdinal": 11,
+      "agent": "/root/utility48_s11",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s12",
+      "launchOrdinal": 12,
+      "agent": "/root/utility48_s12",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s13",
+      "launchOrdinal": 13,
+      "agent": "/root/utility48_s13",
+      "forkTurns": "none",
+      "modelOverride": null
+    },
+    {
+      "sessionId": "s14",
+      "launchOrdinal": 14,
+      "agent": "/root/utility48_s14",
+      "forkTurns": "none",
+      "modelOverride": null
+    }
+  ]
+}
