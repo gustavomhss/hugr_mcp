@@ -27,6 +27,7 @@
     "./release-issue-delta-snapshot": "./src/tools/tl_release_regression_analysis/snapshot.ts",
     "./replay-issue-association-snapshot": "./src/tools/tl_replay_evidence_harvest/snapshot.ts",
     "./incident-rule-association-snapshot": "./src/tools/tl_incident_triage/snapshot.ts",
-    "./issue-event-detail-snapshot": "./src/tools/tl_issue_triage_and_forensics/snapshot.ts"
+    "./issue-event-detail-snapshot": "./src/tools/tl_issue_triage_and_forensics/snapshot.ts",
+    "./prevent-repository-context-snapshot": "./src/tools/tl_prevent_security_context/snapshot.ts"
   }
 }
