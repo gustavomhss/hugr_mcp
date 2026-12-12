@@ -38,6 +38,12 @@ The concise path reduced total full result size by 33.43% against the full compo
 | [Cloudflare](../../packages/runtime/test/utility/scope/cloudflare.ts) | 6 | 3,092 | 4,080 | 3,020 |
 | [EC2](../../packages/runtime/test/utility/scope/aws-ec2.ts) | 6 | 2,272 | 3,174 | 2,534 |
 
+## Does this reduce work across a whole task?
+
+The [separate Utility48 study](../../benchmarks/utility48/RESULTS.md) included discovery and input preparation. Both arms answered all seven tasks correctly. The arm with HuGR available recorded more bytes in every pair and used 23 operations versus 20, with 12 source-page calls in each arm. Four consumers invoked a snapshot. Three stayed with raw observations.
+
+The present experiment compares delivery formats on the same scripted reads. Its result-size reduction cannot establish lower end-to-end cost. A useful follow-up should check whether the server actually removes client reads and preparation, then count discovery, requests, results and follow-up calls for the entire task.
+
 ## What the fixtures cover
 
 - Stripe simulates one page per creation window, up to five newest test authorizations each. Their status at observation time cannot establish an approval rate. Partial pages leave the total unknown.
