@@ -60,3 +60,22 @@ export function workflowFixture(task: Trial) {
   }
   return setup;
 }
+
+// Pass one preserves the original interleaving. Later passes shuffle whole
+// question groups and rotate the order of their arms, independent of answers.
+export function workflowOrder(pass: number) {
+  if (!Number.isInteger(pass) || pass < 1 || pass > 5) throw Error("Expected pass 1 to 5");
+  const groups = [...new Set(workflows.map(t => t.id))].map(id => workflows.filter(t => t.id === id));
+  let seed = 42 + pass;
+  if (pass > 1) {
+    for (let i = groups.length - 1; i > 0; i--) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const j = Math.floor(seed / 2 ** 32 * (i + 1));
+      [groups[i], groups[j]] = [groups[j]!, groups[i]!];
+    }
+  }
+  return groups.flatMap(group => {
+    const start = (pass - 1) % group.length;
+    return [...group.slice(start), ...group.slice(0, start)];
+  });
+}
