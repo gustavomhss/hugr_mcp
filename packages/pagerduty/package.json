@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./acquisition-read-pilot": "./src/tools/tl_oncall_program_health_audit/acquisition.ts",
     "./scope-read-pilot": "./src/tools/tl_incident_automation_triage/scope.ts",
     "./review-read-pilot": "./src/tools/tl_escalation_resolver/review.ts",
     "./health-read-pilot": "./src/tools/tl_incident_health_snapshot/health.ts",

@@ -19,6 +19,7 @@
     "fast-check": "4.8.0"
   },
   "exports": {
+    "./acquisition-read-pilot": "./src/tools/tl_sre_alert_investigation/acquisition.ts",
     "./scope-read-pilot": "./src/tools/tl_platform_incident_triage/scope.ts",
     "./review-read-pilot": "./src/tools/tl_incident_triage/review.ts",
     "./workload-throughput-snapshot": "./src/tools/tl_platform_incident_triage/snapshot.ts",
