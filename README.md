@@ -6,7 +6,9 @@ Free, open-source, self-hosted MCP tools for operational diagnosis, correlation 
 
 ## Project status
 
-This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code. Eighty-seven IDs now have reviewed offline-only snapshot implementations; their original live handlers remain unqualified. The other 21 IDs still require individual qualification. There is no public runtime release at this stage.
+This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code. Ninety IDs now have reviewed offline-only snapshot implementations; their original live handlers remain unqualified. The other 18 IDs still require individual qualification. There is no public runtime release at this stage.
+
+The latest bounded additions review [notification-policy associations](evidence/cloudflare/alert_notification_association_snapshot.md), [SSO membership evidence](evidence/vercel/sso_access_evidence_snapshot.md) and [IPv4 address/range membership](evidence/supabase/network_address_membership_snapshot.md). Their supplied observations retain explicit identities, source gaps and complete unscored evidence; they do not establish notification delivery, authentication or network reachability.
 
 ## Start here
 
@@ -59,5 +61,4 @@ pnpm --filter @hugr/mcp-runtime... install --prod --frozen-lockfile
 node packages/runtime/bin/hugr-mcp.mjs --catalog
 ```
 
-Use an absolute path to `packages/runtime/bin/hugr-mcp.mjs` as the Node argument in your MCP client. See [standalone runtime and client configuration](packages/runtime/README.md). The explicit registry exposes only the reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2, Cloudflare, IAM, AWS Security and AWS Security Ext snapshots (eighty-seven tools). No live provider access or synthetic fixture is exposed.
-
+Use an absolute path to `packages/runtime/bin/hugr-mcp.mjs` as the Node argument in your MCP client. See [standalone runtime and client configuration](packages/runtime/README.md). The explicit registry exposes only the reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2, Cloudflare, IAM, AWS Security and AWS Security Ext snapshots (ninety tools). No live provider access or synthetic fixture is exposed.

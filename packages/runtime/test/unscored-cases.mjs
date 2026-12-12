@@ -15,7 +15,10 @@ import { unscoredCases as authorizationIncidentSandboxUnscoredCases } from "./au
 
 import { unscoredCases as roleScopeUnscoredCases } from "./iam-role-scope-cases.mjs";
 
+import { unscoredCases as alertAccessNetworkUnscoredCases } from "./alert-access-network-cases.mjs";
+
 export const unscoredCases = [
+  ...alertAccessNetworkUnscoredCases,
   ...roleScopeUnscoredCases,
   ...authorizationIncidentSandboxUnscoredCases,
   ...cardIncidentDnsUnscoredCases,

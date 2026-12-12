@@ -296,7 +296,11 @@
     {
       "id": "cloudflare/sre_alert_investigation",
       "path": "packages/cloudflare/src/tools/tl_sre_alert_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_alert_notification_association_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/alert_notification_association_snapshot.md"
     },
     {
       "id": "cloudflare/threat_triage",
@@ -701,7 +705,11 @@
     {
       "id": "supabase/network_threat_view",
       "path": "packages/supabase/src/tools/tl_network_threat_view",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_network_address_membership_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/network_address_membership_snapshot.md"
     },
     {
       "id": "supabase/pitr_restore_readiness",
@@ -879,7 +887,11 @@
     {
       "id": "vercel/sso_lockout_diagnosis",
       "path": "packages/vercel/src/tools/tl_sso_lockout_diagnosis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_sso_access_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/sso_access_evidence_snapshot.md"
     },
     {
       "id": "vercel/webhook_registration_check",
