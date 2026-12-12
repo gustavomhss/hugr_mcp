@@ -18,6 +18,9 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./pilot/postmortem_builder": "./src/tools/tl_postmortem_builder/collection-pilot.ts",
+    "./pilot/pre_deploy_baseline_snapshot": "./src/tools/tl_pre_deploy_baseline_snapshot/collection-pilot.ts",
+    "./pilot/replay_evidence_harvest": "./src/tools/tl_replay_evidence_harvest/collection-pilot.ts",
     "./acquisition-read-pilot": "./src/tools/tl_issue_triage_and_forensics/acquisition.ts",
     "./scope-read-pilot": "./src/tools/tl_incident_triage/scope.ts",
     "./review-read-pilot": "./src/tools/tl_alert_noise_audit/review.ts",

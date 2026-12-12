@@ -18,6 +18,11 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./pilot/related_incident_audit": "./src/tools/tl_related_incident_audit/collection-pilot.ts",
+    "./pilot/required_field_audit": "./src/tools/tl_required_field_audit/collection-pilot.ts",
+    "./pilot/service_topology_snapshot": "./src/tools/tl_service_topology_snapshot/collection-pilot.ts",
+    "./pilot/status_post_ready": "./src/tools/tl_status_post_ready/collection-pilot.ts",
+    "./pilot/workflow_finder": "./src/tools/tl_workflow_finder/collection-pilot.ts",
     "./acquisition-read-pilot": "./src/tools/tl_oncall_program_health_audit/acquisition.ts",
     "./scope-read-pilot": "./src/tools/tl_incident_automation_triage/scope.ts",
     "./review-read-pilot": "./src/tools/tl_escalation_resolver/review.ts",

@@ -18,6 +18,15 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./pilot/cancellation_spike_analysis": "./src/tools/tl_cancellation_spike_analysis/collection-pilot.ts",
+    "./pilot/card_cancellation_verifier": "./src/tools/tl_card_cancellation_verifier/collection-pilot.ts",
+    "./pilot/dispute_portfolio_review": "./src/tools/tl_dispute_portfolio_review/collection-pilot.ts",
+    "./pilot/entitlement_rollout_verifier": "./src/tools/tl_entitlement_rollout_verifier/collection-pilot.ts",
+    "./pilot/ops_charge_refund_resolver": "./src/tools/tl_ops_charge_refund_resolver/collection-pilot.ts",
+    "./pilot/payment_3ds_diagnosis": "./src/tools/tl_payment_3ds_diagnosis/collection-pilot.ts",
+    "./pilot/payment_failure_triage": "./src/tools/tl_payment_failure_triage/collection-pilot.ts",
+    "./pilot/price_migration_verifier": "./src/tools/tl_price_migration_verifier/collection-pilot.ts",
+    "./pilot/webhook_delivery_lag_vs_edge": "./src/tools/tl_webhook_delivery_lag_vs_edge/collection-pilot.ts",
     "./acquisition-read-pilot": "./src/tools/tl_balance_fund_flow_reconciliation/acquisition.ts",
     "./scope-read-pilot": "./src/tools/tl_authorization_pattern_analysis/scope.ts",
     "./review-read-pilot": "./src/tools/tl_account_capability_inspector/review.ts",

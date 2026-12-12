@@ -1,0 +1,74 @@
+[
+  {
+    "id": "stripe/cancellation_spike_analysis",
+    "source": "local",
+    "question": "How many comparable starting cohorts meet the cancellation increase threshold?",
+    "scope": "Up to 24 paired counts over two equal, disjoint windows within 48 hours with minimum population and basis-point threshold pinned. Counts separate incomplete and small cohorts.",
+    "gap": "The host attests cohort continuity and exclusion of entrants. An increase alone gives no cause.",
+    "decision": "Retain the local comparison and evaluate preparation effort for matching cohort definitions.",
+    "evidence": "evidence/stripe/cancellation_rate_snapshot.md"
+  },
+  {
+    "id": "stripe/card_cancellation_verifier",
+    "source": "local",
+    "question": "Which supplied authorizations explicitly link to the focal card and remain pending?",
+    "scope": "One card alias and up to 16 synthetic authorization references at a fixed capture time. Report focal status, comparable pending counts and unresolved candidates.",
+    "gap": "A missing link or incomplete selection cannot exclude pending activity. Current metadata cannot prove cancellation history.",
+    "decision": "Keep the offline reference comparison and evaluate whether readers distinguish unresolved references from observed absence.",
+    "evidence": "evidence/stripe/card_authorization_evidence_snapshot.md"
+  },
+  {
+    "id": "stripe/dispute_portfolio_review",
+    "source": "local",
+    "question": "What fraction of adjudicated dispute amounts is classified lost?",
+    "scope": "Up to 24 disjoint aggregate rows in one currency over at most one day. Reconcile each partition and report lost versus adjudicated minor units with excluded buckets.",
+    "gap": "The host attests disjointness. Amount classes cannot establish settlement or case counts.",
+    "decision": "Retain the local reconciliation and evaluate the work needed to normalize outcome partitions.",
+    "evidence": "evidence/stripe/dispute_amount_reconciliation_snapshot.md"
+  },
+  {
+    "id": "stripe/ops_charge_refund_resolver",
+    "source": "local",
+    "question": "How do comparable confirmed refund amounts differ from expectations?",
+    "scope": "Join up to 24 expected charges and 48 individual synthetic refund observations by alias at one capture time and currency. Sum confirmed and pending amounts separately and report directional counts and exclusions.",
+    "gap": "The operator supplies expectations and coverage. Equal totals can hide opposite differences.",
+    "decision": "Keep the offline ledger join and evaluate preparation of expectations and independent refund records.",
+    "evidence": "evidence/stripe/refund_amount_review_snapshot.md"
+  },
+  {
+    "id": "cloudflare/account_security_investigation",
+    "source": "documentary",
+    "question": "Which supplied audit actor references match account inventory aliases?",
+    "scope": "Up to eight rows each for audit, member and token observations. Summarize determinate same-account reference matches and unresolved rows.",
+    "gap": "Incomplete inventories and identity disagreement restrict comparisons. Alias matches cannot establish attribution.",
+    "decision": "Preserve offline scope for supplied reference associations only.",
+    "evidence": "evidence/cloudflare/account_actor_reference_snapshot.md"
+  },
+  {
+    "id": "aws-security/guardduty_finding_details",
+    "source": "documentary",
+    "question": "Which supplied finding details meet a declared severity minimum?",
+    "scope": "Up to 24 unique observations at one capture time, grouped by supplied type and resource type with unknown data retained.",
+    "gap": "Missing severity prevents comparison and caller-declared coverage cannot establish completeness.",
+    "decision": "Preserve offline scope for descriptive counts and groupings only.",
+    "evidence": "evidence/aws-security/guardduty_finding_detail_snapshot.md"
+  },
+  {
+    "id": "supabase/jwt_rotation_scope",
+    "source": "documentary",
+    "question": "Which supplied function flags explicitly report JWT verification enabled?",
+    "scope": "At most 24 function flags and 24 name classifications, with separate configuration presence observations. Retain unknown values and independent source states.",
+    "gap": "Reported flags cannot establish effective behavior or rotation impact.",
+    "decision": "Preserve offline scope for configuration inventory only.",
+    "evidence": "evidence/supabase/jwt_configuration_inventory_snapshot.md"
+  },
+  {
+    "id": "cloudflare/bgp_anomaly_investigation",
+    "source": "documentary",
+    "question": "Which selected prefix aliases have exact supplied event associations?",
+    "scope": "Up to eight selected prefixes, eight announcements and eight rows per event family. Report exact matches, unresolved associations and unused observations.",
+    "gap": "A common alias does not validate source labels or establish cause. Missing references limit coverage.",
+    "decision": "Preserve offline scope for supplied alias relationships only.",
+    "evidence": "evidence/cloudflare/bgp_prefix_event_association_snapshot.md"
+  }
+]

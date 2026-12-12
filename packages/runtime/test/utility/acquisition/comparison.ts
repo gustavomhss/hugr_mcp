@@ -6,7 +6,7 @@ import { runArm } from "../operations/runner.js";
 import { dispatch, invoke } from "../operations/session.js";
 import type { Target } from "../operations/targets.js";
 import { ReadFailure, replay } from "../replay.js";
-import { targets } from "./targets.js";
+import { targets as original } from "./targets.js";
 
 const input = z.strictObject({ path: z.string().min(1), query: z.record(z.string(), z.string()) });
 const failure = z.strictObject({ reason: z.enum(["timeout", "unavailable", "not_found"]) });
@@ -40,7 +40,7 @@ export function sourceTool(target: Target, source: ReturnType<typeof replay>): L
   };
 }
 
-async function directReads(index: number) {
+async function directReads(index: number, targets: Target[]) {
   const calls = targets.map(target => {
     const scenario = target.fixture.cases[index]!;
     const source = replay(scenario.reads);
@@ -75,8 +75,8 @@ async function directReads(index: number) {
   });
 }
 
-export async function compareAcquisition(index: number) {
-  const direct = await directReads(index);
+export async function compareAcquisition(index: number, targets = original) {
+  const direct = await directReads(index, targets);
   const batch = await runArm(index, "batch", targets);
   const composite = await runArm(index, "composite", targets);
   const concise = await runArm(index, "concise", targets);
