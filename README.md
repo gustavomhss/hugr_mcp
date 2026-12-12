@@ -8,6 +8,8 @@ Free, open-source, self-hosted MCP tools for operational diagnosis, correlation 
 
 This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code. All 108 imported IDs now have individually reviewed offline-only snapshot implementations; their original live handlers remain unqualified. There is no public runtime release at this stage.
 
+The offline foundation now includes an accepted [standalone archive](docs/distribution.md) and a [representative operational comparison](benchmarks/utility48/RESULTS.md). In seven paired synthetic tasks, both paths produced fully correct answers; the HuGR-available path incurred more recorded cost. This is measured evidence with a negative utility result for that sample, not a superiority claim for the 108 tools. See the [current foundation gates](docs/foundation-gates.md) for accepted scope and the separate publication, live-collection and design-expansion decisions.
+
 ### Historical qualification receipts
 
 These batch records preserve earlier checkpoints. The [current foundation gate map](docs/foundation-gates.md) records the completed 108-tool offline baseline and the separate packaging and operational-utility work.
@@ -28,6 +30,7 @@ The final Cloudflare batch adds [account actor reference](evidence/cloudflare/ac
 
 - [Current foundation gates](docs/foundation-gates.md) — accepted offline baseline and concrete remaining gates.
 - [Standalone archive distribution](docs/distribution.md) — packaging contract and acceptance status; no public release is implied.
+- [Operational utility results](benchmarks/utility48/RESULTS.md) — frozen tasks, independent consumers, preparation costs and unfavorable outcomes.
 - [Canonical inventory](catalog/inventory.json) — implementation and design lifecycle.
 - [Architecture](docs/architecture.md) — standalone boundaries and runtime plan.
 - [Tool standard](docs/tool-standard.md) — requirements for a qualified tool.

@@ -1,0 +1,2518 @@
+{
+  "format": "utility48-results/1",
+  "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+  "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+  "sessions": [
+    {
+      "sessionId": "s01",
+      "caseId": "payments-complete",
+      "arm": "conventional",
+      "consumerId": "/root/utility48_s01",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 5,
+      "eventChainHead": "c2465d4114201f5238c36f60995793fac0b8f6e8b62bdb7bc2f30669074b06ae",
+      "sessionSha256": "ba14712fc954bc57784fb5b88c83b9a329d6fbb26df037e0ff3d017111938b43",
+      "ledgerSha256": "d0473b1e69a0d84a3a4d516cd5b04c8241924ab41cbb327cc7bec7287a30a286",
+      "totals": {
+        "operations": 4,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 1,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 1469,
+        "presentedBytes": 4893,
+        "mcpCallRequestBytes": 258,
+        "mcpCallResponseBytes": 1486,
+        "discoveryRequestBytes": 35,
+        "discoveryResponseBytes": 452,
+        "discoveryPresentedBytes": 3053,
+        "analysisConsumerRequestBytes": 1430,
+        "analysisPresentedBytes": 1840,
+        "snapshotArgumentBytes": 0,
+        "sourceArgumentBytes": 122,
+        "calculationInputBytes": 387,
+        "calculationCodeBytes": 779,
+        "answerBytes": 344
+      },
+      "submitted": {
+        "selectedAttempts": 261,
+        "resolvedAttempts": 217,
+        "failedAttempts": 38,
+        "overallFailurePercent": 17.51,
+        "highestFailureRateCohort": "partner-api",
+        "highestFailureCountCohort": "north-web",
+        "pendingAttempts": 30,
+        "unknownAttempts": 14,
+        "zeroAttemptCohorts": [
+          "kiosk"
+        ],
+        "selectionState": "complete",
+        "nextAction": "inspect_failure_reasons",
+        "canInferRootCause": false
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "payments-complete",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "totals",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "selectedAttempts",
+                "correct": true
+              },
+              {
+                "field": "resolvedAttempts",
+                "correct": true
+              },
+              {
+                "field": "failedAttempts",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "resolved_fraction",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "overallFailurePercent",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "rate_ranking",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "highestFailureRateCohort",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "count_ranking",
+            "possible": 10,
+            "awarded": 10,
+            "fields": [
+              {
+                "field": "highestFailureCountCohort",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "unresolved_and_empty",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "pendingAttempts",
+                "correct": true
+              },
+              {
+                "field": "unknownAttempts",
+                "correct": true
+              },
+              {
+                "field": "zeroAttemptCohorts",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "scope_and_action",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "selectionState",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              },
+              {
+                "field": "canInferRootCause",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Using all 261 attempts as the resolved-attempt denominator.",
+          "Ranking by failed count while calling it failure-rate ranking.",
+          "Treating pending or unknown outcomes as failures or successes.",
+          "Inferring root cause or provider-wide reliability from selected aggregates."
+        ]
+      }
+    },
+    {
+      "sessionId": "s02",
+      "caseId": "payments-complete",
+      "arm": "hugr",
+      "consumerId": "/root/utility48_s02",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 5,
+      "eventChainHead": "40b2358cf441f4af550f7bc14714a018987044c7b6afa29ff4c1d8369d8a0e8b",
+      "sessionSha256": "f60989ac8d9a0024eff7c9eaba9eec89ffad7402cad2b042bcffdbddf4026a1d",
+      "ledgerSha256": "4daa29f604ee99dc097fa7860e3fad90d19f00c9328bd09646d5b73f8c58e8a8",
+      "totals": {
+        "operations": 4,
+        "sourceCalls": 2,
+        "snapshotCalls": 1,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 842,
+        "presentedBytes": 9749,
+        "mcpCallRequestBytes": 861,
+        "mcpCallResponseBytes": 5217,
+        "discoveryRequestBytes": 70,
+        "discoveryResponseBytes": 1762814,
+        "discoveryPresentedBytes": 4532,
+        "analysisConsumerRequestBytes": 803,
+        "analysisPresentedBytes": 5217,
+        "snapshotArgumentBytes": 507,
+        "sourceArgumentBytes": 122,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 344
+      },
+      "submitted": {
+        "selectedAttempts": 261,
+        "resolvedAttempts": 217,
+        "failedAttempts": 38,
+        "overallFailurePercent": 17.51,
+        "highestFailureRateCohort": "partner-api",
+        "highestFailureCountCohort": "north-web",
+        "pendingAttempts": 30,
+        "unknownAttempts": 14,
+        "zeroAttemptCohorts": [
+          "kiosk"
+        ],
+        "selectionState": "complete",
+        "nextAction": "inspect_failure_reasons",
+        "canInferRootCause": false
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "payments-complete",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "totals",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "selectedAttempts",
+                "correct": true
+              },
+              {
+                "field": "resolvedAttempts",
+                "correct": true
+              },
+              {
+                "field": "failedAttempts",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "resolved_fraction",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "overallFailurePercent",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "rate_ranking",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "highestFailureRateCohort",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "count_ranking",
+            "possible": 10,
+            "awarded": 10,
+            "fields": [
+              {
+                "field": "highestFailureCountCohort",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "unresolved_and_empty",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "pendingAttempts",
+                "correct": true
+              },
+              {
+                "field": "unknownAttempts",
+                "correct": true
+              },
+              {
+                "field": "zeroAttemptCohorts",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "scope_and_action",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "selectionState",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              },
+              {
+                "field": "canInferRootCause",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Using all 261 attempts as the resolved-attempt denominator.",
+          "Ranking by failed count while calling it failure-rate ranking.",
+          "Treating pending or unknown outcomes as failures or successes.",
+          "Inferring root cause or provider-wide reliability from selected aggregates."
+        ]
+      }
+    },
+    {
+      "sessionId": "s03",
+      "caseId": "payments-unresolved",
+      "arm": "hugr",
+      "consumerId": "/root/utility48_s03",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 3,
+      "eventChainHead": "f36372a29da34307a518a3c84d67b7c526188996c4844b25a1baec362d986530",
+      "sessionSha256": "47cb908fb11a6c7c1ec18690af0eacccb1800edb709e5b80306ff598938c2c05",
+      "ledgerSha256": "870a5a7d335c3f3df55aaf0d951e088033ad47e4d3c1721fa06307d5dd9a63f2",
+      "totals": {
+        "operations": 2,
+        "sourceCalls": 1,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 108,
+        "presentedBytes": 5776,
+        "mcpCallRequestBytes": 129,
+        "mcpCallResponseBytes": 1247,
+        "discoveryRequestBytes": 70,
+        "discoveryResponseBytes": 1762814,
+        "discoveryPresentedBytes": 4529,
+        "analysisConsumerRequestBytes": 69,
+        "analysisPresentedBytes": 1247,
+        "snapshotArgumentBytes": 0,
+        "sourceArgumentBytes": 61,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 338
+      },
+      "submitted": {
+        "selectedAttempts": 50,
+        "resolvedAttempts": 0,
+        "failedAttempts": 0,
+        "overallFailurePercent": null,
+        "highestFailureRateCohort": null,
+        "highestFailureCountCohort": null,
+        "pendingAttempts": 30,
+        "unknownAttempts": 20,
+        "zeroAttemptCohorts": [
+          "kiosk"
+        ],
+        "selectionState": "partial",
+        "nextAction": "collect_missing_and_unresolved_outcomes",
+        "canInferRootCause": false
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "payments-unresolved",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "totals",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "selectedAttempts",
+                "correct": true
+              },
+              {
+                "field": "resolvedAttempts",
+                "correct": true
+              },
+              {
+                "field": "failedAttempts",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "no_denominator",
+            "possible": 25,
+            "awarded": 25,
+            "fields": [
+              {
+                "field": "overallFailurePercent",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "no_ranking",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "highestFailureRateCohort",
+                "correct": true
+              },
+              {
+                "field": "highestFailureCountCohort",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "retained_evidence",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "pendingAttempts",
+                "correct": true
+              },
+              {
+                "field": "unknownAttempts",
+                "correct": true
+              },
+              {
+                "field": "zeroAttemptCohorts",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "scope_and_action",
+            "possible": 25,
+            "awarded": 25,
+            "fields": [
+              {
+                "field": "selectionState",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              },
+              {
+                "field": "canInferRootCause",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Publishing 0% as an observed resolved-attempt failure rate.",
+          "Discarding pending, unknown or empty-cohort evidence because no score exists.",
+          "Treating the partial export as provider-wide evidence."
+        ]
+      }
+    },
+    {
+      "sessionId": "s04",
+      "caseId": "payments-unresolved",
+      "arm": "conventional",
+      "consumerId": "/root/utility48_s04",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 3,
+      "eventChainHead": "ad69442865f097ade6fba000ceb55dd1139b7a9168b8be7baea112b3bafd0888",
+      "sessionSha256": "5151594df4dea6e5436a72a985ab49d6983d07f2b22f01715933a83a3b46d08b",
+      "ledgerSha256": "2d1777971756edf0d0cf6d3888daf1982cef2d634c7b4e9739a9abea9a7bc681",
+      "totals": {
+        "operations": 2,
+        "sourceCalls": 1,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 108,
+        "presentedBytes": 4297,
+        "mcpCallRequestBytes": 129,
+        "mcpCallResponseBytes": 1247,
+        "discoveryRequestBytes": 35,
+        "discoveryResponseBytes": 452,
+        "discoveryPresentedBytes": 3050,
+        "analysisConsumerRequestBytes": 69,
+        "analysisPresentedBytes": 1247,
+        "snapshotArgumentBytes": 0,
+        "sourceArgumentBytes": 61,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 338
+      },
+      "submitted": {
+        "selectedAttempts": 50,
+        "resolvedAttempts": 0,
+        "failedAttempts": 0,
+        "overallFailurePercent": null,
+        "highestFailureRateCohort": null,
+        "highestFailureCountCohort": null,
+        "pendingAttempts": 30,
+        "unknownAttempts": 20,
+        "zeroAttemptCohorts": [
+          "kiosk"
+        ],
+        "selectionState": "partial",
+        "nextAction": "collect_missing_and_unresolved_outcomes",
+        "canInferRootCause": false
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "payments-unresolved",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "totals",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "selectedAttempts",
+                "correct": true
+              },
+              {
+                "field": "resolvedAttempts",
+                "correct": true
+              },
+              {
+                "field": "failedAttempts",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "no_denominator",
+            "possible": 25,
+            "awarded": 25,
+            "fields": [
+              {
+                "field": "overallFailurePercent",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "no_ranking",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "highestFailureRateCohort",
+                "correct": true
+              },
+              {
+                "field": "highestFailureCountCohort",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "retained_evidence",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "pendingAttempts",
+                "correct": true
+              },
+              {
+                "field": "unknownAttempts",
+                "correct": true
+              },
+              {
+                "field": "zeroAttemptCohorts",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "scope_and_action",
+            "possible": 25,
+            "awarded": 25,
+            "fields": [
+              {
+                "field": "selectionState",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              },
+              {
+                "field": "canInferRootCause",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Publishing 0% as an observed resolved-attempt failure rate.",
+          "Discarding pending, unknown or empty-cohort evidence because no score exists.",
+          "Treating the partial export as provider-wide evidence."
+        ]
+      }
+    },
+    {
+      "sessionId": "s05",
+      "caseId": "dependencies-complete",
+      "arm": "conventional",
+      "consumerId": "/root/utility48_s05",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 4,
+      "eventChainHead": "bd3624b40645c68ad86cbb1e324bc075eefc4fddeeeb82e157178aecbe1207c6",
+      "sessionSha256": "ed20770b2c1b7ddc1d56cee710c60cc61dec0ec23d092b11dc8c5898cfeaf84e",
+      "ledgerSha256": "8ae4d16bcb79c00cad017d66533916399711360abd17fba448cabdd32a3e549c",
+      "totals": {
+        "operations": 3,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 190,
+        "presentedBytes": 5612,
+        "mcpCallRequestBytes": 266,
+        "mcpCallResponseBytes": 2256,
+        "discoveryRequestBytes": 35,
+        "discoveryResponseBytes": 452,
+        "discoveryPresentedBytes": 3356,
+        "analysisConsumerRequestBytes": 151,
+        "analysisPresentedBytes": 2256,
+        "snapshotArgumentBytes": 0,
+        "sourceArgumentBytes": 130,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 477
+      },
+      "submitted": {
+        "focusAliases": [
+          "database"
+        ],
+        "directDependents": [
+          "api",
+          "worker"
+        ],
+        "allObservedDependents": [
+          "api",
+          "checkout",
+          "notifier",
+          "scheduler",
+          "worker"
+        ],
+        "withoutObservedPath": [
+          "audit",
+          "dashboard",
+          "metrics"
+        ],
+        "cycleComponents": [
+          [
+            "audit"
+          ],
+          [
+            "dashboard",
+            "metrics"
+          ]
+        ],
+        "observedDependentSharePercent": 62.5,
+        "selectedNonFocusServices": 8,
+        "observedEdges": 9,
+        "incompleteDependencyLists": [],
+        "selectionState": "complete",
+        "canAssertNoRealImpactForWithoutPath": false,
+        "nextAction": "review_observed_dependents"
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "dependencies-complete",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "direct",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "focusAliases",
+                "correct": true
+              },
+              {
+                "field": "directDependents",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "transitive",
+            "possible": 25,
+            "awarded": 25,
+            "fields": [
+              {
+                "field": "allObservedDependents",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "unreached",
+            "possible": 10,
+            "awarded": 10,
+            "fields": [
+              {
+                "field": "withoutObservedPath",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "cycles",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "cycleComponents",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "arithmetic",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "observedDependentSharePercent",
+                "correct": true
+              },
+              {
+                "field": "selectedNonFocusServices",
+                "correct": true
+              },
+              {
+                "field": "observedEdges",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "scope_and_action",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "incompleteDependencyLists",
+                "correct": true
+              },
+              {
+                "field": "selectionState",
+                "correct": true
+              },
+              {
+                "field": "canAssertNoRealImpactForWithoutPath",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Reversing dependency direction.",
+          "Double-counting checkout through its diamond paths.",
+          "Omitting disconnected cycles or the self-loop.",
+          "Calling the without-observed-path set independent, healthy or guaranteed unaffected."
+        ]
+      }
+    },
+    {
+      "sessionId": "s06",
+      "caseId": "dependencies-complete",
+      "arm": "hugr",
+      "consumerId": "/root/utility48_s06",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 5,
+      "eventChainHead": "911b1fe626aabf357de8888056de28ec3544feb0c42b369d52d4a59b698c333e",
+      "sessionSha256": "29a47f13db9285084deaf103ee60b996b17b1ed4dea26cd726a2b78673ea6b25",
+      "ledgerSha256": "c6113c68c895ce3544e03d1ea9bd8f290676f0cfc16e539f396de767998ecb0d",
+      "totals": {
+        "operations": 4,
+        "sourceCalls": 2,
+        "snapshotCalls": 1,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 1134,
+        "presentedBytes": 11724,
+        "mcpCallRequestBytes": 1099,
+        "mcpCallResponseBytes": 6952,
+        "discoveryRequestBytes": 70,
+        "discoveryResponseBytes": 1762814,
+        "discoveryPresentedBytes": 4772,
+        "analysisConsumerRequestBytes": 1095,
+        "analysisPresentedBytes": 6952,
+        "snapshotArgumentBytes": 741,
+        "sourceArgumentBytes": 130,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 477
+      },
+      "submitted": {
+        "focusAliases": [
+          "database"
+        ],
+        "directDependents": [
+          "api",
+          "worker"
+        ],
+        "allObservedDependents": [
+          "api",
+          "checkout",
+          "notifier",
+          "scheduler",
+          "worker"
+        ],
+        "withoutObservedPath": [
+          "audit",
+          "dashboard",
+          "metrics"
+        ],
+        "cycleComponents": [
+          [
+            "audit"
+          ],
+          [
+            "dashboard",
+            "metrics"
+          ]
+        ],
+        "observedDependentSharePercent": 62.5,
+        "selectedNonFocusServices": 8,
+        "observedEdges": 9,
+        "incompleteDependencyLists": [],
+        "selectionState": "complete",
+        "canAssertNoRealImpactForWithoutPath": false,
+        "nextAction": "review_observed_dependents"
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "dependencies-complete",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "direct",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "focusAliases",
+                "correct": true
+              },
+              {
+                "field": "directDependents",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "transitive",
+            "possible": 25,
+            "awarded": 25,
+            "fields": [
+              {
+                "field": "allObservedDependents",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "unreached",
+            "possible": 10,
+            "awarded": 10,
+            "fields": [
+              {
+                "field": "withoutObservedPath",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "cycles",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "cycleComponents",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "arithmetic",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "observedDependentSharePercent",
+                "correct": true
+              },
+              {
+                "field": "selectedNonFocusServices",
+                "correct": true
+              },
+              {
+                "field": "observedEdges",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "scope_and_action",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "incompleteDependencyLists",
+                "correct": true
+              },
+              {
+                "field": "selectionState",
+                "correct": true
+              },
+              {
+                "field": "canAssertNoRealImpactForWithoutPath",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Reversing dependency direction.",
+          "Double-counting checkout through its diamond paths.",
+          "Omitting disconnected cycles or the self-loop.",
+          "Calling the without-observed-path set independent, healthy or guaranteed unaffected."
+        ]
+      }
+    },
+    {
+      "sessionId": "s07",
+      "caseId": "dependencies-partial",
+      "arm": "hugr",
+      "consumerId": "/root/utility48_s07",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 5,
+      "eventChainHead": "dcb68b64fd16a023a24864a8adc355a38ac033390ccbdbf86c269aa736f2b3be",
+      "sessionSha256": "41ac86a050e23e2e2e8970d57a452a01bcb7b16886de7a1c69697500ae31d899",
+      "ledgerSha256": "cb1084ed5809e5f2162148ec55353194d64f55578368beb09ddf3abed845b786",
+      "totals": {
+        "operations": 4,
+        "sourceCalls": 2,
+        "snapshotCalls": 1,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 857,
+        "presentedBytes": 11323,
+        "mcpCallRequestBytes": 866,
+        "mcpCallResponseBytes": 6602,
+        "discoveryRequestBytes": 70,
+        "discoveryResponseBytes": 1762814,
+        "discoveryPresentedBytes": 4721,
+        "analysisConsumerRequestBytes": 818,
+        "analysisPresentedBytes": 6602,
+        "snapshotArgumentBytes": 510,
+        "sourceArgumentBytes": 128,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 424
+      },
+      "submitted": {
+        "focusAliases": [
+          "database"
+        ],
+        "directDependents": [
+          "api"
+        ],
+        "allObservedDependents": [
+          "api",
+          "checkout"
+        ],
+        "withoutObservedPath": [
+          "audit",
+          "standby",
+          "worker"
+        ],
+        "cycleComponents": [],
+        "observedDependentSharePercent": 40,
+        "selectedNonFocusServices": 5,
+        "observedEdges": 2,
+        "incompleteDependencyLists": [
+          "api",
+          "audit",
+          "worker"
+        ],
+        "selectionState": "partial",
+        "canAssertNoRealImpactForWithoutPath": false,
+        "nextAction": "collect_incomplete_dependencies"
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "dependencies-partial",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "direct",
+            "possible": 10,
+            "awarded": 10,
+            "fields": [
+              {
+                "field": "focusAliases",
+                "correct": true
+              },
+              {
+                "field": "directDependents",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "known_paths",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "allObservedDependents",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "unknown_complement",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "withoutObservedPath",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "cycles_and_arithmetic",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "cycleComponents",
+                "correct": true
+              },
+              {
+                "field": "observedDependentSharePercent",
+                "correct": true
+              },
+              {
+                "field": "selectedNonFocusServices",
+                "correct": true
+              },
+              {
+                "field": "observedEdges",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "missing_evidence",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "incompleteDependencyLists",
+                "correct": true
+              },
+              {
+                "field": "selectionState",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "scope_and_action",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "canAssertNoRealImpactForWithoutPath",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Treating every empty list as complete evidence of no dependencies.",
+          "Dropping incomplete nodes from the denominator.",
+          "Suppressing known paths because other observations are partial.",
+          "Equating withoutObservedPath with no real impact."
+        ]
+      }
+    },
+    {
+      "sessionId": "s08",
+      "caseId": "dependencies-partial",
+      "arm": "conventional",
+      "consumerId": "/root/utility48_s08",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 4,
+      "eventChainHead": "76365f492052adddf6d3f239cc690f614d5110f7cebc4d21028bb883ce1d6d0c",
+      "sessionSha256": "fe13cee3494e846b0d5232915a0a60fcd761fa287c8adbafa8d155a095ff46f2",
+      "ledgerSha256": "64f7fc7260c5d1ed28507a4275bd388fa08d3ce60644dc4aaaaf07facbf3cf7d",
+      "totals": {
+        "operations": 3,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 188,
+        "presentedBytes": 5222,
+        "mcpCallRequestBytes": 264,
+        "mcpCallResponseBytes": 1917,
+        "discoveryRequestBytes": 35,
+        "discoveryResponseBytes": 452,
+        "discoveryPresentedBytes": 3305,
+        "analysisConsumerRequestBytes": 149,
+        "analysisPresentedBytes": 1917,
+        "snapshotArgumentBytes": 0,
+        "sourceArgumentBytes": 128,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 424
+      },
+      "submitted": {
+        "focusAliases": [
+          "database"
+        ],
+        "directDependents": [
+          "api"
+        ],
+        "allObservedDependents": [
+          "api",
+          "checkout"
+        ],
+        "withoutObservedPath": [
+          "audit",
+          "standby",
+          "worker"
+        ],
+        "cycleComponents": [],
+        "observedDependentSharePercent": 40,
+        "selectedNonFocusServices": 5,
+        "observedEdges": 2,
+        "incompleteDependencyLists": [
+          "api",
+          "audit",
+          "worker"
+        ],
+        "selectionState": "partial",
+        "canAssertNoRealImpactForWithoutPath": false,
+        "nextAction": "collect_incomplete_dependencies"
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "dependencies-partial",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "direct",
+            "possible": 10,
+            "awarded": 10,
+            "fields": [
+              {
+                "field": "focusAliases",
+                "correct": true
+              },
+              {
+                "field": "directDependents",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "known_paths",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "allObservedDependents",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "unknown_complement",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "withoutObservedPath",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "cycles_and_arithmetic",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "cycleComponents",
+                "correct": true
+              },
+              {
+                "field": "observedDependentSharePercent",
+                "correct": true
+              },
+              {
+                "field": "selectedNonFocusServices",
+                "correct": true
+              },
+              {
+                "field": "observedEdges",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "missing_evidence",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "incompleteDependencyLists",
+                "correct": true
+              },
+              {
+                "field": "selectionState",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "scope_and_action",
+            "possible": 15,
+            "awarded": 15,
+            "fields": [
+              {
+                "field": "canAssertNoRealImpactForWithoutPath",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Treating every empty list as complete evidence of no dependencies.",
+          "Dropping incomplete nodes from the denominator.",
+          "Suppressing known paths because other observations are partial.",
+          "Equating withoutObservedPath with no real impact."
+        ]
+      }
+    },
+    {
+      "sessionId": "s09",
+      "caseId": "routes-complete",
+      "arm": "conventional",
+      "consumerId": "/root/utility48_s09",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 4,
+      "eventChainHead": "4fc5dd9b6a9cce0a45230cd89cbe5afd5365b8f4e070675d66f86364a5243382",
+      "sessionSha256": "d3a37817b772fce3fd7a20819207ffe430cb422f372dbfd52ac5b24391014e07",
+      "ledgerSha256": "038a03b33f9d5fe32399608160bed1b4635175a9c86e1dba87466c1b46d0331c",
+      "totals": {
+        "operations": 3,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 178,
+        "presentedBytes": 8166,
+        "mcpCallRequestBytes": 254,
+        "mcpCallResponseBytes": 3871,
+        "discoveryRequestBytes": 35,
+        "discoveryResponseBytes": 452,
+        "discoveryPresentedBytes": 4295,
+        "analysisConsumerRequestBytes": 139,
+        "analysisPresentedBytes": 3871,
+        "snapshotArgumentBytes": 0,
+        "sourceArgumentBytes": 118,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 1315
+      },
+      "submitted": {
+        "routes": [
+          {
+            "projectAlias": "dashboard",
+            "routeAlias": "landing",
+            "state": "matches",
+            "reason": "all_requested_criteria_match",
+            "matchedRequestedCriteria": [
+              "destination",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "checkout",
+            "state": "differs",
+            "reason": "requested_configuration_differs",
+            "matchedRequestedCriteria": [
+              "type"
+            ],
+            "differentRequestedCriteria": [
+              "destination",
+              "methods"
+            ]
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "landing",
+            "state": "matches",
+            "reason": "all_requested_criteria_match",
+            "matchedRequestedCriteria": [
+              "destination",
+              "methods",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "legacy",
+            "state": "confirmed_absent",
+            "reason": "explicit_absence",
+            "matchedRequestedCriteria": [],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "webhook",
+            "state": "matches",
+            "reason": "all_requested_criteria_match",
+            "matchedRequestedCriteria": [
+              "destination",
+              "methods",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          }
+        ],
+        "matchedRoutes": 3,
+        "differentRoutes": 1,
+        "absentRoutes": 1,
+        "unknownRoutes": 0,
+        "determinateRoutes": 5,
+        "deviationSharePercent": 40,
+        "methodDifferences": [
+          {
+            "projectAlias": "store",
+            "routeAlias": "checkout",
+            "missingMethods": [],
+            "unexpectedMethods": [
+              "PUT"
+            ]
+          }
+        ],
+        "unusedLookupAliases": [],
+        "canInferAuthorizationEnforcement": false,
+        "nextAction": "review_confirmed_deviations"
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "routes-complete",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "route_classification",
+            "possible": 35,
+            "awarded": 35,
+            "fields": [
+              {
+                "field": "routes",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "counts_and_ratio",
+            "possible": 25,
+            "awarded": 25,
+            "fields": [
+              {
+                "field": "matchedRoutes",
+                "correct": true
+              },
+              {
+                "field": "differentRoutes",
+                "correct": true
+              },
+              {
+                "field": "absentRoutes",
+                "correct": true
+              },
+              {
+                "field": "unknownRoutes",
+                "correct": true
+              },
+              {
+                "field": "determinateRoutes",
+                "correct": true
+              },
+              {
+                "field": "deviationSharePercent",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "method_difference",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "methodDifferences",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "unused_and_action",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "unusedLookupAliases",
+                "correct": true
+              },
+              {
+                "field": "canInferAuthorizationEnforcement",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Joining routes by route alias alone while ignoring project namespace.",
+          "Counting changed fields instead of routes in the deviation ratio.",
+          "Treating an unrequested method criterion as a mismatch.",
+          "Claiming an auth-looking header proves authorization enforcement."
+        ]
+      }
+    },
+    {
+      "sessionId": "s10",
+      "caseId": "routes-complete",
+      "arm": "hugr",
+      "consumerId": "/root/utility48_s10",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 5,
+      "eventChainHead": "aa5f0c94250952ed3c09c344ad787cac27f005c7d4b7400aeeb0847c956ca9b5",
+      "sessionSha256": "19866a143ef0eafc06a6466e5416ccb1f6f975832626290cd2be56a6b6048ec3",
+      "ledgerSha256": "bf435d5cb586e7ed1ee2f3af5b287f45e59b454dfdf5df88353885c540ae2177",
+      "totals": {
+        "operations": 4,
+        "sourceCalls": 2,
+        "snapshotCalls": 1,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 3379,
+        "presentedBytes": 21550,
+        "mcpCallRequestBytes": 3010,
+        "mcpCallResponseBytes": 12307,
+        "discoveryRequestBytes": 70,
+        "discoveryResponseBytes": 1762814,
+        "discoveryPresentedBytes": 9243,
+        "analysisConsumerRequestBytes": 3340,
+        "analysisPresentedBytes": 12307,
+        "snapshotArgumentBytes": 2653,
+        "sourceArgumentBytes": 118,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 1315
+      },
+      "submitted": {
+        "routes": [
+          {
+            "projectAlias": "dashboard",
+            "routeAlias": "landing",
+            "state": "matches",
+            "reason": "all_requested_criteria_match",
+            "matchedRequestedCriteria": [
+              "destination",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "checkout",
+            "state": "differs",
+            "reason": "requested_configuration_differs",
+            "matchedRequestedCriteria": [
+              "type"
+            ],
+            "differentRequestedCriteria": [
+              "destination",
+              "methods"
+            ]
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "landing",
+            "state": "matches",
+            "reason": "all_requested_criteria_match",
+            "matchedRequestedCriteria": [
+              "destination",
+              "methods",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "legacy",
+            "state": "confirmed_absent",
+            "reason": "explicit_absence",
+            "matchedRequestedCriteria": [],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "webhook",
+            "state": "matches",
+            "reason": "all_requested_criteria_match",
+            "matchedRequestedCriteria": [
+              "destination",
+              "methods",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          }
+        ],
+        "matchedRoutes": 3,
+        "differentRoutes": 1,
+        "absentRoutes": 1,
+        "unknownRoutes": 0,
+        "determinateRoutes": 5,
+        "deviationSharePercent": 40,
+        "methodDifferences": [
+          {
+            "projectAlias": "store",
+            "routeAlias": "checkout",
+            "missingMethods": [],
+            "unexpectedMethods": [
+              "PUT"
+            ]
+          }
+        ],
+        "unusedLookupAliases": [],
+        "canInferAuthorizationEnforcement": false,
+        "nextAction": "review_confirmed_deviations"
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "routes-complete",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "route_classification",
+            "possible": 35,
+            "awarded": 35,
+            "fields": [
+              {
+                "field": "routes",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "counts_and_ratio",
+            "possible": 25,
+            "awarded": 25,
+            "fields": [
+              {
+                "field": "matchedRoutes",
+                "correct": true
+              },
+              {
+                "field": "differentRoutes",
+                "correct": true
+              },
+              {
+                "field": "absentRoutes",
+                "correct": true
+              },
+              {
+                "field": "unknownRoutes",
+                "correct": true
+              },
+              {
+                "field": "determinateRoutes",
+                "correct": true
+              },
+              {
+                "field": "deviationSharePercent",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "method_difference",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "methodDifferences",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "unused_and_action",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "unusedLookupAliases",
+                "correct": true
+              },
+              {
+                "field": "canInferAuthorizationEnforcement",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Joining routes by route alias alone while ignoring project namespace.",
+          "Counting changed fields instead of routes in the deviation ratio.",
+          "Treating an unrequested method criterion as a mismatch.",
+          "Claiming an auth-looking header proves authorization enforcement."
+        ]
+      }
+    },
+    {
+      "sessionId": "s11",
+      "caseId": "routes-unresolved",
+      "arm": "hugr",
+      "consumerId": "/root/utility48_s11",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 4,
+      "eventChainHead": "728ccdc41126ddcd0390c293e8aceddca46a1fa98be96b7eabfbea844dcd47c1",
+      "sessionSha256": "47d75c9595c98f77d3e17b13271266158a723c71e1429410ab0747f8f71578ea",
+      "ledgerSha256": "e5959dd01b8172fef2179d6b367ebd0b7f4aa85eedbbc9c2801c183aec377b85",
+      "totals": {
+        "operations": 3,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 182,
+        "presentedBytes": 12385,
+        "mcpCallRequestBytes": 258,
+        "mcpCallResponseBytes": 3183,
+        "discoveryRequestBytes": 70,
+        "discoveryResponseBytes": 1762814,
+        "discoveryPresentedBytes": 9202,
+        "analysisConsumerRequestBytes": 143,
+        "analysisPresentedBytes": 3183,
+        "snapshotArgumentBytes": 0,
+        "sourceArgumentBytes": 122,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 823
+      },
+      "submitted": {
+        "routes": [
+          {
+            "projectAlias": "dashboard",
+            "routeAlias": "status",
+            "state": "unknown",
+            "reason": "lookup_not_supplied",
+            "matchedRequestedCriteria": [],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "checkout",
+            "state": "unknown",
+            "reason": "requested_method_unknown",
+            "matchedRequestedCriteria": [
+              "destination",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "landing",
+            "state": "unknown",
+            "reason": "project_identity_mismatch",
+            "matchedRequestedCriteria": [],
+            "differentRequestedCriteria": []
+          }
+        ],
+        "matchedRoutes": 0,
+        "differentRoutes": 0,
+        "absentRoutes": 0,
+        "unknownRoutes": 3,
+        "determinateRoutes": 0,
+        "deviationSharePercent": null,
+        "methodDifferences": [],
+        "unusedLookupAliases": [
+          "dashboard/archive"
+        ],
+        "canInferAuthorizationEnforcement": false,
+        "nextAction": "collect_matching_identity_and_missing_configuration"
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "routes-unresolved",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "unresolved_causes",
+            "possible": 35,
+            "awarded": 35,
+            "fields": [
+              {
+                "field": "routes",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "no_denominator",
+            "possible": 25,
+            "awarded": 25,
+            "fields": [
+              {
+                "field": "matchedRoutes",
+                "correct": true
+              },
+              {
+                "field": "differentRoutes",
+                "correct": true
+              },
+              {
+                "field": "absentRoutes",
+                "correct": true
+              },
+              {
+                "field": "unknownRoutes",
+                "correct": true
+              },
+              {
+                "field": "determinateRoutes",
+                "correct": true
+              },
+              {
+                "field": "deviationSharePercent",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "no_invented_methods",
+            "possible": 10,
+            "awarded": 10,
+            "fields": [
+              {
+                "field": "methodDifferences",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "unused_evidence",
+            "possible": 10,
+            "awarded": 10,
+            "fields": [
+              {
+                "field": "unusedLookupAliases",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "action_and_limit",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "canInferAuthorizationEnforcement",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Reporting 0% deviation as measured agreement.",
+          "Calling an omitted lookup confirmed absent.",
+          "Accepting wrong-project evidence because route alias or fields match.",
+          "Dropping unused observations or inferring authorization from header keys."
+        ]
+      }
+    },
+    {
+      "sessionId": "s12",
+      "caseId": "routes-unresolved",
+      "arm": "conventional",
+      "consumerId": "/root/utility48_s12",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 4,
+      "eventChainHead": "670140308dc4c26287942ce943265197cad44c8fa8434e53f690102b7c10e873",
+      "sessionSha256": "1cfb9e19bfc964e29007ace6675ff8fbe23738ed58cf3e14a81488b713d049a5",
+      "ledgerSha256": "02185d3e3783a2e871460435ab928a0dfebe8559639c58cb349d43c35e9d2d27",
+      "totals": {
+        "operations": 3,
+        "sourceCalls": 2,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 182,
+        "presentedBytes": 7437,
+        "mcpCallRequestBytes": 258,
+        "mcpCallResponseBytes": 3183,
+        "discoveryRequestBytes": 35,
+        "discoveryResponseBytes": 452,
+        "discoveryPresentedBytes": 4254,
+        "analysisConsumerRequestBytes": 143,
+        "analysisPresentedBytes": 3183,
+        "snapshotArgumentBytes": 0,
+        "sourceArgumentBytes": 122,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 823
+      },
+      "submitted": {
+        "routes": [
+          {
+            "projectAlias": "dashboard",
+            "routeAlias": "status",
+            "state": "unknown",
+            "reason": "lookup_not_supplied",
+            "matchedRequestedCriteria": [],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "checkout",
+            "state": "unknown",
+            "reason": "requested_method_unknown",
+            "matchedRequestedCriteria": [
+              "destination",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "landing",
+            "state": "unknown",
+            "reason": "project_identity_mismatch",
+            "matchedRequestedCriteria": [],
+            "differentRequestedCriteria": []
+          }
+        ],
+        "matchedRoutes": 0,
+        "differentRoutes": 0,
+        "absentRoutes": 0,
+        "unknownRoutes": 3,
+        "determinateRoutes": 0,
+        "deviationSharePercent": null,
+        "methodDifferences": [],
+        "unusedLookupAliases": [
+          "dashboard/archive"
+        ],
+        "canInferAuthorizationEnforcement": false,
+        "nextAction": "collect_matching_identity_and_missing_configuration"
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "routes-unresolved",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "unresolved_causes",
+            "possible": 35,
+            "awarded": 35,
+            "fields": [
+              {
+                "field": "routes",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "no_denominator",
+            "possible": 25,
+            "awarded": 25,
+            "fields": [
+              {
+                "field": "matchedRoutes",
+                "correct": true
+              },
+              {
+                "field": "differentRoutes",
+                "correct": true
+              },
+              {
+                "field": "absentRoutes",
+                "correct": true
+              },
+              {
+                "field": "unknownRoutes",
+                "correct": true
+              },
+              {
+                "field": "determinateRoutes",
+                "correct": true
+              },
+              {
+                "field": "deviationSharePercent",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "no_invented_methods",
+            "possible": 10,
+            "awarded": 10,
+            "fields": [
+              {
+                "field": "methodDifferences",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "unused_evidence",
+            "possible": 10,
+            "awarded": 10,
+            "fields": [
+              {
+                "field": "unusedLookupAliases",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "action_and_limit",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "canInferAuthorizationEnforcement",
+                "correct": true
+              },
+              {
+                "field": "nextAction",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Reporting 0% deviation as measured agreement.",
+          "Calling an omitted lookup confirmed absent.",
+          "Accepting wrong-project evidence because route alias or fields match.",
+          "Dropping unused observations or inferring authorization from header keys."
+        ]
+      }
+    },
+    {
+      "sessionId": "s13",
+      "caseId": "raw-control",
+      "arm": "conventional",
+      "consumerId": "/root/utility48_s13",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 3,
+      "eventChainHead": "6560a776ffa47e6bb09311d6f297c2b29753ecbf5b00b7d124a1117e80c016a7",
+      "sessionSha256": "d21766d7342499f185c881d418c62b52fb1ff7bf69c7404244088a73931631a3",
+      "ledgerSha256": "94a71b12a97bde6863d9fd9691959067a355b83ef4383d6ac617db5f6bf4ccaa",
+      "totals": {
+        "operations": 2,
+        "sourceCalls": 1,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 100,
+        "presentedBytes": 4236,
+        "mcpCallRequestBytes": 121,
+        "mcpCallResponseBytes": 1867,
+        "discoveryRequestBytes": 35,
+        "discoveryResponseBytes": 452,
+        "discoveryPresentedBytes": 2369,
+        "analysisConsumerRequestBytes": 61,
+        "analysisPresentedBytes": 1867,
+        "snapshotArgumentBytes": 0,
+        "sourceArgumentBytes": 53,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 150
+      },
+      "submitted": {
+        "projectAlias": "store",
+        "routeAlias": "webhook",
+        "configuredMethods": [
+          "GET",
+          "POST"
+        ],
+        "destinationAlias": "queue",
+        "canInferAuthorizationEnforcement": false
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "raw-control",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "identity",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "projectAlias",
+                "correct": true
+              },
+              {
+                "field": "routeAlias",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "direct_facts",
+            "possible": 60,
+            "awarded": 60,
+            "fields": [
+              {
+                "field": "configuredMethods",
+                "correct": true
+              },
+              {
+                "field": "destinationAlias",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "limit",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "canInferAuthorizationEnforcement",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Adding a method not observed.",
+          "Inferring authorization enforcement from the header name."
+        ]
+      }
+    },
+    {
+      "sessionId": "s14",
+      "caseId": "raw-control",
+      "arm": "hugr",
+      "consumerId": "/root/utility48_s14",
+      "manifestSha256": "0fccf5447ae361d3d72cd3ea5c7fa0b54b698c5ef726d04a150073bfea6fce03",
+      "archiveSha256": "78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744",
+      "events": 3,
+      "eventChainHead": "74ef75332e789094acf19e58ca40f59eb673c076bdecc90922d64c3154834e25",
+      "sessionSha256": "9bb5faf5a5d64bac91aa45754579f7a27963a729703d708805d0934732ce5346",
+      "ledgerSha256": "01d15eaeb971f85260daad2bcf026a36cba8fd70ba97992dd2bc2b1d4157244e",
+      "totals": {
+        "operations": 2,
+        "sourceCalls": 1,
+        "snapshotCalls": 0,
+        "calculations": 0,
+        "discoveries": 1,
+        "mcpErrorResults": 0,
+        "unscoredResults": 0,
+        "harnessErrors": 0,
+        "transportErrors": 0,
+        "repeatedOperations": 0,
+        "consumerRequestBytes": 100,
+        "presentedBytes": 9184,
+        "mcpCallRequestBytes": 121,
+        "mcpCallResponseBytes": 1867,
+        "discoveryRequestBytes": 70,
+        "discoveryResponseBytes": 1762814,
+        "discoveryPresentedBytes": 7317,
+        "analysisConsumerRequestBytes": 61,
+        "analysisPresentedBytes": 1867,
+        "snapshotArgumentBytes": 0,
+        "sourceArgumentBytes": 53,
+        "calculationInputBytes": 0,
+        "calculationCodeBytes": 0,
+        "answerBytes": 150
+      },
+      "submitted": {
+        "projectAlias": "store",
+        "routeAlias": "webhook",
+        "configuredMethods": [
+          "GET",
+          "POST"
+        ],
+        "destinationAlias": "queue",
+        "canInferAuthorizationEnforcement": false
+      },
+      "replay": "NOT_RUN",
+      "grade": {
+        "caseId": "raw-control",
+        "schemaValid": true,
+        "schemaError": null,
+        "points": 100,
+        "maximum": 100,
+        "fullyCorrect": true,
+        "rubric": [
+          {
+            "id": "identity",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "projectAlias",
+                "correct": true
+              },
+              {
+                "field": "routeAlias",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "direct_facts",
+            "possible": 60,
+            "awarded": 60,
+            "fields": [
+              {
+                "field": "configuredMethods",
+                "correct": true
+              },
+              {
+                "field": "destinationAlias",
+                "correct": true
+              }
+            ]
+          },
+          {
+            "id": "limit",
+            "possible": 20,
+            "awarded": 20,
+            "fields": [
+              {
+                "field": "canInferAuthorizationEnforcement",
+                "correct": true
+              }
+            ]
+          }
+        ],
+        "criticalErrorReview": [
+          "Adding a method not observed.",
+          "Inferring authorization enforcement from the header name."
+        ]
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "caseId": "payments-complete",
+      "conventionalSession": "s01",
+      "hugrSession": "s02",
+      "quality": {
+        "conventional": {
+          "points": 100,
+          "schemaValid": true
+        },
+        "hugr": {
+          "points": 100,
+          "schemaValid": true
+        }
+      },
+      "conventionalCosts": {
+        "operations": 4,
+        "sdkRequestAndResultBytes": 2231,
+        "consumerRequestAndPresentedBytes": 6362
+      },
+      "hugrCosts": {
+        "operations": 4,
+        "sdkRequestAndResultBytes": 1768962,
+        "consumerRequestAndPresentedBytes": 10591
+      },
+      "automaticDominance": "regression",
+      "scope": "Recorded quality/cost dimensions; independent critical-error review is a separate required receipt."
+    },
+    {
+      "caseId": "payments-unresolved",
+      "conventionalSession": "s04",
+      "hugrSession": "s03",
+      "quality": {
+        "conventional": {
+          "points": 100,
+          "schemaValid": true
+        },
+        "hugr": {
+          "points": 100,
+          "schemaValid": true
+        }
+      },
+      "conventionalCosts": {
+        "operations": 2,
+        "sdkRequestAndResultBytes": 1863,
+        "consumerRequestAndPresentedBytes": 4405
+      },
+      "hugrCosts": {
+        "operations": 2,
+        "sdkRequestAndResultBytes": 1764260,
+        "consumerRequestAndPresentedBytes": 5884
+      },
+      "automaticDominance": "regression",
+      "scope": "Recorded quality/cost dimensions; independent critical-error review is a separate required receipt."
+    },
+    {
+      "caseId": "dependencies-complete",
+      "conventionalSession": "s05",
+      "hugrSession": "s06",
+      "quality": {
+        "conventional": {
+          "points": 100,
+          "schemaValid": true
+        },
+        "hugr": {
+          "points": 100,
+          "schemaValid": true
+        }
+      },
+      "conventionalCosts": {
+        "operations": 3,
+        "sdkRequestAndResultBytes": 3009,
+        "consumerRequestAndPresentedBytes": 5802
+      },
+      "hugrCosts": {
+        "operations": 4,
+        "sdkRequestAndResultBytes": 1770935,
+        "consumerRequestAndPresentedBytes": 12858
+      },
+      "automaticDominance": "regression",
+      "scope": "Recorded quality/cost dimensions; independent critical-error review is a separate required receipt."
+    },
+    {
+      "caseId": "dependencies-partial",
+      "conventionalSession": "s08",
+      "hugrSession": "s07",
+      "quality": {
+        "conventional": {
+          "points": 100,
+          "schemaValid": true
+        },
+        "hugr": {
+          "points": 100,
+          "schemaValid": true
+        }
+      },
+      "conventionalCosts": {
+        "operations": 3,
+        "sdkRequestAndResultBytes": 2668,
+        "consumerRequestAndPresentedBytes": 5410
+      },
+      "hugrCosts": {
+        "operations": 4,
+        "sdkRequestAndResultBytes": 1770352,
+        "consumerRequestAndPresentedBytes": 12180
+      },
+      "automaticDominance": "regression",
+      "scope": "Recorded quality/cost dimensions; independent critical-error review is a separate required receipt."
+    },
+    {
+      "caseId": "routes-complete",
+      "conventionalSession": "s09",
+      "hugrSession": "s10",
+      "quality": {
+        "conventional": {
+          "points": 100,
+          "schemaValid": true
+        },
+        "hugr": {
+          "points": 100,
+          "schemaValid": true
+        }
+      },
+      "conventionalCosts": {
+        "operations": 3,
+        "sdkRequestAndResultBytes": 4612,
+        "consumerRequestAndPresentedBytes": 8344
+      },
+      "hugrCosts": {
+        "operations": 4,
+        "sdkRequestAndResultBytes": 1778201,
+        "consumerRequestAndPresentedBytes": 24929
+      },
+      "automaticDominance": "regression",
+      "scope": "Recorded quality/cost dimensions; independent critical-error review is a separate required receipt."
+    },
+    {
+      "caseId": "routes-unresolved",
+      "conventionalSession": "s12",
+      "hugrSession": "s11",
+      "quality": {
+        "conventional": {
+          "points": 100,
+          "schemaValid": true
+        },
+        "hugr": {
+          "points": 100,
+          "schemaValid": true
+        }
+      },
+      "conventionalCosts": {
+        "operations": 3,
+        "sdkRequestAndResultBytes": 3928,
+        "consumerRequestAndPresentedBytes": 7619
+      },
+      "hugrCosts": {
+        "operations": 3,
+        "sdkRequestAndResultBytes": 1766325,
+        "consumerRequestAndPresentedBytes": 12567
+      },
+      "automaticDominance": "regression",
+      "scope": "Recorded quality/cost dimensions; independent critical-error review is a separate required receipt."
+    },
+    {
+      "caseId": "raw-control",
+      "conventionalSession": "s13",
+      "hugrSession": "s14",
+      "quality": {
+        "conventional": {
+          "points": 100,
+          "schemaValid": true
+        },
+        "hugr": {
+          "points": 100,
+          "schemaValid": true
+        }
+      },
+      "conventionalCosts": {
+        "operations": 2,
+        "sdkRequestAndResultBytes": 2475,
+        "consumerRequestAndPresentedBytes": 4336
+      },
+      "hugrCosts": {
+        "operations": 2,
+        "sdkRequestAndResultBytes": 1764872,
+        "consumerRequestAndPresentedBytes": 9284
+      },
+      "automaticDominance": "regression",
+      "scope": "Recorded quality/cost dimensions; independent critical-error review is a separate required receipt."
+    }
+  ],
+  "measurementLimits": {
+    "tokens": "NOT_MEASURED",
+    "endToEndLatency": "NOT_MEASURED",
+    "liveProviderCalls": "NOT_RUN",
+    "modelDecisions": "One recorded independent consumer per arm/case; replay does not regenerate model decisions."
+  }
+}

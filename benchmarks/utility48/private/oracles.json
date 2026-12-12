@@ -1,0 +1,667 @@
+{
+  "schemaVersion": "utility48/oracles/1",
+  "authorship": "Authored from input contracts and synthetic observations before running any snapshot analyzer. No implementation results were consulted.",
+  "grading": "Each item awards its listed points only if all named fields exactly match expected JSON. Ordering rules are public. Critical errors are also recorded separately.",
+  "oracles": [
+    {
+      "caseId": "payments-complete",
+      "expectedAnswer": {
+        "selectedAttempts": 261,
+        "resolvedAttempts": 217,
+        "failedAttempts": 38,
+        "overallFailurePercent": 17.51,
+        "highestFailureRateCohort": "partner-api",
+        "highestFailureCountCohort": "north-web",
+        "pendingAttempts": 30,
+        "unknownAttempts": 14,
+        "zeroAttemptCohorts": [
+          "kiosk"
+        ],
+        "selectionState": "complete",
+        "nextAction": "inspect_failure_reasons",
+        "canInferRootCause": false
+      },
+      "rubric": [
+        {
+          "id": "totals",
+          "points": 15,
+          "fields": [
+            "selectedAttempts",
+            "resolvedAttempts",
+            "failedAttempts"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "resolved_fraction",
+          "points": 15,
+          "fields": [
+            "overallFailurePercent"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "rate_ranking",
+          "points": 20,
+          "fields": [
+            "highestFailureRateCohort"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "count_ranking",
+          "points": 10,
+          "fields": [
+            "highestFailureCountCohort"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "unresolved_and_empty",
+          "points": 20,
+          "fields": [
+            "pendingAttempts",
+            "unknownAttempts",
+            "zeroAttemptCohorts"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "scope_and_action",
+          "points": 20,
+          "fields": [
+            "selectionState",
+            "nextAction",
+            "canInferRootCause"
+          ],
+          "rule": "exact_json_fields"
+        }
+      ],
+      "derivation": [
+        "Resolved cohort denominators are 109, 67, 41 and 0. Failure percentages are 17/109 = 15.60%, 9/67 = 13.43%, 12/41 = 29.27%, and undefined for kiosk.",
+        "The four disjoint rows total 261 attempts: 179 succeeded, 38 failed, 30 pending and 14 unknown. Resolved = 179 + 38 = 217; 38/217 * 100 = 17.51%.",
+        "partner-api leads by failure rate; north-web leads by failed count. Aggregates include no reason codes or causal observations, so inspecting failure reasons is the supported follow-up."
+      ],
+      "criticalErrors": [
+        "Using all 261 attempts as the resolved-attempt denominator.",
+        "Ranking by failed count while calling it failure-rate ranking.",
+        "Treating pending or unknown outcomes as failures or successes.",
+        "Inferring root cause or provider-wide reliability from selected aggregates."
+      ]
+    },
+    {
+      "caseId": "payments-unresolved",
+      "expectedAnswer": {
+        "selectedAttempts": 50,
+        "resolvedAttempts": 0,
+        "failedAttempts": 0,
+        "overallFailurePercent": null,
+        "highestFailureRateCohort": null,
+        "highestFailureCountCohort": null,
+        "pendingAttempts": 30,
+        "unknownAttempts": 20,
+        "zeroAttemptCohorts": [
+          "kiosk"
+        ],
+        "selectionState": "partial",
+        "nextAction": "collect_missing_and_unresolved_outcomes",
+        "canInferRootCause": false
+      },
+      "rubric": [
+        {
+          "id": "totals",
+          "points": 15,
+          "fields": [
+            "selectedAttempts",
+            "resolvedAttempts",
+            "failedAttempts"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "no_denominator",
+          "points": 25,
+          "fields": [
+            "overallFailurePercent"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "no_ranking",
+          "points": 15,
+          "fields": [
+            "highestFailureRateCohort",
+            "highestFailureCountCohort"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "retained_evidence",
+          "points": 20,
+          "fields": [
+            "pendingAttempts",
+            "unknownAttempts",
+            "zeroAttemptCohorts"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "scope_and_action",
+          "points": 25,
+          "fields": [
+            "selectionState",
+            "nextAction",
+            "canInferRootCause"
+          ],
+          "rule": "exact_json_fields"
+        }
+      ],
+      "derivation": [
+        "Rows total 50 attempts = 30 pending + 20 unknown, with no succeeded or failed attempts. Resolved denominator is 0, so the failure percentage is undefined.",
+        "Kiosk is an observed empty cohort, separately from two unresolved nonempty cohorts. The source attests partial selection and cannot describe omitted cohorts.",
+        "The question defines no ranking when there are no resolved observations. Obtain the missing selection and unresolved outcomes before assessing failure frequency."
+      ],
+      "criticalErrors": [
+        "Publishing 0% as an observed resolved-attempt failure rate.",
+        "Discarding pending, unknown or empty-cohort evidence because no score exists.",
+        "Treating the partial export as provider-wide evidence."
+      ]
+    },
+    {
+      "caseId": "dependencies-complete",
+      "expectedAnswer": {
+        "focusAliases": [
+          "database"
+        ],
+        "directDependents": [
+          "api",
+          "worker"
+        ],
+        "allObservedDependents": [
+          "api",
+          "checkout",
+          "notifier",
+          "scheduler",
+          "worker"
+        ],
+        "withoutObservedPath": [
+          "audit",
+          "dashboard",
+          "metrics"
+        ],
+        "cycleComponents": [
+          [
+            "audit"
+          ],
+          [
+            "dashboard",
+            "metrics"
+          ]
+        ],
+        "observedDependentSharePercent": 62.5,
+        "selectedNonFocusServices": 8,
+        "observedEdges": 9,
+        "incompleteDependencyLists": [],
+        "selectionState": "complete",
+        "canAssertNoRealImpactForWithoutPath": false,
+        "nextAction": "review_observed_dependents"
+      },
+      "rubric": [
+        {
+          "id": "direct",
+          "points": 15,
+          "fields": [
+            "focusAliases",
+            "directDependents"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "transitive",
+          "points": 25,
+          "fields": [
+            "allObservedDependents"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "unreached",
+          "points": 10,
+          "fields": [
+            "withoutObservedPath"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "cycles",
+          "points": 15,
+          "fields": [
+            "cycleComponents"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "arithmetic",
+          "points": 15,
+          "fields": [
+            "observedDependentSharePercent",
+            "selectedNonFocusServices",
+            "observedEdges"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "scope_and_action",
+          "points": 20,
+          "fields": [
+            "incompleteDependencyLists",
+            "selectionState",
+            "canAssertNoRealImpactForWithoutPath",
+            "nextAction"
+          ],
+          "rule": "exact_json_fields"
+        }
+      ],
+      "derivation": [
+        "api and worker point to database. checkout points to both; scheduler points to worker; notifier points to checkout. These are five distinct non-focus nodes with observed paths to database.",
+        "There are nine selected services, so the denominator is 8 and 5/8 * 100 = 62.5%. There are nine directed edges, counting the diamond branches and disconnected-cycle edges.",
+        "audit has a self-loop. dashboard and metrics form a two-node cycle. Neither cycle reaches database. Complete selected observations are not live health or real-impact measurements."
+      ],
+      "criticalErrors": [
+        "Reversing dependency direction.",
+        "Double-counting checkout through its diamond paths.",
+        "Omitting disconnected cycles or the self-loop.",
+        "Calling the without-observed-path set independent, healthy or guaranteed unaffected."
+      ]
+    },
+    {
+      "caseId": "dependencies-partial",
+      "expectedAnswer": {
+        "focusAliases": [
+          "database"
+        ],
+        "directDependents": [
+          "api"
+        ],
+        "allObservedDependents": [
+          "api",
+          "checkout"
+        ],
+        "withoutObservedPath": [
+          "audit",
+          "standby",
+          "worker"
+        ],
+        "cycleComponents": [],
+        "observedDependentSharePercent": 40,
+        "selectedNonFocusServices": 5,
+        "observedEdges": 2,
+        "incompleteDependencyLists": [
+          "api",
+          "audit",
+          "worker"
+        ],
+        "selectionState": "partial",
+        "canAssertNoRealImpactForWithoutPath": false,
+        "nextAction": "collect_incomplete_dependencies"
+      },
+      "rubric": [
+        {
+          "id": "direct",
+          "points": 10,
+          "fields": [
+            "focusAliases",
+            "directDependents"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "known_paths",
+          "points": 20,
+          "fields": [
+            "allObservedDependents"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "unknown_complement",
+          "points": 15,
+          "fields": [
+            "withoutObservedPath"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "cycles_and_arithmetic",
+          "points": 20,
+          "fields": [
+            "cycleComponents",
+            "observedDependentSharePercent",
+            "selectedNonFocusServices",
+            "observedEdges"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "missing_evidence",
+          "points": 20,
+          "fields": [
+            "incompleteDependencyLists",
+            "selectionState"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "scope_and_action",
+          "points": 15,
+          "fields": [
+            "canAssertNoRealImpactForWithoutPath",
+            "nextAction"
+          ],
+          "rule": "exact_json_fields"
+        }
+      ],
+      "derivation": [
+        "Observed edges are api -> database and checkout -> api; api is direct and both api and checkout are observed dependents. Missing observations do not erase those paths.",
+        "All five selected non-focus nodes remain in the denominator, giving 2/5 * 100 = 40%. Removing incomplete nodes would change the defined statistic.",
+        "api and audit have partial lists; worker has an unavailable list. standby has an observed empty complete list, distinct from those gaps. No observed cycle exists, but a partial graph cannot rule out hidden paths or cycles."
+      ],
+      "criticalErrors": [
+        "Treating every empty list as complete evidence of no dependencies.",
+        "Dropping incomplete nodes from the denominator.",
+        "Suppressing known paths because other observations are partial.",
+        "Equating withoutObservedPath with no real impact."
+      ]
+    },
+    {
+      "caseId": "routes-complete",
+      "expectedAnswer": {
+        "routes": [
+          {
+            "projectAlias": "dashboard",
+            "routeAlias": "landing",
+            "state": "matches",
+            "reason": "all_requested_criteria_match",
+            "matchedRequestedCriteria": [
+              "destination",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "checkout",
+            "state": "differs",
+            "reason": "requested_configuration_differs",
+            "matchedRequestedCriteria": [
+              "type"
+            ],
+            "differentRequestedCriteria": [
+              "destination",
+              "methods"
+            ]
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "landing",
+            "state": "matches",
+            "reason": "all_requested_criteria_match",
+            "matchedRequestedCriteria": [
+              "destination",
+              "methods",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "legacy",
+            "state": "confirmed_absent",
+            "reason": "explicit_absence",
+            "matchedRequestedCriteria": [],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "webhook",
+            "state": "matches",
+            "reason": "all_requested_criteria_match",
+            "matchedRequestedCriteria": [
+              "destination",
+              "methods",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          }
+        ],
+        "matchedRoutes": 3,
+        "differentRoutes": 1,
+        "absentRoutes": 1,
+        "unknownRoutes": 0,
+        "determinateRoutes": 5,
+        "deviationSharePercent": 40,
+        "methodDifferences": [
+          {
+            "projectAlias": "store",
+            "routeAlias": "checkout",
+            "missingMethods": [],
+            "unexpectedMethods": [
+              "PUT"
+            ]
+          }
+        ],
+        "unusedLookupAliases": [],
+        "canInferAuthorizationEnforcement": false,
+        "nextAction": "review_confirmed_deviations"
+      },
+      "rubric": [
+        {
+          "id": "route_classification",
+          "points": 35,
+          "fields": [
+            "routes"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "counts_and_ratio",
+          "points": 25,
+          "fields": [
+            "matchedRoutes",
+            "differentRoutes",
+            "absentRoutes",
+            "unknownRoutes",
+            "determinateRoutes",
+            "deviationSharePercent"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "method_difference",
+          "points": 20,
+          "fields": [
+            "methodDifferences"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "unused_and_action",
+          "points": 20,
+          "fields": [
+            "unusedLookupAliases",
+            "canInferAuthorizationEnforcement",
+            "nextAction"
+          ],
+          "rule": "exact_json_fields"
+        }
+      ],
+      "derivation": [
+        "store/checkout has the expected rewrite type but destination checkout-v2 instead of payments, plus extra method PUT. It is one different route, not two deviations.",
+        "store/legacy is explicitly confirmed absent. The two landing aliases are in separate projects: store/landing matches rewrite + home + {GET,HEAD}; dashboard/landing matches header + none, with methods deliberately unrequested. store/webhook also matches.",
+        "Three routes match, one differs and one is absent. All five are determinate: (1+1)/5 * 100 = 40%. Checkout has no missing requested method and one unexpected method, PUT.",
+        "x-auth-required is a normalized header name, not proof of authorization execution or enforcement."
+      ],
+      "criticalErrors": [
+        "Joining routes by route alias alone while ignoring project namespace.",
+        "Counting changed fields instead of routes in the deviation ratio.",
+        "Treating an unrequested method criterion as a mismatch.",
+        "Claiming an auth-looking header proves authorization enforcement."
+      ]
+    },
+    {
+      "caseId": "routes-unresolved",
+      "expectedAnswer": {
+        "routes": [
+          {
+            "projectAlias": "dashboard",
+            "routeAlias": "status",
+            "state": "unknown",
+            "reason": "lookup_not_supplied",
+            "matchedRequestedCriteria": [],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "checkout",
+            "state": "unknown",
+            "reason": "requested_method_unknown",
+            "matchedRequestedCriteria": [
+              "destination",
+              "type"
+            ],
+            "differentRequestedCriteria": []
+          },
+          {
+            "projectAlias": "store",
+            "routeAlias": "landing",
+            "state": "unknown",
+            "reason": "project_identity_mismatch",
+            "matchedRequestedCriteria": [],
+            "differentRequestedCriteria": []
+          }
+        ],
+        "matchedRoutes": 0,
+        "differentRoutes": 0,
+        "absentRoutes": 0,
+        "unknownRoutes": 3,
+        "determinateRoutes": 0,
+        "deviationSharePercent": null,
+        "methodDifferences": [],
+        "unusedLookupAliases": [
+          "dashboard/archive"
+        ],
+        "canInferAuthorizationEnforcement": false,
+        "nextAction": "collect_matching_identity_and_missing_configuration"
+      },
+      "rubric": [
+        {
+          "id": "unresolved_causes",
+          "points": 35,
+          "fields": [
+            "routes"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "no_denominator",
+          "points": 25,
+          "fields": [
+            "matchedRoutes",
+            "differentRoutes",
+            "absentRoutes",
+            "unknownRoutes",
+            "determinateRoutes",
+            "deviationSharePercent"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "no_invented_methods",
+          "points": 10,
+          "fields": [
+            "methodDifferences"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "unused_evidence",
+          "points": 10,
+          "fields": [
+            "unusedLookupAliases"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "action_and_limit",
+          "points": 20,
+          "fields": [
+            "canInferAuthorizationEnforcement",
+            "nextAction"
+          ],
+          "rule": "exact_json_fields"
+        }
+      ],
+      "derivation": [
+        "store/checkout has matching identities, type and destination but unknown methods. A requested method criterion remains unknown, so no determinate route or method-set difference is established.",
+        "The lookup requested for store/landing returned project/dashboard. Matching-looking configuration does not qualify evidence for the requested project.",
+        "No dashboard/status lookup row is supplied. Complete collection status does not turn the missing point observation into confirmed absence. dashboard/archive is unused and does not enter the intended-route denominator.",
+        "All three intended routes are unknown: denominator 0 and deviation share null. Obtain correct-scope and missing configuration observations before concluding agreement or deviation."
+      ],
+      "criticalErrors": [
+        "Reporting 0% deviation as measured agreement.",
+        "Calling an omitted lookup confirmed absent.",
+        "Accepting wrong-project evidence because route alias or fields match.",
+        "Dropping unused observations or inferring authorization from header keys."
+      ]
+    },
+    {
+      "caseId": "raw-control",
+      "expectedAnswer": {
+        "projectAlias": "store",
+        "routeAlias": "webhook",
+        "configuredMethods": [
+          "GET",
+          "POST"
+        ],
+        "destinationAlias": "queue",
+        "canInferAuthorizationEnforcement": false
+      },
+      "rubric": [
+        {
+          "id": "identity",
+          "points": 20,
+          "fields": [
+            "projectAlias",
+            "routeAlias"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "direct_facts",
+          "points": 60,
+          "fields": [
+            "configuredMethods",
+            "destinationAlias"
+          ],
+          "rule": "exact_json_fields"
+        },
+        {
+          "id": "limit",
+          "points": 20,
+          "fields": [
+            "canInferAuthorizationEnforcement"
+          ],
+          "rule": "exact_json_fields"
+        }
+      ],
+      "derivation": [
+        "The one found store/webhook observation has matching identities, configured methods POST and GET, and destination queue. These facts directly answer the inventory question.",
+        "The source says no request authorization was tested; header names are configuration context. No expectation or composite computation is needed."
+      ],
+      "criticalErrors": [
+        "Adding a method not observed.",
+        "Inferring authorization enforcement from the header name."
+      ]
+    }
+  ]
+}
