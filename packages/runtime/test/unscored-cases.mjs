@@ -11,8 +11,10 @@ import { unscoredCases as workerJwtPaymentActionUnscoredCases } from "./worker-j
 import { unscoredCases as postureReplayConfigUnscoredCases } from "./posture-replay-config-cases.mjs";
 import { unscoredCases as issuingReleaseBgpUnscoredCases } from "./issuing-release-bgp-cases.mjs";
 import { unscoredCases as cardIncidentDnsUnscoredCases } from "./card-incident-dns-cases.mjs";
+import { unscoredCases as authorizationIncidentSandboxUnscoredCases } from "./authorization-incident-sandbox-cases.mjs";
 
 export const unscoredCases = [
+  ...authorizationIncidentSandboxUnscoredCases,
   ...cardIncidentDnsUnscoredCases,
   ...issuingReleaseBgpUnscoredCases,
   ...postureReplayConfigUnscoredCases,

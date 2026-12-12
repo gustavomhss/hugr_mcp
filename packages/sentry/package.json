@@ -25,6 +25,7 @@
     "./alert-frequency-snapshot": "./src/tools/tl_alert_noise_audit/snapshot.ts",
     "./incident-phase-duration-snapshot": "./src/tools/tl_postmortem_builder/snapshot.ts",
     "./release-issue-delta-snapshot": "./src/tools/tl_release_regression_analysis/snapshot.ts",
-    "./replay-issue-association-snapshot": "./src/tools/tl_replay_evidence_harvest/snapshot.ts"
+    "./replay-issue-association-snapshot": "./src/tools/tl_replay_evidence_harvest/snapshot.ts",
+    "./incident-rule-association-snapshot": "./src/tools/tl_incident_triage/snapshot.ts"
   }
 }

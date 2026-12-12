@@ -30,6 +30,7 @@
     "./env-presence-transition-snapshot": "./src/tools/tl_broken_env_recovery_check/snapshot.ts",
     "./access-group-assignment-comparison-snapshot": "./src/tools/tl_access_group_restructure_audit/snapshot.ts",
     "./edge-config-fingerprint-snapshot": "./src/tools/tl_edge_config_investigation/snapshot.ts",
-    "./release-target-reference-snapshot": "./src/tools/tl_canary_rollback_context/snapshot.ts"
+    "./release-target-reference-snapshot": "./src/tools/tl_canary_rollback_context/snapshot.ts",
+    "./sandbox-command-age-snapshot": "./src/tools/tl_sandbox_incident_inspector/snapshot.ts"
   }
 }
