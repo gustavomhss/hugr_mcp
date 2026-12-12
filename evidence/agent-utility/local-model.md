@@ -76,3 +76,5 @@ The first interruption was the initial generation of the eighth attempt, the sin
 ### Product decision
 
 Keep both pilots isolated. Do not infer token savings or rank the two model sizes. There are no pairs where both paths solved the same case. The strongest observed benefit is removing ID chaining in PagerDuty. A validated finding can still be lost during answer generation. The next comparison should expose the observed state directly to the operator, preserve the failed stage in a batch and distinguish wrong argument shape from wrong identifier without recording values. Freeze new cases before testing those changes. Include both alias outcomes and a stronger model.
+
+[Direct operator delivery and paired comparison](paired-delivery.md) covers the revised pilots, partial batches and a separate 4B experiment.

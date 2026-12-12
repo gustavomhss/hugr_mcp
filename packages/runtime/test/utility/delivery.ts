@@ -1,0 +1,76 @@
+// Offline pilot only. Neither the question nor the evaluator's expected answer is an input.
+import { ToolSchema } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import { GroupingRequest, inspectGrouping } from "@hugr/pagerduty/grouping-read-pilot";
+import { bundleScope, inspectChecks, readDeploymentBundle, selection } from "@hugr/vercel/checks-read-pilot";
+import type { LocalTool } from "../../src/registry.js";
+
+type Reader = Parameters<typeof inspectChecks>[0];
+type Report = { answer: string | null; evidence: object };
+
+function pilot<T extends z.ZodObject>(name: string, description: string, input: T,
+  run: (args: z.output<T>, signal: AbortSignal) => Promise<Report>): LocalTool {
+  const schema = z.toJSONSchema(input, { io: "input" });
+  const allowed = Object.keys(input.shape);
+  return {
+    id: "pilot/" + name,
+    descriptor: ToolSchema.parse({ name, description,
+      inputSchema: { type: "object", properties: schema.properties, required: schema.required, additionalProperties: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false } }),
+    async invoke(raw, signal) {
+      const parsed = input.safeParse(raw);
+      if (!parsed.success) {
+        const fields = parsed.error.issues.map(issue => {
+          const key = issue.path[0];
+          const field = typeof key === "string" && allowed.includes(key) ? key : null;
+          const missing = field && raw && typeof raw === "object" && !Object.hasOwn(raw, field);
+          const problem = missing ? "missing" : issue.code === "unrecognized_keys" ? "unexpected_field"
+            : issue.code === "invalid_type" ? "wrong_type" : "invalid_format";
+          return { field, problem };
+        });
+        return { isError: true, content: [{ type: "text", text: JSON.stringify({ error: "invalid_arguments", fields }) }] };
+      }
+      const report = await run(parsed.data, signal);
+      return { structuredContent: report, content: [{ type: "text", text: JSON.stringify(report) }] };
+    },
+  };
+}
+
+export function groupingPilot(reader: Reader) {
+  return pilot("inspect_grouping", "Inspect PagerDuty alert grouping settings and window for a service name.",
+    GroupingRequest.options[0], async (input, signal) => {
+      const evidence = await inspectGrouping(reader, input, signal);
+      let answer: string | null = null;
+      if (evidence.state === "configured" && evidence.strategy === "time" && evidence.windowSeconds !== null) {
+        answer = "time:" + evidence.windowSeconds;
+      } else if (["absent", "list_unavailable", "detail_unavailable"].includes(evidence.state)) {
+        answer = evidence.state;
+      }
+      return { answer, evidence };
+    });
+}
+
+const policy = selection.pick({ projectId: true, branch: true, required: true });
+const request = bundleScope.pick({ deploymentId: true, alias: true }).extend({
+  alias: bundleScope.shape.alias.refine(s => s.split(".").every(label =>
+    /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))),
+});
+
+export function deploymentPilot(reader: Reader, hostPolicy: unknown, mode: "composite" | "batch") {
+  // Zod validates and copies the operator policy once. The caller cannot override it.
+  const { projectId, branch, required } = policy.parse(hostPolicy);
+  const scope = "production project " + projectId + ", branch " + branch + ". Supply alias as a hostname.";
+  if (mode === "batch") {
+    return pilot("read_deployment_bundle", "Read deployment, checks and alias separately for " + scope,
+      request, async (args, signal) => ({
+        answer: null, evidence: await readDeploymentBundle(reader, { projectId, branch, ...args }, signal),
+      }));
+  }
+  return pilot("inspect_checks", "Assess required checks " + JSON.stringify(required) + " and alias routing for " + scope,
+    request, async (args, signal) => {
+      const evidence = await inspectChecks(reader, { projectId, branch, required, ...args }, signal);
+      const answer = "routing" in evidence && (evidence.routing === "selected" || evidence.routing === "other")
+        ? evidence.verdict + "/" + evidence.routing : null;
+      return { answer, evidence };
+    });
+}
