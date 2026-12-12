@@ -5,7 +5,8 @@
 - The MIT license text is copied from the original toolkit at that pinned revision.
 - [TOOLS.md](../TOOLS.md), [TRIAGE_LEDGER.md](../TRIAGE_LEDGER.md) and [designs/APPROVED_LEDGER.md](../designs/APPROVED_LEDGER.md) are historical evidence, not live shipping claims.
 - [designs/UNBUILT.md](../designs/UNBUILT.md) lists 128 unique pending names; [designs/BUILT_FROM_DESIGNS.md](../designs/BUILT_FROM_DESIGNS.md) lists one implemented name. Historical headings and the 157 KEEP tally include duplicate/inconsistent group counts. The canonical inventory records the 129 distinct names represented by the deduplicated lists.
-- The 23 unresolved names in TOOLS.md are historical REFACTOR entries without a directory at baseline. Their provenance and implementation status must be resolved separately.
+- The baseline contained 23 historical REFACTOR names without a matching directory. The [webhook rename](../evidence/inventory/webhook-health-rename.md) is now explicitly resolved to `stripe/webhook_delivery_lag_vs_edge`, leaving 22 unresolved identities. This records lineage, not live qualification; the original TOOLS.md and ledgers retain their historical contents.
+- `baseline` in the canonical inventory identifies the extraction origin, not the latest reviewed main commit. The [project inventory reconciliation](inventory-status.md) distinguishes current main, work in open PRs and historical design-name provenance.
 - Tool IDs are provider-qualified. The same directory basename across providers does not represent the same tool.
 - No existing tool body was rewritten as part of inventory adoption.
 

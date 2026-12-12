@@ -58,3 +58,54 @@ test("offline qualification scope is explicit and cannot be attached to unqualif
   i.tools[0].qualificationScope="live";
   assert.match(validateInventory(i,actual,exists).join(),/invalid qualification scope/);
 });
+
+const resolution = () => ({name:"old_health",toolId:candidate.id,resolution:"renamed",evidence:"evidence/demo-rename.md"});
+const resolutionExists = p => valid(p) || p === "evidence/demo-rename.md";
+const resolvedSample = () => ({...sample(),resolvedRefactorNames:[resolution()]});
+
+test("optional historical-name resolutions preserve older fixtures and do not qualify targets", () => {
+  assert.deepEqual(validateInventory(sample(),actual,valid),[]);
+  const i=resolvedSample();
+  assert.deepEqual(validateInventory(i,actual,resolutionExists),[]);
+  assert.equal(i.tools[0].status,"imported_unverified");
+});
+
+test("resolution metadata rejects malformed collections and records", () => {
+  for (const value of [null,{},"renamed",1]) {
+    const i={...sample(),resolvedRefactorNames:value};
+    assert.match(validateInventory(i,actual,valid).join(),/resolved refactors must be an array/);
+  }
+  for (const record of [null,[],"old_health",1]) {
+    const i={...sample(),resolvedRefactorNames:[record]};
+    assert.match(validateInventory(i,actual,valid).join(),/invalid resolved refactor record/);
+  }
+});
+
+test("a historical name cannot be resolved twice or remain unresolved", () => {
+  const duplicate=resolvedSample();duplicate.resolvedRefactorNames.push(resolution());
+  assert.match(validateInventory(duplicate,actual,resolutionExists).join(),/duplicate resolved refactor name/);
+  const overlap=resolvedSample();overlap.unresolvedRefactorNames.push("old_health");
+  assert.match(validateInventory(overlap,actual,resolutionExists).join(),/resolved refactor remains unresolved/);
+});
+
+test("resolution names, dispositions and targets require explicit valid identities", () => {
+  for (const name of [undefined,null,1,"","../old_health"]) {
+    const i=resolvedSample();i.resolvedRefactorNames[0].name=name;
+    assert.match(validateInventory(i,actual,resolutionExists).join(),/invalid resolved refactor name/);
+  }
+  for (const disposition of [undefined,null,"qualified","implemented"]) {
+    const i=resolvedSample();i.resolvedRefactorNames[0].resolution=disposition;
+    assert.match(validateInventory(i,actual,resolutionExists).join(),/invalid refactor resolution/);
+  }
+  for (const toolId of [undefined,null,1,"missing/tool"]) {
+    const i=resolvedSample();i.resolvedRefactorNames[0].toolId=toolId;
+    assert.match(validateInventory(i,actual,resolutionExists).join(),/unknown resolved refactor target/);
+  }
+});
+
+test("resolution evidence must be a safe existing evidence document", () => {
+  for (const evidence of [undefined,null,1,"docs/rename.md","/evidence/rename.md","evidence/../rename.md","evidence/rename.txt","evidence/missing.md"]) {
+    const i=resolvedSample();i.resolvedRefactorNames[0].evidence=evidence;
+    assert.match(validateInventory(i,actual,resolutionExists).join(),/missing\/invalid refactor resolution evidence/);
+  }
+});

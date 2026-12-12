@@ -6,7 +6,9 @@ Free, open-source, self-hosted MCP tools for operational diagnosis, correlation 
 
 ## Project status
 
-This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code. All 108 imported IDs now have individually reviewed offline-only snapshot implementations; their original live handlers remain unqualified. There is no public runtime release at this stage.
+This is an extraction and qualification project, not a production-ready MCP server yet. Main contains 108 imported tool implementations, all with individually qualified offline snapshot variants. Their original live handlers remain unqualified. The historical design list contains 128 name/provider ideas without an identified implementation on main and one broader implemented-but-unqualified design linked to an existing imported ID; it is not a 109th tool. There are 22 unresolved historical REFACTOR names and one explicitly resolved rename. These categories must not be added as a claim of shipped tools. There is no public runtime release at this stage.
+
+Main's lifecycle inventory does not enumerate development in open branches. The [reconciled project inventory](docs/inventory-status.md) separately records the existing read-pilot and integration campaign, overlapping PRs, and evidence boundaries. Consult that work before selecting another acquisition, discovery or startup implementation.
 
 The offline foundation now includes an accepted [standalone archive](docs/distribution.md) and a [representative operational comparison](benchmarks/utility48/RESULTS.md). In seven paired synthetic tasks, both paths produced fully correct answers; the HuGR-available path incurred more recorded cost. This is measured evidence with a negative utility result for that sample, not a superiority claim for the 108 tools. See the [current foundation gates](docs/foundation-gates.md) for accepted scope and the separate publication, live-collection and design-expansion decisions.
 
@@ -33,6 +35,7 @@ The final Cloudflare batch adds [account actor reference](evidence/cloudflare/ac
 - [Select tools for a session](docs/tool-selection.md) — optional exact-name startup selection; all 108 remain available by default.
 - [Operational utility results](benchmarks/utility48/RESULTS.md) — frozen tasks, independent consumers, preparation costs and unfavorable outcomes.
 - [Canonical inventory](catalog/inventory.json) — implementation and design lifecycle.
+- [Reconciled project inventory](docs/inventory-status.md) — main, unmerged work and historical names, with overlap and rename provenance.
 - [Architecture](docs/architecture.md) — standalone boundaries and runtime plan.
 - [Tool standard](docs/tool-standard.md) — requirements for a qualified tool.
 - [Qualification workflow](docs/qualification-workflow.md) — repeatable per-tool review and evidence.

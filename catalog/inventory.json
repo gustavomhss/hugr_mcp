@@ -1645,7 +1645,14 @@
     "trace_errors",
     "trace_outliers",
     "user_risk_audit",
-    "webhook_health_investigation",
     "what_changed"
+  ],
+  "resolvedRefactorNames": [
+    {
+      "name": "webhook_health_investigation",
+      "toolId": "stripe/webhook_delivery_lag_vs_edge",
+      "resolution": "renamed",
+      "evidence": "evidence/inventory/webhook-health-rename.md"
+    }
   ]
 }
