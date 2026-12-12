@@ -8,7 +8,7 @@ The completed batch46 baseline is main commit [`52972f09695f29b118cac45e72d4e062
 
 That final gate covered 108 scored and 108 unscored installation cases plus three distinction cases, in JSON and Summary modes, from an unrelated working directory with production dependencies only. Provider and runtime suites included Cloudflare **668 tests / 36 files**, runtime **190 / 46**, Vercel **607 / 37** and Sentry **969 / 26**. These are reusable baseline receipts, not results of the distribution work below.
 
-The catalog contains **108 qualified offline implementations**, **128 unimplemented designs**, **one implemented-but-unqualified design** and **23 unresolved historical REFACTOR names**. There are **zero remaining imported candidates** in this offline qualification campaign. The CLI's `importedCandidates` field counts imported IDs still awaiting qualification; zero does not mean an empty inventory.
+The current catalog contains **108 qualified offline implementations**, **128 historical design ideas without an identified implementation on main**, **one broader implemented-but-unqualified design linked to an existing imported ID**, **22 unresolved historical REFACTOR names** and **one resolved rename**. The broader design is not an extra tool. There are **zero remaining imported candidates** in this offline qualification campaign. The CLI's `importedCandidates` field counts imported IDs still awaiting qualification; zero does not mean an empty inventory. The [project inventory reconciliation](inventory-status.md) separately tracks existing unmerged pilots and integration work; the main catalog alone does not describe that development.
 
 ## Current gate decisions
 
