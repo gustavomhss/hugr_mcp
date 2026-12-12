@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./review-read-pilot": "./src/tools/tl_alert_noise_audit/review.ts",
     "./health-read-pilot": "./src/tools/tl_latency_spike_investigation/health.ts",
     "./operations-read-pilot": "./src/tools/tl_error_backlog_overview/operations.ts",
     "./release-read-pilot": "./src/tools/tl_release_regression_analysis/collect.ts",
