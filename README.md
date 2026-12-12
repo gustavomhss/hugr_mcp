@@ -8,6 +8,10 @@ Free, open-source, self-hosted MCP tools for operational diagnosis, correlation 
 
 This is an extraction and qualification project, not a production-ready MCP server yet. The current source inventory has 108 imported tool implementations, 128 unimplemented unique designs, one implemented-but-unqualified design and 23 unresolved historical REFACTOR names. These categories are distinct and must not be added as a claim of shipped tools. The imported implementations are organized into provider workspaces with restored support code. All 108 imported IDs now have individually reviewed offline-only snapshot implementations; their original live handlers remain unqualified. There is no public runtime release at this stage.
 
+### Historical qualification receipts
+
+These batch records preserve earlier checkpoints. The [current foundation gate map](docs/foundation-gates.md) records the completed 108-tool offline baseline and the separate packaging and operational-utility work.
+
 Earlier bounded additions review [notification-policy associations](evidence/cloudflare/alert_notification_association_snapshot.md), [SSO membership evidence](evidence/vercel/sso_access_evidence_snapshot.md) and [IPv4 address/range membership](evidence/supabase/network_address_membership_snapshot.md). Their supplied observations retain explicit identities, source gaps and complete unscored evidence; they do not establish notification delivery, authentication or network reachability.
 
 The preceding bounded additions review [warning/dispute reference associations](evidence/stripe/warning_dispute_association_snapshot.md), [issue-event detail evidence](evidence/sentry/issue_event_detail_snapshot.md) and [function error observations](evidence/supabase/function_error_evidence_snapshot.md). They retain every accepted observation, reciprocal association witnesses and independent context. Their shares describe supplied dispute rows, determinate detail lookups and known execution/error pairs respectively; they establish no fraud-prevention effectiveness, forensic completeness or incident cause. Local provider and isolated official-client checks passed. [Candidate Foundation CI 48923501797](https://github.com/gustavomhss/hugr_mcp/actions/runs/48923501797) passed 18/18 jobs with the existing 90-tool production registry and the three isolated candidates. The separate final registration, 93-tool installation and merge receipt is tracked in [PR #42](https://github.com/gustavomhss/hugr_mcp/pull/42); the candidate result does not certify that later gate.
@@ -22,6 +26,8 @@ The final Cloudflare batch adds [account actor reference](evidence/cloudflare/ac
 
 ## Start here
 
+- [Current foundation gates](docs/foundation-gates.md) — accepted offline baseline and concrete remaining gates.
+- [Standalone archive distribution](docs/distribution.md) — packaging contract and acceptance status; no public release is implied.
 - [Canonical inventory](catalog/inventory.json) — implementation and design lifecycle.
 - [Architecture](docs/architecture.md) — standalone boundaries and runtime plan.
 - [Tool standard](docs/tool-standard.md) — requirements for a qualified tool.
@@ -62,6 +68,8 @@ These checks cover the inventory, all provider workspace manifests, kernel and s
 [MIT](LICENSE). Free for personal and commercial use, modification and self-hosting. No paid tool tier.
 
 ## Local installation (source checkout)
+
+This is the verified checkout route. The archive route has its own acceptance gate, described in the [distribution contract](docs/distribution.md) and [foundation gates](docs/foundation-gates.md).
 
 Install the runtime's production dependency closure from this checkout:
 

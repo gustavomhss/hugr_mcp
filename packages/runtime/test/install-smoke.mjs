@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -52,8 +52,16 @@ const excludedLiveSdkClients={
     "@aws-sdk/client-sso-admin"
   ]
 };
+// The distribution verifier reuses this exact matrix after independently checking
+// its dependency-free archive and bundle provenance. The default checkout route
+// retains the provider-local development-only SDK checks.
+export async function runInstallSmoke({
+  launcher=fileURLToPath(new URL("../bin/hugr-mcp.mjs",import.meta.url)),
+  distribution=false,
+}={}){
+assert.ok(isAbsolute(launcher),"The smoke launcher must be an absolute path");
 let excludedLiveSdkClientCount=0;
-for(const [provider,clients] of Object.entries(excludedLiveSdkClients)){
+if(!distribution)for(const [provider,clients] of Object.entries(excludedLiveSdkClients)){
   const providerRequire=createRequire(new URL("../../"+provider+"/package.json",import.meta.url));
   for(const client of clients){
     assert.throws(()=>providerRequire.resolve(client),{code:"MODULE_NOT_FOUND"},provider+": "+client+" must remain development-only");
@@ -62,7 +70,6 @@ for(const [provider,clients] of Object.entries(excludedLiveSdkClients)){
 }
 
 const exec=promisify(execFile);
-const launcher=fileURLToPath(new URL("../bin/hugr-mcp.mjs",import.meta.url));
 const cwd=await mkdtemp(join(tmpdir(),"hugr standalone smoke "));
 const env={...process.env,HUGR_MCP_TEXT_MODE:"json"};
 // Do not depend on inherited loader configuration.
@@ -364,6 +371,7 @@ try{
   assert.equal(new Set(unscoredCases.map(t=>t.name)).size,expected.length);
   assert.ok(unscoredDistinctionCases.every(t=>expected.includes(t.name)));
   const unscoredJson=new Map();
+  const scoredFindingsJson=new Map();
   await assert.rejects(exec(process.execPath,[launcher,"--not-a-supported-option"],{cwd,env,timeout:15000}),err=>{
     assert.equal(err.code,1);
     assert.equal(err.stdout,"");
@@ -384,6 +392,10 @@ try{
         assert.notEqual(r.isError,true);
         assert.equal(r.structuredContent?.tool,name);
         assert.equal(r.structuredContent?.decision?.score,score);
+        assert.ok(r.structuredContent?.findings,name+" complete scored findings");
+        assert.ok(Buffer.byteLength(JSON.stringify(r.structuredContent),"utf8")<=20_000,name+" canonical scored bound");
+        if(mode==="json")scoredFindingsJson.set(name,r.structuredContent.findings);
+        else assert.deepEqual(r.structuredContent.findings,scoredFindingsJson.get(name),name+" scored findings mode parity");
         const item=r.content[0];
         assert.equal(item.type,"text");
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
@@ -414,5 +426,10 @@ try{
       }
     });
   }
-  console.log(JSON.stringify({standalone:"PASS",qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,unscoredEvidenceParity:true,textModes:2,cwdIndependent:true,productionDependenciesOnly:true,excludedLiveSdkClients:excludedLiveSdkClientCount}));
+  return {standalone:"PASS",qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,scoredEvidenceParity:true,unscoredEvidenceParity:true,canonicalByteLimit:20_000,textModes:2,cwdIndependent:true,productionDependenciesOnly:!distribution,dependencyFree:distribution,excludedLiveSdkClients:excludedLiveSdkClientCount};
 }finally{await rm(cwd,{recursive:true,force:true});}
+}
+
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+  console.log(JSON.stringify(await runInstallSmoke()));
+}

@@ -28,9 +28,12 @@
     "test:providers": "pnpm -r --if-present run test",
     "start": "pnpm --filter @hugr/mcp-runtime start",
     "catalog": "pnpm --filter @hugr/mcp-runtime run catalog",
-    "check:standalone": "node packages/runtime/test/install-smoke.mjs"
+    "check:standalone": "node packages/runtime/test/install-smoke.mjs",
+    "build:standalone": "node scripts/build-standalone.mjs",
+    "check:distribution": "node scripts/check-distribution.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.1",
     "typescript": "5.9.3",
     "vitest": "4.1.9"
   }
