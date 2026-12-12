@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./operations-read-pilot": "./src/tools/tl_deployment_failure_triage/operations.ts",
     "./checks-read-pilot": "./src/tools/tl_check_gated_promotion/collect.ts",
     "./checks-rest-pilot": "./src/tools/tl_check_gated_promotion/rest.ts",
     "./build-duration-snapshot": "./src/tools/tl_build_cache_health/snapshot.ts",

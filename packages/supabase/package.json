@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./operations-read-pilot": "./src/tools/tl_edge_deploy_readiness/operations.ts",
     "./project-charge-snapshot": "./src/tools/tl_fleet_cost_audit/snapshot.ts",
     "./connection-utilization-snapshot": "./src/tools/tl_connection_pool_diagnostics/snapshot.ts",
     "./recovery-window-evidence-snapshot": "./src/tools/tl_pitr_restore_readiness/snapshot.ts",
