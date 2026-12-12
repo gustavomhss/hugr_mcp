@@ -461,7 +461,11 @@
     {
       "id": "sentry/incident_triage",
       "path": "packages/sentry/src/tools/tl_incident_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_incident_rule_association_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/incident_rule_association_snapshot.md"
     },
     {
       "id": "sentry/issue_triage_and_forensics",
@@ -530,7 +534,11 @@
     {
       "id": "stripe/authorization_pattern_analysis",
       "path": "packages/stripe/src/tools/tl_authorization_pattern_analysis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_authorization_cohort_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/authorization_cohort_snapshot.md"
     },
     {
       "id": "stripe/balance_fund_flow_reconciliation",
@@ -849,7 +857,11 @@
     {
       "id": "vercel/sandbox_incident_inspector",
       "path": "packages/vercel/src/tools/tl_sandbox_incident_inspector",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_sandbox_command_age_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/sandbox_command_age_snapshot.md"
     },
     {
       "id": "vercel/ssl_cert_health",
