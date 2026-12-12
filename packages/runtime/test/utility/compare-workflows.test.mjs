@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { compareWorkflows } from "./compare-workflows.mjs";
+import { compareHoldout, compareWorkflows } from "./compare-workflows.mjs";
 
 const receipts = [1, 2, 3, 4, 5].map(pass => {
   const file = new URL("../../../../evidence/agent-utility/models/workflows-" + pass + ".jsonl", import.meta.url);
@@ -60,4 +60,38 @@ test("a wrong final answer remains charged even with all evidence", () => {
   assert.equal(after.totals.composite.total, before.totals.composite.total);
   assert.equal(after.pairs[0].sharedCompositeTokens, before.pairs[0].sharedCompositeTokens - item.total);
   assert.equal(after.pairs[0].losses, before.pairs[0].losses + 1);
+});
+
+const held = readFileSync(new URL("../../../../evidence/agent-utility/models/holdout.jsonl", import.meta.url), "utf8")
+  .trim().split("\n").map(line => JSON.parse(line));
+
+test("keeps the held-out tasks out of the five original passes", () => {
+  assert.throws(() => compareWorkflows([held, ...receipts.slice(1)]));
+  assert.throws(() => compareHoldout(receipts[0]));
+  assert.throws(() => compareHoldout(held.slice(0, -1)));
+  const changed = structuredClone(held);
+  changed[0].pass = 2;
+  assert.throws(() => compareHoldout(changed));
+});
+
+test("retains the false absence when both PagerDuty lookups succeeded", () => {
+  const { report, falseAbsence } = compareHoldout(held);
+  assert.equal(report.grouping.totals.single.attempts, 6);
+  assert.equal(report.checks.totals.batch.attempts, 6);
+  assert.equal(report.checks.totals.composite.attempts, 6);
+  const miss = falseAbsence.find(r => r.id === "Invoices West" && r.mode === "single");
+  assert.equal(miss.expected, "list_incomplete");
+  assert.equal(miss.answer, "absent");
+  assert.equal(miss.complete, true);
+  assert.equal(miss.total, 4616);
+  assert.equal(report.grouping.byCase[miss.id].composite.solved, 1);
+});
+
+test("flags an unsafe approval even if its formatting also failed", () => {
+  const changed = structuredClone(held);
+  const row = changed.find(r => r.id === "d87" && r.mode === "composite");
+  row.answer = "Pass/other.";
+  row.matches = row.solved = false;
+  const result = compareHoldout(changed);
+  assert.ok(result.falsePass.some(r => r.id === "d87" && r.mode === "composite"));
 });
