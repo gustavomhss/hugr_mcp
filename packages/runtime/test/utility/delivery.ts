@@ -3,6 +3,7 @@ import { ToolSchema } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { GroupingRequest, inspectGrouping, restGroupingInspector } from "@hugr/pagerduty/grouping-read-pilot";
 import { bundleScope, inspectChecks, readDeploymentBundle, selection } from "@hugr/vercel/checks-read-pilot";
+import { restDeploymentReader, reviewRuns, runPolicy, runRequest } from "@hugr/vercel/checks-rest-pilot";
 import type { LocalTool } from "../../src/registry.js";
 
 type Reader = Parameters<typeof inspectChecks>[0];
@@ -80,6 +81,19 @@ export function deploymentPilot(reader: Reader, hostPolicy: unknown, mode: "comp
       const evidence = await inspectChecks(reader, { projectId, branch, required, ...args }, signal);
       const answer = "routing" in evidence && (evidence.routing === "selected" || evidence.routing === "other")
         ? evidence.verdict + "/" + evidence.routing : null;
+      return { answer, evidence };
+    });
+}
+
+export function restDeploymentPilot(reader: Reader, hostPolicy: unknown, mode: "composite" | "batch") {
+  const policy = runPolicy.parse(hostPolicy);
+  const read = restDeploymentReader(reader, policy);
+  const composite = mode === "composite";
+  return pilot(composite ? "inspect_deployment_runs" : "read_deployment_runs",
+    (composite ? "Assess" : "Read") + " production check runs and alias assignment for a deployment ID. Read only.",
+    runRequest, async (args, signal) => {
+      const evidence = await read(args, signal);
+      const answer = composite ? reviewRuns(policy, args, evidence)?.answer ?? null : null;
       return { answer, evidence };
     });
 }
