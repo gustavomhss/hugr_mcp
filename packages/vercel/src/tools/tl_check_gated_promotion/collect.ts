@@ -61,7 +61,7 @@ export async function readDeploymentBundle(reader: ObservationReader, raw: unkno
   return { deployment: d, checks, alias: route } as const;
 }
 
-function assessChecks(data: z.output<typeof response>, names: string[]) {
+export function assessChecks(data: z.output<typeof response>, names: string[]) {
   const { complete, checks } = data;
   if (new Set(checks.map(c => c.id)).size !== checks.length) {
     return null;

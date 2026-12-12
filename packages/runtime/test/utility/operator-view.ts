@@ -3,6 +3,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { reviewRuns, type runPolicy } from "@hugr/vercel/checks-rest-pilot";
 import { decideChecks, reviewBundle, selection } from "@hugr/vercel/checks-read-pilot";
 
 type Grouping = { name: "inspect_grouping"; args: { serviceName: string } };
@@ -11,7 +12,12 @@ type Deployment = {
   args: { deploymentId: string; alias: string };
   policy: { projectId: string; branch: string; required: string[] };
 };
-type Request = Grouping | Deployment;
+type Runs = {
+  name: "inspect_deployment_runs" | "read_deployment_runs";
+  args: { deploymentId: string };
+  policy: z.output<typeof runPolicy>;
+};
+type Request = Grouping | Deployment | Runs;
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 // Unresolved lookups have no grouping window. A typed explanation is still
 // useful, provided the collector did not also claim a conclusive answer.
@@ -46,6 +52,11 @@ const checks = z.strictObject({
 });
 
 function project(request: Request, report: NonNullable<CallToolResult["structuredContent"]>) {
+  if (request.name === "inspect_deployment_runs" || request.name === "read_deployment_runs") {
+    const view = reviewRuns(request.policy, request.args, report.evidence);
+    if (!view || report.answer !== (request.name === "inspect_deployment_runs" ? view.answer : null)) return null;
+    return view;
+  }
   if (request.name === "read_deployment_bundle") {
     if (report.answer !== null) return null;
     return reviewBundle({ ...request.policy, ...request.args }, report.evidence);
