@@ -564,11 +564,16 @@ describe("deployRegressionReportHandler", () => {
     });
     const result = await deployRegressionReportHandler(
       { organization_slug: "my-org", version: "v1.5.0" },
-      makeCtx(),
+      { ...makeCtx(), clock: { now: () => Date.parse("2026-12-12T04:49:00.000Z") } },
     );
-    expect(rankedRows(result.content)).toEqual([
-      ["1", "TypeError: Cannot read property 'id' of undefined", "245"],
-      ["2", "KeyError: 'user_id'", "87"],
+    // The clock reproduces a duration containing "87" before the CSV table.
+    // Check the full ranked rows in both orders, including the lower-count issue first.
+    expect(result.content).toContain("duration 387041 min");
+    const table = result.content.match(/(?:^|\n)## Regression Issues\n([\s\S]*?)(?:\n\n|$)/)?.[1];
+    expect(table?.split("\n")).toEqual([
+      "Rank,Title,Events,Priority,First Seen,Project,Culprit",
+      "1,TypeError: Cannot read property 'id' of undefined,245,critical,2026-03-18T10:08:00.000Z,checkout-service,checkout/views.py in process_payment",
+      "2,KeyError: 'user_id',87,high,2026-03-18T10:12:00.000Z,checkout-service,auth/middleware.py in validate_session",
     ]);
   });
 

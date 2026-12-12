@@ -25,6 +25,8 @@
     "./device-posture-evidence-snapshot": "./src/tools/tl_device_posture_triage/snapshot.ts",
     "./bgp-prefix-event-association-snapshot": "./src/tools/tl_bgp_anomaly_investigation/snapshot.ts",
     "./dns-record-selection-evidence-snapshot": "./src/tools/tl_dns_incident_triage/snapshot.ts",
-    "./alert-notification-association-snapshot": "./src/tools/tl_sre_alert_investigation/snapshot.ts"
+    "./alert-notification-association-snapshot": "./src/tools/tl_sre_alert_investigation/snapshot.ts",
+    "./fleet-interval-event-association-snapshot": "./src/tools/tl_connectivity_investigation/snapshot.ts",
+    "./dlp-profile-configuration-snapshot": "./src/tools/tl_dlp_violation_triage/snapshot.ts"
   }
 }
