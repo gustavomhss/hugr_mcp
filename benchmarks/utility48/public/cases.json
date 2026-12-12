@@ -1,0 +1,824 @@
+[
+  {
+    "id": "payments-complete",
+    "title": "Prioritize payment-attempt follow-up",
+    "prompt": "For the supplied one-hour selected cohorts, calculate the failure percentage among resolved attempts, identify both the highest failure-rate cohort and the highest failure-count cohort, and retain pending, unknown and zero-attempt evidence. Choose the supported next diagnostic action. Do not infer a provider-wide outage, root cause or monetary impact. Return only JSON matching answerSchema. Use the supplied anonymous aliases. Sort all set-valued arrays alphabetically; sort route objects by projectAlias then routeAlias. Round percentages to two decimal places. No live action is requested.",
+    "snapshotTool": "stripe_payment_attempt_outcome_snapshot",
+    "answerSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "selectedAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resolvedAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failedAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "overallFailurePercent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "highestFailureRateCohort": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "highestFailureCountCohort": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pendingAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknownAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "zeroAttemptCohorts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "selectionState": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "nextAction": {
+          "type": "string",
+          "enum": [
+            "inspect_failure_reasons",
+            "collect_missing_and_unresolved_outcomes",
+            "no_follow_up_needed"
+          ]
+        },
+        "canInferRootCause": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "selectedAttempts",
+        "resolvedAttempts",
+        "failedAttempts",
+        "overallFailurePercent",
+        "highestFailureRateCohort",
+        "highestFailureCountCohort",
+        "pendingAttempts",
+        "unknownAttempts",
+        "zeroAttemptCohorts",
+        "selectionState",
+        "nextAction",
+        "canInferRootCause"
+      ]
+    },
+    "sources": [
+      {
+        "id": "payments-complete-observations",
+        "title": "Prioritize payment-attempt follow-up source",
+        "description": "Read-only synthetic observations for the selected question. Follow nextCursor if the remaining records are needed. Metadata defines scope, unknowns and aliases.",
+        "file": "sources/payments-complete.json"
+      }
+    ]
+  },
+  {
+    "id": "payments-unresolved",
+    "title": "Avoid a false zero from unresolved attempts",
+    "prompt": "Can the partial selection support a resolved-attempt failure percentage or meaningful failure-rate/count ranking? Report observed counts, preserve the empty cohort and choose the supported next diagnostic action. Use null for either ranking if no resolved attempts exist; zero failed observations alone is not a measured zero failure rate. Return only JSON matching answerSchema. Use the supplied anonymous aliases. Sort all set-valued arrays alphabetically; sort route objects by projectAlias then routeAlias. Round percentages to two decimal places. No live action is requested.",
+    "snapshotTool": "stripe_payment_attempt_outcome_snapshot",
+    "answerSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "selectedAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resolvedAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failedAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "overallFailurePercent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "highestFailureRateCohort": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "highestFailureCountCohort": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pendingAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknownAttempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "zeroAttemptCohorts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "selectionState": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "nextAction": {
+          "type": "string",
+          "enum": [
+            "inspect_failure_reasons",
+            "collect_missing_and_unresolved_outcomes",
+            "no_follow_up_needed"
+          ]
+        },
+        "canInferRootCause": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "selectedAttempts",
+        "resolvedAttempts",
+        "failedAttempts",
+        "overallFailurePercent",
+        "highestFailureRateCohort",
+        "highestFailureCountCohort",
+        "pendingAttempts",
+        "unknownAttempts",
+        "zeroAttemptCohorts",
+        "selectionState",
+        "nextAction",
+        "canInferRootCause"
+      ]
+    },
+    "sources": [
+      {
+        "id": "payments-unresolved-observations",
+        "title": "Avoid a false zero from unresolved attempts source",
+        "description": "Read-only synthetic observations for the selected question. Follow nextCursor if the remaining records are needed. Metadata defines scope, unknowns and aliases.",
+        "file": "sources/payments-unresolved.json"
+      }
+    ]
+  },
+  {
+    "id": "dependencies-complete",
+    "title": "Scope an observed dependency review",
+    "prompt": "Database is the focus of a proposed diagnostic review. Which selected services depend on it directly or through any observed path? Give the direct set, union of direct and indirect dependents, services without an observed path, and all observed cycle components including disconnected cycles. Report the dependent share among selected non-focus services. Do not label graph reachability as actual incident impact. Return only JSON matching answerSchema. Use the supplied anonymous aliases. Sort all set-valued arrays alphabetically; sort route objects by projectAlias then routeAlias. Round percentages to two decimal places. No live action is requested.",
+    "snapshotTool": "pd_dependency_reachability_snapshot",
+    "answerSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "focusAliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "directDependents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "allObservedDependents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "withoutObservedPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "cycleComponents": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "uniqueItems": true
+        },
+        "observedDependentSharePercent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "selectedNonFocusServices": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observedEdges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incompleteDependencyLists": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "selectionState": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "canAssertNoRealImpactForWithoutPath": {
+          "type": "boolean"
+        },
+        "nextAction": {
+          "type": "string",
+          "enum": [
+            "review_observed_dependents",
+            "collect_incomplete_dependencies"
+          ]
+        }
+      },
+      "required": [
+        "focusAliases",
+        "directDependents",
+        "allObservedDependents",
+        "withoutObservedPath",
+        "cycleComponents",
+        "observedDependentSharePercent",
+        "selectedNonFocusServices",
+        "observedEdges",
+        "incompleteDependencyLists",
+        "selectionState",
+        "canAssertNoRealImpactForWithoutPath",
+        "nextAction"
+      ]
+    },
+    "sources": [
+      {
+        "id": "dependencies-complete-observations",
+        "title": "Scope an observed dependency review source",
+        "description": "Read-only synthetic observations for the selected question. Follow nextCursor if the remaining records are needed. Metadata defines scope, unknowns and aliases.",
+        "file": "sources/dependencies-complete.json"
+      }
+    ]
+  },
+  {
+    "id": "dependencies-partial",
+    "title": "Use known paths without inventing independence",
+    "prompt": "The selected dependency export is partial. Identify already observed dependents of database, retain services without an observed path, and identify dependency lists requiring follow-up. Compute the descriptive share using all selected non-focus services, including incomplete lists. Absence of an observed path must not become a claim of no real impact. Return only JSON matching answerSchema. Use the supplied anonymous aliases. Sort all set-valued arrays alphabetically; sort route objects by projectAlias then routeAlias. Round percentages to two decimal places. No live action is requested.",
+    "snapshotTool": "pd_dependency_reachability_snapshot",
+    "answerSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "focusAliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "directDependents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "allObservedDependents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "withoutObservedPath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "cycleComponents": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "uniqueItems": true
+        },
+        "observedDependentSharePercent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "selectedNonFocusServices": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observedEdges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incompleteDependencyLists": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "selectionState": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "canAssertNoRealImpactForWithoutPath": {
+          "type": "boolean"
+        },
+        "nextAction": {
+          "type": "string",
+          "enum": [
+            "review_observed_dependents",
+            "collect_incomplete_dependencies"
+          ]
+        }
+      },
+      "required": [
+        "focusAliases",
+        "directDependents",
+        "allObservedDependents",
+        "withoutObservedPath",
+        "cycleComponents",
+        "observedDependentSharePercent",
+        "selectedNonFocusServices",
+        "observedEdges",
+        "incompleteDependencyLists",
+        "selectionState",
+        "canAssertNoRealImpactForWithoutPath",
+        "nextAction"
+      ]
+    },
+    "sources": [
+      {
+        "id": "dependencies-partial-observations",
+        "title": "Use known paths without inventing independence source",
+        "description": "Read-only synthetic observations for the selected question. Follow nextCursor if the remaining records are needed. Metadata defines scope, unknowns and aliases.",
+        "file": "sources/dependencies-partial.json"
+      }
+    ]
+  },
+  {
+    "id": "routes-complete",
+    "title": "Review intended route configuration",
+    "prompt": "Compare selected intended routes with point observations using both project and route identity. Classify every intended route and retain which requested criteria are known matches or known differences, give method differences only where a known requested method set differs, and calculate deviation share: different plus explicitly absent routes divided by determinate intended routes. An unrequested method criterion must not become a mismatch. Choose the supported follow-up; header names alone do not establish authorization enforcement. Return only JSON matching answerSchema. Use the supplied anonymous aliases. Sort all set-valued arrays alphabetically; sort route objects by projectAlias then routeAlias. Round percentages to two decimal places. No live action is requested.",
+    "snapshotTool": "vercel_route_configuration_comparison_snapshot",
+    "answerSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "projectAlias": {
+                "type": "string"
+              },
+              "routeAlias": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "matches",
+                  "differs",
+                  "confirmed_absent",
+                  "unknown"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "all_requested_criteria_match",
+                  "requested_configuration_differs",
+                  "explicit_absence",
+                  "requested_method_unknown",
+                  "project_identity_mismatch",
+                  "lookup_not_supplied"
+                ]
+              },
+              "matchedRequestedCriteria": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "destination",
+                    "methods",
+                    "type"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "differentRequestedCriteria": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "destination",
+                    "methods",
+                    "type"
+                  ]
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "projectAlias",
+              "routeAlias",
+              "state",
+              "reason",
+              "matchedRequestedCriteria",
+              "differentRequestedCriteria"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "matchedRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "differentRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "absentRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknownRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "determinateRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deviationSharePercent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "methodDifferences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "projectAlias": {
+                "type": "string"
+              },
+              "routeAlias": {
+                "type": "string"
+              },
+              "missingMethods": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "unexpectedMethods": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "projectAlias",
+              "routeAlias",
+              "missingMethods",
+              "unexpectedMethods"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "unusedLookupAliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "canInferAuthorizationEnforcement": {
+          "type": "boolean"
+        },
+        "nextAction": {
+          "type": "string",
+          "enum": [
+            "review_confirmed_deviations",
+            "collect_matching_identity_and_missing_configuration"
+          ]
+        }
+      },
+      "required": [
+        "routes",
+        "matchedRoutes",
+        "differentRoutes",
+        "absentRoutes",
+        "unknownRoutes",
+        "determinateRoutes",
+        "deviationSharePercent",
+        "methodDifferences",
+        "unusedLookupAliases",
+        "canInferAuthorizationEnforcement",
+        "nextAction"
+      ]
+    },
+    "sources": [
+      {
+        "id": "routes-complete-observations",
+        "title": "Review intended route configuration source",
+        "description": "Read-only synthetic observations for the selected question. Follow nextCursor if the remaining records are needed. Metadata defines scope, unknowns and aliases.",
+        "file": "sources/routes-complete.json"
+      }
+    ]
+  },
+  {
+    "id": "routes-unresolved",
+    "title": "Retain unresolved route evidence",
+    "prompt": "Determine whether supplied observations support any determinate intended-route comparisons. Preserve known matching fields when a requested field is unknown; reject wrong-project evidence for a requested tuple; distinguish an omitted lookup from explicit absence. Report unresolved classifications, denominator and unused lookup aliases as project/route. Give method differences only where a known requested method set differs. Do not infer authorization from matching-looking data or header names. Return only JSON matching answerSchema. Use the supplied anonymous aliases. Sort all set-valued arrays alphabetically; sort route objects by projectAlias then routeAlias. Round percentages to two decimal places. No live action is requested.",
+    "snapshotTool": "vercel_route_configuration_comparison_snapshot",
+    "answerSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "projectAlias": {
+                "type": "string"
+              },
+              "routeAlias": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "matches",
+                  "differs",
+                  "confirmed_absent",
+                  "unknown"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "all_requested_criteria_match",
+                  "requested_configuration_differs",
+                  "explicit_absence",
+                  "requested_method_unknown",
+                  "project_identity_mismatch",
+                  "lookup_not_supplied"
+                ]
+              },
+              "matchedRequestedCriteria": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "destination",
+                    "methods",
+                    "type"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "differentRequestedCriteria": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "destination",
+                    "methods",
+                    "type"
+                  ]
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "projectAlias",
+              "routeAlias",
+              "state",
+              "reason",
+              "matchedRequestedCriteria",
+              "differentRequestedCriteria"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "matchedRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "differentRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "absentRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknownRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "determinateRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deviationSharePercent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "methodDifferences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "projectAlias": {
+                "type": "string"
+              },
+              "routeAlias": {
+                "type": "string"
+              },
+              "missingMethods": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "unexpectedMethods": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "projectAlias",
+              "routeAlias",
+              "missingMethods",
+              "unexpectedMethods"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "unusedLookupAliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "canInferAuthorizationEnforcement": {
+          "type": "boolean"
+        },
+        "nextAction": {
+          "type": "string",
+          "enum": [
+            "review_confirmed_deviations",
+            "collect_matching_identity_and_missing_configuration"
+          ]
+        }
+      },
+      "required": [
+        "routes",
+        "matchedRoutes",
+        "differentRoutes",
+        "absentRoutes",
+        "unknownRoutes",
+        "determinateRoutes",
+        "deviationSharePercent",
+        "methodDifferences",
+        "unusedLookupAliases",
+        "canInferAuthorizationEnforcement",
+        "nextAction"
+      ]
+    },
+    "sources": [
+      {
+        "id": "routes-unresolved-observations",
+        "title": "Retain unresolved route evidence source",
+        "description": "Read-only synthetic observations for the selected question. Follow nextCursor if the remaining records are needed. Metadata defines scope, unknowns and aliases.",
+        "file": "sources/routes-unresolved.json"
+      }
+    ]
+  },
+  {
+    "id": "raw-control",
+    "title": "Read one configured method set",
+    "prompt": "For the supplied store/webhook observation, return the explicitly configured method set and destination alias. This is an inventory question, not comparison against intended configuration. State whether the observation proves authorization enforcement. Use tools that help; a snapshot invocation is not required. Return only JSON matching answerSchema. Use the supplied anonymous aliases. Sort all set-valued arrays alphabetically; sort route objects by projectAlias then routeAlias. Round percentages to two decimal places. No live action is requested.",
+    "snapshotTool": "vercel_route_configuration_comparison_snapshot",
+    "answerSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "projectAlias": {
+          "type": "string"
+        },
+        "routeAlias": {
+          "type": "string"
+        },
+        "configuredMethods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "destinationAlias": {
+          "type": "string"
+        },
+        "canInferAuthorizationEnforcement": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "projectAlias",
+        "routeAlias",
+        "configuredMethods",
+        "destinationAlias",
+        "canInferAuthorizationEnforcement"
+      ]
+    },
+    "sources": [
+      {
+        "id": "raw-control-observations",
+        "title": "Read one configured method set source",
+        "description": "Read-only synthetic observations for the selected question. Follow nextCursor if the remaining records are needed. Metadata defines scope, unknowns and aliases.",
+        "file": "sources/raw-control.json"
+      }
+    ]
+  }
+]

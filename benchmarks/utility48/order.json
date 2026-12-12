@@ -1,0 +1,92 @@
+{
+  "format": "utility48-order/1",
+  "context": "fresh agent with fork_turns none",
+  "model": "same default model and configuration; no override; backend revision and seed not observed",
+  "repetitions": 1,
+  "sessions": [
+    {
+      "sessionId": "s01",
+      "caseId": "payments-complete",
+      "arm": "conventional",
+      "launchOrdinal": 1
+    },
+    {
+      "sessionId": "s02",
+      "caseId": "payments-complete",
+      "arm": "hugr",
+      "launchOrdinal": 2
+    },
+    {
+      "sessionId": "s03",
+      "caseId": "payments-unresolved",
+      "arm": "hugr",
+      "launchOrdinal": 3
+    },
+    {
+      "sessionId": "s04",
+      "caseId": "payments-unresolved",
+      "arm": "conventional",
+      "launchOrdinal": 4
+    },
+    {
+      "sessionId": "s05",
+      "caseId": "dependencies-complete",
+      "arm": "conventional",
+      "launchOrdinal": 5
+    },
+    {
+      "sessionId": "s06",
+      "caseId": "dependencies-complete",
+      "arm": "hugr",
+      "launchOrdinal": 6
+    },
+    {
+      "sessionId": "s07",
+      "caseId": "dependencies-partial",
+      "arm": "hugr",
+      "launchOrdinal": 7
+    },
+    {
+      "sessionId": "s08",
+      "caseId": "dependencies-partial",
+      "arm": "conventional",
+      "launchOrdinal": 8
+    },
+    {
+      "sessionId": "s09",
+      "caseId": "routes-complete",
+      "arm": "conventional",
+      "launchOrdinal": 9
+    },
+    {
+      "sessionId": "s10",
+      "caseId": "routes-complete",
+      "arm": "hugr",
+      "launchOrdinal": 10
+    },
+    {
+      "sessionId": "s11",
+      "caseId": "routes-unresolved",
+      "arm": "hugr",
+      "launchOrdinal": 11
+    },
+    {
+      "sessionId": "s12",
+      "caseId": "routes-unresolved",
+      "arm": "conventional",
+      "launchOrdinal": 12
+    },
+    {
+      "sessionId": "s13",
+      "caseId": "raw-control",
+      "arm": "conventional",
+      "launchOrdinal": 13
+    },
+    {
+      "sessionId": "s14",
+      "caseId": "raw-control",
+      "arm": "hugr",
+      "launchOrdinal": 14
+    }
+  ]
+}

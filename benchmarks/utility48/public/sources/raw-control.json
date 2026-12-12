@@ -1,0 +1,65 @@
+{
+  "id": "raw-control-observations",
+  "title": "Read one configured method set source",
+  "description": "Read-only synthetic observations for the selected question. Follow nextCursor if the remaining records are needed. Metadata defines scope, unknowns and aliases.",
+  "pages": [
+    {
+      "cursor": null,
+      "data": {
+        "metadata": {
+          "scope_ref": "selection/routes",
+          "captured_at_unix": 1796728500,
+          "intent_selection_status": "complete",
+          "lookup_collection_status": "complete",
+          "aliases": {
+            "selection/routes": "route-review",
+            "project/store": "store",
+            "project/dashboard": "dashboard",
+            "route/landing": "landing",
+            "route/checkout": "checkout",
+            "route/legacy": "legacy",
+            "route/webhook": "webhook",
+            "route/status": "status",
+            "route/archive": "archive",
+            "destination/home": "home",
+            "destination/payments": "payments",
+            "destination/checkout-v2": "checkout-v2",
+            "destination/billing": "billing",
+            "destination/archive": "archive",
+            "destination/queue": "queue"
+          },
+          "normalization": {
+            "desired_fields": "Omitted desired fields mean not requested. An explicit null destination means no configured destination.",
+            "lookup_states": "found carries independently returned identities. confirmed_absent explicitly confirms the requested route absent. A missing lookup record means not supplied even when the collection is complete.",
+            "methods": "Configured methods are an exact set. null means unknown, not empty or all methods.",
+            "headers": "Header keys are configuration context only; normalize to lowercase if submitting a snapshot. Header values are absent. No request authorization was tested.",
+            "scope": "Selected point lookups, not an account-wide route inventory. No endpoint or authentication probe was performed."
+          }
+        },
+        "lookups": [
+          {
+            "query": {
+              "project_ref": "project/store",
+              "route_ref": "route/webhook"
+            },
+            "lookup_state": "found",
+            "response": {
+              "project_ref": "project/store",
+              "route_ref": "route/webhook",
+              "route_kind": "rewrite",
+              "destination_ref": "destination/queue",
+              "allowed_methods": [
+                "POST",
+                "GET"
+              ],
+              "header_status": "complete",
+              "header_keys": [
+                "X-Auth-Required"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
