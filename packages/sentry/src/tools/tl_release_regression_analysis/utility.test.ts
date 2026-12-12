@@ -56,3 +56,37 @@ it.each([
   expect(JSON.stringify(result)).not.toContain("private detail");
   expect(source.verify()).toBe(3);
 });
+
+const issue = { id: "one", project: "api" };
+const terminal = { ...scope, issues: [issue], complete: true, next: null };
+const initial = { path: "/organizations/demo/issues/", query: { project: "api", query: "firstRelease:1.0" },
+  result: { ...terminal, complete: false, next: "p2" } };
+const resolved = { path: release.path + "resolved/", query: { project: "api" }, result: terminal };
+it.each([
+  [{ ...terminal, issues: [issue, { ...issue, id: "two" }] }, "complete", 2, 1],
+  [{ ...terminal, issues: [{ ...issue, project: "other" }] }, "scope_mismatch", null, null],
+  [{ ...terminal, organization: "other" }, "scope_mismatch", null, null],
+  [{ ...terminal, complete: false }, "partial", 1, null],
+  [initial.result, "partial", 1, null],
+  [new ReadFailure("timeout"), "partial", 1, null],
+  [sample, "partial", 1, null],
+] as const)("deduplicates within a source and withholds ambiguous deltas %j", async (result, state, count, delta) => {
+  const source = replay([release, initial, resolved, {
+    path: initial.path, query: { ...initial.query, cursor: "p2" }, result,
+  }]);
+  expect(await inspectRelease(source, scope, new AbortController().signal)).toMatchObject({
+    created: { state, count }, resolved: { state: "complete", count: 1 }, delta,
+  });
+  expect(source.verify()).toBe(4);
+});
+
+it("never follows a fifth page or publishes a delta from the bounded subset", async () => {
+  const source = replay([release, initial, resolved, ...[2, 3, 4].map(i => ({
+    path: initial.path, query: { ...initial.query, cursor: "p" + i },
+    result: { ...initial.result, issues: [{ ...issue, id: "issue" + i }], next: "p" + (i + 1) },
+  }))]);
+  expect(await inspectRelease(source, scope, new AbortController().signal)).toMatchObject({
+    created: { state: "partial", count: 4, reason: "page_limit" }, delta: null,
+  });
+  expect(source.verify()).toBe(6);
+});

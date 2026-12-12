@@ -46,3 +46,37 @@ it("stops after cancellation during a read and rejects invalid input before coll
   await expect(inspectGrouping({ get }, { serviceId: "s1" }, controller.signal)).rejects.toThrow();
   expect(get).toHaveBeenCalledTimes(1);
 });
+
+it("checks for homonyms beyond the first page before consulting settings", async () => {
+  const get = vi.fn().mockResolvedValueOnce({ services: [service], more: true, total: 2 })
+    .mockResolvedValueOnce({ services: [{ ...service, id: "s2" }], offset: 1, more: false });
+  expect(await inspectGrouping({ get }, input, signal())).toEqual({ state: "service_ambiguous" });
+  expect(get.mock.calls.map(c => c.slice(0, 2))).toEqual([
+    ["/services", { query: "Checkout" }], ["/services", { query: "Checkout", offset: "1" }],
+  ]);
+});
+
+it.each([
+  [{ offset: 1, more: false, alert_grouping_settings: [{ ...ref, id: "t2" }] }, "multiple_settings"],
+  [{ offset: 1, more: false, alert_grouping_settings: [ref] }, "list_incomplete"],
+  [{ offset: 0, more: false, alert_grouping_settings: [] }, "list_incomplete"],
+  [{ offset: 1, more: false, total: 1, alert_grouping_settings: [] }, "list_incomplete"],
+  [{ offset: 1, more: false, alert_grouping_settings: [{ ...ref, service: { id: "other" } }] }, "reference_mismatch"],
+] as const)("checks page continuity and scope %j", async (next, state) => {
+  const get = vi.fn().mockResolvedValueOnce({ service }).mockResolvedValueOnce({ ...settings, more: true, total: 2 })
+    .mockResolvedValueOnce(next);
+  expect(await inspectGrouping({ get }, { serviceId: "s1" }, signal())).toMatchObject({ state });
+  expect(get).toHaveBeenCalledTimes(3);
+  expect(get.mock.calls[2]![1]).toEqual({ "service_ids[]": "s1", offset: "1" });
+});
+
+it("stops after four settings pages and retains the known IDs", async () => {
+  const get = vi.fn().mockResolvedValueOnce({ service });
+  for (let offset = 0; offset < 4; offset++) get.mockResolvedValueOnce({
+    offset, more: true, alert_grouping_settings: [{ ...ref, id: "id" + offset }],
+  });
+  expect(await inspectGrouping({ get }, { serviceId: "s1" }, signal())).toMatchObject({
+    state: "list_incomplete", reason: "page_limit", settingIds: ["id0", "id1", "id2", "id3"],
+  });
+  expect(get).toHaveBeenCalledTimes(5);
+});

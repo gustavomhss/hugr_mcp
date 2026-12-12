@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./release-read-pilot": "./src/tools/tl_release_regression_analysis/collect.ts",
     "./predeploy-issue-snapshot": "./src/tools/tl_pre_deploy_baseline_snapshot/snapshot.ts",
     "./backlog-review-snapshot": "./src/tools/tl_error_backlog_overview/snapshot.ts",
     "./release-error-rate-snapshot": "./src/tools/tl_deploy_regression_report/snapshot.ts",
