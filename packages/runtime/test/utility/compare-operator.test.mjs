@@ -49,3 +49,43 @@ test("keeps protocol diagnostics separate even with the same model and cases", (
   assert.equal(compareOperator(raw, summary).summary.noCalls, 8);
   assert.throws(() => compareOperator(read("ministral", "raw"), summary));
 });
+
+test("preserves the Muse budget failure before any MCP call", () => {
+  const raw = read("muse-128", "raw");
+  const summary = read("muse-128", "summary");
+  const result = compareOperator(raw, summary);
+  for (const arm of [result.raw, result.summary]) {
+    assert.equal(arm.noCalls, 8);
+    assert.equal(arm.solved, 0);
+    assert.equal(arm.withheld, 8);
+  }
+  for (const r of [...raw.slice(1), ...summary.slice(1)]) assert.equal(r.stop, "length");
+  for (const mutate of [
+    run => run[1].routes[0].cost = 1,
+    run => run[1].routes[0].model = "meta/muse-ember",
+    run => run[1].routes[0].reasoningTokens = 129,
+    run => run[1].routes.pop(),
+  ]) {
+    const changed = structuredClone(summary);
+    mutate(changed);
+    assert.throws(() => compareOperator(raw, changed));
+  }
+});
+
+test("keeps the hosted model miss in total task costs and separates budgets", () => {
+  const raw = read("muse", "raw");
+  const summary = read("muse", "summary");
+  const result = compareOperator(raw, summary);
+  assert.deepEqual(result.costOnSharedSuccesses, { count: 7, rawTokens: 16335, summaryTokens: 15723 });
+  assert.deepEqual([result.raw.total, result.summary.total], [18757, 19117]);
+  for (const arm of [result.raw, result.summary]) {
+    assert.equal(arm.solved, 7);
+    assert.equal(arm.displaySolved, 8);
+    assert.equal(arm.calls, 8);
+    assert.equal(arm.reads, 24);
+  }
+  assert.equal(result.summary.projections, 8);
+  assert.deepEqual(result.pairs.filter(p => p.outcome !== "both").map(p => [p.id, p.raw, p.summary]),
+    [["ready_elsewhere", "UNKNOWN/other", "UNKNOWN/other"]]);
+  assert.throws(() => compareOperator(read("muse-128", "raw"), summary));
+});
