@@ -4,7 +4,7 @@ import { qualifiedTools } from "../../../src/qualified.js";
 import { catalogSchema } from "../../../src/registry.js";
 import { build, compare } from "./runner.js";
 import type { Target } from "./targets.js";
-import { replay } from "../replay.js";
+import { ReadFailure, replay } from "../replay.js";
 
 export function checkComparison(targets: Target[], previous: Target[]) {
   it("uses eight different qualified snapshots with six independent scripts each", () => {
@@ -73,5 +73,30 @@ export function checkComparison(targets: Target[], previous: Target[]) {
       // All bytes saved must come from the text fallback alone.
       expect(resultBytes.composite - resultBytes.concise).toBe(contentBytes.composite - contentBytes.concise);
     }
+  });
+}
+
+// Check the text on its own. A short answer must not lose the qualification
+// that distinguishes an observed subset from a total or an unknown from zero.
+export function checkLimitations(targets: Target[], limitations: ReadonlyMap<string, RegExp>) {
+  it.each(targets)("retains scope and explicit timeout in concise text for $id", async target => {
+    const limitation = limitations.get(target.id);
+    if (!limitation) throw Error("Missing scope qualification");
+    let timeout = false;
+    for (const scenario of target.fixture.cases) {
+      const source = replay(scenario.reads);
+      const tool = build(target, source, "concise");
+      const result = await tool.invoke(scenario.args, new AbortController().signal);
+      expect(source.verify()).toBe(scenario.reads.length);
+      const [item] = result.content;
+      if (result.isError || item?.type !== "text") throw Error(scenario.name);
+      const { answer } = JSON.parse(item.text);
+      expect(answer).toMatch(limitation);
+      if (scenario.reads.some(r => r.result instanceof ReadFailure && r.result.reason === "timeout")) {
+        expect(answer).toContain("timeout");
+        timeout = true;
+      }
+    }
+    expect(timeout).toBe(true);
   });
 }

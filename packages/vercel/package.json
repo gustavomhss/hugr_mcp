@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./scope-read-pilot": "./src/tools/tl_broken_env_recovery_check/scope.ts",
     "./review-read-pilot": "./src/tools/tl_artifact_storage_audit/review.ts",
     "./health-read-pilot": "./src/tools/tl_canary_health_snapshot/health.ts",
     "./operations-read-pilot": "./src/tools/tl_deployment_failure_triage/operations.ts",
