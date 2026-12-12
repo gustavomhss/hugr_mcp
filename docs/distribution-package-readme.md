@@ -27,6 +27,39 @@ Configure your MCP client's stdio server with absolute paths:
 
 Run the server without `--catalog` for normal stdio operation. The client's working directory can be outside this installation.
 
+## Select tools for this client
+
+With no startup arguments, the server exposes all 108 qualified tools. To expose one tool, append `--tool` and its exact MCP name to the configured arguments:
+
+```json
+{
+  "mcpServers": {
+    "hugr-mcp": {
+      "command": "/absolute/path/to/node",
+      "args": [
+        "/absolute/path/to/package/bin/hugr-mcp.mjs",
+        "--tool", "stripe_payment_attempt_outcome_snapshot"
+      ]
+    }
+  }
+}
+```
+
+Repeat the option to select several tools. For example, the three snapshots examined by utility48 can be selected together:
+
+```sh
+node /absolute/path/to/package/bin/hugr-mcp.mjs \
+  --tool stripe_payment_attempt_outcome_snapshot \
+  --tool pd_dependency_reachability_snapshot \
+  --tool vercel_route_configuration_comparison_snapshot
+```
+
+The complete qualified registry is validated first. Discovery then returns the selected tools, in the existing alphabetical order, with their complete names, descriptions, annotations and schemas. Other tools cannot be called in this session. Restart the process to change selection.
+
+Names must match exactly. Missing, empty, duplicate or unknown names, unsupported arguments, and combining `--tool` with `--catalog` fail startup without echoing supplied arguments. Aliases and wildcards are not accepted. `--catalog` alone continues to report the global inventory; it is not filtered by a client's selection.
+
+Selection does not prepare snapshot inputs or change their findings. It reduces the descriptors returned when fewer tools are selected; it does not establish token, latency or decision-quality improvements. The [selection contract](https://github.com/gustavomhss/hugr_mcp/blob/main/docs/tool-selection.md) records its separate acceptance and measurements. The [negative utility48 results](https://github.com/gustavomhss/hugr_mcp/blob/main/benchmarks/utility48/RESULTS.md) remain historical evidence for the product and sessions measured there.
+
 ## What the tools do
 
 The tools analyze bounded observations supplied by the caller. They preserve known, unknown, unavailable, empty and zero values according to each tool's contract. Their findings remain available when no defensible score can be calculated. They do not collect live provider data, execute suggested remediation or open a network listener. The original live handlers, staged RDS collector, pending designs and synthetic test fixtures are not exposed.

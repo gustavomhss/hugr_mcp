@@ -12,6 +12,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { unscoredCases,unscoredDistinctionCases } from "./unscored-cases.mjs";
+import { runToolSelectionSmoke,toolSelectionNames,toolSelectionScoredCases } from "./tool-selection-smoke.mjs";
 import { scoredCases as recurrenceRelationshipThresholdCases, legacyNames as recurrenceRelationshipThresholdLegacyNames } from "./recurrence-relationship-threshold-cases.mjs";
 import { scoredCases as findingAutomationAccessGroupCases, legacyNames as findingAutomationAccessGroupLegacyNames } from "./finding-automation-access-group-cases.mjs";
 import { scoredCases as workerJwtPaymentActionCases, legacyNames as workerJwtPaymentActionLegacyNames } from "./worker-jwt-payment-action-cases.mjs";
@@ -78,6 +79,7 @@ delete env.NODE_PATH;
 const inv=JSON.parse(await readFile(new URL("../../../catalog/inventory.json",import.meta.url),"utf8"));
 const expected=inv.tools.filter(t=>t.status==="qualified").map(t=>t.mcpName).sort();
 const cases=[
+  ...toolSelectionScoredCases.filter(([name])=>name!=="vercel_route_configuration_comparison_snapshot"),
   ...cloudflareFinalCases.map(({name,args,expected})=>[name,args,expected.decision.score]),
   ...bypassIdentityWafCases.map(({name,args,expected})=>[name,args,expected.decision.score]),
   ...firewallConnectivityDlpCases.map(({name,args,expected})=>[name,args,expected.decision.score]),
@@ -260,10 +262,6 @@ const cases=[
     scopeAlias:"sample",windowStart:100,windowEnd:200,basis:"disjoint_distinct_candidate_pairs",selectionState:"complete",
     rows:[{alias:"b",selectedPairs:90,reviewedRelated:0,reviewedSeparate:90,unreviewed:0},{alias:"a",selectedPairs:10,reviewedRelated:10,reviewedSeparate:0,unreviewed:0}],
   },10],
-  ["stripe_payment_attempt_outcome_snapshot",{
-    scopeAlias:"sample",windowStart:100,windowEnd:200,basis:"disjoint_distinct_payment_attempts",selectionState:"complete",
-    rows:[{alias:"b",attempts:90,succeeded:90,failed:0,pending:0,unknown:0},{alias:"a",attempts:10,succeeded:0,failed:10,pending:0,unknown:0}],
-  },10],
   ["sentry_incident_phase_duration_snapshot",{
     scopeAlias:"sample",capturedAt:1000,selectionState:"complete",basis:"matching_software_incident_milestones",reviewDurationAtLeastSeconds:100,
     rows:[{alias:"b",detectedAt:300,acknowledgedAt:310,mitigatedAt:330,resolvedAt:350},{alias:"a",detectedAt:100,acknowledgedAt:110,mitigatedAt:150,resolvedAt:200}],
@@ -328,7 +326,6 @@ const cases=[
   ["cf_interruption_interval_union_snapshot",{"scopeAlias":"sample","capturedAt":1000,"windowSeconds":1000,"selectionState":"complete","basis":"supplied_same_software_observation_window","coverageIntervals":[{"startOffsetSeconds":300,"endOffsetSeconds":600},{"startOffsetSeconds":0,"endOffsetSeconds":400},{"startOffsetSeconds":800,"endOffsetSeconds":1000}],"interruptionIntervals":[{"startOffsetSeconds":200,"endOffsetSeconds":400},{"startOffsetSeconds":100,"endOffsetSeconds":300},{"startOffsetSeconds":850,"endOffsetSeconds":950}]},50],
   ["vercel_subscription_manifest_overlap_snapshot",{"scopeAlias":"sample","capturedAt":500,"selectionState":"complete","basis":"supplied_disjoint_ordinary_manifest_set_cardinalities","rows":[{"alias":"b","state":"complete","expectedCount":6,"observedCount":6,"commonCount":6},{"alias":"a","state":"complete","expectedCount":10,"observedCount":10,"commonCount":8},{"alias":"c","state":"complete","expectedCount":0,"observedCount":0,"commonCount":0}]},22.22],
   ["aws_ec2_address_binding_snapshot",{"scopeAlias":"selected_scope","capturedAt":500,"selectionState":"complete","basis":"supplied_selected_address_binding_expectations","rows":[{"alias":"z_unknown","expectedTargetAlias":"target_z","observationState":"unknown","observedTargetAlias":null},{"alias":"d_unexpected","expectedTargetAlias":null,"observationState":"associated","observedTargetAlias":"target_shared"},{"alias":"b_matched_unassociated","expectedTargetAlias":null,"observationState":"unassociated","observedTargetAlias":null},{"alias":"e_different","expectedTargetAlias":"target_a","observationState":"associated","observedTargetAlias":"target_b"},{"alias":"c_missing","expectedTargetAlias":"target_missing","observationState":"unassociated","observedTargetAlias":null},{"alias":"a_matched","expectedTargetAlias":"target_shared","observationState":"associated","observedTargetAlias":"target_shared"}]},60],
-  ["pd_dependency_reachability_snapshot",{"scopeAlias":"sample","capturedAt":500,"selectionState":"complete","basis":"supplied_selected_service_dependencies","focusAliases":["f"],"services":[{"alias":"z","state":"complete","dependsOn":[]},{"alias":"d","state":"complete","dependsOn":["c"]},{"alias":"b","state":"complete","dependsOn":["f"]},{"alias":"f","state":"complete","dependsOn":[]},{"alias":"c","state":"complete","dependsOn":["b","a"]},{"alias":"a","state":"complete","dependsOn":["f"]}]},80],
   ["vercel_certificate_validity_snapshot",{"scopeAlias":"sample","asOf":1000,"reviewHorizonSeconds":100,"selectionState":"complete","basis":"supplied_x509_validity_intervals","rows":[{"alias":"d","state":"complete","notBefore":100,"notAfter":1101},{"alias":"b","state":"complete","notBefore":1001,"notAfter":1200},{"alias":"a","state":"complete","notBefore":100,"notAfter":999},{"alias":"c","state":"complete","notBefore":900,"notAfter":1100},{"alias":"e","state":"partial","notBefore":900,"notAfter":null},{"alias":"f","state":"unavailable","notBefore":null,"notAfter":null}]},75],
   ["aws_cloudwatch_log_event_selection_snapshot",{"scopeAlias":"selected_logs","windowStart":100,"windowEnd":200,"selectionState":"complete","basis":"supplied_normalized_log_events","categoryFilter":"request","minimumSeverity":"warning","rows":[{"eventAlias":"event_h","occurredAt":null,"streamAlias":"stream_h","categoryAlias":"other","severity":null},{"eventAlias":"event_f","occurredAt":200,"streamAlias":"stream_f","categoryAlias":"request","severity":"critical"},{"eventAlias":"event_b","occurredAt":120,"streamAlias":null,"categoryAlias":"request","severity":"critical"},{"eventAlias":"event_d","occurredAt":140,"streamAlias":"stream_d","categoryAlias":null,"severity":"info"},{"eventAlias":"event_g","occurredAt":null,"streamAlias":null,"categoryAlias":"request","severity":"error"},{"eventAlias":"event_a","occurredAt":100,"streamAlias":"stream_a","categoryAlias":"request","severity":"warning"},{"eventAlias":"event_e","occurredAt":150,"streamAlias":null,"categoryAlias":"request","severity":null},{"eventAlias":"event_c","occurredAt":130,"streamAlias":"stream_c","categoryAlias":"other","severity":"error"}]},50],
   ["pd_change_window_association_snapshot",{"scopeAlias":"sample","capturedAt":1767225600,"selectionState":"complete","basis":"supplied_common_origin_change_offsets","windowSeconds":7200,"eventOffsetSeconds":3600,"beforeSeconds":600,"afterSeconds":300,"changes":[{"alias":"late","offsetSeconds":3901},{"alias":"near_b","offsetSeconds":3540},{"alias":"missing","offsetSeconds":null},{"alias":"left_edge","offsetSeconds":3000},{"alias":"same_time","offsetSeconds":3600},{"alias":"early","offsetSeconds":2999},{"alias":"right_edge","offsetSeconds":3900},{"alias":"near_a","offsetSeconds":3540}]},71.43],
@@ -362,6 +359,7 @@ async function withClient(mode,fn){
 try{
   const catalogResult=await exec(process.execPath,[launcher,"--catalog"],{cwd,env,timeout:15000});
   const catalog=JSON.parse(catalogResult.stdout);
+  const selectionBaseline={catalog,list:null,responses:{json:{},summary:{}}};
   assert.equal(catalogResult.stderr,"");
   assert.deepEqual(catalog.qualified.map(t=>t.name).sort(),expected);
   assert.equal(catalog.importedCandidates,inv.tools.length-expected.length);
@@ -382,6 +380,8 @@ try{
     await withClient(mode,async client=>{
       assert.equal(client.getServerVersion()?.name,"hugr-mcp");
       const list=await client.listTools();
+      if(mode==="json")selectionBaseline.list=list;
+      else assert.deepEqual(list,selectionBaseline.list);
       assert.deepEqual(list.tools.map(t=>t.name).sort(),expected);
       for(const t of list.tools){
         assert.equal(t.annotations?.openWorldHint,false);
@@ -389,6 +389,7 @@ try{
       }
       for(const [name,args,score] of cases){
         const r=CallToolResultSchema.parse(await client.callTool({name,arguments:args}));
+        if(toolSelectionNames.includes(name))selectionBaseline.responses[mode][name]={scored:r};
         assert.notEqual(r.isError,true);
         assert.equal(r.structuredContent?.tool,name);
         assert.equal(r.structuredContent?.decision?.score,score);
@@ -403,6 +404,7 @@ try{
       }
       for(const [index,fixture] of [...unscoredCases,...unscoredDistinctionCases].entries()){
         const r=CallToolResultSchema.parse(await client.callTool({name:fixture.name,arguments:fixture.args}));
+        if(index<unscoredCases.length&&toolSelectionNames.includes(fixture.name))selectionBaseline.responses[mode][fixture.name].unscored=r;
         assert.equal(r.isError,true,fixture.name);
         assert.equal(r.content.length,2,fixture.name);
         assert.deepEqual(r.content[0],{type:"text",text:'{"error":"insufficient_evidence"}'},fixture.name);
@@ -426,7 +428,8 @@ try{
       }
     });
   }
-  return {standalone:"PASS",qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,scoredEvidenceParity:true,unscoredEvidenceParity:true,canonicalByteLimit:20_000,textModes:2,cwdIndependent:true,productionDependenciesOnly:!distribution,dependencyFree:distribution,excludedLiveSdkClients:excludedLiveSdkClientCount};
+  const toolSelection=await runToolSelectionSmoke({launcher,baseline:selectionBaseline});
+  return {standalone:"PASS",qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,scoredEvidenceParity:true,unscoredEvidenceParity:true,canonicalByteLimit:20_000,textModes:2,cwdIndependent:true,productionDependenciesOnly:!distribution,dependencyFree:distribution,excludedLiveSdkClients:excludedLiveSdkClientCount,toolSelection};
 }finally{await rm(cwd,{recursive:true,force:true});}
 }
 

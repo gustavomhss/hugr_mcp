@@ -29,9 +29,42 @@ No credential configuration is required for the currently qualified offline tool
 
 The runtime is local-only and uses the pinned official MCP SDK. No HuGR login, billing, license service, remote gateway or telemetry. It does not load provider credentials. The explicit registry contains the 108 reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2, Cloudflare, IAM, AWS Security and AWS Security Ext snapshot implementations only. Original live handlers, the staged RDS live collector and synthetic test fixtures remain unregistered.
 
-The offline catalog command reports candidate and design counts. `tools/list` lists only the exact explicit qualified registry. Unknown names, invalid inputs, malformed outputs and oversized responses fail explicitly. Limits currently bound admission and response time; cancellation is cooperative, and timed-out calls occupy their slot until their work settles. These limits are not a sandbox or a guarantee of upstream cancellation.
+The offline catalog command reports candidate and design counts. By default, `tools/list` lists the complete explicit qualified registry; optional startup selection limits both discovery and invocation to the selected tools. Unknown names, invalid inputs, malformed outputs and oversized responses fail explicitly. Limits currently bound admission and response time; cancellation is cooperative, and timed-out calls occupy their slot until their work settles. These limits are not a sandbox or a guarantee of upstream cancellation.
 
 No network server, execution outside reviewed handlers, package distribution release or live provider qualification is claimed here. Real provider wiring, local credential configuration, scoped persistence and provider-specific safety validation are separate gates.
+
+### Select tools for a client
+
+Start without arguments to expose all 108 qualified tools. To expose only a known tool, add `--tool` followed by its exact MCP name to the client's arguments:
+
+```json
+{
+  "mcpServers": {
+    "hugr-mcp": {
+      "command": "/absolute/path/to/node",
+      "args": [
+        "/absolute/path/to/hugr_mcp/packages/runtime/bin/hugr-mcp.mjs",
+        "--tool", "stripe_payment_attempt_outcome_snapshot"
+      ]
+    }
+  }
+}
+```
+
+Repeat `--tool NAME` to select several tools. For example, these are the three snapshots examined by utility48:
+
+```sh
+node packages/runtime/bin/hugr-mcp.mjs \
+  --tool stripe_payment_attempt_outcome_snapshot \
+  --tool pd_dependency_reachability_snapshot \
+  --tool vercel_route_configuration_comparison_snapshot
+```
+
+The full qualified registry is validated before selection. Selected tools keep their complete descriptors and existing alphabetical discovery order. An excluded tool is absent from `tools/list` and cannot be invoked in that session. Selection is fixed at startup; restart the client process to change it.
+
+Use exact names, with one separate argument after each `--tool`. Missing, empty, duplicate or unknown names, unsupported arguments and combining selection with `--catalog` reject startup without echoing the supplied arguments. Aliases and wildcards are not accepted. Run `--catalog` alone to inspect the unchanged global inventory, including all 108 qualified entries.
+
+Selection changes the client's available tools. It does not collect or normalize their inputs, change findings, or establish an operational advantage. The [selection contract and measurements](../../docs/tool-selection.md) distinguish discovery bytes from tokens, latency and the [retained negative utility48 comparison](../../benchmarks/utility48/RESULTS.md).
 
 ### Optional structured-output text policy
 

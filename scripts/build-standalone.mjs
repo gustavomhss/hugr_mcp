@@ -25,7 +25,7 @@ const allowedHelpers = new Set([
 ]);
 const allowedRuntimeFiles = new Set([
   "catalog.ts", "cli.ts", "qualified.ts", "registry.ts", "result-text.ts",
-  "server.ts", "unscored-evidence.ts",
+  "server.ts", "tool-selection.ts", "unscored-evidence.ts",
 ]);
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 const posix = path => path.split(sep).join("/");

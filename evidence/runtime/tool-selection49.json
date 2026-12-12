@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "scope": "Runtime49 explicit startup selection; local evidence, required Linux integration recorded in the implementation PR",
+  "baseMain": "fbd6fd199315305d547dfe39448038feeade964f",
+  "productionInputs": [
+    {
+      "path": "packages/runtime/src/cli.ts",
+      "sha256": "2e595f54b5b3ab7f389ae539af674f92c2d8bcc9ab340cc54738cc9478d5369b"
+    },
+    {
+      "path": "packages/runtime/src/tool-selection.ts",
+      "sha256": "b8328526ff75f944cc023770fd73bd2f4b0829f834d441ac58ea205859713947"
+    },
+    {
+      "path": "scripts/build-standalone.mjs",
+      "sha256": "c012660b49b2a7acc3bc3caee1dfe3b196ab0acab9b8a2f8ccb884e4ea258f2a"
+    },
+    {
+      "path": "docs/distribution-package-readme.md",
+      "sha256": "700feed9a8477c0312701f73c6773369b53717d37369b52b09f9f6df33fa6dfd"
+    }
+  ],
+  "unchangedFromBase": [
+    "catalog",
+    "benchmarks/utility48",
+    "packages/kernel",
+    "packages/shared",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "packages/aws-cloudwatch",
+    "packages/aws-ec2",
+    "packages/aws-iam",
+    "packages/aws-lambda",
+    "packages/aws-rds",
+    "packages/aws-security",
+    "packages/aws-security-ext",
+    "packages/cloudflare",
+    "packages/pagerduty",
+    "packages/sentry",
+    "packages/stripe",
+    "packages/supabase",
+    "packages/vercel"
+  ],
+  "historicalDefaultParity": {
+    "result": "PASS",
+    "route": "checkout launcher through official MCP client",
+    "tools": 108,
+    "bytes": 1762362,
+    "sha256": "bf90352533b4d25e913685b6499373ff266b737ef9ebc112789d90b293a0a03d",
+    "comparison": "Deep equality and identical UTF-8 JSON bytes against the retained Utility48 actual tools/list object; no consumer or invocation rerun"
+  },
+  "localChecks": {
+    "unit": {
+      "passed": 27,
+      "files": 1,
+      "logSha256": "90caffd4b1a76b5e9c9a1d58d69e0cf8c6c46bea62d19f5fbdf239ba61f7384f"
+    },
+    "productionTypecheck": {
+      "result": "PASS",
+      "logSha256": "70685b4df7789c854b9e1ceab7d78a6d0f9a0831c11eb0010b7b5fdbe0e50c39"
+    },
+    "integratedTypecheck": {
+      "result": "PASS",
+      "logSha256": "70685b4df7789c854b9e1ceab7d78a6d0f9a0831c11eb0010b7b5fdbe0e50c39"
+    },
+    "checkoutStdio": {
+      "passed": 1,
+      "files": 1,
+      "logSha256": "0c46c17b079315bd3e1ea2b82bc80bfd45f73e57e78ec73417f95c9feaba8d87"
+    }
+  },
+  "localArchive": {
+    "archive": {
+      "bytes": 388172,
+      "file": "hugr-mcp-0.1.0.tgz",
+      "sha256": "7382bee79194ad1bd5b8996cad9de1c5339aa10e50b2c078b83bef3da54fc552"
+    },
+    "toolchain": {
+      "esbuild": "0.28.1",
+      "node": "24.24.0",
+      "npm": "11.21.3"
+    },
+    "buildReceiptSha256": "075584f722254116521eb26b0423c3e703bfb2be19d86592f3ea4623446d07c4",
+    "bundleInputs": 394,
+    "scope": "Build plus selected-tool official-client checks after extraction into a temporary directory outside the checkout; the full reproducibility and installation gate remains required in Linux CI"
+  },
+  "archiveSelection": {
+    "toolSelection": "PASS",
+    "qualified": 108,
+    "selected": [
+      "pd_dependency_reachability_snapshot",
+      "stripe_payment_attempt_outcome_snapshot",
+      "vercel_route_configuration_comparison_snapshot"
+    ],
+    "textModes": 2,
+    "descriptorsUnchanged": true,
+    "scoredCanonicalParity": true,
+    "unscoredCompleteParity": true,
+    "canonicalByteLimit": 20000,
+    "selectedScoredCalls": 9,
+    "selectedUnscoredCalls": 9,
+    "rejectedCalls": 10,
+    "startupRejections": 11,
+    "catalogUnchanged": true,
+    "cwdIndependent": true,
+    "discovery": {
+      "measurement": "UTF-8 JSON bytes of the complete logical SDK tools/list result; excludes requests and transport framing",
+      "default": {
+        "tools": 108,
+        "bytes": 1762362,
+        "sha256": "bf90352533b4d25e913685b6499373ff266b737ef9ebc112789d90b293a0a03d"
+      },
+      "single": [
+        {
+          "name": "pd_dependency_reachability_snapshot",
+          "tools": 1,
+          "bytes": 13749,
+          "sha256": "3009f5652d56bce10bc51777c242423a4876e4df56acb1fc8b9a31735861aec5"
+        },
+        {
+          "name": "stripe_payment_attempt_outcome_snapshot",
+          "tools": 1,
+          "bytes": 11204,
+          "sha256": "db9e3c055927f908e28caa98dfd75da4b05acc198425e367efad6e7015b07b2b"
+        },
+        {
+          "name": "vercel_route_configuration_comparison_snapshot",
+          "tools": 1,
+          "bytes": 25109,
+          "sha256": "b368a17986faeee7011a9f1f45940db9071e8ad97e9436a9a19264c37ced27dc"
+        }
+      ],
+      "three": {
+        "tools": 3,
+        "bytes": 50040,
+        "sha256": "e703423fbfc6be2e2bdc4cf1e38f814c252045b9a40229943554aa330a896933"
+      }
+    }
+  },
+  "review": {
+    "production": "Independent static review by sources and contract agents; no blocker",
+    "acceptance": "Independent acceptance cases authored before production review; root and production agent reviewed complete helper and fixture moves; exact moved arguments and scores preserved"
+  },
+  "limits": [
+    "Only complete logical SDK tools/list result bytes are compared; requests, JSON-RPC framing, model tokens, latency and task utility are not measured.",
+    "Selection requires operator configuration and a server restart; it does not collect or normalize tool observations.",
+    "Historical Utility48 evidence and its negative conclusions remain unchanged."
+  ]
+}
