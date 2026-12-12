@@ -228,7 +228,11 @@
     {
       "id": "cloudflare/account_security_investigation",
       "path": "packages/cloudflare/src/tools/tl_account_security_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_account_actor_reference_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/account_actor_reference_snapshot.md"
     },
     {
       "id": "cloudflare/bgp_anomaly_investigation",
@@ -242,7 +246,11 @@
     {
       "id": "cloudflare/campaign_ioc_investigation",
       "path": "packages/cloudflare/src/tools/tl_campaign_ioc_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_campaign_indicator_issue_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/campaign_indicator_issue_snapshot.md"
     },
     {
       "id": "cloudflare/connectivity_investigation",
@@ -283,7 +291,11 @@
     {
       "id": "cloudflare/emergency_network_triage",
       "path": "packages/cloudflare/src/tools/tl_emergency_network_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_route_tunnel_reference_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/route_tunnel_reference_snapshot.md"
     },
     {
       "id": "cloudflare/identity_incident_triage",
@@ -324,12 +336,20 @@
     {
       "id": "cloudflare/threat_triage",
       "path": "packages/cloudflare/src/tools/tl_threat_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_email_url_verdict_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/email_url_verdict_snapshot.md"
     },
     {
       "id": "cloudflare/waf_incident_triage",
       "path": "packages/cloudflare/src/tools/tl_waf_incident_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_waf_custom_rule_state_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/waf_custom_rule_state_snapshot.md"
     },
     {
       "id": "cloudflare/waf_rule_investigation",
@@ -343,7 +363,11 @@
     {
       "id": "cloudflare/weekly_threat_landscape",
       "path": "packages/cloudflare/src/tools/tl_weekly_threat_landscape",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_radar_period_comparison_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/radar_period_comparison_snapshot.md"
     },
     {
       "id": "cloudflare/worker_dependency_diagnosis",
