@@ -12,6 +12,9 @@ export function summarize(lines) {
   const operator = meta.experiment === "operator";
   const summary = meta.presentation === "summary";
   if (meta.presentation !== undefined) assert.ok(operator && summary);
+  if (meta.formatHint !== undefined) {
+    assert.ok(operator && meta.model === "ministral-3:14b" && meta.formatHint === "ministral");
+  }
   const paired = !operator && meta.model === "qwen3:4b-instruct";
   const matrix = operator ? operatorCases.map(task => ({ task })) : paired ? pairs : trials.map(task => ({ task }));
   if (paired || operator) {
@@ -124,7 +127,8 @@ export function summarize(lines) {
       else if (g.cached !== null) g.cached += r.cached;
     }
   }
-  return { model: meta.model, digest: meta.digest, ...(summary ? { presentation: "summary" } : {}), groups };
+  return { model: meta.model, digest: meta.digest, ...(meta.formatHint ? { formatHint: meta.formatHint } : {}),
+    ...(summary ? { presentation: "summary" } : {}), groups };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

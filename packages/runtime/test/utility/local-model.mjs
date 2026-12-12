@@ -2,7 +2,7 @@
 // Run from packages/runtime with node --import tsx test/utility/local-model.mjs
 import { trials } from "./model-tasks.ts";
 import { pairs, pairedFixture } from "./paired.ts";
-import { checkOperatorModel, operatorDigest } from "./operator-models.mjs";
+import { checkOperatorModel, operatorDigest, withMinistralFormat } from "./operator-models.mjs";
 import { operatorCases } from "./operator-cases.ts";
 import { batchSession } from "./operator.ts";
 import { evaluate } from "./model-run.ts";
@@ -13,6 +13,10 @@ const model = process.argv[2] ?? "qwen3:0.6b";
 const paired = process.argv[3] === "--paired";
 const summary = process.argv[3] === "--operator-summary";
 const operator = summary || process.argv[3] === "--operator";
+const formatHint = process.argv[4] === "--ministral-format";
+if (process.argv.length > 5 || (process.argv[4] && (!formatHint || !operator || model !== "ministral-3:14b"))) {
+  throw Error("Invalid evaluation flags");
+}
 const matrix = operator ? operatorCases.map(task => ({ task, arm: "revised" }))
   : paired ? pairs : trials.map(task => ({ task }));
 if (operator) operatorDigest(model);
@@ -36,7 +40,7 @@ if (operator) checkOperatorModel({ model, digest: info.digest, variant });
 if (paired && variant?.toLowerCase() !== "instruct") throw Error("Expected Instruct weights");
 console.log(JSON.stringify({ model, variant, digest: info.digest, ollama: (await request("version")).version,
   ...(operator ? { experiment: "operator" } : {}), ...(summary ? { presentation: "summary" } : {}),
-  options, think: false, trials: matrix.length }));
+  ...(formatHint ? { formatHint: "ministral" } : {}), options, think: false, trials: matrix.length }));
 const skip = Number(process.env.HUGR_EVAL_COMPLETED ?? 0);
 if (!Number.isInteger(skip) || skip < 0 || skip >= matrix.length) throw Error("Invalid offset");
 for (const { task, arm } of matrix.slice(skip)) {
@@ -51,7 +55,8 @@ for (const { task, arm } of matrix.slice(skip)) {
   };
   const start = performance.now();
   const result = await evaluate(task, async prompt => {
-    const r = await request("chat", { model, ...prompt, options, stream: false, think: false });
+    const input = formatHint ? withMinistralFormat(prompt) : prompt;
+    const r = await request("chat", { model, ...input, options, stream: false, think: false });
     if (r.model !== model) throw Error("Model changed");
     return r;
   }, paired || operator ? pairedFixture(task, arm) : undefined, paired ? capture : view?.capture,

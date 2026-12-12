@@ -17,3 +17,11 @@ export function checkOperatorModel({ model, digest, variant }) {
     throw Error("Expected Instruct weights");
   }
 }
+
+// Post-hoc protocol diagnosis only. Do not parse assistant prose as a command.
+export function withMinistralFormat(prompt) {
+  const [system, ...rest] = prompt.messages;
+  if (system?.role !== "system") throw Error("Missing system instruction");
+  const hint = " For native tool calls use [TOOL_CALLS]function_name[ARGS] followed by a JSON object. Include the [TOOL_CALLS] prefix before the function name.";
+  return { ...prompt, messages: [{ ...system, content: system.content + hint }, ...rest] };
+}
