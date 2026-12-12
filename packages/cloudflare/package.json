@@ -27,6 +27,8 @@
     "./dns-record-selection-evidence-snapshot": "./src/tools/tl_dns_incident_triage/snapshot.ts",
     "./alert-notification-association-snapshot": "./src/tools/tl_sre_alert_investigation/snapshot.ts",
     "./fleet-interval-event-association-snapshot": "./src/tools/tl_connectivity_investigation/snapshot.ts",
-    "./dlp-profile-configuration-snapshot": "./src/tools/tl_dlp_violation_triage/snapshot.ts"
+    "./dlp-profile-configuration-snapshot": "./src/tools/tl_dlp_violation_triage/snapshot.ts",
+    "./waf-group-configuration-snapshot": "./src/tools/tl_waf_rule_investigation/snapshot.ts",
+    "./identity-provider-application-snapshot": "./src/tools/tl_identity_incident_triage/snapshot.ts"
   }
 }

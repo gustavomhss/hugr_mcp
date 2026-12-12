@@ -20,7 +20,10 @@ import { unscoredCases as issueWarningFunctionUnscoredCases } from "./issue-warn
 import { unscoredCases as contextSessionRouteUnscoredCases } from "./context-session-route-cases.mjs";
 import { unscoredCases as firewallConnectivityDlpUnscoredCases } from "./firewall-connectivity-dlp-cases.mjs";
 
+import { unscoredCases as bypassIdentityWafUnscoredCases } from "./bypass-identity-waf-cases.mjs";
+
 export const unscoredCases = [
+  ...bypassIdentityWafUnscoredCases,
   ...firewallConnectivityDlpUnscoredCases,
   ...contextSessionRouteUnscoredCases,
   ...issueWarningFunctionUnscoredCases,
