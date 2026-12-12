@@ -40,6 +40,12 @@ For present acceptance decisions, use the [foundation gate map](foundation-gates
 - Keep the 23 unresolved historical REFACTOR names separate pending review. They are not automatic implementation commitments.
 - Each new tool must pass the same qualification standard before registry exposure. No raw endpoint inflation.
 
+## Runtime49 — explicit tool selection
+
+The selected bounded runtime improvement is optional exact-name startup selection through repeatable `--tool` arguments. It addresses the discovery cost observed in Utility48 while retaining all 108 complete contracts by default. The full registry must validate before selection; discovery and invocation use the same selected set. The catalog, legacy handlers and historical Utility48 evidence retain their existing lifecycle and scope.
+
+Completion requires selected and default subprocess compatibility, complete scored/unscored findings in both text modes, invalid-configuration rejection, matching checkout/archive behavior and the required Linux Foundation gates. The [selection contract](tool-selection.md) defines these checks and records discovery JSON measurements. This block does not claim improved task accuracy, token use, latency or input preparation, and does not select a new design.
+
 ## Baseline evidence
 
 - All 13 provider workspaces passed frozen installation, typecheck and existing regression suites at commit `a45f284e3565bf682af900692bf7cb503897a7af`: [Linux CI run 48236860908](https://github.com/gustavomhss/hugr_mcp/actions/runs/48236860908), 1,713 tests passed. This does not qualify any tool for production.
