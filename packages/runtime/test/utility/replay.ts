@@ -1,7 +1,7 @@
 // Test-only logical provider boundary. No credentials, SDK client or network.
 import { strict as assert } from "node:assert";
 
-type Query = Record<string, string>;
+type Query = Record<string, string | string[]>;
 export type Read = { path: string; query?: Query; result: unknown };
 export type Failure = "timeout" | "unavailable" | "not_found";
 
