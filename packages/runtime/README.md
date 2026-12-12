@@ -1,5 +1,7 @@
 # Standalone runtime foundation
 
+The **108-tool offline source-checkout route is qualified**. [Current foundation gates](../../docs/foundation-gates.md) distinguish that accepted baseline from the separate [standalone archive contract](../../docs/distribution.md), operational-utility validation and public publication. The archive has its own packaged entrypoint; the installation instructions immediately below describe the checkout route.
+
 ### Install and connect from a source checkout
 
 Requires Node.js 22.12+ and pnpm 10.32.1. From the repository root:
