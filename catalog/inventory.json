@@ -478,7 +478,11 @@
     {
       "id": "sentry/issue_triage_and_forensics",
       "path": "packages/sentry/src/tools/tl_issue_triage_and_forensics",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_issue_event_detail_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/issue_event_detail_snapshot.md"
     },
     {
       "id": "sentry/latency_spike_investigation",
@@ -596,7 +600,11 @@
     {
       "id": "stripe/fraud_coverage_gap_analysis",
       "path": "packages/stripe/src/tools/tl_fraud_coverage_gap_analysis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_warning_dispute_association_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/warning_dispute_association_snapshot.md"
     },
     {
       "id": "stripe/ops_charge_refund_resolver",
@@ -691,7 +699,11 @@
     {
       "id": "supabase/incident_triage",
       "path": "packages/supabase/src/tools/tl_incident_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_function_error_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/function_error_evidence_snapshot.md"
     },
     {
       "id": "supabase/jwt_rotation_scope",
