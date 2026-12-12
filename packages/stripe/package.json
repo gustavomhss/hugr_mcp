@@ -31,6 +31,7 @@
     "./payment-action-evidence-snapshot": "./src/tools/tl_payment_3ds_diagnosis/snapshot.ts",
     "./issuing-evidence-chain-snapshot": "./src/tools/tl_transaction_dispute_evidence_chain/snapshot.ts",
     "./card-authorization-evidence-snapshot": "./src/tools/tl_card_cancellation_verifier/snapshot.ts",
-    "./authorization-cohort-snapshot": "./src/tools/tl_authorization_pattern_analysis/snapshot.ts"
+    "./authorization-cohort-snapshot": "./src/tools/tl_authorization_pattern_analysis/snapshot.ts",
+    "./warning-dispute-association-snapshot": "./src/tools/tl_fraud_coverage_gap_analysis/snapshot.ts"
   }
 }
