@@ -10,7 +10,7 @@ import type { LocalTool } from "../../src/registry.js";
 type Reader = Parameters<typeof inspectChecks>[0];
 type Report = { answer: string | null; evidence: object };
 
-function pilot<T extends z.ZodObject>(name: string, description: string, input: T,
+export function pilot<T extends z.ZodObject>(name: string, description: string, input: T,
   run: (args: z.output<T>, signal: AbortSignal) => Promise<Report>): LocalTool {
   const schema = z.toJSONSchema(input, { io: "input" });
   const allowed = Object.keys(input.shape);

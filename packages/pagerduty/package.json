@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./incident-timeline-pilot": "./src/tools/tl_deployment_rca/timeline.ts",
     "./grouping-read-pilot": "./src/tools/tl_alert_grouping_diagnosis/collect.ts",
     "./required-field-presence-snapshot": "./src/tools/tl_required_field_audit/snapshot.ts",
     "./service-recovery-snapshot": "./src/tools/tl_incident_health_snapshot/snapshot.ts",
