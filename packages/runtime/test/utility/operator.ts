@@ -3,11 +3,23 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { createLocalServer } from "../../src/server.js";
+import { operatorView } from "./operator-view.js";
 import { target } from "./check-cases.js";
 import { pairedFixture } from "./paired.js";
 import type { Trial } from "./model-tasks.js";
 
-export async function deliver(task: Trial) {
+export function viewFor(name: string) {
+  if (name === "inspect_grouping") {
+    const args = { serviceName: "Checkout" };
+    return { args, view: operatorView({ name, args }) };
+  }
+  if (name !== "inspect_checks" && name !== "read_deployment_bundle") throw Error("Unexpected pilot");
+  const { deploymentId, alias, projectId, branch, required } = target;
+  const args = { deploymentId, alias };
+  return { args, view: operatorView({ name, args, policy: { projectId, branch, required } }) };
+}
+
+export async function deliver(task: Trial, verified = false) {
   const setup = pairedFixture(task, "revised");
   const tool = setup.tools[0]!;
   const name = tool.descriptor.name;
@@ -17,9 +29,12 @@ export async function deliver(task: Trial) {
   try {
     await server.connect(remote);
     await client.connect(local);
-    const args = name === "inspect_grouping" ? { serviceName: "Checkout" }
-      : { deploymentId: target.deploymentId, alias: target.alias };
+    const { args, view } = viewFor(name);
     const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }));
+    if (verified) {
+      view.capture(result, name, args);
+      return { name, report: view.current(), coverage: setup.coverage() };
+    }
     if (result.isError || !result.structuredContent) throw Error("Pilot report unavailable");
     return { name, report: result.structuredContent, coverage: setup.coverage() };
   } finally {

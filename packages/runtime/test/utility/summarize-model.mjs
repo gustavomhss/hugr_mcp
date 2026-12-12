@@ -2,14 +2,17 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
+import { operatorCases } from "./operator-cases.ts";
 import { pairs } from "./paired.ts";
 import { trials } from "./model-tasks.ts";
 
 export function summarize(lines) {
   const [meta, ...rows] = lines;
-  const paired = meta.model === "qwen3:4b-instruct";
-  const matrix = paired ? pairs : trials.map(task => ({ task }));
-  if (paired) {
+  const operator = meta.experiment === "operator";
+  const paired = !operator && meta.model === "qwen3:4b-instruct";
+  const matrix = operator ? operatorCases.map(task => ({ task })) : paired ? pairs : trials.map(task => ({ task }));
+  if (paired || operator) {
+    assert.equal(meta.model, "qwen3:4b-instruct");
     assert.equal(meta.variant.toLowerCase(), "instruct");
     assert.equal(meta.think, false);
     assert.deepEqual(meta.options, { num_thread: 2, num_ctx: 4096, num_predict: 128, temperature: 0, seed: 42 });
@@ -74,6 +77,21 @@ export function summarize(lines) {
         const answers = new Set(row.reports.map(r => r.answer).filter(a => a !== null));
         g.direct = (g.direct ?? 0) + Number(delivered && answers.size === 1 && answers.has(spec.expected));
       }
+    }
+    if (operator) {
+      assert.equal(row.complete, row.coverage.distinct === spec.reads.length);
+      const shown = row.display.status === "supported";
+      if (shown) {
+        assert.ok(row.calls.some(c => c.name === "read_deployment_bundle" && c.error === null));
+        assert.ok(row.complete);
+        assert.match(row.display.answer, /^(PASS|BLOCK|UNKNOWN)\/(selected|other|unavailable)$/);
+      } else {
+        assert.deepEqual(row.display, { status: "withheld", answer: null });
+      }
+      assert.equal(row.displaySolved, row.complete && row.display.answer === spec.expected);
+      g.displaySolved = (g.displaySolved ?? 0) + Number(row.displaySolved);
+      g.withheld = (g.withheld ?? 0) + Number(!shown);
+      g.wrongDisplay = (g.wrongDisplay ?? 0) + Number(shown && !row.displaySolved);
     }
     g.tasks++;
     for (const k of ["matches", "complete", "solved"]) g[k] += Number(row[k]);
