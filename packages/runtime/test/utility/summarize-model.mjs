@@ -6,6 +6,8 @@ import { checkOperatorModel } from "./operator-models.mjs";
 import { muse, museOptions, route } from "./muse.ts";
 import { operatorCases } from "./operator-cases.ts";
 import { pairs } from "./paired.ts";
+import { ReadFailure } from "./replay.ts";
+import { workflowOrder } from "./workflows.ts";
 import { trials } from "./model-tasks.ts";
 
 export function summarize(lines) {
@@ -17,9 +19,16 @@ export function summarize(lines) {
     assert.ok(operator && meta.model === "ministral-3:14b" && meta.formatHint === "ministral");
   }
   const paired = !operator && meta.model === "qwen3:4b-instruct";
-  const matrix = operator ? operatorCases.map(task => ({ task })) : paired ? pairs : trials.map(task => ({ task }));
+  const workflow = meta.experiment === "workflows";
+  const tasks = workflow ? workflowOrder(meta.pass ?? 1) : operator ? operatorCases : trials;
+  const matrix = paired ? pairs : tasks.map(task => ({ task }));
   const hosted = meta.transport === "openrouter";
-  if (hosted) {
+  if (workflow) {
+    const options = museOptions(2048);
+    assert.deepEqual(meta, { model: muse, transport: "openrouter", experiment: "workflows",
+      ...(meta.pass > 1 ? { pass: meta.pass } : {}),
+      options: { ...options, provider: { ...options.provider, only: ["meta"] } }, trials: tasks.length });
+  } else if (hosted) {
     assert.deepEqual(meta, { model: muse, transport: "openrouter", experiment: "operator",
       options: museOptions(meta.options.max_tokens), trials: operatorCases.length, ...(summary ? { presentation: "summary" } : {}) });
   } else if (paired || operator) {
@@ -59,11 +68,39 @@ export function summarize(lines) {
       assert.equal(row.routes.length, row.usage.length);
       for (const [j, r] of row.routes.entries()) {
         route.parse(r);
+        if (workflow) assert.equal(r.provider, "Meta");
         if (r.reasoningTokens != null) assert.ok(r.reasoningTokens <= row.usage[j].output);
       }
     }
     const rounds = row.usage.length + Number(interrupted);
     assert.ok(row.calls.length <= 5 && rounds >= 1 && rounds <= 6);
+    if (workflow) {
+      assert.ok(Number.isSafeInteger(row.elapsedMs) && row.elapsedMs >= 0);
+      const grouping = spec.reads[0].path === "/services";
+      const required = spec.mode === "single"
+        ? grouping ? ["find_service", "list_settings", "setting_detail"].slice(0, spec.reads.length)
+          : ["get_deployment", "get_checks", "get_alias"]
+        : [grouping ? "inspect_grouping" : spec.mode === "batch" ? "read_deployment_bundle" : "inspect_checks"];
+      let last = 0;
+      for (const call of row.calls) {
+        assert.ok(Number.isInteger(call.turn) && call.turn >= Math.max(last, 1) && call.turn <= row.usage.length);
+        assert.ok(call.error === null || typeof call.error === "string");
+        assert.ok(required.includes(call.name) || call.name === "lookup_invoice" || call.error !== null);
+        last = call.turn;
+      }
+      if (row.stop === "answer") assert.ok(last < rounds);
+      else assert.equal(row.answer, "");
+      let prior = 0;
+      const delivered = required.every((name, index) => {
+        const result = spec.reads[index].result;
+        const error = spec.mode === "single" && result instanceof ReadFailure ? result.reason : null;
+        const next = row.calls.find(c => c.name === name && c.turn > prior && c.error === error);
+        if (!next) return false;
+        if (grouping) prior = next.turn;
+        return true;
+      });
+      assert.equal(row.complete, delivered && row.coverage.distinct === spec.reads.length);
+    }
     const matches = row.answer.trim().replace(/\.$/, "").toLowerCase() === spec.expected.toLowerCase();
     assert.equal(row.matches, matches);
     assert.equal(row.solved, matches && row.complete);

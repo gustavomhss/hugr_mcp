@@ -1,5 +1,7 @@
 # Muse Ember 1.1 through OpenRouter
 
+See the [multi-step benchmark](workflows.md) for separate calls, raw batches and composite tools.
+
 The model answered the same seven of eight synthetic operator questions correctly in both conditions with a 2,048-token response limit. The verified MCP client displayed all 16 correct results. The [local model comparison](operator-models.md) is a separate experiment.
 
 | Tool text | Answer and evidence | MCP calls | Fixture reads | Input | Output | Of which reasoning | Total |
