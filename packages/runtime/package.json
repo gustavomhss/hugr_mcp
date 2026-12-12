@@ -9,6 +9,7 @@
     "start": "node bin/hugr-mcp.mjs",
     "catalog": "node bin/hugr-mcp.mjs --catalog",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "demo:sentry": "node --import tsx test/utility/sentry-demo.ts",
     "demo:vercel": "node --import tsx test/utility/vercel-demo.ts",
     "demo:pagerduty": "node --import tsx test/utility/pagerduty-demo.ts",
     "test:receipts": "node --import tsx --test test/utility/compare-operator.test.mjs test/utility/compare-workflows.test.mjs",

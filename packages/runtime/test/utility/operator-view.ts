@@ -3,6 +3,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { reviewHealth, type healthPolicy } from "@hugr/sentry/release-rest-pilot";
 import { reviewRuns, type runPolicy } from "@hugr/vercel/checks-rest-pilot";
 import { decideChecks, reviewBundle, selection } from "@hugr/vercel/checks-read-pilot";
 
@@ -17,7 +18,12 @@ type Runs = {
   args: { deploymentId: string };
   policy: z.output<typeof runPolicy>;
 };
-type Request = Grouping | Deployment | Runs;
+type Health = {
+  name: "compare_release_health" | "read_release_health";
+  args: { version: string; baseline: string };
+  policy: z.output<typeof healthPolicy>;
+};
+type Request = Grouping | Deployment | Runs | Health;
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 // Unresolved lookups have no grouping window. A typed explanation is still
 // useful, provided the collector did not also claim a conclusive answer.
@@ -52,6 +58,11 @@ const checks = z.strictObject({
 });
 
 function project(request: Request, report: NonNullable<CallToolResult["structuredContent"]>) {
+  if (request.name === "compare_release_health" || request.name === "read_release_health") {
+    const view = reviewHealth(request.policy, request.args, report.evidence);
+    if (!view || report.answer !== (request.name === "compare_release_health" ? view.answer : null)) return null;
+    return view;
+  }
   if (request.name === "inspect_deployment_runs" || request.name === "read_deployment_runs") {
     const view = reviewRuns(request.policy, request.args, report.evidence);
     if (!view || report.answer !== (request.name === "inspect_deployment_runs" ? view.answer : null)) return null;

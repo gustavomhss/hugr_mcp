@@ -4,6 +4,7 @@ import { z } from "zod";
 import { GroupingRequest, inspectGrouping, restGroupingInspector } from "@hugr/pagerduty/grouping-read-pilot";
 import { bundleScope, inspectChecks, readDeploymentBundle, selection } from "@hugr/vercel/checks-read-pilot";
 import { restDeploymentReader, reviewRuns, runPolicy, runRequest } from "@hugr/vercel/checks-rest-pilot";
+import { healthPolicy, healthRequest, releaseReader, reviewHealth, type ReleaseReader } from "@hugr/sentry/release-rest-pilot";
 import type { LocalTool } from "../../src/registry.js";
 
 type Reader = Parameters<typeof inspectChecks>[0];
@@ -94,6 +95,20 @@ export function restDeploymentPilot(reader: Reader, hostPolicy: unknown, mode: "
     runRequest, async (args, signal) => {
       const evidence = await read(args, signal);
       const answer = composite ? reviewRuns(policy, args, evidence)?.answer ?? null : null;
+      return { answer, evidence };
+    });
+}
+
+export function releaseHealthPilot(reader: ReleaseReader, hostPolicy: unknown, mode: "composite" | "batch") {
+  const policy = healthPolicy.parse(hostPolicy);
+  const read = releaseReader(reader, policy);
+  const composite = mode === "composite";
+  return pilot(composite ? "compare_release_health" : "read_release_health",
+    (composite ? "Compare" : "Read") + " concurrent Sentry session crash rates for baseline and version. " +
+    "New groups and resolution links are separate release context. No attribution of cause.",
+    healthRequest, async (args, signal) => {
+      const evidence = await read(args, signal);
+      const answer = composite ? reviewHealth(policy, args, evidence)?.answer ?? null : null;
       return { answer, evidence };
     });
 }
