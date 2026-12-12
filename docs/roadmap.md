@@ -1,5 +1,7 @@
 # Roadmap — foundation before expansion
 
+For present acceptance decisions, use the [foundation gate map](foundation-gates.md). The imported-ID campaign is complete at 108/108 offline snapshots. F3-P1 standalone packaging is the next bounded block; operational utility remains a separate open gate, so E1+ is not yet unlocked. Batch sections below are historical receipts and do not reopen earlier candidate counts.
+
 ## F0 — inventory and product contract (green baseline)
 
 - Preserve all 108 imported tool bodies and original triage records.
@@ -7,7 +9,7 @@
 - Adopt MIT from the source toolkit. Freeze the standalone, no-entitlement product boundary.
 - Make the existing shared protocol independently typecheckable with a pinned dependency lock.
 
-## F1 — independent build and dependency recovery (provider baseline green; contract migration ongoing)
+## F1 — independent build and dependency recovery (closed for the offline route)
 
 - Recover the dependency closure from the pinned upstream revision; do not copy excluded tools.
 - Extract only neutral kernel/adapter/protocol functionality; eliminate required hosted HuGR authentication/entitlements.
@@ -15,18 +17,19 @@
 - Reconcile old incident and hugr/1 formats through explicit migration contracts.
 - All imported candidates must remain preserved, and broken imports/test fixtures must be fixed or documented as unresolved. No fake adapters, skipped failing gates or dummy success.
 
-## F2 — standalone MCP runtime (transport foundation verified; provider integration staged)
+## F2 — standalone MCP runtime (checkout stdio route verified; live integration separate)
 
 - Implement standard stdio lifecycle, discovery, validated invocation, bounded provider calls and error handling.
 - Expose only explicitly qualified tools; credentials remain user-supplied and locally scoped.
 - Add conformance/smoke tests using the official MCP client and mock providers, reproducible local installation, and an offline catalog.
 - Optional network self-hosting requires separate authentication/isolation tests; no public binding by default.
 
-## F3 — requalification
+## F3 — qualification complete offline; utility and distribution gates remain
 
 - Requalify all 108 imported implementations, one at a time or in isolated provider batches.
 - Record evidence; benchmark real operational value against conventional MCP use.
 - Establish release, documentation, packaging and Linux CI gates. No claims of SOTA until measured.
+- Current bounded work: [F3-P1 standalone archive](distribution.md), with an isolated Linux consumption gate and no npm/public-release publication. Track its observed result in the [foundation gate map](foundation-gates.md); packaging does not close operational utility.
 
 ## E1+ — expansion
 
@@ -78,7 +81,7 @@
 - Corrected candidate [`1111bfca1b390b93af6c88568ea107c5b3c363e1`](https://github.com/gustavomhss/hugr_mcp/commit/1111bfca1b390b93af6c88568ea107c5b3c363e1) and reviewed local correction `aff31aa1c427b6a4a7e1a56f2a7a502c78514469` share tree `ff7e3a595f0ea3e1522341b2158173305fd137cf`. Its [Foundation run 48933439698](https://github.com/gustavomhss/hugr_mcp/actions/runs/48933439698), number 256, attempt 1, passed **18/18 jobs and 190/190 steps**. Actual checkout `fd10850e0b6821aefd16d6ed211b90c1d54b064e` has main96 and the corrected candidate as ordered parents, with matching tree `ff7e3a595f0ea3e1522341b2158173305fd137cf`. Root reviewed all eight critical logs and verified all nine complete markers. Suites passed Cloudflare 336/28, Vercel 570/36, runtime 182/44 and Sentry 969/26; standalone passed 96 scored + 96 unscored + 3 distinction cases, both modes, evidence/registry parity, unrelated working directory, production dependencies only and all 11 excluded live SDK checks. Root receipt SHA-256: `b27838fea92aa5cd40c429ca0fa0492e59537040221cb408e1ef9367e3e04c6b`. An independent DLP code-agent reviewer also read all 18 complete job logs and conclusions, verified all 17 checkout records, ordered parents and matching tree, compared all nine complete markers and the full 96-tool installation record, and confirmed 190 successful steps with no failed or skipped step: **PASS, no divergence**. Independent audit receipt SHA-256: `5ac6f28fbbc586fdb0c42dbaf08ae5b7c093f5fbba2f9c3a2bacd7fbf5940c6d`. No tests or analyzers were rerun for that audit. Scope is **17 distinct files**: eleven provider files, five runtime files and one Sentry test correction. Each new module's implementation/test/migration blobs retain its handoff identity. Cloudflare manifest blob `637491b10bac490ae18cbe4c4312ab1f267f79ce` intentionally unions both new exports. Candidate production remains 96 with only three isolated fixture tools; the candidate's required installation scope is 96 scored + 96 unscored + 3 distinction cases in both modes, exact registry parity and all 11 excluded live SDK checks.
 - Promotion draft touches five files, including one runtime test already in candidate scope, with digest `df4cc9ad2241e41e274af819079845cb7892de8445db6c5163c7a37ce0a141be`. Together with nine documentation/evidence files, the final change has **30 distinct files**. [PR #50](https://github.com/gustavomhss/hugr_mcp/pull/50) tracks the separate final gate. Final registration, installation and merge require a separate **99-tool** gate: 99 scored + 99 unscored + 3 distinction cases, JSON/Summary evidence parity, exact registry parity, production dependencies only, unrelated working directory and all 11 excluded live SDK clients. Local promotion typecheck and **18 tests / 2 files** passed on the first executions: 4 batch cases plus 14 unscored-boundary cases. Production invokes the three new names and rejects their legacy names; all six runtime markers are identical. Typecheck log SHA-256: `179056d86f20ae0ef2941fc12bd18d64dd7f1dc3a160800655b94ff29b3abe30`; suite log SHA-256: `c3bb354d486d158c4806d73ef5db1bc6d3c881a65bab03b8811da63e5ca6236b`. The final 99-tool CI, full installation matrix and merge remain a separate gate; the local 18-case receipt does not certify them.
 
-## Batch45 — exception references, identity providers and WAF group modes
+## Historical batch45 — exception references, identity providers and WAF group modes
 
 - Base main99 is `97b8c3c60ff82a119a3c04beba117193e647bbc0`, tree `63cc987941a46f577c4493c8f92cef48b5929973`. This batch adds three scoped offline implementations, reaching **102/108** qualified imported IDs with **6** remaining. The 128 pending designs and 23 unresolved historical refactor names retain their separate status.
 - The three contracts preserve the selected 18 legacy files, use explicit provider exports, and add no dependency, lockfile or workflow change. Callers supply non-sensitive normalized aliases; anonymization is not independently verified. Source quality and unknown observations remain visible.
