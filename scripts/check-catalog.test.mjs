@@ -58,3 +58,22 @@ test("offline qualification scope is explicit and cannot be attached to unqualif
   i.tools[0].qualificationScope="live";
   assert.match(validateInventory(i,actual,exists).join(),/invalid qualification scope/);
 });
+
+test("connected metadata has a distinct lifecycle, evidence and global name", () => {
+  const i = sample();
+  const offline = { ...candidate, status:"qualified", mcpName:"demo_snapshot", contractVersion:"hugr/1",
+    qualificationScope:"offline_snapshot", evidence:"evidence/offline.md" };
+  const connected = { status:"candidate", mcpName:"demo_read", contractVersion:"hugr/1",
+    qualificationScope:"provider_read_only", evidence:"evidence/read.md" };
+  const errors = patch => {
+    i.tools[0] = { ...offline, connected:{ ...connected, ...patch } };
+    return validateInventory(i, actual, p => valid(p) || ["evidence/read.md","evidence/offline.md"].includes(p));
+  };
+  assert.deepEqual(errors({}), []);
+  assert.deepEqual(errors({status:"qualified"}), []);
+  for (const patch of [
+    {mcpName:offline.mcpName}, {evidence:offline.evidence}, {evidence:"evidence/missing.md"},
+    {status:"pending"}, {qualificationScope:"offline_snapshot"}, {contractVersion:"legacy"},
+    {extra:true}, {mcpName:"x".repeat(129)},
+  ]) assert.ok(errors(patch).length > 0);
+});
