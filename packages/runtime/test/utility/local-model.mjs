@@ -20,7 +20,9 @@ const info = (await request("tags")).models.find(m => m.name === model);
 if (!info?.digest) throw Error("Install " + model + " in a local Ollama instance first");
 console.log(JSON.stringify({ model, digest: info.digest, ollama: (await request("version")).version,
   options, think: false, trials: trials.length }));
-for (const task of trials) {
+const skip = Number(process.env.HUGR_EVAL_COMPLETED ?? 0);
+if (!Number.isInteger(skip) || skip < 0 || skip >= trials.length) throw Error("Invalid offset");
+for (const task of trials.slice(skip)) {
   const start = performance.now();
   const result = await evaluate(task, async prompt => {
     const r = await request("chat", { model, ...prompt, options, stream: false, think: false });

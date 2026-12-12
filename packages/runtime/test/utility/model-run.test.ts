@@ -5,7 +5,7 @@ import { target } from "./check-cases.js";
 
 const call = (name: string, args: Record<string, unknown>) => ({ function: { name, arguments: args } });
 const reply = (content: string, ...tool_calls: ReturnType<typeof call>[]) => ({
-  message: { role: "assistant", content, tool_calls }, prompt_eval_count: 17, eval_count: 3, done: true, done_reason: "stop",
+  message: { role: "assistant", content, tool_calls }, prompt_eval_count: 17, prompt_eval_cached_count: 11, eval_count: 3, done: true, done_reason: "stop",
 });
 const lookup = call("find_service", { name: "Checkout" });
 const list = call("list_settings", { serviceId: "s1" });
@@ -32,6 +32,7 @@ it.each(trials)("resolves $id via $mode using the real in-memory MCP server", as
   expect(row.total).toBe(20 * (calls.length + 1));
   expect(row.input).toBe(17 * (calls.length + 1));
   expect(row.output).toBe(3 * (calls.length + 1));
+  expect(row.usage.every(turn => turn.cached === 11)).toBe(true);
 });
 
 const first = trials[0]!;
@@ -56,7 +57,20 @@ it("stops runaway calls and charges the final generation", async () => {
 });
 
 it("rejects missing usage and retains a truncated response as a failure", async () => {
+  await expect(evaluate(first, async () => ({ ...reply("absent"), prompt_eval_cached_count: 18 }))).rejects.toThrow();
   await expect(evaluate(first, async () => ({ ...reply("time:300"), eval_count: undefined }))).rejects.toThrow();
   expect(await evaluate(first, async () => ({ ...reply("time:300"), done_reason: "length" })))
     .toMatchObject({ stop: "length", solved: false, total: 20 });
+});
+
+it("keeps an interrupted round as a failure with unknown total usage", async () => {
+  let index = 0;
+  const result = await evaluate(first, async () => {
+    if (index++ === 0) return reply("", lookup);
+    throw new DOMException("inference interrupted", "TimeoutError");
+  });
+  expect(result).toMatchObject({ stop: "timeout", matches: false, solved: false, input: null, output: null, total: null });
+  expect(result.usage).toEqual([{ input: 17, output: 3, cached: 11 }]);
+  expect(result.calls).toHaveLength(1);
+  await expect(evaluate(first, async () => { throw Error("transport error"); })).rejects.toThrow("transport error");
 });

@@ -9,7 +9,8 @@ export const instruction = "Use the tools to check the evidence before answering
 
 const tokens = z.number().int().nonnegative().safe();
 const response = z.object({
-  prompt_eval_count: tokens.positive(), eval_count: tokens, done: z.literal(true),
+  prompt_eval_count: tokens.positive(), prompt_eval_cached_count: tokens.optional(),
+  eval_count: tokens, done: z.literal(true),
   done_reason: z.string(),
   message: z.object({
     role: z.literal("assistant"), content: z.string(),
@@ -27,7 +28,7 @@ export async function evaluate(t: Trial, chat: Chat) {
   const [local, remote] = InMemoryTransport.createLinkedPair();
   const messages: unknown[] = [{ role: "system", content: instruction }, { role: "user", content: t.question }];
   const calls: { name: string; turn: number; error: string | null }[] = [];
-  const usage: { input: number; output: number }[] = [];
+  const usage: { input: number; output: number; cached: number | null }[] = [];
   let answer = "", stop = "call_limit";
   try {
     await server.connect(remote);
@@ -37,8 +38,18 @@ export async function evaluate(t: Trial, chat: Chat) {
       type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema },
     }));
     turns: for (let turn = 1; turn <= 6; turn++) {
-      const r = response.parse(await chat({ messages, tools }));
-      usage.push({ input: r.prompt_eval_count, output: r.eval_count });
+      let raw: unknown;
+      try {
+        raw = await chat({ messages, tools });
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "TimeoutError")) throw error;
+        stop = "timeout";
+        break;
+      }
+      const r = response.parse(raw);
+      const cached = r.prompt_eval_cached_count ?? null;
+      if (cached !== null && cached > r.prompt_eval_count) throw Error("invalid cached token count");
+      usage.push({ input: r.prompt_eval_count, output: r.eval_count, cached });
       if (r.done_reason !== "stop") { stop = r.done_reason; break; }
       const message = r.message;
       if (!message.tool_calls?.length) {
@@ -71,10 +82,10 @@ export async function evaluate(t: Trial, chat: Chat) {
         return true;
       });
     const complete = coverage.distinct === coverage.required && linked;
-    const input = usage.reduce((sum, u) => sum + u.input, 0);
-    const output = usage.reduce((sum, u) => sum + u.output, 0);
+    const input = stop === "timeout" ? null : usage.reduce((sum, u) => sum + u.input, 0);
+    const output = stop === "timeout" ? null : usage.reduce((sum, u) => sum + u.output, 0);
     return { id: t.id, mode: t.mode, expected: t.expected, answer, stop, matches, complete,
-      solved: matches && complete, coverage, calls, usage, input, output, total: input + output };
+      solved: matches && complete, coverage, calls, usage, input, output, total: input === null || output === null ? null : input + output };
   } finally {
     await client.close();
     await server.close();
