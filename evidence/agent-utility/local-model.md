@@ -52,3 +52,27 @@ Run the following command from packages/runtime to check the receipt.
 ```sh
 node --import tsx test/utility/summarize-model.mjs ../../evidence/agent-utility/qwen3-0.6b.jsonl
 ```
+
+## Second exploratory sweep
+
+[Qwen3 1.7B, all 17 attempts](qwen3-1.7b.jsonl) used the same questions, catalog per route, model parameters and gates. Two requests timed out on the loaded Mac. Both remain in the denominator. The model server received 33 chat requests with 13,499 known tokens on 31 completed generations. The total including the interrupted requests is unknown.
+
+| Task and route | Solved | Complete evidence | No tool call | MCP calls | Reads | Total tokens |
+|---|---:|---:|---:|---:|---:|---:|
+| PagerDuty single | 0/4 | 0/4 | 1 | 3 | 3 | Unknown |
+| PagerDuty composite | 1/4 | 4/4 | 0 | 4 | 10 | 2,861 |
+| Vercel single | 0/3 | 0/3 | 1 | 6 | 5 | Unknown |
+| Vercel batch | 0/3 | 0/3 | 0 | 3 | 9 | 2,316 |
+| Vercel composite | 0/3 | 0/3 | 0 | 3 | 0 | 2,817 |
+
+The first interruption was the initial generation of the eighth attempt, the single-read detail failure. The initial client exited on timeout. That row was reconstructed from the fixed trial order, completed rows and the isolated server's failed request. No tool ran. Duration and usage are unknown. The client resumed at the ninth attempt after adding explicit timeout handling and cache accounting. The first eight attempts were never repeated. The ninth attempt also timed out before any tool call. Neither timeout proves an error in the model's decision. Every completed generation was matched in order against the server's prompt length. The two sweeps account for 54 requests plus one excluded preflight.
+
+### What failed
+
+- On the three completed PagerDuty single-read attempts the model tried to list settings without first resolving the name to an ID. The composite got the necessary evidence in all four cases. The model correctly returned the 300-second window. It invented a duration for the empty case, included the right failure label in a malformed time value for the timeout and reported zero seconds when the detail was unavailable.
+- The Vercel composite rejected the arguments before reading anything in all three attempts. The records preserve tool names and error codes only. They cannot establish which field caused the rejection.
+- The Vercel batch reached two of three observations each time. The alias lookup was the final failed read. The batch propagated a generic failure, and the model claimed the deployment was missing. With single reads it also chose the invoice distractor once. The deployment and check data alone cannot establish which deployment serves the alias.
+
+### Product decision
+
+Keep both pilots isolated. Do not infer token savings or rank the two model sizes. There are no pairs where both paths solved the same case. The strongest observed benefit is removing ID chaining in PagerDuty. A validated finding can still be lost during answer generation. The next comparison should expose the observed state directly to the operator, preserve the failed stage in a batch and distinguish wrong argument shape from wrong identifier without recording values. Freeze new cases before testing those changes. Include both alias outcomes and a stronger model.
