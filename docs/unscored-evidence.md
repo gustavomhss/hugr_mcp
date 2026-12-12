@@ -37,7 +37,7 @@ JSON and Summary return the same complete unscored error response. Summary conti
 
 ## Coverage and limits
 
-All 99 currently qualified offline adapters opt in. Existing qualified tools retain their analytical implementations, input schemas, names, catalog qualification scopes and unscored evidence behavior. The unregistered live RDS adapter keeps its existing classified errors.
+All 102 currently qualified offline adapters opt in. Existing qualified tools retain their analytical implementations, input schemas, names, catalog qualification scopes and unscored evidence behavior. The unregistered live RDS adapter keeps its existing classified errors.
 
 Examples of bounded snapshots covered by this contract include the following. `aws_ec2_address_binding_snapshot` retains all supplied expectations and binding observations when every observation is unknown. `pd_dependency_reachability_snapshot` retains the supplied graph and derived findings when every dependency list is unavailable or no selected non-focus denominator exists. `vercel_certificate_validity_snapshot` retains supplied endpoints and independently known signed deltas when no complete interval is comparable. Each returns typed findings without inventing a score or successful envelope.
 
@@ -113,3 +113,9 @@ The combined literal fixture SHA-256 is `bfb0b52ba6291c55300066a0f474c7cf1014249
 A checked-in matrix includes one valid unscorable fixture for each registered tool and additional cases distinguishing known empty from unavailable, absent samples from flat baseline, and unknown capacity from zero capacity. Production stdio and the clean production-only installation both exercise the exact matrix in JSON and Summary modes. Existing scored and partial-result regressions remain required.
 
 Findings describe supplied observations. This record does not prove provenance, completeness or correctness of those inputs, and it does not qualify live provider access. Historical qualification records remain evidence for their named commits; this runtime contract supersedes the earlier transport limitation tracked in [issue #16](https://github.com/gustavomhss/hugr_mcp/issues/16).
+
+## Batch45 — complete unresolved configuration evidence
+
+The [literal cases](../packages/runtime/test/bypass-identity-waf-cases.mjs) preserve nonempty unresolved observations for all three new adapters. The firewall case blocks scoped attribution on a known team mismatch while retaining independent condition equalities, activity, false components, timestamps and all reciprocal unknown indexes. The identity case blocks application attribution on a known account mismatch while retaining selected point-lookup indexes, reverse witnesses, unused lookups, explicit absence and SCIM metadata. The WAF case gives known package-zone mismatch precedence over unknown package identity, retaining every raw group mode, row membership, signed offset, ruleset and override count. All three have zero numerical coverage and null shares; none manufactures a score or deletes context.
+
+The six scored/unscored literal findings were frozen before analyzer review, SHA-256 `fe170d2818013ce27fd2cd75cd417c12801db9df9b559218e885c0877178d1c6`. [Candidate Foundation](https://github.com/gustavomhss/hugr_mcp/actions/runs/48990711948) verifies the isolated records and existing 99-tool production installation. The separate [102-tool registration and installation gate](https://github.com/gustavomhss/hugr_mcp/pull/54) checks the promoted adapters through production. JSON and Summary preserve the same complete unscored outer records and both compatible error text blocks.
