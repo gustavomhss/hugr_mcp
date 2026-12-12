@@ -10,6 +10,8 @@ import { trials } from "./model-tasks.ts";
 export function summarize(lines) {
   const [meta, ...rows] = lines;
   const operator = meta.experiment === "operator";
+  const summary = meta.presentation === "summary";
+  if (meta.presentation !== undefined) assert.ok(operator && summary);
   const paired = !operator && meta.model === "qwen3:4b-instruct";
   const matrix = operator ? operatorCases.map(task => ({ task })) : paired ? pairs : trials.map(task => ({ task }));
   if (paired || operator) {
@@ -85,6 +87,14 @@ export function summarize(lines) {
     if (operator) {
       assert.equal(row.complete, row.coverage.distinct === spec.reads.length);
       const shown = row.display.status === "supported";
+      if (summary) {
+        const successful = row.calls.filter(c => c.name === "read_deployment_bundle" && c.error === null).length;
+        assert.ok(Number.isSafeInteger(row.projections) && row.projections >= 0 && row.projections <= successful);
+        if (shown) assert.ok(row.projections > 0);
+        g.projections = (g.projections ?? 0) + row.projections;
+      } else {
+        assert.equal(row.projections, undefined);
+      }
       if (shown) {
         assert.ok(row.calls.some(c => c.name === "read_deployment_bundle" && c.error === null));
         assert.ok(row.complete);
@@ -114,7 +124,7 @@ export function summarize(lines) {
       else if (g.cached !== null) g.cached += r.cached;
     }
   }
-  return { model: meta.model, digest: meta.digest, groups };
+  return { model: meta.model, digest: meta.digest, ...(summary ? { presentation: "summary" } : {}), groups };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

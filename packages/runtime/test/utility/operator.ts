@@ -19,6 +19,22 @@ export function viewFor(name: string) {
   return { args, view: operatorView({ name, args, policy: { projectId, branch, required } }) };
 }
 
+// Keep raw evidence on the MCP client. Only the text forwarded to the model
+// changes in the summary arm. A withheld view never replaces the tool result.
+export function batchSession() {
+  const name = "read_deployment_bundle";
+  const { view } = viewFor(name);
+  let projections = 0;
+  function modelText(called: string) {
+    if (called !== name) return undefined;
+    const display = view.current();
+    if (display.status !== "supported") return undefined;
+    projections++;
+    return JSON.stringify(display);
+  }
+  return { ...view, modelText, projections: () => projections };
+}
+
 export async function deliver(task: Trial, verified = false) {
   const setup = pairedFixture(task, "revised");
   const tool = setup.tools[0]!;
