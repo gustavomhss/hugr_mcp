@@ -81,7 +81,14 @@ jobs:
           node-version: '22'
           cache: pnpm
       - run: pnpm --filter @hugr/mcp-runtime... install --prod --frozen-lockfile
-      - run: node packages/runtime/test/install-smoke.mjs
+      - name: Verify the source launcher
+        shell: bash
+        run: node packages/runtime/test/install-smoke.mjs | tee "$RUNNER_TEMP/source.json"
+      - run: pnpm --filter @hugr/mcp-runtime run build:standalone
+      - name: Verify the compiled launcher
+        shell: bash
+        run: node packages/runtime/test/install-smoke.mjs --compiled | tee "$RUNNER_TEMP/compiled.json"
+      - run: node packages/runtime/test/compiled-check.mjs "$RUNNER_TEMP/source.json" "$RUNNER_TEMP/compiled.json"
   acceptance:
     name: Foundation gates
     runs-on: ubuntu-latest

@@ -25,6 +25,21 @@ The launcher resolves the local TypeScript loader and catalog relative to the ch
 
 No credential configuration is required for the currently qualified offline tools. JSON is the default text policy. Set the optional environment variable only if the client consumes structured results. The launcher is a source-checkout entrypoint, not a published npm package or native executable. CI exercises a fresh production-dependency install on Linux and the launcher from an unrelated working directory. Full development tests use the existing full frozen install.
 
+### Optional precompiled startup
+
+To skip TypeScript loading on each connection, run this once after the frozen production install in a stable checkout. Use the same Node version and launcher.
+
+```sh
+pnpm --filter @hugr/mcp-runtime run build:standalone
+node packages/runtime/bin/hugr-mcp.mjs --compiled --catalog
+```
+
+For stdio, put `"--compiled"` immediately after the launcher path in the client's argument list. Omit `--catalog`. Without the flag the launcher always uses the source tree, even if a build exists. Both paths validate the inventory and use the same CLI, result modes and registry.
+
+The build bundles local modules under `packages/runtime/dist` and leaves the official SDK and Zod external. It uses the pinned esbuild binary for the installation platform. Keep the checkout in place. Rebuild after updating the checkout or dependencies, with no concurrent edits. At startup the compiled path checks the bundle, recorded module inputs, package manifests, lockfile, launcher and inventory against a local digest. A missing or stale build stops before serving MCP. The digest detects local drift. It provides no publisher authentication. To return to source mode, remove the flag.
+
+### Registry scope
+
 The runtime is local-only and uses the pinned official MCP SDK. No HuGR login, billing, license service, remote gateway or telemetry. It does not load provider credentials. The explicit registry contains the ninety-six reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2, Cloudflare, IAM, AWS Security and AWS Security Ext snapshot implementations only. Original live handlers, the staged RDS live collector and synthetic test fixtures remain unregistered.
 
 The offline catalog command reports candidate and design counts. `tools/list` lists only the exact explicit qualified registry. Unknown names, invalid inputs, malformed outputs and oversized responses fail explicitly. Limits currently bound admission and response time; cancellation is cooperative, and timed-out calls occupy their slot until their work settles. These limits are not a sandbox or a guarantee of upstream cancellation.
