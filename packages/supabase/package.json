@@ -27,6 +27,7 @@
     "./build-repeat-size-snapshot": "./src/tools/tl_edge_deploy_readiness/snapshot.ts",
     "./jwt-configuration-inventory-snapshot": "./src/tools/tl_jwt_rotation_scope/snapshot.ts",
     "./network-address-membership-snapshot": "./src/tools/tl_network_threat_view/snapshot.ts",
-    "./function-error-evidence-snapshot": "./src/tools/tl_incident_triage/snapshot.ts"
+    "./function-error-evidence-snapshot": "./src/tools/tl_incident_triage/snapshot.ts",
+    "./auth-identity-chronology-snapshot": "./src/tools/tl_session_compromise_assessment/snapshot.ts"
   }
 }
