@@ -30,7 +30,7 @@ A known wildcard principal with AssumeRole is classified separately for absent/p
 
 `permissionObservationCoverage` is fully observed permission rows / supplied permission rows, or null for an empty selection. Decision confidence is 1 only under the strict permission scoring prerequisites; it is not a measure of permission correctness or independent trust completeness. Incomplete/unknown trust remains reported as degraded with zero penalty to this separate permission-coverage metric. `dataQuality` is complete only with both complete sources and no unverified rows, unavailable only when both sources are unavailable, otherwise partial.
 
-Affected references use `policyAlias/statementAlias` and `trust/statementAlias`. They are evidence references, not reachable resources or an impact estimate.
+Affected references use `policy/policyAlias/statementAlias` and `trust/statementAlias`. They are evidence references, not reachable resources or an impact estimate.
 
 ## Exclusions and validation
 

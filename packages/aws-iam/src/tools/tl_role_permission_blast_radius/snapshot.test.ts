@@ -24,7 +24,7 @@ describe("offline IAM role permission scope",()=>{
   const e=assess();
   expect(e.decision).toMatchObject({score:100,verdict:"unrestricted_wildcard_trust_observed"});
   expect(e.findings.counts).toMatchObject({permissionStatementCount:3,allowStatementCount:2,denyStatementCount:1,broadAllowStatementCount:2,unrestrictedAdminAllowCount:1,serviceWildcardAllowCount:1,unrestrictedWildcardTrustCount:1});
-  expect(e.impact.affected_resources).toEqual(["inline/service","managed/admin","trust/wild"]);
+  expect(e.impact.affected_resources).toEqual(["policy/inline/service","policy/managed/admin","trust/wild"]);
  });
  it("counts Action=* with a specific resource as broad action scope",()=>{
   const s=base();s.permissionStatements=[{policyAlias:"p",statementAlias:"a",policyKind:"inline",effect:"allow",actionScope:"all",resourceScope:"specific",conditionState:"none"}];
@@ -124,7 +124,7 @@ describe("offline IAM role permission scope",()=>{
   expect(e.findings.trustStatements.map(t=>t.classification)).toEqual(["conditional_wildcard_trust","scoped_trust","deny_observation"]);
   expect(e.findings.counts).toMatchObject({conditionalWildcardTrustCount:1,unrestrictedWildcardTrustCount:0,denyTrustStatementCount:1});
   expect(e.decision.score).toBe(100);
-  expect(e.impact.affected_resources).toEqual(["inline/service","managed/admin","trust/a"]);
+  expect(e.impact.affected_resources).toEqual(["policy/inline/service","policy/managed/admin","trust/a"]);
  });
  it("rejects unavailable rows, contradictory policy kinds and excess collections",()=>{
   const s=base();
@@ -162,6 +162,16 @@ describe("offline IAM role permission scope",()=>{
   const denseBytes=Buffer.byteLength(JSON.stringify(e)),unscoredBytes=Buffer.byteLength(JSON.stringify(unscored));
   expect(denseBytes).toBeLessThanOrEqual(20000);expect(unscoredBytes).toBeLessThanOrEqual(20000);
   console.info("HUGR_IAM_ROLE_SCOPE_DENSE "+JSON.stringify({permissions:24,trust:12,aliasLength:48,inputBytes:Buffer.byteLength(JSON.stringify(s)),denseBytes,unscoredBytes,providerCallBasis:"source_review_only"}));
+ });
+
+ it("keeps permission and trust evidence references disjoint when policyAlias is trust",()=>{
+  const s=base();
+  s.permissionStatements=[{...s.permissionStatements[0]!,policyAlias:"trust",statementAlias:"x"}];
+  s.trustStatements=[{...s.trustStatements[0]!,statementAlias:"x"}];
+  const e=assess(s);
+  expect(e.impact.affected_resources).toEqual(["policy/trust/x","trust/x"]);
+  expect(e.impact.affected_count).toBe(2);
+  expect(new Set(e.impact.affected_resources).size).toBe(2);
  });
 
 });

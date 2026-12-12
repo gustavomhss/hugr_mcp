@@ -145,7 +145,7 @@ export function assessRolePermissionScope(raw:unknown,now:()=>Date=()=>new Date(
   const conditionalTrust=trust.filter(s=>s.classification==="conditional_wildcard_trust");
   const partial=findings.dataQuality!=="complete";
   const affected=[
-    ...broad.map(s=>s.policyAlias+"/"+s.statementAlias),
+    ...broad.map(s=>"policy/"+s.policyAlias+"/"+s.statementAlias),
     ...unrestrictedTrust.map(s=>"trust/"+s.statementAlias),
     ...conditionalTrust.map(s=>"trust/"+s.statementAlias),
   ];
