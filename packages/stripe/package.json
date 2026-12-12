@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./issuing-chain-read-pilot": "./src/tools/tl_transaction_dispute_evidence_chain/collect.ts",
     "./price-migration-snapshot": "./src/tools/tl_price_migration_verifier/snapshot.ts",
     "./balance-reconciliation-snapshot": "./src/tools/tl_balance_fund_flow_reconciliation/snapshot.ts",
     "./cancellation-rate-snapshot": "./src/tools/tl_cancellation_spike_analysis/snapshot.ts",

@@ -81,3 +81,33 @@ it.each([
   expect(await inspectChain(source, { transactionId: "T1" }, new AbortController().signal)).toMatchObject(expected);
   expect(source.verify()).toBe(3);
 });
+
+const txWithTime = { ...tx, result: { ...tx.result, created: 20 } };
+const authWithTime = { ...auth, result: { ...auth.result, created: 10 } };
+const first = { path: "/v1/issuing/disputes", query: { transaction: "T1", limit: "10" },
+  result: { data: [{ ...detail.result, created: 22 }], has_more: true } };
+const d2 = { id: "D2", transaction: "T1", created: 25 };
+it.each([
+  [{ data: [d2], has_more: false }, { state: "linked", disputeIds: ["D1", "D2"], chronology: "consistent" }],
+  [{ data: [{ ...d2, created: 19 }], has_more: false }, { state: "incomplete", chronology: "conflict" }],
+  [{ data: [{ ...d2, transaction: "T2" }], has_more: true }, { state: "dispute_mismatch" }],
+  [{ data: [detail.result], has_more: false }, { state: "dispute_mismatch" }],
+  [new ReadFailure("timeout"), { state: "partial", reason: "timeout", disputeIds: ["D1"] }],
+  [{ data: [d2], has_more: true }, { state: "partial", reason: "page_limit", disputeIds: ["D1", "D2"] }],
+] as const)("follows only verified cursors within the host budget %j", async (result, expected) => {
+  const source = replay([txWithTime, first, authWithTime, {
+    path: first.path, query: { ...first.query, starting_after: "D1" }, result,
+  }]);
+  expect(await inspectChain(source, { transactionId: "T1" }, new AbortController().signal, 2))
+    .toMatchObject({ ...expected, authorizationState: "matched" });
+  expect(source.verify()).toBe(4);
+});
+
+it("flags an authorization observed after its transaction and rejects excessive budgets", async () => {
+  const source = replay([detail, txWithTime, { ...auth, result: { id: "A1", created: 30 } }]);
+  const signal = new AbortController().signal;
+  await expect(inspectChain(source, { disputeId: "D1" }, signal, 5)).rejects.toThrow();
+  expect(await inspectChain(source, { disputeId: "D1" }, signal))
+    .toMatchObject({ state: "incomplete", chronology: "conflict" });
+  expect(source.verify()).toBe(3);
+});

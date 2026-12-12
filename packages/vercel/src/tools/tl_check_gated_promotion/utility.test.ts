@@ -90,3 +90,57 @@ it.each([
   expect(await inspectChecks(source, policy, new AbortController().signal)).toMatchObject({ verdict });
   expect(source.verify()).toBe(2);
 });
+
+const branch = { projectId: "p1", branch: "main", required: ["tests"], alias: "shop.invalid" };
+const latest = { ...target, createdAt: 20 };
+const lookup = { path: "/v6/deployments", query: { projectId: "p1", target: "production", limit: "100" } };
+it.each([
+  [{ complete: false, deployments: [latest] }, "incomplete_selection"],
+  [{ complete: true, deployments: [latest, { ...latest, id: "d2" }] }, "ambiguous_branch"],
+  [{ complete: true, deployments: [latest, latest] }, "incomplete_selection"],
+  [{ complete: true, deployments: [{ ...latest, projectId: "other" }] }, "branch_not_found"],
+] as const)("rejects ambiguous branch selection %j", async (result, reason) => {
+  const source = replay([{ ...lookup, result }]);
+  expect(await inspectChecks(source, branch, new AbortController().signal)).toEqual({ verdict: "UNKNOWN", reason });
+  expect(source.verify()).toBe(1);
+});
+it.each([
+  [{ projectId: "p1", deploymentId: "d1", alias: "shop.invalid" }, "selected", "PASS"],
+  [{ projectId: "p1", deploymentId: "d0", alias: "shop.invalid" }, "other", "PASS"],
+  [{ projectId: "p2", deploymentId: "d1", alias: "shop.invalid" }, "identity_mismatch", "UNKNOWN"],
+  [null, "malformed", "UNKNOWN"],
+] as const)("keeps the serving alias distinct from check verdict %j", async (result, routing, verdict) => {
+  const source = replay([
+    { ...lookup, result: { complete: true, deployments: [
+      { ...latest, id: "d0", createdAt: 10 }, latest,
+      { ...latest, id: "d2", createdAt: 30, meta: { githubCommitRef: "preview" } },
+    ] } },
+    { path: "/v13/deployments/d1", result: target },
+    { path: "/v1/deployments/d1/checks", result: { complete: true, checks: [positive] } },
+    { path: "/v4/aliases/shop.invalid", result },
+  ]);
+  expect(await inspectChecks(source, branch, new AbortController().signal))
+    .toMatchObject({ verdict, routing, deploymentId: "d1" });
+  expect(source.verify()).toBe(4);
+});
+
+it("bounds detail reads, reports stale checks and withholds unrelated fields", async () => {
+  const checks = ["tests", "a", "b", "c"].map(name => ({
+    ...positive, id: name, name, conclusion: "failed",
+  }));
+  const source = replay([
+    { path: "/v13/deployments/d1", result: target },
+    { path: "/v1/deployments/d1/checks", result: { complete: true, checks } },
+    ...checks.slice(1).map(check => ({ path: "/v1/deployments/d1/checks/" + check.id, result: {
+      ...check, deploymentId: check.name === "a" ? "other" : "d1", completedAt: 12,
+      conclusion: check.name === "b" ? "succeeded" : "failed", privateText: "do not copy",
+    } })),
+  ]);
+  const result = await inspectChecks(source, policy, new AbortController().signal, true);
+  expect(result).toMatchObject({ verdict: "BLOCK", omittedDetails: 1, details: [
+    { name: "a", state: "identity_mismatch" }, { name: "b", state: "changed" },
+    { name: "c", state: "matched", conclusion: "failed", completedAt: 12 },
+  ] });
+  expect(JSON.stringify(result)).not.toContain("do not copy");
+  expect(source.verify()).toBe(5);
+});

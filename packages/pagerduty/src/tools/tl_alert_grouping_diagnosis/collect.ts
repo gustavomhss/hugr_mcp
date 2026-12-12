@@ -24,20 +24,57 @@ const detail = z.object({
   }),
 });
 
-function complete(page: { total?: number | null; more?: boolean; offset?: number }, count: number) {
-  return (page.offset ?? 0) === 0 && page.more !== true
-    && (page.total == null ? page.more === false : page.total === count);
+type Page = { total?: number | null; more?: boolean; offset?: number };
+
+// Follow only a contiguous, identity-stable sequence. Keep prior observations
+// when a later page fails. Missing pagination metadata cannot prove absence.
+async function pages<P extends Page, T extends { id: string }>(
+  source: ObservationReader, signal: AbortSignal, schema: z.ZodType<P>, path: string,
+  query: Record<string, string>, rows: (p: P) => T[], accept: (row: T) => boolean,
+) {
+  const seen = new Set<string>();
+  const records: T[] = [];
+  let total: number | undefined;
+  for (let n = 0; n < 4; n++) {
+    const offset = records.length;
+    const r = await observe(source, signal, schema, path, n ? { ...query, offset: String(offset) } : query);
+    if (r.state !== "observed") {
+      return { state: n ? "incomplete" : "unavailable", reason: r.state, records } as const;
+    }
+    const page = r.value;
+    if ((page.offset ?? 0) !== offset || (page.total != null && total !== undefined && total !== page.total)) {
+      return { state: "incomplete", reason: "pagination_mismatch", records } as const;
+    }
+    total ??= page.total ?? undefined;
+    const values = rows(page);
+    for (const row of values) {
+      if (!accept(row)) return { state: "mismatch", records } as const;
+      if (seen.has(row.id)) return { state: "incomplete", reason: "duplicate", records } as const;
+      seen.add(row.id);
+      records.push(row);
+    }
+    if (page.more !== true) {
+      if (total === undefined ? page.more === false : total === records.length) {
+        return { state: "complete", records } as const;
+      }
+      return { state: "incomplete", reason: "coverage_unknown", records } as const;
+    }
+    if (!values.length || (total !== undefined && records.length >= total)) {
+      return { state: "incomplete", reason: "pagination_mismatch", records } as const;
+    }
+  }
+  return { state: "incomplete", reason: "page_limit", records } as const;
 }
 
 export async function inspectGrouping(source: ObservationReader, raw: unknown, signal: AbortSignal) {
   const input = GroupingRequest.parse(raw);
   let serviceId: string;
   if ("serviceName" in input) {
-    const r = await observe(source, signal, search, "/services", { query: input.serviceName });
-    if (r.state !== "observed") return { state: "service_unavailable", reason: r.state } as const;
-    const page = r.value;
-    if (!complete(page, page.services.length)) return { state: "service_incomplete" } as const;
-    const matches = page.services.filter(s => s.name === input.serviceName);
+    const r = await pages(source, signal, search, "/services", { query: input.serviceName },
+      p => p.services, () => true);
+    if (r.state === "unavailable") return { state: "service_unavailable", reason: r.reason } as const;
+    if (r.state !== "complete") return { state: "service_incomplete", reason: r.reason } as const;
+    const matches = r.records.filter(s => s.name === input.serviceName);
     if (matches.length !== 1) {
       return { state: matches.length ? "service_ambiguous" : "no_exact_service" } as const;
     }
@@ -49,12 +86,13 @@ export async function inspectGrouping(source: ObservationReader, raw: unknown, s
     if (r.value.service.id !== serviceId) return { state: "service_mismatch" } as const;
   }
 
-  const list = await observe(source, signal, settings, "/alert_grouping_settings", { "service_ids[]": serviceId });
-  if (list.state !== "observed") return { state: "list_unavailable", serviceId, reason: list.state } as const;
-  const refs = list.value.alert_grouping_settings;
-  if (refs.some(ref => ref.service.id !== serviceId)) return { state: "reference_mismatch", serviceId } as const;
+  const list = await pages(source, signal, settings, "/alert_grouping_settings",
+    { "service_ids[]": serviceId }, p => p.alert_grouping_settings, ref => ref.service.id === serviceId);
+  if (list.state === "unavailable") return { state: "list_unavailable", serviceId, reason: list.reason } as const;
+  if (list.state === "mismatch") return { state: "reference_mismatch", serviceId } as const;
+  const refs = list.records;
   const settingIds = refs.map(ref => ref.id).sort();
-  if (!complete(list.value, refs.length)) return { state: "list_incomplete", serviceId, settingIds } as const;
+  if (list.state !== "complete") return { state: "list_incomplete", serviceId, settingIds, reason: list.reason } as const;
   if (!refs.length) return { state: "absent", serviceId } as const;
   if (refs.length > 1) return { state: "multiple_settings", serviceId, settingIds } as const;
 
