@@ -1,6 +1,7 @@
 // Run using only runtime dependencies after a production-only checkout install.
 // No Vitest, TypeScript compiler, live provider, credentials, or network calls.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
@@ -58,6 +59,10 @@ for(const [provider,clients] of Object.entries(excludedLiveSdkClients)){
 
 const exec=promisify(execFile);
 const launcher=fileURLToPath(new URL("../bin/hugr-mcp.mjs",import.meta.url));
+const compiled=process.argv[2]==="--compiled";
+assert.deepEqual(process.argv.slice(2),compiled?["--compiled"]:[]);
+const launch=compiled?[launcher,"--compiled"]:[launcher];
+let descriptorsSha256;
 const cwd=await mkdtemp(join(tmpdir(),"hugr standalone smoke "));
 const env={...process.env,HUGR_MCP_TEXT_MODE:"json"};
 // Do not depend on inherited loader configuration.
@@ -340,12 +345,12 @@ function assertSubset(actual,expected,path="findings"){
 }
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
-  const transport=new StdioClientTransport({command:process.execPath,args:[launcher],cwd,stderr:"pipe",env:{...env,HUGR_MCP_TEXT_MODE:mode}});
+  const transport=new StdioClientTransport({command:process.execPath,args:launch,cwd,stderr:"pipe",env:{...env,HUGR_MCP_TEXT_MODE:mode}});
   try{await client.connect(transport);return await fn(client);}
   finally{await client.close();}
 }
 try{
-  const catalogResult=await exec(process.execPath,[launcher,"--catalog"],{cwd,env,timeout:15000});
+  const catalogResult=await exec(process.execPath,[...launch,"--catalog"],{cwd,env,timeout:15000});
   const catalog=JSON.parse(catalogResult.stdout);
   assert.equal(catalogResult.stderr,"");
   assert.deepEqual(catalog.qualified.map(t=>t.name).sort(),expected);
@@ -356,7 +361,7 @@ try{
   assert.equal(new Set(unscoredCases.map(t=>t.name)).size,expected.length);
   assert.ok(unscoredDistinctionCases.every(t=>expected.includes(t.name)));
   const unscoredJson=new Map();
-  await assert.rejects(exec(process.execPath,[launcher,"--not-a-supported-option"],{cwd,env,timeout:15000}),err=>{
+  await assert.rejects(exec(process.execPath,[...launch,"--not-a-supported-option"],{cwd,env,timeout:15000}),err=>{
     assert.equal(err.code,1);
     assert.equal(err.stdout,"");
     assert.match(err.stderr,/startup failed/i);
@@ -377,6 +382,9 @@ try{
       // Exercise both fresh (json) and rediscovered (summary) validators
       // before the complete scored and unscored invocation matrices.
       if(mode==="summary")assert.deepEqual(await client.listTools(),list);
+      const hash=createHash("sha256").update(JSON.stringify(list)).digest("hex");
+      if(mode==="json") descriptorsSha256=hash;
+      else assert.equal(hash,descriptorsSha256);
       for(const t of list.tools){
         assert.equal(t.annotations?.openWorldHint,false);
         assert.equal(t.annotations?.readOnlyHint,true);
@@ -426,5 +434,5 @@ try{
       }
     });
   }
-  console.log(JSON.stringify({standalone:"PASS",qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,unscoredEvidenceParity:true,textModes:2,cwdIndependent:true,productionDependenciesOnly:true,excludedLiveSdkClients:excludedLiveSdkClientCount}));
+  console.log(JSON.stringify({standalone:"PASS",compiled,descriptorsSha256,qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,unscoredEvidenceParity:true,textModes:2,cwdIndependent:true,productionDependenciesOnly:true,excludedLiveSdkClients:excludedLiveSdkClientCount}));
 }finally{await rm(cwd,{recursive:true,force:true});}
