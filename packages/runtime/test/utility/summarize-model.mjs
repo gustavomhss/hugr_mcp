@@ -7,6 +7,7 @@ import { muse, museOptions, route } from "./muse.ts";
 import { operatorCases } from "./operator-cases.ts";
 import { pairs } from "./paired.ts";
 import { ReadFailure } from "./replay.ts";
+import { holdout } from "./holdout.ts";
 import { workflowOrder } from "./workflows.ts";
 import { trials } from "./model-tasks.ts";
 
@@ -19,14 +20,15 @@ export function summarize(lines) {
     assert.ok(operator && meta.model === "ministral-3:14b" && meta.formatHint === "ministral");
   }
   const paired = !operator && meta.model === "qwen3:4b-instruct";
-  const workflow = meta.experiment === "workflows";
-  const tasks = workflow ? workflowOrder(meta.pass ?? 1) : operator ? operatorCases : trials;
+  const reserved = meta.experiment === "holdout";
+  const workflow = reserved || meta.experiment === "workflows";
+  const tasks = reserved ? holdout : workflow ? workflowOrder(meta.pass ?? 1) : operator ? operatorCases : trials;
   const matrix = paired ? pairs : tasks.map(task => ({ task }));
   const hosted = meta.transport === "openrouter";
   if (workflow) {
     const options = museOptions(2048);
-    assert.deepEqual(meta, { model: muse, transport: "openrouter", experiment: "workflows",
-      ...(meta.pass > 1 ? { pass: meta.pass } : {}),
+    assert.deepEqual(meta, { model: muse, transport: "openrouter", experiment: reserved ? "holdout" : "workflows",
+      ...(!reserved && meta.pass > 1 ? { pass: meta.pass } : {}),
       options: { ...options, provider: { ...options.provider, only: ["meta"] } }, trials: tasks.length });
   } else if (hosted) {
     assert.deepEqual(meta, { model: muse, transport: "openrouter", experiment: "operator",

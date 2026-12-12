@@ -13,6 +13,20 @@ type Deployment = {
 };
 type Request = Grouping | Deployment;
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+// Unresolved lookups have no grouping window. A typed explanation is still
+// useful, provided the collector did not also claim a conclusive answer.
+const observedFailure = z.enum(["timeout", "not_found", "unavailable", "access_denied", "rate_limited", "malformed"]);
+const incomplete = z.union([observedFailure, z.enum(["pagination_mismatch", "duplicate", "coverage_unknown", "page_limit"])]);
+const settingIds = z.array(id).max(400).refine(ids => new Set(ids).size === ids.length);
+const unresolved = z.discriminatedUnion("state", [
+  z.strictObject({ state: z.enum(["service_ambiguous", "no_exact_service"]) }),
+  z.strictObject({ state: z.literal("service_unavailable"), reason: observedFailure }),
+  z.strictObject({ state: z.literal("service_incomplete"), reason: incomplete }),
+  z.strictObject({ state: z.literal("reference_mismatch"), serviceId: id }),
+  z.strictObject({ state: z.literal("detail_mismatch"), serviceId: id, settingId: id }),
+  z.strictObject({ state: z.literal("list_incomplete"), serviceId: id, settingIds, reason: incomplete }),
+  z.strictObject({ state: z.literal("multiple_settings"), serviceId: id, settingIds: settingIds.refine(ids => ids.length >= 2) }),
+]);
 const grouping = z.discriminatedUnion("state", [
   z.strictObject({ state: z.literal("configured"), serviceId: id, settingId: id, strategy: z.literal("time"),
     windowSeconds: z.number().int().nonnegative().safe() }),
@@ -34,6 +48,13 @@ function project(request: Request, report: NonNullable<CallToolResult["structure
     return reviewBundle({ ...request.policy, ...request.args }, report.evidence);
   }
   if (request.name === "inspect_grouping") {
+    if (report.answer === null) {
+      const issue = unresolved.safeParse(report.evidence);
+      if (!issue.success) return null;
+      const { state } = issue.data;
+      return { answer: state, stages: { grouping: state },
+        ...("reason" in issue.data ? { reason: issue.data.reason } : {}) };
+    }
     const parsed = grouping.safeParse(report.evidence);
     if (!parsed.success) return null;
     const e = parsed.data;

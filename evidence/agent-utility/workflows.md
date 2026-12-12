@@ -1,5 +1,7 @@
 # Muse Ember on multi-step MCP work
 
+See the [held-out comparison](holdout.md) for twelve additional questions and the two observed model errors.
+
 The clearest benefit came from resolving dependent IDs inside one PagerDuty tool. On the Vercel tasks, a single batch already captured most of the gain. All 100 attempts returned the expected answer with the required observations. These are five repetitions of eight questions across the available paths, using simulated provider reads.
 
 | Domain | Path | Solved | MCP calls | Model turns | Logical reads | Input | Output | Total tokens |

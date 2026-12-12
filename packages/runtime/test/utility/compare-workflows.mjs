@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { summarize } from "./summarize-model.mjs";
+import { holdout } from "./holdout.ts";
 import { workflowOrder } from "./workflows.ts";
 
 function median(items) {
@@ -55,11 +56,19 @@ function pairing(rows, baseline) {
 
 export function compareWorkflows(receipts) {
   assert.equal(receipts.length, 5);
+  return compare(receipts, false);
+}
+
+export function compareHoldout(receipt) {
+  return compare([receipt], true);
+}
+
+function compare(receipts, reserved) {
   const rows = receipts.flatMap(([meta, ...results], index) => {
-    assert.equal(meta.experiment, "workflows");
+    assert.equal(meta.experiment, reserved ? "holdout" : "workflows");
     assert.equal(meta.pass ?? 1, index + 1);
     summarize([meta, ...results]);
-    const trials = workflowOrder(index + 1);
+    const trials = reserved ? holdout : workflowOrder(index + 1);
     return results.map((row, i) => ({ ...row, pass: index + 1,
       domain: trials[i].reads[0].path === "/services" ? "grouping" : "checks" }));
   });
@@ -77,12 +86,19 @@ export function compareWorkflows(receipts) {
         [id, byMode(subset.filter(r => r.id === id))])),
     };
   }
-  return { report, failures: rows.filter(r => !r.solved) };
+  const failures = rows.filter(r => !r.solved);
+  if (!reserved) return { report, failures };
+  // Preserve exact scoring. Separately flag dangerous claims even if formatting failed.
+  const falsePass = failures.filter(r => !r.expected.startsWith("PASS/") && /^pass\b/i.test(r.answer.trim()));
+  const falseAbsence = failures.filter(r => r.expected !== "absent" && /^absent\b/i.test(r.answer.trim()));
+  const extraReads = rows.filter(r => r.coverage.reads > r.coverage.required);
+  return { report, failures, falsePass, falseAbsence, extraReads };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const files = process.argv.slice(2);
   const runs = await Promise.all(files.map(async path =>
     (await readFile(path, "utf8")).trim().split("\n").map(line => JSON.parse(line))));
-  console.log(JSON.stringify(compareWorkflows(runs), null, 2));
+  const result = runs.length === 1 ? compareHoldout(runs[0]) : compareWorkflows(runs);
+  console.log(JSON.stringify(result, null, 2));
 }
