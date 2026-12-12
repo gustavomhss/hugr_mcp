@@ -1,3 +1,4 @@
+import { unscoredCases as cloudflareFinalUnscoredCases } from "./cloudflare-final-cases.mjs";
 // Explicit synthetic fixtures for every currently qualified offline tool.
 // These valid inputs have no defensible aggregate decision score. Findings still
 // preserve known observations, denominators and the reason for non-comparability.
@@ -20,7 +21,11 @@ import { unscoredCases as issueWarningFunctionUnscoredCases } from "./issue-warn
 import { unscoredCases as contextSessionRouteUnscoredCases } from "./context-session-route-cases.mjs";
 import { unscoredCases as firewallConnectivityDlpUnscoredCases } from "./firewall-connectivity-dlp-cases.mjs";
 
+import { unscoredCases as bypassIdentityWafUnscoredCases } from "./bypass-identity-waf-cases.mjs";
+
 export const unscoredCases = [
+  ...cloudflareFinalUnscoredCases,
+  ...bypassIdentityWafUnscoredCases,
   ...firewallConnectivityDlpUnscoredCases,
   ...contextSessionRouteUnscoredCases,
   ...issueWarningFunctionUnscoredCases,

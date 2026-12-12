@@ -27,6 +27,14 @@
     "./dns-record-selection-evidence-snapshot": "./src/tools/tl_dns_incident_triage/snapshot.ts",
     "./alert-notification-association-snapshot": "./src/tools/tl_sre_alert_investigation/snapshot.ts",
     "./fleet-interval-event-association-snapshot": "./src/tools/tl_connectivity_investigation/snapshot.ts",
-    "./dlp-profile-configuration-snapshot": "./src/tools/tl_dlp_violation_triage/snapshot.ts"
+    "./dlp-profile-configuration-snapshot": "./src/tools/tl_dlp_violation_triage/snapshot.ts",
+    "./waf-group-configuration-snapshot": "./src/tools/tl_waf_rule_investigation/snapshot.ts",
+    "./identity-provider-application-snapshot": "./src/tools/tl_identity_incident_triage/snapshot.ts",
+    "./account-actor-reference-snapshot": "./src/tools/tl_account_security_investigation/snapshot.ts",
+    "./route-tunnel-reference-snapshot": "./src/tools/tl_emergency_network_triage/snapshot.ts",
+    "./campaign-indicator-issue-snapshot": "./src/tools/tl_campaign_ioc_investigation/snapshot.ts",
+    "./email-url-verdict-snapshot": "./src/tools/tl_threat_triage/snapshot.ts",
+    "./waf-custom-rule-state-snapshot": "./src/tools/tl_waf_incident_triage/snapshot.ts",
+    "./radar-period-comparison-snapshot": "./src/tools/tl_weekly_threat_landscape/snapshot.ts"
   }
 }
