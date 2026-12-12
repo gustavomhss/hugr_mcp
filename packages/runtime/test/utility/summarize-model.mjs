@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
+import { checkOperatorModel } from "./operator-models.mjs";
 import { operatorCases } from "./operator-cases.ts";
 import { pairs } from "./paired.ts";
 import { trials } from "./model-tasks.ts";
@@ -12,8 +13,11 @@ export function summarize(lines) {
   const paired = !operator && meta.model === "qwen3:4b-instruct";
   const matrix = operator ? operatorCases.map(task => ({ task })) : paired ? pairs : trials.map(task => ({ task }));
   if (paired || operator) {
-    assert.equal(meta.model, "qwen3:4b-instruct");
-    assert.equal(meta.variant.toLowerCase(), "instruct");
+    if (operator) checkOperatorModel(meta);
+    else {
+      assert.equal(meta.model, "qwen3:4b-instruct");
+      assert.equal(meta.variant.toLowerCase(), "instruct");
+    }
     assert.equal(meta.think, false);
     assert.deepEqual(meta.options, { num_thread: 2, num_ctx: 4096, num_predict: 128, temperature: 0, seed: 42 });
   }
