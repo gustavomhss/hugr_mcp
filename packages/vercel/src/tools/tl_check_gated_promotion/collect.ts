@@ -27,6 +27,40 @@ const response = z.object({
   })).max(100),
 });
 
+type Scope = Pick<z.output<typeof selection>, "projectId" | "branch">;
+
+async function readTarget(reader: ObservationReader, signal: AbortSignal, scope: Scope, selected: string) {
+  const d = await observe(reader, signal, deployment, "/v13/deployments/" + selected);
+  if (d.state !== "observed") return d;
+  const target = d.value;
+  if (target.id !== selected || target.projectId !== scope.projectId
+    || target.meta.githubCommitRef !== scope.branch || target.target !== "production") {
+    return { state: "identity_mismatch" } as const;
+  }
+  return d;
+}
+
+async function readAlias(reader: ObservationReader, signal: AbortSignal, projectId: string, host: string) {
+  const route = await observe(reader, signal, aliasResponse, "/v4/aliases/" + host);
+  if (route.state === "observed" && (route.value.alias !== host || route.value.projectId !== projectId)) {
+    return { state: "identity_mismatch" } as const;
+  }
+  return route;
+}
+
+// The caller supplies a scoped reader. Raw observations have no promotion verdict.
+export const bundleScope = selection.pick({ projectId: true, branch: true }).extend({ deploymentId: id, alias });
+export async function readDeploymentBundle(reader: ObservationReader, raw: unknown, signal: AbortSignal) {
+  const scope = bundleScope.parse(raw);
+  const d = await readTarget(reader, signal, scope, scope.deploymentId);
+  if (d.state !== "observed") {
+    return { deployment: d, checks: { state: "skipped" }, alias: { state: "skipped" } } as const;
+  }
+  const checks = await observe(reader, signal, response, "/v1/deployments/" + d.value.id + "/checks");
+  const route = await readAlias(reader, signal, scope.projectId, scope.alias);
+  return { deployment: d, checks, alias: route } as const;
+}
+
 export async function inspectChecks(reader: ObservationReader, raw: unknown, signal: AbortSignal, includeDetails = false) {
   const scope = selection.parse(raw);
   let selected = scope.deploymentId;
@@ -45,13 +79,9 @@ export async function inspectChecks(reader: ObservationReader, raw: unknown, sig
     }
     selected = matches[0].id;
   }
-  const d = await observe(reader, signal, deployment, "/v13/deployments/" + selected);
+  const d = await readTarget(reader, signal, scope, selected);
   if (d.state !== "observed") return { verdict: "UNKNOWN", reason: d.state } as const;
   const target = d.value;
-  if (target.id !== selected || target.projectId !== scope.projectId
-    || target.meta.githubCommitRef !== scope.branch || target.target !== "production") {
-    return { verdict: "UNKNOWN", reason: "identity_mismatch" } as const;
-  }
   if (target.state !== "READY") return { verdict: "BLOCK", reason: "deployment_not_ready" } as const;
 
   const r = await observe(reader, signal, response, "/v1/deployments/" + target.id + "/checks");
@@ -94,10 +124,9 @@ export async function inspectChecks(reader: ObservationReader, raw: unknown, sig
   // Routing is a separate observation. A different deployment can be serving
   // while a candidate is evaluated. Never call that candidate live.
   const route = scope.alias
-    ? await observe(reader, signal, aliasResponse, "/v4/aliases/" + scope.alias)
+    ? await readAlias(reader, signal, scope.projectId, scope.alias)
     : null;
   const routing = !route ? "not_requested" : route.state !== "observed" ? route.state
-    : route.value.alias !== scope.alias || route.value.projectId !== scope.projectId ? "identity_mismatch"
     : route.value.deploymentId === selected ? "selected" : "other";
   const routeUnknown = !["not_requested", "selected", "other"].includes(routing);
   const verdict = blocked.length ? "BLOCK" : missing.length || !complete || ambiguous || routeUnknown ? "UNKNOWN" : "PASS";

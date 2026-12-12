@@ -114,5 +114,5 @@ export function fixture(t: Trial) {
   // One unrelated alternative in every arm, with no access to provider APIs.
   tools.push(tool("lookup_invoice", "Get invoice status by invoice ID.", { invoiceId: key },
     async () => ({ status: "unavailable" })));
-  return { tools, coverage: () => ({ reads, distinct: seen.size, required: t.reads.length }) };
+  return { tools, reader: { get }, coverage: () => ({ reads, distinct: seen.size, required: t.reads.length }) };
 }

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { evaluate } from "./model-run.js";
+import { cases, pairedFixture } from "./paired.js";
 import { trials } from "./model-tasks.js";
 import { target } from "./check-cases.js";
 
@@ -73,4 +74,33 @@ it("keeps an interrupted round as a failure with unknown total usage", async () 
   expect(result.usage).toEqual([{ input: 17, output: 3, cached: 11 }]);
   expect(result.calls).toHaveLength(1);
   await expect(evaluate(first, async () => { throw Error("transport error"); })).rejects.toThrow("transport error");
+});
+
+it("exposes a safe field correction and preserves a report when the model contradicts it", async () => {
+  const task = cases.find(t => t.id === "failing_live")!;
+  const script = [reply("", call("inspect_checks", { deploymentId })),
+    reply("", call("inspect_checks", { deploymentId, alias })), reply("PASS/selected")];
+  const reports: unknown[] = [];
+  const row = await evaluate(task, async ({ messages }) => {
+    if (messages.length === 4) {
+      expect(messages[3]).toMatchObject({ role: "tool", content: JSON.stringify({
+        error: "invalid_arguments", fields: [{ field: "alias", problem: "missing" }],
+      }) });
+    }
+    return script.shift();
+  }, pairedFixture(task, "revised"), result => reports.push(result.structuredContent?.answer));
+  expect(reports).toEqual([undefined, "BLOCK/selected"]);
+  expect(row).toMatchObject({ complete: true, solved: false, total: 60, coverage: { reads: 3 } });
+  expect(row.calls.map(c => c.error)).toEqual(["invalid_arguments", null]);
+});
+
+it("distinguishes the original batch exception from a returned partial result", async () => {
+  const task = cases.find(t => t.id === "batch_failure")!;
+  for (const arm of ["original", "revised"]) {
+    const script = [reply("", call("read_deployment_bundle", { deploymentId, alias })), reply("unknown")];
+    const row = await evaluate(task, async () => script.shift(), pairedFixture(task, arm));
+    expect(row.complete).toBe(true);
+    expect(row.calls[0]?.error).toBe(arm === "original" ? "timeout" : null);
+    expect(row.solved).toBe(false);
+  }
 });

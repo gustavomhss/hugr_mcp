@@ -2,15 +2,35 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
+import { pairs } from "./paired.ts";
 import { trials } from "./model-tasks.ts";
 
 export function summarize(lines) {
   const [meta, ...rows] = lines;
-  assert.equal(meta.trials, trials.length);
-  assert.equal(rows.length, trials.length);
+  const paired = meta.model === "qwen3:4b-instruct";
+  const matrix = paired ? pairs : trials.map(task => ({ task }));
+  if (paired) {
+    assert.equal(meta.variant.toLowerCase(), "instruct");
+    assert.equal(meta.think, false);
+    assert.deepEqual(meta.options, { num_thread: 2, num_ctx: 4096, num_predict: 128, temperature: 0, seed: 42 });
+  }
+  assert.equal(meta.trials, matrix.length);
+  assert.equal(rows.length, matrix.length);
   const groups = {};
   for (const [i, row] of rows.entries()) {
-    const spec = trials[i];
+    const { task: spec, arm } = matrix[i];
+    if (paired) {
+      assert.equal(row.arm, arm);
+      assert.equal(row.reports.length, row.calls.length);
+      assert.equal(row.complete, row.coverage.distinct === spec.reads.length);
+      for (const [j, report] of row.reports.entries()) {
+        const call = row.calls[j];
+        if (arm === "original" || call.error || spec.mode === "batch" || call.name === "lookup_invoice") {
+          assert.equal(report.answer, null);
+        }
+        if (report.fields) assert.equal(call.error, "invalid_arguments");
+      }
+    }
     assert.deepEqual([row.id, row.mode, row.expected], [spec.id, spec.mode, spec.expected]);
     assert.equal(row.coverage.required, spec.reads.length);
     assert.ok(Number.isSafeInteger(row.coverage.distinct) && row.coverage.distinct >= 0);
@@ -38,9 +58,23 @@ export function summarize(lines) {
       for (const k of ["input", "output"]) assert.equal(row[k], row.usage.reduce((n, r) => n + r[k], 0));
       assert.equal(row.total, row.input + row.output);
     }
-    const key = ("query" in spec.reads[0] ? "grouping" : "checks") + "/" + spec.mode;
+    const key = ("query" in spec.reads[0] ? "grouping" : "checks") + "/" + spec.mode + (paired ? "/" + arm : "");
     const g = groups[key] ??= { tasks: 0, matches: 0, complete: 0, solved: 0, noCalls: 0, timeouts: 0, calls: 0, reads: 0,
       rounds: 0, input: 0, cached: 0, output: 0, total: 0 };
+    if (paired) {
+      // A failed raw batch may have reached the reader without returning its observations.
+      // Never treat that as delivered evidence or as a deterministic operator answer.
+      const delivered = row.complete && row.calls.some(c => c.error === null &&
+        c.name === (spec.mode === "batch" ? "read_deployment_bundle" :
+          "query" in spec.reads[0] ? "inspect_grouping" : "inspect_checks"));
+      g.delivered = (g.delivered ?? 0) + Number(delivered);
+      g.supported = (g.supported ?? 0) + Number(delivered && row.solved);
+      g.truncated = (g.truncated ?? 0) + Number(row.stop === "length");
+      if (arm === "revised" && spec.mode === "composite") {
+        const answers = new Set(row.reports.map(r => r.answer).filter(a => a !== null));
+        g.direct = (g.direct ?? 0) + Number(delivered && answers.size === 1 && answers.has(spec.expected));
+      }
+    }
     g.tasks++;
     for (const k of ["matches", "complete", "solved"]) g[k] += Number(row[k]);
     g.timeouts += Number(interrupted);
