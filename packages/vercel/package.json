@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./health-read-pilot": "./src/tools/tl_canary_health_snapshot/health.ts",
     "./operations-read-pilot": "./src/tools/tl_deployment_failure_triage/operations.ts",
     "./checks-read-pilot": "./src/tools/tl_check_gated_promotion/collect.ts",
     "./checks-rest-pilot": "./src/tools/tl_check_gated_promotion/rest.ts",

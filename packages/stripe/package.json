@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./health-read-pilot": "./src/tools/tl_terminal_fleet_audit/health.ts",
     "./issuing-rest-pilot": "./src/tools/tl_transaction_dispute_evidence_chain/rest.ts",
     "./issuing-chain-read-pilot": "./src/tools/tl_transaction_dispute_evidence_chain/collect.ts",
     "./price-migration-snapshot": "./src/tools/tl_price_migration_verifier/snapshot.ts",
