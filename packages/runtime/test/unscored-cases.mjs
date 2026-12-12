@@ -18,8 +18,10 @@ import { unscoredCases as roleScopeUnscoredCases } from "./iam-role-scope-cases.
 import { unscoredCases as alertAccessNetworkUnscoredCases } from "./alert-access-network-cases.mjs";
 import { unscoredCases as issueWarningFunctionUnscoredCases } from "./issue-warning-function-cases.mjs";
 import { unscoredCases as contextSessionRouteUnscoredCases } from "./context-session-route-cases.mjs";
+import { unscoredCases as firewallConnectivityDlpUnscoredCases } from "./firewall-connectivity-dlp-cases.mjs";
 
 export const unscoredCases = [
+  ...firewallConnectivityDlpUnscoredCases,
   ...contextSessionRouteUnscoredCases,
   ...issueWarningFunctionUnscoredCases,
   ...alertAccessNetworkUnscoredCases,

@@ -240,7 +240,11 @@
     {
       "id": "cloudflare/connectivity_investigation",
       "path": "packages/cloudflare/src/tools/tl_connectivity_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_fleet_interval_event_association_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/fleet_interval_event_association_snapshot.md"
     },
     {
       "id": "cloudflare/device_posture_triage",
@@ -254,7 +258,11 @@
     {
       "id": "cloudflare/dlp_violation_triage",
       "path": "packages/cloudflare/src/tools/tl_dlp_violation_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_dlp_profile_configuration_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/dlp_profile_configuration_snapshot.md"
     },
     {
       "id": "cloudflare/dns_incident_triage",
@@ -870,7 +878,11 @@
     {
       "id": "vercel/firewall_incident_state",
       "path": "packages/vercel/src/tools/tl_firewall_incident_state",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_firewall_control_comparison_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/firewall_control_comparison_snapshot.md"
     },
     {
       "id": "vercel/log_drain_health_check",
