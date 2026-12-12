@@ -21,3 +21,5 @@ Each catalog ID can have several distinct questions. Track the operator's input,
 5. Block any critical false approval, unsupported causal assertion, false absence, scope leak or silent evidence loss. Require at least baseline accuracy and reproducible task-level benefit. Proposed initial targets are one fewer median agent round, 20% fewer total tokens or 20% less median end-to-end time. Investigate increases above 10% in provider reads, latency or tokens. Freeze thresholds before confirmatory trials. A green replay suite alone cannot establish these gains.
 
 Track the offline qualification, connected qualification and measured utility separately. Any promotion still requires the [tool standard](tool-standard.md) and [qualification workflow](qualification-workflow.md).
+
+The [local model sweep](../evidence/agent-utility/local-model.md) measures tool choice, evidence coverage and answer correctness separately on the synthetic PagerDuty and Vercel pilots.

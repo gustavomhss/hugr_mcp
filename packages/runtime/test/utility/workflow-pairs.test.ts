@@ -1,3 +1,4 @@
+import { target, checkReads } from "./check-cases.js";
 // An intentionally strong scripted control can batch independent reads whose
 // keys are known up front. No production path accepts arbitrary read plans.
 import { ToolSchema } from "@modelcontextprotocol/sdk/types.js";
@@ -75,7 +76,6 @@ async function compare(t: Trial) {
   console.info("HUGR_PAIRED", JSON.stringify({ scenario: t.name, metrics }));
 }
 
-const target = { projectId: "p1", deploymentId: "d1", branch: "main", required: ["tests"], alias: "shop.invalid" };
 it.each(["succeeded", "failed", "missing"])("checks with known ID / %s", async conclusion => {
   const deployment = { path: "/v13/deployments/" + target.deploymentId };
   const checks = { path: "/v1/deployments/" + target.deploymentId + "/checks" };
@@ -83,13 +83,7 @@ it.each(["succeeded", "failed", "missing"])("checks with known ID / %s", async c
   await compare({
     name: "checks_" + conclusion, input: target, schema: checksInput, inspect: inspectChecks,
     batches: 1, expected: ({ succeeded: "PASS", failed: "BLOCK", missing: "UNKNOWN" }[conclusion]) + "/other",
-    reads: [
-      { ...deployment, result: { id: "d1", projectId: "p1", state: "READY", target: "production", meta: { githubCommitRef: "main" } } },
-      { ...checks, result: { complete: true, checks: conclusion === "missing" ? [] : [
-        { id: "c1", name: "tests", status: "completed", blocking: true, conclusion },
-      ] } },
-      { ...alias, result: { alias: "shop.invalid", deploymentId: "d0", projectId: "p1" } },
-    ],
+    reads: checkReads(conclusion),
     async conventional(fetch) {
       const [d, c, a] = await fetch(deployment, checks, alias);
       expect(d).toMatchObject({ id: target.deploymentId, projectId: target.projectId, state: "READY",
