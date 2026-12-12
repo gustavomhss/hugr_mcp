@@ -9,7 +9,14 @@
     "start": "node bin/hugr-mcp.mjs",
     "catalog": "node bin/hugr-mcp.mjs --catalog",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --config vitest.config.ts"
+    "demo:health": "node --import tsx test/utility/health/demo.ts",
+    "demo:operations": "node --import tsx test/utility/operations/demo.ts",
+    "demo:parallel": "node --import tsx test/utility/parallel-demo.ts",
+    "demo:sentry": "node --import tsx test/utility/sentry-demo.ts",
+    "demo:vercel": "node --import tsx test/utility/vercel-demo.ts",
+    "demo:pagerduty": "node --import tsx test/utility/pagerduty-demo.ts",
+    "test:receipts": "node --import tsx --test test/utility/compare-operator.test.mjs test/utility/compare-workflows.test.mjs",
+    "test": "pnpm run test:receipts && vitest run --config vitest.config.ts"
   },
   "dependencies": {
     "@hugr-datadog/shared": "workspace:*",
