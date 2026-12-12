@@ -1,0 +1,67 @@
+name: Operator client with two larger local models
+on:
+  push:
+    branches: [codex/operator-models-db4e597]
+permissions:
+  contents: read
+jobs:
+  evidence:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: gemma, model: "gemma4:12b" }
+          - { label: ministral, model: "ministral-3:14b" }
+    env:
+      MODEL: ${{ matrix.model }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: db4e597d4e376a7a808dd4e0976eac7234130230
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.17.1'
+      - name: Install exact development dependencies and check source
+        run: |
+          test "$(git rev-parse HEAD)" = db4e597d4e376a7a808dd4e0976eac7234130230
+          pnpm install --frozen-lockfile
+          cd packages/runtime
+          node --import tsx test/utility/operator.mjs > operator.jsonl
+          cmp operator.jsonl ../../evidence/agent-utility/operator.jsonl
+          node --import tsx test/utility/operator.mjs --verified > verified.jsonl
+          echo "d15090df24e8ca4849670a93fcd30764ab1196c4551bf90c4a825f18e8f32156  verified.jsonl" | sha256sum --check
+          df -h .
+          free -h
+      - name: Start isolated CPU inference on loopback
+        run: |
+          docker run --name model -d --publish 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama@sha256:0d86bde2e2f8bb0fd4798d233811601dead1f662d72164283f77e73ba1530fae
+          for n in {1..60}; do
+            if curl -fsS --max-time 3 http://127.0.0.1:11434/api/version -o version.json; then break; fi
+            sleep 1
+          done
+          jq -e '.version == "0.40.21"' version.json
+          jq -n --arg model "$MODEL" '{model:$model, stream:false}' | curl -fsS http://127.0.0.1:11434/api/pull -d @- | jq -e '.status == "success"'
+          curl -fsS http://127.0.0.1:11434/api/tags | jq '.models[] | {name,digest,size,details}'
+      - name: Run operator cases and validate receipts
+        working-directory: packages/runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --import tsx test/utility/local-model.mjs "$MODEL" --operator | tee instruct.jsonl
+          node --import tsx test/utility/summarize-model.mjs instruct.jsonl | tee summary.json
+      - name: Report container startup if the job failed
+        if: failure()
+        run: docker logs --tail 20 model
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: operator-${{ matrix.label }}-db4e597
+          path: |
+            packages/runtime/operator.jsonl
+            packages/runtime/verified.jsonl
+            packages/runtime/instruct.jsonl
+            packages/runtime/summary.json
