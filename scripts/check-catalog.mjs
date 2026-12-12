@@ -22,6 +22,20 @@ export function validateInventory(inv, actual, exists) {
     for (const f of required) if (!exists(t.path + "/" + f)) errors.push("missing artifact: " + t.path + "/" + f);
     if (!["imported_unverified", "implemented_unverified", "qualified"].includes(t.status)) errors.push("invalid tool status: " + t.id);
     if (t.qualificationScope !== undefined && (t.status !== "qualified" || t.qualificationScope !== "offline_snapshot")) errors.push("invalid qualification scope: " + t.id);
+    if (t.connected !== undefined) {
+      const v = t.connected;
+      if (!v || typeof v !== "object" || Array.isArray(v)
+        || Object.keys(v).some(k => !["status","mcpName","contractVersion","qualificationScope","evidence"].includes(k))
+        || !["candidate","qualified"].includes(v.status) || v.contractVersion !== "hugr/1"
+        || v.qualificationScope !== "provider_read_only"
+        || typeof v.mcpName !== "string" || !/^[a-zA-Z0-9_.-]{1,128}$/.test(v.mcpName)
+        || typeof v.evidence !== "string" || !/^evidence\/[a-zA-Z0-9_./-]+\.md$/.test(v.evidence)
+        || v.evidence.split("/").includes("..") || v.evidence === t.evidence || !exists(v.evidence)) {
+        errors.push("invalid connected variant: " + t.id);
+      } else if (exposed.has(v.mcpName)) {
+        errors.push("duplicate MCP name: " + v.mcpName);
+      } else exposed.add(v.mcpName);
+    }
     if (t.status === "qualified") {
       if (t.contractVersion !== "hugr/1") errors.push("missing/unsupported qualified contract: " + t.id);
       if (typeof t.mcpName !== "string" || !/^[a-zA-Z0-9_.-]+$/.test(t.mcpName)) errors.push("missing/invalid MCP name: " + t.id);

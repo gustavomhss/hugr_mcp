@@ -31,6 +31,18 @@ The offline catalog command reports candidate and design counts. `tools/list` li
 
 No network server, execution outside reviewed handlers, package distribution release or live provider qualification is claimed here. Real provider wiring, local credential configuration, scoped persistence and provider-specific safety validation are separate gates.
 
+### Optional provider selection
+
+Pass `--provider aws-rds` after the launcher path to expose only the reviewed offline RDS tools for that server session. For an offline preview, run:
+
+```sh
+node packages/runtime/bin/hugr-mcp.mjs --catalog --provider aws-rds
+```
+
+Use one exact provider prefix from the catalog IDs. The selected catalog returns `provider` and `qualified`. The unfiltered catalog retains its original shape and counts. An unknown, empty or repeated selection fails startup. Both discovery and invocation use the same filtered registry after full catalog validation. The filter reduces serialized discovery data. It does not avoid loading the compiled tool modules or grant access to any provider.
+
+An optional `connected` record on a catalog ID tracks a separate read-only integration. Its name is reserved globally and it needs separate evidence. A candidate cannot be registered. Even an independently qualified connected variant requires an explicit host-supplied entry with matching ID, name and read-only external annotations. This CLI never supplies connected entries. The RDS collector remains an isolated candidate.
+
 ### Optional structured-output text policy
 
 `HUGR_MCP_TEXT_MODE=json` (default) preserves the complete serialized JSON in the MCP text fallback and the validated structured output. For MCP clients explicitly verified to consume `structuredContent`, the operator may set `HUGR_MCP_TEXT_MODE=summary`: only the duplicate text fallback becomes a concise decision summary. The full validated structured result, including evidence and limitations, stays unchanged. This option is not suitable for text-only clients. Unknown values fail startup. Error results and noncanonical content are unchanged. No token savings are claimed without measuring the actual model/client path.
