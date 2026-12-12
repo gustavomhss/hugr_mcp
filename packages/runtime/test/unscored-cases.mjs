@@ -13,7 +13,10 @@ import { unscoredCases as issuingReleaseBgpUnscoredCases } from "./issuing-relea
 import { unscoredCases as cardIncidentDnsUnscoredCases } from "./card-incident-dns-cases.mjs";
 import { unscoredCases as authorizationIncidentSandboxUnscoredCases } from "./authorization-incident-sandbox-cases.mjs";
 
+import { unscoredCases as roleScopeUnscoredCases } from "./iam-role-scope-cases.mjs";
+
 export const unscoredCases = [
+  ...roleScopeUnscoredCases,
   ...authorizationIncidentSandboxUnscoredCases,
   ...cardIncidentDnsUnscoredCases,
   ...issuingReleaseBgpUnscoredCases,

@@ -104,7 +104,11 @@
     {
       "id": "aws-iam/role_permission_blast_radius",
       "path": "packages/aws-iam/src/tools/tl_role_permission_blast_radius",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_iam_role_permission_scope_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-iam/role_permission_scope_snapshot.md"
     },
     {
       "id": "aws-lambda/concurrency_capacity_planner",
