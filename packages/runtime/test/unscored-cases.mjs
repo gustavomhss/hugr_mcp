@@ -5,7 +5,22 @@
 // Expected findings are deliberately partial assertions, independently derived
 // from these inputs and the documented analytical rules, not captured output.
 
+import { unscoredCases as recurrenceRelationshipThresholdUnscoredCases } from "./recurrence-relationship-threshold-cases.mjs";
+import { unscoredCases as findingAutomationAccessGroupUnscoredCases } from "./finding-automation-access-group-cases.mjs";
+import { unscoredCases as workerJwtPaymentActionUnscoredCases } from "./worker-jwt-payment-action-cases.mjs";
+import { unscoredCases as postureReplayConfigUnscoredCases } from "./posture-replay-config-cases.mjs";
+import { unscoredCases as issuingReleaseBgpUnscoredCases } from "./issuing-release-bgp-cases.mjs";
+import { unscoredCases as cardIncidentDnsUnscoredCases } from "./card-incident-dns-cases.mjs";
+import { unscoredCases as authorizationIncidentSandboxUnscoredCases } from "./authorization-incident-sandbox-cases.mjs";
+
 export const unscoredCases = [
+  ...authorizationIncidentSandboxUnscoredCases,
+  ...cardIncidentDnsUnscoredCases,
+  ...issuingReleaseBgpUnscoredCases,
+  ...postureReplayConfigUnscoredCases,
+  ...workerJwtPaymentActionUnscoredCases,
+  ...findingAutomationAccessGroupUnscoredCases,
+  ...recurrenceRelationshipThresholdUnscoredCases,
   {
     "name": "aws_cloudwatch_evaluation_sequence_snapshot",
     "args": {

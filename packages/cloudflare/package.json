@@ -20,6 +20,10 @@
   },
   "exports": {
     "./workload-throughput-snapshot": "./src/tools/tl_platform_incident_triage/snapshot.ts",
-    "./interruption-interval-union-snapshot": "./src/tools/tl_incident_triage/snapshot.ts"
+    "./interruption-interval-union-snapshot": "./src/tools/tl_incident_triage/snapshot.ts",
+    "./worker-binding-target-snapshot": "./src/tools/tl_worker_dependency_diagnosis/snapshot.ts",
+    "./device-posture-evidence-snapshot": "./src/tools/tl_device_posture_triage/snapshot.ts",
+    "./bgp-prefix-event-association-snapshot": "./src/tools/tl_bgp_anomaly_investigation/snapshot.ts",
+    "./dns-record-selection-evidence-snapshot": "./src/tools/tl_dns_incident_triage/snapshot.ts"
   }
 }

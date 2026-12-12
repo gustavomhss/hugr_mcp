@@ -41,7 +41,11 @@
     {
       "id": "aws-cloudwatch/log_error_investigation",
       "path": "packages/aws-cloudwatch/src/tools/tl_log_error_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_cloudwatch_log_signature_recurrence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-cloudwatch/log_signature_recurrence_snapshot.md"
     },
     {
       "id": "aws-cloudwatch/metric_anomaly_check",
@@ -73,7 +77,11 @@
     {
       "id": "aws-ec2/network_interface_diagnosis",
       "path": "packages/aws-ec2/src/tools/tl_network_interface_diagnosis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_ec2_interface_relationship_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-ec2/interface_relationship_snapshot.md"
     },
     {
       "id": "aws-ec2/security_group_audit",
@@ -173,12 +181,20 @@
     {
       "id": "aws-security-ext/macie_finding_summary",
       "path": "packages/aws-security-ext/src/tools/tl_macie_finding_summary",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_macie_bucket_finding_threshold_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-security-ext/macie_bucket_finding_threshold_snapshot.md"
     },
     {
       "id": "aws-security/guardduty_finding_details",
       "path": "packages/aws-security/src/tools/tl_guardduty_finding_details",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "aws_guardduty_finding_detail_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/aws-security/guardduty_finding_detail_snapshot.md"
     },
     {
       "id": "aws-security/secrets_rotation_compliance",
@@ -206,7 +222,11 @@
     {
       "id": "cloudflare/bgp_anomaly_investigation",
       "path": "packages/cloudflare/src/tools/tl_bgp_anomaly_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_bgp_prefix_event_association_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/bgp_prefix_event_association_snapshot.md"
     },
     {
       "id": "cloudflare/campaign_ioc_investigation",
@@ -221,7 +241,11 @@
     {
       "id": "cloudflare/device_posture_triage",
       "path": "packages/cloudflare/src/tools/tl_device_posture_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_device_posture_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/device_posture_evidence_snapshot.md"
     },
     {
       "id": "cloudflare/dlp_violation_triage",
@@ -231,7 +255,11 @@
     {
       "id": "cloudflare/dns_incident_triage",
       "path": "packages/cloudflare/src/tools/tl_dns_incident_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_dns_record_selection_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/dns_record_selection_evidence_snapshot.md"
     },
     {
       "id": "cloudflare/emergency_network_triage",
@@ -289,7 +317,11 @@
     {
       "id": "cloudflare/worker_dependency_diagnosis",
       "path": "packages/cloudflare/src/tools/tl_worker_dependency_diagnosis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "cf_worker_binding_target_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/cloudflare/worker_binding_target_snapshot.md"
     },
     {
       "id": "pagerduty/alert_grouping_diagnosis",
@@ -321,12 +353,20 @@
     {
       "id": "pagerduty/incident_automation_triage",
       "path": "packages/pagerduty/src/tools/tl_incident_automation_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_incident_automation_definition_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/incident_automation_definition_snapshot.md"
     },
     {
       "id": "pagerduty/incident_context",
       "path": "packages/pagerduty/src/tools/tl_incident_context",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "pd_incident_service_context_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/pagerduty/incident_service_context_snapshot.md"
     },
     {
       "id": "pagerduty/incident_health_snapshot",
@@ -421,7 +461,11 @@
     {
       "id": "sentry/incident_triage",
       "path": "packages/sentry/src/tools/tl_incident_triage",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_incident_rule_association_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/incident_rule_association_snapshot.md"
     },
     {
       "id": "sentry/issue_triage_and_forensics",
@@ -472,7 +516,11 @@
     {
       "id": "sentry/replay_evidence_harvest",
       "path": "packages/sentry/src/tools/tl_replay_evidence_harvest",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "sentry_replay_issue_association_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/sentry/replay_issue_association_snapshot.md"
     },
     {
       "id": "stripe/account_capability_inspector",
@@ -486,7 +534,11 @@
     {
       "id": "stripe/authorization_pattern_analysis",
       "path": "packages/stripe/src/tools/tl_authorization_pattern_analysis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_authorization_cohort_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/authorization_cohort_snapshot.md"
     },
     {
       "id": "stripe/balance_fund_flow_reconciliation",
@@ -509,7 +561,11 @@
     {
       "id": "stripe/card_cancellation_verifier",
       "path": "packages/stripe/src/tools/tl_card_cancellation_verifier",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_card_authorization_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/card_authorization_evidence_snapshot.md"
     },
     {
       "id": "stripe/dispute_portfolio_review",
@@ -546,7 +602,11 @@
     {
       "id": "stripe/payment_3ds_diagnosis",
       "path": "packages/stripe/src/tools/tl_payment_3ds_diagnosis",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_payment_action_evidence_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/payment_action_evidence_snapshot.md"
     },
     {
       "id": "stripe/payment_failure_triage",
@@ -578,7 +638,11 @@
     {
       "id": "stripe/transaction_dispute_evidence_chain",
       "path": "packages/stripe/src/tools/tl_transaction_dispute_evidence_chain",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "stripe_issuing_evidence_chain_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/stripe/issuing_evidence_chain_snapshot.md"
     },
     {
       "id": "stripe/webhook_delivery_lag_vs_edge",
@@ -624,7 +688,11 @@
     {
       "id": "supabase/jwt_rotation_scope",
       "path": "packages/supabase/src/tools/tl_jwt_rotation_scope",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "supabase_jwt_configuration_inventory_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/supabase/jwt_configuration_inventory_snapshot.md"
     },
     {
       "id": "supabase/network_threat_view",
@@ -675,7 +743,11 @@
     {
       "id": "vercel/access_group_restructure_audit",
       "path": "packages/vercel/src/tools/tl_access_group_restructure_audit",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_access_group_assignment_comparison_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/access_group_assignment_comparison_snapshot.md"
     },
     {
       "id": "vercel/artifact_storage_audit",
@@ -716,7 +788,11 @@
     {
       "id": "vercel/canary_rollback_context",
       "path": "packages/vercel/src/tools/tl_canary_rollback_context",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_release_target_reference_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/release_target_reference_snapshot.md"
     },
     {
       "id": "vercel/check_gated_promotion",
@@ -739,7 +815,11 @@
     {
       "id": "vercel/edge_config_investigation",
       "path": "packages/vercel/src/tools/tl_edge_config_investigation",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_edge_config_fingerprint_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/edge_config_fingerprint_snapshot.md"
     },
     {
       "id": "vercel/feature_flag_deployment_state",
@@ -777,7 +857,11 @@
     {
       "id": "vercel/sandbox_incident_inspector",
       "path": "packages/vercel/src/tools/tl_sandbox_incident_inspector",
-      "status": "imported_unverified"
+      "status": "qualified",
+      "mcpName": "vercel_sandbox_command_age_snapshot",
+      "contractVersion": "hugr/1",
+      "qualificationScope": "offline_snapshot",
+      "evidence": "evidence/vercel/sandbox_command_age_snapshot.md"
     },
     {
       "id": "vercel/ssl_cert_health",
