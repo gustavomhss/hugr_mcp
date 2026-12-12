@@ -63,3 +63,42 @@ describe("RDS staged candidate over real child-process stdio",()=>{
     });
   });
 });
+
+describe("isolated RDS evidence successor", () => {
+  for (const scenario of ["partial_unscored", "unavailable"] as const) {
+    for (const mode of ["json", "summary"]) {
+      it("preserves validated evidence for " + scenario + " in " + mode, async () => {
+        await child(fixture, [scenario, mode, "retain-evidence"], async client => {
+          const { tools } = await client.listTools();
+          expect(tools).toHaveLength(1);
+          expect(tools[0]?.outputSchema?.anyOf).toHaveLength(2);
+          const result = await call(client);
+          const unscored = result.structuredContent;
+          expect(result.isError).toBe(true);
+          expect(result.content).toEqual([
+            { type: "text", text: '{"error":"insufficient_evidence"}' },
+            { type: "text", text: JSON.stringify(unscored) },
+          ]);
+          expect(unscored).toMatchObject({
+            protocol: "hugr/unscored/1", tool: name, error: "insufficient_evidence",
+            findings: {
+              calls: { instance: 2, reservation: 0 }, selectedInstances: ["fixture-a", "fixture-b"],
+              assessment: { reviewSharePercent: null, fullyAssessableInstances: 0 },
+              gaps: expect.arrayContaining([expect.objectContaining({ instanceId: "fixture-b", code: "access_denied" })]),
+            },
+          });
+          expect(unscored).not.toHaveProperty("decision");
+          expect(JSON.stringify(result)).not.toContain("synthetic-");
+          const partial = scenario === "partial_unscored";
+          expect(unscored?.findings).toMatchObject({
+            instances: {
+              state: partial ? "partial" : "unavailable",
+              records: partial ? [{ id: "fixture-a", storageType: "gp2", allocatedGiB: null, instanceClass: null }] : [],
+            },
+            assessment: { findings: partial ? [{ id: "fixture-a", rule: "review_gp2_storage" }] : [] },
+          });
+        });
+      });
+    }
+  }
+});
