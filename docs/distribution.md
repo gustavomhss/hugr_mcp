@@ -67,6 +67,17 @@ Use absolute paths for both Node and the packaged entrypoint:
 
 The runtime resolves its bundled code and catalog relative to the package. The MCP client's working directory does not select a checkout or provider configuration.
 
+With no startup arguments, all 108 qualified tools remain available. To expose only selected tools to this client, append a separate `--tool NAME` pair for each exact MCP name:
+
+```sh
+node /absolute/path/to/hugr-mcp-install/package/bin/hugr-mcp.mjs \
+  --tool stripe_payment_attempt_outcome_snapshot \
+  --tool pd_dependency_reachability_snapshot \
+  --tool vercel_route_configuration_comparison_snapshot
+```
+
+The complete registry is validated before the subset is selected. Both discovery and invocation are restricted to that subset, and the complete descriptors keep their existing alphabetical order. Selection stays fixed until restart. Missing, empty, duplicate or unknown names, unsupported arguments and combining selection with `--catalog` reject startup without echoing supplied arguments. Aliases and wildcards are not accepted; `--catalog` alone continues to show the global inventory. The [selection contract](tool-selection.md) covers checkout/archive parity and the separate discovery measurement.
+
 JSON remains the default text mode. `HUGR_MCP_TEXT_MODE=summary` is appropriate only for clients verified to consume `structuredContent`; it changes the duplicate text fallback while preserving the complete structured evidence. Valid unscored observations retain their findings and the existing error compatibility behavior in either mode. The 20,000-byte limit applies to each canonical scored or complete unscored object, not the entire duplicated MCP transport.
 
 ## Manual updates
@@ -84,6 +95,7 @@ The Linux distribution job must:
 3. Extract into an isolated installation and invoke the real packaged entrypoint from an unrelated working directory, without checkout resolution or development dependencies.
 4. Reuse the accepted production cases to check **108 scored + 108 unscored + three distinction cases** in **both JSON and Summary** modes, exact registry/catalog parity, complete findings and rejection of unqualified names.
 5. Preserve the canonical object bound and distinguish transport duplication from object size. Reject missing or mismatched evidence rather than silently accepting an incomplete gate.
-6. Retain the tested archive, checksums and receipts as CI artifacts; pass the required aggregate Foundation gate and independent review before integration.
+6. Verify explicit startup selection through the packaged entrypoint: exact subset discovery, complete unchanged descriptors, selected invocation, rejection of excluded names and invalid selection, and an unchanged global `--catalog` result.
+7. Retain the tested archive, checksums and receipts as CI artifacts; pass the required aggregate Foundation gate and independent review before integration.
 
-These cases are reused to verify a new distribution path; they do not reopen the completed batch46 analysis contracts. A passing archive check does not prove operational superiority, live provider behavior or public publication. F3-U1 remains open until its separate evidence exists.
+These cases are reused to verify a new distribution path; they do not reopen the completed batch46 analysis contracts. A passing archive check does not prove operational superiority, live provider behavior or public publication. F3-U1's [representative comparison is complete](../benchmarks/utility48/RESULTS.md): both arms answered all seven tasks correctly, and HuGR had higher recorded costs. Startup selection has its own acceptance and discovery measurements; it does not replace or reverse that historical result.

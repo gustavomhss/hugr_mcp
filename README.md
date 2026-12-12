@@ -30,6 +30,7 @@ The final Cloudflare batch adds [account actor reference](evidence/cloudflare/ac
 
 - [Current foundation gates](docs/foundation-gates.md) — accepted offline baseline and concrete remaining gates.
 - [Standalone archive distribution](docs/distribution.md) — packaging contract and acceptance status; no public release is implied.
+- [Select tools for a session](docs/tool-selection.md) — optional exact-name startup selection; all 108 remain available by default.
 - [Operational utility results](benchmarks/utility48/RESULTS.md) — frozen tasks, independent consumers, preparation costs and unfavorable outcomes.
 - [Canonical inventory](catalog/inventory.json) — implementation and design lifecycle.
 - [Architecture](docs/architecture.md) — standalone boundaries and runtime plan.
