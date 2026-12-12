@@ -367,6 +367,9 @@ try{
       assert.equal(client.getServerVersion()?.name,"hugr-mcp");
       const list=await client.listTools();
       assert.deepEqual(list.tools.map(t=>t.name).sort(),expected);
+      // Exercise both fresh (json) and rediscovered (summary) validators
+      // before the complete scored and unscored invocation matrices.
+      if(mode==="summary")assert.deepEqual(await client.listTools(),list);
       for(const t of list.tools){
         assert.equal(t.annotations?.openWorldHint,false);
         assert.equal(t.annotations?.readOnlyHint,true);
