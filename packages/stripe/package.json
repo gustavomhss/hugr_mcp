@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./scope-read-pilot": "./src/tools/tl_authorization_pattern_analysis/scope.ts",
     "./review-read-pilot": "./src/tools/tl_account_capability_inspector/review.ts",
     "./health-read-pilot": "./src/tools/tl_terminal_fleet_audit/health.ts",
     "./issuing-rest-pilot": "./src/tools/tl_transaction_dispute_evidence_chain/rest.ts",
