@@ -69,3 +69,10 @@ it("uses the same names for discovery and invocation over stdio", async () => {
     await client.close();
   }
 });
+
+it.each([
+  ["--tools", fixtureName, "--tool", fixtureName],
+  ["--provider", "fixture", "--tool", fixtureName],
+].map(args => ({ args })))("rejects a repeatable flag mixed into a preview filter $args", ({ args }) => {
+  expect(() => offlineSession(fixtureCatalog(), [fixture], args)).toThrow();
+});

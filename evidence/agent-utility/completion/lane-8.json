@@ -1,0 +1,65 @@
+[
+  {
+    "id": "aws-cloudwatch/metric_anomaly_check",
+    "source": "local",
+    "question": "Which recent metric buckets lie outside the supplied deviation band?",
+    "scope": "One local read supplies separate baseline and recent buckets. Join matching metric, statistic, unit, period and comparison key across adjacent windows of 5–60 baseline and 2–30 recent slots. Report observed coverage, outside count and recent mean direction.",
+    "gap": "Comparable bucket construction is host asserted. Sparse windows or a constant baseline can prevent comparison.",
+    "decision": "Keep the offline calculation for aligned observations. Evaluate sparse coverage and strict band boundaries with local projections before interpreting deviation.",
+    "evidence": "evidence/aws-cloudwatch/metric_deviation_snapshot.md"
+  },
+  {
+    "id": "cloudflare/worker_dependency_diagnosis",
+    "source": "local",
+    "question": "Which supplied Worker bindings match a D1 or KV target observation?",
+    "scope": "One Worker and capture time, up to 12 bindings and 12 lookups. Join by kind and target alias and report matches, discrepancies, unresolved and excluded rows.",
+    "gap": "An omitted lookup is inconclusive even for a complete selection. A matching alias does not establish runtime health.",
+    "decision": "Retain the bounded offline identity join. Evaluate mixed target kinds and incomplete lookups independently of runtime diagnosis.",
+    "evidence": "evidence/cloudflare/worker_binding_target_snapshot.md"
+  },
+  {
+    "id": "stripe/webhook_delivery_lag_vs_edge",
+    "source": "local",
+    "question": "What share of observed completed deliveries exceeded the duration boundary?",
+    "scope": "One scope and window of up to one day, 2–24 disjoint upper-inclusive bands and explicit overflow. Report the above-boundary fraction and unknown band count.",
+    "gap": "Unknown counts and unfinished deliveries cannot supply a denominator. No endpoint timing or attribution is available.",
+    "decision": "Use offline arithmetic for known completed counts. Evaluate overflow and zero denominators separately before comparing samples.",
+    "evidence": "evidence/stripe/delivery_duration_distribution_snapshot.md"
+  },
+  {
+    "id": "cloudflare/threat_triage",
+    "source": "documentary",
+    "question": "Which supplied email references have an identity-matched observation with a known verdict?",
+    "scope": "Up to eight supplied findings and eight selected lookup records. The offline summary counts usable reported verdicts by finding and preserves unresolved references.",
+    "gap": "Repeated references remain distinct findings. Selected observations cannot establish independent accuracy or coverage of other messages.",
+    "decision": "Preserve offline_snapshot only. Retain unresolved findings and withhold a share where no verdict is comparable.",
+    "evidence": "evidence/cloudflare/email_url_verdict_snapshot.md"
+  },
+  {
+    "id": "cloudflare/waf_incident_triage",
+    "source": "documentary",
+    "question": "Which supplied custom-rule rows have a known reported state?",
+    "scope": "Up to six rulesets, eight custom-rule records and four independent context rows. Report enabled, disabled and unresolved counts for the supplied identities.",
+    "gap": "Missing state or inconsistent identity limits comparison. Configuration labels do not establish effective behavior or an incident.",
+    "decision": "Keep offline_snapshot as a descriptive configuration summary. Preserve unknown states separately from reported disabled states.",
+    "evidence": "evidence/cloudflare/waf_custom_rule_state_snapshot.md"
+  },
+  {
+    "id": "cloudflare/waf_rule_investigation",
+    "source": "documentary",
+    "question": "Which supplied groups have comparable reported configuration modes?",
+    "scope": "Up to eight groups, eight rulesets and eight override records. Summarize reported group modes within the selected package and retain independent context.",
+    "gap": "Package and collection identity disagreements limit mode comparisons. Override counts cannot establish effective behavior.",
+    "decision": "Keep offline_snapshot only. Retain raw labels and report coverage alongside the comparable mode share.",
+    "evidence": "evidence/cloudflare/waf_group_configuration_snapshot.md"
+  },
+  {
+    "id": "cloudflare/weekly_threat_landscape",
+    "source": "documentary",
+    "question": "How did comparable normalized category percentages change between the selected periods?",
+    "scope": "Two windows, up to two series with four categories per period each, at most sixteen union rows and six context events. Report percentage-point changes for comparable pairs.",
+    "gap": "Missing categories and inconsistent units or windows prevent comparison. Percentage changes cannot establish absolute volumes or event causality.",
+    "decision": "Retain offline_snapshot for normalized comparisons. Preserve unmatched categories as unknown and keep context chronology independent.",
+    "evidence": "evidence/cloudflare/radar_period_comparison_snapshot.md"
+  }
+]

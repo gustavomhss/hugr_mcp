@@ -6,12 +6,12 @@ import { build, compare } from "./runner.js";
 import type { Target } from "./targets.js";
 import { ReadFailure, replay } from "../replay.js";
 
-export function checkComparison(targets: Target[], previous: Target[]) {
-  it("uses eight different qualified snapshots with six independent scripts each", () => {
+export function checkComparison(targets: Target[], previous: Target[], count: 8 | 29 = 8) {
+  it("uses distinct qualified snapshots with six independent scripts each", () => {
     const path = new URL("../../../../../catalog/inventory.json", import.meta.url);
     const catalog = catalogSchema.parse(JSON.parse(readFileSync(path, "utf8")));
-    expect(targets).toHaveLength(8);
-    expect(new Set([...previous, ...targets].map(t => t.id)).size).toBe(previous.length + 8);
+    expect(targets).toHaveLength(count);
+    expect(new Set([...previous, ...targets].map(t => t.id)).size).toBe(previous.length + count);
     const names = new Set<string>();
     for (const target of targets) {
       expect(catalog.tools.find(t => t.id === target.id)).toMatchObject({
@@ -30,7 +30,7 @@ export function checkComparison(targets: Target[], previous: Target[]) {
         names.add(descriptor.name);
       }
     }
-    expect(names.size).toBe(16);
+    expect(names.size).toBe(2 * count);
   });
 
   it.each(targets)("keeps concise delivery host-only and preserves argument errors for $id", async target => {
@@ -62,9 +62,9 @@ export function checkComparison(targets: Target[], previous: Target[]) {
 
   it.each([0, 1, 2, 3, 4, 5])("delivers the expected answer with identical evidence in set %i", async index => {
     const { cases, peak, sessions } = await compare(index, targets, true);
-    expect(peak).toBe(8);
-    expect(sessions).toBe(2);
-    expect(cases).toHaveLength(8);
+    expect(peak).toBe(count);
+    expect(sessions).toBe(Math.ceil(count / 4));
+    expect(cases).toHaveLength(count);
     for (const row of cases) {
       expect(row.readsPerArm).toBeGreaterThan(0);
       expect(row.display.answer.length).toBeGreaterThan(0);

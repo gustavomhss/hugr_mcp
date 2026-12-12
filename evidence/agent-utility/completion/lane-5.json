@@ -1,0 +1,74 @@
+[
+  {
+    "id": "sentry/postmortem_builder",
+    "source": "local",
+    "question": "Which selected incidents meet the detection-to-resolution threshold?",
+    "scope": "One local capture of 1–24 milestone rows, including missing milestones and invalid chronology.",
+    "gap": "Endpoint durations cannot establish adjacent phases or incident cause.",
+    "decision": "Compare local threshold and chronology summaries against the supplied observations only.",
+    "evidence": "evidence/sentry/incident_phase_duration_snapshot.md"
+  },
+  {
+    "id": "sentry/pre_deploy_baseline_snapshot",
+    "source": "local",
+    "question": "Which projects exceed the unresolved issue threshold before deployment?",
+    "scope": "One release and environment with 1–40 project counts, exact totals or observed lower bounds.",
+    "gap": "Distinctness is host-attested and incomplete projects prevent a manifest total.",
+    "decision": "Evaluate the local manifest summary including partial counts. Keep deployment approval separate.",
+    "evidence": "evidence/sentry/predeploy_issue_snapshot.md"
+  },
+  {
+    "id": "sentry/replay_evidence_harvest",
+    "source": "local",
+    "question": "Which toy error references have present issues, confirmed gaps or unknown associations?",
+    "scope": "One toy selection with up to 16 references and 16 associations, joined by alias to a separate local index of up to 16 issues when selected links exist.",
+    "gap": "Missing links cannot establish absence. The supplied aliases have no independent provenance.",
+    "decision": "Evaluate explicit toy associations only. Exclude actual replays and session data.",
+    "evidence": "evidence/sentry/replay_issue_association_snapshot.md"
+  },
+  {
+    "id": "pagerduty/workflow_finder",
+    "source": "local",
+    "question": "Which rehearsal outcomes changed under matching criteria?",
+    "scope": "One comparison key and 1–24 pairs, distinguishing stable pass, stable fail, directional changes and incomparable pairs.",
+    "gap": "Matching criteria are attested and observed repeatability cannot establish readiness.",
+    "decision": "Evaluate the local comparison with skipped and inconclusive pairs retained.",
+    "evidence": "evidence/pagerduty/workflow_rehearsal_repeatability_snapshot.md"
+  },
+  {
+    "id": "sentry/prevent_security_context",
+    "source": "documentary",
+    "question": "What resolution and severity labels are reported for the selected repository?",
+    "scope": "One supplied repository context, up to eight findings and eight integration records with independent scope checks.",
+    "gap": "Repository lookup identity cannot establish finding collection scope or exposure.",
+    "decision": "Preserve offline_snapshot only. Limit evaluation to descriptive labels with explicit scope disagreements.",
+    "evidence": "evidence/sentry/prevent_repository_context_snapshot.md"
+  },
+  {
+    "id": "stripe/fraud_coverage_gap_analysis",
+    "source": "documentary",
+    "question": "Which supplied disputes share a charge reference with a warning?",
+    "scope": "Up to eight disputes and eight warnings with pairwise reference comparisons and signed chronology.",
+    "gap": "Incomplete selection limits no-match claims and association does not measure prevention effectiveness.",
+    "decision": "Preserve offline_snapshot only. Evaluate reported matches and unresolved evidence separately.",
+    "evidence": "evidence/stripe/warning_dispute_association_snapshot.md"
+  },
+  {
+    "id": "supabase/session_compromise_assessment",
+    "source": "documentary",
+    "question": "How do supplied identity sign-in times compare with the focal profile timestamp?",
+    "scope": "One profile and up to eight identity rows grouped by provider with signed offsets for comparable pairs.",
+    "gap": "Missing timestamps or inconsistent ownership preclude comparison. Chronology cannot establish compromise.",
+    "decision": "Preserve offline_snapshot only. Restrict evaluation to identity-consistent chronology and unresolved rows.",
+    "evidence": "evidence/supabase/auth_identity_chronology_snapshot.md"
+  },
+  {
+    "id": "cloudflare/connectivity_investigation",
+    "source": "documentary",
+    "question": "Which supplied events coincide with the selected fleet intervals at the focal location?",
+    "scope": "Up to eight closed intervals and eight events with location and time associations plus independent count differences.",
+    "gap": "Unknown locations or timestamps limit associations. Coincidence cannot establish connectivity cause.",
+    "decision": "Preserve offline_snapshot only. Evaluate supplied associations independently of numeric differences.",
+    "evidence": "evidence/cloudflare/fleet_interval_event_association_snapshot.md"
+  }
+]

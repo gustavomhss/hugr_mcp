@@ -1,0 +1,74 @@
+[
+  {
+    "id": "pagerduty/related_incident_audit",
+    "source": "local",
+    "question": "How many selected candidate pairs have a review label?",
+    "scope": "One synthetic shift of at most 24 hours and 24 disjoint cohorts. Counts partition selected pairs into related, separate and pending.",
+    "gap": "Aggregates cannot verify disjointness or establish a relationship between incidents.",
+    "decision": "Compare the local projection against manual aggregation, including uneven cohorts and missing reviews.",
+    "evidence": "evidence/pagerduty/related_review_coverage_snapshot.md"
+  },
+  {
+    "id": "pagerduty/required_field_audit",
+    "source": "local",
+    "question": "Which selected service and field pairs have confirmed gaps?",
+    "scope": "Join a synthetic manifest of up to 24 services and 12 required fields to at most 288 labels keyed by service and field at the same capture time. List missing pairs and count unknowns.",
+    "gap": "Omitted pairs have unknown presence. Explicit labels cannot establish field validity or completeness beyond the manifest.",
+    "decision": "Evaluate the two local reads against manual alignment of sparse and reordered labels. Reject duplicate pairs and mismatched captures.",
+    "evidence": "evidence/pagerduty/required_field_presence_snapshot.md"
+  },
+  {
+    "id": "pagerduty/service_topology_snapshot",
+    "source": "local",
+    "question": "Which selected aliases have observed paths to the handoff focus?",
+    "scope": "One synthetic sketch at a pinned capture time, up to 24 service aliases, four foci and 64 directed edges. Report direct and reachable dependents, unseen paths and cycle components.",
+    "gap": "Incomplete dependency lists may hide paths. An observed path establishes no actual impact.",
+    "decision": "Evaluate the local sketch on cyclic and incomplete examples, preserving the distinction between unseen and absent paths.",
+    "evidence": "evidence/pagerduty/dependency_reachability_snapshot.md"
+  },
+  {
+    "id": "pagerduty/status_post_ready",
+    "source": "local",
+    "question": "How many updates were published late or remain confirmed overdue?",
+    "scope": "One synthetic capture with up to 24 scheduled updates. Separate on-time, late, overdue, pending and unknown counts.",
+    "gap": "Missing publication evidence cannot confirm an overdue update. The schedule conveys no publishing approval.",
+    "decision": "Compare local schedule arithmetic around deadline equality and partial publication records.",
+    "evidence": "evidence/pagerduty/communication_schedule_snapshot.md"
+  },
+  {
+    "id": "vercel/firewall_bypass_audit",
+    "source": "documentary",
+    "question": "Which supplied exception aliases have documented configuration references?",
+    "scope": "Up to eight exception rows and eight rule rows in a selected project, with determinate and unresolved references retained separately.",
+    "gap": "Partial or mismatched records can leave reference status unknown. References do not establish effective behavior.",
+    "decision": "Preserve offline_snapshot for reference accounting only. No collection pilot or inference of effective behavior.",
+    "evidence": "evidence/vercel/firewall_exception_reference_snapshot.md"
+  },
+  {
+    "id": "aws-iam/role_permission_blast_radius",
+    "source": "documentary",
+    "question": "What scope labels are supported by the supplied statement summaries?",
+    "scope": "Up to 24 permission statements from 20 policy aliases and 12 separate trust statements at a supplied capture time. Summarize comparable statements separately from unknowns.",
+    "gap": "Normalized statement descriptions do not establish effective permissions or operational impact.",
+    "decision": "Preserve offline_snapshot for descriptive counts only, with trust observations kept independent.",
+    "evidence": "evidence/aws-iam/role_permission_scope_snapshot.md"
+  },
+  {
+    "id": "aws-security/vulnerability_triage",
+    "source": "documentary",
+    "question": "Which supplied records satisfy the selected categories?",
+    "scope": "Up to 24 anonymous finding observations and four required sets of categories. Retain matches, exclusions and unresolved observations.",
+    "gap": "Selection describes the supplied sample. It establishes neither priority nor the current state of any resource.",
+    "decision": "Preserve offline_snapshot for categorical selection only and keep missing observations explicit.",
+    "evidence": "evidence/aws-security/finding_selection_snapshot.md"
+  },
+  {
+    "id": "aws-security-ext/macie_finding_summary",
+    "source": "documentary",
+    "question": "Which selected bucket aliases have determinate threshold comparisons?",
+    "scope": "One to 12 anonymous buckets with supplied thresholds and up to 24 normalized findings. Report reached, below and indeterminate counts.",
+    "gap": "Partial coverage and unknown attribution can prevent a below-threshold conclusion. Population completeness is caller-declared.",
+    "decision": "Preserve offline_snapshot for bounded threshold comparisons only, excluding indeterminate buckets from the denominator.",
+    "evidence": "evidence/aws-security-ext/macie_bucket_finding_threshold_snapshot.md"
+  }
+]

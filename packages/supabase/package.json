@@ -18,6 +18,9 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./pilot/pitr_restore_readiness": "./src/tools/tl_pitr_restore_readiness/collection-pilot.ts",
+    "./pilot/schema_deploy_gate": "./src/tools/tl_schema_deploy_gate/collection-pilot.ts",
+    "./pilot/storage_compliance_snapshot": "./src/tools/tl_storage_compliance_snapshot/collection-pilot.ts",
     "./acquisition-read-pilot": "./src/tools/tl_incident_triage/acquisition.ts",
     "./scope-read-pilot": "./src/tools/tl_fleet_cost_audit/scope.ts",
     "./review-read-pilot": "./src/tools/tl_connection_pool_diagnostics/review.ts",

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "vercel/sandbox_incident_inspector",
+    "source": "local",
+    "question": "Which supplied rows report running with a creation age above the threshold?",
+    "scope": "At one capture time, compare up to 12 alias and status rows with a 1–86400 second threshold. Report determinate and unknown counts alongside contextual identity matches from at most six sandbox lookups.",
+    "gap": "Creation timestamps do not measure elapsed execution. Unresolved sandbox references cannot establish attribution.",
+    "decision": "Keep the offline snapshot and evaluate local summaries at equality, missing times and mismatched aliases.",
+    "evidence": "evidence/vercel/sandbox_command_age_snapshot.md"
+  },
+  {
+    "id": "vercel/ssl_cert_health",
+    "source": "local",
+    "question": "How many supplied validity intervals are expired, future or ending within the review horizon?",
+    "scope": "Compare 1–24 anonymous intervals at one assessment time using inclusive endpoints and a horizon of 0–2678400 seconds. Show incomplete rows separately.",
+    "gap": "Temporal flags do not establish trust, renewal or coverage beyond the selection.",
+    "decision": "Keep the offline snapshot and compare local interval summaries against literal boundary cases.",
+    "evidence": "evidence/vercel/certificate_validity_snapshot.md"
+  },
+  {
+    "id": "vercel/webhook_registration_check",
+    "source": "local",
+    "question": "How many entries occur on only one side of the supplied manifest pairs?",
+    "scope": "Join two synthetic manifests by cohort and event alias at one capture time. Compare up to 24 cohorts of up to 24 entries per side. Count only fully resolved cohorts and distinguish confirmed absence from omitted events.",
+    "gap": "Aliases are cohort-local. Omitted membership observations leave their cohort unresolved. Empty unions have no mismatch rate and cardinalities cannot establish delivery.",
+    "decision": "Keep the offline snapshot and evaluate local summaries on equal sizes with differing membership and zero unions.",
+    "evidence": "evidence/vercel/subscription_manifest_overlap_snapshot.md"
+  },
+  {
+    "id": "vercel/sso_lockout_diagnosis",
+    "source": "documentary",
+    "question": "Which selected aliases have explicit membership confirmation, nonconfirmation or absence?",
+    "scope": "At most six selected aliases, six membership observations, six invitations and one team observation. Keep the lookup identities and invitation context separate.",
+    "gap": "Invitation status and team context cannot resolve missing membership observations or establish effective access.",
+    "decision": "Retain offline_snapshot only. Any comparison should preserve unknown membership and identity disagreements.",
+    "evidence": "evidence/vercel/sso_access_evidence_snapshot.md"
+  },
+  {
+    "id": "cloudflare/dns_incident_triage",
+    "source": "documentary",
+    "question": "Which supplied owner and type selections have matching record observations?",
+    "scope": "Up to eight selections and twelve supplied records with separate source coverage. Report witnessed, unresolved and complete-selection nonmatches.",
+    "gap": "An incomplete selection cannot demonstrate absence. Independent zone context does not establish a live result.",
+    "decision": "Retain offline_snapshot only. Limit evaluation to the supplied selection and its coverage labels.",
+    "evidence": "evidence/cloudflare/dns_record_selection_evidence_snapshot.md"
+  },
+  {
+    "id": "cloudflare/emergency_network_triage",
+    "source": "documentary",
+    "question": "Which supplied route aliases have a literal tunnel endpoint reference?",
+    "scope": "At most eight route rows and eight tunnel rows. Preserve account scope, source state and unresolved relationships in the alias comparison.",
+    "gap": "Matching labels cannot establish an active path or service health.",
+    "decision": "Retain offline_snapshot only. Evaluate literal references separately from unknown context.",
+    "evidence": "evidence/cloudflare/route_tunnel_reference_snapshot.md"
+  },
+  {
+    "id": "cloudflare/identity_incident_triage",
+    "source": "documentary",
+    "question": "Which explicit application provider references are supported by scoped lookup observations?",
+    "scope": "Up to eight applications with four references each and eight lookups. Distinguish matching identities, confirmed absence and unresolved references.",
+    "gap": "An omitted lookup stays unknown. Configuration metadata cannot demonstrate authentication success.",
+    "decision": "Retain offline_snapshot only. Preserve explicit absence separately from omitted lookups in future documentary comparisons.",
+    "evidence": "evidence/cloudflare/identity_provider_application_snapshot.md"
+  }
+]

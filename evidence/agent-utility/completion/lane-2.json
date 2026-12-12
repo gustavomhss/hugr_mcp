@@ -1,0 +1,74 @@
+[
+  {
+    "id": "stripe/entitlement_rollout_verifier",
+    "source": "local",
+    "question": "How many comparable expected recipients have confirmed absence for this feature?",
+    "scope": "One local capture of 1–24 disjoint cohorts. Totals separate present, confirmed absent and unknown recipients, with selection coverage.",
+    "gap": "The projection cannot independently verify cohort disjointness or recipient eligibility.",
+    "decision": "Evaluate the local summary against weighted and unresolved synthetic cohorts. Keep rollout readiness outside scope.",
+    "evidence": "evidence/stripe/entitlement_cohort_snapshot.md"
+  },
+  {
+    "id": "stripe/payment_3ds_diagnosis",
+    "source": "local",
+    "question": "Which selected intent rows have present, absent or unresolved primary action fields?",
+    "scope": "One local capture of up to 16 aliases with status and field-presence labels. Returns counts and separate contextual observations.",
+    "gap": "A presence label cannot establish usability or payment outcome. Other statuses are excluded from the comparison.",
+    "decision": "Evaluate synthetic presence labels only, with missing fields and incomplete selection kept distinct.",
+    "evidence": "evidence/stripe/payment_action_evidence_snapshot.md"
+  },
+  {
+    "id": "stripe/payment_failure_triage",
+    "source": "local",
+    "question": "How many resolved attempts failed, and how many outcomes remain pending or unknown?",
+    "scope": "One local window of at most 24 hours and 1–24 aggregate cohorts. Counts use disjoint distinct attempts and exclude unresolved outcomes from the failure denominator.",
+    "gap": "Distinctness and completeness depend on the supplied projection. Counts cannot establish customer conversion or cause.",
+    "decision": "Evaluate weighted counts and missing denominators on local examples. Keep the interpretation descriptive.",
+    "evidence": "evidence/stripe/payment_attempt_outcome_snapshot.md"
+  },
+  {
+    "id": "stripe/price_migration_verifier",
+    "source": "local",
+    "question": "How many selected items moved to the target price and how many comparable line subtotals match?",
+    "scope": "One local export with 1–24 stable items and up to 24 independent line rows at the same cutoff, within 24 hours of cutover. Join by item alias and report migration and eligible subtotal counts separately.",
+    "gap": "The host attests item continuity and selection coverage. Missing lines supply no subtotal evidence, and the comparison cannot establish invoice totals.",
+    "decision": "Evaluate local mappings with excluded baselines, missing lines and subtotal differences. Preserve offline scope.",
+    "evidence": "evidence/stripe/price_migration_snapshot.md"
+  },
+  {
+    "id": "vercel/access_group_restructure_audit",
+    "source": "documentary",
+    "question": "Which supplied member or project assignments differ between two groups?",
+    "scope": "One team and capture, two distinct group aliases and four collections of up to eight entries each. At most 32 assignment comparisons.",
+    "gap": "Incomplete counterpart collections and unknown roles can leave differences unresolved. Assignments do not establish effective access.",
+    "decision": "Retain the offline assignment comparison only. Document unresolved comparisons separately from confirmed differences.",
+    "evidence": "evidence/vercel/access_group_assignment_comparison_snapshot.md"
+  },
+  {
+    "id": "aws-iam/policy_overprivilege_scan",
+    "source": "documentary",
+    "question": "Which supplied candidate labels have recorded pattern matches?",
+    "scope": "Offline comparison of up to 12 candidate labels and eight supplied statement observations with at most four patterns each. Reports matching references and unknowns.",
+    "gap": "Incomplete observations limit absence claims. Label matches alone cannot establish effective permissions.",
+    "decision": "Preserve offline descriptive matching only. Keep authorization judgments outside the documented result.",
+    "evidence": "evidence/aws-iam/action_pattern_snapshot.md"
+  },
+  {
+    "id": "aws-security/secrets_rotation_compliance",
+    "source": "documentary",
+    "question": "What ages and deadline offsets do the supplied rotation records show?",
+    "scope": "One explicit assessment time and caller-supplied timing criteria for 1–24 normalized rows. Reports timing comparisons separately from recording gaps.",
+    "gap": "Missing timestamps cannot establish completion, future execution or compliance.",
+    "decision": "Keep the offline timing summary only. Preserve unknown and absent records as distinct documentation cases.",
+    "evidence": "evidence/aws-security/rotation_timing_snapshot.md"
+  },
+  {
+    "id": "aws-security-ext/detective_finding_groups",
+    "source": "documentary",
+    "question": "Which typed reference aliases recur in the supplied records?",
+    "scope": "Offline set comparisons for 1–6 supplied observations with up to 24 distinct typed references and 15 pair summaries.",
+    "gap": "Partial lists limit absence claims. Overlap alone cannot establish group membership or shared cause.",
+    "decision": "Retain only the offline reference comparison and its coverage caveats. No broader relationship inference.",
+    "evidence": "evidence/aws-security-ext/related_reference_overlap_snapshot.md"
+  }
+]
