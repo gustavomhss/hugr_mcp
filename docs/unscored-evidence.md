@@ -37,7 +37,7 @@ JSON and Summary return the same complete unscored error response. Summary conti
 
 ## Coverage and limits
 
-All 102 currently qualified offline adapters opt in. Existing qualified tools retain their analytical implementations, input schemas, names, catalog qualification scopes and unscored evidence behavior. The unregistered live RDS adapter keeps its existing classified errors.
+All 108 currently qualified offline adapters opt in. Existing qualified tools retain their analytical implementations, input schemas, names, catalog qualification scopes and unscored evidence behavior. The unregistered live RDS adapter keeps its existing classified errors.
 
 Examples of bounded snapshots covered by this contract include the following. `aws_ec2_address_binding_snapshot` retains all supplied expectations and binding observations when every observation is unknown. `pd_dependency_reachability_snapshot` retains the supplied graph and derived findings when every dependency list is unavailable or no selected non-focus denominator exists. `vercel_certificate_validity_snapshot` retains supplied endpoints and independently known signed deltas when no complete interval is comparable. Each returns typed findings without inventing a score or successful envelope.
 
@@ -119,3 +119,18 @@ Findings describe supplied observations. This record does not prove provenance, 
 The [literal cases](../packages/runtime/test/bypass-identity-waf-cases.mjs) preserve nonempty unresolved observations for all three new adapters. The firewall case blocks scoped attribution on a known team mismatch while retaining independent condition equalities, activity, false components, timestamps and all reciprocal unknown indexes. The identity case blocks application attribution on a known account mismatch while retaining selected point-lookup indexes, reverse witnesses, unused lookups, explicit absence and SCIM metadata. The WAF case gives known package-zone mismatch precedence over unknown package identity, retaining every raw group mode, row membership, signed offset, ruleset and override count. All three have zero numerical coverage and null shares; none manufactures a score or deletes context.
 
 The six scored/unscored literal findings were frozen before analyzer review, SHA-256 `fe170d2818013ce27fd2cd75cd417c12801db9df9b559218e885c0877178d1c6`. [Candidate Foundation](https://github.com/gustavomhss/hugr_mcp/actions/runs/48990711948) verifies the isolated records and existing 99-tool production installation. The separate [102-tool registration and installation gate](https://github.com/gustavomhss/hugr_mcp/pull/54) checks the promoted adapters through production. JSON and Summary preserve the same complete unscored outer records and both compatible error text blocks.
+
+### Final Cloudflare batch: complete unresolved observations
+
+The [twelve literal fixtures](../packages/runtime/test/cloudflare-final-cases.mjs) retain complete observations when primary comparisons are blocked:
+
+- Account: six audits, three member and three token observations survive an audit-scope mismatch, with exact raw reciprocal references and independent metadata.
+- Campaign: five indicators, three issues and exact membership/reference witnesses survive source-scope mismatch. Raw nonmembership remains visible under primary scope precedence.
+- Network: four routes, four tunnels and both endpoint roles survive route-collection scope mismatch. Unknown nexthops and complete known negatives stay distinct.
+- Email: seven detections and six existing scan lookups survive detection-message mismatch, with requested indexes, unused rows, raw verdict flags and signed chronology.
+- WAF: eight rules, six rulesets and four IP Access observations survive rule-collection mismatch. Reciprocal references and raw true/false/null enablement remain available.
+- Radar: both series, nine union categories and six events survive window/normalization disagreement. Known mismatches precede unknown identities; nonpercentage `999999999999` microunits remain raw; missing categories receive no invented zero or delta.
+
+All six selected cases have null primary shares and zero numerical comparison coverage. Their complete unscored outer objects measure **3,702; 3,914; 2,729; 5,216; 5,608; and 7,321 UTF-8 bytes**, respectively. Both modes retain identical structured findings and both compatible error text blocks. These are canonical object sizes, not tokens or duplicated transport sizes. Fixture SHA-256: `f7510f5ae7f6f5f46d77b7c84a17b1affeae6515d761064aa404b7648c57534d`. First runtime suite log SHA-256: `1e51a3715030c81474fcea958b78026371c50ccbac7e64a098b9740fdb3e9753`.
+
+[candidate Foundation](https://github.com/gustavomhss/hugr_mcp/actions/runs/49006103504) verifies the isolated six candidates and existing 102-tool installation; [PR #55](https://github.com/gustavomhss/hugr_mcp/pull/55) separately exercises the same fixtures through the 108-tool production registry.

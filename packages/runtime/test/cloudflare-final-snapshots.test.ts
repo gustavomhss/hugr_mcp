@@ -79,10 +79,17 @@ describe("offline Cloudflare account, network and threat observations", () => {
     });
   });
 
-  it("keeps the six candidates and legacy names outside production until promotion", async () => {
+  it("invokes all six registered snapshots and rejects their preserved legacy names", async () => {
     await withSnapshotClient(productionEntry, [], async client => {
       const names = (await client.listTools()).tools.map(tool => tool.name);
-      for (const name of [...scoredCases.map(c => c.name), ...legacyNames]) {
+      for (const testCase of scoredCases) {
+        expect(names).toContain(testCase.name);
+        const result = await callSnapshot(client, testCase.name, testCase.args);
+        expect(result.isError).not.toBe(true);
+        expect(result.structuredContent).toMatchObject({ tool: testCase.name, ...testCase.expected });
+        expect(result.structuredContent?.findings).toEqual(testCase.expected.findings);
+      }
+      for (const name of legacyNames) {
         expect(names).not.toContain(name);
         expect(await callSnapshot(client, name, {})).toMatchObject({
           isError: true,
