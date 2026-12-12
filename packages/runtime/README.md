@@ -25,15 +25,52 @@ The launcher resolves the local TypeScript loader and catalog relative to the ch
 
 No credential configuration is required for the currently qualified offline tools. JSON is the default text policy. Set the optional environment variable only if the client consumes structured results. The launcher is a source-checkout entrypoint, not a published npm package or native executable. CI exercises a fresh production-dependency install on Linux and the launcher from an unrelated working directory. Full development tests use the existing full frozen install.
 
+### Optional precompiled startup
+
+To skip TypeScript loading on each connection, run this once after the frozen production install in a stable checkout. Use the same Node version and launcher.
+
+```sh
+pnpm --filter @hugr/mcp-runtime run build:standalone
+node packages/runtime/bin/hugr-mcp.mjs --compiled --catalog
+```
+
+For stdio, put `"--compiled"` immediately after the launcher path in the client's argument list. Omit `--catalog`. Without the flag the launcher always uses the source tree, even if a build exists. Both paths validate the inventory and use the same CLI, result modes and registry.
+
+The build bundles local modules under `packages/runtime/dist` and leaves the official SDK and Zod external. It uses the pinned esbuild binary for the installation platform. Keep the checkout in place. Rebuild after updating the checkout or dependencies, with no concurrent edits. At startup the compiled path checks the bundle, recorded module inputs, package manifests, lockfile, launcher and inventory against a local digest. A missing or stale build stops before serving MCP. The digest detects local drift. It provides no publisher authentication. To return to source mode, remove the flag.
+
+### Registry scope
+
 The runtime is local-only and uses the pinned official MCP SDK. No HuGR login, billing, license service, remote gateway or telemetry. It does not load provider credentials. The explicit registry contains the 108 reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2, Cloudflare, IAM, AWS Security and AWS Security Ext snapshot implementations only. Original live handlers, the staged RDS live collector and synthetic test fixtures remain unregistered.
 
 The offline catalog command reports candidate and design counts. `tools/list` lists only the exact explicit qualified registry. Unknown names, invalid inputs, malformed outputs and oversized responses fail explicitly. Limits currently bound admission and response time; cancellation is cooperative, and timed-out calls occupy their slot until their work settles. These limits are not a sandbox or a guarantee of upstream cancellation.
 
 No network server, execution outside reviewed handlers, package distribution release or live provider qualification is claimed here. Real provider wiring, local credential configuration, scoped persistence and provider-specific safety validation are separate gates.
 
+### Optional provider or tool selection
+
+Pass `--provider aws-rds` after the launcher path to expose only the reviewed offline RDS tools for that server session. For an offline preview, run:
+
+```sh
+node packages/runtime/bin/hugr-mcp.mjs --catalog --provider aws-rds
+```
+
+Use one exact provider prefix from the catalog IDs. The selected catalog returns `provider` and `qualified`. The unfiltered catalog retains its original shape and counts. An unknown, empty or repeated selection fails startup. Both discovery and invocation use the same filtered registry after full catalog validation. The filter reduces serialized discovery data. It does not avoid loading the compiled tool modules or grant access to any provider.
+
+For a recurring workflow spanning several providers, pass exact offline MCP names in one comma-separated argument. Preview the selection with the following command.
+
+```sh
+node packages/runtime/bin/hugr-mcp.mjs --catalog --tools aws_rds_event_volume_snapshot,pd_related_review_coverage_snapshot,stripe_payment_attempt_outcome_snapshot
+```
+
+Remove `--catalog` to start the server with that selection. The preview returns `tools` in request order and the corresponding `qualified` entries in catalog order. Missing, empty, repeated, unqualified and unknown names fail the entire selection. Spaces, wildcards and combining the two filters are unsupported. The operator chooses this list before the session. No filter is required for general discovery.
+
+An optional `connected` record on a catalog ID tracks a separate read-only integration. Its name is reserved globally and it needs separate evidence. A candidate cannot be registered. Even an independently qualified connected variant requires an explicit host-supplied entry with matching ID, name and read-only external annotations. This CLI never supplies connected entries. The RDS collector remains an isolated candidate.
+
 ### Optional structured-output text policy
 
 `HUGR_MCP_TEXT_MODE=json` (default) preserves the complete serialized JSON in the MCP text fallback and the validated structured output. For MCP clients explicitly verified to consume `structuredContent`, the operator may set `HUGR_MCP_TEXT_MODE=summary`: only the duplicate text fallback becomes a concise decision summary. The full validated structured result, including evidence and limitations, stays unchanged. This option is not suitable for text-only clients. Unknown values fail startup. Error results and noncanonical content are unchanged. No token savings are claimed without measuring the actual model/client path.
+
+For the offline release issue delta, grouping observations, check duration, issuing evidence chain and RDS cost review snapshots, summary text also includes `observations` with selected counts and `limitation` with a tool-specific caveat. The release snapshot includes both new and resolved counts and the two directions of movement, so a zero net change remains distinguishable from zero activity. Summary fields omit row aliases. Clients should still read structured evidence for scope, per-row details and missing sources. If a supported projection cannot be built or would be larger than the full fallback, the server keeps the original text.
 
 ### Valid observations without a score
 

@@ -6,14 +6,23 @@
   "type": "module",
   "description": "Local stdio MCP runtime; explicit reviewed registry only",
   "scripts": {
+    "build:standalone": "node bin/build-standalone.mjs",
     "start": "node bin/hugr-mcp.mjs",
     "catalog": "node bin/hugr-mcp.mjs --catalog",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --config vitest.config.ts"
+    "demo:health": "node --import tsx test/utility/health/demo.ts",
+    "demo:operations": "node --import tsx test/utility/operations/demo.ts",
+    "demo:parallel": "node --import tsx test/utility/parallel-demo.ts",
+    "demo:sentry": "node --import tsx test/utility/sentry-demo.ts",
+    "demo:vercel": "node --import tsx test/utility/vercel-demo.ts",
+    "demo:pagerduty": "node --import tsx test/utility/pagerduty-demo.ts",
+    "test:receipts": "node --import tsx --test test/utility/compare-operator.test.mjs test/utility/compare-workflows.test.mjs",
+    "test": "pnpm run test:receipts && vitest run --config vitest.config.ts"
   },
   "dependencies": {
     "@hugr-datadog/shared": "workspace:*",
     "@modelcontextprotocol/sdk": "1.29.0",
+    "esbuild": "0.28.0",
     "tsx": "4.22.4",
     "zod": "4.4.3",
     "@hugr/stripe": "workspace:*",

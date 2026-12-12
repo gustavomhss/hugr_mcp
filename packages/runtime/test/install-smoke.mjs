@@ -1,6 +1,7 @@
 // Run using only runtime dependencies after a production-only checkout install.
 // No Vitest, TypeScript compiler, live provider, credentials, or network calls.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
@@ -63,6 +64,10 @@ for(const [provider,clients] of Object.entries(excludedLiveSdkClients)){
 
 const exec=promisify(execFile);
 const launcher=fileURLToPath(new URL("../bin/hugr-mcp.mjs",import.meta.url));
+const compiled=process.argv[2]==="--compiled";
+assert.deepEqual(process.argv.slice(2),compiled?["--compiled"]:[]);
+const launch=compiled?[launcher,"--compiled"]:[launcher];
+let descriptorsSha256;
 const cwd=await mkdtemp(join(tmpdir(),"hugr standalone smoke "));
 const env={...process.env,HUGR_MCP_TEXT_MODE:"json"};
 // Do not depend on inherited loader configuration.
@@ -348,12 +353,12 @@ function assertSubset(actual,expected,path="findings"){
 }
 async function withClient(mode,fn){
   const client=new Client({name:"standalone-install-smoke",version:"0.1.0"});
-  const transport=new StdioClientTransport({command:process.execPath,args:[launcher],cwd,stderr:"pipe",env:{...env,HUGR_MCP_TEXT_MODE:mode}});
+  const transport=new StdioClientTransport({command:process.execPath,args:launch,cwd,stderr:"pipe",env:{...env,HUGR_MCP_TEXT_MODE:mode}});
   try{await client.connect(transport);return await fn(client);}
   finally{await client.close();}
 }
 try{
-  const catalogResult=await exec(process.execPath,[launcher,"--catalog"],{cwd,env,timeout:15000});
+  const catalogResult=await exec(process.execPath,[...launch,"--catalog"],{cwd,env,timeout:15000});
   const catalog=JSON.parse(catalogResult.stdout);
   assert.equal(catalogResult.stderr,"");
   assert.deepEqual(catalog.qualified.map(t=>t.name).sort(),expected);
@@ -364,17 +369,30 @@ try{
   assert.equal(new Set(unscoredCases.map(t=>t.name)).size,expected.length);
   assert.ok(unscoredDistinctionCases.every(t=>expected.includes(t.name)));
   const unscoredJson=new Map();
-  await assert.rejects(exec(process.execPath,[launcher,"--not-a-supported-option"],{cwd,env,timeout:15000}),err=>{
+  await assert.rejects(exec(process.execPath,[...launch,"--not-a-supported-option"],{cwd,env,timeout:15000}),err=>{
     assert.equal(err.code,1);
     assert.equal(err.stdout,"");
     assert.match(err.stderr,/startup failed/i);
     return true;
   });
+  const observedSummaries = new Map([
+    ["sentry_release_issue_delta_snapshot", {counts:{selected:3,comparable:3},totals:{newIssues:9,resolvedIssues:9,netDelta:0,positiveDelta:3,negativeMagnitude:3}}],
+    ["pd_grouping_observation_snapshot", {counts:{alerts:100,groups:92,selected:2,comparable:2}}],
+    ["vercel_check_duration_snapshot", {counts:{selected:2,comparable:2,overBudget:1,withinBudget:1}}],
+    ["stripe_issuing_evidence_chain_snapshot", {counts:{selectedDisputes:5,determinableChains:4,unknownChains:1}}],
+    ["aws_rds_cost_review_snapshot", {counts:{selected:3,observed:2,assessable:2,flaggedAssessable:1}}],
+  ]);
   for(const mode of ["json","summary"]){
     await withClient(mode,async client=>{
       assert.equal(client.getServerVersion()?.name,"hugr-mcp");
       const list=await client.listTools();
       assert.deepEqual(list.tools.map(t=>t.name).sort(),expected);
+      // Exercise both fresh (json) and rediscovered (summary) validators
+      // before the complete scored and unscored invocation matrices.
+      if(mode==="summary")assert.deepEqual(await client.listTools(),list);
+      const hash=createHash("sha256").update(JSON.stringify(list)).digest("hex");
+      if(mode==="json") descriptorsSha256=hash;
+      else assert.equal(hash,descriptorsSha256);
       for(const t of list.tools){
         assert.equal(t.annotations?.openWorldHint,false);
         assert.equal(t.annotations?.readOnlyHint,true);
@@ -387,8 +405,18 @@ try{
         const item=r.content[0];
         assert.equal(item.type,"text");
         if(mode==="json")assert.deepEqual(JSON.parse(item.text),r.structuredContent);
-        else assert.equal(JSON.parse(item.text).score,score);
+        else {
+          const summary=JSON.parse(item.text);
+          assert.equal(summary.score,score);
+          if(observedSummaries.has(name)){
+            assertSubset(summary.observations,observedSummaries.get(name),name);
+            assertSubset(r.structuredContent.findings,summary.observations,name);
+            assert.ok(summary.limitation.length>0,name);
+            observedSummaries.delete(name);
+          }
+        }
       }
+      if(mode==="summary")assert.equal(observedSummaries.size,0);
       for(const [index,fixture] of [...unscoredCases,...unscoredDistinctionCases].entries()){
         const r=CallToolResultSchema.parse(await client.callTool({name:fixture.name,arguments:fixture.args}));
         assert.equal(r.isError,true,fixture.name);
@@ -414,5 +442,5 @@ try{
       }
     });
   }
-  console.log(JSON.stringify({standalone:"PASS",qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,unscoredEvidenceParity:true,textModes:2,cwdIndependent:true,productionDependenciesOnly:true,excludedLiveSdkClients:excludedLiveSdkClientCount}));
+  console.log(JSON.stringify({standalone:"PASS",compiled,descriptorsSha256,qualified:expected.length,invoked:cases.length,unscoredInvoked:unscoredCases.length,unscoredDistinctionCases:unscoredDistinctionCases.length,unscoredEvidenceParity:true,textModes:2,cwdIndependent:true,productionDependenciesOnly:true,excludedLiveSdkClients:excludedLiveSdkClientCount}));
 }finally{await rm(cwd,{recursive:true,force:true});}
