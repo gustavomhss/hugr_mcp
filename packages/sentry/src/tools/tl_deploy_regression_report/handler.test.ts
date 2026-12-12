@@ -546,22 +546,30 @@ describe("deployRegressionReportHandler", () => {
 
   // ─── Mutation-killing tests: issue ranking / sorting ──
 
-  it("ranks issues by event count descending", async () => {
+  // These fixed titles have no CSV delimiters. Compare the first three
+  // columns of both rows, never digit substrings in the preceding verdict.
+  function rankedRows(content: string) {
+    const table = content.split("## Regression Issues\n")[1]?.split("\n\n")[0];
+    const [header, ...rows] = (table ?? "").trim().split("\n");
+    expect(header).toBe("Rank,Title,Events,Priority,First Seen,Project,Culprit");
+    return rows.map(row => row.split(",").slice(0, 3));
+  }
+
+  it.each(["original", "reversed"])("ranks issues by event count descending (%s input)", async order => {
     globalThis.fetch = routedFetch({
       release: c1Happy,
       deploys: c2Happy,
-      issues: c3Happy,
+      issues: order === "original" ? c3Happy : [...c3Happy].reverse(),
       issueDetail: c4Happy,
     });
     const result = await deployRegressionReportHandler(
       { organization_slug: "my-org", version: "v1.5.0" },
       makeCtx(),
     );
-    // c3Happy: first issue count=245, second=87 → rank 1 should be 245
-    const idx245 = result.content.indexOf("245");
-    const idx87 = result.content.indexOf("87");
-    // The higher count issue should appear first
-    expect(idx245).toBeLessThan(idx87);
+    expect(rankedRows(result.content)).toEqual([
+      ["1", "TypeError: Cannot read property 'id' of undefined", "245"],
+      ["2", "KeyError: 'user_id'", "87"],
+    ]);
   });
 
   it("filters issues by deploy time window", async () => {
@@ -1086,11 +1094,6 @@ describe("deployRegressionReportHandler", () => {
     );
 
     // Kill ArithmeticOperator L125: idx + 1
-    // Rank 1 should appear before Rank 2
-    const idx1 = result.content.indexOf(",1,");
-    const idx2 = result.content.indexOf(",2,");
-    // Both ranks should exist in the CSV
-    expect(result.content).toContain("A");
-    expect(result.content).toContain("B");
+    expect(rankedRows(result.content)).toEqual([["1", "A", "50"], ["2", "B", "10"]]);
   });
 });
