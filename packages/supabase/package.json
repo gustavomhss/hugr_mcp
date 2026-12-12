@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./acquisition-read-pilot": "./src/tools/tl_incident_triage/acquisition.ts",
     "./scope-read-pilot": "./src/tools/tl_fleet_cost_audit/scope.ts",
     "./review-read-pilot": "./src/tools/tl_connection_pool_diagnostics/review.ts",
     "./health-read-pilot": "./src/tools/tl_replica_scale_readiness/health.ts",
