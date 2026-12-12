@@ -37,7 +37,7 @@ JSON and Summary return the same complete unscored error response. Summary conti
 
 ## Coverage and limits
 
-All 86 currently qualified offline adapters opt in. Existing qualified tools retain their analytical implementations, input schemas, names, catalog qualification scopes and unscored evidence behavior. The unregistered live RDS adapter keeps its existing classified errors.
+All 87 currently qualified offline adapters opt in. Existing qualified tools retain their analytical implementations, input schemas, names, catalog qualification scopes and unscored evidence behavior. The unregistered live RDS adapter keeps its existing classified errors.
 
 Examples of bounded snapshots covered by this contract include the following. `aws_ec2_address_binding_snapshot` retains all supplied expectations and binding observations when every observation is unknown. `pd_dependency_reachability_snapshot` retains the supplied graph and derived findings when every dependency list is unavailable or no selected non-focus denominator exists. `vercel_certificate_validity_snapshot` retains supplied endpoints and independently known signed deltas when no complete interval is comparable. Each returns typed findings without inventing a score or successful envelope.
 
@@ -75,6 +75,8 @@ The authorization-cohort, incident/rule-association and sandbox-command-age snap
 - `vercel_sandbox_command_age_snapshot`: all eight command predicates remain unknown while all five sandbox lookups, forward/reverse witnesses and independent exit codes remain visible. Known old creation ages with unknown status, missing times with reported running, and future offsets retain different reasons. Matching sandbox identity, reported stopped/running labels and known exit codes never supply the missing predicate component.
 
 These nonempty unresolved cases have zero numerical coverage and a null share; empty eligible selections instead retain null coverage. Unknown metadata and unrelated observations remain visible even when another comparison is determinate. JSON, Summary and structured content preserve the same complete unscored record under the unchanged canonical-object limit.
+
+The IAM role-scope snapshot also preserves a known-subset ratio when a complete permission decision cannot be supported. Its [complete hand-computed cases](../packages/runtime/test/iam-role-scope-cases.mjs) retain all six permission statements, all four trust statements, scope metadata and source states. One unknown permission action leaves five of six permission observations complete. Three of four comparable Allow statements remain broad, so `broadAllowSharePercent` retains the descriptive value 75 while `scoreStatus: "unknown_permission_facts"` prevents a scored envelope. The separate trust observations preserve a known wildcard Allow, a Deny, a scoped service principal and an unknown condition. Neither the known ratio nor the trust context manufactures an aggregate decision. Empty selections retain null ratios; incomplete selection and unknown permission facts remain distinct reasons for complete unscored evidence.
 
 A checked-in matrix includes one valid unscorable fixture for each registered tool and additional cases distinguishing known empty from unavailable, absent samples from flat baseline, and unknown capacity from zero capacity. Production stdio and the clean production-only installation both exercise the exact matrix in JSON and Summary modes. Existing scored and partial-result regressions remain required.
 
