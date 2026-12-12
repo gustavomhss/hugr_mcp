@@ -1,3 +1,4 @@
+import { inspectChain } from "./collect.js";
 import { expect, it } from "vitest";
 import { ReadFailure, record, replay } from "../../../../runtime/test/utility/replay.js";
 import { transactionDisputeEvidenceChainHandler } from "./handler.js";
@@ -8,7 +9,7 @@ const cases = [
   ["linked", "linked", "linked"],
 ] as const;
 
-it.each(cases)("legacy dispute / %s", async (scenario, legacy, required) => {
+function sourceFor(scenario: typeof cases[number][0]) {
   const base = {
     amount: 100, currency: "usd", card: "cardA", cardholder: "personA", livemode: false,
     merchant_data: { name: "Shop", category: "demo", city: "city", country: "XX" },
@@ -17,7 +18,7 @@ it.each(cases)("legacy dispute / %s", async (scenario, legacy, required) => {
     id: "D1", object: "issuing.dispute", created: 1700000200, status: "under_review",
     transaction: "T1", evidence: { reason: "other" }, livemode: false, amount: 100, currency: "usd",
   };
-  const source = replay([
+  return replay([
     { path: "/v1/issuing/transactions/T1", result: {
       ...base, object: "issuing.transaction", created: 1700000100, id: "T1", authorization: "A1", type: "capture",
     } },
@@ -30,6 +31,10 @@ it.each(cases)("legacy dispute / %s", async (scenario, legacy, required) => {
       approved: true, status: "closed", authorization_method: "online",
     } },
   ]);
+}
+
+it.each(cases)("legacy dispute / %s", async (scenario, legacy, required) => {
+  const source = sourceFor(scenario);
   const ctx = { provider: source } as unknown as Parameters<typeof transactionDisputeEvidenceChainHandler>[1];
   const { content } = await transactionDisputeEvidenceChainHandler({ transaction_id: "T1" }, ctx);
   expect(content).toContain("transaction T1 → authorization A1");
@@ -37,4 +42,42 @@ it.each(cases)("legacy dispute / %s", async (scenario, legacy, required) => {
     : content.includes("dispute D1 → transaction T1") && content.includes("Chain Integrity: true")
       ? "linked" : "unknown";
   record("dispute/" + scenario, observed, legacy, required, source.verify());
+});
+
+it.each(cases)("candidate dispute / %s", async (scenario, _legacy, required) => {
+  const source = sourceFor(scenario);
+  const result = await inspectChain(source, { transactionId: "T1" }, new AbortController().signal);
+  expect(result).toMatchObject({ state: required, transactionId: "T1", authorizationState: "matched" });
+  expect(source.verify()).toBe(3);
+});
+
+const tx = { path: "/v1/issuing/transactions/T1", result: { id: "T1", authorization: "A1" } };
+const detail = { path: "/v1/issuing/disputes/D1", result: { id: "D1", transaction: "T1" } };
+const auth = { path: "/v1/issuing/authorizations/A1", result: { id: "A1" } };
+
+it.each([
+  [[detail, tx, auth], "linked"],
+  [[{ ...detail, result: { ...detail.result, id: "D2" } }], "dispute_mismatch"],
+  [[detail, { ...tx, result: { ...tx.result, id: "T2" } }], "transaction_mismatch"],
+  [[detail, tx, { ...auth, result: { id: "A2" } }], "incomplete"],
+  [[detail, { ...tx, result: { id: "T1", authorization: null } }], "incomplete"],
+] as const)("stops traversal at unsupported links %j", async (reads, state) => {
+  const source = replay([...reads]);
+  expect(await inspectChain(source, { disputeId: "D1" }, new AbortController().signal)).toMatchObject({ state });
+  source.verify();
+});
+
+it.each([
+  [{ data: [], has_more: true }, { state: "partial", disputeIds: [] }],
+  [{ data: [detail.result], has_more: true }, { state: "partial", disputeIds: ["D1"] }],
+  [{ data: [detail.result, { id: "D2", transaction: "T1" }], has_more: false },
+    { state: "linked", disputeIds: ["D1", "D2"] }],
+  [{ data: [detail.result, detail.result], has_more: false }, { state: "dispute_mismatch" }],
+  [{ data: [{ id: "D2", transaction: "T2" }], has_more: false }, { state: "dispute_mismatch" }],
+] as const)("handles incomplete or multiple disputes %j", async (result, expected) => {
+  const source = replay([tx, {
+    path: "/v1/issuing/disputes", query: { transaction: "T1", limit: "10" }, result,
+  }, auth]);
+  expect(await inspectChain(source, { transactionId: "T1" }, new AbortController().signal)).toMatchObject(expected);
+  expect(source.verify()).toBe(3);
 });
