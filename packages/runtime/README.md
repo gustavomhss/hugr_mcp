@@ -31,6 +31,26 @@ The offline catalog command reports candidate and design counts. `tools/list` li
 
 No network server, execution outside reviewed handlers, package distribution release or live provider qualification is claimed here. Real provider wiring, local credential configuration, scoped persistence and provider-specific safety validation are separate gates.
 
+### Optional provider or tool selection
+
+Pass `--provider aws-rds` after the launcher path to expose only the reviewed offline RDS tools for that server session. For an offline preview, run:
+
+```sh
+node packages/runtime/bin/hugr-mcp.mjs --catalog --provider aws-rds
+```
+
+Use one exact provider prefix from the catalog IDs. The selected catalog returns `provider` and `qualified`. The unfiltered catalog retains its original shape and counts. An unknown, empty or repeated selection fails startup. Both discovery and invocation use the same filtered registry after full catalog validation. The filter reduces serialized discovery data. It does not avoid loading the compiled tool modules or grant access to any provider.
+
+For a recurring workflow spanning several providers, pass exact offline MCP names in one comma-separated argument. Preview the selection with the following command.
+
+```sh
+node packages/runtime/bin/hugr-mcp.mjs --catalog --tools aws_rds_event_volume_snapshot,pd_related_review_coverage_snapshot,stripe_payment_attempt_outcome_snapshot
+```
+
+Remove `--catalog` to start the server with that selection. The preview returns `tools` in request order and the corresponding `qualified` entries in catalog order. Missing, empty, repeated, unqualified and unknown names fail the entire selection. Spaces, wildcards and combining the two filters are unsupported. The operator chooses this list before the session. No filter is required for general discovery.
+
+An optional `connected` record on a catalog ID tracks a separate read-only integration. Its name is reserved globally and it needs separate evidence. A candidate cannot be registered. Even an independently qualified connected variant requires an explicit host-supplied entry with matching ID, name and read-only external annotations. This CLI never supplies connected entries. The RDS collector remains an isolated candidate.
+
 ### Optional structured-output text policy
 
 `HUGR_MCP_TEXT_MODE=json` (default) preserves the complete serialized JSON in the MCP text fallback and the validated structured output. For MCP clients explicitly verified to consume `structuredContent`, the operator may set `HUGR_MCP_TEXT_MODE=summary`: only the duplicate text fallback becomes a concise decision summary. The full validated structured result, including evidence and limitations, stays unchanged. This option is not suitable for text-only clients. Unknown values fail startup. Error results and noncanonical content are unchanged. No token savings are claimed without measuring the actual model/client path.
