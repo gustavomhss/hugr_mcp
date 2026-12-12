@@ -22,7 +22,7 @@ const response = z.object({
 type Chat = (request: { messages: unknown[]; tools: unknown[] }) => Promise<unknown>;
 
 export async function evaluate(t: Trial, chat: Chat, setup = fixture(t),
-  onResult?: (result: z.output<typeof CallToolResultSchema>) => void) {
+  onResult?: (result: z.output<typeof CallToolResultSchema>, name: string, args: unknown) => void) {
   const server = createLocalServer(new Map(setup.tools.map(x => [x.descriptor.name, x])));
   const client = new Client({ name: "offline-model-test", version: "1" });
   const [local, remote] = InMemoryTransport.createLinkedPair();
@@ -61,7 +61,7 @@ export async function evaluate(t: Trial, chat: Chat, setup = fixture(t),
       for (const { function: fn } of message.tool_calls) {
         if (calls.length === 5) break turns;
         const result = CallToolResultSchema.parse(await client.callTool({ name: fn.name, arguments: fn.arguments }));
-        onResult?.(result);
+        onResult?.(result, fn.name, fn.arguments);
         const first = result.content[0];
         if (first?.type !== "text") throw Error("missing fixture output");
         const error = result.isError ? JSON.parse(first.text).error : null;

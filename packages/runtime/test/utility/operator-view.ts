@@ -1,0 +1,84 @@
+// A client can display this small view without interpreting model text. Results
+// come only from the scoped in-memory pilots, never an arbitrary remote server.
+import { isDeepStrictEqual } from "node:util";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import { decideChecks, reviewBundle, selection } from "@hugr/vercel/checks-read-pilot";
+
+type Grouping = { name: "inspect_grouping"; args: { serviceName: string } };
+type Deployment = {
+  name: "inspect_checks" | "read_deployment_bundle";
+  args: { deploymentId: string; alias: string };
+  policy: { projectId: string; branch: string; required: string[] };
+};
+type Request = Grouping | Deployment;
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const grouping = z.discriminatedUnion("state", [
+  z.strictObject({ state: z.literal("configured"), serviceId: id, settingId: id, strategy: z.literal("time"),
+    windowSeconds: z.number().int().nonnegative().safe() }),
+  z.strictObject({ state: z.literal("absent"), serviceId: id }),
+  z.strictObject({ state: z.literal("list_unavailable"), serviceId: id, reason: z.string() }),
+  z.strictObject({ state: z.literal("detail_unavailable"), serviceId: id, settingId: id, reason: z.string() }),
+]);
+const names = z.array(z.string().min(1).max(256)).max(132);
+const checks = z.strictObject({
+  deploymentId: z.string(), complete: z.boolean(), ambiguous: z.boolean(),
+  passed: names, blocked: names, missing: names, routing: z.enum(["selected", "other", "timeout",
+    "unavailable", "access_denied", "rate_limited", "not_found", "malformed", "identity_mismatch"]),
+  verdict: z.enum(["PASS", "BLOCK", "UNKNOWN"]),
+});
+
+function project(request: Request, report: NonNullable<CallToolResult["structuredContent"]>) {
+  if (request.name === "read_deployment_bundle") {
+    if (report.answer !== null) return null;
+    return reviewBundle({ ...request.policy, ...request.args }, report.evidence);
+  }
+  if (request.name === "inspect_grouping") {
+    const parsed = grouping.safeParse(report.evidence);
+    if (!parsed.success) return null;
+    const e = parsed.data;
+    const answer = e.state === "configured" ? "time:" + e.windowSeconds : e.state;
+    return answer === report.answer ? { answer, stages: { grouping: e.state } } : null;
+  }
+  const parsed = checks.safeParse(report.evidence);
+  const scope = selection.safeParse({ ...request.policy, ...request.args });
+  if (!parsed.success || !scope.success || parsed.data.deploymentId !== scope.data.deploymentId) return null;
+  const e = parsed.data;
+  const all = [...e.passed, ...e.missing, ...e.blocked];
+  if (new Set(all).size !== all.length || scope.data.required.some(name => !all.includes(name))) return null;
+  const unavailable = e.routing !== "selected" && e.routing !== "other";
+  const verdict = decideChecks(e, unavailable);
+  const answer = verdict + "/" + (unavailable ? "unavailable" : e.routing);
+  if (verdict !== e.verdict || report.answer !== (unavailable ? null : answer)) return null;
+  return { answer, stages: { alias: e.routing }, assessment: {
+    complete: e.complete, ambiguous: e.ambiguous, passed: e.passed, missing: e.missing, blocked: e.blocked,
+  } };
+}
+
+// Bind each view to one intended invocation. Never combine reads across calls.
+// An argument error may be corrected before a successful call. A later failed
+// refresh or two different observations must not leave an old conclusion visible.
+export function operatorView(expected: Request) {
+  const request = structuredClone(expected);
+  let accepted: ReturnType<typeof project> = null;
+  let previous: unknown;
+  let withheld = false;
+  function capture(result: CallToolResult, name: string, args: unknown) {
+    if (name !== request.name || withheld) return;
+    if (result.isError && !accepted) return;
+    const report = result.structuredContent;
+    if (result.isError || !report || !isDeepStrictEqual(args, request.args) ||
+        (accepted && !isDeepStrictEqual(previous, report))) {
+      withheld = true;
+      return;
+    }
+    accepted = project(request, report);
+    if (!accepted) withheld = true;
+    else previous = structuredClone(report);
+  }
+  return {
+    capture,
+    current: () => withheld || !accepted ? { answer: null, status: "withheld" as const }
+      : { ...structuredClone(accepted), status: "supported" as const },
+  };
+}

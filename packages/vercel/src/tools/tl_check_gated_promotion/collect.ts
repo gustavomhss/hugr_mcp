@@ -61,6 +61,64 @@ export async function readDeploymentBundle(reader: ObservationReader, raw: unkno
   return { deployment: d, checks, alias: route } as const;
 }
 
+function assessChecks(data: z.output<typeof response>, names: string[]) {
+  const { complete, checks } = data;
+  if (new Set(checks.map(c => c.id)).size !== checks.length) {
+    return null;
+  }
+  const required = new Set([...names, ...checks.filter(c => c.blocking).map(c => c.name)]);
+  const missing: string[] = [], blocked: string[] = [], passed: string[] = [];
+  for (const name of [...required].sort()) {
+    const matches = checks.filter(c => c.name === name);
+    const check = matches[0];
+    if (matches.length !== 1 || !check) missing.push(name);
+    else if (check.status === "completed" && check.conclusion === "succeeded") passed.push(name);
+    else blocked.push(name);
+  }
+  const ambiguous = checks.some(c => c.blocking === null && !required.has(c.name));
+  return { complete, ambiguous, missing, blocked, passed };
+}
+
+export function decideChecks(result: NonNullable<ReturnType<typeof assessChecks>>, routeUnknown: boolean) {
+  if (result.blocked.length) return "BLOCK";
+  return result.missing.length || !result.complete || result.ambiguous || routeUnknown ? "UNKNOWN" : "PASS";
+}
+
+// Client projection for a scoped batch. Never consult a model, a network or the batch's text.
+const failed = z.strictObject({ state: z.enum([
+  "timeout", "not_found", "unavailable", "access_denied", "rate_limited", "malformed",
+]) });
+const observed = <T extends z.ZodType>(value: T) => z.strictObject({ state: z.literal("observed"), value });
+const bundle = z.strictObject({
+  deployment: observed(deployment),
+  checks: z.union([observed(response), failed]),
+  alias: z.union([observed(aliasResponse), failed, z.strictObject({ state: z.literal("identity_mismatch") })]),
+});
+const reviewScope = bundleScope.extend({ required: selection.shape.required });
+
+export function reviewBundle(policy: unknown, raw: unknown) {
+  const request = reviewScope.safeParse(policy);
+  const parsed = bundle.safeParse(raw);
+  if (!request.success || !parsed.success) return null;
+  const scope = request.data;
+  const { deployment: d, checks, alias: route } = parsed.data;
+  if (d.value.id !== scope.deploymentId || d.value.projectId !== scope.projectId ||
+      d.value.meta.githubCommitRef !== scope.branch || d.value.target !== "production") return null;
+  if (route.state === "observed" &&
+      (route.value.projectId !== scope.projectId || route.value.alias !== scope.alias)) return null;
+  const routing = route.state !== "observed" ? "unavailable"
+    : route.value.deploymentId === d.value.id ? "selected" : "other";
+  const assessment = checks.state === "observed" ? assessChecks(checks.value, scope.required) : null;
+  const verdict = d.value.state !== "READY" ? "BLOCK"
+    : assessment ? decideChecks(assessment, routing === "unavailable") : "UNKNOWN";
+  return {
+    answer: verdict + "/" + routing,
+    stages: { deployment: d.state, checks: checks.state === "observed" && !assessment ? "duplicate_check_id" : checks.state,
+      alias: route.state },
+    assessment,
+  } as const;
+}
+
 export async function inspectChecks(reader: ObservationReader, raw: unknown, signal: AbortSignal, includeDetails = false) {
   const scope = selection.parse(raw);
   let selected = scope.deploymentId;
@@ -86,19 +144,10 @@ export async function inspectChecks(reader: ObservationReader, raw: unknown, sig
 
   const r = await observe(reader, signal, response, "/v1/deployments/" + target.id + "/checks");
   if (r.state !== "observed") return { verdict: "UNKNOWN", reason: r.state } as const;
-  const { complete, checks } = r.value;
-  if (new Set(checks.map(c => c.id)).size !== checks.length) {
-    return { verdict: "UNKNOWN", reason: "duplicate_check_id" } as const;
-  }
-  const required = new Set([...scope.required, ...checks.filter(c => c.blocking).map(c => c.name)]);
-  const missing: string[] = [], blocked: string[] = [], passed: string[] = [];
-  for (const name of [...required].sort()) {
-    const matches = checks.filter(c => c.name === name);
-    const check = matches[0];
-    if (matches.length !== 1 || !check) missing.push(name);
-    else if (check.status === "completed" && check.conclusion === "succeeded") passed.push(name);
-    else blocked.push(name);
-  }
+  const assessment = assessChecks(r.value, scope.required);
+  if (!assessment) return { verdict: "UNKNOWN", reason: "duplicate_check_id" } as const;
+  const { checks } = r.value;
+  const { complete, ambiguous, missing, blocked, passed } = assessment;
   const details = [];
   // Review at most three blocking records. A detail may have changed since
   // the list read. Report that race without silently turning BLOCK into PASS.
@@ -120,7 +169,6 @@ export async function inspectChecks(reader: ObservationReader, raw: unknown, sig
       }
     }
   }
-  const ambiguous = checks.some(c => c.blocking === null && !required.has(c.name));
   // Routing is a separate observation. A different deployment can be serving
   // while a candidate is evaluated. Never call that candidate live.
   const route = scope.alias
@@ -129,7 +177,7 @@ export async function inspectChecks(reader: ObservationReader, raw: unknown, sig
   const routing = !route ? "not_requested" : route.state !== "observed" ? route.state
     : route.value.deploymentId === selected ? "selected" : "other";
   const routeUnknown = !["not_requested", "selected", "other"].includes(routing);
-  const verdict = blocked.length ? "BLOCK" : missing.length || !complete || ambiguous || routeUnknown ? "UNKNOWN" : "PASS";
+  const verdict = decideChecks(assessment, routeUnknown);
   return { verdict, deploymentId: target.id, complete, ambiguous, missing, blocked, passed, routing,
     ...(includeDetails ? { details, omittedDetails: blocked.length - details.length } : {}) } as const;
 }
