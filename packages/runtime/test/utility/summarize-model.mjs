@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { checkOperatorModel } from "./operator-models.mjs";
+import { muse, museOptions, route } from "./muse.ts";
 import { operatorCases } from "./operator-cases.ts";
 import { pairs } from "./paired.ts";
 import { trials } from "./model-tasks.ts";
@@ -17,7 +18,11 @@ export function summarize(lines) {
   }
   const paired = !operator && meta.model === "qwen3:4b-instruct";
   const matrix = operator ? operatorCases.map(task => ({ task })) : paired ? pairs : trials.map(task => ({ task }));
-  if (paired || operator) {
+  const hosted = meta.transport === "openrouter";
+  if (hosted) {
+    assert.deepEqual(meta, { model: muse, transport: "openrouter", experiment: "operator",
+      options: museOptions(meta.options.max_tokens), trials: operatorCases.length, ...(summary ? { presentation: "summary" } : {}) });
+  } else if (paired || operator) {
     if (operator) checkOperatorModel(meta);
     else {
       assert.equal(meta.model, "qwen3:4b-instruct");
@@ -50,6 +55,13 @@ export function summarize(lines) {
     assert.equal(typeof row.complete, "boolean");
     assert.ok(row.coverage.distinct <= row.coverage.required && row.coverage.distinct <= row.coverage.reads);
     const interrupted = row.stop === "timeout";
+    if (hosted) {
+      assert.equal(row.routes.length, row.usage.length);
+      for (const [j, r] of row.routes.entries()) {
+        route.parse(r);
+        if (r.reasoningTokens != null) assert.ok(r.reasoningTokens <= row.usage[j].output);
+      }
+    }
     const rounds = row.usage.length + Number(interrupted);
     assert.ok(row.calls.length <= 5 && rounds >= 1 && rounds <= 6);
     const matches = row.answer.trim().replace(/\.$/, "").toLowerCase() === spec.expected.toLowerCase();

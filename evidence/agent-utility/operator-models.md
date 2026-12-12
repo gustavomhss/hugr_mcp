@@ -1,5 +1,7 @@
 # Operator benchmark across three local models
 
+See the separate [Muse Ember 1.1 hosted experiment](muse.md) for the same eight questions with mandatory reasoning.
+
 **Gemma 4 12B is the best candidate in this small comparison.** It solved one case with the raw batch and six with the verified conclusion. Changing the model alone still left a false approval for an incomplete check list. Keep the structured client display and use model text as a secondary channel.
 
 | Model | Raw answers | With computed answer | Client correct across both | Calls per arm | Total tokens, raw / summary |
