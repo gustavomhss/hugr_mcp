@@ -1,0 +1,59 @@
+# Vercel decision sources
+
+Use a team-scoped Vercel token with read access only to the resources listed below. See [Vercel REST authentication](https://vercel.com/docs/rest-api) and [Vercel's OpenAPI schema](https://openapi.vercel.sh/) for the GET operations and response fields. The [six examples](./vercel.examples.mjs) show host options, matching queries and synthetic responses. Live accounts have not been tested.
+
+Every request includes the configured `teamId`. Project collectors normally require `projectId` and a non-sensitive `project` alias. Supply host times in Unix seconds and only aliases for evidence IDs. Native timestamps are floored from milliseconds. Generated aliases use the first 24 hex characters of SHA-256 of the native ID or lowercase Git SHA. Keep raw provider responses private. Collection fails on unexpected scope, denied reads or exceeded limits, including the shared 32-request budget.
+
+## vercel/broken_env_recovery_check – direct with host policy
+
+Read two full production deployment details with `GET /v13/deployments/{id}` (getDeployment). Configure `baselineId`, `revisedId`, inclusive policy `from` and `through`, plus 1–24 rules mapping native variable names to aliases and required/forbidden presence. The comparison covers only exact names in each deployment's `build.env` list at `buildingAt`. Skipped builds and redacted responses are unsupported. No decryption, runtime environment or later capture.
+
+## vercel/deployment_failure_triage – direct
+
+Read `GET /v7/deployments` (getDeployments) and getDeployment for errors. Set `from` to the inclusive outcome cutoff start. End is collection start. The cohort includes up to 48 retained production deployments across pages, even those created before the interval. Cancellation is ignored. ERROR uses `buildErrorAt`, READY uses `ready`, and pending attempts use observation time. Missing outcome time or Git source makes history partial. Only use this for projects with one Git repository and retained history covering the requested period. Deleted history cannot be recovered. Revision aliases start with `r_` and deployment aliases with `d_`.
+
+## vercel/canary_health_snapshot – partial
+
+Read `GET /v1/projects/{projectId}/rolling-release` (getRollingRelease) and `GET /v2/deployments/{canaryId}/check-runs` (listDeploymentCheckRuns, up to 40 runs). The current ACTIVE stage index and both deployment IDs must match. Supply the stage alias, independently verified interval [start, end), matching canary and stable traffic counts, common error definition and coverage. The API verifies the current assignment only. Checks reflect the deployment at collection time and may predate the stage.
+
+## vercel/log_drain_health_check – partial
+
+Read `GET /v1/drains/{drainId}?includeDeliveryStats=true` (getDrain) for a single-project log drain. Supply drain alias, eligible emissions, recorded receipts, inclusive interval and both coverage declarations. The independent probe reports the provider's rolling 24-hour delivery health (healthy → positive, failing → negative, absent or unknown → unknown). It cannot certify individual deliveries or establish historical eligibility. No probe is sent.
+
+## vercel/sandbox_incident_inspector – partial
+
+Read `GET /v2/sandboxes/sessions/{sessionId}/cmd/{id}` (getSessionCommand) for 1–32 selected attempts. Configure sandbox alias, session ID, capture time, command and attempt aliases, queue creation time and independently observed state at capture. Vercel supplies execution start. A null exit code may persist after completion. Supply unknown when running status is uncertain. Only commands already started at capture are supported. No command execution, argument export, logs or waiting.
+
+## vercel/sso_lockout_diagnosis – partial
+
+Read `GET /v3/events` (listUserEvents) filtered to one team, user principal, `sso-login` and one second. Supply anonymous team/user aliases, user ID, exact recorded event second, inclusive history interval, up to 32 independent effective membership changes and coverage. Only visible, non-delegated login events count. Outcome remains unknown. An empty response cannot exclude an attempt. The collector rejects a full 20-event page and unexpected pagination. Event generation time is the reference second. Provider retention and logging can omit failed attempts.
+
+## Optional host lookups
+
+The host can replace specific options in the [six examples](./vercel.examples.mjs). Each choice is exclusive with the corresponding explicit selectors. MCP query aliases stay fixed. See the [Vercel OpenAPI specification](https://openapi.vercel.sh/) for the operations below.
+
+- **Build environment** — replace either deployment ID with `baselineHost` or `revisedHost`, e.g. `"first.vercel.app"`. Use the unique lowercase deployment hostname. The same getDeployment request goes to Vercel and must return that exact URL, the configured team/project and two distinct deployment IDs. Domain aliases are unsupported.
+- **Deployment retries** — replace `projectId` with `projectName`, e.g. `"store-prod"`. Allow project reads for `GET /v9/projects/{name}`. The returned name and account must match before the ID is used for deployment history.
+- **Canary** — replace `canaryId`, `stableId`, `canary` and `stable` with `"discoverPair":true` and `"trafficByDeployment":[{"deploymentId":"dpl_first","requests":1000,"errors":10},{"deploymentId":"dpl_second","requests":200,"errors":20}]`. The latter field can come from host evidence. The active stage determines the roles of exactly two measured deployments. Keep the expected index and independently verify assignment throughout the window.
+- **Log drain** — replace `drainId` with `drainName`, e.g. `"Log destination"`. Allow `GET /v1/drains?projectId=...` for up to 32 drains. One exact match must reference only this project. Its detail must confirm identity and name. Verify that both event streams refer to this drain.
+- **Sandbox** — replace `commands` with `"discoverCommands":true` and supervisor `observations`, e.g. `[{"id":"cmd_demo","command":"build","createdAt":1699999700,"state":"running"}]`. The host can import these observations without maintaining a separate command list. An omitted attempt alias is hashed from the command ID. Allow `GET /v2/sandboxes/sessions/{sessionId}/cmd` for one session. The list can contain arguments, which are discarded. All returned IDs must match supervisor records exactly, with 1–32 commands below Vercel's 50-command cap. Use explicit IDs for subsets.
+- **SSO** — replace `userId` with `username` for a current team member. Allow `GET /v3/teams/{teamId}/members` with a username search and limit of 20. A single exact match on a complete page supplies the event principal. The roster supplies no historical membership evidence. Use an explicit ID for former members or renamed accounts.
+
+Names can be reassigned. Use IDs when stable selection is essential. Rolling history rejects changes to the resolved deployment pair, drain ID or member ID within a saved series. Keep names, native IDs and response payloads private. List responses may contain unrelated records, credentials or contact details. Only use these modes when authorized to read those resources.
+
+## Host evidence and rolling history
+
+The host can import the following option fields from a scoped evidence file. Keep selectors, aliases identifying the configured resources and API credentials outside the file. Publish each independent measurement with its actual timestamps and coverage in the same update.
+
+| Decision | Eligible fields | Independent source |
+| --- | --- | --- |
+| Canary | `start`, `end`, `canary`, `stable`, `trafficComplete` | Deployment-attributed traffic counters for one verified stage window |
+| Log drain | `from`, `through`, `emissions`, `receipts`, `originCoverage`, `destinationCoverage` | Eligible source events and destination arrivals with stable aliases |
+| SSO | `from`, `through`, `changes`, `changesCoverage` | Effective membership change journal for the selected team and user |
+| Sandbox | `capturedAt`, `observations` | Queue and process supervisor records at the stated capture time |
+
+To accumulate the first three sources, enable the host history store and set `options.historyWindows` to 2–16. See [two-cycle examples](./vercel.history.examples.mjs). The first collection analyzes one window. Each later collection appends an independently measured interval and keeps the newest configured number of windows. The newest interval may be resubmitted unchanged. Overlap, conflicting replay or reversed order fails collection. Gaps remain visible as incomplete coverage. Canary intervals are half-open, so the next start equals the previous end. Drain and SSO intervals include both endpoints, so the next start is the previous end plus one second. The retained total must fit 40 emissions and 80 receipts or 32 changes. An SSO attempt outside retained history returns `outside_window`.
+
+Canary history verifies the same deployment pair, active index and rollout start. Each counter window needs independent evidence of stage assignment throughout. Only the latest checks and drain probe are used. A later drain window may supply receipts for earlier emissions. Membership changes after the queried login remain separate from membership at that time. Retain only non-sensitive aliases and never reuse an alias for a different event. These modes automate merging host evidence. They cannot reconstruct missing measurements from polling.
+
+For sandbox imports, keep `commands` static as e.g. `[{"id":"cmd_demo","command":"build","attempt":"attempt1"}]`. Supply both `capturedAt` and `observations` with exactly one observation per configured attempt, e.g. `[{"attempt":"attempt1","createdAt":1699999700,"state":"running"}]`. An earlier running state cannot certify a later one, so sandbox observations are never carried forward. The original inline command format remains supported.

@@ -20,6 +20,7 @@
     "@aws-sdk/client-lambda": "3.1055.0"
   },
   "exports": {
+    "./decision/concurrency_capacity_planner": "./src/tools/tl_concurrency_capacity_planner/decision.ts",
     "./acquisition-read-pilot": "./src/tools/tl_concurrency_capacity_planner/acquisition.ts",
     "./health-read-pilot": "./src/tools/tl_function_health_snapshot/health.ts",
     "./operations-read-pilot": "./src/tools/tl_event_source_triage/operations.ts",

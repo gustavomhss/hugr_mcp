@@ -6,6 +6,7 @@
   "type": "module",
   "description": "aws-iam imported diagnostic candidates and bounded offline snapshots",
   "exports": {
+    "./decision/role_permission_blast_radius": "./src/tools/tl_role_permission_blast_radius/decision.ts",
     "./action-pattern-snapshot": "./src/tools/tl_policy_overprivilege_scan/snapshot.ts",
     "./role-permission-scope-snapshot": "./src/tools/tl_role_permission_blast_radius/snapshot.ts"
   },

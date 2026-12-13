@@ -1,0 +1,217 @@
+import { createHash } from "node:crypto";
+import { Bootstrap, canonical, inspectHistory, settings, withHistory } from "./history.mjs";
+import { evidenceConfig, mergeOptions, migrationConfig, template } from "./evidence.mjs";
+import { z } from "zod";
+import { bindDecisions } from "../src/candidates/operational-decisions.ts";
+import { errorResult } from "../src/registry.ts";
+import { CollectionFailure, connectionSchema, prepareConnection, providerFor } from "./transport.mjs";
+import { collectors as awsMetrics } from "./aws-metrics.mjs";
+import { collectors as awsRecords } from "./aws-records.mjs";
+import { collectors as cloudflare } from "./cloudflare.mjs";
+import { collectors as stripe } from "./stripe.mjs";
+import { collectors as vercel } from "./vercel.mjs";
+import { collectors as pagerduty } from "./pagerduty.mjs";
+import { collectors as sentry } from "./sentry.mjs";
+import { collectors as supabase } from "./supabase.mjs";
+
+const catalog = new Map();
+for (const group of [awsMetrics, awsRecords, cloudflare, stripe, vercel, pagerduty, sentry, supabase]) {
+  for (const [id, definition] of Object.entries(group)) {
+    if (catalog.has(id)) throw Error("duplicate provider definition");
+    catalog.set(id, definition);
+  }
+}
+
+const selection = z.strictObject({
+  version: z.literal(1), bindScope: z.boolean().optional(), history: settings.optional(),
+  sources: z.array(z.strictObject({
+    evidence: evidenceConfig.optional(), migrations: migrationConfig.optional(),
+    id: z.string(), connection: z.unknown().optional(), options: z.unknown(),
+  })).min(1).max(catalog.size),
+});
+
+export function providerSchemas() {
+  const schema = input => z.toJSONSchema(input, { io: "input" });
+  return [...catalog].map(([id, entry]) => ({
+    id, evidenceFields: entry.evidenceFields ?? [], supportsHistory: Boolean(entry.historyKey),
+    connection: schema(connectionSchema(providerFor(id))), options: schema(entry.config),
+  }));
+}
+
+function restrict(tool, scope, now, { bindScope, replay }) {
+  const descriptor = structuredClone(tool.descriptor);
+  descriptor.description = "Provider snapshot started " + new Date(now * 1000).toISOString()
+    + (replay ? ". Saved copy, expires " + new Date(replay.expiresAt * 1000).toISOString() + ". "
+      : ". Restart to refresh. ")
+    + "Host records may supplement API data. "
+    + descriptor.description.replace(/^Local export only\. /, "");
+  const { properties, required = [] } = descriptor.inputSchema;
+  for (const [key, value] of Object.entries(scope)) {
+    if (!Object.hasOwn(properties, key) || !["string", "number", "boolean"].includes(typeof value)) {
+      throw Error("invalid provider scope");
+    }
+    properties[key].const = value;
+    if (!required.includes(key)) required.push(key);
+  }
+  const fixed = Object.keys(scope);
+  if (bindScope && fixed.length) {
+    // Publish the same non-secret scope values the original schema exposes.
+    descriptor.description += " Fixed by host " + JSON.stringify(scope) + ".";
+    for (const key of fixed) delete properties[key];
+    descriptor.inputSchema.required = required.filter(key => !Object.hasOwn(scope, key));
+  } else {
+    descriptor.inputSchema.required = required;
+  }
+  return {
+    id: tool.id, descriptor,
+    async invoke(raw, signal) {
+      if (replay) {
+        const time = replay.clock();
+        if (time < now || time >= replay.expiresAt) return errorResult("snapshot_expired");
+      }
+      if (bindScope && fixed.length) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw) || fixed.some(k => Object.hasOwn(raw, k))) {
+          return errorResult("invalid_arguments");
+        }
+        return tool.invoke({ ...raw, ...scope }, signal);
+      }
+      if (fixed.some(key => raw?.[key] !== scope[key])) return errorResult("invalid_arguments");
+      return tool.invoke(raw, signal);
+    },
+  };
+}
+
+function parseSelection(raw) {
+  const parsed = selection.safeParse(raw);
+  if (!parsed.success || new Set(parsed.data.sources.map(s => s.id)).size !== parsed.data.sources.length) {
+    throw new CollectionFailure("invalid_config");
+  }
+  return parsed.data;
+}
+
+export function evidenceTemplates(raw) {
+  return parseSelection(raw).sources.map(source => template(source, catalog.get(source.id))).filter(Boolean);
+}
+
+const digest = config => createHash("sha256").update(JSON.stringify(canonical(config))).digest("hex");
+
+// Prepare transport closures only. No HTTP, CLI execution, state writes or
+// provider discovery is permitted in this phase.
+async function prepare({ history, sources }, dependencies) {
+  const clock = () => Math.floor((dependencies.clock ?? Date.now)() / 1000);
+  const plan = [];
+  for (const source of sources) {
+    const { id, connection = {} } = source;
+    const entry = catalog.get(id);
+    try {
+      const { options, validUntil } = await mergeOptions(source, entry, clock());
+      const historyKey = entry.historyKey?.(options) ?? null;
+      if (historyKey && !history) throw new CollectionFailure("history_required");
+      plan.push({ id, entry, options, validUntil, historyKey, connection, open: prepareConnection(id, connection, dependencies) });
+    } catch (err) {
+      const failure = err instanceof CollectionFailure ? err : new CollectionFailure("invalid_config");
+      if (entry) failure.id = id;
+      throw failure;
+    }
+  }
+  if (history && !history.snapshotTtlSeconds && !plan.some(item => item.historyKey)) {
+    throw new CollectionFailure("history_unused");
+  }
+  return { clock, plan };
+}
+
+export async function preflight(raw, dependencies = {}) {
+  const config = parseSelection(raw);
+  const { plan } = await prepare(config, dependencies);
+  if (config.history) await inspectHistory(config.history, dependencies, true);
+  return {
+    status: "configuration_valid", providerAccess: "not_checked",
+    sources: plan.map(({ id, historyKey, validUntil }) => ({
+      id, history: Boolean(historyKey), evidence: Number.isFinite(validUntil),
+    })),
+    snapshotTtlSeconds: config.history?.snapshotTtlSeconds ?? null,
+  };
+}
+
+// Recreate the original fixed arguments and typed tools without running a
+// collector, reopening independent files or loading any provider credentials.
+export async function replayBatch(raw, dependencies = {}) {
+  const config = parseSelection(raw);
+  if (!config.history?.snapshotTtlSeconds) throw new CollectionFailure("snapshot_disabled");
+  const snapshot = await inspectHistory(config.history, dependencies);
+  if (snapshot.selection !== digest(config)) throw new CollectionFailure("snapshot_mismatch");
+  const { records, expiresAt, seeded } = snapshot;
+  const clock = () => Math.floor((dependencies.clock ?? Date.now)() / 1000);
+  const now = clock();
+  if (now >= expiresAt) throw new CollectionFailure("snapshot_expired");
+  if (records.some(r => r.at > now)) throw new CollectionFailure("history_clock");
+  const expected = new Set(config.sources.map(s => s.id));
+  for (const id of [...seeded, ...records.map(r => r.id)]) {
+    if (!catalog.has(id) || !expected.delete(id)) throw new CollectionFailure("snapshot_mismatch");
+  }
+  if (expected.size) throw new CollectionFailure("snapshot_mismatch");
+  if (!records.length) throw new CollectionFailure("snapshot_unseeded");
+  try {
+    const registry = new Map();
+    for (const { id, data, scope, at } of records) {
+      const [tool] = bindDecisions({ version: 1, sources: [{ id, data }] }).values();
+      registry.set(tool.descriptor.name, restrict(tool, scope, at, { bindScope: config.bindScope, replay: { clock, expiresAt } }));
+    }
+    return { registry, seeded };
+  } catch { throw new CollectionFailure("snapshot_invalid"); }
+}
+
+export async function collectBatch(raw, dependencies = {}) {
+  const config = parseSelection(raw);
+  const { history } = config;
+  const { plan, clock } = await prepare(config, dependencies);
+  return withHistory(history, dependencies, async scoped => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]);
+    const registry = new Map(), seeded = [];
+    const capture = history?.snapshotTtlSeconds ? {
+      selection: digest(config), records: [], seeded,
+      expiresAt: Math.min(clock() + history.snapshotTtlSeconds, ...plan.map(s => s.validUntil)),
+    } : null;
+    let next = 0;
+    async function worker() {
+      while (next < plan.length && !signal.aborted) {
+        const item = plan[next++];
+        const { id, entry, open, options, historyKey } = item;
+        try {
+          const now = clock();
+          if (now >= item.validUntil) throw new CollectionFailure("evidence_stale");
+          const state = historyKey ? scoped(item, now) : null;
+          const io = await open(now, signal);
+          if (state) io.history = state;
+          const data = await entry.collect(options, io);
+          const scope = entry.scope?.(options, now, data) ?? {};
+          const [tool] = bindDecisions({ version: 1, sources: [{ id, data }] }).values();
+          registry.set(tool.descriptor.name, restrict(tool, scope, now, { bindScope: config.bindScope }));
+          capture?.records.push({ id, at: now, scope, data });
+        } catch (err) {
+          if (err instanceof Bootstrap) {
+            seeded.push(id);
+            continue;
+          }
+          const failure = err instanceof CollectionFailure ? err : new CollectionFailure("invalid_observation");
+          failure.id = id;
+          throw failure;
+        }
+      }
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.min(3, plan.length) }, worker));
+      if (signal.aborted || registry.size + seeded.length !== plan.length) throw new CollectionFailure("timeout");
+      if (capture && clock() >= capture.expiresAt) throw new CollectionFailure("snapshot_expired");
+      seeded.sort();
+      return capture ? { registry, seeded, capture } : { registry, seeded };
+    } finally {
+      controller.abort();
+    }
+  });
+}
+
+export async function collectDecisions(raw, dependencies = {}) {
+  return (await collectBatch(raw, dependencies)).registry;
+}

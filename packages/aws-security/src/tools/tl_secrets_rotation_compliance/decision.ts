@@ -1,0 +1,65 @@
+import { z } from "zod";
+
+const alias = z.string().min(1).max(24).regex(/^[A-Za-z][A-Za-z0-9_-]*$/);
+const time = z.number().int().min(0).max(4_102_444_799);
+const coverage = z.enum(["complete", "partial", "unavailable"]);
+
+export const description = "Which scheduled rotations lack a matching completion after their deadline? Local cycle metadata only. No secret values or compliance conclusion.";
+export const input = z.strictObject({
+  asOf: time.describe("Inclusive history cutoff in Unix seconds. A deadline passes strictly after its timestamp."),
+});
+const link = { item: alias, cycle: alias };
+const cycle = z.strictObject({ ...link, startsAt: time, dueAt: time })
+  .refine(r => r.startsAt <= r.dueAt, "Reversed cycle");
+const completion = z.strictObject({ ...link, id: alias, completedAt: time });
+export const source = z.strictObject({
+  account: alias, calendar: coverage,
+  cycles: z.array(cycle).max(48),
+  history: z.strictObject({
+    coverage, from: time, through: time, records: z.array(completion).max(96),
+  }).refine(h => h.from <= h.through && h.records.every(r => r.completedAt >= h.from && r.completedAt <= h.through),
+    "Completion history outside coverage"),
+});
+const result = z.strictObject({
+  ...link, dueAt: time.nullable(), firstCompletionAt: time.nullable(),
+  state: z.enum(["on_time", "late", "overdue_missing", "open", "insufficient", "conflict"]),
+});
+export const answer = z.strictObject({
+  account: alias, calendar: coverage, history: coverage,
+  unmatchedIds: z.array(alias).max(96), conflictingIds: z.array(alias).max(96),
+  cycles: z.array(result).max(48),
+});
+const key = (r: { item: string; cycle: string }) => r.item + ":" + r.cycle;
+
+export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
+  const { asOf } = query;
+  const { account, calendar, history } = data;
+  const active = data.cycles.filter(r => r.startsAt <= asOf);
+  const keys = new Set(active.map(key));
+  const records = history.records.filter(r => r.completedAt <= asOf);
+  const conflicts = new Set<string>();
+  const unmatched = new Set<string>();
+  for (const r of records) {
+    if (!keys.has(key(r))) unmatched.add(r.id);
+    if (records.some(other => other.id === r.id &&
+      (key(other) !== key(r) || other.completedAt !== r.completedAt))) conflicts.add(r.id);
+  }
+  const cycles = [...keys].sort().map<z.infer<typeof result>>(id => {
+    const versions = data.cycles.filter(c => key(c) === id);
+    const { item, cycle, startsAt, dueAt } = versions[0]!;
+    const row = { item, cycle, dueAt, firstCompletionAt: null };
+    if (versions.some(c => c.startsAt !== startsAt || c.dueAt !== dueAt))
+      return { ...row, dueAt: null, state: "conflict" };
+    const matches = records.filter(r => key(r) === id);
+    if (matches.some(r => conflicts.has(r.id) || r.completedAt < startsAt))
+      return { ...row, state: "conflict" };
+    if (calendar !== "complete" || history.coverage !== "complete" ||
+        history.from > startsAt || history.through < asOf)
+      return { ...row, state: "insufficient" };
+    if (!matches.length) return { ...row, state: dueAt < asOf ? "overdue_missing" : "open" };
+    const firstCompletionAt = Math.min(...matches.map(r => r.completedAt));
+    return { ...row, firstCompletionAt, state: firstCompletionAt <= dueAt ? "on_time" : "late" };
+  });
+  return { account, calendar, history: history.coverage, cycles,
+    unmatchedIds: [...unmatched].sort(), conflictingIds: [...conflicts].sort() };
+}

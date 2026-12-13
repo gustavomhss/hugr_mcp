@@ -1,0 +1,82 @@
+import { z } from "zod";
+
+const alias = z.string().min(1).max(32).regex(/^[A-Za-z0-9_-]+$/);
+const time = z.int().min(0).max(4_102_444_799);
+const coverage = z.enum(["complete", "partial", "unavailable", "access_denied", "timeout", "rate_limited"]);
+
+export const description = "What membership evidence was effective at the recorded SSO attempt? Later changes are separate. This local timeline establishes neither effective access nor a cause of failure.";
+const subject = { team: alias.describe("Authorized team alias"), user: alias.describe("Anonymous member alias") };
+export const input = z.strictObject({ ...subject, at: time.describe("Exact attempt timestamp in Unix seconds") });
+const identity = { ...subject, id: alias, at: time };
+const outcome = z.enum(["success", "failure", "unknown"]);
+const state = z.enum(["confirmed", "unconfirmed", "absent", "unknown"]);
+const authentication = z.strictObject({ ...identity, outcome });
+const membership = z.strictObject({ ...identity, state });
+export const source = z.strictObject({
+  team: alias, from: time, through: time,
+  attempts: z.strictObject({ coverage, rows: z.array(authentication).max(32) }),
+  changes: z.strictObject({ coverage, rows: z.array(membership).max(32) }),
+}).describe("Immutable event IDs within each team ledger. Membership changes apply from their effective Unix second inclusive.")
+  .refine(d => d.from <= d.through && [...d.attempts.rows, ...d.changes.rows].every(r => r.at >= d.from && r.at <= d.through));
+
+const change = z.strictObject({ id: alias, at: time, state });
+export const answer = z.strictObject({
+  attempt: z.enum(["recorded", "not_found", "unknown", "ambiguous", "wrong_team", "outside_window"]),
+  attemptIds: z.array(alias).max(32), outcome: outcome.nullable(),
+  membershipAtAttempt: state,
+  basis: z.enum(["no_unique_attempt", "partial_history", "no_prior_record", "conflict", "effective_record"]),
+  effectiveAt: time.nullable(), firstLaterConfirmation: time.nullable(),
+  timeline: z.array(change).max(32), conflictingChanges: z.array(alias).max(32),
+});
+
+export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
+  const q = input.parse(query);
+  const d = source.parse(data);
+  const out: z.infer<typeof answer> = {
+    attempt: "unknown", attemptIds: [], outcome: null, membershipAtAttempt: "unknown",
+    basis: "no_unique_attempt", effectiveAt: null, firstLaterConfirmation: null, timeline: [], conflictingChanges: [],
+  };
+  if (d.team !== q.team) return { ...out, attempt: "wrong_team" };
+  if (q.at < d.from || q.at > d.through) return { ...out, attempt: "outside_window" };
+  const auth = d.attempts.rows.filter(r => r.team === q.team);
+  const matches = auth.filter(r => r.user === q.user && r.at === q.at);
+  const first = matches[0];
+  out.attemptIds = [...new Set(matches.map(r => r.id))].sort();
+  if (!first) out.attempt = d.attempts.coverage === "complete" ? "not_found" : "unknown";
+  else if (out.attemptIds.length !== 1 || auth.some(r => r.id === first.id &&
+    (r.user !== q.user || r.at !== q.at || r.outcome !== first.outcome))) out.attempt = "ambiguous";
+  else if (d.attempts.coverage === "complete") {
+    out.attempt = "recorded";
+    out.outcome = first.outcome;
+  }
+
+  const changes = d.changes.rows.filter(r => r.team === q.team);
+  const ids = new Set(changes.filter(r => r.user === q.user).map(r => r.id));
+  let priorConflict = false;
+  for (const id of [...ids].sort()) {
+    const rows = changes.filter(r => r.id === id);
+    const { at, state } = rows[0]!;
+    if (rows.some(r => r.user !== q.user || r.at !== at || r.state !== state)) {
+      out.conflictingChanges.push(id);
+      if (rows.some(r => r.at <= q.at)) priorConflict = true;
+    } else out.timeline.push({ id, at, state });
+  }
+  out.timeline.sort((a, b) => a.at - b.at);
+  const disputed = (at: number) => new Set(out.timeline.filter(r => r.at === at).map(r => r.state)).size > 1;
+  for (const r of out.timeline) {
+    if (disputed(r.at)) out.conflictingChanges.push(r.id);
+    else if (r.at > q.at && r.state === "confirmed" && out.firstLaterConfirmation === null) out.firstLaterConfirmation = r.at;
+  }
+  out.conflictingChanges.sort();
+  if (out.attempt !== "recorded") return out;
+  const prior = out.timeline.filter(r => r.at <= q.at).at(-1);
+  if (priorConflict || (prior && disputed(prior.at))) out.basis = "conflict";
+  else if (d.changes.coverage !== "complete") out.basis = "partial_history";
+  else if (!prior) out.basis = "no_prior_record";
+  else {
+    out.membershipAtAttempt = prior.state;
+    out.effectiveAt = prior.at;
+    out.basis = "effective_record";
+  }
+  return out;
+}

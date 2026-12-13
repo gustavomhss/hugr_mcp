@@ -1,0 +1,113 @@
+import { z } from "zod";
+
+export const description = "Which affected services sustained recovery for the requested minutes up to the exclusive incident cutoff? Uses host status intervals, reports observed relapses and gaps, and never declares an all-clear.";
+
+const id = z.string().min(1).max(40).regex(/^[A-Za-z0-9_-]+$/);
+const time = z.number().int().min(0).max(253402300799).describe("Unix seconds UTC");
+const range = z.strictObject({ start: time, end: time });
+const state = z.enum(["operational", "impacted", "unknown"]);
+
+export const input = z.strictObject({
+  incidentId: id.describe("Authorized incident alias"),
+  minimumStableMinutes: z.number().int().min(1).max(43200).describe("Required uninterrupted operational minutes"),
+});
+
+export const source = z.strictObject({
+  incidentId: id,
+  openedAt: time,
+  cutoff: time.describe("Exclusive observation cutoff in Unix seconds"),
+  servicesComplete: z.boolean().describe("All affected services listed"),
+  historyComplete: z.boolean().describe("History export was not truncated. Missing intervals still count as gaps."),
+  services: z.array(z.strictObject({ serviceId: id })).max(8).describe("Affected services for this incident"),
+  intervals: z.array(range.extend({ serviceId: id, state })).max(32)
+    .describe("Service status valid throughout [start, end) in Unix seconds, not isolated samples"),
+}).superRefine((s, ctx) => {
+  const members = new Set(s.services.map(r => r.serviceId));
+  if (members.size !== s.services.length || s.openedAt >= s.cutoff)
+    ctx.addIssue({ code: "custom", message: "Expected unique services and a positive observation window" });
+  for (const r of s.intervals) {
+    if (!members.has(r.serviceId) || r.start >= r.end)
+      ctx.addIssue({ code: "custom", message: "Invalid service reference or interval" });
+  }
+});
+
+const uncertainty = range.extend({ reason: z.enum(["gap", "unknown", "conflict"]) });
+const result = z.strictObject({
+  serviceId: id,
+  decision: z.enum(["stable", "too_short", "impacted", "inconclusive"]),
+  observedOperationalSince: time.nullable(),
+  continuousSeconds: z.number().int().min(0).max(253402300799).nullable(),
+  relapseTimes: z.array(time).max(32),
+  uncertainIntervals: z.array(uncertainty).max(65),
+});
+export const answer = z.strictObject({
+  coverage: z.enum(["scope_mismatch", "partial", "complete"]),
+  services: z.array(result).max(8),
+});
+
+type Data = z.infer<typeof source>;
+type Result = z.infer<typeof result>;
+
+function reconstruct(serviceId: string, data: Data, required: number): Result {
+  const rows = data.intervals.filter(r => r.serviceId === serviceId && r.start < data.cutoff && r.end > data.openedAt);
+  const bounds = new Set([data.openedAt, data.cutoff]);
+  for (const r of rows) {
+    bounds.add(Math.max(data.openedAt, r.start));
+    bounds.add(Math.min(data.cutoff, r.end));
+  }
+  const points = [...bounds].sort((a, b) => a - b);
+  const uncertainIntervals: Result["uncertainIntervals"] = [];
+  const relapseTimes: number[] = [];
+  let previous: z.infer<typeof state> = "unknown";
+  let since: number | null = null;
+  let impactSeen = false;
+  let recoveryStartKnown = false;
+
+  // Partition at every boundary so duplicates never add duration and a
+  // conflicting overlap breaks continuity only where the statuses disagree.
+  for (let i = 1; i < points.length; i++) {
+    const start = points[i - 1]!, end = points[i]!;
+    const states = new Set(rows.filter(r => r.start <= start && end <= r.end).map(r => r.state));
+    const reason = !states.size ? "gap"
+      : states.has("impacted") && states.has("operational") ? "conflict"
+      : states.has("unknown") ? "unknown" : null;
+    if (reason) {
+      const last = uncertainIntervals.at(-1);
+      if (last?.reason === reason && last.end === start) last.end = end;
+      else uncertainIntervals.push({ start, end, reason });
+      previous = "unknown";
+      since = null;
+    } else if (states.has("impacted")) {
+      if (impactSeen && previous === "operational") relapseTimes.push(start);
+      impactSeen = true;
+      previous = "impacted";
+      since = null;
+    } else {
+      if (since === null) {
+        since = start;
+        recoveryStartKnown = previous === "impacted";
+      }
+      previous = "operational";
+    }
+  }
+
+  const seconds = since === null ? null : data.cutoff - since;
+  let decision: Result["decision"] = "inconclusive";
+  if (data.historyComplete) {
+    if (previous === "impacted") decision = "impacted";
+    else if (seconds !== null && impactSeen) {
+      if (seconds >= required) decision = "stable";
+      else if (recoveryStartKnown) decision = "too_short";
+    }
+  }
+  return { serviceId, decision, observedOperationalSince: since, continuousSeconds: seconds, relapseTimes, uncertainIntervals };
+}
+
+export function analyze(query: z.infer<typeof input>, data: Data): z.infer<typeof answer> {
+  if (query.incidentId !== data.incidentId) return { coverage: "scope_mismatch", services: [] };
+  const services = data.services.map(r => r.serviceId).sort()
+    .map(id => reconstruct(id, data, query.minimumStableMinutes * 60));
+  const complete = data.servicesComplete && data.historyComplete && services.length > 0
+    && services.every(r => !r.uncertainIntervals.length && r.decision !== "inconclusive");
+  return { coverage: complete ? "complete" : "partial", services };
+}

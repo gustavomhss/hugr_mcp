@@ -14,6 +14,8 @@ The offline foundation now includes an accepted [standalone archive](docs/distri
 
 The [PagerDuty grouping candidate](docs/pagerduty-grouping-session.md) now connects a host-bound HTTP session to an isolated MCP adapter using a [successful observation contract](docs/observation-result.md), without inventing a score. A [local capture command](docs/pagerduty-live-capture.md) prepares one explicitly authorized execution and preserves the returned result with a receipt. Its implementation and installation are verified synthetically; live acceptance remains unexecuted without an account, and production registration remains separate. It does not add a 109th shipped tool.
 
+The separate [experimental decision launcher](packages/runtime/providers/README.md) supports 38 existing inventory IDs through scoped provider collection or [local records](evidence/operational-decisions/README.md). It can bind fixed query arguments at startup and optionally retain an encrypted batch for offline replay. Selected decisions also accept independent evidence imports and comparison checkpoints. [PR #65](https://github.com/gustavomhss/hugr_mcp/pull/65) records the integration and its synthetic Linux checks. These candidates do not change the 108-tool registry or public archive; live compatibility, comparative operator effort and production adoption remain unverified.
+
 ### Historical qualification receipts
 
 These batch records preserve earlier checkpoints. The [current foundation gate map](docs/foundation-gates.md) records the completed 108-tool offline baseline and the separate packaging and operational-utility work.
@@ -32,6 +34,7 @@ The final Cloudflare batch adds [account actor reference](evidence/cloudflare/ac
 
 ## Start here
 
+- [Try the experimental provider checkout](packages/runtime/providers/README.md) or run the [credential-free Stripe refund demonstration](packages/runtime/providers/stripe.md#current-refund-status). These 38 diagnostics are isolated from the offline release. Provider tests use simulated responses.
 - [Download the offline preview](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0) — public archive, checksums and build/acceptance receipts; Node.js 22.12+ required.
 - [Install and try v0.1.0](docs/releases/v0.1.0.md) — client configuration and a complete synthetic payment example.
 - [Current foundation gates](docs/foundation-gates.md) — accepted offline baseline and concrete remaining gates.

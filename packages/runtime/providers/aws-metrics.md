@@ -1,0 +1,119 @@
+# AWS metrics and logs for experimental decisions
+
+See [host options, matching MCP queries and simulated AWS responses](./aws-metrics.examples.mjs).
+Use the host's verified AWS account and region, a non-sensitive `scopeAlias`, and Unix seconds.
+Replace all fixture times with the intended observation window. Use only public-safe aliases and
+classification labels. Pagination stops on a terminal page, rejects cycles and fails after 12
+pages or the shared read budget. All coverage refers to the AWS observations available at
+collection time. Delayed ingestion, retention and concurrent changes can affect results.
+
+## aws-cloudwatch/alarm_triage — partial
+
+Grant [cloudwatch:DescribeAlarms](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_DescribeAlarms.html),
+[cloudwatch:DescribeAlarmHistory](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_DescribeAlarmHistory.html)
+and [cloudwatch:GetMetricStatistics](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_GetMetricStatistics.html).
+Set `alarmName`, `alarmAlias`, `transitionAt` (the [StateUpdate history](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/describe-alarm-history.html)
+timestamp truncated to seconds) and choose an `evaluationEnd` mode. Use one alarm incarnation.
+
+- Set `"evaluationEnd": "from_history"` to use the selected transition's
+  [single-metric state reason data](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-actions.html).
+  This reads AWS history directly from the first session. It requires version 1.0
+  `newState.stateReasonData` with all N timestamped, contiguous `evaluatedDatapoints`
+  beginning at `startDate`, matching chronological `recentDatapoints`, statistic, threshold
+  and period. The exclusive end is the final explicit slot start plus one period.
+  The query must follow or coincide with that end and precede or coincide with the transition.
+  A subset of triggering points or a transition timestamp alone leaves the window unknown.
+  Conflicting metric aggregates abort collection. No local sampling history is needed.
+- Alternatively, supply an independently confirmed exclusive minute boundary in Unix seconds.
+  Only `evaluationEnd` can be imported via `source.evidence.fields` from a record for this
+  exact alarm and transition. Use this when AWS omits detailed evaluation points. Keep
+  `transitionAt`, `alarmName`, `alarmAlias` and `scopeAlias` in host configuration.
+
+To select the latest transition observed at startup, use these host options.
+
+```json
+{"scopeAlias":"west","alarmAlias":"load","alarmName":"DemoCPU","transitionAt":"latest","evaluationEnd":"from_history"}
+```
+
+The collector reads [StateTransitionedTimestamp](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_MetricAlarm.html)
+and requires exactly one state change in that second with the same destination as
+`StateValue`. Missing, stale, ambiguous or conflicting transitions abort collection.
+The MCP query uses the resolved Unix second fixed in its schema. This mode cannot
+use a manually confirmed evaluation end. Incomplete reason data still leaves the
+evaluation window unknown.
+
+The current
+[metric alarm](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_MetricAlarm.html)
+must predate the transition. Supports an explicit unit, basic statistic, single metric,
+minute-multiple periods, up to 12 slots in the past 14 days. Later revisions, unsupported
+rules and incomplete grids leave the comparison unresolved. History covers only the selected
+second, with a 12-item bound including boundary records. This compares observed aggregates
+against the configured threshold and does not reproduce AWS evaluation internals.
+
+## aws-cloudwatch/log_error_investigation — direct, structured errors
+
+Grant [logs:FilterLogEvents](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_FilterLogEvents.html)
+on one service-specific `logGroupName`. Set `service`, inclusive `start`, exclusive `end` (up to
+24 hours within retained history), `codes` and `operations` allowlists. The query's `changeAt`
+should be inside this interval. Only original JSON events with top-level `level` equal to
+`ERROR` qualify. At most 40 matches. Missing or unapproved `code` or `operation` values
+remain unresolved. No unmasking, raw messages or AWS event IDs in the decision.
+Coverage describes matching records in this log group, independent of emission or delivery gaps.
+
+For an unfamiliar service, set either or both allowlists to `"aliases"` to group
+all structurally valid observed labels in that field without publishing them.
+For example, `{"codes":"aliases","operations":["save"]}` keeps the approved
+operation readable. Within one snapshot, the first distinct code receives
+`code1`, the next `code2`, and so on. Codes are case-sensitive. Operations
+receive `op1`, `op2` and so on after folding ASCII case, as in the analyzer.
+Invalid and missing values stay unresolved. These aliases show recurrence and
+example event positions only. Use explicit lists for stable names across sessions.
+
+## aws-ec2/instance_health_triage — direct, selected instances
+
+Grant [cloudwatch:GetMetricStatistics](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_GetMetricStatistics.html).
+Set `group`, `instances` (1–6 unique name/alias pairs with instance IDs as names), aligned
+`start`, `periods` (1–12 minutes within the last 14 days) and `checks`. The [EC2 metrics](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/viewing_metrics_with_cloudwatch.html)
+use the maximum of StatusCheckFailed_System (system), StatusCheckFailed_Instance (guest)
+and StatusCheckFailed_AttachedEBS (storage). A published [status check](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/monitoring-system-instance-status-check.html)
+represents a running sample. Missing checks remain gaps, including unsupported storage checks.
+To select instances by a current tag, replace `instances` with `instanceTag`
+and grant [ec2:DescribeInstances](https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-instances.html)
+only where the host may inspect all matching metadata.
+
+```json
+{"scopeAlias":"west","group":"api","instanceTag":{"key":"Service","value":"orders"},"start":1699999500,"periods":2,"checks":["system"]}
+```
+
+Use an exact, case-sensitive tag without wildcards. The collector verifies the
+reservation owner, tag and unique instance IDs across pages before requesting
+metrics. More than six instances or an identity mismatch aborts collection.
+Zero matches yields an empty group. Current matching instances enter the
+selection regardless of state, including recently terminated instances AWS may
+still return. This selection cannot reconstruct lifecycle or past tag membership.
+Aliases `node1` through `node6` follow ascending instance ID order within the
+snapshot. Use explicit IDs and aliases for a stable membership across sessions.
+
+## aws-lambda/concurrency_capacity_planner — direct, bounded regional inventory
+
+Grant [lambda:GetAccountSettings](https://docs.aws.amazon.com/lambda/latest/api/API_GetAccountSettings.html),
+[lambda:ListFunctions](https://docs.aws.amazon.com/lambda/latest/api/API_ListFunctions.html)
+and [lambda:GetFunctionConcurrency](https://docs.aws.amazon.com/lambda/latest/api/API_GetFunctionConcurrency.html).
+Provide `functions` as unique name/alias pairs for all regional functions (1–26).
+Regional listing reads function metadata, including potentially sensitive configuration.
+Only approved aliases and reservation counts enter the decision. The list must match
+the aliases' names and account function count. Mismatch yields incomplete coverage,
+more than 64 listed functions fails collection. An empty successful reservation read
+means unconfigured, zero remains zero. The analyzer requires the totals to reconcile.
+These sequential reads provide reserved-only arithmetic, without a transactional snapshot,
+forecast, provisioned concurrency analysis or approval to change capacity.
+
+### Check a single Lambda proposal without maintaining a function list
+
+For a region where the host may inspect **every** reservation, replace the entire `functions` array with `regionalTarget`. The existing account and region settings still apply.
+
+```json
+{"scopeAlias":"west","regionalTarget":{"name":"demo-orders","alias":"orders"}}
+```
+
+The MCP query `{"functionAlias":"orders","proposed":70,"floor":100}` asks whether replacing this function's reservation leaves 100 slots free. Only the target alias is queryable. The host verifies the STS account, checks each listed function ARN against that account, region and name, then reads all reservations to reconcile the total. Peer names stay outside the normalized observations. A missing target or inconsistent totals produce an unknown decision. More than 26 functions, a malformed identity or exceeding the request budget aborts the collection. Use the explicit list when only specific functions may be inspected.

@@ -20,6 +20,8 @@
     "@aws-sdk/client-rds": "3.1055.0"
   },
   "exports": {
+    "./decision/db_cost_optimizer": "./src/tools/tl_db_cost_optimizer/decision.ts",
+    "./decision/db_instance_health": "./src/tools/tl_db_instance_health/decision.ts",
     "./health-read-pilot": "./src/tools/tl_db_instance_health/health.ts",
     "./operations-read-pilot": "./src/tools/tl_db_event_log/operations.ts",
     "./cost-review": "./src/tools/tl_db_cost_optimizer/local.ts",

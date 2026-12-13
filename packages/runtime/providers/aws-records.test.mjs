@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { collectors } from "./aws-records.mjs";
+import { examples } from "./aws-records.examples.mjs";
+
+const cost = "aws-rds/db_cost_optimizer";
+const storage = "aws-rds/db_instance_health";
+const rotation = "aws-security/secrets_rotation_compliance";
+const role = "aws-iam/role_permission_blast_radius";
+
+async function analyze(id, change = ()=>{}) {
+  const e = examples[id], c = collectors[id];
+  const options = c.config.parse(structuredClone(e.options));
+  for (const [key,value] of Object.entries(c.scope(options,e.now))) assert.equal(e.query[key],value);
+  const data = await c.collect(options,{
+    ...e,async aws(service,operation,input) {
+      const response = structuredClone(await e.mock({service,operation,input}));
+      change(response,service,input);
+      return response;
+    },
+  });
+  assert.doesNotMatch(JSON.stringify(data),/123456789012|SampleRole|ReportRead|sts:|s3:|lambda.amazonaws.com|store-db|sample-AbCd12/);
+  const tool = await import("@hugr/"+id.replace("/","/decision/"));
+  return tool.analyze(tool.input.parse(e.query),tool.source.parse(data));
+}
+
+test("daily CE filters and rounding with a full CPU day",async()=>{
+  const result = await analyze(cost,(r,service,input)=>{
+    if(service==="ce") {
+      assert.deepEqual(input.Filter.And.map(f=>f.Dimensions?.Values[0]??f.Tags.Values[0]),
+        ["123456789012","us-east-1","Amazon Relational Database Service","Store"]);
+      assert.deepEqual(input.TimePeriod,r.ResultsByTime[0].TimePeriod);
+    }
+  });
+  assert.deepEqual(result.instances,[{id:"store",flags:["gp2"],directMinor:313,meanCpuBps:2000,
+    cpuState:"observed",rank:1,state:"ranked"}]);
+});
+test("no estimated ranking and no partial mean",async()=>{
+  const result = await analyze(cost,r=>{
+    if (r.ResultsByTime) r.ResultsByTime[0].Estimated=true;
+    if (r.Datapoints) r.Datapoints.pop();
+  });
+  assert.equal(result.instances[0].state,"incomplete");
+  assert.equal(result.instances[0].cpuState,"partial");
+  assert.equal(result.instances[0].directMinor,null);
+});
+test("reject incomplete pages, period drift, mismatched identities, missing opt-in",async()=>{
+  for(const f of [
+    r=>{if(r.DBInstances)r.Marker="more";},r=>{if(r.ResultsByTime)r.NextPageToken="more";},
+    r=>{if(r.ResultsByTime)r.ResultsByTime[0].TimePeriod.End="2024-01-03";},
+    r=>{if(r.DBInstances)r.DBInstances[0].DbiResourceId="db-OTHER";},
+    r=>{if(r.Datapoints)r.Datapoints[0].Unit="Bytes";},
+  ]) await assert.rejects(analyze(cost,f),/Invalid or incomplete/);
+  assert.equal(collectors[cost].config.safeParse({...examples[cost].options,acceptCostExplorerCharges:false}).success,false);
+});
+test("storage trend uses three minute averages and rejects duplicate samples",async()=>{
+  const result = await analyze(storage,r=>r.Datapoints?.reverse());
+  assert.equal(result.volumes[0].secondsToThreshold,92);
+  assert.equal(result.volumes[0].state,"within");
+  assert.equal((await analyze(storage,r=>r.Datapoints?.pop())).volumes[0].state,"stale");
+  await assert.rejects(analyze(storage,r=>{if(r.Datapoints)r.Datapoints[1]=r.Datapoints[0];}));
+});
+test("only linked, single-cycle metadata with known rotation history supports deadlines",async()=>{
+  assert.equal((await analyze(rotation)).cycles[0].state,"late");
+  assert.equal((await analyze(rotation,r=>delete r.LastRotatedDate)).cycles[0].state,"insufficient");
+  assert.equal((await analyze(rotation,r=>r.RotationEnabled=false)).cycles[0].state,"insufficient");
+  await assert.rejects(analyze(rotation,r=>r.ARN+="X"));
+});
+test("selected inline drift survives partial permission coverage without raw policy values",async()=>{
+  const result = await analyze(role,r=>{
+    if (r.PolicyDocument) r.PolicyDocument=encodeURIComponent(JSON.stringify(r.PolicyDocument));
+  });
+  assert.equal(result.permissions.state,"incomplete");
+  assert.deepEqual(result.permissions.changes[0].fields,["condition_added"]);
+  assert.equal(result.trust.state,"unchanged");
+  await assert.rejects(analyze(role,r=>{if(r.Role) r.Role.RoleId+="Q";}));
+  await assert.rejects(analyze(role,r=>{if(r.PolicyDocument) delete r.PolicyDocument.Statement[0].Sid;}));
+});

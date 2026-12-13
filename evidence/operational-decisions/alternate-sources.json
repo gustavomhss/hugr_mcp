@@ -1,0 +1,663 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "aws-cloudwatch/log_error_investigation",
+      "data": {
+        "scopeAlias": "west",
+        "service": "shop",
+        "start": 50,
+        "end": 150,
+        "coverage": "complete",
+        "gaps": [{"start": 50, "end": 90}],
+        "events": [
+          {"id": "a", "at": 100, "code": "E7", "operation": "save", "orderAlias": "one"},
+          {"id": "b", "at": 110, "code": "E7", "operation": "save", "orderAlias": "two"},
+          {"id": "c", "at": 120, "code": "E8", "operation": "save", "orderAlias": "two"}
+        ]
+      }
+    },
+    {
+      "id": "aws-ec2/instance_health_triage",
+      "data": {
+        "scopeAlias": "west",
+        "group": "api",
+        "coverage": "complete",
+        "periodSeconds": 10,
+        "gridStart": 100,
+        "gridEnd": 140,
+        "instances": ["node1"],
+        "checks": ["system"],
+        "readings": [
+          {"instance": "node1", "at": 100, "state": "running", "system": "failed", "guest": null, "storage": null},
+          {"instance": "node1", "at": 120, "state": "running", "system": "failed", "guest": null, "storage": null},
+          {"instance": "node1", "at": 130, "state": "running", "system": "ok", "guest": null, "storage": null},
+          {"instance": "node1", "at": 130, "state": "running", "system": "failed", "guest": null, "storage": null}
+        ]
+      }
+    },
+    {
+      "id": "aws-iam/role_permission_blast_radius",
+      "data": {
+        "scopeAlias": "west",
+        "roleAlias": "staff",
+        "currentRevision": "r2",
+        "revisions": [
+          {
+            "id": "r1",
+            "at": 100,
+            "permissions": {
+              "coverage": "complete",
+              "rows": [
+                {
+                  "policy": "base",
+                  "clause": "a",
+                  "effect": "allow",
+                  "actions": "read",
+                  "scope": "docs",
+                  "condition": "hours"
+                },
+                {
+                  "policy": "base",
+                  "clause": "b",
+                  "effect": "allow",
+                  "actions": "read",
+                  "scope": "docs",
+                  "condition": null
+                }
+              ]
+            },
+            "trust": {"coverage": "complete", "rows": []}
+          },
+          {
+            "id": "r2",
+            "at": 110,
+            "permissions": {
+              "coverage": "complete",
+              "rows": [
+                {
+                  "policy": "base",
+                  "clause": "a",
+                  "effect": "allow",
+                  "actions": "read",
+                  "scope": "docs",
+                  "condition": "hours"
+                },
+                {
+                  "policy": "base",
+                  "clause": "b",
+                  "effect": "allow",
+                  "actions": "read",
+                  "scope": "docs",
+                  "condition": null
+                },
+                {
+                  "policy": "base",
+                  "clause": "b",
+                  "effect": "allow",
+                  "actions": "read",
+                  "scope": "docs",
+                  "condition": null
+                }
+              ]
+            },
+            "trust": {"coverage": "complete", "rows": []}
+          }
+        ]
+      }
+    },
+    {
+      "id": "aws-lambda/concurrency_capacity_planner",
+      "data": {
+        "scopeAlias": "west",
+        "capturedAt": 100,
+        "coverage": "complete",
+        "quota": 500,
+        "unreserved": 130,
+        "functions": [{"id": "orders", "reserved": 40}, {"id": "other", "reserved": 340}]
+      }
+    },
+    {
+      "id": "aws-rds/db_cost_optimizer",
+      "data": {
+        "account": "acct",
+        "currency": "USD",
+        "start": 100,
+        "end": 200,
+        "inventory": "complete",
+        "billing": "complete",
+        "usage": "complete",
+        "instances": [{"id": "A", "storage": "gp2", "family": "m5"}, {"id": "B", "storage": "gp3", "family": "r4"}],
+        "charges": [{"id": "C1", "members": ["A"], "minor": 30000}, {"id": "C2", "members": ["B"], "minor": 60000}],
+        "cpu": [{"id": "A", "meanBps": 2000}, {"id": "B", "meanBps": 3500}]
+      }
+    },
+    {
+      "id": "aws-rds/db_instance_health",
+      "data": {
+        "account": "acct",
+        "coverage": "complete",
+        "intervalSeconds": 3600,
+        "volumes": ["V"],
+        "readings": [
+          {"volume": "V", "at": 0, "capacityMiB": 1000, "freeMiB": 180},
+          {"volume": "V", "at": 3600, "capacityMiB": 1000, "freeMiB": 160},
+          {"volume": "V", "at": 7200, "capacityMiB": 1200, "freeMiB": 140}
+        ]
+      }
+    },
+    {
+      "id": "aws-security/secrets_rotation_compliance",
+      "data": {
+        "account": "acct",
+        "calendar": "complete",
+        "cycles": [
+          {"item": "Key", "cycle": "A", "startsAt": 0, "dueAt": 864000},
+          {"item": "Key", "cycle": "B", "startsAt": 864000, "dueAt": 1036800}
+        ],
+        "history": {
+          "coverage": "complete",
+          "from": 864000,
+          "through": 950400,
+          "records": [{"id": "E", "item": "Key", "cycle": "B", "completedAt": 950400}]
+        }
+      }
+    },
+    {
+      "id": "cloudflare/account_security_investigation",
+      "data": {
+        "account": "acct",
+        "audit": {
+          "coverage": "complete",
+          "start": 28800,
+          "end": 43200,
+          "events": [
+            {"id": "E1", "at": 32400, "kind": "token", "actor": "T"},
+            {"id": "E2", "at": 39600, "kind": "token", "actor": "T"}
+          ]
+        },
+        "history": {
+          "coverage": "complete",
+          "start": 28800,
+          "end": 36000,
+          "links": [{"id": "L", "kind": "token", "actor": "T", "start": 28800, "end": 36000}]
+        }
+      }
+    },
+    {
+      "id": "cloudflare/connectivity_investigation",
+      "data": {
+        "fleet": "f",
+        "sites": ["A"],
+        "samples": [
+          {
+            "site": "A",
+            "at": 1,
+            "coverage": "complete",
+            "connected": [
+              "d0",
+              "d1",
+              "d2",
+              "d3",
+              "d4",
+              "d5",
+              "d6",
+              "d7",
+              "d8",
+              "d9",
+              "d10",
+              "d11",
+              "d12",
+              "d13",
+              "d14",
+              "d15",
+              "d16",
+              "d17",
+              "d18",
+              "d19",
+              "d20",
+              "d21",
+              "d22",
+              "d23",
+              "d24",
+              "d25",
+              "d26",
+              "d27",
+              "d28",
+              "d29",
+              "d30",
+              "d31",
+              "d32",
+              "d33",
+              "d34",
+              "d35",
+              "d36",
+              "d37",
+              "d38",
+              "d39",
+              "d40",
+              "d41",
+              "d42",
+              "d43",
+              "d44",
+              "d45",
+              "d46",
+              "d47",
+              "d48",
+              "d49",
+              "d50",
+              "d51",
+              "d52",
+              "d53",
+              "d54",
+              "d55",
+              "d56",
+              "d57",
+              "d58",
+              "d59",
+              "d60",
+              "d61",
+              "d62",
+              "d63",
+              "d64",
+              "d65",
+              "d66",
+              "d67",
+              "d68",
+              "d69",
+              "d70",
+              "d71",
+              "d72",
+              "d73",
+              "d74",
+              "d75",
+              "d76",
+              "d77",
+              "d78",
+              "d79",
+              "d80",
+              "d81",
+              "d82",
+              "d83",
+              "d84",
+              "d85",
+              "d86",
+              "d87",
+              "d88",
+              "d89",
+              "d90",
+              "d91",
+              "d92",
+              "d93",
+              "d94",
+              "d95",
+              "d96",
+              "d97",
+              "d98",
+              "d99"
+            ],
+            "disconnected": []
+          }
+        ],
+        "events": {"coverage": "partial", "rows": []}
+      }
+    },
+    {
+      "id": "cloudflare/device_posture_triage",
+      "data": {
+        "group": "g",
+        "through": 108000,
+        "devices": ["A"],
+        "rosterCoverage": "complete",
+        "evaluations": {
+          "coverage": "complete",
+          "rows": [
+            {"device": "A", "rule": "r", "at": 108000, "version": "v2", "passed": false},
+            {"device": "A", "rule": "r", "at": 64800, "version": "v", "passed": true}
+          ]
+        }
+      }
+    },
+    {
+      "id": "cloudflare/dns_incident_triage",
+      "data": {
+        "zone": "z",
+        "plan": "p",
+        "desired": [{"owner": "Web", "type": "A", "target": "A"}, {"owner": "Web", "type": "A", "target": "B"}],
+        "records": {
+          "coverage": "partial",
+          "rows": [
+            {"id": "1", "owner": "web", "type": "A", "target": "b"},
+            {"id": "2", "owner": "web", "type": "A", "target": "C"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "cloudflare/sre_alert_investigation",
+      "data": {
+        "account": "acct",
+        "through": 15,
+        "triggers": {"coverage": "complete", "rows": [{"id": "t", "policy": "p", "at": 5, "destinations": ["A"]}]},
+        "attempts": {"coverage": "complete", "rows": [{"id": "a2", "trigger": "t", "destination": "A", "at": 10}]},
+        "receipts": {"coverage": "complete", "rows": [{"id": "r", "destination": "A", "attempt": "a2", "at": 8}]}
+      }
+    },
+    {
+      "id": "cloudflare/worker_dependency_diagnosis",
+      "data": {
+        "account": "a",
+        "worker": "api",
+        "version": "v3",
+        "environment": "prod",
+        "manifestComplete": true,
+        "approvalsComplete": true,
+        "lookupsComplete": true,
+        "manifest": [{"name": "db", "target": {"kind": "d1", "id": "live"}}],
+        "approvals": [{"name": "db", "target": {"kind": "d1", "id": "live"}}],
+        "lookups": [{"requested": {"kind": "kv", "id": "live"}, "outcome": "found", "returned": {"kind": "kv", "id": "live"}}]
+      }
+    },
+    {
+      "id": "pagerduty/alert_grouping_diagnosis",
+      "data": {
+        "service": "s",
+        "start": 0,
+        "end": 8,
+        "account": "a",
+        "versionsComplete": true,
+        "alertsComplete": true,
+        "reviewsComplete": true,
+        "versions": [{"version": "old", "start": 0, "end": 4}, {"version": "new", "start": 4, "end": 8}],
+        "alerts": [
+          {"alert": "0", "at": 0, "group": "1"},
+          {"alert": "4", "at": 4, "group": "3"},
+          {"alert": "5", "at": 5, "group": "3"}
+        ],
+        "reviews": [{"alert": "0", "problem": "A"}, {"alert": "4", "problem": "A"}]
+      }
+    },
+    {
+      "id": "pagerduty/incident_context",
+      "data": {
+        "account": "a",
+        "capturedAt": 33000,
+        "incident": {"incidentId": "I", "serviceId": "s", "openedAt": 32400, "policy": "P1", "teams": ["ops"]},
+        "historyComplete": true,
+        "versions": [
+          {"versionId": "a", "serviceId": "s", "start": 30000, "end": 36000, "policy": "P1", "teams": ["ops"]},
+          {"versionId": "b", "serviceId": "s", "start": 31000, "end": null, "policy": "P2", "teams": ["ops"]}
+        ]
+      }
+    },
+    {
+      "id": "pagerduty/oncall_program_health_audit",
+      "data": {
+        "team": "s",
+        "start": 540,
+        "end": 720,
+        "rosterComplete": true,
+        "substitutionsComplete": true,
+        "members": [
+          {"member": "a", "shiftsComplete": true},
+          {"member": "b", "shiftsComplete": true},
+          {"member": "c", "shiftsComplete": true},
+          {"member": "d", "shiftsComplete": true},
+          {"member": "e", "shiftsComplete": true}
+        ],
+        "shifts": [
+          {"member": "a", "shift": "a", "start": 540, "end": 600},
+          {"member": "b", "shift": "b", "start": 540, "end": 600},
+          {"member": "c", "shift": "c", "start": 540, "end": 600},
+          {"member": "d", "shift": "d", "start": 540, "end": 600},
+          {"member": "e", "shift": "x", "start": 600, "end": 720}
+        ],
+        "substitutions": [{"member": "e", "shift": "a", "start": 540, "end": 570}]
+      }
+    },
+    {
+      "id": "sentry/alert_noise_audit",
+      "data": {
+        "project": "app",
+        "start": 100,
+        "end": 200,
+        "incidents": {
+          "coverage": "complete",
+          "rows": [
+            {"id": "i0", "rule": "r", "opened": 90},
+            {"id": "i1", "rule": "r", "opened": 90},
+            {"id": "i2", "rule": "r", "opened": 90},
+            {"id": "i3", "rule": "r", "opened": 90},
+            {"id": "i4", "rule": "r", "opened": 90},
+            {"id": "i5", "rule": "r", "opened": 90},
+            {"id": "i6", "rule": "r", "opened": 90},
+            {"id": "i7", "rule": "r", "opened": 90},
+            {"id": "i8", "rule": "r", "opened": 90},
+            {"id": "i9", "rule": "r", "opened": 90}
+          ]
+        },
+        "sends": {
+          "coverage": "complete",
+          "rows": [
+            {"id": "s0", "incident": "i0", "channel": "mail", "stage": 1, "at": 100},
+            {"id": "s1", "incident": "i1", "channel": "mail", "stage": 1, "at": 101},
+            {"id": "s2", "incident": "i2", "channel": "mail", "stage": 1, "at": 102},
+            {"id": "s3", "incident": "i3", "channel": "mail", "stage": 1, "at": 103},
+            {"id": "s4", "incident": "i4", "channel": "mail", "stage": 1, "at": 104},
+            {"id": "s5", "incident": "i5", "channel": "mail", "stage": 1, "at": 105},
+            {"id": "s6", "incident": "i6", "channel": "mail", "stage": 1, "at": 106},
+            {"id": "s7", "incident": "i7", "channel": "mail", "stage": 1, "at": 107},
+            {"id": "s8", "incident": "i8", "channel": "mail", "stage": 1, "at": 108},
+            {"id": "s9", "incident": "i9", "channel": "mail", "stage": 1, "at": 109}
+          ]
+        }
+      }
+    },
+    {
+      "id": "sentry/latency_spike_investigation",
+      "data": {
+        "service": "api",
+        "coverage": "complete",
+        "upperMs": [100, 900],
+        "histograms": [
+          {"route": "fast", "start": 100, "end": 200, "counts": [98, 0]},
+          {"route": "fast", "start": 200, "end": 300, "counts": [80, 10]}
+        ]
+      }
+    },
+    {
+      "id": "sentry/release_regression_analysis",
+      "data": {
+        "environment": "prod",
+        "release": "v2",
+        "start": 100,
+        "end": 200,
+        "baseline": {"coverage": "complete", "rows": [{"issue": "A", "state": "unseen"}]},
+        "occurrences": {
+          "coverage": "complete",
+          "rows": [{"id": "a1", "issue": "A", "at": 110}, {"id": "b1", "issue": "B", "at": 130}]
+        },
+        "transitions": {"coverage": "complete", "rows": [{"id": "t1", "issue": "A", "at": 140, "action": "resolved"}]}
+      }
+    },
+    {
+      "id": "stripe/account_capability_inspector",
+      "data": {
+        "captures": [
+          {
+            "account": "shop",
+            "at": 10,
+            "coverage": "complete",
+            "rows": [
+              {"capability": "A", "requirements": ["R"], "coverage": "complete", "deadline": 532000},
+              {"capability": "B", "requirements": ["R", "X"], "coverage": "complete", "deadline": 532000}
+            ]
+          },
+          {
+            "account": "other",
+            "at": 100000,
+            "coverage": "complete",
+            "rows": [
+              {"capability": "B", "requirements": ["R"], "coverage": "partial", "deadline": 532000},
+              {"capability": "A", "requirements": ["R"], "coverage": "complete", "deadline": 272800}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "stripe/cancellation_spike_analysis",
+      "data": {
+        "account": "shop",
+        "through": 29,
+        "subscriptions": {"coverage": "complete", "rows": [{"id": "s000", "plan": "p", "startedAt": 1}]},
+        "terminations": {"coverage": "partial", "rows": []}
+      }
+    },
+    {
+      "id": "stripe/entitlement_rollout_verifier",
+      "data": {
+        "account": "shop",
+        "through": 100,
+        "grants": {"coverage": "partial", "rows": []},
+        "subscriptions": {
+          "coverage": "complete",
+          "rows": [
+            {"plan": "p", "start": 100, "end": null, "id": "s0", "recipient": "A"},
+            {"plan": "p", "start": 100, "end": null, "id": "s1", "recipient": "A"},
+            {"plan": "p", "start": 100, "end": null, "id": "s2", "recipient": "B"},
+            {"plan": "p", "start": 100, "end": null, "id": "s3", "recipient": "C"}
+          ]
+        },
+        "observations": {
+          "coverage": "complete",
+          "rows": [
+            {"feature": "f", "at": 100, "recipient": "A", "result": "present"},
+            {"feature": "f", "at": 100, "recipient": "B", "result": "confirmed_absent"},
+            {"feature": "f", "at": 100, "recipient": "C", "result": "timeout"}
+          ]
+        }
+      }
+    },
+    {
+      "id": "supabase/fleet_cost_audit",
+      "data": {
+        "account": "org",
+        "before": {
+          "currency": "USD",
+          "start": 0,
+          "end": 10,
+          "coverage": "complete",
+          "rows": [{"id": "x", "project": "A", "category": "net", "minor": 80}]
+        },
+        "after": {
+          "currency": "USD",
+          "start": 10,
+          "end": 20,
+          "coverage": "complete",
+          "rows": [
+            {"id": "inc", "category": "net", "project": "A", "minor": 30},
+            {"id": "inc", "category": "net", "project": "A", "minor": 31}
+          ]
+        },
+        "budgets": {"currency": "USD", "start": 10, "end": 20, "coverage": "complete", "rows": [{"project": "A", "minor": 100}]}
+      }
+    },
+    {
+      "id": "supabase/incident_triage",
+      "data": {
+        "project": "p",
+        "releases": [{"id": "r", "at": 100}],
+        "start": 90,
+        "end": 110,
+        "coverage": "complete",
+        "buckets": [
+          {"fn": "A", "version": "v1", "start": 90, "end": 100, "executions": 100, "errors": 1},
+          {"fn": "A", "version": "v1", "start": 90, "end": 100, "executions": 100, "errors": 1},
+          {"fn": "A", "version": "v2", "start": 100, "end": 110, "executions": 200, "errors": 2}
+        ]
+      }
+    },
+    {
+      "id": "supabase/pitr_restore_readiness",
+      "data": {
+        "project": "p",
+        "capturedAt": 37800,
+        "through": 37800,
+        "coverage": "partial",
+        "intervals": [{"id": "b", "start": 37200, "end": 37800}, {"id": "a", "start": 36000, "end": 36600}]
+      }
+    },
+    {
+      "id": "vercel/broken_env_recovery_check",
+      "data": {
+        "project": "p",
+        "deployments": [{"id": "d1", "target": "prod", "buildAt": 10}, {"id": "d2", "target": "prod", "buildAt": 20}],
+        "policy": {
+          "target": "prod",
+          "from": 1,
+          "through": 20,
+          "coverage": "complete",
+          "rules": [{"key": "A", "required": true}]
+        },
+        "manifests": [
+          {"deployment": "d1", "target": "prod", "at": 10, "coverage": "complete", "keys": []},
+          {"deployment": "d2", "target": "prod", "at": 20, "coverage": "partial", "keys": []}
+        ],
+        "later": {"target": "prod", "at": 30, "coverage": "complete", "keys": ["A"]}
+      }
+    },
+    {
+      "id": "vercel/deployment_failure_triage",
+      "data": {
+        "project": "shop",
+        "from": 0,
+        "through": 60,
+        "coverage": "partial",
+        "attempts": [{"id": "a", "revision": "R1", "at": 10, "outcome": "failed", "target": "production"}]
+      }
+    },
+    {
+      "id": "vercel/log_drain_health_check",
+      "data": {
+        "project": "shop",
+        "drain": "logs",
+        "from": 0,
+        "through": 40,
+        "probe": "positive",
+        "originCoverage": "complete",
+        "destinationCoverage": "partial",
+        "emissions": [{"event": "B", "at": 20}],
+        "receipts": []
+      }
+    },
+    {
+      "id": "vercel/sandbox_incident_inspector",
+      "data": {
+        "sandbox": "box",
+        "capturedAt": 700,
+        "commands": {"coverage": "complete", "rows": [{"command": "job", "attempt": "a", "createdAt": 100, "state": "running"}]},
+        "starts": {"sandbox": "box", "coverage": "complete", "rows": []}
+      }
+    },
+    {
+      "id": "vercel/sso_lockout_diagnosis",
+      "data": {
+        "team": "team",
+        "from": 35000,
+        "through": 37000,
+        "attempts": {
+          "coverage": "complete",
+          "rows": [{"team": "team", "user": "u1", "at": 36000, "id": "a", "outcome": "failure"}]
+        },
+        "changes": {
+          "coverage": "complete",
+          "rows": [
+            {"team": "team", "user": "u1", "at": 36300, "id": "m", "state": "confirmed"},
+            {"team": "team", "user": "u1", "at": 35999, "id": "p", "state": "absent"}
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { collectors } from "./vercel.mjs";
+import { examples } from "./vercel.examples.mjs";
+
+const env = "vercel/broken_env_recovery_check";
+const retries = "vercel/deployment_failure_triage";
+const canary = "vercel/canary_health_snapshot";
+const drain = "vercel/log_drain_health_check";
+const sandbox = "vercel/sandbox_incident_inspector";
+const sso = "vercel/sso_lockout_diagnosis";
+
+async function analyze(id, change = () => {}, options = examples[id].options) {
+  const e = examples[id], c = collectors[id];
+  const input = c.config.parse(options);
+  for (const [key, value] of Object.entries(c.scope(input, e.now))) assert.equal(e.query[key], value);
+  const data = await c.collect(input, {
+    now: e.now,
+    async get(path, query) {
+      assert.equal(query.teamId, "team_demo");
+      const response = await e.mock({ path, query });
+      response.body.secret = "DO_NOT_EXPORT";
+      change(response.body, path, query);
+      return response;
+    },
+  });
+  assert.doesNotMatch(JSON.stringify(data), /DO_NOT_EXPORT|team_demo|prj_demo|dpl_|uid_example|evt_demo|sbx_|cmd_demo|API_HOST/);
+  const tool = await import("@hugr/" + id.replace("/", "/decision/"));
+  return tool.answer.parse(tool.analyze(tool.input.parse(e.query), tool.source.parse(data)));
+}
+
+test("build key changes use build.env exclusively", async () => {
+  const result = await analyze(env, b => { b.env = ["API_HOST"]; });
+  assert.equal(result.decision, "build_deviations");
+  assert.equal(result.rows[0].transition, "new");
+  await assert.rejects(analyze(env, b => { b.build.env = ["API_HOST=private"]; }));
+  await assert.rejects(analyze(env, b => { b.buildSkipped = true; }));
+  await assert.rejects(analyze(env, b => { b.ownerId = "team_else"; }));
+});
+test("deployment uses build error time and loses certainty without it", async () => {
+  const result = await analyze(retries);
+  assert.equal(result.groups[0].latestAt, examples[retries].now - 501);
+  assert.equal(result.persistentProduction.length, 1);
+  const missing = await analyze(retries, b => { delete b.buildErrorAt; });
+  assert.equal(missing.history, "partial");
+  assert.deepEqual(missing.persistentProduction, []);
+});
+test("deployment cursors are bounded and retries join by SHA", async () => {
+  const cursor = (examples[retries].now - 450) * 1000;
+  const result = await analyze(retries, (b, path, query) => {
+    if (!b.deployments) return;
+    if (query.until) assert.equal(query.until, String(cursor));
+    else {
+      b.pagination.next = cursor;
+      Object.assign(b.deployments[0], { id: "dpl_retry", readyState: "READY", createdAt: cursor + 1000, ready: cursor + 5000 });
+    }
+  });
+  assert.equal(result.groups[0].status, "recovered");
+  await assert.rejects(analyze(retries, b => { if (b.pagination) b.pagination.next = cursor; }));
+  await assert.rejects(analyze(retries, b => { delete b.pagination; }));
+  await assert.rejects(analyze(retries, b => { if (b.deployments) b.deployments[0].projectId = "prj_other"; }));
+});
+test("rolling release must match current pair, stage and check scope", async () => {
+  const result = await analyze(canary);
+  assert.equal(result.comparison, "canary_higher");
+  assert.equal(result.canaryChecks.passed, 1);
+  await assert.rejects(analyze(canary, b => { if (b.rollingRelease) b.rollingRelease.activeStage.index++; }));
+  await assert.rejects(analyze(canary, b => { if (b.runs) b.runs[0].deploymentId = "dpl_first"; }));
+});
+test("delivery health is independent of per-event matching", async () => {
+  const result = await analyze(drain, (b, path, q) => { assert.equal(q.includeDeliveryStats, "true"); });
+  assert.equal(result.decision, "gaps");
+  assert.equal(result.probe, "negative");
+  assert.equal((await analyze(drain, b => { delete b.deliveryStats; })).probe, "unknown");
+  await assert.rejects(analyze(drain, b => { b.projectIds.push("prj_other"); }));
+});
+test("command start excludes queue and null exit never proves running", async () => {
+  const result = await analyze(sandbox);
+  assert.deepEqual(result.aboveLimit, ["attempt1"]);
+  assert.equal(result.attempts[0].executionSeconds, 210);
+  const options = structuredClone(examples[sandbox].options);
+  options.commands[0].state = "unknown";
+  assert.equal((await analyze(sandbox, undefined, options)).attempts[0].status, "unknown_state");
+  await assert.rejects(analyze(sandbox, b => { b.command.sessionId = "sbx_else"; }));
+});
+test("SSO does not infer outcome, delegation, missing events or truncated pages", async () => {
+  const result = await analyze(sso);
+  assert.equal(result.outcome, "unknown");
+  assert.equal(result.membershipAtAttempt, "confirmed");
+  assert.equal((await analyze(sso, b => { b.events = []; })).attempt, "unknown");
+  await assert.rejects(analyze(sso, b => { b.events[0].viaIds = ["app"]; }));
+  await assert.rejects(analyze(sso, b => { b.events = Array(20).fill(b.events[0]); }));
+});
+test("reject injected paths, extra host keys, upstream failures", async () => {
+  assert.equal(collectors[env].config.safeParse({ ...examples[env].options, baselineId: "dpl_../admin" }).success, false);
+  for (const [id, c] of Object.entries(collectors)) {
+    assert.equal(c.config.safeParse({ ...examples[id].options, url: "elsewhere" }).success, false);
+    await assert.rejects(analyze(id, () => { throw new Error("rate limited"); }), /rate limited/);
+  }
+});
