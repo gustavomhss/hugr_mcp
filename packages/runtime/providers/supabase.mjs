@@ -175,7 +175,7 @@ const missingBaseline = after => ({
 });
 
 function previousStatement(io, aliases, after, budgets) {
-  requireEvidence(io.history && after.start < after.end && after.end <= io.now &&
+  requireEvidence(io.history &&
     budgets.start === after.start && budgets.end === after.end && budgets.currency === after.currency);
   const { previous } = io.history;
   const old = previous && fleetHistory.parse(previous.value);
@@ -232,6 +232,9 @@ const fleet = {
   }),
   scope: ({ account }) => ({ account }),
   async collect(o, io) {
+    for (const period of [o.before, o.after, o.budgets]) {
+      if (period && period !== "unavailable") requireEvidence(period.start < period.end && period.end <= io.now);
+    }
     const aliases = o.projects === "organization" ? await organizationProjects(o, io) : new Map();
     if (Array.isArray(o.projects)) for (const { ref, project } of o.projects) {
       await read(io, ref, '', z.object({ ref: z.literal(ref), organization_slug: z.literal(o.organization) }));

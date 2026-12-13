@@ -42,6 +42,9 @@ export function bindTask(id, entry, data) {
   const checked = prepareObservationEnvelope(name, {
     protocol: OBSERVATION_PROTOCOL, tool: name, findings: data,
   }, findings);
+  if (!checked.ok && checked.reason === "payload_too_large" && entry.reportSizeFailure === true) {
+    throw new CollectionFailure("response_too_large");
+  }
   if (!checked.ok || !isDeepStrictEqual(data, checked.envelope.findings)) {
     throw new CollectionFailure("invalid_observation");
   }

@@ -4,7 +4,7 @@
 
 The experimental archive makes the existing decision launcher usable without cloning and installing the development workspace. It covers the 108 existing inventory IDs: 38 original analyzers and 70 fixed, host-configured questions integrated in [PR #67](https://github.com/gustavomhss/hugr_mcp/pull/67). It bundles the same provider modules, analyzers, server and observation adapter used by the checkout. It does not add a second runtime or expose candidates in the qualified registry.
 
-The release candidate uses its own version, `1.0.0-rc.1`, independent of the `hugr-mcp` offline preview and its `v0.1.0` publisher. The `hugr-mcp-experimental-<commit>` CI artifact contains the release archive and supporting receipts. Publishing the prerelease on GitHub Releases makes the tested tarball available to `npx` without publishing a package to the npm registry. The [packaged instructions](experimental-package-readme.md) cover verification, client setup, synthetic examples, provider selection and replay.
+The release candidate uses its own version, `1.0.0-rc.2`, independent of the `hugr-mcp` offline preview and its `v0.1.0` publisher. The `hugr-mcp-experimental-<commit>` CI artifact contains the release archive and supporting receipts. Publishing the prerelease on GitHub Releases makes the tested tarball available to `npx` without publishing a package to the npm registry. The [packaged instructions](experimental-package-readme.md) cover verification, client setup, synthetic examples, provider selection and replay.
 
 The package includes [six opt-in investigations](investigations.md) that combine existing diagnostics and selected billing reads in a fixed snapshot. The synthetic case and the API selection are available as separate JSON downloads alongside the archive.
 
@@ -13,13 +13,13 @@ The package includes [six opt-in investigations](investigations.md) that combine
 Use Node.js 22.12+ with `npx`. This command downloads the versioned GitHub release and lists the input schemas without provider credentials.
 
 ```sh
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz hugr-mcp-experimental --provider-schemas
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz hugr-mcp-experimental --provider-schemas
 ```
 
 To verify the archive before running it, download it with the matching build receipt and checksums, run `sha256sum --check SHA256SUMS` in the download directory and use that local copy.
 
 ```sh
-npx --offline --yes --ignore-scripts --package="$PWD/hugr-mcp-experimental-1.0.0-rc.1.tgz" hugr-mcp-experimental --provider-schemas
+npx --offline --yes --ignore-scripts --package="$PWD/hugr-mcp-experimental-1.0.0-rc.2.tgz" hugr-mcp-experimental --provider-schemas
 ```
 
 All 108 IDs already exist in `catalog/inventory.json`. Their experimental contracts remain unqualified; inventory lifecycle categories and the 108-tool offline product do not change. Local `--schemas` describes the 38 source analyzers, while `--provider-schemas` describes all 108 host-configured questions. A provider selection remains limited to 38 sources per process. The archive acceptance gate verifies installation and parity against the retained synthetic cases. Live account compatibility, operational utility and production adoption need their own evidence.
@@ -57,7 +57,7 @@ The `Experimental decision artifact` lane must establish:
 To repeat the consumer check from a prepared checkout before publication, run the following command.
 
 ```sh
-node packages/runtime/test/beta-smoke.mjs --archive "$PWD/dist/experimental/hugr-mcp-experimental-1.0.0-rc.1.tgz"
+node packages/runtime/test/beta-smoke.mjs --archive "$PWD/dist/experimental/hugr-mcp-experimental-1.0.0-rc.2.tgz"
 ```
 
 After publication, `node packages/runtime/test/beta-smoke.mjs --published` uses an empty cache and fetches the tagged archive through the public GitHub URL. This separate check needs network access to GitHub. No provider credentials are required.

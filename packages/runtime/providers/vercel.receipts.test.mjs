@@ -29,3 +29,16 @@ test("log delivery counts first arrivals independently from deadline compliance"
   assert.equal(read({ emissions: [] }).deadline.status, "empty");
   assert.equal(read({ receipts: [...receipts, { id: "z", event: "A", at: 100 }] }).deliveredCount, 1);
 });
+
+test("receipt events follow emission time then ID with ambiguous times last", () => {
+  assert.deepEqual(read().events.map(r => r.event), ["B", "Z", "A"]);
+  const mixed = [...emissions, { event: "Y", at: 20 }, { event: "B", at: 11 },
+    { event: "C", at: 1 }, { event: "C", at: 2 }];
+  const result = read({ emissions: mixed });
+  assert.deepEqual(result.events.map(r => [r.event, r.emittedAt, r.status]), [
+    ["Y", 20, "missing"], ["Z", 20, "late"], ["A", 30, "late"],
+    ["B", null, "conflict"], ["C", null, "conflict"],
+  ]);
+  assert.equal(result.deadline.firstLateEvent, "Z");
+  assert.deepEqual(read({ emissions: [...mixed].reverse() }), result);
+});

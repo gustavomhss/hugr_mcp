@@ -43,15 +43,16 @@ async function dependencies(service, io) {
     })
     .parse(body);
   const isSelf = (r) => r.type === "technical_service_reference" && r.id === service;
-  const targets = new Set();
+  const targets = new Set(), dependents = new Set();
   let excludedBusiness = 0;
   for (const { supporting_service: target, dependent_service: source } of relationships) {
     check(isSelf(source) || isSelf(target));
+    if (isSelf(target) && source.type === "technical_service_reference") dependents.add(source.id);
     if (!isSelf(source)) continue;
     if (target.type === "technical_service_reference") targets.add(target.id);
     else excludedBusiness++;
   }
-  return { targets: [...targets].sort(), excludedBusiness };
+  return { targets: [...targets].sort(), dependents, excludedBusiness };
 }
 
 const change = obj({ change: alias, service: id, environment: alias, at: epoch });
@@ -200,17 +201,30 @@ const topology = {
     graph: list(obj({ service: id, dependsOn: ids(12), outsideSelection: z.int().nonnegative() }), 12),
     paths: list(obj({ service: id, focus: id.optional(), path: ids(12), partialLists: ids(12) }), 44),
     noObservedPath: ids(12),
+    oneSidedEdges: list(obj({
+      dependent: id, supporting: id, observedAt: z.enum(["dependent", "supporting"]),
+    }), 12 * 11, 1).optional(),
   }),
   async collect(o, io) {
-    const graph = new Map();
-    for (const service of [...o.services].sort()) {
-      const { targets, excludedBusiness } = await dependencies(service, io);
-      const dependsOn = targets.filter((t) => o.services.includes(t));
-      graph.set(service, {
-        service,
-        dependsOn,
-        outsideSelection: targets.length - dependsOn.length + excludedBusiness,
-      });
+    const reads = new Map(), graph = new Map();
+    for (const service of [...o.services].sort()) reads.set(service, await dependencies(service, io));
+
+    // Each selected pair can appear in either endpoint read. Preserve direction
+    // and mark disagreements before searching the union of observed edges.
+    const oneSidedEdges = [], partial = new Set();
+    for (const [service, { targets, excludedBusiness }] of reads) {
+      const dependsOn = [];
+      const outsideSelection = targets.filter(t => !reads.has(t)).length + excludedBusiness;
+      if (outsideSelection) partial.add(service);
+      for (const [supporting, { dependents }] of reads) {
+        const outgoing = targets.includes(supporting), incoming = dependents.has(service);
+        if (outgoing || incoming) dependsOn.push(supporting);
+        if (outgoing !== incoming) {
+          oneSidedEdges.push({ dependent: service, supporting, observedAt: outgoing ? "dependent" : "supporting" });
+          partial.add(service);
+        }
+      }
+      graph.set(service, { service, dependsOn, outsideSelection });
     }
     const paths = [],
       noObservedPath = [];
@@ -218,10 +232,11 @@ const topology = {
       const witnesses = shortest(service, o.focus, graph);
       if (!witnesses.length && !o.focus.includes(service)) noObservedPath.push(service);
       for (const path of witnesses) {
-        paths.push({ service, focus: path.at(-1), path, partialLists: path.filter((s) => graph.get(s).outsideSelection > 0) });
+        paths.push({ service, focus: path.at(-1), path, partialLists: path.filter((s) => partial.has(s)) });
       }
     }
-    return { focus: [...o.focus].sort(), graph: [...graph.values()], paths, noObservedPath };
+    return { focus: [...o.focus].sort(), graph: [...graph.values()], paths, noObservedPath,
+      ...(oneSidedEdges.length ? { oneSidedEdges } : {}) };
   },
 };
 

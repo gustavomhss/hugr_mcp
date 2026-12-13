@@ -94,7 +94,7 @@ const cohorts = {
     const { baselineStart, duration } = o, end = baselineStart + 2 * duration;
     check(end <= io.now);
     const { out } = await list(io, o, "/v1/charges", period(baselineStart, end), {
-      object: z.literal("charge"), id: native("ch"), created: time, currency,
+      object: z.literal("charge"), id: z.union([native("ch"), native("py")]), created: time, currency,
       outcome: z.object({ network_status: z.string().nullable() }).nullable(),
       payment_method_details: z.object({ type: z.string(), card: z.object({
         brand: z.string().min(1).max(64).nullable(),
@@ -697,13 +697,13 @@ const lag = {
     for (const a of o.attempts) {
       check(a.started <= a.at && a.at <= o.completeThrough);
       if (a.destination !== destination) { excludedOtherDestination++; continue; }
-      if (a.started < baselineStart || a.started >= end) { excludedOutside++; continue; }
       if (!groups.has(a.delivery)) groups.set(a.delivery, {
         delivery: o.httpLog ? token(a.delivery) : a.delivery, started: a.started, attempts: 0, elapsed: null,
         firstAt: null, firstClasses: [], firstFailureAt: null,
       });
       const d = groups.get(a.delivery);
       check(d.started === a.started);
+      if (a.started < baselineStart || a.started >= end) { excludedOutside++; continue; }
       const lag = a.at - d.started;
       if (lag > followUp) { excludedAfterFollowUp++; continue; }
       d.attempts++;

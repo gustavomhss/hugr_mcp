@@ -4,7 +4,7 @@
 
 In the [synthetic shop incident](docs/showcase.md), estimated p95 latency rises from **100 ms to 900 ms** even after holding the route mix constant. A database connection queue overlaps the whole two-minute measurement. A monitor interruption overlaps 35 seconds. Check request traces before blaming either one.
 
-[Download v1.0.0-rc.1](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.0.0-rc.1) · [Verify the package](docs/experimental-package-readme.md#obtain-and-verify-the-package) · [Guided setup](docs/setup.md) · [Upgrade from beta](docs/upgrade.md) · [MIT license](LICENSE)
+[Download v1.0.0-rc.2](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.0.0-rc.2) · [Verify the package](docs/experimental-package-readme.md#obtain-and-verify-the-package) · [Guided setup](docs/setup.md) · [Upgrade from RC1 or beta 2](docs/upgrade.md) · [MIT license](LICENSE)
 
 HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diagnostics or investigate six questions across providers. You control the records and accounts each server can read.
 
@@ -20,7 +20,7 @@ Try a synthetic Stripe refund with **Node.js 22.12+**, `npx` and an MCP client t
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz",
         "hugr-mcp-experimental",
         "--demo"
       ]
@@ -41,7 +41,7 @@ Run the setup wizard in a terminal. Choose an unused filename in a private direc
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/shop.json"
 ```
 
 Choose `investigate`, then `demo`, then `all`. Add the printed server to your client and reconnect. This synthetic case uses local records and needs no provider credentials.
@@ -74,7 +74,7 @@ For [cross-provider investigations](docs/investigations.md), review your case wi
 
 ## Project status
 
-- **[v1.0.0-rc.1](docs/releases/v1.0.0-rc.1.md)** is a GitHub prerelease. Review the [public contract](docs/public-contract.md) and [validation scope](docs/rc-validation.md) before adopting it. [82 diagnostics have an API mode and 26 use local inputs only](packages/runtime/providers/contracts/README.md). Some API modes also need independent evidence such as an approved plan or export. Provider tests use simulated responses reviewed against official references. Live account compatibility remains unverified.
+- **[v1.0.0-rc.2](docs/releases/v1.0.0-rc.2.md)** is a GitHub prerelease. Review the [public contract](docs/public-contract.md) and [RC2 fixes and limits](docs/releases/v1.0.0-rc.2.md) before adopting it. [82 diagnostics have an API mode and 26 use local inputs only](packages/runtime/providers/contracts/README.md). Some API modes also need independent evidence such as an approved plan or export. Provider tests use simulated responses reviewed against official references. Live account compatibility remains unverified.
 - **[v0.1.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0)** remains available for the 108 qualified offline snapshots. You supply observations. The [RC and offline tools](docs/experimental-distribution.md) share inventory IDs but have different names and contracts. Existing offline configurations stay unchanged.
 
 HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR account, a hosted gateway or mandatory telemetry. Diagnostics never execute remediation. Review the reported coverage and the [security policy](SECURITY.md) before using sensitive data.

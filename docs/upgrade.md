@@ -1,6 +1,12 @@
-# Upgrade encrypted provider snapshots from beta 2
+# Upgrade encrypted provider snapshots from RC1 or beta 2
 
 Keep the original launcher, selection, history directory and key together. Stop scheduled writes before taking a private backup. Both `--providers` and `--collect-once` can replace a saved batch. Run the checks below **before** pointing a new collector at any data. These steps concern the experimental provider launcher. The separate v0.1.0 offline runtime needs no change.
+
+## Coming from RC1
+
+Use the RC2 launcher for the plan. Even `replay_ready` means only that the saved answers remain readable. Replay preserves the original decisions. To use the [corrected analyses](releases/v1.0.0-rc.2.md), collect again into a separate store as described below. If the new launcher rejects an old selection, make changes in a private copy with a fresh history directory. Keep the original for rollback.
+
+For investigation files with Vercel deployments, check the intended target explicitly. Remote collection supports production only. To analyze preview, use [local records](investigations.md#one-case-one-authorized-selection). Do not switch targets to bypass a validation error.
 
 ## Check a saved batch offline
 
@@ -37,7 +43,7 @@ A successful check exits zero. Inspect `status` before deciding what to do. For 
 Choose an unused absolute path outside the old history, under an existing directory owned by you with mode 0700. Use a trusted local filesystem and omit trailing slashes. The optional second argument creates a new 0700 directory, an empty 0700 `history` subdirectory and a 0600 `selection.json`. It works for either successful plan status.
 
 ```sh
-next="$HOME/.hugr-mcp/rc1"
+next="$HOME/.hugr-mcp/rc2"
 hugr-mcp-experimental --upgrade-plan "$old" "$next"
 ```
 

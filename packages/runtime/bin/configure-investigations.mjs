@@ -45,7 +45,8 @@ async function apiCase(topic, question, ask, print) {
   if (start >= end || start >= now || (topic === "payment" ? end <= now : end > now)) throw Error();
   if (money) return { ...c, billing: await billing(topic, ask) };
   if (topic === "deployment") {
-    c.target = await ask("Deployment target (preview/production)");
+    c.target = await ask("Deployment target (API supports production only, use a local export for preview)");
+    if (c.target !== "production") throw Error();
     c.sources = [
       { id: id.errors, connection: await aws(ask), options: {
         scopeAlias: "region", service, logGroupName: await ask("CloudWatch log group"),

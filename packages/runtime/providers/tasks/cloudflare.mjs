@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
+import { CollectionFailure } from "../transport.mjs";
 
 const obj = z.strictObject;
 const list = (item, max = 48) => z.array(item).max(max);
@@ -485,14 +486,16 @@ async function detail(io, path) {
   check(result_info === undefined && typeof result === "object" && !Array.isArray(result));
   return result;
 }
+const maxPages = 8, pageSize = 50;
+const inventoryLimit = maxPages * pageSize;
 async function inventory(io, path, schema) {
   const result = [];
   let total;
-  for (let page = 1; page <= 8; page++) {
-    const { result: rows, result_info: info } = await read(io, path, { page: String(page), per_page: "50" });
+  for (let page = 1; page <= maxPages; page++) {
+    const { result: rows, result_info: info } = await read(io, path, { page: String(page), per_page: String(pageSize) });
     check(info?.page === page && Array.isArray(rows) && info.count === rows.length &&
       Number.isSafeInteger(info.total_count) && info.total_count >= 0 && !info.cursor &&
-      Number.isSafeInteger(info.per_page) && info.per_page > 0 && info.per_page <= 50);
+      Number.isSafeInteger(info.per_page) && info.per_page > 0 && info.per_page <= pageSize);
     total ??= info.total_count;
     check(total === info.total_count && result.length === (page - 1) * info.per_page &&
       rows.length === Math.min(total - result.length, info.per_page) &&
@@ -501,17 +504,17 @@ async function inventory(io, path, schema) {
     result.push(...rows.map(r => schema.parse(r)));
     if (result.length === total) return index(result);
   }
-  check(false);
+  throw new CollectionFailure("read_limit");
 }
 
 const identity = {
-  name: "cf_missing_identity_references", kind: "direct",
+  name: "cf_missing_identity_references", kind: "direct", reportSizeFailure: true,
   description: "Which applications list the absent provider and have no registered alternative? Authentication success is unknown.",
   config: obj({ accountId: tag, providerId: uuid }),
-  answer: obj({ provider: alias, present: bool, applicationCount: count, referencedBy: list(alias, 100),
-    onlyReferenceMissing: list(alias, 100), referencesUnavailable: list(alias, 100),
-    noListedProviderPresent: list(alias, 100),
-    registeredAlternatives: list(obj({ application: alias, provider: alias, count: count.positive() }), 100),
+  answer: obj({ provider: alias, present: bool, applicationCount: count.max(inventoryLimit), referencedBy: list(alias, inventoryLimit),
+    onlyReferenceMissing: list(alias, inventoryLimit), referencesUnavailable: list(alias, inventoryLimit),
+    noListedProviderPresent: list(alias, inventoryLimit),
+    registeredAlternatives: list(obj({ application: alias, provider: alias, count: count.positive() }), inventoryLimit),
     authentication: z.literal("unknown") }),
   async collect({ accountId, providerId }, io) {
     const path = "/client/v4/accounts/" + accountId + "/access/";

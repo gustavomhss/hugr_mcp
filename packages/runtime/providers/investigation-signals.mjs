@@ -56,6 +56,7 @@ export const project = {
     const coverage = source.data?.traffic.coverage ?? source.options?.coverage;
     if (!["observed", "partial", "no_pair"].includes(a.state) || coverage !== "complete") return gap(a.state);
     if (a.windows.some(w => w.start < c.start || w.end > c.end)) return gap("outside_window");
+    const counts = row => row && { requests: row.requests, withError: row.withError };
     const compared = a.windows.filter(w => Number.isFinite(w.deltaPercentagePoints) && w.assignedRate !== "inconclusive");
     const unmatched = a.windows.filter(w => !compared.includes(w));
     const higher = compared.filter(w => w.assignedRate === "higher");
@@ -65,8 +66,11 @@ export const project = {
           higher: higher.length, compared: compared.length, unmatched: unmatched.length,
           maxDeltaPoints: compared.length ? Math.max(...compared.map(w => w.deltaPercentagePoints)) : null,
         }, (higher.length ? higher : compared).map(w => span(w.start, w.end)), higher.map(w => w.route)),
-      routeWindows: a.windows.map(({ route, start, end, deltaPercentagePoints }) =>
-        ({ route, start, end, deltaPercentagePoints })),
+      routeWindows: a.windows.map(w => ({
+        route: w.route, start: w.start, end: w.end, deltaPercentagePoints: w.deltaPercentagePoints,
+        release: counts(w.release), previous: counts(w.previous),
+        ...(w.minimumRequests === undefined ? {} : { minimumRequests: w.minimumRequests, sufficientVolume: w.sufficientVolume }),
+      })),
       unmatchedLabels: [...new Set(unmatched.map(w => w.route))],
     };
   },
@@ -133,14 +137,19 @@ export const project = {
       .map(r => ({ serviceId: s.serviceId, start: Math.max(c.start, r.start), end: r.end })));
     const affected = [...new Set(ranges.map(r => r.serviceId))];
     const cutoffLabels = a.services.filter(s => s.decision === "impacted").map(s => s.serviceId);
+    // An observed operational tail may be too short to prove recovery while
+    // still establishing the status at cutoff. Truncated history cannot do so.
+    const historyComplete = source.data?.historyComplete ?? source.options?.historyComplete;
+    const unknownCutoffLabels = a.services.filter(s => s.decision === "inconclusive"
+      && (!historyComplete || s.observedOperationalSince === null)).map(s => s.serviceId);
     const complete = a.coverage === "complete" && cutoff === c.end;
     return {
       ...signal(affected.length ? "observed" : complete ? "not_observed" : "unknown",
         "historical_impacts", { impacted: cutoffLabels.length, impactedAtCutoff: cutoffLabels.length,
-          impactedInWindow: affected.length, cutoff, services: a.services.length, complete,
+          impactedInWindow: affected.length, unknownAtCutoff: unknownCutoffLabels.length, cutoff, services: a.services.length, complete,
           uncertainIntervals: sum(a.services, s => s.uncertainIntervals.filter(r => r.end > c.start).length) },
         ranges, affected),
-      cutoffLabels,
+      cutoffLabels, unknownCutoffLabels,
     };
   },
   dependencies(a) {

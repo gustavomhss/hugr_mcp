@@ -37,7 +37,7 @@ test("checkout --init emits only MCP JSON on stdout and creates a runnable priva
   const { hugr } = JSON.parse(child.stdout).mcpServers;
   assert.equal(hugr.command, "npx");
   assert.deepEqual(hugr.args, ["--yes", "--ignore-scripts",
-    "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz",
+    "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz",
     "hugr-mcp-experimental", "--providers", path]);
   assert.match(child.stderr, /Synthetic local/);
   const contents = await readFile(path, "utf8");
@@ -170,7 +170,7 @@ test("guided API cases validate one scoped plan per question without providers o
     revenue: [start, end, "cus_A", "test", "usd"],
     cost: [1741478400, 1741564800, "aws,vercel,supabase", ...aws, "yes", "team_demo", "abcdefghijklmnopqrst"],
     payment: [start, end + 3600, ...sentry, "77", "pi_A", "test"],
-    deployment: [start, end, "preview", ...aws, "/demo/shop", "team_demo", "id", "prj_demo"],
+    deployment: [start, end, "production", ...aws, "/demo/shop", "team_demo", "id", "prj_demo"],
     incident: [start, end, ...sentry, "77", "eu", "PINC1"],
     latency: [start, end, ...sentry, ...aws, "Demo/Checkout", "Latency", "Stage", "test", ""],
   };
@@ -189,6 +189,7 @@ test("guided API cases validate one scoped plan per question without providers o
     assert.match(stderr, /_TOKEN|_KEY/);
     if (topic === "revenue") assert.deepEqual(c.billing, { stripe: { customer: "cus_A", currency: "usd", live: false } });
     if (topic === "cost") assert.equal(c.billing.aws.acceptCostExplorerCharges, true);
+    if (topic === "deployment") assert.equal(c.target, "production");
     if (topic === "incident") assert.deepEqual(c.sources[0].options.serviceId, { fromIncident: true });
   }
 });
@@ -212,4 +213,15 @@ test("billing requires valid scopes and explicit approval, mixed sessions never 
   assert.ok(mixed.ok);
   assert.match(mixed.stderr, /separate --init/);
   assert.equal(JSON.parse(mixed.stdout).mcpServers.hugr.args.at(-2), "--providers");
+});
+
+test("guided API deployment rejects preview before saving or asking for provider scope", async t => {
+  const path = await destination(t);
+  const result = await run(path, "investigate", "api", "deployment", "shop", "test", 1699999400, 1699999900,
+    "preview", "123456789012", "us-east-1", "/demo/shop", "team_demo", "id", "prj_demo", "yes");
+  assert.equal(result.ok, false);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /production only/);
+  assert.doesNotMatch(result.stderr, /AWS account ID/);
+  await assert.rejects(readFile(path), { code: "ENOENT" });
 });

@@ -107,3 +107,29 @@ test("strict host configuration and provider failures fail closed", async () => 
     }
   }
 });
+
+test("alarm preserves AWS rate units through collection and aliases validated points", async () => {
+  const rate = (unit, returned = unit) => collect(alarm, r => {
+    if (r.MetricAlarms) Object.assign(r.MetricAlarms[0], {
+      Namespace: "Demo/Throughput", MetricName: "Transfer", Unit: unit,
+    });
+    if (r.Datapoints) {
+      r.Label = "Transfer";
+      for (const point of r.Datapoints) point.Unit = returned;
+    }
+  });
+  for (const unit of ["Bytes/Second", "Gigabits/Second", "Count/Second"]) {
+    const { answer, data, calls } = await rate(unit);
+    assert.equal(calls.at(-1).input.Unit, unit);
+    const alias = unit.split("/")[0] + "PerSecond";
+    assert.equal(data.configurations[0].unit, alias);
+    assert.deepEqual(data.points.map(p => [p.unit, p.value]), [[alias, 80], [alias, 82]]);
+    assert.equal(answer.reportedState, "ALARM");
+    assert.equal(answer.observedBreaches, 2);
+    assert.equal(answer.agreement, "consistent");
+  }
+  await assert.rejects(rate("Bytes/Second", "Bits/Second"));
+  await assert.rejects(rate("Bytes/Second", "BytesPerSecond"));
+  await assert.rejects(rate("BytesPerSecond"));
+  await assert.rejects(rate("Bytes/Minute"));
+});

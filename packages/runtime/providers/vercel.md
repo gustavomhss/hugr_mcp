@@ -39,7 +39,7 @@ Read `GET /v1/projects/{projectId}/rolling-release` (getRollingRelease) and `GET
 
 Read `GET /v1/drains/{drainId}?includeDeliveryStats=true` (getDrain) for a single-project log drain. Supply drain alias, eligible emissions, recorded receipts, inclusive interval and both coverage declarations. The independent probe reports the provider's rolling 24-hour delivery health (healthy → positive, failing → negative, absent or unknown → unknown). It cannot certify individual deliveries or establish historical eligibility. No probe is sent.
 
-`deliveredCount` counts events with at least one valid receipt. Any confirmed missing or late event sets `deadline.status` to `missed`. Otherwise complete nonempty all-received evidence gives `met`, a complete empty set gives `empty`, and unresolved evidence gives `inconclusive`. The deadline fields `lateCount`, `firstLateEvent` and `maxExcessSeconds` cover confirmed late first arrivals. The latter two are null when none arrived late. Emission time orders events, with event ID breaking ties.
+`deliveredCount` counts events with at least one valid receipt. Any confirmed missing or late event sets `deadline.status` to `missed`. Otherwise complete nonempty all-received evidence gives `met`, a complete empty set gives `empty`, and unresolved evidence gives `inconclusive`. The deadline fields `lateCount`, `firstLateEvent` and `maxExcessSeconds` cover confirmed late first arrivals. The latter two are null when none arrived late. Emission time orders events, with event ID breaking ties. Events with conflicting emission times have a null `emittedAt` and appear last in event ID order.
 
 ## vercel/sandbox_incident_inspector – partial
 

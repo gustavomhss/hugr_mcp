@@ -204,3 +204,23 @@ test("recurrence groups use independent event versions only after a known resolu
   assert.deepEqual(d.analyze(e.query,d.source.parse(data)).recurringByVersion,
     {previousVersion:"v1",previous:["D"],release:[],unknown:["D"]});
 });
+
+test("notification cadence preserves fractions before ordering and subtracting sends",async()=>{
+  const start=examples[alerts].options.start;
+  const read=rows=>run(alerts,r=>{
+    const row=r.body.data[0];
+    r.body.data=rows.map(([send,seconds,digits])=>({...row,"tag[send_id, string]":send,
+      timestamp:new Date((start+seconds)*1000).toISOString().replace(".000Z","."+digits+"Z")}));
+  },{cadences:[{rule:"high",channel:"mail",stage:1,minimumSeconds:60}]});
+  const first=["first",0,"900"],second=["second",60,"100"];
+  const {repetitions:[group]}=await read([second,first,["third",120,"100000"]]);
+  assert.deepEqual(group.intervalSeconds,[59,60]);
+  assert.deepEqual(group.cadence,{minimumSeconds:60,earlyCount:1,
+    earlySends:[{send:group.laterSends[0],at:start+60}]});
+  const same=await read([second,["later",0,"900000001"],first,["first",0,"9"]]);
+  assert.equal(same.duplicateSends,1);
+  assert.equal(same.repetitions[0].firstSend,group.firstSend);
+  assert.deepEqual(same.repetitions[0].intervalSeconds,[0,59]);
+  assert.equal((await read([first,["first",0,"900001"]])).state,"conflict");
+  await assert.rejects(read([first,["later",0,"9000000001"]]));
+});

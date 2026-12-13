@@ -252,3 +252,30 @@ test("deadlines include cutoff ties once per channel and skip timely receipts an
   assert.equal(original.nextVerificationDue, null);
   assert.deepEqual(original.nextVerificationChannels, []);
 });
+
+test("dependency paths reconcile one-sided endpoint reads without reversing edges", async () => {
+  const topology = endpoints => execute("service_topology_snapshot", o => {
+    o.services = ["D", "A"];
+  }, (body, path) => {
+    const ref = id => ({ id, type: "technical_service_reference" });
+    const edge = { dependent_service: ref("A"), supporting_service: ref("D") };
+    body.relationships = endpoints.includes(path.split("/").at(-1)) ? [edge, edge] : [];
+  });
+  for (const [endpoint, observedAt] of [["D", "supporting"], ["A", "dependent"]]) {
+    const result = await topology([endpoint]);
+    assert.deepEqual(result.oneSidedEdges, [{ dependent: "A", supporting: "D", observedAt }]);
+    assert.deepEqual(result.graph, [
+      { service: "A", dependsOn: ["D"], outsideSelection: 0 },
+      { service: "D", dependsOn: [], outsideSelection: 0 },
+    ]);
+    assert.deepEqual(result.paths, [{ service: "A", focus: "D", path: ["A", "D"], partialLists: ["A"] }]);
+    assert.deepEqual(result.noObservedPath, []);
+  }
+  const agreed = await topology(["A", "D"]);
+  assert.equal(agreed.oneSidedEdges, undefined);
+  assert.deepEqual(agreed.paths, [{ service: "A", focus: "D", path: ["A", "D"], partialLists: [] }]);
+  const absent = await topology([]);
+  assert.equal(absent.oneSidedEdges, undefined);
+  assert.deepEqual(absent.noObservedPath, ["A"]);
+  assert.deepEqual(absent.paths, []);
+});

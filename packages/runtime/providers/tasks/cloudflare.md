@@ -20,6 +20,10 @@ Each selection needs only the relevant read permissions. The four tasks accept a
   and [identity providers](https://developers.cloudflare.com/api/zero-trust/identity-providers/methods/list/).
   Grant Access Apps and Policies Read and Access Organizations, Identity Providers, and Groups Read.
   Supply a provider UUID. Require stable, complete pagination within eight pages of 50 per list.
+  All five application lists can each hold up to 400 entries. Each application can list up to
+  100 provider IDs. A ninth page would exceed the read budget (`read_limit`). The whole report
+  must fit in 20,000 bytes (`response_too_large`), including repeated application tokens.
+  Either limit rejects the report in full.
   Absence means missing from that account inventory at collection. Only explicit `allowed_idps` entries
   count. When the selected provider is absent, `noListedProviderPresent` includes referring applications
   whose entire list is absent, even with multiple IDs. `registeredAlternatives` gives the distinct

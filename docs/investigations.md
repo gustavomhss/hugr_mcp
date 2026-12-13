@@ -19,11 +19,11 @@ Time is UTC Unix seconds. A case covers `[start,end)`. Never count a touching bo
 
 ## Try the six questions without credentials
 
-With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
+With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
 
 ```sh
-curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/investigation.json -o investigation.json
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/investigation.json -o investigation.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation.json"
 ```
 
 Add a server to your MCP client. Replace the case path with the absolute path to your download.
@@ -36,7 +36,7 @@ Add a server to your MCP client. Replace the case path with the absolute path to
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz",
         "hugr-mcp-experimental",
         "--investigate",
         "/absolute/path/to/investigation.json"
@@ -52,7 +52,7 @@ Try asking the agent to run `investigate_latency_spike` with `{}`. Ask for `{"de
 
 ### One case, one authorized selection
 
-Use `version: 1` and choose one non-sensitive `service` alias, `environment`, `start` and `end`. Choose the Vercel `target` independently (default `production`, also accepts `preview`). Bind the same service, environment, account set and time basis across inputs. You own this mapping. The launcher checks explicit service and environment fields and rejects Stripe test mode for prod/production. It cannot verify aliases against organizations, join customers to errors or infer which revision received traffic. Sentry issue events may span environments and are marked incomplete.
+Use `version: 1` and choose one non-sensitive `service` alias, `environment`, `start` and `end`. Choose the Vercel `target` independently of the environment. It defaults to `production`. For `preview`, supply local deployment records with `data` and `query`. The wizard, plan and server reject preview with a remote Vercel deployment source before collection. Bind the same service, environment, account set and time basis across inputs. You own this mapping. The launcher checks explicit service and environment fields and rejects Stripe test mode for prod/production. It cannot verify aliases against organizations, join customers to errors or infer which revision received traffic. Sentry issue events may span environments and are marked incomplete.
 
 Use either or both source formats below. Each of the 13 [supported source IDs](../packages/runtime/providers/investigation-signals.mjs) can occur once.
 
@@ -92,8 +92,8 @@ The server collects once at startup and reuses the results across all questions.
 **Statements are optional.** Start with the [API-only example](../packages/runtime/examples/investigation-apis.json). Keep just the providers you authorize. The host sets `billing` on the case alongside any operational `sources`. No other selection implicitly enables billing reads. These four optional selectors run once during `--investigate`. Review them locally with
 
 ```sh
-curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/investigation-apis.json -o investigation-apis.json
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation-apis.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/investigation-apis.json -o investigation-apis.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation-apis.json"
 ```
 
 Replace the sample identifiers and dates before collection. Use the [existing provider environment variables](../packages/runtime/providers/README.md#select-sources) and read-only permissions. The sample dates intentionally span the US spring clock change. For AWS and Vercel, select closed dates with UTC midnight boundaries spanning up to 182 days. The launcher derives an equally long preceding baseline. Choose dates available under your provider's retention policy.
@@ -117,9 +117,9 @@ Each statement supplies `provider`, uppercase `currency`, `baselineStart`, `comp
 
 ### Reading results
 
-**Deployments.** With complete traffic data, a new route lacking a baseline no longer hides a regression on another route. For example, if checkout errors rise from 10 to 20 per 1,000 requests and search only has the new version, the report retains the one percentage point rise and marks search as unmatched. Incomplete traffic data cannot establish a rate change.
+**Deployments.** With complete traffic data, a new route lacking a baseline no longer hides a regression on another route. For example, if checkout errors rise from 10 to 20 per 1,000 requests and search only has the new version, the report retains the one percentage point rise and marks search as unmatched. Incomplete traffic data cannot establish a rate change. In evidence view, check `routeWindows` for requests and errors on each side. When a minimum is supplied, check `minimumRequests` and `sufficientVolume` before acting on a small sample.
 
-**Incident impact.** Historical evidence separates `impactedInWindow` from `impactedAtCutoff`. A service that recovered before the cutoff can still have overlapped a measured error window. Only confirmed portions of impact intervals support these comparisons. An isolated current reading cannot establish history.
+**Incident impact.** Historical evidence separates `impactedInWindow` from `impactedAtCutoff`. A service that recovered before the cutoff can still have overlapped a measured error window. Only confirmed portions of impact intervals support these comparisons. Check `unknownAtCutoff` and `unknownCutoffLabels` for gaps in historical coverage. An isolated current reading cannot establish history.
 
 **Revenue.** With direct Stripe collection, use `beforeCaptures` and `afterCaptures` together with `beforeAverageMinor` and `afterAverageMinor`. Starting from ten USD 1.00 captures, five USD 1.00 captures and ten USD 0.50 captures both yield `deltaDisplay` of `USD -5.00`. Only the second case shows a lower average. Counts include positive successful captures in the chosen currency. Pending charges remain separate. The average is null for a window without eligible captures. Statement totals alone cannot provide these breakdowns.
 

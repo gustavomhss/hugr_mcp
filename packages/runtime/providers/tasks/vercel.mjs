@@ -190,6 +190,21 @@ const edge = {
   },
 };
 
+const stageLimit = 24, groupLimit = 88, flagLimit = 96;
+const groupStates = ["planned", "unexpected", "unverified", "not_applied", "difference"];
+const flagStates = ["planned", "unexpected", "unverified", "not_applied"];
+function rowSummary(states) {
+  return object({ totalRows: count, omittedRows: count.positive(),
+    ...(states && { byState: object(Object.fromEntries(states.map(state => [state, count]))) }) }).optional();
+}
+function boundedRows(rows, limit, states) {
+  if (rows.length <= limit) return { rows };
+  const byState = states && Object.fromEntries(states.map(state => [state, rows.filter(r => r.state === state).length]));
+  return { rows: rows.slice(0, limit), rowSummary: {
+    totalRows: rows.length, omittedRows: rows.length - limit, ...(states && { byState }),
+  } };
+}
+
 const cache = z.enum(["hit", "miss", "unknown"]);
 const build = object({ project: alias, revision: alias, build: alias, at: time, command: alias,
   environment: alias, profile: alias, cache,
@@ -219,18 +234,17 @@ const builds = {
   description: "Which timed stage slowed versus earlier comparable builds? Cache observations are independent.",
   config: buildOptions.or(jobs.pipe(buildOptions)),
   evidenceFields: ["records", "jobs"],
-  answer: object({ project: alias, revision: alias, build: alias, cache, excluded: count,
+  answer: object({ project: alias, revision: alias, build: alias, cache, excluded: count, rowSummary: rowSummary(),
     cohort: list(object({ build: alias, revision: alias, cache }), 31),
     rows: list(object({ stage: alias, seconds: count.nullable(), samples: count,
       medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable(),
-      sameCache: object({ samples: count, medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable() }).optional() }), 24) }),
+      sameCache: object({ samples: count, medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable() }).optional() }), stageLimit) }),
   async collect(o, io) {
     const current = o.records.find(b => b.build === o.build);
     requireEvidence(current && o.records.every(b => b.project === o.project && b.at <= io.now));
     const cohort = o.records.filter(b => b.at < current.at && b.command === current.command &&
       b.profile === current.profile && b.environment === current.environment);
     const stages = union(...[current, ...cohort].map(b => b.stages.map(s => s.stage)));
-    requireEvidence(stages.length <= 24);
     const rows = stages.map(stage => {
       const value = b => b.stages.find(s => s.stage === stage)?.seconds;
       const samples = cohort.map(value).filter(n => n !== undefined);
@@ -243,9 +257,11 @@ const builds = {
           deltaSeconds: typical === null || seconds === null ? null : seconds - typical } }),
         deltaSeconds: medianSeconds === null || seconds === null ? null : seconds - medianSeconds };
     }).sort((a, b) => (b.deltaSeconds ?? -Infinity) - (a.deltaSeconds ?? -Infinity));
+    // Keep every current stage when sparse historical observations tie on a null delta.
+    if (rows.length > stageLimit) rows.sort((a, b) => Number(a.seconds === null) - Number(b.seconds === null));
     return { project: o.project, revision: current.revision, build: current.build, cache: current.cache,
       excluded: o.records.length - 1 - cohort.length,
-      cohort: cohort.map(({ revision, build, cache }) => ({ revision, build, cache })), rows };
+      cohort: cohort.map(({ revision, build, cache }) => ({ revision, build, cache })), ...boundedRows(rows, stageLimit) };
   },
 };
 
@@ -455,8 +471,9 @@ const groups = {
   answer: object({ coverage: list(object({ type: category, sourceComplete: boolean, destinationComplete: boolean }), 2),
     stateDifferences: list(object({ group: z.enum(["source", "destination"]), type: category, subject: alias,
       expected: role.nullable(), observed: role.nullable().or(z.literal("unknown")) }), 240).optional(),
+    rowSummary: rowSummary(groupStates),
     rows: list(object({ type: category, subject: alias, from: role.nullable(), to: role.nullable(),
-      state: z.enum(["planned", "unexpected", "unverified", "not_applied", "difference"]) }), 88) }),
+      state: z.enum(groupStates) }), groupLimit) }),
   async collect(o, io) {
     const a = await assignments(io, o, o.sourceId), b = await assignments(io, o, o.destinationId);
     const coverage = [], rows = [], stateDifferences = [];
@@ -483,8 +500,7 @@ const groups = {
         rows.push({ type, subject: hash(key), from, to, state });
       }
     }
-    requireEvidence(rows.length <= 88);
-    return { coverage, rows, ...(o.approvedGroups && { stateDifferences }) };
+    return { coverage, ...boundedRows(rows, groupLimit, groupStates), ...(o.approvedGroups && { stateDifferences }) };
   },
 };
 
@@ -633,9 +649,10 @@ const flags = {
   answer: object({ environment: alias, baselineComplete: boolean, revisedComplete: boolean,
     stateDifferences: list(object({ flag: alias, expectedBefore: setting, expectedAfter: setting,
       before: observedSetting, after: observedSetting, state: z.enum(["persistent", "new", "resolved", "unverified"]) }), 192).optional(),
-    unexpected: list(alias, 96), rows: list(object({ flag: alias,
+    rowSummary: rowSummary(flagStates),
+    unexpected: list(alias, flagLimit), rows: list(object({ flag: alias,
       before: observedSetting, after: observedSetting,
-      state: z.enum(["planned", "unexpected", "unverified", "not_applied"]) }), 96) }),
+      state: z.enum(flagStates) }), flagLimit) }),
   async collect(o, io) {
     const a = await manifest(o, io, o.baselineId), b = await manifest(o, io, o.revisedId);
     const approved = Array.isArray(o.plan.changes) ? null : o.plan.changes;
@@ -657,8 +674,8 @@ const flags = {
         : before === change?.from && after === change?.to ? "planned" : "unexpected";
       rows.push({ flag: hash(key), before, after, state });
     }
-    requireEvidence(rows.length <= 96);
-    return { environment: o.environment, baselineComplete: a.complete, revisedComplete: b.complete, rows,
+    return { environment: o.environment, baselineComplete: a.complete, revisedComplete: b.complete,
+      ...boundedRows(rows, flagLimit, flagStates),
       ...(approved && { stateDifferences }),
       unexpected: rows.filter(r => r.state === "unexpected").map(r => r.flag) };
   },
@@ -744,7 +761,7 @@ const webhooks = {
   name: "vercel_project_webhook_events", kind: "hybrid",
   kindFor: o => o.snapshot ? "local" : "hybrid",
   evidenceFields: ["destinations", "snapshot"],
-  description: "Which events differ on selected project webhooks? Omitted hooks and unconfirmed absences stay pending.",
+  description: "Which events differ on selected project webhooks? Omitted events stay pending unless a current independent check confirms absence, even for an omitted hook.",
   config: object({ ...scope, snapshot: object({ ...scope, at: time, subscriptions: keyed(object({
     webhookId: id, events: keyed(object({ event, status: z.enum(["present", "confirmed_absent", "unknown"]) }), "event", 32),
   }), "webhookId", 64) }).optional(),

@@ -334,3 +334,66 @@ test("Inspector requires roster coverage since alert opening for absent assignme
   assert.equal((await run(tickets,o=>{o.roster.at--;})).rows[1].state,"roster_unknown");
   await assert.rejects(run(tickets,o=>{o.alerts.rows[1].openedAt=o.alerts.at+1;}));
 });
+
+test("Lambda validates admissions across contiguous job windows even when balances close",async()=>{
+  const review = async (first,last,complete=true,start=20) => (await run(work,o=>{
+    const before = {opening:0,closing:1,start:10,end:20,complete,
+      events:[{job:"A",kind:first,at:19}]};
+    const after = {opening:1,closing:2,start,end:30,complete:true,
+      events:[{job:"A",kind:last,at:start}]};
+    o.sources = [{id:"Q",partition:"first",unit:"jobs",before,after}];
+  })).rows[0];
+  for (const first of ["admitted","completed","otherTerminal"]) {
+    for (const complete of [true,false]) {
+      await assert.rejects(review(first,"admitted",complete),/Inconsistent/);
+    }
+  }
+  assert.equal((await review("admitted","completed")).duplicateTerminalCount,0);
+  assert.deepEqual((await review("completed","otherTerminal")).duplicateTerminalExamples,["A"]);
+  for (const start of [19,21]) {
+    assert.equal((await review("admitted","admitted",true,start)).identityCheck,"non_contiguous");
+  }
+});
+
+test("GuardDuty marks tied updates separately from earlier and later changes",async()=>{
+  const at = tasks[guard].options.previous.at*1000;
+  const review = (delta,severity) => run(guard,null,r=>{
+    r.Findings[0].UpdatedAt = new Date(at+delta).toISOString();
+    r.Findings[0].Severity = severity;
+    r.Findings[1].UpdatedAt = new Date(at-1000).toISOString();
+    r.Findings[1].Severity = 6;
+  });
+  const [tied,prior] = (await review(0,7)).rows;
+  assert.deepEqual([tied.before,tied.after,tied.updatedAtMs,tied.updatedSinceReview,tied.state],
+    [6,7,at,null,"temporal_tie"]);
+  assert.deepEqual([prior.updatedSinceReview,prior.state],[false,"temporal_conflict"]);
+  assert.equal((await review(0,5)).rows[0].state,"temporal_tie");
+  assert.equal((await review(0,6)).rows[0].state,"still_below");
+  assert.equal((await review(-1,7)).rows[0].state,"temporal_conflict");
+  const later = (await review(1,7)).rows[0];
+  assert.deepEqual([later.updatedSinceReview,later.state],[true,"crossed_up"]);
+});
+
+test("Inspector checks assignment and deadline against opening independently",async()=>{
+  const openedAt = tasks[tickets].options.alerts.at-60;
+  const review = async (at,dueAt) => (await run(tickets,o=>{
+    o.alerts.rows[0].openedAt = openedAt;
+    const {rows,...roster} = o.roster;
+    const entry = {...rows[0],dueAt};
+    if (at === undefined) o.roster.rows = [entry];
+    else o.roster = {...roster,changes:[{...entry,at},{...entry,at:at-1,owner:"former"}]};
+  })).rows[0];
+  const stale = await review(openedAt-400,openedAt-380);
+  assert.deepEqual([stale.assignmentAt,stale.assignmentBeforeOpening,stale.dueBeforeOpening],
+    [openedAt-400,true,openedAt-380]);
+  assert.deepEqual([stale.state,stale.owner,stale.dueAt],["roster_unknown",null,null]);
+  assert.equal((await review(openedAt-1,openedAt+10)).state,"roster_unknown");
+  for (const at of [undefined,openedAt+1]) {
+    const invalid = await review(at,openedAt-1);
+    assert.deepEqual([invalid.state,invalid.owner,invalid.dueAt,invalid.dueBeforeOpening],
+      ["roster_unknown","teamA",null,openedAt-1]);
+  }
+  const valid = await review(openedAt,openedAt);
+  assert.deepEqual([valid.state,valid.owner,valid.assignmentAt,valid.dueAt],
+    ["overdue","teamA",openedAt,openedAt]);
+});

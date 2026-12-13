@@ -9,7 +9,8 @@ const period = {start:time.describe("Inclusive start in Unix seconds"), end:time
 export const input = z.strictObject({project:alias.describe("Project alias"), ...period}).refine(q => q.start < q.end);
 const incident = z.strictObject({id:alias, rule:alias.nullable(), opened:time});
 const stage = z.int().min(0).max(99);
-const send = z.strictObject({id:alias, incident:alias.nullable(), channel:alias.nullable(), stage:stage.nullable(), at:time});
+const send = z.strictObject({id:alias, incident:alias.nullable(), channel:alias.nullable(), stage:stage.nullable(), at:time,
+  subsecondNanos:z.int().min(0).max(999_999_999).optional()});
 export const cadences = z.array(z.strictObject({rule:alias,channel:alias,stage,minimumSeconds:time.min(1)}))
   .min(1).max(48).refine(rows => new Set(rows.map(r=>[r.rule,r.channel,r.stage].join(":"))).size===rows.length);
 export const source = z.strictObject({
@@ -46,7 +47,8 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
   let duplicateSends = 0;
   for (const s of data.sends.rows) {
     const prior = distinct.get(s.id);
-    if (prior && (prior.at !== s.at || prior.channel !== s.channel || prior.stage !== s.stage || prior.incident !== s.incident))
+    if (prior && (prior.at !== s.at || (prior.subsecondNanos ?? 0) !== (s.subsecondNanos ?? 0) ||
+      prior.channel !== s.channel || prior.stage !== s.stage || prior.incident !== s.incident))
       return {...empty,state:"conflict"};
     if (prior && s.at >= query.start && s.at < query.end) duplicateSends++;
     distinct.set(s.id,s);
@@ -54,7 +56,7 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
   const groups = new Map<string,Group>();
   const unmatchedSendIds:string[] = [];
   const selected = [...distinct.values()].filter(s => s.at >= query.start && s.at < query.end)
-    .sort((a,b) => a.at-b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    .sort((a,b) => a.at-b.at || (a.subsecondNanos ?? 0)-(b.subsecondNanos ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const s of selected) {
     const i = s.incident === null ? undefined : incidents.get(s.incident);
     if (i && i.opened > s.at) return {...empty,state:"conflict"};
@@ -77,7 +79,12 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
     if (sends.length < 2) continue;
     const policy=data.cadences?.find(c=>c.rule===rule && c.channel===channel && c.stage===stage);
     const later=sends.slice(1);
-    const intervalSeconds=later.map((s,i)=>s.at-sends[i]!.at);
+    // Borrow one second before dropping the remainder. This also preserves
+    // strict comparison against a whole-second cadence without epoch floats.
+    const intervalSeconds=later.map((s,i)=>{
+      const previous=sends[i]!;
+      return s.at-previous.at-Number((s.subsecondNanos ?? 0)<(previous.subsecondNanos ?? 0));
+    });
     const repetition:Result["repetitions"][number]={rule,incident,channel,stage,firstSend:sends[0]!.id,
       laterSends:later.map(s=>s.id),intervalSeconds};
     if (policy) {
