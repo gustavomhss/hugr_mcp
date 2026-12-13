@@ -17,6 +17,10 @@ These dimensions must not be summed into a tool total. In particular, `stripe/we
 
 The [unbuilt-design record](../designs/UNBUILT.md) explicitly preserves names and provider mixes, not full protocol specifications. `designed` records that historical triage state. Any implementation decision still needs source, scope and contract reconstruction under the [tool standard](tool-standard.md).
 
+## Historical-design expansion (staged, not qualified)
+
+See the [expansion candidate register](expansion-candidates.md) for the two isolated implementations within the historical ideas. The canonical inventory and its 128 design-only entries remain unchanged; the table above describes canonical lifecycle rather than a count of every staged source module.
+
 ## Development consolidated in PR #52
 
 Nine draft PRs were open at the initial inspection. PR #52 consolidates their related work, including the main changes through PR #59. The eight component PRs can be closed as incorporated after the combined integration passes review and merges; this is not a claim that each component PR was merged separately. The [integration PR](https://github.com/gustavomhss/hugr_mcp/pull/52) records its current acceptance and merge state.
