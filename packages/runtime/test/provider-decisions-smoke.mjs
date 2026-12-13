@@ -1,4 +1,5 @@
 // Production-dependency integration. Only the HTTP and AWS process boundaries are mocked.
+import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import { readFile, mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -7,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { collectDecisions, providerSchemas } from "../providers/session.mjs";
+import { collectDecisions, providerSchemas, preflight, replayBatch } from "../providers/session.mjs";
 import { createLocalServer } from "../src/server.ts";
 import { examples as stripe } from "../providers/stripe.examples.mjs";
 import { examples as pagerduty } from "../providers/pagerduty.examples.mjs";
@@ -77,6 +78,7 @@ const expected = {
 };
 
 let total = 0;
+let additionalProviderReads = 0;
 for (const { id, name } of cases) {
   const { options, now, query, mock, accountId = "123456789012", region = "us-east-1" } = examples.get(id);
   const prefix = id.split("/")[0];
@@ -114,44 +116,69 @@ for (const { id, name } of cases) {
       return { stdout: JSON.stringify(await mock({ service, operation, input })) };
     },
   };
-  const registry = await collectDecisions(config, deps);
-  const before = reads;
-  assert(before > 0, id);
-  const client = new Client({ name: "provider-smoke", version: "1" });
-  const server = createLocalServer(registry);
-  const [left, right] = InMemoryTransport.createLinkedPair();
-  try {
-    await server.connect(right);
-    await client.connect(left);
-    const { tools } = await client.listTools();
-    assert.deepEqual(tools.map(t => t.name), [name]);
-    const [tool] = tools;
-    assert.equal(tool.annotations.readOnlyHint, true);
-    assert.match(tool.description, /Provider snapshot started/);
-    const result = await client.callTool({ name, arguments: query });
-    assert(!result.isError, name + " " + JSON.stringify(result.content));
-    const { findings } = result.structuredContent;
-    assert.deepEqual(findings.query, query);
-    const [path, target] = expected[name];
-    assert.deepEqual(path.split(".").reduce((value, key) => value[key], findings.answer), target, name);
-    assert.match(findings.sourceSha256, /^[a-f0-9]{64}$/);
-    assert(!JSON.stringify([tools, result]).includes(marker));
-    assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
-    const invalid = await client.callTool({ name, arguments: { ...query, connection } });
-    assert.equal(invalid.isError, true);
-    for (const [key, spec] of Object.entries(tool.inputSchema.properties)) {
-      if (!Object.hasOwn(spec, "const")) continue;
-      assert.equal(spec.const, query[key]);
-      const mismatch = typeof spec.const === "number" ? spec.const + 1 : "other";
-      const other = await client.callTool({ name, arguments: { ...query, [key]: mismatch } });
-      assert.equal(other.isError, true);
+  async function verify(registry, before) {
+    const client = new Client({ name: "provider-smoke", version: "1" });
+    const server = createLocalServer(registry);
+    const [left, right] = InMemoryTransport.createLinkedPair();
+    try {
+      await server.connect(right);
+      await client.connect(left);
+      const { tools } = await client.listTools();
+      assert.deepEqual(tools.map(t => t.name), [name]);
+      const [tool] = tools;
+      assert.equal(tool.annotations.readOnlyHint, true);
+      assert.match(tool.description, /Provider snapshot started/);
+      const result = await client.callTool({ name, arguments: query });
+      assert(!result.isError, name + " " + JSON.stringify(result.content));
+      const { findings } = result.structuredContent;
+      assert.deepEqual(findings.query, query);
+      const [path, target] = expected[name];
+      assert.deepEqual(path.split(".").reduce((value, key) => value[key], findings.answer), target, name);
+      assert.match(findings.sourceSha256, /^[a-f0-9]{64}$/);
+      assert(!JSON.stringify([tools, result]).includes(marker));
+      assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
+      const invalid = await client.callTool({ name, arguments: { ...query, connection } });
+      assert.equal(invalid.isError, true);
+      for (const [key, spec] of Object.entries(tool.inputSchema.properties)) {
+        if (!Object.hasOwn(spec, "const")) continue;
+        assert.equal(spec.const, query[key]);
+        const mismatch = typeof spec.const === "number" ? spec.const + 1 : "other";
+        const other = await client.callTool({ name, arguments: { ...query, [key]: mismatch } });
+        assert.equal(other.isError, true);
+      }
+      assert.equal(reads, before);
+      return { result, input: tool.inputSchema };
+    } finally {
+      await client.close();
+      await server.close();
     }
-    assert.equal(reads, before);
-    console.log(JSON.stringify({ id, name, reads, answer: findings.answer }));
+  }
+
+  const directory = await mkdtemp(join(tmpdir(), "provider-snapshot-"));
+  try {
+    const HUGR_MCP_HISTORY_KEY = randomBytes(32).toString("hex");
+    config.history = { directory, snapshotTtlSeconds: 300 };
+    deps.env = { ...env, HUGR_MCP_HISTORY_KEY };
+    const deny = () => {
+      additionalProviderReads++;
+      assert.fail("unexpected provider read");
+    };
+    const status = await preflight(config, { ...deps, fetchImpl: deny, run: deny });
+    assert.equal(status.providerAccess, "not_checked");
+    assert.equal(reads, 0);
+    const registry = await collectDecisions(config, deps);
+    const before = reads;
+    assert(before > 0, id);
+    const original = await verify(registry, before);
+    const saved = await replayBatch(config, {
+      env: { HUGR_MCP_HISTORY_KEY }, clock: () => (now + 1) * 1000, fetchImpl: deny, run: deny,
+    });
+    assert.deepEqual(await verify(saved.registry, before), original);
+    const { answer } = original.result.structuredContent.findings;
+    console.log(JSON.stringify({ id, name, reads, answer }));
     total += reads;
   } finally {
-    await client.close();
-    await server.close();
+    await rm(directory, { recursive: true, force: true });
   }
 }
 
@@ -185,3 +212,6 @@ try {
   await rm(dir, { recursive: true, force: true });
 }
 console.log(JSON.stringify({ providerExamples: examples.size, readsExcludingSTS: total, stdio: true }));
+
+assert.equal(additionalProviderReads, 0);
+console.log(JSON.stringify({ preflight: cases.length, replayed: cases.length, additionalProviderReads }));

@@ -44,16 +44,18 @@ export async function mergeOptions(source, entry, now) {
   const { options, evidence, migrations } = source;
   try {
     const result = { ...options };
+    let validUntil = Infinity;
     if (expected) {
       const input = envelope.parse(await loadFile(evidence.file));
       if (input.id !== expected.id || input.scopeSha256 !== expected.scopeSha256 ||
           Object.keys(input.options).length !== evidence.fields.length ||
           evidence.fields.some(key => !Object.hasOwn(input.options, key))) fail("evidence_mismatch");
       if (input.observedAt > now || now - input.observedAt > evidence.maxAgeSeconds) fail("evidence_stale");
+      validUntil = input.observedAt + evidence.maxAgeSeconds + 1;
       for (const key of evidence.fields) result[key] = input.options[key];
     }
     if (migrations) result.manifest = await migrationManifest(migrations.directory, migrations.revision);
-    return entry.config.parse(result);
+    return { options: entry.config.parse(result), validUntil };
   } catch (err) {
     if (err instanceof CollectionFailure) throw err;
     fail(evidence || migrations ? "invalid_evidence" : "invalid_config");

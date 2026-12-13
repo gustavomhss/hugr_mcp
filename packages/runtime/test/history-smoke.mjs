@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createLocalServer } from "../src/server.ts";
-import { collectBatch, evidenceTemplates, providerSchemas } from "../providers/session.mjs";
+import { collectBatch, evidenceTemplates, providerSchemas, replayBatch } from "../providers/session.mjs";
 
 const schemas = providerSchemas();
 const groups = ["aws-records", "stripe", "vercel", "supabase", "sentry", "pagerduty", "cloudflare"];
@@ -46,7 +46,7 @@ async function exercise(id, sample, directory, fields = []) {
     }
     const [template] = evidenceTemplates(config);
     await writeFile(file, JSON.stringify({ ...template, observedAt: now, options: records }));
-  } else config.history = { directory };
+  } else config.history = { directory, snapshotTtlSeconds: 120 };
   const { registry, seeded } = await collectBatch(config, {
     env, clock: () => now * 1000,
     async fetchImpl(url) {
@@ -69,6 +69,15 @@ async function exercise(id, sample, directory, fields = []) {
     assert.deepEqual(seeded, [id]);
     assert.equal(registry.size, 0);
     return null;
+  }
+  if (config.history) {
+    const { registry: offline } = await replayBatch(config, {
+      env: { HUGR_MCP_HISTORY_KEY: env.HUGR_MCP_HISTORY_KEY }, clock: () => (now + 1) * 1000,
+    });
+    const [saved] = offline.values();
+    const [fresh] = registry.values();
+    const signal = new AbortController().signal;
+    assert.deepEqual(await saved.invoke(query, signal), await fresh.invoke(query, signal));
   }
   const server = createLocalServer(registry);
   const client = new Client({ name: "history", version: "1" });
@@ -130,10 +139,13 @@ async function verifyCommands(temp) {
   const file = join(temp, "client.json");
   const program = fileURLToPath(new URL("../bin/local-decisions.mjs", import.meta.url));
   const prefix = ["--import", new URL("./history-preload.mjs", import.meta.url).href, program];
-  const config = { version: 1, history: { directory }, sources: [{ id, options: first.options }] };
+  const config = { version: 1, history: { directory, snapshotTtlSeconds: 300 }, sources: [{ id, options: first.options }] };
   await writeFile(file, JSON.stringify(config));
   const launch = promisify(execFile);
   const options = { cwd: temp, env: { ...env, TEST_PHASE: "first" } };
+  const check = await launch(process.execPath, [...prefix, "--preflight", file], options);
+  assert.equal(JSON.parse(check.stdout).providerAccess, "not_checked");
+  assert(!check.stdout.includes(first.options.id));
   const { stdout, stderr } = await launch(process.execPath, [...prefix, "--collect-once", file], options);
   assert.equal(stderr, "");
   assert.deepEqual(JSON.parse(stdout), { ready: [], seeded: [id] });
@@ -151,6 +163,27 @@ async function verifyCommands(temp) {
     assert.equal(result.structuredContent.findings.answer.baselineAt, first.now);
   } finally { await client.close(); }
   assert.equal(diagnostics, "");
+  // Repeat on a fresh store with only scheduled collectors before the offline client.
+  config.history.directory = join(temp, "scheduled");
+  await writeFile(file, JSON.stringify(config));
+  const collect = [...prefix, "--collect-once", file];
+  const seed = await launch(process.execPath, collect, options);
+  assert.deepEqual(JSON.parse(seed.stdout), { ready: [], seeded: [id] });
+  const ready = await launch(process.execPath, collect, { cwd: temp, env: { ...env, TEST_PHASE: "second" } });
+  assert.deepEqual(JSON.parse(ready.stdout), { ready: [id], seeded: [] });
+  const reader = new Client({ name: "saved-command", version: "1" });
+  const local = new StdioClientTransport({
+    cwd: temp, command: process.execPath, args: [...prefix, "--replay", file],
+    env: { HUGR_MCP_HISTORY_KEY: env.HUGR_MCP_HISTORY_KEY, TEST_PHASE: "offline" },
+  });
+  try {
+    await reader.connect(local);
+    const [tool] = (await reader.listTools()).tools;
+    assert.match(tool.description, /Saved copy, expires/);
+    const saved = await reader.callTool({ name: tool.name, arguments: second.query });
+    checks[id](saved.structuredContent.findings.answer);
+    assert.equal(saved.structuredContent.findings.answer.baselineAt, first.now);
+  } finally { await reader.close(); }
   const refund = "stripe/ops_charge_refund_resolver";
   const { requests, ...fixed } = examples[refund].options;
   const raw = { version: 1, sources: [{ id: refund, options: fixed,

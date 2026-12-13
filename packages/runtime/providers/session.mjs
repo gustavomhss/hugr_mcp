@@ -1,4 +1,5 @@
-import { Bootstrap, settings, withHistory } from "./history.mjs";
+import { createHash } from "node:crypto";
+import { Bootstrap, canonical, inspectHistory, settings, withHistory } from "./history.mjs";
 import { evidenceConfig, mergeOptions, migrationConfig, template } from "./evidence.mjs";
 import { z } from "zod";
 import { bindDecisions } from "../src/candidates/operational-decisions.ts";
@@ -37,10 +38,12 @@ export function providerSchemas() {
   }));
 }
 
-function restrict(tool, scope, now) {
+function restrict(tool, scope, now, replay) {
   const descriptor = structuredClone(tool.descriptor);
   descriptor.description = "Provider snapshot started " + new Date(now * 1000).toISOString()
-    + ". Host records may supplement API data. Restart to refresh. "
+    + (replay ? ". Saved copy, expires " + new Date(replay.expiresAt * 1000).toISOString() + ". "
+      : ". Restart to refresh. ")
+    + "Host records may supplement API data. "
     + descriptor.description.replace(/^Local export only\. /, "");
   const { properties, required = [] } = descriptor.inputSchema;
   for (const [key, value] of Object.entries(scope)) {
@@ -54,6 +57,10 @@ function restrict(tool, scope, now) {
   return {
     id: tool.id, descriptor,
     async invoke(raw, signal) {
+      if (replay) {
+        const time = replay.clock();
+        if (time < now || time >= replay.expiresAt) return errorResult("snapshot_expired");
+      }
       if (Object.keys(scope).some(key => raw?.[key] !== scope[key])) return errorResult("invalid_arguments");
       return tool.invoke(raw, signal);
     },
@@ -72,30 +79,86 @@ export function evidenceTemplates(raw) {
   return parseSelection(raw).sources.map(source => template(source, catalog.get(source.id))).filter(Boolean);
 }
 
-// Finish validating all files, credentials and selectors before the first read.
-export async function collectBatch(raw, dependencies = {}) {
-  const { history, sources } = parseSelection(raw);
+const digest = config => createHash("sha256").update(JSON.stringify(canonical(config))).digest("hex");
+
+// Prepare transport closures only. No HTTP, CLI execution, state writes or
+// provider discovery is permitted in this phase.
+async function prepare({ history, sources }, dependencies) {
   const clock = () => Math.floor((dependencies.clock ?? Date.now)() / 1000);
   const plan = [];
   for (const source of sources) {
     const { id, connection = {} } = source;
     const entry = catalog.get(id);
     try {
-      const options = await mergeOptions(source, entry, clock());
+      const { options, validUntil } = await mergeOptions(source, entry, clock());
       const historyKey = entry.historyKey?.(options) ?? null;
       if (historyKey && !history) throw new CollectionFailure("history_required");
-      plan.push({ id, entry, options, historyKey, connection, open: prepareConnection(id, connection, dependencies) });
+      plan.push({ id, entry, options, validUntil, historyKey, connection, open: prepareConnection(id, connection, dependencies) });
     } catch (err) {
       const failure = err instanceof CollectionFailure ? err : new CollectionFailure("invalid_config");
       if (entry) failure.id = id;
       throw failure;
     }
   }
-  if (history && !plan.some(item => item.historyKey)) throw new CollectionFailure("history_unused");
+  if (history && !history.snapshotTtlSeconds && !plan.some(item => item.historyKey)) {
+    throw new CollectionFailure("history_unused");
+  }
+  return { clock, plan };
+}
+
+export async function preflight(raw, dependencies = {}) {
+  const config = parseSelection(raw);
+  const { plan } = await prepare(config, dependencies);
+  if (config.history) await inspectHistory(config.history, dependencies, true);
+  return {
+    status: "configuration_valid", providerAccess: "not_checked",
+    sources: plan.map(({ id, historyKey, validUntil }) => ({
+      id, history: Boolean(historyKey), evidence: Number.isFinite(validUntil),
+    })),
+    snapshotTtlSeconds: config.history?.snapshotTtlSeconds ?? null,
+  };
+}
+
+// Recreate the original fixed arguments and typed tools without running a
+// collector, reopening independent files or loading any provider credentials.
+export async function replayBatch(raw, dependencies = {}) {
+  const config = parseSelection(raw);
+  if (!config.history?.snapshotTtlSeconds) throw new CollectionFailure("snapshot_disabled");
+  const snapshot = await inspectHistory(config.history, dependencies);
+  if (snapshot.selection !== digest(config)) throw new CollectionFailure("snapshot_mismatch");
+  const { records, expiresAt, seeded } = snapshot;
+  const clock = () => Math.floor((dependencies.clock ?? Date.now)() / 1000);
+  const now = clock();
+  if (now >= expiresAt) throw new CollectionFailure("snapshot_expired");
+  if (records.some(r => r.at > now)) throw new CollectionFailure("history_clock");
+  const expected = new Set(config.sources.map(s => s.id));
+  for (const id of [...seeded, ...records.map(r => r.id)]) {
+    if (!catalog.has(id) || !expected.delete(id)) throw new CollectionFailure("snapshot_mismatch");
+  }
+  if (expected.size) throw new CollectionFailure("snapshot_mismatch");
+  if (!records.length) throw new CollectionFailure("snapshot_unseeded");
+  try {
+    const registry = new Map();
+    for (const { id, data, scope, at } of records) {
+      const [tool] = bindDecisions({ version: 1, sources: [{ id, data }] }).values();
+      registry.set(tool.descriptor.name, restrict(tool, scope, at, { clock, expiresAt }));
+    }
+    return { registry, seeded };
+  } catch { throw new CollectionFailure("snapshot_invalid"); }
+}
+
+export async function collectBatch(raw, dependencies = {}) {
+  const config = parseSelection(raw);
+  const { history } = config;
+  const { plan, clock } = await prepare(config, dependencies);
   return withHistory(history, dependencies, async scoped => {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]);
     const registry = new Map(), seeded = [];
+    const capture = history?.snapshotTtlSeconds ? {
+      selection: digest(config), records: [], seeded,
+      expiresAt: Math.min(clock() + history.snapshotTtlSeconds, ...plan.map(s => s.validUntil)),
+    } : null;
     let next = 0;
     async function worker() {
       while (next < plan.length && !signal.aborted) {
@@ -103,6 +166,7 @@ export async function collectBatch(raw, dependencies = {}) {
         const { id, entry, open, options, historyKey } = item;
         try {
           const now = clock();
+          if (now >= item.validUntil) throw new CollectionFailure("evidence_stale");
           const scope = entry.scope?.(options, now) ?? {};
           const state = historyKey ? scoped(item, now) : null;
           const io = await open(now, signal);
@@ -110,6 +174,7 @@ export async function collectBatch(raw, dependencies = {}) {
           const data = await entry.collect(options, io);
           const [tool] = bindDecisions({ version: 1, sources: [{ id, data }] }).values();
           registry.set(tool.descriptor.name, restrict(tool, scope, now));
+          capture?.records.push({ id, at: now, scope, data });
         } catch (err) {
           if (err instanceof Bootstrap) {
             seeded.push(id);
@@ -124,7 +189,9 @@ export async function collectBatch(raw, dependencies = {}) {
     try {
       await Promise.all(Array.from({ length: Math.min(3, plan.length) }, worker));
       if (signal.aborted || registry.size + seeded.length !== plan.length) throw new CollectionFailure("timeout");
-      return { registry, seeded: seeded.sort() };
+      if (capture && clock() >= capture.expiresAt) throw new CollectionFailure("snapshot_expired");
+      seeded.sort();
+      return capture ? { registry, seeded, capture } : { registry, seeded };
     } finally {
       controller.abort();
     }

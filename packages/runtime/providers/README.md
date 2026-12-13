@@ -2,7 +2,7 @@
 
 This optional checkout launcher collects records **when the MCP process starts**. The client lists and calls only the selected decisions. Each call works from that snapshot, including repeat calls with new thresholds. Restart to refresh. The 108-tool offline command and standalone archive stay unchanged.
 
-[Local history and independent records](history.md) explains optional cross-session comparisons, the one-shot collector and importing refreshed evidence. Without these options, the selection remains stateless.
+Use `--preflight /absolute/private/selection.json` to check local configuration before collection. To share the latest batch with an MCP process that has no provider credentials, [enable encrypted replay](history.md#query-a-scheduled-collection). The [history guide](history.md) also covers optional cross-session comparisons and importing refreshed evidence. Without these options, the selection remains stateless.
 
 ## Run a scoped session
 

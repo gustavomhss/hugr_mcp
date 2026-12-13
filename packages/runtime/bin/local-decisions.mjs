@@ -10,7 +10,7 @@ async function migrations(dir, revision, historyPath) {
 }
 
 const args = process.argv.slice(2);
-const provider = ["--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
+const provider = ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
 let providerError;
 try {
   const fromSql = args[0] === "--migrations";
@@ -21,6 +21,9 @@ try {
   if (provider) providerError = (await import("../providers/transport.mjs")).CollectionFailure;
   if (args[0] === "--schemas" || args[0] === "--provider-schemas") {
     process.stdout.write(JSON.stringify(provider ? remote.providerSchemas() : sourceSchemas(), null, 2) + "\n");
+  } else if (args[0] === "--preflight") {
+    const status = await remote.preflight(await loadFile(args[1]));
+    process.stdout.write(JSON.stringify(status) + "\n");
   } else if (args[0] === "--evidence-templates") {
     const templates = remote.evidenceTemplates(await loadFile(args[1]));
     process.stdout.write(JSON.stringify(templates, null, 2) + "\n");
@@ -31,9 +34,10 @@ try {
   } else {
     const { createLocalServer } = await import("../src/server.ts");
     const { readResultTextMode } = await import("../src/result-text.ts");
-    const batch = provider ? await remote.collectBatch(await loadFile(args[1])) : null;
+    const batch = args[0] === "--replay" ? await remote.replayBatch(await loadFile(args[1]))
+      : provider ? await remote.collectBatch(await loadFile(args[1])) : null;
     if (batch?.seeded.length) {
-      process.stderr.write("First observation saved. Collect again later for " + batch.seeded.join(", ") + ".\n");
+      process.stderr.write("Baseline only. Collect again later for " + batch.seeded.join(", ") + ".\n");
     }
     const tools = batch?.registry ?? bindDecisions(fromSql ? await migrations(args[1], args[2], args[3]) : await loadFile(args[0]));
     const server = createLocalServer(tools, { textMode: readResultTextMode(process.env.HUGR_MCP_TEXT_MODE) });

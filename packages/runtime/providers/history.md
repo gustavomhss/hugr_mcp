@@ -1,6 +1,6 @@
 # Reuse observations across provider sessions
 
-Two independent features reduce repeat preparation. A private history store carries selected observations into the next collection for 13 decisions. A trusted local producer can refresh selected inputs for 21 decisions, including those 13. The default provider mode keeps no state. No background service runs and no provider writes are performed.
+All 38 provider decisions can optionally save a batch for later queries. A private history store carries selected observations into the next collection for 13 decisions. A trusted local producer can refresh selected inputs for 21 decisions, including those 13. The default provider mode keeps no state. No background service runs and no provider writes are performed.
 
 ## Start with a baseline
 
@@ -30,7 +30,31 @@ node packages/runtime/bin/local-decisions.mjs --collect-once /absolute/private/s
 
 The result lists inventory IDs under `ready` and `seeded`. Stripe seeds the first reference without issuing a comparison. Later, start the usual client with `node packages/runtime/bin/local-decisions.mjs --providers /absolute/private/selection.json` and call `stripe_requirement_deadlines` with `{"account":"shop"}`. It compares the new observation to the previous one and advances the baseline. If you launch MCP first, a seeded tool is omitted on that run and stderr lists its ID. Other tools can still be used. Restart after a later observation becomes meaningful.
 
-A local scheduler can invoke `--collect-once` with the same configuration. Both commands contact providers and advance history. Avoid back-to-back runs if the previous interval matters. The command does not install a schedule or save a separate report. Select intervals appropriate for retention, billing and API limits. Confirm that any independent producers have published the next batch first.
+A local scheduler can invoke `--collect-once` with the same configuration. Both commands contact providers and advance history. Avoid back-to-back runs if the previous interval matters. No schedule is installed. By default, only the selected comparison checkpoints persist. Select intervals appropriate for retention, billing and API limits. Confirm that any independent producers have published the next batch first.
+
+## Query a scheduled collection
+
+To reuse a completed comparison without another provider read, add `"snapshotTtlSeconds": 900` inside the `history` object above. This enables 15 minutes of replay for the whole selection. Replay also works with a selection that has no comparison checkpoints. The host needs a private directory and key in either case.
+
+Run these commands in the collector environment with the required provider credentials and history key.
+
+```sh
+node packages/runtime/bin/local-decisions.mjs --preflight /absolute/private/selection.json
+node packages/runtime/bin/local-decisions.mjs --collect-once /absolute/private/selection.json
+```
+
+Preflight checks the selection, local evidence and migration inputs, credential settings and configured storage. It may read local files. It makes no provider calls, launches no AWS CLI, takes no lock and writes no history. A result of `providerAccess: "not_checked"` leaves CLI installation, identity, permissions, connectivity and actual responses unverified.
+
+Once a tool is listed under `ready`, configure the MCP client to start the following process with the same selection and history key. Omit provider credentials from its environment.
+
+```sh
+node packages/runtime/bin/local-decisions.mjs --replay /absolute/private/selection.json
+```
+
+- Both `--collect-once` and `--providers` replace the saved batch on success. Replay reads one committed batch without advancing history, reopening evidence or migration files, or contacting providers. The original fixed query arguments still apply. Reconnect to see a newer batch.
+- Choose 1 to 86400 seconds from collection start. The earliest external evidence expiration can shorten this window for every tool. The separate `maxAgeSeconds` setting controls reuse of comparison checkpoints. Expired copies reject calls even in an open replay session. Expiration does not erase the file.
+- A reader with the key, selection and store can access retained observations even after provider credentials change. Replay cannot check current provider authorization. Keep a separate key and directory per authorized audience. Protect the selection too. Normalized data can include sensitive identifiers and independent records. The encrypted file shares the 5 MiB limit with checkpoints. Existing checkpoint files remain readable. Back up the store before enabling replay if older launchers must read it later.
+- `snapshot_disabled` means no lifetime was configured. `snapshot_missing` means no copy was saved. A changed selection, including paths, order of sources or lifetime, gives `snapshot_mismatch`. A baseline-only batch gives `snapshot_unseeded`. Wait for the next meaningful interval before collecting again. A stale batch gives `snapshot_expired`. Replay never falls back to provider access.
 
 ## Choose which observations to retain
 
