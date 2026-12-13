@@ -2,6 +2,16 @@
 
 These experimental adapters collect in the host's authorized commercial AWS account and region. See [synthetic options and matching queries](./aws-records.examples.mjs). Times are Unix seconds. Use non-sensitive aliases for all output identifiers. Protect the host configuration, including policy baselines. All four adapters require independent host evidence. No live accounts were used for the example tests.
 
+## Optional exact names
+
+The default options below pin immutable identifiers. A host may instead set `resolveByName: true` in the source options to authorize the **current** resources at the exact configured names. Choose one mode for the entire selection. The client cannot select names. No new IAM permissions are needed.
+
+- For both RDS decisions omit every `resourceId`. Keep the same aliases, names and independent evidence. One [DescribeDBInstances](https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_DescribeDBInstances.html) call filters by the selected `db-instance-id` values. It must return exactly those instances with distinct [DbiResourceId values](https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_DBInstance.html) and matching regional account ARNs in one page. This replaces N inventory calls with one. Per-instance metrics and billable requests are unchanged.
+- For rotation replace every `arn` with `name`, for example `{"item":"key","name":"sample"}` with a separate calendar. The same DescribeSecret read must return both the exact name and its complete regional account ARN.
+- For IAM omit `roleId`. The first GetRole read supplies the [stable RoleId](https://docs.aws.amazon.com/IAM/latest/APIReference/API_Role.html). The second must confirm it after reading the inline policy. Creation must precede or coincide with approval.
+
+Names can be reused. Keep explicit identifiers when identity must be fixed before collection. In name mode the optional RDS and rotation histories retain a SHA-256 digest of each resolved identity. A changed identity under the same retained selection fails collection. Changing selection or mode, starting without history or letting history expire removes that continuity check. A fresh read cannot independently verify that historical evidence applies to the resource. Rebind any external evidence to the new configuration before use.
+
 ## RDS
 
 Both RDS decisions require [rds:DescribeDBInstances](https://docs.aws.amazon.com/cli/latest/reference/rds/describe-db-instances.html) and [cloudwatch:GetMetricStatistics](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-statistics.html). Select standalone PostgreSQL, MariaDB or MySQL instances in `databases` by the DB identifier `name`, immutable `resourceId` and alias `id`. Set `account` to a display alias. By supplying `stableSince`, the host attests the identifier, instance class, storage type, single storage volume and allocated capacity have remained unchanged since that second through collection. It must cover the full requested interval. Current inventory cannot prove historical stability. [RDS metrics](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-metrics.html) are scoped by DB instance identifier.

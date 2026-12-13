@@ -24,7 +24,7 @@ For **stripe/ops_charge_refund_resolver**, evidence fields are `requests` and `c
 
 ## Discover a bounded set instead of maintaining IDs
 
-Both alternatives below are opt-in host `options`. Use the explicit lists above for narrower access. Native IDs are replaced in answers by the stable labels described above. Empty selections produce empty results. Oversize selections fail as a whole. No truncation or automatic fallback occurs.
+The alternatives below are opt-in host `options`. Use the explicit lists above for narrower access. Native IDs are replaced in answers by the stable labels described above. Empty order or subscriber cohorts produce empty results. Oversize selections fail as a whole. No truncation or automatic fallback occurs.
 
 ### One customer's payment attempts
 
@@ -45,3 +45,33 @@ For `stripe/entitlement_rollout_verifier`, choose this only if authorized to ins
 ```
 
 The host [lists subscriptions](https://docs.stripe.com/api/subscriptions/list) with the exact price and active status. This selection excludes test clocks. Up to 64 single-item subscriptions may cover up to 14 distinct customers. The host groups subscriptions by customer across pages before checking [active entitlements](https://docs.stripe.com/api/entitlements/active-entitlement/list). Each recipient has one lookup sequence and retains all qualifying subscription labels. Customer labels use prefix `c`. Missing access in the application cannot be inferred from an absent Stripe entitlement alone.
+
+### Requested capabilities on one connected account
+
+For `stripe/account_capability_inspector`, enable host history and authorize the platform key to [list capabilities](https://docs.stripe.com/api/capabilities/list) for this account.
+
+```json
+{"account":"shop","id":"acct_A","automatic":true,"capabilities":"requested"}
+```
+
+One complete list of up to 100 entries must contain one to six [requested capabilities](https://docs.stripe.com/api/capabilities/object). A response with more pages fails because the endpoint documents no cursor parameters. Each selected capability receives a stable label with prefix `c`. Its current due keys and deadline come from that same response. A changed set of requested capabilities seeds a fresh baseline and omits the tool for that session. This selection has separate history from explicit ID lists.
+
+### Current recurring price by lookup key
+
+For `stripe/cancellation_spike_analysis`, replace `price` with `priceLookupKey` and allow [listing prices](https://docs.stripe.com/api/prices/list).
+
+```json
+{"account":"shop","live":false,"plan":"basic","priceLookupKey":"basic_monthly","fixedLifetimePrice":true}
+```
+
+Use a key of 1–128 ASCII letters, digits, underscores, periods or hyphens. Exactly one active recurring price must match the key and mode. The subscriptions query covers that price alone. Use the explicit price ID to pin a cohort across key reassignments. The host still requires the fixed lifetime assumption for every subscription.
+
+### Single captured charge by PaymentIntent
+
+For `stripe/ops_charge_refund_resolver`, replace `id` with `paymentIntent` when the approval ledger refers to one payment with a single effective capture.
+
+```json
+{"account":"shop","live":false,"charge":"sale","paymentIntent":"pi_A","capturedAt":1699999910,"requests":[{"id":"request","amountMinor":400,"currency":"usd","state":"approved","at":1699999920}]}
+```
+
+The host [lists charges](https://docs.stripe.com/api/charges/list) for that PaymentIntent across pages, up to 64 attempts. Exactly one charge must have succeeded with a positive captured amount and a true capture flag. Other attempts must have failed with zero captured amount. The resulting charge ID scopes the refund list. The [charge creation timestamp](https://docs.stripe.com/api/charges/object) supplies only a lower bound for the independently supplied capture time. The example uses synthetic evidence.

@@ -81,3 +81,32 @@ Resolve up to 16 declared D1 and KV bindings using [D1 Metadata Read](https://de
 and [Workers KV Storage Metadata Read](https://developers.cloudflare.com/api/kv/namespaces/methods/get/).
 Other binding types are excluded. Generated binding and target aliases follow first occurrence in approval order,
 then declaration order. Failed lookups reject the snapshot. Deployment state and service health are outside scope.
+
+## Optional host shortcuts
+
+These alternatives keep the same MCP arguments. Account ID, time windows, scope aliases and independent
+assertions stay on the host. Each discovery runs during collection. Replay uses the saved observations.
+
+- **Audit** — Set `history: "unavailable"` for an initial check of actor references in the logs alone.
+  Recognized actors remain `incomplete` and unknown actors remain `unknown_actor`. Supply the ledger to check gaps.
+- **Fleet** — Replace the device array with `devices: { byName: [{ name: "host-01", site: "branch" }] }`.
+  This reads up to four pages of 50 account [DEX device observations](https://developers.cloudflare.com/api/zero-trust/dex/devices/methods/list/)
+  using `source=raw` (last seven days) for the selected interval through the final bucket.
+  Supply 1–20 exact, case-sensitive names and site assignments. Missing names, conflicting names or IDs,
+  and overflow reject collection. Repeated identical pairs are allowed. Use explicit IDs to pin device identity.
+- **Posture** — Use `devices: "account_physical_devices"` for the entire current
+  [physical inventory](https://developers.cloudflare.com/api/zero-trust/devices/methods/list/) of one authorized account.
+  Requires Zero Trust Read. The single cursor page must contain 1–31 unique IDs with no continuation.
+  Aliases follow sorted IDs. Use full snapshots only. Supply independent roster coverage and evaluations
+  for that scope. Current devices alone cannot establish past membership or assessment results.
+- **DNS** — With Zone Zone Read, replace the zone ID with `zoneId: { name: "example.org" }` to
+  [resolve a unique zone](https://developers.cloudflare.com/api/zones/methods/list/) by account and exact name.
+  The default list excludes internal zones. The detail read rechecks the name, ID and account.
+  Independently, use `desired: { generateAliases: true, rows: [{ name: "www.example.org", type: "A", value: "192.0.2.1" }] }`.
+  Canonical names and typed values receive aliases in first occurrence order. Supply the intended values independently.
+- **Notifications** — Set `useHistoryIds: true` when the destination ledger carries exact send IDs.
+  Use `links: [{ historyId, trigger }]` and receipt rows `{ id, historyId, destination, at }`.
+  The adapter assigns attempt aliases by exact ID. Missing links remain partial. Keep independent triggers and receipts.
+- **Worker** — Set `versionId: "latest"` to resolve the first [listed version](https://developers.cloudflare.com/api/workers/legacy/scripts/versions/methods/list/)
+  of the specified script (page 1, one result). The version detail must match that ID. Latest means newest
+  at collection time, independent of deployment or approval. Use an explicit UUID for a fixed candidate.

@@ -23,7 +23,7 @@ for (const group of [awsMetrics, awsRecords, cloudflare, stripe, vercel, pagerdu
 }
 
 const selection = z.strictObject({
-  version: z.literal(1), history: settings.optional(),
+  version: z.literal(1), bindScope: z.boolean().optional(), history: settings.optional(),
   sources: z.array(z.strictObject({
     evidence: evidenceConfig.optional(), migrations: migrationConfig.optional(),
     id: z.string(), connection: z.unknown().optional(), options: z.unknown(),
@@ -38,7 +38,7 @@ export function providerSchemas() {
   }));
 }
 
-function restrict(tool, scope, now, replay) {
+function restrict(tool, scope, now, { bindScope, replay }) {
   const descriptor = structuredClone(tool.descriptor);
   descriptor.description = "Provider snapshot started " + new Date(now * 1000).toISOString()
     + (replay ? ". Saved copy, expires " + new Date(replay.expiresAt * 1000).toISOString() + ". "
@@ -53,7 +53,15 @@ function restrict(tool, scope, now, replay) {
     properties[key].const = value;
     if (!required.includes(key)) required.push(key);
   }
-  descriptor.inputSchema.required = required;
+  const fixed = Object.keys(scope);
+  if (bindScope && fixed.length) {
+    // Publish the same non-secret scope values the original schema exposes.
+    descriptor.description += " Fixed by host " + JSON.stringify(scope) + ".";
+    for (const key of fixed) delete properties[key];
+    descriptor.inputSchema.required = required.filter(key => !Object.hasOwn(scope, key));
+  } else {
+    descriptor.inputSchema.required = required;
+  }
   return {
     id: tool.id, descriptor,
     async invoke(raw, signal) {
@@ -61,7 +69,13 @@ function restrict(tool, scope, now, replay) {
         const time = replay.clock();
         if (time < now || time >= replay.expiresAt) return errorResult("snapshot_expired");
       }
-      if (Object.keys(scope).some(key => raw?.[key] !== scope[key])) return errorResult("invalid_arguments");
+      if (bindScope && fixed.length) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw) || fixed.some(k => Object.hasOwn(raw, k))) {
+          return errorResult("invalid_arguments");
+        }
+        return tool.invoke({ ...raw, ...scope }, signal);
+      }
+      if (fixed.some(key => raw?.[key] !== scope[key])) return errorResult("invalid_arguments");
       return tool.invoke(raw, signal);
     },
   };
@@ -141,7 +155,7 @@ export async function replayBatch(raw, dependencies = {}) {
     const registry = new Map();
     for (const { id, data, scope, at } of records) {
       const [tool] = bindDecisions({ version: 1, sources: [{ id, data }] }).values();
-      registry.set(tool.descriptor.name, restrict(tool, scope, at, { clock, expiresAt }));
+      registry.set(tool.descriptor.name, restrict(tool, scope, at, { bindScope: config.bindScope, replay: { clock, expiresAt } }));
     }
     return { registry, seeded };
   } catch { throw new CollectionFailure("snapshot_invalid"); }
@@ -167,13 +181,13 @@ export async function collectBatch(raw, dependencies = {}) {
         try {
           const now = clock();
           if (now >= item.validUntil) throw new CollectionFailure("evidence_stale");
-          const scope = entry.scope?.(options, now) ?? {};
           const state = historyKey ? scoped(item, now) : null;
           const io = await open(now, signal);
           if (state) io.history = state;
           const data = await entry.collect(options, io);
+          const scope = entry.scope?.(options, now, data) ?? {};
           const [tool] = bindDecisions({ version: 1, sources: [{ id, data }] }).values();
-          registry.set(tool.descriptor.name, restrict(tool, scope, now));
+          registry.set(tool.descriptor.name, restrict(tool, scope, now, { bindScope: config.bindScope }));
           capture?.records.push({ id, at: now, scope, data });
         } catch (err) {
           if (err instanceof Bootstrap) {

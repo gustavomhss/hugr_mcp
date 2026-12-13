@@ -155,3 +155,24 @@ test("one host session combines multiple sources and never refreshes on a client
   }
   assert.equal(calls, startup);
 });
+
+test("EC2 inventory reads require verified STS identity and exactly the allowed operation", async () => {
+  const accountId = "123456789012", region = "us-west-2";
+  const calls = [];
+  const open = prepareConnection("aws-ec2/instance_health_triage", { accountId, region }, {
+    env: { AWS_ACCESS_KEY_ID: "synthetic", AWS_SECRET_ACCESS_KEY: "synthetic" },
+    async run(_, args) {
+      calls.push(args.slice(0, 4));
+      return { stdout: JSON.stringify(args[0] === "sts" ? { Account: accountId } : { Reservations: [] }) };
+    },
+  });
+  const io = await open(now, signal);
+  for (const pair of [["ec2", "describe-images"], ["ec2", "start-instances"], ["ec2x", "describe-instances"]]) {
+    await assert.rejects(io.aws(...pair), code("invalid_request"));
+  }
+  assert.deepEqual(await io.aws("ec2", "describe-instances", { Filters: [{ Name: "tag:Service", Values: ["shop"] }] }),
+    { Reservations: [] });
+  assert.deepEqual(calls, [
+    ["sts", "get-caller-identity", "--region", region], ["ec2", "describe-instances", "--region", region],
+  ]);
+});

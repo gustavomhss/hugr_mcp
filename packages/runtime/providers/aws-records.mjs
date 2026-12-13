@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
 const alias = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,23}$/);
@@ -16,15 +17,24 @@ function json(s) {
   try { return JSON.parse(s); } catch { check(false); }
 }
 
+const resolveByName = z.literal(true).optional();
+const identity = z.string().regex(/^[a-f0-9]{64}$/).optional();
+function pin(value, old) {
+  const digest = createHash("sha256").update(value).digest("hex");
+  check(!old || old.identity===digest);
+  return digest;
+}
+const resourceId = z.string().regex(/^db-[A-Z0-9]{1,60}$/);
 const db = z.strictObject({
   id: alias, name: z.string().regex(/^[a-z][a-z0-9-]{0,62}$/),
-  resourceId: z.string().regex(/^db-[A-Z0-9]{1,60}$/),
+  resourceId:resourceId.optional(),
   stableSince: time.optional(),
 });
 const selected = (schema, limit) => z.array(schema).min(1).max(limit)
-  .refine(rows => ["id","name","resourceId"].every(k => distinct(rows,k)));
+  .refine(rows => ["id","name"].every(k => distinct(rows,k)));
 
 const tracking = {
+  resolveByName,
   trackConfiguration:z.literal(true).optional(),
   stability:z.array(z.strictObject({id:alias,stableSince:time})).min(1).max(15).optional(),
 };
@@ -33,6 +43,8 @@ function matches(rows, evidence, key) {
     rows.every(row => evidence.some(e => e[key] === row[key]));
 }
 function stabilityInput(o) {
+  if (o.resolveByName ? o.databases.some(d=>d.resourceId!==undefined)
+    : o.databases.some(d=>d.resourceId===undefined) || !distinct(o.databases,"resourceId")) return false;
   return o.stability
     ? matches(o.databases,o.stability,"id") && o.databases.every(d=>d.stableSince===undefined)
     : o.databases.every(d=>d.stableSince!==undefined);
@@ -51,7 +63,7 @@ const dbHistory = {
 const observedDb = z.strictObject({
   id:alias, type:z.string().regex(/^db\.[a-z][a-z0-9]*\.[a-z0-9]+$/).max(64),
   storage:z.string().regex(/^[a-z0-9-]{1,16}$/), gib:z.int().positive().max(97656),
-  otherAt:time.nullable(),
+  otherAt:time.nullable(),identity,
 });
 // The most recent contrary observation invalidates even a repeated matching
 // observation until the independently attested interval starts after it.
@@ -75,7 +87,8 @@ function guard(o,io) {
       }
       const changed = old && (type!==old.type || storage!==old.storage || gib!==old.gib);
       const otherAt = wrongTag ? io.now : changed ? prev.at : old?.otherAt??null;
-      next.push(observedDb.parse({id:row.id,type,storage,gib,otherAt}));
+      const binding = o.resolveByName ? {identity:pin(r.DbiResourceId,old)} : {};
+      next.push(observedDb.parse({id:row.id,type,storage,gib,otherAt,...binding}));
       return otherAt===null || otherAt<row.stableSince;
     },
     save:()=>io.history.save(next),
@@ -84,16 +97,33 @@ function guard(o,io) {
 const storageTime = (o,now) => o.asOf ?? (Math.floor(now/60)-o.lagMinutes)*60;
 const costTime = (o,now) => o.start ?? (Math.floor(now/day)-o.lagDays)*day;
 
-async function instance(io, row, start) {
-  check(row.stableSince <= start);
-  const result = await io.aws("rds","describe-db-instances",{DBInstanceIdentifier:row.name});
-  check(result.Marker === undefined && Array.isArray(result.DBInstances) && result.DBInstances.length === 1);
-  const r = result.DBInstances[0];
-  check(r.DBInstanceIdentifier === row.name && r.DbiResourceId === row.resourceId &&
+function verifyInstance(io,row,start,r) {
+  check(r.DBInstanceIdentifier === row.name && resourceId.safeParse(r.DbiResourceId).success &&
+    (row.resourceId===undefined || r.DbiResourceId===row.resourceId) &&
     r.DBInstanceArn === `arn:aws:rds:${io.region}:${io.accountId}:db:${row.name}` &&
     seconds(r.InstanceCreateTime) <= start && !r.DBClusterIdentifier &&
     ["mysql","mariadb","postgres"].includes(r.Engine));
   return r;
+}
+
+async function* instancesFor(io,rows,start,byName) {
+  check(rows.every(row=>row.stableSince<=start));
+  if (byName) {
+    const {Marker,DBInstances} = await io.aws("rds","describe-db-instances",{
+      Filters:[{Name:"db-instance-id",Values:rows.map(row=>row.name)}],MaxRecords:20,
+    });
+    check(Marker===undefined && Array.isArray(DBInstances) && DBInstances.length===rows.length &&
+      distinct(DBInstances,"DbiResourceId"));
+    const resolved = rows.map(row=>[row,verifyInstance(io,row,start,
+      DBInstances.find(r=>r.DBInstanceIdentifier===row.name) ?? {})]);
+    yield* resolved;
+    return;
+  }
+  for (const row of rows) {
+    const result = await io.aws("rds","describe-db-instances",{DBInstanceIdentifier:row.name});
+    check(result.Marker === undefined && Array.isArray(result.DBInstances) && result.DBInstances.length === 1);
+    yield [row,verifyInstance(io,row,start,result.DBInstances[0])];
+  }
 }
 
 async function points(io, name, metric, start, end, period) {
@@ -128,8 +158,7 @@ const storage = {
     const start = asOf-120;
     check(start >= io.now-14*day && asOf+60 <= io.now);
     const readings = [];
-    for (const row of databases) {
-      const r = await instance(io,row,start);
+    for await (const [row,r] of instancesFor(io,databases,start,o.resolveByName)) {
       if (!history.observe(row,r)) { coverage="partial"; continue; }
       check(Number.isInteger(r.AllocatedStorage) && r.AllocatedStorage > 0 &&
         !r.PendingModifiedValues?.AllocatedStorage && !r.AdditionalStorageVolumes?.length);
@@ -160,8 +189,7 @@ const cost = {
     const TimePeriod = {Start:iso(start).slice(0,10),End:iso(end).slice(0,10)};
     const instances = [], charges = [], cpu = [];
     let billing = "complete", usage = "complete";
-    for (const row of databases) {
-      const r = await instance(io,row,start);
+    for await (const [row,r] of instancesFor(io,databases,start,o.resolveByName)) {
       if (!history.observe(row,r)) {
         inventory = billing = usage = "partial";
         instances.push({id:row.id,storage:null,family:null});
@@ -203,12 +231,13 @@ const ordered = c=>c.startsAt<=c.dueAt;
 const schedule = z.strictObject({item:alias,...cycleFields}).refine(ordered);
 const secretTarget = z.strictObject({
   item:alias,
-  arn:z.string().regex(/^arn:aws:secretsmanager:[a-z0-9-]+:\d{12}:secret:[A-Za-z0-9/_+=.@-]{1,512}-[A-Za-z0-9]{6}$/),
+  name:z.string().regex(/^[A-Za-z0-9/_+=.@-]{1,256}$/).optional(),
+  arn:z.string().regex(/^arn:aws:secretsmanager:[a-z0-9-]+:\d{12}:secret:[A-Za-z0-9/_+=.@-]{1,512}-[A-Za-z0-9]{6}$/).optional(),
 });
 const inlineTarget = secretTarget.extend(cycleFields).refine(ordered);
 const savedCycle = z.strictObject({...cycleFields,last:time.nullable()}).refine(ordered);
 const savedRotation = z.strictObject({
-  item:alias,current:savedCycle,prior:savedCycle.nullable(),
+  item:alias,identity,current:savedCycle,prior:savedCycle.nullable(),
 }).refine(r=>!r.prior || (r.prior.cycle!==r.current.cycle && r.prior.startsAt<r.current.startsAt &&
   r.prior.dueAt<r.current.startsAt && r.prior.last!==null && r.prior.last<r.current.startsAt));
 function advance(old,current,at) {
@@ -241,14 +270,17 @@ function advance(old,current,at) {
 const rotation = {
   evidenceFields:["calendar"],
   historyKey:o=>o.trackRotations ? {
-    account:o.account,targets:o.secrets.map(({item,arn})=>({id:item,arn})).sort(byId),
+    account:o.account,targets:o.secrets.map(({item,...target})=>({id:item,...(o.resolveByName?{name:target.name}:{arn:target.arn})})).sort(byId),
   } : null,
   config:z.strictObject({
-    account:alias,singleRotationPerCycle:z.literal(true),trackRotations:z.literal(true).optional(),
+    resolveByName,account:alias,singleRotationPerCycle:z.literal(true),trackRotations:z.literal(true).optional(),
     secrets:z.array(z.union([inlineTarget,secretTarget])).min(1).max(30)
-      .refine(a=>distinct(a,"item")&&distinct(a,"arn")),
+      .refine(a=>distinct(a,"item")),
     calendar:z.array(schedule).min(1).max(30).optional(),
-  }).refine(o=>o.calendar ? matches(o.secrets,o.calendar,"item") &&
+  }).refine(o=>o.resolveByName
+    ? distinct(o.secrets,"name") && o.secrets.every(s=>s.name!==undefined && s.arn===undefined)
+    : distinct(o.secrets,"arn") && o.secrets.every(s=>s.arn!==undefined && s.name===undefined))
+    .refine(o=>o.calendar ? matches(o.secrets,o.calendar,"item") &&
     o.secrets.every(s=>s.cycle===undefined) && sameStart(o.calendar)
     : o.secrets.every(s=>s.cycle!==undefined) && sameStart(o.secrets))
     .refine(o=>!o.trackRotations || o.secrets.length<=24),
@@ -260,19 +292,24 @@ const rotation = {
     const prev = trackRotations && io.history.previous;
     const prior = prev ? z.array(savedRotation).max(24).parse(prev.value) : [];
     if (prev) check(prev.at<=io.now && matches(secrets,prior,"item") && sameStart(prior.map(p=>p.current)));
-    for (const {arn,...inline} of secrets) {
+    for (const {arn,name,...inline} of secrets) {
       const {item,...cycle} = calendar?.find(c=>c.item===inline.item) ?? inline;
-      check(arn.startsWith(`arn:aws:secretsmanager:${io.region}:${io.accountId}:secret:`) && cycle.startsAt<=io.now);
-      const r = await io.aws("secretsmanager","describe-secret",{SecretId:arn});
-      check(r.ARN===arn && !r.DeletedDate && seconds(r.CreatedDate)<=cycle.startsAt);
+      const prefix = `arn:aws:secretsmanager:${io.region}:${io.accountId}:secret:`;
+      check((!arn || arn.startsWith(prefix)) && cycle.startsAt<=io.now);
+      const r = await io.aws("secretsmanager","describe-secret",{SecretId:arn??name});
+      check(arn ? r.ARN===arn : r.Name===name && typeof r.ARN==="string" &&
+        r.ARN.slice(0,-7)===prefix+name && /^-[A-Za-z0-9]{6}$/.test(r.ARN.slice(-7)));
+      check(!r.DeletedDate && seconds(r.CreatedDate)<=cycle.startsAt);
       let last = null;
       if (r.RotationEnabled!==true || r.LastRotatedDate==null) coverage="partial";
       else {
         last = Math.floor(seconds(r.LastRotatedDate));
         check(last<=io.now && last>=Math.floor(seconds(r.CreatedDate)));
       }
-      const state = advance(prior.find(p=>p.item===item),{...cycle,last},prev?.at);
-      next.push({item,...state});
+      const old = prior.find(p=>p.item===item);
+      const binding = name && trackRotations ? {identity:pin(r.ARN,old)} : {};
+      const state = advance(old,{...cycle,last},prev?.at);
+      next.push({item,...state,...binding});
       function add({last,...window},id) {
         cycles.push({item,...window});
         if (last!==null && last>=window.startsAt) records.push({id,item,cycle:window.cycle,completedAt:last});
@@ -325,20 +362,22 @@ function canonical(value) {
   if (typeof value!=="object") return value;
   return Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,canonical(v)]);
 }
+const roleIdentifier = z.string().regex(/^AROA[A-Z0-9]{12,64}$/);
 const roleReview = {
   evidenceFields:["approved"],
   config:z.strictObject({
     scopeAlias:alias,roleAlias:alias,roleName:z.string().regex(/^[\w+=,.@-]{1,64}$/),
-    roleId:z.string().regex(/^AROA[A-Z0-9]{12,64}$/),
+    resolveByName,roleId:roleIdentifier.optional(),
     inlinePolicy:z.string().regex(/^[\w+=,.@-]{1,128}$/),
     approved:z.strictObject({id:alias.refine(s=>s!=="current"),at:time,permissions,trust}),
-  }),
+  }).refine(o=>Boolean(o.resolveByName)===(o.roleId===undefined)),
   scope:({roleAlias,approved})=>({roleAlias,approvedRevision:approved.id}),
   async collect({scopeAlias,roleAlias,roleName,roleId,inlinePolicy,approved},io) {
     check(approved.at<=io.now);
     const readRole = async () => {
       const {Role:r} = await io.aws("iam","get-role",{RoleName:roleName});
-      check(r.RoleName===roleName && r.RoleId===roleId &&
+      if (roleId===undefined && roleIdentifier.safeParse(r.RoleId).success) roleId=r.RoleId;
+      check(roleId!==undefined && r.RoleName===roleName && r.RoleId===roleId &&
         r.Arn.startsWith(`arn:aws:iam::${io.accountId}:role/`) && r.Arn.endsWith("/"+roleName) &&
         seconds(r.CreateDate)<=approved.at);
       return decode(trust,r.AssumeRolePolicyDocument);

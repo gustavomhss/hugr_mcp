@@ -78,6 +78,7 @@ const expected = {
 };
 
 let total = 0;
+const boundExamples = [];
 let additionalProviderReads = 0;
 for (const { id, name } of cases) {
   const { options, now, query, mock, accountId = "123456789012", region = "us-east-1" } = examples.get(id);
@@ -116,7 +117,7 @@ for (const { id, name } of cases) {
       return { stdout: JSON.stringify(await mock({ service, operation, input })) };
     },
   };
-  async function verify(registry, before) {
+  async function verify(registry, before, fixed = []) {
     const client = new Client({ name: "provider-smoke", version: "1" });
     const server = createLocalServer(registry);
     const [left, right] = InMemoryTransport.createLinkedPair();
@@ -128,7 +129,14 @@ for (const { id, name } of cases) {
       const [tool] = tools;
       assert.equal(tool.annotations.readOnlyHint, true);
       assert.match(tool.description, /Provider snapshot started/);
-      const result = await client.callTool({ name, arguments: query });
+      const args = { ...query };
+      for (const key of fixed) {
+        assert(!Object.hasOwn(tool.inputSchema.properties, key));
+        assert(!tool.inputSchema.required?.includes(key));
+        assert(tool.description.includes(JSON.stringify(key) + ":" + JSON.stringify(query[key])));
+        delete args[key];
+      }
+      const result = await client.callTool({ name, arguments: args });
       assert(!result.isError, name + " " + JSON.stringify(result.content));
       const { findings } = result.structuredContent;
       assert.deepEqual(findings.query, query);
@@ -137,7 +145,13 @@ for (const { id, name } of cases) {
       assert.match(findings.sourceSha256, /^[a-f0-9]{64}$/);
       assert(!JSON.stringify([tools, result]).includes(marker));
       assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
-      const invalid = await client.callTool({ name, arguments: { ...query, connection } });
+      for (const key of fixed) {
+        for (const value of [query[key], "not_permitted"]) {
+          const override = await client.callTool({ name, arguments: { ...args, [key]: value } });
+          assert.equal(override.isError, true);
+        }
+      }
+      const invalid = await client.callTool({ name, arguments: { ...args, connection } });
       assert.equal(invalid.isError, true);
       for (const [key, spec] of Object.entries(tool.inputSchema.properties)) {
         if (!Object.hasOwn(spec, "const")) continue;
@@ -177,6 +191,21 @@ for (const { id, name } of cases) {
     const { answer } = original.result.structuredContent.findings;
     console.log(JSON.stringify({ id, name, reads, answer }));
     total += reads;
+
+    // Compare a second independent collection using only client-controlled inputs.
+    const fixed = Object.entries(original.input.properties)
+      .filter(([, spec]) => Object.hasOwn(spec, "const")).map(([key]) => key);
+    const bound = { ...config, bindScope: true };
+    const second = await collectDecisions(bound, deps);
+    assert.equal(reads, before * 2);
+    const compact = await verify(second, reads, fixed);
+    assert.deepEqual(compact.result, original.result);
+    const replay = await replayBatch(bound, {
+      env: { HUGR_MCP_HISTORY_KEY }, clock: () => (now + 1) * 1000, fetchImpl: deny, run: deny,
+    });
+    assert.deepEqual(await verify(replay.registry, reads, fixed), compact);
+    await assert.rejects(replayBatch(config, deps), e => e.code === "snapshot_mismatch");
+    boundExamples.push({ id, fixed, client: Object.keys(query).filter(key => !fixed.includes(key)) });
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -215,3 +244,5 @@ console.log(JSON.stringify({ providerExamples: examples.size, readsExcludingSTS:
 
 assert.equal(additionalProviderReads, 0);
 console.log(JSON.stringify({ preflight: cases.length, replayed: cases.length, additionalProviderReads }));
+
+console.log(JSON.stringify({ boundExamples }));

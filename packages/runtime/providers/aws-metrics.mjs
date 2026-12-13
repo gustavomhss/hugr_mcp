@@ -47,15 +47,46 @@ async function statistics(io, metric, start, end) {
 }
 
 const names = { system: "System", guest: "Instance", storage: "AttachedEBS" };
+const instanceId = z.string().regex(/^i-(?:[0-9a-f]{8}|[0-9a-f]{17})$/);
+const healthOptions = {
+  scopeAlias: alias, group: alias, start: minute, periods: z.int().min(1).max(12),
+  checks: z.array(z.enum(Object.keys(names))).min(1).max(3).refine(distinct),
+};
+
+async function taggedInstances(io, { key, value }) {
+  const reservations = await pages(io, "ec2", "describe-instances", {
+    Filters: [{ Name: "tag:" + key, Values: [value] }], MaxResults: 6,
+  }, "Reservations", 6, "NextToken");
+  const ids = new Set();
+  for (const reservation of reservations) {
+    const { OwnerId, Instances } = reservation;
+    check(OwnerId === io.accountId && Array.isArray(Instances) && Instances.length > 0 &&
+      ids.size + Instances.length <= 6);
+    for (const { InstanceId, Tags } of Instances) {
+      check(instanceId.safeParse(InstanceId).success && !ids.has(InstanceId) && Array.isArray(Tags));
+      const matches = Tags.filter(tag => tag.Key === key);
+      check(matches.length === 1 && matches[0].Value === value);
+      ids.add(InstanceId);
+    }
+  }
+  return [...ids].sort().map((name, i) => ({ name, alias: "node" + (i + 1) }));
+}
+
 const health = {
   scope: ({ group }) => ({ group }),
-  config: z.strictObject({
-    scopeAlias: alias, group: alias, start: minute, periods: z.int().min(1).max(12),
-    instances: resources(z.string().regex(/^i-(?:[0-9a-f]{8}|[0-9a-f]{17})$/), 6),
-    checks: z.array(z.enum(Object.keys(names))).min(1).max(3).refine(distinct),
-  }),
-  async collect({ scopeAlias, group, instances, checks, start, periods }, io) {
+  config: z.union([
+    z.strictObject({ ...healthOptions, instances: resources(instanceId, 6) }),
+    z.strictObject({ ...healthOptions, instanceTag: z.strictObject({
+      key: z.string().regex(/^[a-zA-Z0-9_.:/+-]{1,127}$/),
+      value: z.string().regex(/^[a-zA-Z0-9_.:/+-]{1,256}$/),
+    }).describe("Select up to six instances currently matching this exact tag") }),
+  ]),
+  async collect({ scopeAlias, group, instances, instanceTag, checks, start, periods }, io) {
     const gridEnd = start + periods * 60, readings = [];
+    if (instanceTag) {
+      check(start >= io.now - 14 * 86400 && gridEnd <= io.now);
+      instances = await taggedInstances(io, instanceTag);
+    }
     for (const { name, alias: instance } of instances) {
       const grid = new Map();
       for (const kind of checks) {
@@ -124,13 +155,30 @@ const lambda = {
   },
 };
 
+const code = z.string().regex(/^[A-Za-z0-9_-]{1,16}$/);
+const labels = schema => z.union([
+  z.array(schema).min(1).max(40).refine(distinct),
+  z.literal("aliases").describe("Group valid observed labels by snapshot-local aliases only"),
+]);
+
+function classifier(selection, schema, prefix, normalize) {
+  if (selection !== "aliases") return value => selection.includes(value) ? value : null;
+  const ids = new Map();
+  return value => {
+    if (!schema.safeParse(value).success) return null;
+    const key = normalize(value);
+    if (!ids.has(key)) ids.set(key, prefix + (ids.size + 1));
+    return ids.get(key);
+  };
+}
+
 const logs = {
   scope: ({ service }) => ({ service }),
   config: z.strictObject({
     scopeAlias: alias, service: alias, start: timestamp, end: timestamp,
     logGroupName: z.string().regex(/^[.\-_/#A-Za-z0-9]{1,512}$/),
-    codes: z.array(z.string().regex(/^[A-Za-z0-9_-]{1,16}$/)).min(1).max(40).refine(distinct),
-    operations: z.array(alias).min(1).max(40).refine(distinct),
+    codes: labels(code),
+    operations: labels(alias),
   }).refine(o => o.end > o.start && o.end - o.start <= 86400),
   async collect({ scopeAlias, service, start, end, logGroupName, codes, operations }, io) {
     check(end <= io.now);
@@ -139,6 +187,8 @@ const logs = {
       filterPattern: '{ $.level = "ERROR" }', unmask: false, limit: 41,
     }, "events", 40, "nextToken");
     const ids = new Set();
+    const classifyCode = classifier(codes, code, "code", value => value);
+    const classifyOperation = classifier(operations, alias, "op", value => value.toLowerCase());
     const events = rows.map(({ eventId, timestamp, message }, index) => {
       check(typeof eventId === "string" && eventId.length && !ids.has(eventId) &&
         Number.isSafeInteger(timestamp) && timestamp >= start * 1000 && timestamp < end * 1000);
@@ -147,8 +197,8 @@ const logs = {
       try { record = JSON.parse(message); } catch { throw new Error("Malformed AWS log event"); }
       check(record?.level === "ERROR");
       return { id: "event" + (index + 1), at: Math.floor(timestamp / 1000), orderAlias: null,
-        code: codes.includes(record.code) ? record.code : null,
-        operation: operations.includes(record.operation) ? record.operation : null };
+        code: classifyCode(record.code),
+        operation: classifyOperation(record.operation) };
     });
     return { scopeAlias, service, start, end, coverage: "complete", gaps: [], events };
   },
@@ -180,18 +230,26 @@ function evaluatedWindow(reason, rule, updated, transition) {
 
 const alarm = {
   evidenceFields: ["evaluationEnd"],
-  scope: ({ alarmAlias, transitionAt }) => ({ alarmAlias, transitionAt }),
+  scope: ({ alarmAlias, transitionAt }, now, data) => ({
+    alarmAlias, transitionAt: transitionAt === "latest" ? data.history[0].at : transitionAt,
+  }),
   config: z.strictObject({
     scopeAlias: alias, alarmAlias: alias, alarmName: z.string().regex(/^[A-Za-z0-9 _./-]{1,255}$/),
-    transitionAt: timestamp, evaluationEnd: z.union([minute, z.literal("from_history")]),
-  }).refine(o => o.evaluationEnd === "from_history" || o.evaluationEnd <= o.transitionAt),
+    transitionAt: z.union([timestamp, z.literal("latest")]), evaluationEnd: z.union([minute, z.literal("from_history")]),
+  }).refine(o => o.evaluationEnd === "from_history" || (o.transitionAt !== "latest" && o.evaluationEnd <= o.transitionAt)),
   async collect({ scopeAlias, alarmAlias, alarmName, transitionAt, evaluationEnd }, io) {
     const automatic = evaluationEnd === "from_history";
-    check(transitionAt < io.now && (automatic ? transitionAt : evaluationEnd) >= io.now - 14 * 86400);
+    const latest = transitionAt === "latest";
+    const cutoff = io.now - 14 * 86400;
+    if (!latest) check(transitionAt < io.now && (automatic ? transitionAt : evaluationEnd) >= cutoff);
     const [rule] = await pages(io, "cloudwatch", "describe-alarms", {
       AlarmNames: [alarmName], AlarmTypes: ["MetricAlarm"],
     }, "MetricAlarms", 1, "NextToken");
     check(rule?.AlarmName === alarmName);
+    if (latest) {
+      transitionAt = Math.floor(epoch(rule.StateTransitionedTimestamp));
+      check(transitionAt >= Math.max(1, cutoff) && transitionAt < io.now);
+    }
     const items = await pages(io, "cloudwatch", "describe-alarm-history", {
       AlarmName: alarmName, AlarmTypes: ["MetricAlarm"], HistoryItemType: "StateUpdate",
       StartDate: iso(transitionAt - 1), EndDate: iso(transitionAt + 1),
@@ -212,6 +270,7 @@ const alarm = {
       reason = data.newState.stateReasonData;
       transition = instant;
     }
+    if (latest) check(history.length === 1 && history[0].to === rule.StateValue);
     const source = { scopeAlias, alarmAlias, historyCoverage: "complete", history,
       configurationCoverage: "partial", configurations: [], pointCoverage: "partial", points: [] };
     const updated = epoch(rule.AlarmConfigurationUpdatedTimestamp);

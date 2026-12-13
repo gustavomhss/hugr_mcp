@@ -2,7 +2,7 @@
 
 Use a team-scoped Vercel token with read access only to the resources listed below. See [Vercel REST authentication](https://vercel.com/docs/rest-api) and [Vercel's OpenAPI schema](https://openapi.vercel.sh/) for the GET operations and response fields. The [six examples](./vercel.examples.mjs) show host options, matching queries and synthetic responses. Live accounts have not been tested.
 
-Every request includes the configured `teamId`. Project collectors also require `projectId` and a non-sensitive `project` alias. Supply host times in Unix seconds and only aliases for evidence IDs. Native timestamps are floored from milliseconds. Generated aliases use the first 24 hex characters of SHA-256 of the native ID or lowercase Git SHA. Keep raw provider responses private. Collection fails on unexpected scope, denied reads or exceeded limits, including the shared 32-request budget.
+Every request includes the configured `teamId`. Project collectors normally require `projectId` and a non-sensitive `project` alias. Supply host times in Unix seconds and only aliases for evidence IDs. Native timestamps are floored from milliseconds. Generated aliases use the first 24 hex characters of SHA-256 of the native ID or lowercase Git SHA. Keep raw provider responses private. Collection fails on unexpected scope, denied reads or exceeded limits, including the shared 32-request budget.
 
 ## vercel/broken_env_recovery_check – direct with host policy
 
@@ -22,11 +22,24 @@ Read `GET /v1/drains/{drainId}?includeDeliveryStats=true` (getDrain) for a singl
 
 ## vercel/sandbox_incident_inspector – partial
 
-Read `GET /v2/sandboxes/sessions/{sessionId}/cmd/{id}` (getSessionCommand) for 1–32 selected attempts. Configure sandbox alias, session ID, capture time, command and attempt aliases, queue creation time and independently observed state at capture. Vercel supplies execution start. A null exit code may persist after completion. Supply unknown when running status is uncertain. Only commands already started at capture are supported. No command execution, arguments, logs or waiting.
+Read `GET /v2/sandboxes/sessions/{sessionId}/cmd/{id}` (getSessionCommand) for 1–32 selected attempts. Configure sandbox alias, session ID, capture time, command and attempt aliases, queue creation time and independently observed state at capture. Vercel supplies execution start. A null exit code may persist after completion. Supply unknown when running status is uncertain. Only commands already started at capture are supported. No command execution, argument export, logs or waiting.
 
 ## vercel/sso_lockout_diagnosis – partial
 
 Read `GET /v3/events` (listUserEvents) filtered to one team, user principal, `sso-login` and one second. Supply anonymous team/user aliases, user ID, exact recorded event second, inclusive history interval, up to 32 independent effective membership changes and coverage. Only visible, non-delegated login events count. Outcome remains unknown. An empty response cannot exclude an attempt. The collector rejects a full 20-event page and unexpected pagination. Event generation time is the reference second. Provider retention and logging can omit failed attempts.
+
+## Optional host lookups
+
+The host can replace specific options in the [six examples](./vercel.examples.mjs). Each choice is exclusive with the corresponding explicit selectors. MCP query aliases stay fixed. See the [Vercel OpenAPI specification](https://openapi.vercel.sh/) for the operations below.
+
+- **Build environment** — replace either deployment ID with `baselineHost` or `revisedHost`, e.g. `"first.vercel.app"`. Use the unique lowercase deployment hostname. The same getDeployment request goes to Vercel and must return that exact URL, the configured team/project and two distinct deployment IDs. Domain aliases are unsupported.
+- **Deployment retries** — replace `projectId` with `projectName`, e.g. `"store-prod"`. Allow project reads for `GET /v9/projects/{name}`. The returned name and account must match before the ID is used for deployment history.
+- **Canary** — replace `canaryId`, `stableId`, `canary` and `stable` with `"discoverPair":true` and `"trafficByDeployment":[{"deploymentId":"dpl_first","requests":1000,"errors":10},{"deploymentId":"dpl_second","requests":200,"errors":20}]`. The latter field can come from host evidence. The active stage determines the roles of exactly two measured deployments. Keep the expected index and independently verify assignment throughout the window.
+- **Log drain** — replace `drainId` with `drainName`, e.g. `"Log destination"`. Allow `GET /v1/drains?projectId=...` for up to 32 drains. One exact match must reference only this project. Its detail must confirm identity and name. Verify that both event streams refer to this drain.
+- **Sandbox** — replace `commands` with `"discoverCommands":true` and supervisor `observations`, e.g. `[{"id":"cmd_demo","command":"build","createdAt":1699999700,"state":"running"}]`. The host can import these observations without maintaining a separate command list. An omitted attempt alias is hashed from the command ID. Allow `GET /v2/sandboxes/sessions/{sessionId}/cmd` for one session. The list can contain arguments, which are discarded. All returned IDs must match supervisor records exactly, with 1–32 commands below Vercel's 50-command cap. Use explicit IDs for subsets.
+- **SSO** — replace `userId` with `username` for a current team member. Allow `GET /v3/teams/{teamId}/members` with a username search and limit of 20. A single exact match on a complete page supplies the event principal. The roster supplies no historical membership evidence. Use an explicit ID for former members or renamed accounts.
+
+Names can be reassigned. Use IDs when stable selection is essential. Rolling history rejects changes to the resolved deployment pair, drain ID or member ID within a saved series. Keep names, native IDs and response payloads private. List responses may contain unrelated records, credentials or contact details. Only use these modes when authorized to read those resources.
 
 ## Host evidence and rolling history
 

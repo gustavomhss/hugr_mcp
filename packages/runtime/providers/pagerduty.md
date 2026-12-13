@@ -24,6 +24,14 @@ The decision compares two adjacent versions. Groups reflect current parentage an
 
 Direct for the current team roster and explicitly selected schedules. Set `team` alias, real `teamId`, one to 12 unique `scheduleIds`, `start` and `end` in **Unix minutes** (up to 31 days). `GET /teams/{id}/members` (`teams.read`) returns up to 32 members. `GET /schedules/{id}` (`schedules.read`) supplies the final rendered entries with overrides already applied. Each schedule must belong to that team. Up to 96 whole-minute shifts across schedules are accepted. Off-roster assignments fail collection. The comparison describes scheduled time for the selected program, without reconstructing earlier membership or measuring response work.
 
+## Optional host discovery
+
+Use these alternatives only when the credential and operator authorize the entire selected scope. Keep the original explicit IDs to pin a service or select a subset of schedules. All other inputs, aliases and client query fields stay the same.
+
+* For incident context and health, set `"serviceId":{"fromIncident":true}` to use the technical service returned by the existing [incident read](https://github.com/PagerDuty/api-schema/blob/main/reference/REST/openapiv3.json#L44360). Verify the incident belongs to the intended service before attaching independent records. History uses a separate slot and checks the service against the prior capture before reuse. After expiry a new capture starts without that check.
+* For grouping, set `"serviceId":{"fromIncident":"PINC1"}` to look up the service of that authorized example incident with one additional incident read. This authorizes the service-wide window. The example does not constrain the cohort or supply any review. Every listed incident and alert must match the discovered service.
+* For on-call, set `"scheduleIds":"for_team"` to read [schedules](https://github.com/PagerDuty/api-schema/blob/main/reference/REST/openapiv3.json#L55563) with `team_ids[]` fixed to the host team. The collector requires one to 12 distinct visible schedules across complete pages, reads them in sorted ID order and verifies team membership on each detail. Empty, oversized, inconsistent or foreign selections fail. Check credential visibility before interpreting this as the whole team's program.
+
 ## Optional history and independent records
 
 Both history switches default to disabled and require the host history store when enabled. [Two successive captures](./pagerduty.history.examples.mjs) demonstrate each option. A cold or expired history can give a partial answer. Host evidence files can supply any subset of the fields listed below. Keep API selectors, aliases, switches and grouping windows in the static host configuration. No imported field changes a GET request.

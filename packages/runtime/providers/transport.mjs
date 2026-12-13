@@ -27,7 +27,7 @@ const simple = z.strictObject({});
 const reads = new Set([
   "sts/get-caller-identity", "cloudwatch/get-metric-statistics", "cloudwatch/describe-alarms",
   "cloudwatch/describe-alarm-history", "logs/filter-log-events", "lambda/get-account-settings",
-  "lambda/list-functions", "lambda/get-function-concurrency", "rds/describe-db-instances",
+  "ec2/describe-instances", "lambda/list-functions", "lambda/get-function-concurrency", "rds/describe-db-instances",
   "ce/get-cost-and-usage", "iam/get-role", "iam/get-role-policy", "secretsmanager/describe-secret",
 ]);
 
@@ -121,7 +121,8 @@ function awsEnvironment(env) {
 }
 
 async function awsRead(run, env, region, service, operation, input, signal) {
-  if (![service, operation].every(x => typeof x === "string" && /^[a-z-]+$/.test(x))
+  if (typeof service !== "string" || !/^[a-z][a-z0-9-]*$/.test(service)
+    || typeof operation !== "string" || !/^[a-z-]+$/.test(operation)
     || !reads.has(service + "/" + operation)) fail("invalid_request");
   const payload = JSON.stringify(input);
   if (!payload.startsWith("{") || Buffer.byteLength(payload) > 65536) fail("invalid_request");

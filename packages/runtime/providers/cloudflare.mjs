@@ -52,22 +52,32 @@ function canonical(type, value) {
   check(isIP(value) === (type === "AAAA" ? 6 : 4) && !value.includes("%"));
   return type === "AAAA" ? new URL("http://[" + value + "]/").hostname : value;
 }
+const dnsRow = z.strictObject({ name: host, type: z.enum(["A", "AAAA", "CNAME"]),
+  value: z.string().min(1).max(254) });
 const dns = {
-  config: z.strictObject({ ...account, zoneId: tag, zone: alias, plan: alias,
-    desired: z.array(z.strictObject({ owner: alias, name: host, type: z.enum(["A", "AAAA", "CNAME"]),
-      target: alias, value: z.string().min(1).max(254) })).min(1).max(24) }),
+  config: z.strictObject({ ...account, zoneId: z.union([tag, z.strictObject({ name: host })]), zone: alias, plan: alias,
+    desired: z.union([z.array(dnsRow.extend({ owner: alias, target: alias })).min(1).max(24),
+      z.strictObject({ generateAliases: z.literal(true), rows: z.array(dnsRow).min(1).max(24) })]) }),
   scope: ({ zone, plan }) => ({ zone, plan }),
   async collect(o, io) {
-    const path = "/client/v4/zones/" + o.zoneId;
+    let zoneId = o.zoneId;
+    if (typeof zoneId !== "string") {
+      const matches = await pages(io, "/client/v4/zones", { "account.id": o.accountId, name: zoneId.name }, 1);
+      check(matches.length === 1 && matches[0].account?.id === o.accountId && host.parse(matches[0].name) === zoneId.name);
+      zoneId = tag.parse(matches[0].id);
+    }
+    const path = "/client/v4/zones/" + zoneId;
     const { result } = await read(io, path);
-    check(result.id === o.zoneId && result.account?.id === o.accountId);
+    check(result.id === zoneId && result.account?.id === o.accountId);
     const zoneName = host.parse(result.name);
+    if (typeof o.zoneId !== "string") check(zoneName === o.zoneId.name);
     const desired = [], rows = [], owners = new Map(), targets = new Map(), ids = new Set();
     const keys = new Map();
-    for (const d of o.desired) {
+    for (const d of o.desired.rows ?? o.desired) {
       check(d.name === zoneName || d.name.endsWith("." + zoneName));
-      const owner = d.owner.toLowerCase(), target = d.target.toLowerCase();
       const value = d.type + "/" + canonical(d.type, d.value);
+      const owner = d.owner?.toLowerCase() ?? owners.get(d.name) ?? "owner" + (owners.size + 1);
+      const target = d.target?.toLowerCase() ?? targets.get(value) ?? "target" + (targets.size + 1);
       for (const [map, raw, label] of [[owners, d.name, owner], [targets, value, target]]) {
         check(map.has(raw) ? map.get(raw) === label : ![...map.values()].includes(label));
         map.set(raw, label);
@@ -93,12 +103,20 @@ const target = z.discriminatedUnion("kind", [
 ]);
 const worker = {
   config: z.strictObject({ ...account, account: alias, script: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,62}$/),
-    worker: alias, versionId: uuid, version: alias, environment: alias, approvalsComplete: z.boolean(),
+    worker: alias, versionId: z.union([uuid, z.literal("latest")]), version: alias, environment: alias, approvalsComplete: z.boolean(),
     approvals: z.array(z.strictObject({ name: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/), target })).max(16) }),
   scope: ({ worker, version, environment }) => ({ worker, version, environment }),
   async collect(o, io) {
-    const { result } = await read(io, base(o) + "/workers/scripts/" + o.script + "/versions/" + o.versionId);
-    check(result.id === o.versionId && Array.isArray(result.resources?.bindings));
+    const versions = base(o) + "/workers/scripts/" + o.script + "/versions";
+    let versionId = o.versionId;
+    if (versionId === "latest") {
+      const { result, result_info: info } = await read(io, versions, { page: "1", per_page: "1" });
+      check(Array.isArray(result.items) && result.items.length === 1 &&
+        (!info || (info.page === 1 && info.count === 1 && info.per_page === 1)));
+      versionId = uuid.parse(result.items[0].id);
+    }
+    const { result } = await read(io, versions + "/" + versionId);
+    check(result.id === versionId && Array.isArray(result.resources?.bindings));
     const names = new Map(), targets = new Map(), manifest = [], lookups = [], checked = new Set();
     function project(name, { kind, id }) {
       if (!names.has(name)) names.set(name, "binding" + (names.size + 1));
@@ -130,9 +148,9 @@ const worker = {
 const audit = {
   evidenceFields: ["history"],
   config: z.strictObject({ ...account, account: alias, start: time, end: time,
-    history: z.strictObject({ coverage, start: time, end: time,
+    history: z.union([z.literal("unavailable"), z.strictObject({ coverage, start: time, end: time,
       links: z.array(z.strictObject({ id: alias, actorId: ref, kind: z.enum(["token", "member"]),
-        start: time, end: time.nullable() })).max(72) }) }),
+        start: time, end: time.nullable() })).max(72) })]) }),
   scope: ({ account, start, end }) => ({ account, start, end }),
   async collect(o, io) {
     const { start, end } = o;
@@ -142,7 +160,8 @@ const audit = {
       if (!actors.has(id)) actors.set(id, "actor" + (actors.size + 1));
       return actors.get(id);
     }
-    const links = o.history.links.map(({ actorId, ...link }) => ({ ...link, actor: actor(actorId) }));
+    const history = o.history === "unavailable" ? { coverage: "unavailable", start, end, links: [] } : o.history;
+    const links = history.links.map(({ actorId, ...link }) => ({ ...link, actor: actor(actorId) }));
     const query = { since: iso(start - 1), before: iso(end), limit: "50" };
     for (;;) {
       const { result, result_info: info } = await read(io, base(o) + "/logs/audit", query);
@@ -166,22 +185,42 @@ const audit = {
       cursors.add(info.cursor);
       query.cursor = info.cursor;
     }
-    return { account: o.account, audit: { coverage: "complete", start, end, events }, history: { ...o.history, links } };
+    return { account: o.account, audit: { coverage: "complete", start, end, events }, history: { ...history, links } };
   },
 };
 
+async function fleetDevices(o, io) {
+  if (Array.isArray(o.devices)) return o.devices;
+  const rows = await pages(io, base(o) + "/dex/fleet-status/devices",
+    { from: iso(o.start), to: iso(o.end + 60), source: "raw" }, 4);
+  // Raw telemetry can repeat an identity. A rename or shared label is ambiguous.
+  const names = new Map(), ids = new Map();
+  for (const row of rows) {
+    const id = uuid.parse(row.deviceId);
+    if (!o.devices.byName.some(d => d.name === row.deviceName)) continue;
+    check(!names.has(row.deviceName) || names.get(row.deviceName) === id);
+    names.set(row.deviceName, id);
+    ids.set(id, row.deviceName);
+  }
+  check(names.size === o.devices.byName.length && ids.size === names.size &&
+    rows.every(r => !ids.has(r.deviceId) || ids.get(r.deviceId) === r.deviceName));
+  return o.devices.byName.map(d => ({ id: names.get(d.name), site: d.site }));
+}
 const fleet = {
   config: z.strictObject({ ...account, fleet: alias, start: time, end: time,
-    devices: z.array(z.strictObject({ id: uuid, site: alias })).min(1).max(24) })
-    .refine(o => unique(o.devices, "id") && new Set(o.devices.map(d => d.site)).size <= 8),
+    devices: z.union([z.array(z.strictObject({ id: uuid, site: alias })).min(1).max(24),
+      z.strictObject({ byName: z.array(z.strictObject({ name: z.string().min(1).max(255), site: alias })).min(1).max(20) })]) })
+    .refine(o => unique(o.devices.byName ?? o.devices, o.devices.byName ? "name" : "id") &&
+      new Set((o.devices.byName ?? o.devices).map(d => d.site)).size <= 8),
   scope: ({ fleet, start, end }) => ({ fleet, start, end }),
   async collect(o, io) {
     const { start, end } = o;
     check(start < end && end + 60 <= io.now && !(start % 60 || end % 60) && end - start <= 86400);
-    const sites = [...new Set(o.devices.map(d => d.site))];
+    const devices = await fleetDevices(o, io);
+    const sites = [...new Set(devices.map(d => d.site))];
     const samples = sites.flatMap(site => [start, end].map(at =>
       ({ site, at, coverage: "complete", connected: [], disconnected: [] })));
-    for (const [i, d] of o.devices.entries()) {
+    for (const [i, d] of devices.entries()) {
       const { result } = await read(io, base(o) + "/dex/devices/" + d.id + "/fleet-status/over-time",
         { from: iso(start), to: iso(end + 60), interval: "minute" });
       const status = result.over_time?.status;
@@ -202,7 +241,7 @@ const fleet = {
     for (const r of await pages(io, base(o) + "/dex/warp-change-events", { from: iso(start - 1), to: iso(end + 1) }, 8)) {
       check(r.account_tag === o.accountId);
       const id = uuid.parse(r.device_id);
-      const device = o.devices.find(d => d.id === id);
+      const device = devices.find(d => d.id === id);
       if (!device) continue;
       const at = seconds(r.timestamp);
       if (at >= start && at <= end) {
@@ -266,9 +305,11 @@ const posture = {
   } : null,
   config: z.union([
     rosterConfig.extend({ evaluations: batch }),
+    rosterConfig.extend({ devices: z.literal("account_physical_devices"), evaluations: batch }),
     rosterConfig.extend({ evaluationHistory: z.literal("incremental"),
       evaluations: batch.extend({ after: time }) }),
-  ]).refine(o => o.evaluations.ruleId === o.ruleId && unique(o.devices, "deviceId") && unique(o.devices, "device") &&
+  ]).refine(o => o.evaluations.ruleId === o.ruleId &&
+    (typeof o.devices === "string" || (unique(o.devices, "deviceId") && unique(o.devices, "device"))) &&
     (!o.evaluationHistory || (o.evaluations.after < o.through &&
       o.evaluations.rows.every(row => row.at > o.evaluations.after && row.at <= o.through)))),
   scope: ({ group, rule }) => ({ group, rule }),
@@ -277,7 +318,13 @@ const posture = {
     const rule = await read(io, base(o) + "/devices/posture/" + o.ruleId);
     check(rule.result.id === o.ruleId);
     const roster = new Map();
-    for (const { deviceId, device } of o.devices) {
+    if (o.devices === "account_physical_devices") {
+      const { result, result_info: info } = await read(io, base(o) + "/devices/physical-devices", { per_page: "32" });
+      check(Array.isArray(result) && result.length > 0 && result.length <= 31 && info?.count === result.length &&
+        info.per_page === 32 && (info.cursor == null || info.cursor === "") &&
+        (info.total_count == null || info.total_count === result.length) && unique(result, "id"));
+      for (const id of result.map(r => uuid.parse(r.id)).sort()) roster.set(id, "device" + (roster.size + 1));
+    } else for (const { deviceId, device } of o.devices) {
       const { result } = await read(io, base(o) + "/devices/physical-devices/" + deviceId);
       check(result.id === deviceId);
       roster.set(result.id, device);
@@ -295,21 +342,36 @@ const posture = {
   },
 };
 
+const receipt = z.strictObject({ id: alias, destination: alias, at: time });
+const link = z.strictObject({ historyId: ref, trigger: alias });
+const alertConfig = z.strictObject({ ...account, account: alias, policy: alias, policyId: ref,
+  start: time, end: time, through: time,
+  triggers: z.strictObject({ coverage, rows: z.array(z.strictObject({
+    id: alias, at: time, destinations: z.array(alias).min(1).max(4) })).max(8) }),
+  destinations: z.array(z.strictObject({ alias, mechanism: z.string().min(1).max(512),
+    type: z.string().regex(/^[a-z_]{1,32}$/) })).min(1).max(32),
+});
 const alerts = {
   evidenceFields: ["triggers", "links", "receipts"],
-  config: z.strictObject({ ...account, account: alias, policy: alias, policyId: ref,
-    start: time, end: time, through: time,
-    triggers: z.strictObject({ coverage, rows: z.array(z.strictObject({
-      id: alias, at: time, destinations: z.array(alias).min(1).max(4) })).max(8) }),
-    destinations: z.array(z.strictObject({ alias, mechanism: z.string().min(1).max(512),
-      type: z.string().regex(/^[a-z_]{1,32}$/) })).min(1).max(32),
-    links: z.array(z.strictObject({ historyId: ref, trigger: alias, attempt: alias })).max(32),
-    receipts: z.strictObject({ coverage, rows: z.array(z.strictObject({
-      id: alias, attempt: alias, destination: alias, at: time })).max(48) }) })
-    .refine(o => unique(o.destinations, "alias") && unique(o.links, "historyId") && unique(o.links, "attempt")),
+  config: z.union([
+    alertConfig.extend({ links: z.array(link.extend({ attempt: alias })).max(32),
+      receipts: z.strictObject({ coverage, rows: z.array(receipt.extend({ attempt: alias })).max(48) }) }),
+    alertConfig.extend({ useHistoryIds: z.literal(true), links: z.array(link).max(32),
+      receipts: z.strictObject({ coverage, rows: z.array(receipt.extend({ historyId: ref })).max(48) }) }),
+  ]).refine(o => unique(o.destinations, "alias") && unique(o.links, "historyId") &&
+    (o.useHistoryIds || unique(o.links, "attempt"))),
   scope: ({ policy, start, end }) => ({ policy, start, end }),
   async collect(o, io) {
     check(o.start <= o.end && o.end <= o.through && o.through <= io.now);
+    if (o.useHistoryIds) {
+      const attempts = new Map();
+      const attempt = id => {
+        if (!attempts.has(id)) attempts.set(id, "attempt" + (attempts.size + 1));
+        return attempts.get(id);
+      };
+      o = { ...o, links: o.links.map(l => ({ ...l, attempt: attempt(l.historyId) })),
+        receipts: { ...o.receipts, rows: o.receipts.rows.map(({ historyId, ...r }) => ({ ...r, attempt: attempt(historyId) })) } };
+    }
     const triggers = { coverage: o.triggers.coverage, rows: o.triggers.rows.map(r => {
       check(r.at >= o.start && r.at <= o.end && r.destinations.every(d => o.destinations.some(t => t.alias === d)));
       return { ...r, policy: o.policy };

@@ -29,6 +29,19 @@ timestamp truncated to seconds) and choose an `evaluationEnd` mode. Use one alar
   exact alarm and transition. Use this when AWS omits detailed evaluation points. Keep
   `transitionAt`, `alarmName`, `alarmAlias` and `scopeAlias` in host configuration.
 
+To select the latest transition observed at startup, use these host options.
+
+```json
+{"scopeAlias":"west","alarmAlias":"load","alarmName":"DemoCPU","transitionAt":"latest","evaluationEnd":"from_history"}
+```
+
+The collector reads [StateTransitionedTimestamp](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_MetricAlarm.html)
+and requires exactly one state change in that second with the same destination as
+`StateValue`. Missing, stale, ambiguous or conflicting transitions abort collection.
+The MCP query uses the resolved Unix second fixed in its schema. This mode cannot
+use a manually confirmed evaluation end. Incomplete reason data still leaves the
+evaluation window unknown.
+
 The current
 [metric alarm](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_MetricAlarm.html)
 must predate the transition. Supports an explicit unit, basic statistic, single metric,
@@ -47,6 +60,15 @@ should be inside this interval. Only original JSON events with top-level `level`
 remain unresolved. No unmasking, raw messages or AWS event IDs in the decision.
 Coverage describes matching records in this log group, independent of emission or delivery gaps.
 
+For an unfamiliar service, set either or both allowlists to `"aliases"` to group
+all structurally valid observed labels in that field without publishing them.
+For example, `{"codes":"aliases","operations":["save"]}` keeps the approved
+operation readable. Within one snapshot, the first distinct code receives
+`code1`, the next `code2`, and so on. Codes are case-sensitive. Operations
+receive `op1`, `op2` and so on after folding ASCII case, as in the analyzer.
+Invalid and missing values stay unresolved. These aliases show recurrence and
+example event positions only. Use explicit lists for stable names across sessions.
+
 ## aws-ec2/instance_health_triage — direct, selected instances
 
 Grant [cloudwatch:GetMetricStatistics](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_GetMetricStatistics.html).
@@ -55,7 +77,22 @@ Set `group`, `instances` (1–6 unique name/alias pairs with instance IDs as nam
 use the maximum of StatusCheckFailed_System (system), StatusCheckFailed_Instance (guest)
 and StatusCheckFailed_AttachedEBS (storage). A published [status check](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/monitoring-system-instance-status-check.html)
 represents a running sample. Missing checks remain gaps, including unsupported storage checks.
-There is no lifecycle reconstruction or dynamic group discovery.
+To select instances by a current tag, replace `instances` with `instanceTag`
+and grant [ec2:DescribeInstances](https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-instances.html)
+only where the host may inspect all matching metadata.
+
+```json
+{"scopeAlias":"west","group":"api","instanceTag":{"key":"Service","value":"orders"},"start":1699999500,"periods":2,"checks":["system"]}
+```
+
+Use an exact, case-sensitive tag without wildcards. The collector verifies the
+reservation owner, tag and unique instance IDs across pages before requesting
+metrics. More than six instances or an identity mismatch aborts collection.
+Zero matches yields an empty group. Current matching instances enter the
+selection regardless of state, including recently terminated instances AWS may
+still return. This selection cannot reconstruct lifecycle or past tag membership.
+Aliases `node1` through `node6` follow ascending instance ID order within the
+snapshot. Use explicit IDs and aliases for a stable membership across sessions.
 
 ## aws-lambda/concurrency_capacity_planner — direct, bounded regional inventory
 

@@ -17,6 +17,8 @@ const unique = values => new Set(values).size === values.length;
 const mapping = max => z.array(z.strictObject({value:label, alias})).min(1).max(max)
   .refine(rows => unique(rows.map(r=>r.value)) && unique(rows.map(r=>r.alias)));
 
+const selectable = max => z.union([mapping(max),z.literal("observed")]);
+
 function check(ok) {
   if (!ok) throw Error("invalid_or_incomplete_sentry_evidence");
 }
@@ -28,6 +30,18 @@ function lookup(table, value) {
 function key(prefix, raw) {
   check(label.safeParse(raw).success);
   return prefix + createHash("sha256").update(raw).digest("hex").slice(0,22);
+}
+// A resolver is local to one collection, shared by both windows and all pages.
+function resolver(selection,prefix,max) {
+  if (selection !== "observed") return raw=>lookup(selection,raw);
+  const seen = new Map();
+  return raw=>{
+    const name = key(prefix,raw);
+    check(raw.trim() && (!seen.has(name) || seen.get(name)===raw));
+    seen.set(name,raw);
+    check(seen.size<=max);
+    return name;
+  };
 }
 function at(value, o) {
   check(z.iso.datetime({offset:true}).safeParse(value).success);
@@ -44,7 +58,8 @@ async function rows(io, o, resource, filters, limit) {
   let cursor;
   for (let page = 0; page < 8; page++) {
     const {body,headers} = await io.get(path, {
-      environment:o.environment, start:iso(o.start), end:iso(o.end), per_page:"100",
+      environment:o.environment, start:iso(o.start), end:iso(o.end),
+      ...(resource==="issues" ? {limit:"16"} : {per_page:"100"}),
       ...filters, ...(cursor ? {cursor} : {}),
     });
     const batch = resource === "events" ? body?.data : body;
@@ -67,14 +82,14 @@ async function rows(io, o, resource, filters, limit) {
 }
 
 const latency = {
-  config:z.strictObject({...common, service:alias, split:time, routes:mapping(16),
+  config:z.strictObject({...common, service:alias, split:time, routes:selectable(16),
     upperMs:z.array(z.int().min(0).max(86400000)).min(1).max(32),
   }).refine(o=>valid(o) && o.start < o.split && o.split < o.end &&
     o.upperMs.every((v,i)=> !i || v > o.upperMs[i-1])),
   scope:({service,start,split,end})=>({service,start,split,end}),
   async collect(o,io) {
     const {service,upperMs} = o;
-    const histograms = [], seen = new Set();
+    const histograms = [], seen = new Set(), routeName = resolver(o.routes,"r",16);
     for (const [start,end] of [[o.start,o.split],[o.split,o.end]]) {
       const samples = await rows(io,{...o,start,end},"events",{
         project:o.projectId, dataset:"spans", query:"span.op:http.server is_transaction:true",
@@ -86,7 +101,7 @@ const latency = {
         check(row.environment === o.environment && row["span.op"] === "http.server" &&
           typeof uid === "string" && /^[a-f0-9]{16,32}$/i.test(uid) && !seen.has(uid));
         seen.add(uid);
-        const route = lookup(o.routes,row.transaction);
+        const route = routeName(row.transaction);
         const bucket = upperMs.findIndex(v=>ms<=v);
         check(Number.isFinite(ms) && ms>=0 && bucket>=0);
         if (!groups.has(route)) groups.set(route,upperMs.map(()=>0));
@@ -126,17 +141,17 @@ async function logs(o, io, limit) {
   });
 }
 const deployment = {
-  config:logConfig({release:alias,previous:alias,routes:mapping(12),versions:mapping(24)},
+  config:logConfig({release:alias,previous:alias,routes:selectable(12),versions:mapping(24)},
     ["request","route","version","withError"]).refine(o=>o.release!==o.previous &&
       [o.release,o.previous].every(a=>o.versions.some(v=>v.alias===a))),
   scope:releaseScope,
   async collect(o,io) {
     const {release,previous,environment,start,end} = o;
-    const partitions = new Map(), ids = new Set();
+    const partitions = new Map(), ids = new Set(), routeName = resolver(o.routes,"r",12);
     for (const r of await logs(o,io,800)) {
       check(!ids.has(r.request) && ["true","false"].includes(r.withError));
       ids.add(r.request);
-      const route = lookup(o.routes,r.route), version = lookup(o.versions,r.version);
+      const route = routeName(r.route), version = lookup(o.versions,r.version);
       const k = route+":"+version;
       if (!partitions.has(k)) partitions.set(k,{route,version,start,end,requests:0,withError:0});
       const counter = partitions.get(k);
@@ -149,17 +164,18 @@ const deployment = {
   }
 };
 const alerts = {
-  config:logConfig({project:alias,rules:mapping(48),channels:mapping(48)},
+  config:logConfig({project:alias,rules:selectable(48),channels:selectable(48)},
     ["send","incident","opened","rule","channel","stage"]),
   scope:({project,start,end})=>({project,start,end}),
   async collect(o,io) {
     const {project,start,end} = o;
     const incidents = [], sends = [];
+    const rule = resolver(o.rules,"a",48), channel = resolver(o.channels,"c",48);
     for (const r of await logs(o,io,48)) {
       check(/^(0|[1-9]\d?)$/.test(r.stage) && /^(0|[1-9]\d{0,9})$/.test(r.opened) && Number(r.opened)<=io.now);
       const incident = key("i",r.incident);
-      incidents.push({id:incident,rule:lookup(o.rules,r.rule),opened:Number(r.opened)});
-      sends.push({id:key("s",r.send),incident,channel:lookup(o.channels,r.channel),stage:Number(r.stage),at:r.at});
+      incidents.push({id:incident,rule:rule(r.rule),opened:Number(r.opened)});
+      sends.push({id:key("s",r.send),incident,channel:channel(r.channel),stage:Number(r.stage),at:r.at});
     }
     return {project,start,end,incidents:{coverage:o.coverage,rows:incidents},sends:{coverage:o.coverage,rows:sends}};
   }
@@ -212,6 +228,21 @@ function checkpointIssues(o,io,data,priorIds) {
   io.history.save(issueCheckpoint.parse({start,end,before:baseline.rows,after,ids}));
 }
 
+// A changing cohort cannot use the fixed-set history key. Only independent
+// evidence can establish state at the deployment boundary.
+async function windowIssues(o,io) {
+  const list = await rows(io,o,"issues",{project:o.projectId,query:"",shortIdLookup:"0"},15);
+  const issues = list.map(row=>{
+    check(id.safeParse(row?.id).success && row.project?.id===o.projectId);
+    const name = key("g",row.id);
+    const state = o.baseline?.rows.find(r=>r.issue===name)?.state ?? "unknown";
+    return {id:row.id,alias:name,state};
+  });
+  check(unique(issues.map(i=>i.alias)) && (!o.baseline || aligned({issues},o.baseline.rows)) &&
+    o.transitions.rows.every(t=>issues.some(i=>i.alias===t.issue)));
+  return {...o,issues};
+}
+
 const recurrence = {
   evidenceFields:["baseline","transitions"],
   historyKey:o=>o.carryBaseline ? {
@@ -219,21 +250,28 @@ const recurrence = {
     issues:o.issues.map(({id,alias})=>({id,alias})).sort((a,b)=>a.id<b.id?-1:1),
   } : null,
   config:z.strictObject({...common,release:alias,
-    issues:z.array(z.strictObject({id,alias,state:issueState.optional()})).min(1).max(16),
+    issues:z.union([z.literal("in_window"),z.array(z.strictObject({id,alias,state:issueState.optional()})).min(1).max(16)]),
     carryBaseline:z.literal(true).optional(),
     baseline:z.strictObject({at:time,rows:issueStates}).optional(),
     transitions:z.strictObject({coverage:z.enum(["complete","partial","unavailable"]),rows:z.array(z.strictObject({
       id:alias,issue:alias,at:time,action:z.enum(["resolved","reopened"]),
     })).max(48)}),
-  }).refine(o=>valid(o) && unique(o.issues.map(i=>i.id)) && unique(o.issues.map(i=>i.alias)) &&
-    (o.carryBaseline ? o.issues.every(i=>i.state===undefined) : o.issues.every(i=>i.state!==undefined) && !o.baseline) &&
-    (!o.baseline || (o.baseline.at===o.start && aligned(o,o.baseline.rows))) &&
-    (o.transitions.coverage!=="unavailable" || !o.transitions.rows.length) &&
-    o.transitions.rows.every(r=>o.issues.some(i=>i.alias===r.issue) && r.at>=o.start && r.at<o.end)),
+  }).refine(o=>{
+    if (!valid(o) || (o.baseline && o.baseline.at!==o.start) ||
+      (o.transitions.coverage==="unavailable" && o.transitions.rows.length) ||
+      !o.transitions.rows.every(r=>r.at>=o.start && r.at<o.end)) return false;
+    if (o.issues==="in_window") return !o.carryBaseline;
+    return unique(o.issues.map(i=>i.id)) && unique(o.issues.map(i=>i.alias)) &&
+      (o.carryBaseline ? o.issues.every(i=>i.state===undefined) : o.issues.every(i=>i.state!==undefined) && !o.baseline) &&
+      (!o.baseline || aligned(o,o.baseline.rows)) &&
+      o.transitions.rows.every(r=>o.issues.some(i=>i.alias===r.issue));
+  }),
   scope:releaseScope,
   async collect(o,io) {
     const {release,environment,start,end,transitions} = o;
     const occurrences = [];
+    const discover = o.issues==="in_window";
+    if (discover) o = await windowIssues(o,io);
     const baseline = issueBaseline(o,io);
     check(end <= io.now);
     for (const issue of o.issues) {
@@ -248,7 +286,7 @@ const recurrence = {
       }
     }
     check(unique(occurrences.map(r=>r.id)));
-    const coverage = o.carryBaseline && baseline.rows.every(r=>r.state==="unknown") ? "partial" : "complete";
+    const coverage = (discover || o.carryBaseline) && baseline.rows.every(r=>r.state==="unknown") ? "partial" : "complete";
     const data = {release,environment,start,end,transitions,baseline:{coverage,rows:baseline.rows},
       occurrences:{coverage:"complete",rows:occurrences}};
     if (o.carryBaseline) checkpointIssues(o,io,data,baseline.priorIds);

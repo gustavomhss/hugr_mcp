@@ -25,23 +25,33 @@ const identity = o => ({ ownerId: z.literal(o.teamId), projectId: z.literal(o.pr
 const production = { target: z.literal("production"), customEnvironment: z.null().optional() };
 const unpaged = { pagination: z.never().optional() };
 
+const hostname = z.string().max(253).regex(/^(?:[a-z0-9][a-z0-9-]{0,62}\.)+[a-z]{2,63}$/);
 const buildEnv = {
   config: z.strictObject({
-    ...projectScope, baselineId: deploymentId, revisedId: deploymentId,
+    ...projectScope, baselineId: deploymentId.optional(), revisedId: deploymentId.optional(),
+    baselineHost: hostname.optional(), revisedHost: hostname.optional(),
     from: time, through: time,
     rules: z.array(z.strictObject({
       name: z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]{0,255}$/), key: alias, required: z.boolean(),
     })).min(1).max(24),
-  }).refine(o => o.baselineId !== o.revisedId && o.from <= o.through && unique(o.rules, "name") && unique(o.rules, "key")),
+  }).refine(o => Boolean(o.baselineId) !== Boolean(o.baselineHost) &&
+    Boolean(o.revisedId) !== Boolean(o.revisedHost) && (o.baselineId ?? o.baselineHost) !== (o.revisedId ?? o.revisedHost) &&
+    o.from <= o.through && unique(o.rules, "name") && unique(o.rules, "key")),
   scope: o => ({ project: o.project, baseline: "baseline", revised: "revised" }),
   async collect(o, io) {
     const deployments = [], manifests = [];
     const target = "production";
-    for (const [deployment, remote] of [["baseline", o.baselineId], ["revised", o.revisedId]]) {
+    let baseline;
+    for (const deployment of ["baseline", "revised"]) {
+      const host = o[deployment + "Host"];
+      const remote = host ?? o[deployment + "Id"];
       const d = await read(io, o, `/v13/deployments/${remote}`, z.object({
-        ...identity(o), ...production, id: z.literal(remote), buildingAt: millis, buildSkipped: z.literal(false),
+        ...identity(o), ...production, ...(host ? { id: deploymentId, url: z.literal(host) } : { id: z.literal(remote) }),
+        buildingAt: millis, buildSkipped: z.literal(false),
         build: z.object({ env: z.array(z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)).max(4096) }),
       }));
+      if (deployment === "baseline") baseline = d.id;
+      else requireEvidence(d.id !== baseline);
       const buildAt = seconds(d.buildingAt);
       requireEvidence(buildAt <= io.now);
       deployments.push({ id: deployment, target, buildAt });
@@ -55,10 +65,19 @@ const buildEnv = {
 };
 
 const retries = {
-  config: z.strictObject({ ...projectScope, from: time }),
+  config: z.union([
+    z.strictObject({ ...projectScope, from: time }),
+    z.strictObject({ teamId, project: alias, projectName: id, from: time }),
+  ]),
   scope: (o, now) => ({ project: o.project, start: o.from, end: now }),
   async collect(o, io) {
     requireEvidence(o.from <= io.now);
+    if (o.projectName) {
+      const project = await read(io, o, `/v9/projects/${o.projectName}`, z.object({
+        accountId: z.literal(o.teamId), name: z.literal(o.projectName), id: projectScope.projectId,
+      }));
+      o = { ...o, projectId: project.id };
+    }
     const schema = z.object({
       deployments: z.array(z.object({
         ...identity(o), ...production, id: deploymentId, createdAt: millis,
@@ -138,20 +157,38 @@ const bucket = z.strictObject({ requests: z.int().min(0).max(1e6), errors: z.int
 const trafficWindow = z.strictObject({
   start: time, end: time, canary: bucket, stable: bucket, trafficComplete: z.boolean(),
 }).refine(w => w.start < w.end);
+const stageScope = { ...projectScope, stage: alias, index: z.int().nonnegative(), historyWindows };
 const canary = {
-  evidenceFields: Object.keys(trafficWindow.shape),
-  historyKey: historyKey([...Object.keys(projectScope), "stage", "index", "canaryId", "stableId"]),
-  config: trafficWindow.safeExtend({
-    ...projectScope, stage: alias, index: z.int().nonnegative(), canaryId: deploymentId, stableId: deploymentId, historyWindows,
-  }).refine(o => o.canaryId !== o.stableId),
+  evidenceFields: [...Object.keys(trafficWindow.shape), "trafficByDeployment"],
+  historyKey: historyKey([...Object.keys(projectScope), "stage", "index", "canaryId", "stableId", "discoverPair"]),
+  config: z.union([
+    trafficWindow.safeExtend({ ...stageScope, canaryId: deploymentId, stableId: deploymentId })
+      .refine(o => o.canaryId !== o.stableId),
+    z.strictObject({
+      ...stageScope, discoverPair: z.literal(true), start: time, end: time, trafficComplete: z.boolean(),
+      trafficByDeployment: z.array(bucket.safeExtend({ deploymentId })).length(2),
+    }).refine(o => o.start < o.end && unique(o.trafficByDeployment, "deploymentId")),
+  ]),
   scope: o => ({ project: o.project, stage: o.stage }),
   async collect(o, io) {
     const { project, stage, start, end } = o;
     const { rollingRelease } = await read(io, o, `/v1/projects/${o.projectId}/rolling-release`, z.object({
       rollingRelease: z.object({ state: z.literal("ACTIVE"), startedAt: millis, activeStage: z.object({ index: z.literal(o.index) }),
-        canaryDeployment: z.object({ id: z.literal(o.canaryId) }), currentDeployment: z.object({ id: z.literal(o.stableId) }) }),
+        canaryDeployment: z.object({ id: deploymentId }), currentDeployment: z.object({ id: deploymentId }) }),
     }));
     requireEvidence(rollingRelease.startedAt <= start * 1000 && end <= io.now);
+    const canaryId = rollingRelease.canaryDeployment.id, stableId = rollingRelease.currentDeployment.id;
+    requireEvidence(canaryId !== stableId);
+    let stamp = rollingRelease.startedAt;
+    if (o.discoverPair) {
+      const counts = key => {
+        const row = o.trafficByDeployment.find(r => r.deploymentId === key);
+        requireEvidence(row);
+        return { requests: row.requests, errors: row.errors };
+      };
+      o = { ...o, canaryId, stableId, canary: counts(canaryId), stable: counts(stableId) };
+      stamp = mask("pair_", JSON.stringify([stamp, canaryId, stableId]));
+    } else requireEvidence(o.canaryId === canaryId && o.stableId === stableId);
     const { runs } = await read(io, o, `/v2/deployments/${o.canaryId}/check-runs`, z.object({
       ...unpaged, runs: z.array(z.object({
         ownerId: z.literal(o.teamId), projectId: z.literal(o.projectId).optional(), deploymentId: z.literal(o.canaryId),
@@ -161,7 +198,7 @@ const canary = {
     }));
     requireEvidence(unique(runs, "id"));
     const roles = ["canary", "stable"];
-    const { windows } = accumulate(io, o, trafficWindow, w => [w.start, w.end], rollingRelease.startedAt);
+    const { windows } = accumulate(io, o, trafficWindow, w => [w.start, w.end], stamp);
     requireEvidence(rollingRelease.startedAt <= windows[0].start * 1000);
     return {
       releasesComplete: true, trafficComplete: windows.every(w => w.trafficComplete), checksComplete: true,
@@ -183,19 +220,34 @@ const drainWindow = z.strictObject({
 }).refine(o => o.from <= o.through && [...o.emissions, ...o.receipts].every(r => r.at >= o.from && r.at <= o.through));
 const drain = {
   evidenceFields: Object.keys(drainWindow.shape),
-  historyKey: historyKey([...Object.keys(projectScope), "drain", "drainId"]),
-  config: drainWindow.safeExtend({ ...projectScope, drain: alias, drainId: id, historyWindows }),
+  historyKey: historyKey([...Object.keys(projectScope), "drain", "drainId", "drainName"]),
+  config: drainWindow.safeExtend({ ...projectScope, drain: alias, drainId: id.optional(),
+    drainName: z.string().min(1).max(128).optional(), historyWindows })
+    .refine(o => Boolean(o.drainId) !== Boolean(o.drainName)),
   scope: o => ({ project: o.project, drain: o.drain }),
   async collect(o, io) {
     const { project, drain, through } = o;
     requireEvidence(through <= io.now);
+    if (o.drainName) {
+      const { drains } = await read(io, o, "/v1/drains", z.object({
+        ...unpaged, drains: z.array(z.object({
+          id, name: z.string(), ownerId: z.literal(o.teamId), teamId: z.literal(o.teamId).optional(),
+          projectIds: z.array(id).max(48).optional(),
+        })).max(32),
+      }), { projectId: o.projectId });
+      const matches = drains.filter(d => d.name === o.drainName);
+      requireEvidence(unique(drains, "id") && matches.length === 1 &&
+        matches[0].projectIds?.length === 1 && matches[0].projectIds[0] === o.projectId);
+      o = { ...o, drainId: matches[0].id };
+    }
     const d = await read(io, o, `/v1/drains/${o.drainId}`, z.object({
+      ...(o.drainName ? { name: z.literal(o.drainName) } : {}),
       id: z.literal(o.drainId), ownerId: z.literal(o.teamId), teamId: z.literal(o.teamId).optional(),
       projectIds: z.array(z.literal(o.projectId)).length(1), schemas: z.object({ log: z.object({}) }),
       deliveryStats: z.object({ window: z.literal("24h"), state: z.enum(["healthy", "failing", "unknown"]) }).optional(),
     }), { includeDeliveryStats: "true" });
     const state = d.deliveryStats?.state;
-    const { windows, gap } = accumulate(io, o, drainWindow, inclusive);
+    const { windows, gap } = accumulate(io, o, drainWindow, inclusive, o.drainName ? mask("sink_", d.id) : null);
     const emissions = windows.flatMap(w => w.emissions), receipts = windows.flatMap(w => w.receipts);
     requireEvidence(emissions.length <= 40 && receipts.length <= 80);
     return { project, drain, from: windows[0].from, through, emissions, receipts,
@@ -208,6 +260,7 @@ const drain = {
 const commandRef = z.strictObject({ id: id.regex(/^cmd_/), command: alias, attempt: alias });
 const commandObservation = { createdAt: time, state: z.enum(["running", "finished", "unknown"]) };
 const sandboxScope = { teamId, sandbox: alias, sessionId: id.regex(/^sbx_/), capturedAt: time };
+const withAttempt = row => ({ ...row, attempt: row.attempt ?? mask("a_", row.id) });
 const sandbox = {
   evidenceFields: ["capturedAt", "observations"],
   config: z.union([
@@ -217,18 +270,31 @@ const sandbox = {
       observations: z.array(z.strictObject({ attempt: alias, ...commandObservation })).min(1).max(32),
     }).refine(o => unique(o.observations, "attempt") && o.observations.length === o.commands.length &&
       o.commands.every(c => o.observations.some(v => v.attempt === c.attempt))),
-  ]).refine(o => unique(o.commands, "id") && unique(o.commands, "attempt")),
+    z.strictObject({
+      ...sandboxScope, discoverCommands: z.literal(true),
+      observations: z.array(commandRef.extend({ ...commandObservation, attempt: alias.optional() })).min(1).max(32),
+    }),
+  ]).refine(o => unique(o.commands ?? o.observations, "id") && unique(o.commands ?? o.observations.map(withAttempt), "attempt")),
   scope: o => ({ sandbox: o.sandbox }),
   async collect(o, io) {
     requireEvidence(o.capturedAt <= io.now);
     const rows = [], starts = [];
-    for (const item of o.commands) {
+    const record = z.object({ id: commandRef.shape.id, sessionId: z.literal(o.sessionId), startedAt: millis });
+    let listed;
+    if (o.discoverCommands) {
+      const { commands } = await read(io, o, `/v2/sandboxes/sessions/${o.sessionId}/cmd`, z.object({
+        ...unpaged, commands: z.array(record).min(1).max(32),
+      }));
+      requireEvidence(commands.length === o.observations.length && unique(commands, "id"));
+      listed = new Map(commands.map(c => [c.id, c]));
+    }
+    for (const item of o.commands ?? o.observations.map(withAttempt)) {
       const { id, command, attempt } = item;
       const { createdAt, state } = o.observations?.find(v => v.attempt === attempt) ?? item;
-      const data = await read(io, o, `/v2/sandboxes/sessions/${o.sessionId}/cmd/${id}`, z.object({
-        command: z.object({ id: z.literal(id), sessionId: z.literal(o.sessionId), startedAt: millis }),
-      }));
-      const startedAt = seconds(data.command.startedAt);
+      const observed = listed ? listed.get(id) : (await read(io, o, `/v2/sandboxes/sessions/${o.sessionId}/cmd/${id}`,
+        z.object({ command: record }))).command;
+      requireEvidence(observed?.id === id);
+      const startedAt = seconds(observed.startedAt);
       requireEvidence(createdAt <= startedAt && startedAt <= o.capturedAt);
       rows.push({ command, attempt, createdAt, state });
       starts.push({ command, attempt, startedAt });
@@ -244,13 +310,23 @@ const changeWindow = z.strictObject({
 }).refine(o => o.from <= o.through && o.changes.every(r => r.at >= o.from && r.at <= o.through));
 const sso = {
   evidenceFields: Object.keys(changeWindow.shape),
-  historyKey: historyKey(["teamId", "team", "userId", "user"]),
-  config: changeWindow.safeExtend({ teamId, team: alias, userId: id, user: alias, at: time, historyWindows })
+  historyKey: historyKey(["teamId", "team", "userId", "user", "username"]),
+  config: changeWindow.safeExtend({ teamId, team: alias, userId: id.optional(), username: id.optional(), user: alias, at: time, historyWindows })
+    .refine(o => Boolean(o.userId) !== Boolean(o.username))
     .refine(o => (o.historyWindows || o.from <= o.at) && o.at <= o.through),
   scope: o => ({ team: o.team, user: o.user, at: o.at }),
   async collect(o, io) {
     const { team, user, through, at } = o;
     requireEvidence(through <= io.now && at < io.now);
+    if (o.username) {
+      const { members, pagination } = await read(io, o, `/v3/teams/${o.teamId}/members`, z.object({
+        members: z.array(z.object({ uid: id, username: z.string() })).max(20),
+        pagination: z.object({ count: z.int(), hasNext: z.literal(false), next: z.null() }),
+      }), { search: o.username, limit: "20" });
+      const matches = members.filter(m => m.username === o.username);
+      requireEvidence(pagination.count === members.length && unique(members, "uid") && matches.length === 1);
+      o = { ...o, userId: matches[0].uid };
+    }
     const result = await read(io, o, "/v3/events", z.object({
       ...unpaged, events: z.array(z.object({
         id, principalId: z.literal(o.userId), userId: z.literal(o.userId), createdAt: millis,
@@ -261,7 +337,7 @@ const sso = {
     requireEvidence(unique(result.events, "id") && result.events.every(e => e.createdAt >= at * 1000 - 1 && e.createdAt <= (at + 1) * 1000));
     const rows = result.events.filter(e => seconds(e.createdAt) === at)
       .map(e => ({ team, user, id: mask("e_", e.id), at, outcome: "unknown" }));
-    const { windows, gap } = accumulate(io, o, changeWindow, inclusive);
+    const { windows, gap } = accumulate(io, o, changeWindow, inclusive, o.username ? mask("user_", o.userId) : null);
     const changes = windows.flatMap(w => w.changes.map(c => ({ ...c, team, user })));
     requireEvidence(changes.length <= 32);
     const from = windows[0].from;

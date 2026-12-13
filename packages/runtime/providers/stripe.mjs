@@ -40,24 +40,44 @@ async function list(io, path, query, fields, max) {
   }
 }
 
+const refundScope = {
+  account: alias, charge: alias, live: z.boolean(), capturedAt: time,
+  requests: z.array(z.strictObject({
+    id: alias, at: time, currency, amountMinor: amount.nullable(),
+    state: z.enum(["approved", "submitted", "declined", "withdrawn", "unknown"]),
+  })).max(16),
+};
+
+async function capturedCharge(o, io) {
+  const fields = {
+    object: z.literal("charge"), livemode: z.literal(o.live), amount_captured: amount, created: time, currency,
+  };
+  if (o.id) return read(io, "/v1/charges/" + o.id, {
+    ...fields, id: z.literal(o.id), captured: z.literal(true),
+  });
+  const attempts = await list(io, "/v1/charges", { payment_intent: o.paymentIntent }, {
+    ...fields, id: native("ch"), payment_intent: z.literal(o.paymentIntent),
+    status: z.enum(["failed", "succeeded"]), captured: z.boolean(),
+  }, 64);
+  check(attempts.every(c => c.created <= io.now &&
+    (c.status === "failed" ? c.amount_captured === 0 : c.captured && c.amount_captured > 0)));
+  const successful = attempts.filter(c => c.status === "succeeded");
+  check(successful.length === 1);
+  return successful[0];
+}
+
 const refunds = {
   evidenceFields: ["requests", "capturedAt"],
-  config: z.strictObject({
-    account: alias, charge: alias, id: native("ch"), live: z.boolean(), capturedAt: time,
-    requests: z.array(z.strictObject({
-      id: alias, at: time, currency, amountMinor: amount.nullable(),
-      state: z.enum(["approved", "submitted", "declined", "withdrawn", "unknown"]),
-    })).max(16),
-  }),
+  config: z.union([
+    z.strictObject({ ...refundScope, id: native("ch") }),
+    z.strictObject({ ...refundScope, paymentIntent: native("pi") }),
+  ]),
   scope: (o, now) => ({ chargeId: o.charge, asOf: now }),
   async collect(o, io) {
-    const charge = await read(io, "/v1/charges/" + o.id, {
-      object: z.literal("charge"), id: z.literal(o.id), livemode: z.literal(o.live),
-      captured: z.literal(true), amount_captured: amount, created: time, currency,
-    });
+    const charge = await capturedCharge(o, io);
     check(charge.created <= o.capturedAt && o.capturedAt <= io.now && o.requests.every(r => r.at <= io.now));
-    const rows = await list(io, "/v1/refunds", { charge: o.id }, {
-      object: z.literal("refund"), id: native("re"), charge: z.literal(o.id),
+    const rows = await list(io, "/v1/refunds", { charge: charge.id }, {
+      object: z.literal("refund"), id: native("re"), charge: z.literal(charge.id),
       currency: z.literal(charge.currency), amount, created: time, status: z.string().min(1),
     }, 32);
     const identity = { chargeId: o.charge, currency: charge.currency };
@@ -163,6 +183,26 @@ function priorCapabilities(o, io) {
   return { at, rows };
 }
 
+async function requestedCapabilities(o, io) {
+  // Stripe documents no pagination parameters here. Require a complete response.
+  const path = "/v1/accounts/" + o.id + "/capabilities";
+  const { data } = await read(io, path, {
+    object: z.literal("list"), url: z.literal(path), has_more: z.literal(false),
+    data: z.array(z.object({
+      object: z.literal("capability"), id: capabilityId.id, account: z.literal(o.id),
+      requested: z.boolean(), requirements: z.unknown(),
+    })).max(100),
+  });
+  check(unique(data, "id"));
+  const current = data.filter(c => c.requested).map(c => {
+    const due = dueKeys.parse(c.requirements?.currently_due);
+    check(new Set(due).size === due.length);
+    return requirementRow(label("c", c.id), due, time.nullable().parse(c.requirements?.current_deadline));
+  });
+  check(current.length >= 1 && current.length <= 6 && unique(current, "capability"));
+  return current.sort((a, b) => a.capability < b.capability ? -1 : 1);
+}
+
 const capabilities = {
   evidenceFields: ["previousCapture"],
   config: z.union([
@@ -171,6 +211,7 @@ const capabilities = {
       capabilities: selected(z.strictObject({ ...capabilityId, ...previousFields }), 6),
     }),
     z.strictObject({ ...capabilitiesScope, automatic: z.literal(true) }),
+    z.strictObject({ ...accountScope, automatic: z.literal(true), capabilities: z.literal("requested") }),
     z.strictObject({
       ...capabilitiesScope, previousCapture: z.strictObject({
         at: time, rows: z.array(z.strictObject({ alias, ...previousFields })).min(1).max(6),
@@ -179,22 +220,36 @@ const capabilities = {
   ]),
   historyKey: o => !o.automatic ? null : ({
     account: o.account, id: o.id,
-    capabilities: o.capabilities.map(({ id, alias }) => ({ id, alias })).sort((a, b) => a.id < b.id ? -1 : 1),
+    capabilities: o.capabilities === "requested" ? "requested" : o.capabilities.map(({ id, alias }) => ({ id, alias })).sort((a, b) => a.id < b.id ? -1 : 1),
   }),
   scope: o => ({ account: o.account }),
   async collect(o, io) {
     const previous = priorCapabilities(o, io);
+    const discover = o.capabilities === "requested";
+    const current = discover ? await requestedCapabilities(o, io) : [];
     if (previous) {
-      check(previous.at < io.now && previous.rows.length === o.capabilities.length &&
-        o.capabilities.every(c => previous.rows.some(r => r.capability === c.alias)));
+      check(previous.at < io.now);
+      if (discover) {
+        check(unique(previous.rows, "capability") &&
+          previous.rows.every(r => /^c[a-f0-9]{15}$/.test(r.capability)));
+        if (previous.rows.length !== current.length ||
+          !current.every(c => previous.rows.some(r => r.capability === c.capability))) {
+          io.history.save(current);
+          return io.history.bootstrap();
+        }
+      } else {
+        check(previous.rows.length === o.capabilities.length &&
+          o.capabilities.every(c => previous.rows.some(r => r.capability === c.alias)));
+      }
     }
-    const current = [];
-    for (const c of o.capabilities) {
-      const { requirements } = await read(io, "/v1/accounts/" + o.id + "/capabilities/" + c.id, {
-        object: z.literal("capability"), id: z.literal(c.id), account: z.literal(o.id),
-        requirements: z.object({ currently_due: dueKeys, current_deadline: time.nullable() }),
-      });
-      current.push(requirementRow(c.alias, requirements.currently_due, requirements.current_deadline));
+    if (!discover) {
+      for (const c of o.capabilities) {
+        const { requirements } = await read(io, "/v1/accounts/" + o.id + "/capabilities/" + c.id, {
+          object: z.literal("capability"), id: z.literal(c.id), account: z.literal(o.id),
+          requirements: z.object({ currently_due: dueKeys, current_deadline: time.nullable() }),
+        });
+        current.push(requirementRow(c.alias, requirements.currently_due, requirements.current_deadline));
+      }
     }
     if (o.automatic) io.history.save(current);
     if (!previous) return io.history.bootstrap();
@@ -226,10 +281,27 @@ async function subscriptions(o, io, filter, max) {
 }
 
 const cancellations = {
-  config: z.strictObject({ ...planScope, fixedLifetimePrice: z.literal(true) }),
+  config: z.union([
+    z.strictObject({ ...planScope, fixedLifetimePrice: z.literal(true) }),
+    z.strictObject({
+      account: alias, live: z.boolean(), plan: alias, fixedLifetimePrice: z.literal(true),
+      priceLookupKey: z.string().regex(/^[A-Za-z0-9_.-]{1,128}$/),
+    }),
+  ]),
   scope: o => ({ plan: o.plan }),
   async collect(o, io) {
-    const rows = await subscriptions(o, io, { status: "all" }, 128);
+    let price = o.price;
+    if (o.priceLookupKey) {
+      const prices = await list(io, "/v1/prices", {
+        "lookup_keys[]": o.priceLookupKey, active: "true", type: "recurring",
+      }, {
+        object: z.literal("price"), id: native("price"), livemode: z.literal(o.live),
+        lookup_key: z.literal(o.priceLookupKey), active: z.literal(true), type: z.literal("recurring"),
+      }, 1);
+      check(prices.length === 1);
+      price = prices[0].id;
+    }
+    const rows = await subscriptions({ ...o, price }, io, { status: "all" }, 128);
     const starts = rows.map(r => ({ id: label("s", r.id), plan: o.plan, startedAt: r.start_date }));
     check(unique(starts, "id"));
     return {

@@ -48,18 +48,35 @@ async function list(io, path, query, field, row, max) {
   }
 }
 
-const incidentOptions = { incidentId: alias, incident: id, serviceId: id };
+const incidentOptions = {
+  incidentId: alias, incident: id,
+  serviceId: z.union([id, z.strictObject({ fromIncident: z.literal(true) })]),
+};
 const incidentScope = ({ incidentId }) => ({ incidentId });
 const incidentKey = ({ incidentId, incident, serviceId }) => ({ incidentId, incident, serviceId });
 const impactArchive = z.strictObject({ openedAt: time, services: ids(8) });
-async function opening(o, io) {
+async function readIncident(o, io) {
   const { body } = await io.get('/incidents/' + o.incident);
   const incident = z.object({
-    id: z.literal(o.incident), service: z.object({ id: z.literal(o.serviceId) }), created_at: z.string(),
+    id: z.literal(o.incident), service: ref, created_at: z.string(),
   }).parse(body.incident);
   const openedAt = seconds(incident.created_at);
   check(openedAt <= io.now);
-  return openedAt;
+  const serviceId = incident.service.id;
+  if (typeof o.serviceId === "string") check(serviceId === o.serviceId);
+  return { openedAt, serviceId };
+}
+
+// Discovery keys are known before collection, but the service is not. Bind
+// saved observations to that service and reject reassignment before reuse.
+function serviceHistory(o, serviceId, history) {
+  if (!history || typeof o.serviceId === "string") return history;
+  const { previous } = history;
+  const record = z.strictObject({ serviceId: z.literal(serviceId), data: z.unknown() });
+  return {
+    previous: previous && { at: previous.at, value: record.parse(previous.value).data },
+    save(data) { history.save({ serviceId, data }); },
+  };
 }
 
 const recovery = {
@@ -76,7 +93,8 @@ const recovery = {
   scope: incidentScope,
   async collect(o, io) {
     if (o.rememberImpacts) check(io.history);
-    const openedAt = await opening(o, io);
+    const { openedAt, serviceId } = await readIncident(o, io);
+    const history = serviceHistory(o, serviceId, io.history);
     check(openedAt < o.cutoff && o.cutoff <= io.now);
     const { body } = await io.get('/incidents/' + o.incident + '/business_services/impacts');
     // This endpoint documents no continuation parameter. Never accept a truncated list.
@@ -86,9 +104,9 @@ const recovery = {
     }).parse(body);
     const current = page.services.map(s => s.id);
     check(distinct(current));
-    const prior = o.rememberImpacts && io.history.previous
-      ? impactArchive.parse(io.history.previous.value) : null;
-    if (prior) check(prior.openedAt === openedAt && openedAt <= io.history.previous.at && io.history.previous.at < io.now);
+    const prior = o.rememberImpacts && history.previous
+      ? impactArchive.parse(history.previous.value) : null;
+    if (prior) check(prior.openedAt === openedAt && openedAt <= history.previous.at && history.previous.at < io.now);
     const all = [...new Set([...o.historicalServiceIds, ...current, ...(prior?.services ?? [])])].sort();
     check(all.length <= 8);
     const service = aliases("business");
@@ -97,7 +115,7 @@ const recovery = {
       check(all.includes(r.serviceId) && r.start < r.end && r.end <= o.cutoff);
       return { ...r, serviceId: service(r.serviceId) };
     });
-    if (o.rememberImpacts) io.history.save({ openedAt, services: all });
+    if (o.rememberImpacts) history.save({ openedAt, services: all });
     return { incidentId: o.incidentId, openedAt, cutoff: o.cutoff, services, intervals,
       servicesComplete: o.servicesComplete, historyComplete: o.historyComplete };
   },
@@ -113,8 +131,8 @@ const sameTeams = (a, b) => a === b || (a && b && a.length === b.length && a.eve
 
 // Only independent version records justify spans. An attested current version
 // covers through its own capture, never the gap to the next observation.
-function retainedVersions(o, io, openedAt, observed) {
-  const last = io.history.previous;
+function retainedVersions(o, now, history, openedAt, observed) {
+  const last = history.previous;
   const prior = last ? policyArchive.parse(last.value) : null;
   const rows = [];
   const matches = (a, b) => a.policy === b.policy && sameTeams(a.teams, b.teams);
@@ -131,10 +149,10 @@ function retainedVersions(o, io, openedAt, observed) {
     } else rows.push({ ...v });
   }
   if (prior) {
-    check(prior.openedAt === openedAt && openedAt <= last.at && last.at < io.now);
+    check(prior.openedAt === openedAt && openedAt <= last.at && last.at < now);
     for (const row of prior.previous) add(row, last.at);
   }
-  for (const row of o.previous) add(row, io.now);
+  for (const row of o.previous) add(row, now);
   if (prior) {
     const point = prior.observed;
     const active = rows.find(v => v.start <= last.at && last.at < v.end)
@@ -153,7 +171,7 @@ function retainedVersions(o, io, openedAt, observed) {
   check(rows.every((v, i) => (i === 0 || rows[i - 1].end <= v.start) &&
     (!o.current || v.end <= o.current.start)));
   const value = policyArchive.parse({ openedAt, previous: rows, observed });
-  io.history.save(value);
+  history.save(value);
   return rows;
 }
 
@@ -169,10 +187,11 @@ const policyHistory = {
   scope: incidentScope,
   async collect(o, io) {
     if (o.rememberPolicies) check(io.history);
-    const openedAt = await opening(o, io);
-    const { body } = await io.get('/services/' + o.serviceId);
+    const { openedAt, serviceId } = await readIncident(o, io);
+    const history = serviceHistory(o, serviceId, io.history);
+    const { body } = await io.get('/services/' + serviceId);
     const service = z.object({
-      id: z.literal(o.serviceId), escalation_policy: ref, teams: z.array(ref).max(8),
+      id: z.literal(serviceId), escalation_policy: ref, teams: z.array(ref).max(8),
     }).parse(body.service);
     const teams = service.teams.map(t => t.id);
     check(distinct(teams));
@@ -183,7 +202,7 @@ const policyHistory = {
     const team = aliases("team"), policy = aliases("policy");
     const project = r => ({ serviceId: "service", policy: r.policy && policy(r.policy), teams: r.teams?.map(team) ?? null });
     const incident = { incidentId: o.incidentId, openedAt, ...project(o.opening) };
-    const previous = o.rememberPolicies ? retainedVersions(o, io, openedAt, {
+    const previous = o.rememberPolicies ? retainedVersions(o, io.now, history, openedAt, {
       start: o.current?.start ?? null, policy: service.escalation_policy.id, teams,
     }) : o.previous;
     const versions = previous.map((r, i) => {
@@ -200,7 +219,8 @@ const policyHistory = {
 const grouping = {
   evidenceFields: ["versionsComplete", "reviewsComplete", "cohortComplete", "versions", "reviews"],
   config: z.strictObject({
-    account: alias, service: alias, serviceId: id, since: time, start: time, end: time,
+    account: alias, service: alias, since: time, start: time, end: time,
+    serviceId: z.union([id, z.strictObject({ fromIncident: id })]),
     versionsComplete: z.boolean(), reviewsComplete: z.boolean(), cohortComplete: z.boolean(),
     versions: z.array(z.strictObject({ version: alias, start: time, end: time })).max(12),
     reviews: z.array(z.strictObject({ alertId: id, problem: alias })).max(64),
@@ -208,9 +228,11 @@ const grouping = {
   scope: ({ service, start, end }) => ({ service, start, end }),
   async collect(o, io) {
     check(o.end <= io.now);
-    const service = z.object({ id: z.literal(o.serviceId) });
+    const serviceId = typeof o.serviceId === "string" ? o.serviceId :
+      (await readIncident({ incident: o.serviceId.fromIncident }, io)).serviceId;
+    const service = z.object({ id: z.literal(serviceId) });
     const incidents = await list(io, "/incidents", {
-      "service_ids[]": [o.serviceId], since: iso(o.since), until: iso(o.end),
+      "service_ids[]": [serviceId], since: iso(o.since), until: iso(o.end),
     }, "incidents", z.object({ id, service, created_at: z.string() }), 26);
     const alerts = [], reviews = [], seen = new Set();
     const group = aliases("group"), alert = aliases("alert");
@@ -239,7 +261,8 @@ const grouping = {
 
 const oncall = {
   config: z.strictObject({
-    team: alias, teamId: id, scheduleIds: ids(12).refine(rows => rows.length > 0),
+    team: alias, teamId: id,
+    scheduleIds: z.union([ids(12).refine(rows => rows.length > 0), z.literal("for_team")]),
     start: minute, end: minute,
   }).refine(o => o.start < o.end && o.end - o.start <= 31 * 1440),
   scope: ({ team, start, end }) => ({ team, start, end }),
@@ -249,7 +272,15 @@ const oncall = {
     const member = aliases("member");
     const members = users.map(r => r.id).sort().map(key => ({ member: member(key), shiftsComplete: true }));
     const shifts = [];
-    for (const scheduleId of o.scheduleIds) {
+    let scheduleIds = o.scheduleIds;
+    if (scheduleIds === "for_team") {
+      const schedules = await list(io, "/schedules", { "team_ids[]": [o.teamId] }, "schedules",
+        z.object({ id, teams: z.array(ref).max(100).optional() }), 12);
+      // List responses can omit teams. Always verify membership on the detail.
+      check(schedules.length && schedules.every(s => !s.teams || s.teams.some(t => t.id === o.teamId)));
+      scheduleIds = schedules.map(s => s.id).sort();
+    }
+    for (const scheduleId of scheduleIds) {
       const { body } = await io.get('/schedules/' + scheduleId, {
         since: iso(o.start * 60), until: iso(o.end * 60), overflow: "false",
       });
