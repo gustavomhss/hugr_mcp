@@ -75,22 +75,55 @@ const refunds = {
   },
 };
 
-const payments = {
-  config: z.strictObject({
-    live: z.boolean(),
-    orders: selected(z.strictObject({ id: native("pi"), alias }), 15),
-  }),
-  scope: (_, now) => ({ cutoff: now }),
-  async collect(o, io) {
-    const orders = [], events = [];
-    for (const { id, alias: order } of o.orders) {
+const intentFields = live => ({
+  object: z.literal("payment_intent"), created: time, livemode: z.literal(live),
+});
+
+async function orderIntents(o, io) {
+  if (o.orders) {
+    const intents = [];
+    for (const { id, alias } of o.orders) {
       const intent = await read(io, "/v1/payment_intents/" + id, {
-        id: z.literal(id), object: z.literal("payment_intent"), created: time, livemode: z.literal(o.live),
+        ...intentFields(o.live), id: z.literal(id),
       });
       check(intent.created <= io.now);
+      intents.push({ ...intent, alias });
+    }
+    return intents;
+  }
+  const { customer, windowStart, windowEnd } = o;
+  check(windowEnd <= io.now);
+  const intents = await list(io, "/v1/payment_intents", {
+    customer, "created[gte]": String(windowStart), "created[lt]": String(windowEnd),
+  }, { ...intentFields(o.live), id: native("pi"), customer: z.literal(customer) }, 15);
+  check(intents.every(i => i.created >= windowStart && i.created < windowEnd));
+  return intents.map(i => ({ ...i, alias: label("o", i.id) }));
+}
+
+const payments = {
+  config: z.union([
+    z.strictObject({
+      live: z.boolean(),
+      orders: selected(z.strictObject({ id: native("pi"), alias }), 15),
+    }),
+    z.strictObject({
+      live: z.boolean(), customer: native("cus"),
+      windowStart: time.describe("Inclusive creation time in Unix seconds for one customer's PaymentIntents"),
+      windowEnd: time.describe("Exclusive creation time, no later than collection"),
+    }).refine(o => o.windowStart < o.windowEnd),
+  ]),
+  scope: (o, now) => o.orders ? { cutoff: now }
+    : { windowStart: o.windowStart, windowEnd: o.windowEnd, cutoff: now },
+  async collect(o, io) {
+    const orders = [], events = [];
+    const intents = await orderIntents(o, io);
+    check(unique(intents, "alias"));
+    for (const intent of intents) {
+      const { id, alias: order } = intent;
       orders.push({ order, createdAt: intent.created });
       const charges = await list(io, "/v1/charges", { payment_intent: id }, {
         object: z.literal("charge"), id: native("ch"), payment_intent: z.literal(id),
+        ...(o.customer ? { customer: z.literal(o.customer) } : {}),
         created: time, status: z.enum(["failed", "pending", "succeeded"]), livemode: z.literal(o.live),
       }, 64);
       for (const c of charges) {
@@ -99,7 +132,7 @@ const payments = {
       }
     }
     check(unique(events, "attempt"));
-    return { coveredFrom: 0, coveredThrough: io.now, ordersComplete: true, eventsComplete: true, orders, events };
+    return { coveredFrom: o.windowStart ?? 0, coveredThrough: io.now, ordersComplete: true, eventsComplete: true, orders, events };
   },
 };
 
@@ -182,7 +215,8 @@ async function subscriptions(o, io, filter, max) {
       object: z.literal("list"), has_more: z.literal(false),
       data: z.array(z.object({ price: z.object({ id: z.literal(o.price), product: native("prod") }) })).length(1),
     }),
-    ...(filter.customer ? { customer: z.literal(filter.customer) } : {}),
+    ...(filter.customer ? { customer: z.literal(filter.customer) }
+      : filter.status === "active" ? { customer: native("cus"), test_clock: z.null().optional() } : {}),
   }, max);
   for (const r of rows) {
     check(r.start_date <= io.now && (r.ended_at !== null) === ["canceled", "incomplete_expired"].includes(r.status));
@@ -208,10 +242,35 @@ const cancellations = {
   },
 };
 
+async function eligibleCustomers(o, io) {
+  const groups = new Map();
+  const selected = o.customers !== "active_for_price";
+  // In discovery mode fetch the price cohort once, then check a recipient
+  // only once even if it owns multiple qualifying subscriptions.
+  for (const item of selected ? o.customers : [null]) {
+    const filter = item ? { customer: item.id, status: "active" } : { status: "active" };
+    for (const sub of await subscriptions(o, io, filter, 64)) {
+      check(sub.status === "active" && sub.items.data[0].price.product === o.product);
+      const id = sub.customer;
+      if (!groups.has(id)) {
+        check(groups.size < 14);
+        groups.set(id, { id, alias: item?.alias ?? label("c", id), active: [] });
+      }
+      groups.get(id).active.push(sub);
+    }
+  }
+  const recipients = [...groups.values()];
+  check(unique(recipients, "alias"));
+  return recipients;
+}
+
 const entitlements = {
   config: z.strictObject({
     ...planScope, product: native("prod"), feature: alias, featureId: native("feat"),
-    customers: selected(z.strictObject({ id: native("cus"), alias }), 14),
+    customers: z.union([
+      selected(z.strictObject({ id: native("cus"), alias }), 14),
+      z.literal("active_for_price").describe("All active subscribers to the selected price outside test clocks, up to 14 customers"),
+    ]),
   }),
   scope: (o, now) => ({ feature: o.feature, asOf: now }),
   async collect(o, io) {
@@ -226,11 +285,9 @@ const entitlements = {
     check(grants.filter(g => g.entitlement_feature.id === o.featureId).length === 1);
     const interval = { start: io.now, end: null, plan: o.plan };
     const rows = [], observations = [];
-    for (const { id: customer, alias: recipient } of o.customers) {
-      const active = await subscriptions(o, io, { customer, status: "active" }, 64);
-      if (!active.length) continue;
+    for (const { id: customer, alias: recipient, active } of await eligibleCustomers(o, io)) {
       for (const s of active) {
-        check(s.status === "active" && s.items.data[0].price.product === o.product && rows.length < 64);
+        check(rows.length < 64);
         rows.push({ id: label("s", s.id), recipient, ...interval });
       }
       const entries = await list(io, "/v1/entitlements/active_entitlements", { customer }, {

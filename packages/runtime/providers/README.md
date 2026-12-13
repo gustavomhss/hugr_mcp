@@ -45,6 +45,8 @@ Choose one or more distinct inventory IDs. Each row in `sources` has `id`, `opti
 
 Use AWS CLI v2 from a trusted PATH for AWS sources. The host uses explicit environment credentials, checks STS account identity per source, and limits CLI calls to named read operations in commercial regions. Cost Explorer uses us-east-1 and requires explicit consent to request charges. Provider plans and API requests can incur fees. See [AWS CLI configuration](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html) and [Sentry regions](https://docs.sentry.io/api/).
 
+For bounded automatic selection, see [one Lambda target](aws-metrics.md#check-a-single-lambda-proposal-without-maintaining-a-function-list), [one customer’s payment window](stripe.md#one-customers-payment-attempts) and [active subscribers to a price](stripe.md#all-active-subscribers-to-a-price). Each requires explicit host configuration. The MCP client cannot expand the selection.
+
 ## Coverage and boundaries
 
 Some providers expose the observations directly. A deployment history can establish which revisions recovered. Comparing payments to approved amounts requires a separate approval record. Supabase cost review and Cloudflare device posture currently verify scope and identity via the provider and require external statements or evaluations. Instrumented Sentry Logs are prerequisites for the request and notification receipt analyses. Check each guide before relying on an answer.

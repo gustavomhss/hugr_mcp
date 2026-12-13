@@ -81,17 +81,35 @@ const health = {
   },
 };
 
+const functionName = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const lambda = {
-  config: z.strictObject({
-    scopeAlias: alias, functions: resources(z.string().regex(/^[A-Za-z0-9_-]{1,64}$/), 26),
-  }),
-  async collect({ scopeAlias, functions }, io) {
+  config: z.union([
+    z.strictObject({ scopeAlias: alias, functions: resources(functionName, 26) }),
+    z.strictObject({
+      scopeAlias: alias,
+      regionalTarget: z.strictObject({ name: functionName, alias })
+        .describe("Read reservations for all functions in this region and allow proposals only for this target"),
+    }),
+  ]),
+  scope: o => o.regionalTarget ? { functionAlias: o.regionalTarget.alias } : {},
+  async collect({ scopeAlias, functions, regionalTarget }, io) {
     const { AccountLimit, AccountUsage } = await io.aws("lambda", "get-account-settings", {});
     const quota = units.parse(AccountLimit.ConcurrentExecutions);
     const unreserved = units.parse(AccountLimit.UnreservedConcurrentExecutions);
     const inventory = await pages(io, "lambda", "list-functions", {}, "Functions", 64, "NextMarker", "Marker");
     const discovered = inventory.map(r => r.FunctionName);
     check(distinct(discovered) && discovered.every(n => typeof n === "string" && n.length > 0));
+    if (regionalTarget) {
+      // The underscore prefix cannot collide with a user alias. Never send
+      // discovered names back to AWS before validating the entire inventory.
+      const names = z.array(functionName).max(26).parse(discovered).sort();
+      for (const row of inventory) {
+        check(row.FunctionArn === `arn:aws:lambda:${io.region}:${io.accountId}:function:${row.FunctionName}`);
+      }
+      functions = names.map((name, i) => ({
+        name, alias: name === regionalTarget.name ? regionalTarget.alias : "_peer" + i,
+      }));
+    }
     const complete = discovered.length === AccountUsage.FunctionCount && discovered.length === functions.length &&
       functions.every(f => discovered.includes(f.name));
     const rows = [];

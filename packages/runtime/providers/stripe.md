@@ -21,3 +21,27 @@ Alternatively, use the same ID/alias pairs without `automatic` and import `previ
 ```
 
 For **stripe/ops_charge_refund_resolver**, evidence fields are `requests` and `capturedAt`. Keep the charge selector and account in static host options. Refresh either or both fields through the host evidence file before each collection. Supply the entire request ledger for that single charge, including withdrawals and declines, from your approval system. The effective capture time must come from an independent capture record. A file refresh replaces each imported field in full. Stripe charge creation time, refund status and prior observations cannot establish those independent facts.
+
+## Discover a bounded set instead of maintaining IDs
+
+Both alternatives below are opt-in host `options`. Use the explicit lists above for narrower access. Native IDs are replaced in answers by the stable labels described above. Empty selections produce empty results. Oversize selections fail as a whole. No truncation or automatic fallback occurs.
+
+### One customer's payment attempts
+
+For `stripe/payment_failure_triage`, replace `orders` with one customer and a fixed creation window. Example with synthetic IDs and Unix seconds
+
+```json
+{"live":false,"customer":"cus_A","windowStart":1699999900,"windowEnd":1700000000}
+```
+
+The host [lists PaymentIntents](https://docs.stripe.com/api/payment_intents/list) for that customer in the half-open interval from the inclusive start to the exclusive end. It checks the returned customer, mode and timestamps before looking up [charges by PaymentIntent](https://docs.stripe.com/api/charges/list). Attempts created after the window still count through collection time for these orders. The MCP client cannot change the window or cutoff. The limits are 15 intents and 64 charges in total. Each intent represents one order, labeled with prefix `o`. This cannot combine separate intents for the same business order.
+
+### All active subscribers to a price
+
+For `stripe/entitlement_rollout_verifier`, choose this only if authorized to inspect the entire price cohort.
+
+```json
+{"account":"shop","live":false,"plan":"basic","price":"price_A","product":"prod_A","feature":"search","featureId":"feat_A","customers":"active_for_price"}
+```
+
+The host [lists subscriptions](https://docs.stripe.com/api/subscriptions/list) with the exact price and active status. This selection excludes test clocks. Up to 64 single-item subscriptions may cover up to 14 distinct customers. The host groups subscriptions by customer across pages before checking [active entitlements](https://docs.stripe.com/api/entitlements/active-entitlement/list). Each recipient has one lookup sequence and retains all qualifying subscription labels. Customer labels use prefix `c`. Missing access in the application cannot be inferred from an absent Stripe entitlement alone.

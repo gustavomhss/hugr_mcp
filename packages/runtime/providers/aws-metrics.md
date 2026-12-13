@@ -70,3 +70,13 @@ more than 64 listed functions fails collection. An empty successful reservation 
 means unconfigured, zero remains zero. The analyzer requires the totals to reconcile.
 These sequential reads provide reserved-only arithmetic, without a transactional snapshot,
 forecast, provisioned concurrency analysis or approval to change capacity.
+
+### Check a single Lambda proposal without maintaining a function list
+
+For a region where the host may inspect **every** reservation, replace the entire `functions` array with `regionalTarget`. The existing account and region settings still apply.
+
+```json
+{"scopeAlias":"west","regionalTarget":{"name":"demo-orders","alias":"orders"}}
+```
+
+The MCP query `{"functionAlias":"orders","proposed":70,"floor":100}` asks whether replacing this function's reservation leaves 100 slots free. Only the target alias is queryable. The host verifies the STS account, checks each listed function ARN against that account, region and name, then reads all reservations to reconcile the total. Peer names stay outside the normalized observations. A missing target or inconsistent totals produce an unknown decision. More than 26 functions, a malformed identity or exceeding the request budget aborts the collection. Use the explicit list when only specific functions may be inspected.
