@@ -30,7 +30,9 @@
     "catalog": "pnpm --filter @hugr/mcp-runtime run catalog",
     "check:standalone": "node packages/runtime/test/install-smoke.mjs",
     "build:standalone": "node scripts/build-standalone.mjs",
-    "check:distribution": "node scripts/check-distribution.mjs"
+    "check:distribution": "node scripts/check-distribution.mjs",
+    "build:experimental": "node scripts/build-experimental.mjs",
+    "check:experimental": "node scripts/check-experimental.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.1",

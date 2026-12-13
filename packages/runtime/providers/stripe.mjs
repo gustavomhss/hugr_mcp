@@ -41,6 +41,8 @@ async function list(io, path, query, fields, max) {
   }
 }
 
+const refundChargeId = z.union([native("ch"), native("py")]);
+const refundId = z.union([native("re"), native("pyr")]);
 const refundScope = {
   account: alias, charge: alias, live: z.boolean(), capturedAt: time,
   requests: z.array(z.strictObject({
@@ -58,7 +60,7 @@ async function capturedCharge(o, io) {
     ...(o.mode === "refunds_only" ? { status: z.literal("succeeded") } : {}),
   });
   const attempts = await list(io, "/v1/charges", { payment_intent: o.paymentIntent }, {
-    ...fields, id: native("ch"), payment_intent: z.literal(o.paymentIntent),
+    ...fields, id: refundChargeId, payment_intent: z.literal(o.paymentIntent),
     status: z.enum(["failed", "succeeded"]), captured: z.boolean(),
   }, 64);
   check(attempts.every(c => c.created <= io.now &&
@@ -71,7 +73,7 @@ async function capturedCharge(o, io) {
 const refundPage = z.object({
   object: z.literal("list"), url: z.literal("/v1/refunds"), has_more: z.boolean(),
   data: z.array(z.object({
-    object: z.literal("refund"), id: native("re"), charge: native("ch"),
+    object: z.literal("refund"), id: refundId, charge: refundChargeId,
     currency, amount, created: time, status: z.string().min(1).nullable(),
   })).max(32),
 });
@@ -118,9 +120,9 @@ const statusScope = { mode: z.literal("refunds_only"), live: z.boolean() };
 const refunds = {
   evidenceFields: ["requests", "capturedAt"],
   config: z.union([
-    z.strictObject({ ...statusScope, id: native("ch") }),
+    z.strictObject({ ...statusScope, id: refundChargeId }),
     z.strictObject({ ...statusScope, paymentIntent: native("pi") }),
-    z.strictObject({ ...refundScope, id: native("ch") }),
+    z.strictObject({ ...refundScope, id: refundChargeId }),
     z.strictObject({ ...refundScope, paymentIntent: native("pi") }),
   ]),
   scope: (o, now, data) => ({ chargeId: o.charge ?? data.chargeId, asOf: now }),
@@ -129,7 +131,7 @@ const refunds = {
     if (o.mode === "refunds_only") return currentRefunds(charge, io);
     check(charge.created <= o.capturedAt && o.capturedAt <= io.now && o.requests.every(r => r.at <= io.now));
     const rows = await list(io, "/v1/refunds", { charge: charge.id }, {
-      object: z.literal("refund"), id: native("re"), charge: z.literal(charge.id),
+      object: z.literal("refund"), id: refundId, charge: z.literal(charge.id),
       currency: z.literal(charge.currency), amount, created: time, status: z.string().min(1).nullable(),
     }, 32);
     const identity = { chargeId: o.charge, currency: charge.currency };

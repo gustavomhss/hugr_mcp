@@ -3,15 +3,19 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
-import { readFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, readFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const file = path => fileURLToPath(new URL(path, import.meta.url));
-const launcher = file("../bin/local-decisions.mjs");
+const args = process.argv.slice(2);
+assert(args.length === 0 || (args.length === 2 && args[0] === "--launcher" && isAbsolute(args[1])),
+  "Usage: local-decisions-smoke.mjs [--launcher ABSOLUTE_PATH]");
+const launcher = args[1] ?? file("../bin/local-decisions.mjs");
+const cleanEnvironment = directory => ({ PATH: "", HOME: directory });
 const evidence = path => file("../../../evidence/operational-decisions/" + path + ".json");
 const json = async path => JSON.parse(await readFile(path, "utf8"));
 const catalog = await json(file("../../../catalog/inventory.json"));
@@ -28,7 +32,7 @@ for (const [index, other] of alternatives.entries()) {
   assert.notDeepEqual(other.expected, original.expected, "Counterexample must change the answer for " + original.name);
 }
 
-async function verifyExamples(label, sources, examples) {
+async function verifyExamples(label, sources, examples, directory) {
   const records = (await json(sources)).sources;
   assert.deepEqual(records.map(r => r.id), examples.map(c => c.id));
   const first = new Map();
@@ -36,8 +40,8 @@ async function verifyExamples(label, sources, examples) {
   for (const mode of ["json", "summary"]) {
     const client = new Client({ name: "decision-review", version: "1" });
     const transport = new StdioClientTransport({
-      command: process.execPath, args: [launcher, sources], cwd: tmpdir(), stderr: "pipe",
-      env: { HUGR_MCP_TEXT_MODE: mode },
+      command: process.execPath, args: [launcher, sources], cwd: directory, stderr: "pipe",
+      env: { ...cleanEnvironment(directory), HUGR_MCP_TEXT_MODE: mode },
     });
     let diagnostics = "";
     transport.stderr?.on("data", chunk => { diagnostics += chunk; });
@@ -84,9 +88,6 @@ async function verifyExamples(label, sources, examples) {
   console.log(JSON.stringify({ label, tools: examples.length, modes: 2, passed: first.size, invalidArguments }));
 }
 
-await verifyExamples("primary", evidence("sources"), cases);
-await verifyExamples("counterexample", evidence("alternate-sources"), alternatives);
-
 // Exercise real local binary inputs in an unrelated directory. The history
 // comes from a different source and one stored digest deliberately differs.
 async function verifyFiles(dir) {
@@ -103,7 +104,9 @@ async function verifyFiles(dir) {
   const args = [launcher, "--migrations", dir, "v9", history];
   const client = new Client({ name: "file-review", version: "1" });
   try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args, cwd: tmpdir() }));
+    await client.connect(new StdioClientTransport({
+      command: process.execPath, args, cwd: dir, env: cleanEnvironment(dir),
+    }));
     const name = "supabase_migration_integrity";
     assert.deepEqual((await client.listTools()).tools.map(t => t.name), [name]);
     const result = await client.callTool({ name, arguments: { revision: "v9", environment: "stage" } });
@@ -117,11 +120,16 @@ async function verifyFiles(dir) {
     await client.close();
   }
   await writeFile(join(dir, ids[0] + "_duplicate.sql"), "never_read_as_answer");
-  await assert.rejects(promisify(execFile)(process.execPath, args), e =>
+  await assert.rejects(promisify(execFile)(process.execPath, args, { cwd: dir, env: cleanEnvironment(dir) }), e =>
     e.code === 1 && !e.stdout && e.stderr.startsWith("Local decisions failed") && !e.stderr.includes(dir));
 }
-const folder = await mkdtemp(join(tmpdir(), "migration-check-"));
+const folder = await mkdtemp(join(tmpdir(), "local decision check "));
 try {
+  const primary = join(folder, "sources.json"), counterexamples = join(folder, "alternate-sources.json");
+  await copyFile(evidence("sources"), primary);
+  await copyFile(evidence("alternate-sources"), counterexamples);
+  await verifyExamples("primary", primary, cases, folder);
+  await verifyExamples("counterexample", counterexamples, alternatives, folder);
   await verifyFiles(folder);
 } finally {
   await rm(folder, { recursive: true, force: true });

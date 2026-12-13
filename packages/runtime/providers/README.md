@@ -1,6 +1,6 @@
 # Read provider data for a decision
 
-This optional checkout launcher collects records **when the MCP process starts**. The client lists and calls only the selected decisions. Each call works from that snapshot. Only parameters listed by the selected tool can change between calls. Restart to refresh. The 108-tool offline command and standalone archive stay unchanged.
+This optional launcher collects records **when the MCP process starts**. The client lists and calls only the selected decisions. Each call works from that snapshot. Only parameters listed by the selected tool can change between calls. Restart to refresh. Use the [experimental archive](../../../docs/experimental-package-readme.md) to run it without a checkout or workspace dependencies; replace the source launcher path in this guide with the absolute packaged `bin/hugr-mcp-experimental.mjs` path. The 108-tool offline command and its standalone archive stay unchanged.
 
 Use `--preflight /absolute/private/selection.json` to check local configuration before collection. To share the latest batch with an MCP process that has no provider credentials, [enable encrypted replay](history.md#query-a-scheduled-collection). The [history guide](history.md) also covers optional cross-session comparisons and importing refreshed evidence. Without these options, the selection remains stateless.
 
@@ -27,7 +27,7 @@ Choose any exact tool name from the list. The [runner](../test/provider-tasks.mj
 | `readsPerCollection` | Count simulated data requests and AWS identity checks separately. |
 | `findings` | Inspect the effective query, normalized source digest and answer, including gaps. |
 
-Run `node packages/runtime/test/provider-tasks.mjs --all` for one JSON line per task. Each case checks explicit arguments, host binding and encrypted replay. The 60 examples using independent evidence also exercise a third collection with mapped exports. The official MCP client runs in memory with simulated HTTP and AWS CLI replies. The [refund example](stripe.md#current-refund-status) also runs through stdio.
+Run `node packages/runtime/test/provider-tasks.mjs --all` for one JSON line per task. Each case exercises inline and host-bound collections with encrypted replay. The 60 examples with independent evidence also exercise scoped producer files and mapped exports. The official MCP client runs in memory with simulated HTTP and AWS CLI replies. The [refund example](stripe.md#current-refund-status) also runs through stdio.
 
 Some questions need less evidence than a full investigation. For example, [RDS usage](aws-records.md) can show CPU and configuration flags without billing access. It cannot rank costs. [PagerDuty](pagerduty.md) can report impacted services now. Historical stability still needs dated observations. Use the full modes when the decision depends on those records.
 

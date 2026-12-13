@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "stripe/ops_charge_refund_resolver",
+      "data": {
+        "mode": "refunds_only",
+        "chargeId": "demo_charge",
+        "observedAt": 1700000100,
+        "currency": "usd",
+        "capturedMinor": 1000,
+        "rows": [
+          { "id": "demo_confirmed", "amountMinor": 350, "state": "confirmed" },
+          { "id": "demo_pending", "amountMinor": 200, "state": "pending" },
+          { "id": "demo_failed", "amountMinor": 450, "state": "failed" }
+        ],
+        "interruption": null
+      }
+    }
+  ]
+}

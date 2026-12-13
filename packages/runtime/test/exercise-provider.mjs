@@ -19,7 +19,7 @@ const origins = {
   supabase: "api.supabase.com", vercel: "api.vercel.com", cloudflare: "api.cloudflare.com",
 };
 
-export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, task, expected) {
+export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, task, expected, packagedOptions) {
   const { options, now, query, mock, accountId = "123456789012", region = "us-east-1" } = task;
   const prefix = id.split("/")[0];
   const local = kind === "local";
@@ -27,6 +27,10 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
   const connection = local ? {} : aws ? { accountId, region } : prefix === "pagerduty" ? { region: "us" }
     : prefix === "sentry" ? { region: "global" } : {};
   let reads = 0, identityReads = 0, additionalProviderReads = 0;
+  let packaged;
+  async function refreshCounts() {
+    if (packaged) ({ reads, identityReads, additionalProviderReads } = await packaged.counts());
+  }
   const config = { version: 1, sources: [{ id, options, connection }] };
   const deps = {
     env, clock: () => now * 1000,
@@ -60,12 +64,14 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
     },
   };
   async function verify(registry, before, fixed = []) {
-    const client = new Client({ name: "provider-smoke", version: "1" });
-    const server = createLocalServer(registry);
-    const [left, right] = InMemoryTransport.createLinkedPair();
+    const client = packaged ? registry.client : new Client({ name: "provider-smoke", version: "1" });
+    const server = packaged ? null : createLocalServer(registry);
     try {
-      await server.connect(right);
-      await client.connect(left);
+      if (server) {
+        const [left, right] = InMemoryTransport.createLinkedPair();
+        await server.connect(right);
+        await client.connect(left);
+      }
       const { tools } = await client.listTools();
       assert.deepEqual(tools.map(t => t.name), [name]);
       const [tool] = tools;
@@ -115,11 +121,13 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
         const other = await client.callTool({ name, arguments: { ...query, [key]: mismatch } });
         assert.equal(other.isError, true);
       }
+      await refreshCounts();
       assert.equal(reads, before);
+      assert.equal(additionalProviderReads, 0);
       return { result, input: tool.inputSchema };
     } finally {
-      await client.close();
-      await server.close();
+      if (packaged) await packaged.close(registry);
+      else { await client.close(); await server.close(); }
     }
   }
 
@@ -128,21 +136,34 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
     const HUGR_MCP_HISTORY_KEY = randomBytes(32).toString("hex");
     config.history = { directory, snapshotTtlSeconds: 300 };
     deps.env = { ...(local ? {} : env), HUGR_MCP_HISTORY_KEY };
+    if (packagedOptions) {
+      const { createProviderLauncher } = await import("./exercise-provider-launcher.mjs");
+      packaged = await createProviderLauncher({ ...packagedOptions, directory, id, env: deps.env });
+    }
     const deny = () => {
       additionalProviderReads++;
       assert.fail("unexpected provider read");
     };
-    const status = await preflight(config, { ...deps, fetchImpl: deny, run: deny });
+    const check = raw => packaged ? packaged.preflight(raw) : preflight(raw, { ...deps, fetchImpl: deny, run: deny });
+    const collect = async raw => {
+      const registry = packaged ? await packaged.collect(raw) : await collectDecisions(raw, deps);
+      await refreshCounts();
+      return registry;
+    };
+    const replay = raw => packaged ? packaged.replay(raw) : replayBatch(raw, {
+      env: { HUGR_MCP_HISTORY_KEY }, clock: () => (now + 1) * 1000, fetchImpl: deny, run: deny,
+    });
+    const status = await check(config);
+    await refreshCounts();
     assert.equal(status.providerAccess, "not_checked");
     assert.equal(reads, 0);
-    const registry = await collectDecisions(config, deps);
+    assert.equal(additionalProviderReads, 0);
+    const registry = await collect(config);
     const before = reads;
     if (local) assert.equal(before, 0, id);
     else assert(before > 0, id);
     const original = await verify(registry, before);
-    const saved = await replayBatch(config, {
-      env: { HUGR_MCP_HISTORY_KEY }, clock: () => (now + 1) * 1000, fetchImpl: deny, run: deny,
-    });
+    const saved = await replay(config);
     assert.deepEqual(await verify(saved.registry, before), original);
     const { answer } = original.result.structuredContent.findings;
 
@@ -159,19 +180,18 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
       const values = Object.fromEntries(fields.map(key => [key, source.options[key]]));
       for (const key of fields) delete source.options[key];
       source.evidence = { file, fields };
-      const [template] = evidenceTemplates(bound);
+      const [template] = packaged ? await packaged.templates(bound) : evidenceTemplates(bound);
       await writeFile(file, JSON.stringify({ ...template, observedAt: now, options: values }), { mode: 0o600 });
     }
-    const second = await collectDecisions(bound, deps);
+    const second = await collect(bound);
     if (fields.length) await rm(file);
     assert.equal(reads, before * 2);
     const compact = await verify(second, reads, fixed);
     assert.deepEqual(compact.result, original.result);
-    const replay = await replayBatch(bound, {
-      env: { HUGR_MCP_HISTORY_KEY }, clock: () => (now + 1) * 1000, fetchImpl: deny, run: deny,
-    });
-    assert.deepEqual(await verify(replay.registry, reads, fixed), compact);
-    await assert.rejects(replayBatch(config, deps), e => e.code === "snapshot_mismatch");
+    const replayed = await replay(bound);
+    assert.deepEqual(await verify(replayed.registry, reads, fixed), compact);
+    await assert.rejects(packaged ? packaged.replay(config) : replayBatch(config, deps), e => e.code === "snapshot_mismatch");
+    await refreshCounts();
     assert.equal(additionalProviderReads, 0);
     assert.equal(identityReads, aws ? 2 : 0);
     if (fields.length) {
@@ -185,16 +205,14 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
       await writeFile(file, JSON.stringify({
         job: name, generated: new Date(now * 1000).toISOString(), report: options, ignored: marker,
       }), { mode: 0o600 });
-      const checked = await preflight(exported, { ...deps, fetchImpl: deny, run: deny });
+      const checked = await check(exported);
       assert.equal(checked.sources[0].evidence, true);
-      const fromExport = await collectDecisions(exported, deps);
+      const fromExport = await collect(exported);
       await rm(file);
       assert.equal(reads, before * 3);
       assert.equal(identityReads, aws ? 3 : 0);
       assert.deepEqual(await verify(fromExport, reads, fixed), compact);
-      const restored = await replayBatch(exported, {
-        env: { HUGR_MCP_HISTORY_KEY }, clock: () => (now + 1) * 1000, fetchImpl: deny, run: deny,
-      });
+      const restored = await replay(exported);
       assert.deepEqual(await verify(restored.registry, reads, fixed), compact);
       assert.equal(additionalProviderReads, 0);
     }
@@ -205,6 +223,7 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
       args, fields, findings: compact.result.structuredContent.findings,
     };
   } finally {
-    await rm(directory, { recursive: true, force: true });
+    try { await packaged?.closeAll(); }
+    finally { await rm(directory, { recursive: true, force: true }); }
   }
 }

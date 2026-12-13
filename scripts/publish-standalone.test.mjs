@@ -9,7 +9,7 @@ const clone = value => structuredClone(value);
 const head = "a".repeat(40), tree = "b".repeat(40);
 const inventory = { schemaVersion: 1, tools: [{ id: "stripe/example" }] };
 const names = ["Inventory and CI plan", "Kernel and shared protocol", "Standalone production install",
-  "Standalone distribution artifact", "Historical operational utility evidence", "Foundation gates",
+  "Standalone distribution artifact", "Experimental decision artifact", "Historical operational utility evidence", "Foundation gates",
   "Workspace / @hugr/mcp-runtime", "Workspace / @hugr/stripe"];
 const jobs = () => names.map(name => ({ name, status: "completed", conclusion: "success", labels: ["ubuntu-latest"],
   steps: [{ name: "check", status: "completed", conclusion: "success" }] }));
@@ -197,6 +197,26 @@ test("untrusted source, incomplete gates, mismatched artifact and conflicting ta
   }
 });
 
+test("the experimental artifact lane must complete every Linux step before publication", async () => {
+  for (const [scenario, change] of [
+    ["missing", (list, lane) => list.splice(list.indexOf(lane), 1)],
+    ["failed", (_list, lane) => { lane.conclusion = "failure"; }],
+    ["skipped", (_list, lane) => { lane.conclusion = "skipped"; }],
+    ["unfinished", (_list, lane) => { lane.status = "in_progress"; }],
+    ["failed step", (_list, lane) => { lane.steps[0].conclusion = "failure"; }],
+    ["skipped step", (_list, lane) => { lane.steps[0].conclusion = "skipped"; }],
+    ["non-Linux", (_list, lane) => { lane.labels = ["windows-latest"]; }],
+  ]) {
+    const { state, input } = server();
+    const lane = state.jobs.find(job => job.name === "Experimental decision artifact");
+    assert.ok(lane, scenario); change(state.jobs, lane);
+    await assert.rejects(publish(input), /Foundation/, scenario);
+    assert.equal(writes(state).length, 0, scenario);
+    assert.equal(state.reads.length, 0, scenario);
+    assert.equal(state.unpacks, 0, scenario);
+  }
+});
+
 test("an interrupted upload retains the draft and retry uploads only missing assets", async () => {
   const { state, input } = server(); state.failUpload = "distribution-receipt.json";
   await assert.rejects(publish(input), /Interrupted/);
@@ -221,11 +241,13 @@ test("a later accepted main push verifies the existing release without new artif
   state.calls = []; state.reads = []; state.main = "c".repeat(40); state.run.head_sha = state.main; state.run.id = 23;
   input.event.workflow_run = clone(state.run); state.artifact.digest = "different future artifact";
   input.notes = "Later documentation may change independently of the accepted release.";
+  state.jobs = state.jobs.filter(job => job.name !== "Experimental decision artifact");
   const result = await publish(input);
   assert.equal(result.status, "already_published"); assert.equal(result.sourceCommit, head);
   assert.equal(writes(state).length, 0); assert.equal(state.unpacks, 1); assert.equal(state.smokes, 2);
   assert.ok(state.reads.every(read => !read.authenticated));
   assert.ok(state.calls.some(call => call.path === "/actions/runs/22/attempts/1"));
+  assert.ok(!state.calls.some(call => call.path.includes("/jobs?")));
 });
 
 test("an unexpected draft asset prevents promotion even when introduced after uploads", async () => {
