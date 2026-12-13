@@ -4,8 +4,8 @@ import { isAbsolute } from "node:path";
 import { createInterface } from "node:readline";
 import { preflight } from "../providers/session.mjs";
 import { providerFor } from "../providers/transport.mjs";
-import { archive } from "./release.mjs";
-import { diagnostics as catalogEntries, search, stripeLive } from "./configure-search.mjs";
+import { archive, packageName } from "./release.mjs";
+import { diagnostics as catalogEntries, search, SetupHint, stripeLive } from "./configure-search.mjs";
 import { investigation } from "./configure-investigations.mjs";
 
 const variables = {
@@ -23,7 +23,11 @@ const offline = {
   run: blocked, fetchImpl: blocked,
 };
 const menu = `
+  search      Find a diagnostic by question, tool name or ID
+  investigate Build a separate case (choose this first, then demo or api)
   demo        Synthetic local queue balance (cf_queue_balance), no credentials
+
+Provider shortcuts
   stripe      Refund reconciliation for a charge
   supabase    Recovery point for a project
   pagerduty   Dependency paths between selected services
@@ -31,21 +35,21 @@ const menu = `
   sentry      Latency by route over a fixed time window
   cloudflare  Audit records over the last ten minutes
   aws         Lambda reservation headroom (reads regional inventory)
-  search      Find a question by keywords and enter fields one at a time
-  investigate Build a separate investigation case (demo or API, choose first)
+
+Advanced
   catalog     Choose a diagnostic by provider and supply inline JSON
 `;
 
 async function catalog(ask, print) {
   const provider = await ask("Provider (" + Object.keys(variables).join("/") + ")");
   const entries = catalogEntries().filter(s => providerFor(s.id) === provider);
-  if (!entries.length) throw Error();
+  if (!entries.length) throw new SetupHint("Choose catalog again and enter one of the listed providers.");
   for (const [i, s] of entries.entries()) {
     print(`${i + 1}. ${s.name}  ${s.id}\n`);
   }
   const choice = await ask("Tool number, name or ID");
   const entry = entries.find((s, i) => choice === String(i + 1) || choice === s.id || choice === (s.name));
-  if (!entry) throw Error();
+  if (!entry) throw new SetupHint("Choose catalog again and use a listed number, tool name or ID.");
   print("Inline configuration schema (use manual configuration for external files or history)\n"
     + JSON.stringify({ options: entry.options, connection: entry.connection }, null, 2) + "\n");
   const options = JSON.parse(await ask("Options JSON (one line)"));
@@ -95,7 +99,7 @@ async function preset(key, ask, print) {
           regionalTarget: { name: await ask("Target function name") } } };
     case "search": return search(ask, print);
     case "catalog": return catalog(ask, print);
-    default: throw Error();
+    default: throw new SetupHint("Invalid preset. Type search to find a question, demo for a local example or help for the menu.");
   }
 }
 
@@ -112,17 +116,22 @@ export async function configure(path, { input = process.stdin, output = process.
     print(label + "> ");
     const { value, done } = await lines.next();
     if (done) throw cancelled;
-    if (!value.trim() && fallback === undefined) throw Error();
+    if (!value.trim() && fallback === undefined) throw new SetupHint("A required answer was empty. Start this choice again.");
     return value.trim() || fallback;
   }
   let launch = "--providers";
   let selection = { version: 1, bindScope: true, sources: [] };
   let providers = new Set();
   try {
-    print("Use only authorized resources. Never enter credentials. Setup makes no provider requests.\n" + menu);
+    print("Use only authorized resources. Never enter credentials. Setup makes no provider requests.\n"
+      + "Type a preset name below. At the preset prompt, type help to repeat this menu.\n" + menu);
     while (selection.sources.length < 38) {
       const key = (await ask(selection.sources.length ? "Add another preset or press Enter to save" : "Preset", "")).toLowerCase();
       if (!key && selection.sources.length) break;
+      if (key === "help") {
+        print(menu);
+        continue;
+      }
       try {
         if (key === "investigate") {
           if (selection.sources.length) {
@@ -139,16 +148,22 @@ export async function configure(path, { input = process.stdin, output = process.
           continue;
         }
         const { sources: [status] } = await preflight({ ...selection, sources: [source] }, offline);
+        const { name } = catalogEntries().find(entry => entry.id === source.id);
         if (status.kind !== "local") providers.add(providerFor(source.id));
         selection.sources.push(source);
-        print("Added " + source.id + "\n");
+        print("Added " + name + " (" + source.id + "). "
+          + (status.kind === "local" ? "Local inputs only." : "Reads provider data at launch.") + "\n");
       } catch (err) {
         if (err === cancelled) throw err;
+        if (err instanceof SetupHint) print(err.message + "\n");
+        else if (key === "investigate") print("Check the case window, aliases and provider scope.\n");
+        else if (err?.code === "history_required") print("This mode needs private history. Use manual setup or choose a different mode.\n");
+        else if (key === "catalog" && err instanceof SyntaxError) print("Choose catalog again. Supply each JSON object on one line with double-quoted keys.\n");
+        else print("Invalid preset, options or scope. Choose a preset again or use catalog for the schema.\n");
         if (key === "investigate") {
-          print("Investigation cancelled or invalid. Check scope, dates and permissions before trying again.\n");
+          print("No case saved. Run --init again to start a new case.\n");
           return false;
         }
-        print("Invalid preset, options or scope. Choose a preset again or use catalog for the schema.\n");
       }
     }
     const bytes = JSON.stringify(selection, null, 2) + "\n";
@@ -170,8 +185,10 @@ export async function configure(path, { input = process.stdin, output = process.
       + [...providers].flatMap(provider => variables[provider]).join(", ") + "\n");
     if (providers.has("aws")) print("Use AWS CLI v2 and include AWS_SESSION_TOKEN for temporary credentials.\n");
   }
-  print("Selection saved. Add this entry to your MCP client configuration.\n");
-  const args = ["--yes", "--ignore-scripts", "--package=" + archive, "hugr-mcp-experimental", launch, path];
+  const check = launch === "--investigate" ? "--investigation-plan" : "--preflight";
+  print("Saved. Review the file with " + check + " and its absolute path. This does not test provider access.\n"
+    + "Merge the hugr entry into your MCP client configuration and reconnect.\n");
+  const args = ["--yes", "--ignore-scripts", "--package=" + archive, packageName, launch, path];
   output.write(JSON.stringify({ mcpServers: { hugr: { command: "npx", args } } }, null, 2) + "\n");
   return true;
 }

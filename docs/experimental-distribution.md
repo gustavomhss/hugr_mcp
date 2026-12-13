@@ -1,28 +1,28 @@
-# Experimental decision archive
+# HuGR MCP 1.0 distribution
 
 ## Delivery boundary
 
-The experimental archive makes the existing decision launcher usable without cloning and installing the development workspace. It covers the 108 existing inventory IDs: 38 original analyzers and 70 fixed, host-configured questions integrated in [PR #67](https://github.com/gustavomhss/hugr_mcp/pull/67). It bundles the same provider modules, analyzers, server and observation adapter used by the checkout. It does not add a second runtime or expose candidates in the qualified registry.
+The stable archive makes the existing decision launcher usable without cloning and installing the development workspace. It covers the 108 existing inventory IDs: 38 original analyzers and 70 fixed, host-configured questions integrated in [PR #67](https://github.com/gustavomhss/hugr_mcp/pull/67). It bundles the same provider modules, analyzers, server and observation adapter used by the checkout. It does not add a second runtime or expose candidates in the qualified registry.
 
-The release candidate uses its own version, `1.0.0-rc.2`, independent of the `hugr-mcp` offline preview and its `v0.1.0` publisher. The `hugr-mcp-experimental-<commit>` CI artifact contains the release archive and supporting receipts. Publishing the prerelease on GitHub Releases makes the tested tarball available to `npx` without publishing a package to the npm registry. The [packaged instructions](experimental-package-readme.md) cover verification, client setup, synthetic examples, provider selection and replay.
+The release archive and its receipts are produced by Linux Foundation under the internal artifact name `hugr-mcp-experimental-<checkout SHA>`. The [stable publisher](publish-stable.md) verifies the source tree, package and test receipts before promoting the archive. The npm package and the GitHub release use the same tarball. The [packaged instructions](experimental-package-readme.md) cover verification, client setup, synthetic examples, provider selection and replay. Keep the v0.1.0 offline preview pinned separately. Both commands are named `hugr-mcp`.
 
 The package includes [six opt-in investigations](investigations.md) that combine existing diagnostics and selected billing reads in a fixed snapshot. The synthetic case and the API selection are available as separate JSON downloads alongside the archive.
 
-## Run the release candidate
+## Run the stable release
 
 Use Node.js 22.12+ with `npx`. This command downloads the versioned GitHub release and lists the input schemas without provider credentials.
 
 ```sh
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz hugr-mcp-experimental --provider-schemas
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz hugr-mcp --provider-schemas
 ```
 
 To verify the archive before running it, download it with the matching build receipt and checksums, run `sha256sum --check SHA256SUMS` in the download directory and use that local copy.
 
 ```sh
-npx --offline --yes --ignore-scripts --package="$PWD/hugr-mcp-experimental-1.0.0-rc.2.tgz" hugr-mcp-experimental --provider-schemas
+npx --offline --yes --ignore-scripts --package="$PWD/hugr-mcp-1.0.0.tgz" hugr-mcp --provider-schemas
 ```
 
-All 108 IDs already exist in `catalog/inventory.json`. Their experimental contracts remain unqualified; inventory lifecycle categories and the 108-tool offline product do not change. Local `--schemas` describes the 38 source analyzers, while `--provider-schemas` describes all 108 host-configured questions. A provider selection remains limited to 38 sources per process. The archive acceptance gate verifies installation and parity against the retained synthetic cases. Live account compatibility, operational utility and production adoption need their own evidence.
+All 108 IDs already exist in `catalog/inventory.json`. Version 1.0 covers the operational interface. The separate offline qualification and inventory lifecycle remain unchanged. Local `--schemas` describes the 38 source analyzers, while `--provider-schemas` describes all 108 host-configured questions. A provider selection remains limited to 38 sources per process. The archive acceptance gate verifies installation and parity against the retained synthetic cases. Live account compatibility, operational utility and production adoption need their own evidence.
 
 ## Build and inspect
 
@@ -38,7 +38,7 @@ The launcher, setup wizard, builder, manifest checks and consumer tests import [
 
 The default output is `dist/experimental`; the builder accepts `--out-dir /absolute/path/to/output`. It produces the archive, a package directory, `build-receipt.json` and `SHA256SUMS`. The checker accepts `--dir /absolute/path/to/output` and adds `acceptance-receipt.json` only after its assertions pass. The build receipt records source and dependency identities, included files, complete license notices, toolchain and builtin external imports.
 
-The MIT package has a single executable, no installation dependencies or lifecycle scripts and a private manifest to prevent accidental registry publication. Direct execution from an extracted archive requires only Node.js. AWS sources additionally require AWS CLI v2. The existing offline packager keeps its own source allowlist and acceptance rules.
+The MIT package has a single executable, a public release manifest and no installation dependencies or lifecycle scripts. The workspace root remains private. Direct execution from an extracted archive requires only Node.js. AWS sources additionally require AWS CLI v2. The existing offline packager keeps its own source allowlist and acceptance rules.
 
 The builder requires a fresh output directory and refuses an existing path, including a previous build or symlink. Choose a new `--out-dir` for another build; it never removes an existing destination. The checker also refuses an existing `acceptance-receipt.json` rather than replacing it. Rebuild into a new directory when repeating acceptance. Source hashes and archive checksums identify content; they are not signatures or proof that third-party observations are authentic.
 
@@ -46,7 +46,7 @@ The builder requires a fresh output directory and refuses an existing path, incl
 
 The `Experimental decision artifact` lane must establish:
 
-1. The archive reproduces from the same reviewed inputs and pinned toolchain, has the expected package identity and file list, and includes the full required license texts. Inputs and external imports obey the experimental package boundary.
+1. The archive reproduces from the same reviewed inputs and pinned toolchain, has the expected package identity and file list, and includes the full required license texts. Inputs and external imports obey the operational package boundary.
 2. The actual archive extracts outside the checkout and runs from an unrelated working directory with loader environment cleared. The server resolves no workspace dependencies, TypeScript loader or consumer `node_modules`.
 3. The existing 38 primary local cases and 30 counterexamples retain complete expected findings in JSON and Summary modes, including invalid argument rejection and the canonical 20,000-byte boundary. These are reused installation cases, not a new qualification campaign.
 4. The packaged synthetic refund example works without credentials. The 108 existing operator examples exercise the extracted launcher with simulated provider responses, retained literal field expectations, scoped inputs and complete-result encrypted replay parity. The existing independent-evidence cases retain their inline, producer-file and mapped-export routes. Representative command checks also cover preflight, collection and evidence templates. Replay makes no additional provider reads. These retained field expectations are not an independent oracle for every answer field.
@@ -57,7 +57,7 @@ The `Experimental decision artifact` lane must establish:
 To repeat the consumer check from a prepared checkout before publication, run the following command.
 
 ```sh
-node packages/runtime/test/beta-smoke.mjs --archive "$PWD/dist/experimental/hugr-mcp-experimental-1.0.0-rc.2.tgz"
+node packages/runtime/test/beta-smoke.mjs --archive "$PWD/dist/experimental/hugr-mcp-1.0.0.tgz"
 ```
 
 After publication, `node packages/runtime/test/beta-smoke.mjs --published` uses an empty cache and fetches the tagged archive through the public GitHub URL. This separate check needs network access to GitHub. No provider credentials are required.
@@ -66,4 +66,4 @@ The lane uploads the tested archive and both receipts, and is required by the ag
 
 ## Interpretation of the result
 
-A passing gate establishes a concrete installation improvement: downloading and extracting the experimental artifact replaces preparing a development checkout on the consumer's machine. Credentials and independent observations still need to come from their authorized sources. Test fixtures are explicitly synthetic, and no provider or model calls are needed to verify this distribution boundary.
+A passing gate establishes a concrete installation improvement: downloading and extracting the stable artifact replaces preparing a development checkout on the consumer's machine. Credentials and independent observations still need to come from their authorized sources. Test fixtures are explicitly synthetic, and no provider or model calls are needed to verify this distribution boundary.

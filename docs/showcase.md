@@ -8,13 +8,13 @@ Use Node.js 22.12+ and `npx`. Choose a new filename in a private directory.
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
 ```
 
 Choose `investigate`, then `demo`, then `all`. Copy the printed configuration into a stdio MCP client and reconnect. For a terminal check before connecting, preview the six questions locally.
 
 ```sh
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz hugr-mcp-experimental --investigation-plan "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz hugr-mcp --investigation-plan "$HOME/.hugr-mcp/shop.json"
 ```
 
 Expect six entries in `questions` and `providerAccess` set to `not_checked`. The plan lists available questions. Ask your agent for the answers.

@@ -1,7 +1,7 @@
 // Focus on untrusted archive/provenance boundaries, not analyzer semantics.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { archive, archiveName, packageName, tag, version } from "../packages/runtime/bin/release.mjs";
@@ -11,11 +11,13 @@ import {
 
 const entries = expectedFiles.map(path => "package/" + path);
 const metadata = entries.map(path =>
-  (path === "package/bin/hugr-mcp-experimental.mjs" ? "-rwxr-xr-x" : "-rw-r--r--")
+  (path === "package/bin/hugr-mcp.mjs" ? "-rwxr-xr-x" : "-rw-r--r--")
   + " 0/0 1 1985-10-26 08:15 " + path);
 const manifest = {
-  name: "hugr-mcp-experimental", version, private: true, license: "MIT", type: "module",
-  engines: { node: ">=22.12.0" }, bin: { "hugr-mcp-experimental": "bin/hugr-mcp-experimental.mjs" },
+  name: "hugr-mcp", version, private: false, license: "MIT", type: "module",
+  repository: { type: "git", url: "git+https://github.com/gustavomhss/hugr_mcp.git" },
+  homepage: "https://github.com/gustavomhss/hugr_mcp",
+  engines: { node: ">=22.12.0" }, bin: { "hugr-mcp": "bin/hugr-mcp.mjs" },
   files: expectedFiles.filter(path => path !== "package.json"),
 };
 
@@ -25,11 +27,12 @@ test("accepts only the seven declared files with safe archive modes", () => {
 });
 
 test("binds the operational package and GitHub asset to a single release", () => {
-  assert.equal(packageName, "hugr-mcp-experimental");
+  assert.equal(packageName, "hugr-mcp");
+  assert.equal(version, "1.0.0");
   assert.equal(tag, "v" + version);
   assert.equal(archiveName, packageName + "-" + version + ".tgz");
   assert.equal(archive, "https://github.com/gustavomhss/hugr_mcp/releases/download/" + tag + "/" + archiveName);
-  assert.throws(() => checkManifest({ ...manifest, name: "hugr-mcp" }));
+  assert.throws(() => checkManifest({ ...manifest, name: "hugr-mcp-experimental" }));
   assert.throws(() => checkManifest({ ...manifest, version: "0.2.0-beta.2" }));
 });
 
@@ -41,6 +44,7 @@ test("rejects stale, substituted or missing package instructions alongside valid
     block.replace("--ignore-scripts", "--force"),
     block.replace(archive, "https://example.invalid/" + archiveName),
     "tar -xzf hugr-mcp-experimental-0.2.0-beta.2.tgz",
+    "tar -xzf hugr-mcp-0.1.0.tgz",
     archive.replace(tag, "v0.2.0-beta.2").replace(archiveName, "investigation.json"),
   ]) assert.throws(() => checkReleaseDocs(block + extra, { demo: true }));
   assert.throws(() => checkReleaseDocs("", {}));
@@ -70,14 +74,16 @@ test("rejects symlinks, hardlinks, writable modes and substituted metadata", () 
   assert.throws(() => checkArchiveListing(entries.join("\n"), [metadata[1], ...metadata.slice(1)].join("\n")));
 });
 
-test("rejects package installation hooks, dependencies and a production bin identity", () => {
+test("rejects package installation hooks, dependencies and prerelease bin identities", () => {
   for (const key of ["scripts", "dependencies", "devDependencies", "optionalDependencies", "peerDependencies",
     "bundledDependencies", "bundleDependencies"]) {
     assert.throws(() => checkManifest({ ...manifest, [key]: {} }));
   }
-  assert.throws(() => checkManifest({ ...manifest, bin: { "hugr-mcp": "bin/hugr-mcp.mjs" } }));
+  assert.throws(() => checkManifest({ ...manifest, bin: { "hugr-mcp-experimental": "bin/hugr-mcp.mjs" } }));
   assert.throws(() => checkManifest({ ...manifest, version: "0.1.0" }));
-  assert.throws(() => checkManifest({ ...manifest, private: false }));
+  assert.throws(() => checkManifest({ ...manifest, private: true }));
+  assert.throws(() => checkManifest({ ...manifest, repository: { type: "git", url: "https://example.invalid" } }));
+  assert.throws(() => checkManifest({ ...manifest, bin: { "hugr-mcp": "bin/hugr-mcp-experimental.mjs" } }));
   assert.throws(() => checkManifest({ ...manifest, bin: { ...manifest.bin, extra: "bin/hugr-mcp-experimental.mjs" } }));
 });
 
@@ -103,7 +109,7 @@ test("rejects source loaders, production registry, legacy handlers and fixture i
 });
 
 test("refuses an existing acceptance filename without deleting an unrelated file", async t => {
-  const directory = await mkdtemp(join(tmpdir(), "experimental foreign output "));
+  const directory = await mkdtemp(join(await realpath(tmpdir()), "experimental foreign output "));
   const path = join(directory, "acceptance-receipt.json");
   try {
     await writeFile(path, "unrelated user file\n");

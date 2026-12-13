@@ -11,6 +11,8 @@ import { diagnostics, matches } from "./configure-search.mjs";
 import { investigationPlan, investigate } from "../providers/investigations.mjs";
 import { collectBatch, preflight, providerSchemas } from "../providers/session.mjs";
 
+const cli = fileURLToPath(new URL("local-decisions.mjs", import.meta.url));
+
 async function destination(t) {
   const dir = await mkdtemp(join(tmpdir(), "hugr setup-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -29,7 +31,6 @@ async function run(path, ...answers) {
 
 test("checkout --init emits only MCP JSON on stdout and creates a runnable private local selection", async t => {
   const path = await destination(t);
-  const cli = fileURLToPath(new URL("local-decisions.mjs", import.meta.url));
   const child = spawnSync(process.execPath, [cli, "--init", path], {
     input: "demo\n\n", encoding: "utf8", env: { CLOUDFLARE_API_TOKEN: "must-never-escape" },
   });
@@ -37,9 +38,11 @@ test("checkout --init emits only MCP JSON on stdout and creates a runnable priva
   const { hugr } = JSON.parse(child.stdout).mcpServers;
   assert.equal(hugr.command, "npx");
   assert.deepEqual(hugr.args, ["--yes", "--ignore-scripts",
-    "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz",
-    "hugr-mcp-experimental", "--providers", path]);
+    "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz",
+    "hugr-mcp", "--providers", path]);
   assert.match(child.stderr, /Synthetic local/);
+  assert.match(child.stderr, /Added cf_queue_balance .*Local inputs only/);
+  assert.match(child.stderr, /--preflight/);
   const contents = await readFile(path, "utf8");
   assert.doesNotMatch(child.stderr + child.stdout + contents, /must-never-escape|CLOUDFLARE_API_TOKEN/);
   assert.equal((await stat(path)).mode & 0o777, 0o600);
@@ -47,6 +50,48 @@ test("checkout --init emits only MCP JSON on stdout and creates a runnable priva
   const result = await registry.get("cf_queue_balance").invoke({}, new AbortController().signal);
   assert.equal(result.structuredContent.findings.answer.growth, 60);
   assert.equal(result.structuredContent.findings.answer.shortfall, 40);
+});
+
+test("CLI explains terminal and stdio modes and gives redacted recovery steps", async t => {
+  const path = await destination(t);
+  const launch = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", env: {} });
+  const help = launch("--help");
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /investigate, demo, all/);
+  assert.match(help.stdout, /Stdio servers wait for requests/);
+  const failed = (args, expected) => {
+    const child = launch(...args);
+    assert.equal(child.status, 1);
+    assert.equal(child.stdout, "");
+    assert.match(child.stderr, expected);
+    assert.ok(!child.stderr.includes(path));
+    assert.doesNotMatch(child.stderr, /private-input|ch_private/);
+  };
+  failed([], /--help.*--init/);
+  await writeFile(path, '{"private-input":');
+  failed(["--preflight", path], /invalid_setup.*readable JSON/);
+  await writeFile(path, '{"version":1,"sources":[{"id":"private-input","options":{}}]}');
+  failed(["--preflight", path], /invalid_config.*--provider-schemas/);
+  failed(["--investigation-plan", path], /invalid_setup.*choose investigate/);
+  const selected = path + ".stripe";
+  assert.ok((await run(selected, "stripe", "ch_private", "test", "")).ok);
+  failed(["--preflight", selected], /not_configured.*MCP host environment/);
+});
+
+test("menu help and failed entries preserve earlier choices and never echo rejected input", async t => {
+  const path = await destination(t);
+  const result = await run(path, "demo", "help", "catalog", "stripe", "stripe_refund_reconciliation",
+    '{"private-input":', "stripe", "ch_private", "private-input",
+    "catalog", "stripe", "stripe_requirement_deadlines",
+    '{"automatic":true,"account":"shop","id":"acct_A","capabilities":[{"id":"card_payments","alias":"cards"}]}', "", "");
+  assert.ok(result.ok, result.stderr);
+  assert.equal(result.stderr.match(/Provider shortcuts/g).length, 2);
+  assert.match(result.stderr, /JSON object on one line/);
+  assert.match(result.stderr, /Choose test or live/);
+  assert.match(result.stderr, /needs private history/);
+  const bytes = await readFile(path, "utf8");
+  assert.doesNotMatch(result.stdout + result.stderr + bytes, /private-input|ch_private|acct_A/);
+  assert.deepEqual(JSON.parse(bytes).sources.map(s => s.id), ["cloudflare/platform_incident_triage"]);
 });
 
 test("seven presets use actual provider schemas, bind scope and identify credentials without reading them", async t => {
@@ -118,7 +163,8 @@ test("question search covers the full operational catalog and resolves only sele
   assert.deepEqual(diagnostics().map(s => s.id), providerSchemas().map(s => s.id));
   for (const s of diagnostics()) {
     assert.ok(s.name && s.question, s.id);
-    assert.ok(matches(s.name).includes(s), s.name);
+    assert.deepEqual(matches(s.name), [s], s.name);
+    assert.deepEqual(matches(s.id), [s], s.id);
   }
   assert.equal(matches("How do I reconcile Stripe refunds?")[0].name, "stripe_refund_reconciliation");
   const path = await destination(t);
@@ -128,6 +174,7 @@ test("question search covers the full operational catalog and resolves only sele
     "search", "recovery point", "supabase/pitr_restore_readiness", "abcdefghijklmnopqrst", "no", "yes", "");
   assert.ok(result.ok, result.stderr);
   assert.match(result.stderr, /No matching/);
+  assert.doesNotMatch(result.stderr, /Invalid preset/);
   const { sources } = JSON.parse(await readFile(path, "utf8"));
   assert.deepEqual(sources.map(s => s.id), ["stripe/ops_charge_refund_resolver", "vercel/deployment_failure_triage",
     "supabase/pitr_restore_readiness"], result.stderr);
@@ -145,6 +192,7 @@ test("each guided demo and the combined case run locally without credentials", a
     const { ok, stderr, stdout } = await run(path, "investigate", "demo", topic);
     assert.ok(ok, stderr);
     assert.deepEqual(JSON.parse(stdout).mcpServers.hugr.args.slice(-2), ["--investigate", path]);
+    assert.match(stderr, /--investigation-plan/);
     assert.doesNotMatch(stderr, /SECRET|_TOKEN/);
     const c = JSON.parse(await readFile(path, "utf8"));
     const expectedLocal = ["all", "latency", "payment"].includes(topic) ? ["cloudflare/incident_triage"] : [];
@@ -160,6 +208,18 @@ test("each guided demo and the combined case run locally without credentials", a
       assert.ok(response.structuredContent?.findings, topic);
     }
   }
+});
+
+test("invalid case dates stop before asking for provider scope", async t => {
+  const path = await destination(t);
+  const end = Math.floor(Date.now() / 60000) * 60 - 60;
+  const result = await run(path, "investigate", "api", "latency", "shop", "test", end - 180, end);
+  assert.equal(result.ok, false);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /even steps/);
+  assert.match(result.stderr, /No case saved.*--init/);
+  assert.doesNotMatch(result.stderr, /Sentry region/);
+  await assert.rejects(stat(path), { code: "ENOENT" });
 });
 
 test("guided API cases validate one scoped plan per question without providers or credential input", async t => {

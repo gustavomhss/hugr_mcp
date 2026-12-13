@@ -2,6 +2,9 @@
 import { providerSchemas } from "../providers/session.mjs";
 import { sourceDescriptions, sourceSchemas } from "../src/candidates/operational-decisions.ts";
 
+// Only fixed wizard messages may reach stderr. Never print parser errors or answers.
+export class SetupHint extends Error {}
+
 let entries;
 export function diagnostics() {
   if (!entries) {
@@ -15,8 +18,11 @@ export function diagnostics() {
 }
 
 const words = s => s.toLowerCase().match(/[a-z0-9]+/g) ?? [];
-const stop = new Set(words("a an the do did does are is for to how what when which of and in was were my"));
+const stop = new Set(words("a an the do did does are is for to how what when which of and in was were my i can about"));
 export function matches(query) {
+  const exact = query.trim().toLowerCase();
+  const found = diagnostics().find(s => s.name === exact || s.id === exact);
+  if (found) return [found];
   const terms = [...new Set(words(query).filter(w => !stop.has(w)))];
   if (!terms.length || terms.length > 24) return [];
   return diagnostics().map(entry => {
@@ -98,27 +104,24 @@ async function fields(s, path, ask, print) {
 export async function projectScope(ask) {
   const teamId = await ask("Authorized team ID (team_…)");
   const type = await ask("Project lookup (id/name). A name authorizes resolution at startup and may be reassigned");
-  if (!["id", "name"].includes(type)) throw Error();
+  if (!["id", "name"].includes(type)) throw new SetupHint("Choose id or name before entering the project.");
   return { teamId, ...(type === "name" ? { projectName: await ask("Exact project name") }
     : { projectId: await ask("Project ID (prj_…)") }) };
 }
 
 export async function stripeLive(ask) {
   const mode = await ask("Stripe mode (test/live) [test]", "test");
-  if (!["test", "live"].includes(mode)) throw Error();
+  if (!["test", "live"].includes(mode)) throw new SetupHint("Choose test or live to match the Stripe resource and key.");
   return mode === "live";
 }
 
 export async function search(ask, print) {
   const rows = matches(await ask("Question or keywords (e.g. Stripe refunds)"));
-  if (!rows.length) {
-    print("No matching diagnostic. Try fewer keywords.\n");
-    throw Error();
-  }
+  if (!rows.length) throw new SetupHint("No matching diagnostic. Choose search again with fewer keywords or use catalog to browse a provider.");
   for (const [i, s] of rows.entries()) print(`${i + 1}. ${s.name}  ${s.id}\n   ${s.question}\n`);
   const choice = await ask("Tool number, name or ID");
   const entry = rows.find((s, i) => choice === String(i + 1) || choice === s.id || choice === s.name);
-  if (!entry) throw Error();
+  if (!entry) throw new SetupHint("Choose search again and use a listed number, tool name or ID.");
   const { id } = entry;
   if (id === "stripe/ops_charge_refund_resolver") {
     const key = await ask("Charge ID or PaymentIntent ID (pi_… authorizes lookup of its single captured charge)");
@@ -134,6 +137,7 @@ export async function search(ask, print) {
   print("Choose only authorized scopes. Automatic lookups run at startup. Use manual setup for history or external files.\n");
   const options = await fields(entry.options, "options", ask, print);
   const connection = await fields(entry.connection, "connection", ask, print);
-  if (await ask("Save these options and scope? (yes/no) [no]", "no") !== "yes") throw Error();
+  if (await ask("Save these options and scope? (yes/no) [no]", "no") !== "yes")
+    throw new SetupHint("Diagnostic skipped. The selection is unchanged.");
   return { id, options, connection };
 }

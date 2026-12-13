@@ -1,23 +1,56 @@
 # Set up HuGR MCP by question
 
-Use Node.js 22.12+ and a private directory. Choose a new filename for each run. This command downloads the release candidate and starts the wizard. To avoid a download, use the [verified extracted package](experimental-package-readme.md) and run its launcher with the same arguments.
+Start in a terminal with Node.js 22.12+, `npx` and a private directory. Choose a new absolute filename for each run. This command downloads v1.0.0 from GitHub Releases. You can also [verify and extract the package](experimental-package-readme.md#obtain-and-verify-the-package) and run its launcher with the same arguments.
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/case.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz hugr-mcp --init "$HOME/.hugr-mcp/case.json"
 ```
 
-**Try an incident offline.** At the three prompts enter `investigate`, `demo`, then `all`. The wizard saves a synthetic case and prints an MCP client entry. Merge the `hugr` entry under your client's `mcpServers` and reconnect. Ask your agent to call `investigate_latency_spike` with `{}` and explain what changed after controlling for the traffic mix. Adjusted p95 rises from 100 ms to 900 ms. The example uses inline records, including local monitor observations, and requires no provider credentials.
+**Never enter credentials in the wizard or chat.** Setup validates locally and prints only MCP client JSON to stdout. Prompts and required environment variable names go to stderr. The private file can contain resource identifiers and observations. The wizard creates it with mode `0600`, refuses overwrites and limits it to 1 MiB.
+
+## Try an incident without credentials
+
+1. Enter `investigate`, then `demo`, then `all`. The wizard saves a synthetic case with six questions.
+2. Review the plan in the same terminal. Look for six entries in `questions` and `providerAccess` set to `not_checked`. The Cloudflare source in `collection` reads local monitor observations.
+
+```sh
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz hugr-mcp --investigation-plan "$HOME/.hugr-mcp/case.json"
+```
+
+3. For clients using `mcpServers`, merge the printed `hugr` entry into your existing configuration. Keep other servers intact. Use the wizard's actual absolute path in place of the example path below. For other formats, see [MCP client setup](clients.md).
+
+```json
+{
+  "mcpServers": {
+    "hugr": {
+      "command": "npx",
+      "args": [
+        "--yes",
+        "--ignore-scripts",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz",
+        "hugr-mcp",
+        "--investigate",
+        "/absolute/private/case.json"
+      ]
+    }
+  }
+}
+```
+
+4. Reconnect and ask your agent to call `investigate_latency_spike` with `{"detail":"evidence"}`. Did the change in traffic mix explain the slowdown?
+
+The [synthetic shop](showcase.md) shows estimated p95 rising from 100 ms to 900 ms even at the original route mix. Coverage is partial. The timing alone cannot establish a cause.
 
 ## Find one diagnostic
 
-Run the wizard with a new absolute path. Choose `search` and type a few keywords such as `Stripe refunds`. The wizard ranks matching names, identifiers and descriptions from all 108 diagnostics locally. Pick the tool by number, name or ID.
+Run the wizard again with `selection.json` in place of `case.json`. Choose `search` and type a few keywords such as `Stripe refunds`. The wizard ranks names, identifiers and descriptions from all 108 diagnostics locally. An exact tool name or ID returns a single match. Pick the tool by number, name or ID.
 
 - For `stripe_refund_reconciliation`, enter an authorized charge ID or PaymentIntent ID. Choose test or live mode, then specify a connected account or press Enter for the key's own account. A PaymentIntent authorizes [finding its single captured charge](../packages/runtime/providers/stripe.md#single-captured-charge-by-paymentintent) at collection.
 - For `vercel/deployment_failure_triage`, supply the team ID, choose `id` or `name`, and give the exact project identifier or name. Name lookup requires project access. Names can be reassigned. Use an ID to pin the project.
 - Other diagnostics guide you through their provider schema. Select a variant by number, supply list lengths before items and answer yes or no for booleans. Review any automatic, inventory or account scope before confirming. Some options require independent evidence. Use [manual setup](../packages/runtime/providers/README.md#select-sources) for external files, history or complex imports.
 
-Press Enter after your last diagnostic to save up to 38 in one selection. The seven provider shortcuts and the advanced `catalog` JSON path remain available. The separate `demo` shortcut creates a local queue example.
+At the preset prompt, type `help` to see the seven provider shortcuts or choose `catalog` to browse a provider and supply inline JSON. After each addition the wizard shows the MCP tool name, source ID and whether launch reads provider data. Press Enter at the preset prompt to save up to 38 distinct diagnostics.
 
 ## Build a case with your own resources
 
@@ -34,8 +67,23 @@ Choose `investigate` first, then `api` and one question. Supply a non-sensitive 
 
 Sentry issue samples may span environments and use a five-second timestamp tolerance. Keep issue windows within 14 days. Verify that aliases, provider scopes and dates describe the same case. See [investigations](investigations.md) for additional sources, statements, coverage and interpretation.
 
-## Before connecting
+## Check your own data before connecting
 
-The wizard checks configuration locally. It never looks up credentials or contacts providers. Prompts and credential variable names go to stderr. Only the client entry goes to stdout. The new file uses exclusive creation with mode `0600` and a 1 MiB limit. Keep it private. Never paste secrets into the wizard or chat.
+Review the saved file. Supply the listed read-only credentials through the MCP host environment. To run a local check, replace `--init` and its path in the first command with the matching arguments below.
 
-Review the file and use `--investigation-plan /absolute/path/to/case.json` for cases. Use `--preflight /absolute/path/to/selection.json` for ordinary selections with the required environment configured. Neither command tests provider permissions. Provide only the listed read-only credentials through your host environment. API calls and any provider charges begin when the client launches the configured server. Reconnect to take a new snapshot.
+| File | Local check | MCP client launch |
+| --- | --- | --- |
+| Diagnostic selection | `--preflight "$HOME/.hugr-mcp/selection.json"` with the required environment | `--providers` |
+| Investigation case | `--investigation-plan "$HOME/.hugr-mcp/case.json"` | `--investigate` |
+
+Neither check tests provider permissions. Replace the demo entry with the wizard's new client entry and reconnect. API calls and any provider charges begin when the client launches the configured server. By default, reconnect to take a fresh snapshot.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The terminal appears idle | Stdio servers wait for an MCP client. Run `--init`, `--preflight` or `--investigation-plan` in the terminal. |
+| The wrong demo appears | The launcher flag `--demo` serves a Stripe refund. The wizard preset `demo` creates a queue diagnostic. Choose `investigate` first for the shop case. |
+| `invalid_setup` or `invalid_config` | Check the path, JSON syntax and file type against the table above. Pass the saved file to the launcher. The printed `mcpServers` JSON belongs in the client. |
+| `not_configured` | Check that the MCP host receives the listed variables. A terminal and a desktop app can have different environments. AWS reads also require AWS CLI v2 on the host's PATH. |
+| A tool is missing or rejects arguments | Check the active server's `tools/list`. Reconnect after changing the selection and omit fields fixed by the host. See the [public contract](public-contract.md#discovery-and-results). |

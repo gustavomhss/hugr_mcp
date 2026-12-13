@@ -52,6 +52,8 @@ interface Diagnostic<Q extends z.ZodType, D extends z.ZodType, A extends z.ZodTy
   analyze(query: z.output<Q> | z.output<S>, data: z.output<D>): z.output<A>;
 }
 
+type BoundDecision = LocalTool & { acceptsQuery(query: unknown): boolean };
+
 // Bind a validated copy once. Keep the full export with its owner instead of
 // returning unrelated orders, incidents or deployments in every MCP response.
 export function candidate<Q extends z.ZodType, D extends z.ZodType, A extends z.ZodType, S extends z.ZodType = Q>(
@@ -61,7 +63,7 @@ export function candidate<Q extends z.ZodType, D extends z.ZodType, A extends z.
   return {
     id, name, description: diagnostic.description,
     schema: () => z.toJSONSchema(source, { io: "input" }),
-    bind(raw: unknown): LocalTool {
+    bind(raw: unknown): BoundDecision {
       const data = source.parse(raw);
       if (!isDeepStrictEqual(data, raw)) throw Error("lossy_source");
       // The validated source, never a client flag, selects a narrower question.
@@ -79,7 +81,9 @@ export function candidate<Q extends z.ZodType, D extends z.ZodType, A extends z.
         },
       });
       return {
-        ...tool, descriptor: {
+        ...tool,
+        acceptsQuery: query => input.safeParse(query).success,
+        descriptor: {
           ...tool.descriptor, annotations: { ...tool.descriptor.annotations, openWorldHint: false },
         },
       };
@@ -141,9 +145,9 @@ export function sourceDescriptions(): Map<string, string> {
   return new Map(candidates.map(c => [c.id, c.description]));
 }
 
-export function bindDecisions(raw: unknown): ReadonlyMap<string, LocalTool> {
+export function bindDecisions(raw: unknown): ReadonlyMap<string, BoundDecision> {
   const { sources } = config.parse(raw);
-  const registry = new Map<string, LocalTool>();
+  const registry = new Map<string, BoundDecision>();
   for (const { id, data } of sources) {
     const entry = candidates.find(c => c.id === id);
     if (!entry || registry.has(entry.name)) throw Error("invalid_source_selection");
