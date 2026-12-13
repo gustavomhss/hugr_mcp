@@ -20,6 +20,17 @@ try {
   const plan = JSON.parse(execFileSync(process.execPath, [launcher, "--investigation-plan", input], { cwd: directory, env }));
   assert.deepEqual(plan.questions.map(q => q.name).sort(), names);
   assert.equal(plan.providerAccess, "not_checked");
+  // Each process creates an independent snapshot. The fixed-task collector
+  // fingerprints its collection time, so its digest may legitimately differ.
+  // Compare all other fields across captures and all fields on the wire.
+  const comparable = value => {
+    const copy = structuredClone(value);
+    for (const row of copy.findings.evidence) {
+      assert.match(row.sourceSha256, /^[a-f0-9]{64}$/);
+      if (row.source === "cloudflare/incident_triage") row.sourceSha256 = "independent_capture";
+    }
+    return copy;
+  };
   const jsonReplies = new Map();
   for (const mode of ["json", "summary"]) {
     const client = new Client({ name: "investigation-smoke", version: "1" });
@@ -27,6 +38,7 @@ try {
       command: process.execPath, args: [launcher, "--investigate", input], cwd: directory,
       env: { ...env, HUGR_MCP_TEXT_MODE: mode }, stderr: "pipe",
     });
+    const captureHashes = new Map();
     let logs = "";
     transport.stderr.on("data", chunk => { logs += chunk; });
     try {
@@ -42,9 +54,16 @@ try {
           assert(!reply.isError);
           assert(Buffer.byteLength(JSON.stringify(reply.structuredContent)) <= 20000);
           const key = name + ":" + (args.detail ?? "summary");
-          if (mode === "json") jsonReplies.set(key, reply.structuredContent);
-          else assert.deepEqual(reply.structuredContent, jsonReplies.get(key));
+          assert.equal(reply.content.length, 1);
+          assert.equal(reply.content[0].type, "text");
+          assert.deepEqual(JSON.parse(reply.content[0].text), reply.structuredContent);
+          if (mode === "json") jsonReplies.set(key, comparable(reply.structuredContent));
+          else assert.deepEqual(comparable(reply.structuredContent), jsonReplies.get(key));
           const f = reply.structuredContent.findings;
+          for (const row of f.evidence) {
+            if (captureHashes.has(row.source)) assert.equal(row.sourceSha256, captureHashes.get(row.source));
+            else captureHashes.set(row.source, row.sourceSha256);
+          }
           assert.equal(f.outcome, "observed");
           assert.equal(f.causality, "not_established");
           assert(f.evidence.every(e => Boolean(e.query) === (args.detail === "evidence")));
@@ -58,7 +77,7 @@ try {
       assert.equal(logs, "");
     } finally { await client.close(); }
   }
-  console.log("PASS: 6 investigations, 2 output modes, 24 calls, complete structured-result parity and scoped rejection checks.");
+  console.log("PASS: 6 investigations, 2 output modes, 24 calls, full wire parity and cross-capture semantic parity and scoped rejection checks.");
 } finally {
   await rm(directory, { recursive: true, force: true });
 }
