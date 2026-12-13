@@ -75,7 +75,11 @@ test("current stdio evidence against independent ticketing case expectations", a
   assert.equal(latency.overlaps.find(o => o.related === "cloudflare/incident_triage").totalSeconds, 41);
   const point = row(impact, "pagerduty/incident_health_snapshot");
   assert.deepEqual(point.labels, ["boxoffice", "holds", "ledger"]);
-  assert.deepEqual(point.metrics, { impacted: 3, complete: false });
+  assert.deepEqual(point.metrics, {
+    impacted: 3, complete: false, observedAt: 1710000213,
+    confirmedSeconds: null, serviceSeconds: null, peakServices: null, simultaneousSeconds: null,
+  });
+  assert.equal(impact.review, undefined);
   assert.equal(impact.timeline.find(t => t.reason === "current_impacts_only").start, 1710000213);
   for (const [provider, delta] of [["vercel", 375], ["aws", 250]]) {
     const { metrics } = row(cost, provider + "/statement");
