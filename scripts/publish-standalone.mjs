@@ -47,7 +47,7 @@ export function validateRun(run, event, plan) {
 
 export function validateJobs(jobs, inventory) {
   const expected = ["Inventory and CI plan", "Kernel and shared protocol", "Standalone production install",
-    "Standalone distribution artifact", "Historical operational utility evidence", "Foundation gates",
+    "Standalone distribution artifact", "Experimental decision artifact", "Historical operational utility evidence", "Foundation gates",
     ...planWorkspaces(inventory).map(name => "Workspace / " + name)].sort();
   requireThat(JSON.stringify(jobs.map(job => job.name).sort()) === JSON.stringify(expected),
     "Foundation job coverage differs from the catalog");
