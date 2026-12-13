@@ -40,7 +40,7 @@ export function sourceTool(target: Target, source: ReturnType<typeof replay>): L
   };
 }
 
-async function directReads(index: number, targets: Target[]) {
+export async function directReads(index: number, targets: Target[]) {
   const calls = targets.map(target => {
     const scenario = target.fixture.cases[index]!;
     const source = replay(scenario.reads);

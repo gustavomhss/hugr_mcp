@@ -11,6 +11,7 @@
     "catalog": "node bin/hugr-mcp.mjs --catalog",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "demo:completion": "node --import tsx test/utility/completion/demo.ts",
+    "demo:split": "node --import tsx test/utility/acquisition/split-demo.ts",
     "demo:acquisition": "node --import tsx test/utility/acquisition/demo.ts",
     "demo:scope": "node --import tsx test/utility/scope/demo.ts",
     "demo:review": "node --import tsx test/utility/review/demo.ts",
