@@ -40,22 +40,25 @@ async function run(id, change = () => {}, options = discovery(id), previous = nu
     now: e.now,
     history: { previous, save(value) { saved = { value, at: e.now }; } },
     async get(path, query) {
-      assert.equal(query.teamId, "team_demo");
+      if (path === "/v3/teams/team_demo/members") assert.deepEqual(query, { search: "selected-member", limit: "20" });
+      else assert.equal(query.teamId, "team_demo");
       let body;
       if (path === "/v13/deployments/first.vercel.app") {
         body = { ...(await e.mock({ path: "/v13/deployments/dpl_first" })).body, url: "first.vercel.app" };
       } else if (path === "/v9/projects/store-prod") {
-        body = { name: "store-prod", accountId: "team_demo", id: "prj_demo" };
+        body = { name: "store-prod", accountId: "team_demo", id: "prj_demo", alias: [],
+          defaultResourceConfig: { functionDefaultRegions: ["iad1"] }, resourceConfig: { functionDefaultRegions: ["iad1"] },
+          deploymentExpiration: {}, directoryListing: false, nodeVersion: "22.x" };
       } else if (path === "/v1/drains") {
-        assert.equal(query.projectId, "prj_demo");
-        body = { drains: [{ ...(await e.mock()).body, name: o.drainName }] };
+        assert.deepEqual(query, { teamId: "team_demo", projectId: "prj_demo" });
+        const { deliveryStats, ...summary } = (await e.mock()).body;
+        body = { drains: [summary] };
       } else if (path === "/v2/sandboxes/sessions/sbx_demo/cmd") {
         body = { commands: [(await e.mock()).body.command] };
       } else if (path === "/v3/teams/team_demo/members") {
-        assert.equal(query.search, "selected-member");
-        assert.equal(query.limit, "20");
-        body = { members: [{ username: o.username, uid: "uid_example" }],
-          pagination: { count: 1, next: null, hasNext: false } };
+        body = { members: [{ username: o.username, uid: "uid_example", confirmed: true,
+          role: "MEMBER", createdAt: (e.now - 500) * 1000, membershipSource: "direct", email: "user@example.com" }],
+          pagination: { count: 1, next: null, prev: null, hasNext: false } };
       } else {
         if (id === retries && path === "/v7/deployments") assert.equal(query.projectId, "prj_demo");
         if (id === sso && !o.username) assert.equal(query.principalId, "uid_example");

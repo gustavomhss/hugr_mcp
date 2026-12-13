@@ -30,6 +30,13 @@ test("Audit maps a member through actor history and checks account identity", as
   await assert.rejects(collect(audit, b => { b.result[0].account.id = "e".repeat(32); }));
 });
 
+test("Audit accepts the schema count and numeric example only for the exact page length", async () => {
+  for (const count of ["1", 1])
+    assert.equal((await collect(audit, b => { b.result_info.count = count; })).events.length, 1);
+  for (const count of ["01", "1.0", " 1", "2", 2, true, null, undefined])
+    await assert.rejects(collect(audit, b => { b.result_info.count = count; }));
+});
+
 test("Audit follows cursors and rejects cycles", async () => {
   const data = await collect(audit, (b, path, query) => {
     if (!query.cursor) b.result_info.cursor = "next";
@@ -106,4 +113,29 @@ test("Fail closed for provider failures and unauthorized account path inputs", a
     await assert.rejects(collect(name, undefined, o => { o.accountId = "../elsewhere"; }));
     await assert.rejects(collect(name, () => { throw Error("timeout"); }), /timeout/);
   }
+});
+
+test("WARP configuration changes bind both sides to the selected account", async () => {
+  const change = (patch = {}) => b => {
+    if (!b.result_info) return;
+    const { account_tag, device_id, timestamp } = b.result[0];
+    b.result[0] = { device_id, timestamp, from: { account_tag }, to: { account_tag }, ...patch };
+  };
+  assert.deepEqual((await collect(fleet, change())).sites[0].eventIds, ["change1"]);
+  for (const patch of [{ from: {} }, { to: { account_tag: "e".repeat(32) } }, { toggle: "on" }])
+    await assert.rejects(collect(fleet, change(patch)));
+});
+
+test("Notification history joins exact compact schema IDs and hyphenated example IDs", async () => {
+  const { policyId, links } = examples["cloudflare/" + alerts].options;
+  const uuid = value => value.replace(/^(.{8})(.{4})(.{4})(.{4})(.+)$/, "$1-$2-$3-$4-$5");
+  assert.match(policyId, /^[a-f0-9]{32}$/);
+  assert.match(links[0].historyId, /^[a-f0-9]{32}$/);
+  const response = b => Object.assign(b.result[0], { id: uuid(links[0].historyId), policy_id: uuid(policyId) });
+  const data = await collect(alerts, response, o => {
+    o.policyId = uuid(policyId);
+    o.links[0].historyId = uuid(links[0].historyId);
+  });
+  assert.equal(data.decision, "all_confirmed");
+  assert.equal((await collect(alerts, response)).decision, "inconclusive");
 });

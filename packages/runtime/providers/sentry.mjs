@@ -1,3 +1,4 @@
+import { nextCursor } from "./sentry.pagination.mjs";
 import { z } from "zod";
 import { analyze as analyzeRecurrence } from "@hugr/sentry/decision/release_regression_analysis";
 import { createHash } from "node:crypto";
@@ -65,17 +66,22 @@ async function rows(io, o, resource, filters, limit) {
     const batch = resource === "events" ? body?.data : body;
     check(Array.isArray(batch) && batch.length <= 100 && batch.length + result.length <= limit);
     check(!cursor || batch.length);
-    const unit = body?.meta?.units?.["span.duration"];
-    if (filters.dataset==="spans") check(unit==null || unit==="millisecond" || unit==="ms");
+    if (resource==="events") {
+      const meta=body.meta;
+      check(meta && typeof meta==="object" && !Array.isArray(meta));
+      check(meta.dataScanned===undefined || meta.dataScanned==="full");
+      if (meta.ingestion!==undefined) {
+        const {status,completeThrough}=meta.ingestion;
+        check(status==="healthy" && (completeThrough===undefined ||
+          (Number.isFinite(completeThrough) && completeThrough>=o.end*1000)));
+      }
+      const unit=meta.units?.["span.duration"];
+      if (filters.dataset==="spans") check(unit==null || unit==="millisecond" || unit==="ms");
+    }
     result.push(...batch);
-    const links = (headers.get("link") ?? "").split(/,\s*(?=<)/);
-    const next = links.filter(link => /;\s*rel="next"/.test(link));
-    check(next.length === 1);
-    const match = next[0].match(/^<[^<>]+>;\s*rel="next";\s*results="(true|false)"(?:;\s*cursor="([A-Za-z0-9:._=-]{1,256})")?$/);
-    check(match);
-    if (match[1] === "false") return result;
-    cursor = match[2];
-    check(cursor && !seen.has(cursor) && batch.length);
+    cursor = nextCursor(headers,check);
+    if (!cursor) return result;
+    check(!seen.has(cursor) && batch.length);
     seen.add(cursor);
   }
   throw Error("sentry_page_cap");

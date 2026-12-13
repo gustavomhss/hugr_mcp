@@ -16,7 +16,10 @@ function requireEvidence(ok) {
   if (!ok) throw new Error("Vercel evidence incomplete or out of scope");
 }
 async function read(io, o, path, schema, query = {}) {
-  const { body } = await io.get(path, { teamId: o.teamId, ...query });
+  // getTeamMembers takes the team ID only in the path.
+  const params = path === `/v3/teams/${o.teamId}/members` ? query : { teamId: o.teamId, ...query };
+  const { body, headers } = await io.get(path, params);
+  requireEvidence(!headers?.link && !headers?.get?.("link"));
   const result = schema.safeParse(body);
   requireEvidence(result.success);
   return result.data;
@@ -90,8 +93,8 @@ const retries = {
     const schema = z.object({
       deployments: z.array(z.object({
         ...identity(o), ...production, id: deploymentId, createdAt: millis,
-        readyState: z.enum(["READY", "ERROR", "BUILDING", "INITIALIZING", "QUEUED", "CANCELED", "BLOCKED"]),
-        ready: millis.nullish(), gitSource: z.object({ sha: z.string().regex(/^[0-9a-f]{40}$|^[0-9a-f]{64}$/i) }).optional(),
+        readyState: z.enum(["READY", "ERROR", "BUILDING", "INITIALIZING", "QUEUED", "CANCELED", "BLOCKED", "DELETED"]),
+        ready: millis.nullish(), gitSource: z.object({ sha: z.string().regex(/^[0-9a-f]{40}$|^[0-9a-f]{64}$/i).optional() }).optional(),
       })).max(48),
       pagination: z.object({ count: z.int(), next: millis.nullable() }),
     });
@@ -113,6 +116,7 @@ const retries = {
       const created = seconds(d.createdAt);
       requireEvidence(created <= io.now);
       if (d.readyState === "CANCELED") continue;
+      if (d.readyState === "DELETED") { complete = false; continue; }
       const outcome = d.readyState === "READY" ? "succeeded" : d.readyState === "ERROR" ? "failed"
         : d.readyState === "BLOCKED" ? "unknown" : "pending";
       let failure;
@@ -125,7 +129,7 @@ const retries = {
       }
       const at = outcome === "failed" ? failure
         : outcome === "succeeded" ? (d.ready ? seconds(d.ready) : undefined) : io.now;
-      if (at === undefined || !d.gitSource) { complete = false; continue; }
+      if (at === undefined || !d.gitSource?.sha) { complete = false; continue; }
       requireEvidence(at >= created && at <= io.now);
       if (at >= from) attempts.push({ at, outcome, target: "production",
         id: mask("d_", d.id), revision: mask("r_", d.gitSource.sha.toLowerCase()) });
@@ -251,7 +255,7 @@ const drain = {
     if (o.drainName) {
       const { drains } = await read(io, o, "/v1/drains", z.object({
         ...unpaged, drains: z.array(z.object({
-          id, name: z.string(), ownerId: z.literal(o.teamId), teamId: z.literal(o.teamId).optional(),
+          id, name: z.string(), ownerId: z.literal(o.teamId), teamId: z.literal(o.teamId).nullish(),
           projectIds: z.array(id).max(48).optional(),
         })).max(32),
       }), { projectId: o.projectId });
@@ -262,7 +266,7 @@ const drain = {
     }
     const d = await read(io, o, `/v1/drains/${o.drainId}`, z.object({
       ...(o.drainName ? { name: z.literal(o.drainName) } : {}),
-      id: z.literal(o.drainId), ownerId: z.literal(o.teamId), teamId: z.literal(o.teamId).optional(),
+      id: z.literal(o.drainId), ownerId: z.literal(o.teamId), teamId: z.literal(o.teamId).nullish(),
       projectIds: z.array(z.literal(o.projectId)).length(1), schemas: z.object({ log: z.object({}) }),
       deliveryStats: z.object({ window: z.literal("24h"), state: z.enum(["healthy", "failing", "unknown"]) }).optional(),
     }), { includeDeliveryStats: "true" });

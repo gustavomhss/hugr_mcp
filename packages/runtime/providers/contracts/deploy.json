@@ -1,0 +1,319 @@
+[
+  {
+    "id": "supabase/connection_pool_diagnostics",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/projects/{ref}/config/database/pooler"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-get-pooler-config"
+    ],
+    "note": "Completed pooler rows including inert connection fields. Match identifier and mode before selecting nullable capacity for local minute readings."
+  },
+  {
+    "id": "supabase/edge_deploy_readiness",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Independent CI manifests and local hashes, including rolling comparisons. No function deployment request."
+  },
+  {
+    "id": "supabase/fleet_cost_audit",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/projects/{ref}",
+      "GET /v1/organizations/{slug}/projects"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-get-project",
+      "https://supabase.com/docs/reference/api/v1-get-all-projects-for-organization"
+    ],
+    "note": "Completed project detail and organization inventory records. Verified organization_slug, ref and total count against offset and limit. Statements are local."
+  },
+  {
+    "id": "supabase/incident_triage",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/projects/{ref}/analytics/endpoints/logs",
+      "GET /v1/projects/{ref}/functions"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-get-project-logs",
+      "https://supabase.com/docs/reference/api/v1-list-all-functions",
+      "https://supabase.com/docs/guides/observability/log-field-reference"
+    ],
+    "note": "Omitted error on success and completed slug discovery records. Checked ClickHouse source, pathname, response status, version and adjacent ISO windows. Aggregate aliases come from the query."
+  },
+  {
+    "id": "supabase/jwt_rotation_scope",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/projects/{ref}/functions"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-list-all-functions"
+    ],
+    "note": "Added slug, name, version and timestamps to function rows. Omitted verify_jwt stays unknown for selected and project-wide policies."
+  },
+  {
+    "id": "supabase/network_threat_view",
+    "status": "checked",
+    "operations": [
+      "GET /v1/projects/{ref}/network-restrictions"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-get-network-restrictions"
+    ],
+    "note": "Checked applied status, entitlement and IPv4 dbAllowedCidrs in config and pending_config. Local lists and changes are independent proposals."
+  },
+  {
+    "id": "supabase/pitr_restore_readiness",
+    "status": "checked",
+    "operations": [
+      "GET /v1/projects/{ref}/database/backups"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-list-all-backups",
+      "https://supabase.com/docs/guides/platform/backups"
+    ],
+    "note": "Checked PITR enabled flag, physical Unix bounds and missing bounds separately from daily backups."
+  },
+  {
+    "id": "supabase/replica_scale_readiness",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/projects/{ref}/config/database/pooler"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-get-pooler-config"
+    ],
+    "note": "Used complete pooler records including both nullable limits. Usage history, reserves and per-replica estimates are host data."
+  },
+  {
+    "id": "supabase/schema_deploy_gate",
+    "status": "checked",
+    "operations": [
+      "GET /v1/projects/{ref}/database/migrations"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-list-migration-history"
+    ],
+    "note": "Checked the version string array entries. Applied hashes and compact version plans are host evidence."
+  },
+  {
+    "id": "supabase/session_compromise_assessment",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Local owner and identity aliases and independent login event records. UTC input and sliding windows do not model an Auth API response."
+  },
+  {
+    "id": "supabase/storage_compliance_snapshot",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Host-defined bucket exports with explicit numeric indices, boundaries and byte counts. No Storage list response."
+  },
+  {
+    "id": "vercel/access_group_restructure_audit",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/access-groups/{idOrName}",
+      "GET /v1/access-groups/{idOrName}/members",
+      "GET /v1/access-groups/{idOrName}/projects"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/access-groups/reads-an-access-group",
+      "https://vercel.com/docs/rest-api/access-groups/list-members-of-an-access-group",
+      "https://vercel.com/docs/rest-api/access-groups/list-projects-of-an-access-group"
+    ],
+    "note": "Completed group and project metadata. Verified count, next cursor, role fields and incomplete assignment coverage against group totals."
+  },
+  {
+    "id": "vercel/artifact_storage_audit",
+    "status": "local",
+    "operations": [],
+    "sources": [
+      "https://webpack.js.org/api/stats/#asset-objects"
+    ],
+    "note": "Local CI manifests or a selection of webpack asset name and size with stable names, including saved baselines."
+  },
+  {
+    "id": "vercel/broken_env_recovery_check",
+    "status": "corrected",
+    "operations": [
+      "GET /v13/deployments/{idOrUrl}"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url"
+    ],
+    "note": "Completed owner deployment records for ID and hostname selection. Checked buildingAt, buildSkipped and build.env keys separately from runtime env."
+  },
+  {
+    "id": "vercel/build_cache_health",
+    "status": "local",
+    "operations": [],
+    "sources": [
+      "https://docs.github.com/en/rest/actions/workflow-jobs"
+    ],
+    "note": "Local stage records or selected GitHub Actions job and step fields with completed status, success conclusion, head_sha and UTC timings."
+  },
+  {
+    "id": "vercel/canary_health_snapshot",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/projects/{idOrName}/rolling-release",
+      "GET /v2/deployments/{deploymentId}/check-runs"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/rolling-release/get-the-active-rolling-release-information-for-a-project",
+      "https://vercel.com/docs/rest-api/checks-v2/list-check-runs-for-a-deployment"
+    ],
+    "note": "Completed active stage, deployment pair and native check records including queued runs. Checked run status and conclusion independently of supplied traffic."
+  },
+  {
+    "id": "vercel/canary_rollback_context",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/projects/{idOrName}/rolling-release",
+      "GET /v4/aliases/{idOrAlias}",
+      "GET /v13/deployments/{idOrUrl}"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/rolling-release/get-the-active-rolling-release-information-for-a-project",
+      "https://vercel.com/docs/rest-api/aliases/get-an-alias",
+      "https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url"
+    ],
+    "note": "Completed active rollout, alias and owner detail responses. Checked nullable alias deploymentId, stage percentage and optional Git SHA against independent approval."
+  },
+  {
+    "id": "vercel/check_gated_promotion",
+    "status": "corrected",
+    "operations": [
+      "GET /v13/deployments/{idOrUrl}",
+      "GET /v2/deployments/{deploymentId}/check-runs"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url",
+      "https://vercel.com/docs/rest-api/checks-v2/list-check-runs-for-a-deployment"
+    ],
+    "note": "Completed Git source and native check fields. Verified checkId, creation ordering and start and completion in milliseconds for pinned and project-wide policies."
+  },
+  {
+    "id": "vercel/deployment_failure_triage",
+    "status": "corrected",
+    "operations": [
+      "GET /v9/projects/{idOrName}",
+      "GET /v7/deployments",
+      "GET /v13/deployments/{idOrUrl}"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/projects/find-a-project-by-id-or-name",
+      "https://vercel.com/docs/rest-api/deployments/list-deployments",
+      "https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url"
+    ],
+    "note": "Completed project, list and owner detail shapes. Checked until pagination and outcome times. A deleted deployment or absent Git SHA now yields partial history."
+  },
+  {
+    "id": "vercel/edge_config_investigation",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Local key aliases and content fingerprints use one convention across direct or saved baselines. No Edge Config values are fetched."
+  },
+  {
+    "id": "vercel/feature_flag_deployment_state",
+    "status": "corrected",
+    "operations": [
+      "GET /v13/deployments/{idOrUrl}",
+      "GET /v1/deployments/{deploymentId}/feature-flags"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url",
+      "https://vercel.com/docs/rest-api/feature-flags/retrieve-the-feature-flags-of-a-deployment"
+    ],
+    "note": "Completed owner and status records including createdAt. Checked projectMismatch, boolean defaults and count agreement before inferring absence."
+  },
+  {
+    "id": "vercel/firewall_bypass_audit",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Host exception register and independent approvals with explicit expiry or validity duration. No firewall configuration response."
+  },
+  {
+    "id": "vercel/firewall_incident_state",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Local observations and effective policies compare scoped control values, including saved baselines. No provider traffic or enforcement evidence."
+  },
+  {
+    "id": "vercel/log_drain_health_check",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/drains",
+      "GET /v1/drains/{id}"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/drains/retrieve-a-list-of-all-drains",
+      "https://vercel.com/docs/rest-api/drains/find-a-drain-by-id"
+    ],
+    "note": "Completed delivery, source and 24h statistics. Nullable teamId is accepted only with matching owner and sole project. Event receipts remain independent."
+  },
+  {
+    "id": "vercel/route_exposure_audit",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Independent route reports and an approved manifest use local aliases, methods and destinations, including saved baselines."
+  },
+  {
+    "id": "vercel/sandbox_incident_inspector",
+    "status": "corrected",
+    "operations": [
+      "GET /v2/sandboxes/sessions/{sessionId}/cmd/{cmdId}",
+      "GET /v2/sandboxes/sessions/{sessionId}/cmd"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/sandboxes/get-a-command",
+      "https://vercel.com/docs/rest-api/sandboxes/list-commands"
+    ],
+    "note": "Added name, args and cwd to command and commands responses. Checked session ID, millisecond starts and nullable exitCode without waiting."
+  },
+  {
+    "id": "vercel/ssl_cert_health",
+    "status": "corrected",
+    "operations": [
+      "GET /v8/certs/{id}"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/certs/get-cert-by-id"
+    ],
+    "note": "Added autoRenew, cns and createdAt. Checked certificate ID and expiresAt against local bindings and validity starts for both inventory modes."
+  },
+  {
+    "id": "vercel/sso_lockout_diagnosis",
+    "status": "corrected",
+    "operations": [
+      "GET /v3/teams/{teamId}/members",
+      "GET /v3/events"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/teams/list-team-members",
+      "https://vercel.com/docs/rest-api/user/list-user-events"
+    ],
+    "note": "Removed duplicate teamId query on path-scoped roster search. Completed roster, pagination and event shapes. Checked principal, sso-login and ISO bounds."
+  },
+  {
+    "id": "vercel/webhook_registration_check",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/webhooks"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/webhooks/get-a-list-of-webhooks"
+    ],
+    "note": "Added URL and timestamps to the webhook array. Verified team, projectIds and deployment event names. Only independent evidence confirms omissions."
+  }
+]

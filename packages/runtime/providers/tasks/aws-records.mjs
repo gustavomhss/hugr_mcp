@@ -429,7 +429,7 @@ const thresholds = {
 
 const severity = z.number().min(0).max(10);
 const guardFinding = z.object({
-  Id:awsId, AccountId:scope.accountId, Region:scope.region, Severity:severity, UpdatedAt:z.string(),
+  Id:awsId, Arn:z.string(), AccountId:scope.accountId, Region:scope.region, Severity:severity, UpdatedAt:z.string(),
 });
 const reviewOptions = {cutoff:severity,selected:selection,detectorId:awsId};
 const guardPoints = list(obj({id:alias,severity}),24);
@@ -473,6 +473,7 @@ const handoff = {
     const joined = joinFindings(selected,findings,"Id");
     for (const row of findings) {
       checkScope({accountId:row.AccountId,region:row.Region},io);
+      check(row.Arn === `arn:aws:guardduty:${io.region}:${io.accountId}:detector/${detectorId}/finding/${row.Id}`);
       check(timestamp(row.UpdatedAt) <= io.now*1000);
     }
     if (trackReview) {

@@ -28,9 +28,14 @@ test("preflight rejects any invalid selection or missing credentials before the 
 test("operator-owned endpoints, repeated query parameters and safe credential placement", async () => {
   for (const [provider, name, connection, host] of [
     ["pagerduty", "PAGERDUTY_API_TOKEN", { region: "eu" }, "api.eu.pagerduty.com"],
+    ["pagerduty", "PAGERDUTY_API_TOKEN", { region: "us" }, "api.pagerduty.com"],
+    ["sentry", "SENTRY_AUTH_TOKEN", { region: "global" }, "sentry.io"],
     ["sentry", "SENTRY_AUTH_TOKEN", { region: "de" }, "de.sentry.io"],
     ["sentry", "SENTRY_AUTH_TOKEN", { region: "us" }, "us.sentry.io"],
     ["stripe", "STRIPE_SECRET_KEY", { connectedAccount: "acct_ABC" }, "api.stripe.com"],
+    ["cloudflare", "CLOUDFLARE_API_TOKEN", {}, "api.cloudflare.com"],
+    ["supabase", "SUPABASE_ACCESS_TOKEN", {}, "api.supabase.com"],
+    ["vercel", "VERCEL_TOKEN", {}, "api.vercel.com"],
   ]) {
     let request;
     const io = await prepareConnection(provider + "/test", connection, {
@@ -43,6 +48,10 @@ test("operator-owned endpoints, repeated query parameters and safe credential pl
     assert.equal(headers.authorization, provider === "stripe" ? "Basic " + Buffer.from("private:").toString("base64")
       : provider === "pagerduty" ? "Token token=private" : "Bearer private");
     if (provider === "stripe") assert.equal(headers["stripe-account"], connection.connectedAccount);
+    if (provider === "pagerduty") {
+      assert.equal(headers.accept, "application/vnd.pagerduty+json;version=2");
+      assert.equal(headers["content-type"], "application/json");
+    } else assert.equal(headers.accept, "application/json");
     assert.equal(method, "GET");
     assert.equal(redirect, "error");
   }

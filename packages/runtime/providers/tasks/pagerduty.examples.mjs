@@ -8,15 +8,19 @@ const graph = { A: ["C", "B"], B: ["A", "D", "X"], C: ["D"], D: [] };
 async function mock({ path, query }) {
   if (path === "/incidents/I1")
     return reply({ incident: { id: "I1", service: { id: "A" }, created_at: new Date(start * 1000).toISOString() } });
-  for (const [service, targets] of Object.entries(graph)) {
+  for (const service of Object.keys(graph)) {
     if (path === "/service_dependencies/technical_services/" + service) {
       return reply({
-        relationships: targets.map((target) => ({ dependent_service: ref(service), supporting_service: ref(target) })),
+        relationships: Object.entries(graph).flatMap(([source, targets]) =>
+          targets.filter(target => source === service || target === service).map(target => ({
+            id: "D" + source + target, type: "service_dependency",
+            dependent_service: ref(source), supporting_service: ref(target),
+          }))),
       });
     }
     if (path === "/services/" + service) return reply({ service: { id: service, teams: [{ id: "OPS" }] } });
     if (path === "/services/" + service + "/custom_fields/values") {
-      return reply({ custom_fields: service === "C" ? [] : [{ id: "ONCALL", value: null }] });
+      return reply({ custom_fields: service === "C" ? [] : [{ id: "ONCALL", type: "field_value", value: null }] });
     }
   }
   if (path === "/automation_actions/invocations" && query.incident_id === "I1") {
@@ -24,10 +28,16 @@ async function mock({ path, query }) {
       invocations: [
         {
           id: "RUN1",
+          type: "invocation",
           action_id: "B",
+          action_snapshot: { name: "Synthetic check", action_type: "process_automation" },
+          runner_id: "RUNNER1",
           state: "completed",
-          timing: [{ state: "created", timestamp: new Date((start + 100) * 1000).toISOString() }],
-          metadata: { incident: { id: "I1" } },
+          timing: [
+            { state: "created", timestamp: new Date((start + 100) * 1000).toISOString() },
+            { state: "completed", timestamp: new Date((start + 105) * 1000).toISOString() },
+          ],
+          metadata: { incident: { id: "I1", type: "incident_reference" }, agent: { id: "PUSER1", type: "user_reference" } },
         },
       ],
     });

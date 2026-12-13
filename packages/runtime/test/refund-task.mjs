@@ -12,7 +12,10 @@ export const refundTask = {
   expected: { coverage: "complete", confirmedMinor: 350, pendingMinor: 200, "rows.1.state": "failed" },
   async mock({ path, query }) {
     if (path === "/v1/charges/" + charge) {
+      assert.deepEqual(query, {});
       return { body: { object: "charge", id: charge, currency: "usd", amount_captured: 1000,
+        amount: 1000, amount_refunded: 350, refunded: false, paid: true, disputed: false,
+        billing_details: {}, metadata: {},
         captured: true, status: "succeeded", created: now - 300, livemode: false } };
     }
     assert.equal(path, "/v1/refunds");

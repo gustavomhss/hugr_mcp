@@ -4,6 +4,8 @@ This optional launcher collects records **when the MCP process starts**. The cli
 
 Use `--preflight /absolute/private/selection.json` to check local configuration before collection. To share the latest batch with an MCP process that has no provider credentials, [enable encrypted replay](history.md#query-a-scheduled-collection). The [history guide](history.md) also covers optional cross-session comparisons and importing refreshed evidence. Without these options, the selection remains stateless.
 
+See the [mock review by catalog ID](contracts/README.md) for the official API references, changes to the simulated records, and boundaries of local evidence.
+
 ## Try an operator question
 
 With the [runtime dependencies installed](../../../README.md#local-installation-source-checkout), run these commands from the repository root. No credentials are needed.
@@ -25,7 +27,7 @@ Choose any exact tool name from the list. The [runner](../test/provider-tasks.mj
 | `readsPerCollection` | Count simulated data requests and AWS identity checks separately. |
 | `findings` | Inspect the effective query, normalized source digest and answer, including gaps. |
 
-Run `node packages/runtime/test/provider-tasks.mjs --all` for one JSON line per task. Each case exercises inline and host-bound collections with encrypted replay. Examples with independent evidence also exercise scoped producer files and mapped exports. The official MCP client runs in memory with simulated HTTP and AWS CLI replies. The [refund example](stripe.md#current-refund-status) also runs through stdio.
+Run `node packages/runtime/test/provider-tasks.mjs --all` for one JSON line per task. Each case exercises inline and host-bound collections with encrypted replay. The 60 examples with independent evidence also exercise scoped producer files and mapped exports. The official MCP client runs in memory with simulated HTTP and AWS CLI replies. The [refund example](stripe.md#current-refund-status) also runs through stdio.
 
 Some questions need less evidence than a full investigation. For example, [RDS usage](aws-records.md) can show CPU and configuration flags without billing access. It cannot rank costs. [PagerDuty](pagerduty.md) can report impacted services now. Historical stability still needs dated observations. Use the full modes when the decision depends on those records.
 

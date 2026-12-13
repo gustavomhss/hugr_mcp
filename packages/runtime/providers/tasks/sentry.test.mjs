@@ -83,7 +83,7 @@ test("manifest equality is within only for exact counts, all pages retain projec
     assert.equal(q.query,"is:unresolved");
     if (q.cursor) {
       assert.equal(q.project,"456");
-      assert.equal(q.cursor,"next");
+      assert.equal(q.cursor,"0:10:0");
       r.headers.set("link",'<x>; rel="next"; results="false"');
     }
   });
@@ -93,7 +93,7 @@ test("manifest equality is within only for exact counts, all pages retain projec
   await assert.rejects(run(baseline,{},r=>r.headers.delete("link")));
   await assert.rejects(run(baseline,{},r=>{r.body[0].project.id="789";}));
   await assert.rejects(run(baseline,{},(r,p,q)=>{if (q.cursor) r.body[0].id="11";}));
-  await assert.rejects(run(baseline,{},(r,p,q)=>{if (q.cursor) r.headers.set("link",'<x>; rel="next"; results="true"; cursor="next"');}));
+  await assert.rejects(run(baseline,{},(r,p,q)=>{if (q.cursor) r.headers.set("link",'<x>; rel="next"; results="true"; cursor="0:10:0"');}));
 });
 
 test("rule retries exclude wrong incident identities and explicit negative or matched lookups",async()=>{

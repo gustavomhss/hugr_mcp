@@ -1,3 +1,5 @@
+import { edgeFunction, poolerConfig } from "../supabase.examples.mjs";
+
 const ref = "abcdefghijklmnopqrst", now = 1700000000, at = now - 60;
 const read = (suffix, body) => async ({ path, query = {} }) => {
   if (path !== "/v1/projects/" + ref + suffix || Object.keys(query).length) throw Error("Unexpected request");
@@ -27,8 +29,8 @@ export const tasks = {
       { id: "a1", fn: "A", verify: true }, { id: "b1", fn: "B", verify: true },
       { id: "c1", fn: "C", verify: true, exceptionUntil: now + 100 },
     ] } },
-    mock: read("/functions", [{ id: "c1", status: "ACTIVE", verify_jwt: false },
-      { id: "a1", status: "ACTIVE", verify_jwt: false }, { id: "b1", status: "ACTIVE" }]),
+    mock: read("/functions", [{ ...edgeFunction("c1", "worker-c"), verify_jwt: false },
+      { ...edgeFunction("a1", "worker-a"), verify_jwt: false }, edgeFunction("b1", "worker-b")]),
     expected: { deviations: 1, unknown: 1, exceptions: 1, "functions.0.result": "deviation",
       "functions.1.result": "missing_flag", "functions.2.result": "exception" },
   },
@@ -47,7 +49,7 @@ export const tasks = {
     options: { ref, requested: 3, maxAgeSeconds: 120,
       pools: [{ ...pool, pool: "app", reserve: 10, perReplica: 15 }],
       readings: { ref, at, rows: [{ ...pool, used: 60 }] } },
-    mock: read("/config/database/pooler", [{ identifier: ref, pool_mode: "transaction", max_client_conn: 100, default_pool_size: 15 }]),
+    mock: read("/config/database/pooler", [poolerConfig()]),
     expected: { additional: 2, limiting: ["app"], plan: "exceeds", "pools.0.overBy": 15 },
   },
   "supabase/session_compromise_assessment": {

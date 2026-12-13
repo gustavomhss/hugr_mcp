@@ -45,6 +45,11 @@ test("tied cancellation and foreign card", async () => {
   const tied = await run(id, o => { o.history[0].at += 3600; });
   assert.equal(tied.pending[1].relation, "unknown_time");
   await assert.rejects(run(id, undefined, b => { b.data[0].card = "ic_wrong"; }));
+  await assert.rejects(run(id, undefined, b => { b.data[0].card = "ic_A"; }));
+  await assert.rejects(run(id, undefined, b => { b.data[0].card.id = "ic_wrong"; }));
+  await assert.rejects(run(id, undefined, b => { b.data[0].card.livemode = true; }));
+  const unlinked = await run(id, undefined, b => { b.data[0].card = null; });
+  assert.equal(unlinked.pending[0].relation, "unlinked");
 });
 test("conflicting dispute updates, missing history and current state", async () => {
   const id = "stripe/dispute_portfolio_review";
@@ -125,6 +130,14 @@ test("unknown brands and unsupported network outcomes are excluded independently
   assert.equal(answer.excludedDecisionOrBrand, 2);
   assert.equal(answer.recent.attempts, 7);
   assert.doesNotMatch(JSON.stringify(answer), /unrecognized/);
+});
+test("Link is a documented card brand and unknown values stay excluded", async () => {
+  const answer = await run(auth, undefined, b => {
+    b.data[0].payment_method_details.card.brand = "link";
+    b.data[1].payment_method_details.card.brand = "unknown";
+  });
+  assert.equal(answer.groups.find(g => g.brand === "link").recent.declines, 1);
+  assert.equal(answer.excludedDecisionOrBrand, 1);
 });
 test("incomplete financial page, interrupted reads and unsupported response shapes fail closed", async () => {
   const id = "stripe/fraud_coverage_gap_analysis";

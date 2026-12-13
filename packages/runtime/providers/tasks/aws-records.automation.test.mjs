@@ -69,6 +69,9 @@ for (const id of [allocation,cases,guard]) {
     await assert.rejects(run(),Bootstrap);
     assert.ok(saved);
     assert.doesNotMatch(JSON.stringify(saved),/alertA|sample-worker|123456789012/);
+    if (id === guard) {
+      for (const {findingId} of options.selected) assert.equal(JSON.stringify(saved).includes(findingId),false);
+    }
     io.history.previous = saved;
     saved = undefined;
     io.aws = aws;
@@ -153,6 +156,7 @@ test("RDS derives adjacent windows, reconciles envelope IDs and rejects mismatch
   assert.equal(direct.basis,"provider_rows");
   const arn = "arn:aws:rds:us-east-1:123456789012:db:orders-db";
   records.eventBridge = events.map(row => ({
+    version:"0",time:new Date(row.atMs).toISOString(),
     id:"68f6e973-1a0c-d37b-f2f2-"+row.id.slice(1).padStart(12,"0"),source:"aws.rds",
     "detail-type":"RDS DB Instance Event",region:scope.region,account:scope.accountId,resources:[arn],
     detail:{SourceIdentifier:name,SourceType:"DB_INSTANCE",SourceArn:arn,Message:"private",EventID:"same",
@@ -201,7 +205,9 @@ test("host persists only a selected GuardDuty review and replays its comparison 
     clock:()=>at*1000,
     async run(_,args) {
       const [service,operation] = args;
-      if (service === "sts") return {stdout:JSON.stringify({Account:scope.accountId})};
+      if (service === "sts") return {stdout:JSON.stringify({
+        Account: scope.accountId, UserId: "AIDAEXAMPLE1234567890", Arn: "arn:aws:iam::123456789012:user/example",
+      })};
       const result = await tasks[guard].mock({service,operation,input:JSON.parse(args.at(-1))});
       if (!reads++) result.Findings[0].Severity = 6;
       return {stdout:JSON.stringify(result)};

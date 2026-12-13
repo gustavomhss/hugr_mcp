@@ -1,4 +1,4 @@
-import { examples } from "./vercel.examples.mjs";
+import { examples, checkRun } from "./vercel.examples.mjs";
 
 const env = "vercel/broken_env_recovery_check", retries = "vercel/deployment_failure_triage";
 const canary = "vercel/canary_health_snapshot", drain = "vercel/log_drain_health_check";
@@ -25,7 +25,8 @@ export const tasks = {
       const response = await examples[retries].mock(call);
       const rows = response.body.deployments;
       if (rows) {
-        rows.unshift({ ...rows[0], id: "dpl_retry", readyState: "READY", createdAt: 1699999550000, ready: 1699999600000 });
+        rows.unshift({ ...rows[0], id: "dpl_retry", uid: "dpl_retry", url: "retry.example.com",
+          readyState: "READY", created: 1699999550000, createdAt: 1699999550000, ready: 1699999600000 });
         response.body.pagination.count = 2;
       }
       return response;
@@ -44,8 +45,8 @@ export const tasks = {
       const response = await examples[canary].mock(call);
       const rows = response.body.runs;
       if (rows) {
-        const { conclusion, ...run } = rows[0];
-        rows.push({ ...run, id: "run_failure", conclusion: "failed" }, { ...run, id: "run_pending", status: "queued" });
+        rows.push(checkRun("dpl_second", "check_failure", "run_failure", "failed", 8000),
+          checkRun("dpl_second", "check_pending", "run_pending", null, 0));
       }
       return response;
     },

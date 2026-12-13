@@ -19,7 +19,9 @@ async function session(id, options, mock, calls = []) {
       const [service, operation] = args;
       const input = JSON.parse(args.at(-1));
       calls.push({ command, service, operation, input });
-      const result = operation === "get-caller-identity" ? { Account: connection.accountId }
+      const result = operation === "get-caller-identity" ? {
+        Account: connection.accountId, UserId: "AIDAEXAMPLE1234567890", Arn: "arn:aws:iam::123456789012:user/example",
+      }
         : await mock({ operation, service, input });
       return { stdout: JSON.stringify(result) };
     },

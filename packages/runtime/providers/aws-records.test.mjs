@@ -73,6 +73,15 @@ test("selected inline drift survives partial permission coverage without raw pol
   assert.equal(result.permissions.state,"incomplete");
   assert.deepEqual(result.permissions.changes[0].fields,["condition_added"]);
   assert.equal(result.trust.state,"unchanged");
+  const nested = await analyze(role,r=>{
+    if (r.Role) {
+      r.Role.Path="/teams/ops/";
+      r.Role.Arn=r.Role.Arn.replace("role/","role/teams/ops/");
+    }
+  });
+  assert.equal(nested.trust.state,"unchanged");
+  await assert.rejects(analyze(role,r=>{if(r.Role) delete r.Role.Path;}));
+  await assert.rejects(analyze(role,r=>{if(r.Role) r.Role.Path="/other/";}));
   await assert.rejects(analyze(role,r=>{if(r.Role) r.Role.RoleId+="Q";}));
   await assert.rejects(analyze(role,r=>{if(r.PolicyDocument) delete r.PolicyDocument.Statement[0].Sid;}));
 });

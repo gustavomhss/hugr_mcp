@@ -79,3 +79,30 @@ test("host selectors fail closed before provider calls",async()=>{
     assert.equal(calls,0);
   }
 });
+
+test("Explore table reads reject missing metadata and explicitly incomplete scans or ingestion",async()=>{
+  for (const id of [deploy,alerts,latency]) {
+    await assert.rejects(run(id,r=>delete r.body.meta));
+    await assert.rejects(run(id,r=>r.body.meta.dataScanned="partial"));
+    await assert.rejects(run(id,r=>r.body.meta.ingestion={status:"stalled"}));
+    await assert.rejects(run(id,r=>r.body.meta.ingestion={status:"healthy",completeThrough:1}));
+    await run(id,(r,q)=>r.body.meta.ingestion={status:"healthy",completeThrough:Date.parse(q.end)});
+  }
+});
+
+test("Sentry URL-only cursors preserve the local query and reject conflicting indications",async()=>{
+  const link='<https://elsewhere.invalid/other/?project=-1&cursor=0%3A1%3A0>; rel="next"; results="true"';
+  const result=await run(alerts,(r,q)=>{
+    if (!q.cursor) {
+      r.headers.set("link",link);
+      r.body.data.pop();
+    } else {
+      assert.equal(q.cursor,"0:1:0");
+      assert.equal(q.project,"123");
+      r.body.data.shift();
+    }
+  });
+  assert.equal(result.rules[0].candidateRepeats,1);
+  for (const invalid of [link+'; cursor="0:2:0"',link.replace("project=-1","cursor=0:1:0")])
+    await assert.rejects(run(alerts,r=>r.headers.set("link",invalid)));
+});

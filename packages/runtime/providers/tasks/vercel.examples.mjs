@@ -1,10 +1,14 @@
+import { checkRun, ownerDeployment, rollingRelease } from "../vercel.examples.mjs";
+
 const now = 1700000000;
+const createdAt = "2023-11-01T00:00:00Z";
 const teamId = "team_demo", projectId = "prj_demo", project = "store";
 const scope = { teamId, projectId }, revision = "a".repeat(40);
 const pair = { projectId, environment: "production", baselineId: "dpl_a", revisedId: "dpl_b" };
 const response = body => ({ body, headers: {} });
 function detail(path) {
-  return response({ id: path.split("/").at(-1), projectId, ownerId: teamId, target: "production", gitSource: { sha: revision } });
+  return response({ ...ownerDeployment(path.split("/").at(-1), (now - 899) * 1000),
+    gitSource: { type: "github", repoId: 123, sha: revision } });
 }
 function example(question, requires, options, expected, mock) {
   return { question, requires, options, expected, query: {}, now, ...(mock ? { mock } : {}) };
@@ -29,10 +33,12 @@ export const tasks = {
     { "rows.0.state": "planned", "rows.1.state": "unexpected", "rows.2.state": "unverified" },
     async ({ path }) => {
       const [, , , group, kind] = path.split("/");
-      if (!kind) return response({ teamId, accessGroupId: group, projectsCount: 3, membersCount: 0 });
+      if (!kind) return response({ teamId, accessGroupId: group, name: group, createdAt, updatedAt: createdAt,
+        isDsyncManaged: false, projectsCount: 3, membersCount: 0 });
       const target = group === "ag_target";
       const rows = kind === "members" ? [] : (target ? ["a", "b"] : ["a", "b", "c"]).map(letter =>
-        ({ projectId: "prj_" + letter, role: target ? "ADMIN" : "PROJECT_VIEWER" }));
+        ({ projectId: "prj_" + letter, project: { name: letter }, createdAt, updatedAt: createdAt,
+          role: target ? "ADMIN" : "PROJECT_VIEWER" }));
       return response({ [kind]: rows, pagination: { count: rows.length, next: null } });
     }),
   "vercel/artifact_storage_audit": example(
@@ -53,9 +59,9 @@ export const tasks = {
       approved: { projectId, deploymentId: "dpl_a", revision, environment: "production" } },
     { configuredPercent: 0, conflicts: ["alias"], "rows.0.state": "matches" },
     async ({ path }) => {
-      if (path.endsWith("/rolling-release")) return response({ rollingRelease: { state: "ACTIVE",
-        activeStage: { index: 0, targetPercentage: 0 }, canaryDeployment: { id: "dpl_canary" }, currentDeployment: { id: "dpl_a" } } });
-      if (path.includes("/aliases/")) return response({ uid: "alias_live", projectId, deploymentId: "dpl_b" });
+      if (path.endsWith("/rolling-release")) return response({ rollingRelease: rollingRelease("dpl_canary", "dpl_a", 0) });
+      if (path.includes("/aliases/")) return response({ uid: "alias_live", projectId, deploymentId: "dpl_b",
+        alias: "store.example.com", created: createdAt });
       return detail(path);
     }),
   "vercel/check_gated_promotion": example(
@@ -66,11 +72,9 @@ export const tasks = {
     { unresolved: ["B"], late: ["A"], "rows.0.elapsedMs": 80000, "rows.1.result": "failed" },
     async ({ path }) => {
       if (!path.endsWith("/check-runs")) return detail(path);
-      const start = (now - 120) * 1000;
-      const run = { ownerId: teamId, projectId, deploymentId: "dpl_a", createdAt: start, startedAt: start, status: "completed" };
       return response({ runs: [
-        { ...run, id: "run_a", checkId: "check_a", completedAt: start + 80000, conclusion: "succeeded" },
-        { ...run, id: "run_b", checkId: "check_b", completedAt: start + 5000, conclusion: "failed" },
+        checkRun("dpl_a", "check_a", "run_a", "succeeded", 80000),
+        checkRun("dpl_a", "check_b", "run_b", "failed", 5000),
       ] });
     }),
   "vercel/edge_config_investigation": example(
@@ -90,7 +94,7 @@ export const tasks = {
       const deploymentId = path.split("/")[3], first = deploymentId === "dpl_a";
       const flags = [{ slug: "old_ui", defaultValue: first }];
       if (!first) flags.push({ slug: "extra_ui", defaultValue: true });
-      return response({ flags, status: { deploymentId, projectId, flagCount: flags.length, responseStatus: 200 } });
+      return response({ flags, status: { deploymentId, projectId, createdAt: (now - 100) * 1000, flagCount: flags.length, responseStatus: 200 } });
     }),
   "vercel/firewall_bypass_audit": example(
     "Which documented exceptions need approval review today?",
@@ -121,12 +125,14 @@ export const tasks = {
     { teamId, by: now + 86400, inventory: { teamId, at: now, services: [{ service: "checkout", boundId: "cert_a",
       certificates: [{ id: "cert_a", validFrom: now - 10000 }, { id: "cert_b", validFrom: now - 100 }] }] } },
     { review: ["checkout"], "rows.0.state": "expired", "rows.0.expiresAtMs": 1700000000000 },
-    async ({ path }) => response({ id: path.split("/").at(-1), expiresAt: (path.endsWith("cert_a") ? now : now + 604800) * 1000 })),
+    async ({ path }) => response({ id: path.split("/").at(-1), autoRenew: true, cns: ["store.example.com"],
+      createdAt: (now - 10000) * 1000, expiresAt: (path.endsWith("cert_a") ? now : now + 604800) * 1000 })),
   "vercel/webhook_registration_check": example(
     "Which expected webhook events are explicitly missing, extra or still pending?",
     "Select project webhook IDs and event expectations. Confirm absence separately for omissions. Delivery is untested.",
     { ...scope, destinations: [{ webhookId: "hook_a", destination: "chat", expected: ["deployment.ready", "deployment.error"],
       confirmedAbsent: ["deployment.error"] }] },
     { "rows.0.missing": ["deployment.error"], "rows.0.extra": ["deployment.created"], "rows.0.pending": [] },
-    async () => response([{ id: "hook_a", ownerId: teamId, projectIds: [projectId], events: ["deployment.ready", "deployment.created"] }])),
+    async () => response([{ id: "hook_a", ownerId: teamId, projectIds: [projectId], url: "https://hooks.invalid",
+      createdAt: (now - 200) * 1000, updatedAt: (now - 100) * 1000, events: ["deployment.ready", "deployment.created"] }])),
 };

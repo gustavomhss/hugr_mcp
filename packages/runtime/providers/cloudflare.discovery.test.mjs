@@ -13,7 +13,7 @@ async function collect(id, options, lookup = () => {}) {
   assert.deepEqual({ ...query, ...c.scope(input) }, query);
   const data = await c.collect(input, { now, async get(path, query) {
     const supplied = lookup(path, query);
-    return supplied ? { body: { success: true, errors: [], ...supplied } } : mock({ path, query });
+    return supplied ? { body: { success: true, errors: [], messages: [], ...supplied } } : mock({ path, query });
   } });
   assert.doesNotMatch(JSON.stringify(data), /[a-f0-9]{32}|@|example\.org|192\.0\.2|f174e90a|orders-stage|CACHE|SECRET/);
   const decision = await import("@hugr/cloudflare/decision/" + id.split("/")[1]);
@@ -30,7 +30,8 @@ test("Audit-only mode never invents gaps or support", async () => {
 test("DEX resolves exact names on paginated raw events and retains the host site", async () => {
   const o = opts(fleet), { id: deviceId, site } = o.devices[0];
   const input = { ...o, devices: { byName: [{ name: "SECRET", site }] } };
-  const row = { deviceId, deviceName: "SECRET" };
+  const row = { deviceId, deviceName: "SECRET", colo: "SJC", mode: "proxy", platform: "windows",
+    status: "connected", timestamp: "2023-11-14 22:05:00+00", version: "1.0.0" };
   const lookup = first => (path, q) => {
     if (path !== "/client/v4/accounts/" + o.accountId + "/dex/fleet-status/devices") return;
     assert.equal(q.source, "raw");
@@ -46,9 +47,10 @@ test("Physical roster discovery never samples a partial account or reuses increm
   const input = { ...o, devices: "account_physical_devices" };
   o.devices[0].device = "device1";
   const lookup = (rows, info) => path => path.endsWith("/devices/physical-devices")
-    ? page(rows, { per_page: 32, ...info }) : undefined;
+    ? { result: rows, result_info: { count: rows.length, per_page: 32, cursor: "", total_count: null, ...info } }
+    : undefined;
   assert.deepEqual(await collect(posture, input, lookup([{ id }])), await collect(posture, o));
-  for (const read of [lookup([{ id }], { cursor: "more" }), lookup([{ id }, { id }]),
+  for (const read of [lookup([{ id }], { cursor: "more" }), lookup([{ id }], { cursor: undefined }), lookup([{ id }, { id }]),
     lookup([{ id: id.replace(/.$/, "9") }]), lookup([]), lookup([{ id }], { total_count: 2 })])
     await assert.rejects(collect(posture, input, read));
   await assert.rejects(collect(posture, { ...input, evaluationHistory: "incremental",

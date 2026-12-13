@@ -18,8 +18,10 @@ async function run(name, options, get, history, at = now) {
   assert.doesNotMatch(JSON.stringify(answer), /evt_|tmr_|tml_|idp_|ipi_|iauth_|du_|il_|si_|price_|ch_|pi_/);
   return answer;
 }
-function changes(name, options, data) {
+function changes(name, options, data, currentIntent) {
   return run(name, { ...money, stripeEvents: true, ...options }, (path, query) => {
+    if (currentIntent && path === "/v1/payment_intents/" + currentIntent.id)
+      return { body: { ...currentIntent, livemode: false, next_action: null } };
     if (path !== "/v1/events") return tasks["stripe/" + name].mock({ path, query });
     assert.equal(query["created[lt]"], String((options.cutoff ?? now) + 1));
     assert.ok(data.every(e => query["types[]"].includes(e.type)));
@@ -47,16 +49,20 @@ test("cutoff uses event amount and excludes missing histories without current-st
   await assert.rejects(audit());
 });
 test("only a charge-linked PaymentIntent milestone counts, successful intent cannot imply user return", async () => {
-  const pi = { id: "pi_A", object: "payment_intent", latest_charge: "ch_A", currency: "usd" };
-  const events = [event("payment_intent.succeeded", pi, now - 80),
-    event("payment_intent.payment_failed", { ...pi, latest_charge: "ch_B" }, now - 60)];
-  const audit = options => changes("payment_3ds_diagnosis", { attempt: "ch_A", ...options }, events);
+  const pi = { id: "pi_A", object: "payment_intent", latest_charge: "ch_A", currency: "usd", status: "succeeded" };
+  const events = [
+    event("payment_intent.payment_failed", { ...pi, id: "pi_B", latest_charge: "ch_B", status: "requires_payment_method" }, now - 60),
+    event("payment_intent.succeeded", pi, now - 80),
+  ];
+  const audit = options => changes("payment_3ds_diagnosis", { attempt: "ch_A", ...options }, events, pi);
   const a = await audit({});
   assert.deepEqual(a.lastStages, ["succeeded"]);
+  assert.equal(a.currentStatus, "succeeded");
+  assert.equal(a.chronologyConflict, false);
   assert.equal(a.returnEvidence, "unknown");
   assert.equal((await audit({ returnsComplete: true,
     events: [{ attempt: "ch_A", at: now - 90, stage: "returned" }] })).returnEvidence, "observed");
-  events[0].data.object.id = "pi_other";
+  events[1].data.object.id = "pi_other";
   await assert.rejects(audit({}));
 });
 const slot = () => ({ save(value) { this.value = value; }, bootstrap() { throw Error("bootstrap"); } });
@@ -104,7 +110,8 @@ test("finalized subscription lines use subtotal and ignore prorations, never sub
   const lines = [true, false].map(proration => ({ id: "il_" + proration, object: "line_item", invoice: "in_A",
     currency: "usd", livemode: false, amount: 20, subtotal: 19,
     parent: { type: "subscription_item_details", subscription_item_details: { subscription: "sub_A",
-      subscription_item: "si_A", proration } }, pricing: { type: "price_details", price_details: { price: "price_A" } } }));
+      subscription_item: "si_A", proration } }, pricing: { type: "price_details",
+        price_details: { price: "price_A", product: "prod_A" } } }));
   const audit = () => run("price_migration_verifier", { ...money, changeAt: now - 60, subscription: "sub_A",
     targetPrice: "price_A", unitMinor: 10, expectedItems: [{ item: "si_A", quantity: 2 }] }, (path,q) => {
     if (path === "/v1/invoices") { assert.equal(q.subscription, "sub_A"); return list(path, [invoice]); }

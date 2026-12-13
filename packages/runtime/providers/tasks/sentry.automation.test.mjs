@@ -74,7 +74,7 @@ test("release maps only allowed project slugs and keeps missing IDs and paginati
   const answer=await providerAnswer(baseline,release,async(path,query)=>{
     paths.push(path);
     if (paths.length===1) return Response.json({version,projects:[
-      {slug:"api",id:123},{slug:"web",id:"456"},{slug:"foreign",id:888},
+      {slug:"api",id:123},{slug:"web",id:456},{slug:"foreign",id:888},
     ]});
     assert.equal(query.environment,"prod");
     assert.equal(query.query,"is:unresolved");

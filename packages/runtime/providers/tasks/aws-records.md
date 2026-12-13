@@ -27,7 +27,7 @@ Use the launcher's AWS CLI v2 environment and explicit account and region. The l
 
 **RDS.** Use two equal adjacent half-open intervals ending at `end`, each at most six days, starting within the last 13 days. Without an export the result counts provider rows. DescribeEvents has no occurrence key. For distinct totals, supply stable per-database event keys and exact timestamps. Repeated identical keys collapse. Conflicting keys fail. The collector compares the deduplicated timestamp/category frequencies to AWS. A partial or mismatched export retains observed export counts with null deltas. Matching frequencies cannot independently verify identity. Events with zero or several categories count once as `uncategorized` or `multiple`. In the example maintenance rises six, backup falls two and the net increase is four.
 
-**Alert reviews.** Macie uses inclusive thresholds. The maximum assumes every unresolved eligible alert could belong to that bucket. These maxima are independent. An incomplete list has no known maximum. Missing records, severity or attribution are listed when they could affect a decision. GuardDuty compares selected IDs using one inclusive cutoff. A new entry means absent from a declared complete previous review. An update alone leaves its band unchanged. Missing prior severity or partial history cannot establish a crossing. Neither tool inventories other alerts.
+**Alert reviews.** Macie uses inclusive thresholds. The maximum assumes every unresolved eligible alert could belong to that bucket. These maxima are independent. An incomplete list has no known maximum. Missing records, severity or attribution are listed when they could affect a decision. GuardDuty compares selected IDs using one inclusive cutoff. Each finding must match the selected account and region, and its ARN must match the detector and finding ID. Cross-region global-service findings are outside this scope. A new entry means absent from a declared complete previous review. An update alone leaves its band unchanged. Missing prior severity or partial history cannot establish a crossing. Neither tool inventories other alerts.
 
 ## Local evidence only
 
@@ -81,7 +81,7 @@ The `eventBridge` alternative to `events` accepts up to 500 [RDS DB instance not
 ```json
 {"id":"orders","name":"orders-db","records":{"accountId":"123456789012","region":"us-east-1","name":"orders-db",
  "start":1699992800,"end":1700000000,"complete":false,"eventBridge":[{
- "id":"68f6e973-1a0c-d37b-f2f2-94a7f62ffd4e","source":"aws.rds","detail-type":"RDS DB Instance Event",
+ "version":"0","time":"2023-11-14T22:00:00Z","id":"68f6e973-1a0c-d37b-f2f2-94a7f62ffd4e","source":"aws.rds","detail-type":"RDS DB Instance Event",
  "account":"123456789012","region":"us-east-1","resources":["arn:aws:rds:us-east-1:123456789012:db:orders-db"],
  "detail":{"SourceType":"DB_INSTANCE","SourceIdentifier":"orders-db","SourceArn":"arn:aws:rds:us-east-1:123456789012:db:orders-db",
  "Date":"2023-11-14T22:00:00.000Z","EventCategories":["backup"]}}]}}
@@ -94,7 +94,7 @@ The collector checks account, region, both resource ARNs and DB name before the 
 For `aws_guardduty_review_changes`, keep the detector, selected aliases and existing IDs fixed. The encrypted checkpoint stores only aliases and returned severities. Coverage is complete only for the requested set when all requested rows were returned. A missing prior row leaves history unknown. No detector-wide coverage is assumed.
 
 ```json
-{"trackReview":true,"cutoff":7,"detectorId":"sample","selected":[{"id":"A","findingId":"alertA"}]}
+{"trackReview":true,"cutoff":7,"detectorId":"1234567890abcdef1234567890abcdef","selected":[{"id":"A","findingId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}
 ```
 
 For `aws_detective_reference_changes`, supply only the current authorized export on each run. The saved review preserves both levels of coverage. A new scope or alias map starts a separate history. Repeated or older export timestamps fail.

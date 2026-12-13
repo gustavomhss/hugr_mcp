@@ -39,6 +39,8 @@ test("Stripe cohort uses effective ends only", async () => {
   }));
   assert.equal(scheduled.recent.cancellations, 0);
   await assert.rejects(run(cancellation, b => { b.data[0].items.has_more = true; }));
+  await assert.rejects(run(cancellation, b => { b.data[0].items.data[0].subscription = "sub_B"; }));
+  await assert.rejects(run(cancellation, b => { b.data[0].items.data[0].price.livemode = true; }));
   await assert.rejects(run(cancellation, b => { b.data[0].ended_at = null; }));
 });
 
@@ -46,7 +48,7 @@ test("Stripe entitlement needs complete exact-customer evidence", async () => {
   assert.deepEqual((await run(entitlement)).confirmedAbsent, ["member"]);
   const found = await run(entitlement, (b, path) => {
     if (path.includes("active_entitlements")) b.data.push({
-      object: "entitlements.active_entitlement", id: "ent_A", livemode: false, feature: "feat_A",
+      object: "entitlements.active_entitlement", id: "ent_A", livemode: false, feature: "feat_A", lookup_key: "search",
     });
   });
   assert.equal(found.recipients[0].result, "present");
@@ -62,6 +64,9 @@ test("Stripe refund compares independent requests and does not infer unknown sta
   assert.equal((await run(refund)).uncoveredMinor, 100);
   const unknown = await run(refund, b => { if (b.data) b.data[0].status = "requires_action"; });
   assert.equal(unknown.decision, "unknown");
+  const absent = await run(refund, b => { if (b.data) b.data[0].status = null; });
+  assert.equal(absent.decision, "unknown");
+  await assert.rejects(run(refund, b => { if (b.data) delete b.data[0].status; }));
   await assert.rejects(run(refund, b => { if (b.data) b.data[0].charge = "ch_B"; }));
   await assert.rejects(run(refund, b => { if (b.object === "charge") b.livemode = true; }));
 });

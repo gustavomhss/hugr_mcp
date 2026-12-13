@@ -1,0 +1,352 @@
+[
+  {
+    "id": "pagerduty/alert_grouping_diagnosis",
+    "status": "checked",
+    "operations": [
+      "GET /incidents/{id}",
+      "GET /incidents",
+      "GET /incidents/{id}/alerts"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Checked service_ids[], since/until, offset/limit/more and alert incident and service references. Grouping versions and reviews are local."
+  },
+  {
+    "id": "pagerduty/deployment_rca",
+    "status": "corrected",
+    "operations": [
+      "GET /incidents/{id}",
+      "GET /service_dependencies/technical_services/{id}",
+      "GET /services/{id}/change_events"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Matched change_events with integration and service references and offset metadata. Checked UTC bounds and integration_ids[]. Deployment identity is host-attested."
+  },
+  {
+    "id": "pagerduty/escalation_resolver",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Shift requests, acknowledgments and incremental log checkpoints are host records."
+  },
+  {
+    "id": "pagerduty/incident_automation_triage",
+    "status": "corrected",
+    "operations": [
+      "GET /incidents/{id}",
+      "GET /automation_actions/invocations"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Aligned incident_id invocation sample with action snapshot, runner, metadata and timing. Checked 25-record cap and both schema timestamp and example creation_timestamp."
+  },
+  {
+    "id": "pagerduty/incident_context",
+    "status": "checked",
+    "operations": [
+      "GET /incidents/{id}",
+      "GET /services/{id}"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Checked incident.service, escalation_policy and teams references. Absent incident teams stay unknown. Historical policy intervals are independent."
+  },
+  {
+    "id": "pagerduty/incident_health_snapshot",
+    "status": "corrected",
+    "operations": [
+      "GET /incidents/{id}",
+      "GET /incidents/{id}/business_services/impacts"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Restored CursorPagination.limit in replay examples. Require a terminal next_cursor, unique service IDs and valid page length. Exclude not_impacted from current impacts."
+  },
+  {
+    "id": "pagerduty/oncall_program_health_audit",
+    "status": "checked",
+    "operations": [
+      "GET /teams/{id}/members",
+      "GET /schedules",
+      "GET /schedules/{id}"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Checked members[].user, team_ids[], schedule teams, offset pages and final_schedule.rendered_schedule_entries for since/until with overflow=false."
+  },
+  {
+    "id": "pagerduty/related_incident_audit",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Nominations, judgments and review queue deltas are independent host records."
+  },
+  {
+    "id": "pagerduty/required_field_audit",
+    "status": "corrected",
+    "operations": [
+      "GET /services/{id}",
+      "GET /services/{id}/custom_fields/values"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Checked teams and field_value IDs. Handle direct values in official examples and wrapped values in the schema. Preserve omitted versus null, false and zero."
+  },
+  {
+    "id": "pagerduty/service_topology_snapshot",
+    "status": "corrected",
+    "operations": [
+      "GET /service_dependencies/technical_services/{id}"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Aligned relationship IDs and service_dependency type. Checked direction of supporting_service and dependent_service technical and business references."
+  },
+  {
+    "id": "pagerduty/status_post_ready",
+    "status": "checked",
+    "operations": [
+      "GET /incidents/{id}"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Checked incident ID, service.id and created_at. Relative deadlines, channels, receipts and publication coverage come from the host."
+  },
+  {
+    "id": "pagerduty/workflow_finder",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Workflow rehearsal steps, criteria and saved comparisons are supplied locally."
+  },
+  {
+    "id": "stripe/account_capability_inspector",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/accounts/{account}/capabilities",
+      "GET /v1/accounts/{account}/capabilities/{capability}"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/capabilities/list",
+      "https://docs.stripe.com/api/capabilities/retrieve"
+    ],
+    "note": "Added requested and status to capability projections. Checked account, currently_due, nullable current_deadline and complete non-cursor listing."
+  },
+  {
+    "id": "stripe/authorization_pattern_analysis",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/charges"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/charges/list",
+      "https://docs.stripe.com/api/charges/object"
+    ],
+    "note": "Aligned payment_method_details.card.brand with documented Link support. Checked network_status, created bounds, livemode and charge cursors."
+  },
+  {
+    "id": "stripe/balance_fund_flow_reconciliation",
+    "status": "checked",
+    "operations": [
+      "GET /v1/balance",
+      "GET /v1/balance_transactions"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/balance/balance_retrieve",
+      "https://docs.stripe.com/api/balance_transactions/list"
+    ],
+    "note": "Verified available and pending amounts by currency, mode on balance, payments balance_type and signed net by created time. Manual ledger entries are local."
+  },
+  {
+    "id": "stripe/cancellation_spike_analysis",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/prices",
+      "GET /v1/subscriptions"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/prices/list",
+      "https://docs.stripe.com/api/subscriptions/list"
+    ],
+    "note": "Added nested item URL and identity, checking subscription and price mode. Verified recurring lookup_keys[], status=all, start_date and ended_at."
+  },
+  {
+    "id": "stripe/card_cancellation_verifier",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/issuing/authorizations",
+      "GET /v1/events"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/issuing/authorizations/list",
+      "https://docs.stripe.com/api/events/list",
+      "https://docs.stripe.com/api/events/types"
+    ],
+    "note": "Replaced bare or absent card references in positive samples with embedded issuing.card and verified mode and ID. Checked issuing_card.updated previous status."
+  },
+  {
+    "id": "stripe/dispute_portfolio_review",
+    "status": "checked",
+    "operations": [
+      "GET /v1/disputes",
+      "GET /v1/events"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/disputes/list",
+      "https://docs.stripe.com/api/events/list",
+      "https://docs.stripe.com/api/events/types"
+    ],
+    "note": "Checked dispute IDs, minor amounts, currency, creation bounds and five charge.dispute event types. Historical decisions require dated revisions."
+  },
+  {
+    "id": "stripe/entitlement_rollout_verifier",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/prices/{price}",
+      "GET /v1/products/{product}/features",
+      "GET /v1/subscriptions",
+      "GET /v1/entitlements/active_entitlements"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/prices/retrieve",
+      "https://docs.stripe.com/api/product-feature/list",
+      "https://docs.stripe.com/api/subscriptions/list",
+      "https://docs.stripe.com/api/entitlements/active-entitlement/list"
+    ],
+    "note": "Aligned item, price and entitlement projections, including lookup_key. Checked entitlement_feature object, active customer filter and complete feature pages."
+  },
+  {
+    "id": "stripe/fraud_coverage_gap_analysis",
+    "status": "checked",
+    "operations": [
+      "GET /v1/disputes",
+      "GET /v1/radar/early_fraud_warnings"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/disputes/list",
+      "https://docs.stripe.com/api/radar/early_fraud_warnings/list"
+    ],
+    "note": "Checked charge-scoped Radar warnings, issfr_ IDs, created timestamps and separate list cursors. Dispute currency determines selection."
+  },
+  {
+    "id": "stripe/ops_charge_refund_resolver",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/charges/{charge}",
+      "GET /v1/charges",
+      "GET /v1/refunds"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/charges/retrieve",
+      "https://docs.stripe.com/api/charges/list",
+      "https://docs.stripe.com/api/refunds/list",
+      "https://docs.stripe.com/api/refunds/object"
+    ],
+    "note": "Matched nullable refund status in both modes. Checked captured charge, payment_intent selection, charge-filtered refund pages, amounts, currency and timestamps."
+  },
+  {
+    "id": "stripe/payment_3ds_diagnosis",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/charges/{charge}",
+      "GET /v1/payment_intents/{intent}",
+      "GET /v1/events"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/charges/retrieve",
+      "https://docs.stripe.com/api/payment_intents/retrieve",
+      "https://docs.stripe.com/api/events/list",
+      "https://docs.stripe.com/api/events/types"
+    ],
+    "note": "Corrected newest-first order of event snapshots. Checked payment_intent, latest_charge, next_action and three PaymentIntent event types. UI returns are local."
+  },
+  {
+    "id": "stripe/payment_failure_triage",
+    "status": "checked",
+    "operations": [
+      "GET /v1/payment_intents/{intent}",
+      "GET /v1/payment_intents",
+      "GET /v1/charges"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/payment_intents/retrieve",
+      "https://docs.stripe.com/api/payment_intents/list",
+      "https://docs.stripe.com/api/charges/list"
+    ],
+    "note": "Checked customer and created time filters, single intent retrieval, payment_intent on each charge, status, mode and starting_after."
+  },
+  {
+    "id": "stripe/price_migration_verifier",
+    "status": "corrected",
+    "operations": [
+      "GET /v1/invoices",
+      "GET /v1/invoices/{invoice}/lines"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/invoices/list",
+      "https://docs.stripe.com/api/invoice-line-item/retrieve",
+      "https://docs.stripe.com/api/invoice-line-item/object"
+    ],
+    "note": "Added product to price_details. Checked subscription parent, finalized_at, line subscription_item_details, proration and subtotal. Missing subtotal fails closed."
+  },
+  {
+    "id": "stripe/terminal_fleet_audit",
+    "status": "checked",
+    "operations": [
+      "GET /v1/terminal/readers"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/terminal/readers/list"
+    ],
+    "note": "Checked terminal.reader IDs, nullable location, mode and has_more. An incomplete list cannot confirm missing readers or replace saved inventory."
+  },
+  {
+    "id": "stripe/transaction_dispute_evidence_chain",
+    "status": "checked",
+    "operations": [
+      "GET /v1/issuing/disputes",
+      "GET /v1/issuing/transactions/{transaction}",
+      "GET /v1/issuing/authorizations/{authorization}"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/stripe/openapi/bcfd59f49dcac84a84d63d304c62793dff6e5916/openapi/spec3.json",
+      "https://docs.stripe.com/api/issuing/disputes/list",
+      "https://docs.stripe.com/api/issuing/transactions/retrieve",
+      "https://docs.stripe.com/api/issuing/authorizations/retrieve"
+    ],
+    "note": "Checked idp_, ipi_ and iauth_ references, nullable transaction authorization, mode and creation date filters. A missing lookup remains inconclusive."
+  },
+  {
+    "id": "stripe/webhook_delivery_lag_vs_edge",
+    "status": "local",
+    "operations": [],
+    "sources": [
+      "https://docs.stripe.com/webhooks",
+      "https://docs.stripe.com/api/events/object"
+    ],
+    "note": "Host receiver logs use local destination, HTTP status and receipt timestamps. Event ID, created and livemode correspond to Stripe Event fields."
+  }
+]

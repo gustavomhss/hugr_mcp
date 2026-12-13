@@ -115,11 +115,13 @@ const recovery = {
     const { body } = await io.get('/incidents/' + o.incident + '/business_services/impacts');
     // This endpoint documents no continuation parameter. Never accept a truncated list.
     const page = z.object({
-      next_cursor: z.null(), more: z.literal(false).optional(),
-      services: z.array(z.object({ id, type: z.literal("business_service"), status: z.literal("impacted") })).max(8),
+      limit: z.int().positive(), next_cursor: z.null(), more: z.literal(false).optional(),
+      services: z.array(z.object({
+        id, type: z.literal("business_service"), status: z.enum(["impacted", "not_impacted"]),
+      })).max(8),
     }).parse(body);
-    const current = page.services.map(s => s.id);
-    check(distinct(current));
+    check(page.services.length <= page.limit && distinct(page.services.map(s => s.id)));
+    const current = page.services.filter(s => s.status === "impacted").map(s => s.id);
     if (o.mode === "current_impacts") {
       return { mode: o.mode, incidentId: o.incidentId, openedAt, observedAt: io.now,
         impacted: current.sort().map(aliases("business")) };

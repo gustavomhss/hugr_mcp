@@ -102,7 +102,7 @@ const allowedRuntime = new Set([
   "src/candidates/operational-decisions.ts", "src/observation-tool.ts", "src/server.ts",
   "src/registry.ts", "src/result-text.ts", "src/output-schema.ts", "src/unscored-evidence.ts",
   "src/summary-observations.ts",
-  ...["session", "files", "transport", "history", "evidence", "stripe", "pagerduty", "sentry", "vercel",
+  ...["session", "files", "transport", "history", "evidence", "stripe", "pagerduty", "sentry", "sentry.pagination", "vercel",
     "supabase", "cloudflare", "aws-metrics", "aws-records"].map(name => `providers/${name}.mjs`),
 ]);
 const allowedProtocol = new Set([

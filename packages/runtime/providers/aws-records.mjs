@@ -398,7 +398,8 @@ const roleReview = {
       const {Role:r} = await io.aws("iam","get-role",{RoleName:roleName});
       if (roleId===undefined && roleIdentifier.safeParse(r.RoleId).success) roleId=r.RoleId;
       check(roleId!==undefined && r.RoleName===roleName && r.RoleId===roleId &&
-        r.Arn.startsWith(`arn:aws:iam::${io.accountId}:role/`) && r.Arn.endsWith("/"+roleName) &&
+        typeof r.Path==="string" && r.Path.length<=512 && /^\/(?:[!-~]+\/)?$/.test(r.Path) &&
+        r.Arn===`arn:aws:iam::${io.accountId}:role${r.Path}${roleName}` &&
         seconds(r.CreateDate)<=approved.at);
       return decode(trust,r.AssumeRolePolicyDocument);
     };

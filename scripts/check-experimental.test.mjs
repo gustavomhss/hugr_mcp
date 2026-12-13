@@ -58,13 +58,14 @@ test("rejects source loaders, production registry, legacy handlers and fixture i
   const decisions = new Set(["packages/stripe/src/tools/tl_ops_charge_refund_resolver/decision.ts"]);
   checkProjectInput([...decisions][0], decisions);
   checkProjectInput("packages/runtime/bin/local-decisions-bundle.mjs", decisions);
-  for (const name of ["artifacts", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",
+  for (const name of ["artifacts", "sentry.pagination", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",
     "tasks/cloudflare", "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel"]) {
     checkProjectInput("packages/runtime/providers/" + name + ".mjs", decisions);
   }
   for (const path of [
     "packages/runtime/bin/local-decisions.mjs", "packages/runtime/src/qualified.ts",
     "packages/stripe/src/tools/tl_ops_charge_refund_resolver/index.ts",
+    "packages/runtime/providers/sentry.mock.mjs",
     "packages/runtime/providers/stripe.examples.mjs", "packages/runtime/test/refund-status-preload.mjs",
     "packages/runtime/providers/stripe.tasks.mjs", "packages/runtime/providers/tasks/stripe.examples.mjs",
     "packages/runtime/providers/tasks/unreviewed.mjs", "packages/runtime/providers/tasks/supabase-build-manifest.mjs",

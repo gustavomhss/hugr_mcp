@@ -1,0 +1,331 @@
+[
+  {
+    "id": "aws-cloudwatch/alarm_triage",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws cloudwatch describe-alarms",
+      "aws cloudwatch describe-alarm-history",
+      "aws cloudwatch get-metric-statistics"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/describe-alarms.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/describe-alarm-history.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-statistics.html",
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-actions.html"
+    ],
+    "note": "MetricAlarm history uses a JSON HistoryData string. An incomplete evaluatedDatapoints subset cannot supply the window. Checked next tokens, rule dimensions and period starts."
+  },
+  {
+    "id": "aws-cloudwatch/filter_log_events",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws logs filter-log-events"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/logs/filter-log-events.html"
+    ],
+    "note": "Checked millisecond start and inclusive end, filterPattern, limit, nextToken and stream/eventId pairs across pages. Severity comes from application JSON."
+  },
+  {
+    "id": "aws-cloudwatch/get_metric_data",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws cloudwatch get-metric-data"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-data.html"
+    ],
+    "note": "Checked two MetricStat queries with Sum and Count, TimestampAscending, NextToken, status, messages and paired Timestamps and Values."
+  },
+  {
+    "id": "aws-cloudwatch/get_metric_statistics",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws cloudwatch get-metric-statistics"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-statistics.html"
+    ],
+    "note": "Checked Milliseconds, period, SampleCount and Average on unordered Datapoints. Local exports add source identity fields."
+  },
+  {
+    "id": "aws-cloudwatch/log_error_investigation",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws logs filter-log-events"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/logs/filter-log-events.html"
+    ],
+    "note": "Checked millisecond bounds, structured ERROR filter, unmask false and empty events pages with lower-case nextToken."
+  },
+  {
+    "id": "aws-cloudwatch/metric_anomaly_check",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws cloudwatch get-metric-statistics"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-statistics.html"
+    ],
+    "note": "Checked half-open ISO windows for the current, previous and calendar requests, explicit Unit and Average by timestamp."
+  },
+  {
+    "id": "aws-ec2/elastic_ip_inventory",
+    "status": "corrected",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws ec2 describe-addresses"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-addresses.html"
+    ],
+    "note": "The allocation-id example now returns one Address per allocation and omits NetworkInterfaceId for an unconfirmed binding. Contradictory duplicates remain a separate test."
+  },
+  {
+    "id": "aws-ec2/instance_health_triage",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws cloudwatch get-metric-statistics",
+      "aws ec2 describe-instances"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-statistics.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-instances.html",
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/viewing_metrics_with_cloudwatch.html"
+    ],
+    "note": "Checked tag filters, reservation OwnerId and NextToken, then InstanceId and one-minute Count maxima for system, instance and attached EBS checks."
+  },
+  {
+    "id": "aws-ec2/network_interface_diagnosis",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws ec2 describe-network-interfaces"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-network-interfaces.html"
+    ],
+    "note": "Checked network-interface-id filters, MaxResults, NextToken, OwnerId and SubnetId, VpcId or AvailabilityZone. Missing interfaces leave pairs unresolved."
+  },
+  {
+    "id": "aws-ec2/security_group_audit",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws ec2 describe-network-interfaces",
+      "aws ec2 describe-security-groups"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-network-interfaces.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-security-groups.html"
+    ],
+    "note": "Checked Groups and group-id filters, scoped owners, IpPermissions protocol, ports and IpRanges. The host packet is a separate local projection."
+  },
+  {
+    "id": "aws-iam/policy_overprivilege_scan",
+    "status": "corrected",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws iam get-policy-version"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/iam/get-policy-version.html",
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_action.html"
+    ],
+    "note": "Checked PolicyArn and VersionId, decoded or encoded Document and Action patterns. Positive policy tests now contain Resource and a structured Condition."
+  },
+  {
+    "id": "aws-iam/role_permission_blast_radius",
+    "status": "corrected",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws iam get-role",
+      "aws iam get-role-policy"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/iam/get-role.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/iam/get-role-policy.html",
+      "https://docs.aws.amazon.com/IAM/latest/APIReference/API_Role.html"
+    ],
+    "note": "Added required Role.Path and matched the full role ARN to account, path and name. Checked RoleId, decoded trust and selected inline PolicyDocument."
+  },
+  {
+    "id": "aws-lambda/concurrency_capacity_planner",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws lambda get-account-settings",
+      "aws lambda list-functions",
+      "aws lambda get-function-concurrency"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/lambda/get-account-settings.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/lambda/list-functions.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/lambda/get-function-concurrency.html"
+    ],
+    "note": "Checked regional AccountLimit and AccountUsage, NextMarker to Marker, function identities and optional ReservedConcurrentExecutions. Zero and unconfigured stay distinct."
+  },
+  {
+    "id": "aws-lambda/event_source_triage",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Application job ledgers or transitions supply opening and closing balances. No Lambda response represents these counts."
+  },
+  {
+    "id": "aws-lambda/function_health_snapshot",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws lambda get-provisioned-concurrency-config"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/lambda/get-provisioned-concurrency-config.html"
+    ],
+    "note": "Checked FunctionName and numeric version string in Qualifier, requested and allocated provisioned concurrency, and Status against a prior sample."
+  },
+  {
+    "id": "aws-lambda/function_url_exposure",
+    "status": "corrected",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws lambda get-function-url-config",
+      "aws lambda get-policy"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/lambda/get-function-url-config.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/lambda/get-policy.html",
+      "https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html",
+      "https://docs.aws.amazon.com/lambda/latest/api/API_GetFunctionUrlConfig.html"
+    ],
+    "note": "Added required FunctionUrl, CreationTime and LastModifiedTime. Checked FunctionArn, AuthType and optional GetPolicy JSON string with both invocation conditions."
+  },
+  {
+    "id": "aws-rds/db_cost_optimizer",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws rds describe-db-instances",
+      "aws cloudwatch get-metric-statistics",
+      "aws ce get-cost-and-usage"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/rds/describe-db-instances.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-statistics.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/ce/get-cost-and-usage.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-metrics.html"
+    ],
+    "note": "Checked identifier and filtered DB inventory, hourly CPU Percent, optional TagList, opt-in daily UnblendedCost and rejection of Marker or NextPageToken."
+  },
+  {
+    "id": "aws-rds/db_event_log",
+    "status": "corrected",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws rds describe-events"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/rds/describe-events.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_Events.overview.html"
+    ],
+    "note": "Checked DescribeEvents Marker, SourceArn, db-instance and category arrays. Added version and time to EventBridge examples using DB_INSTANCE and detail.Date."
+  },
+  {
+    "id": "aws-rds/db_instance_health",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws rds describe-db-instances",
+      "aws cloudwatch get-metric-statistics"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/rds/describe-db-instances.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-statistics.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-metrics.html"
+    ],
+    "note": "Checked DBInstanceArn and DbiResourceId, AllocatedStorage in GiB and minute FreeStorageSpace averages in Bytes with SampleCount."
+  },
+  {
+    "id": "aws-security-ext/detective_finding_groups",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Host review exports carry aliased cases, typed references and coverage. No Detective API response is modeled."
+  },
+  {
+    "id": "aws-security-ext/macie_finding_summary",
+    "status": "corrected",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws macie2 get-findings"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/macie2/get-findings.html",
+      "https://docs.aws.amazon.com/macie/latest/user/findings-publish-event-schemas.html"
+    ],
+    "note": "Used example-format finding IDs. Checked lower-case findingIds and findings, severity.description, resourcesAffected.s3Bucket.name and missing attribution."
+  },
+  {
+    "id": "aws-security/guardduty_finding_details",
+    "status": "corrected",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws guardduty get-findings"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/guardduty/get-findings.html"
+    ],
+    "note": "Added required Arn, CreatedAt, Resource, SchemaVersion and Type. Matched detector and finding ARN to the selected scope before storing severity."
+  },
+  {
+    "id": "aws-security/secrets_rotation_compliance",
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws secretsmanager describe-secret"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/secretsmanager/describe-secret.html",
+      "https://docs.aws.amazon.com/cli/latest/userguide/cliv2-migration-changes.html"
+    ],
+    "note": "Checked SecretId by full ARN or name, rotation and deletion metadata, and CLI v2 ISO dates. Absent LastRotatedDate leaves coverage partial."
+  },
+  {
+    "id": "aws-security/vulnerability_triage",
+    "status": "local",
+    "operations": [],
+    "sources": [
+      "https://docs.aws.amazon.com/inspector/v2/APIReference/API_Finding.html"
+    ],
+    "note": "Normalized local tickets use Inspector status, severity, exploitAvailable and fixAvailable values. Owner and due date come from an independent roster."
+  }
+]

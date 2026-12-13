@@ -679,6 +679,9 @@ const communication = {
 };
 
 const fieldValue = z.union([z.string(), z.boolean(), z.number(), list(z.string(), 100)]).nullable();
+// PagerDuty examples put the scalar/list directly in value. The service
+// read model also references a one-property object containing that value.
+const serviceValue = z.union([fieldValue, obj({ value: fieldValue }).transform(row => row.value)]);
 const rule = obj({ rule: alias, class: alias, field: id });
 const policy = obj({ version: alias, rules: unique(rule, (r) => r.rule, 12, 1) })
   .refine(({ rules }) => distinct(rules.map((r) => r.class + "/" + r.field)));
@@ -727,7 +730,9 @@ const required = {
       const { custom_fields } = z
         .object({
           ...terminal,
-          custom_fields: unique(z.object({ id, value: fieldValue.optional() }), (r) => r.id, 256),
+          custom_fields: unique(z.object({
+            id, type: z.literal("field_value").optional(), value: serviceValue.optional(),
+          }), (r) => r.id, 256),
         })
         .parse((await io.get(path + "/custom_fields/values")).body);
       if (o.classField) {

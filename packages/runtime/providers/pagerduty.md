@@ -21,7 +21,7 @@ With `bindScope: true` send `{}` for the first three modes and `{"multiplier":2}
 
 Hybrid. `GET /incidents/{id}` and `GET /incidents/{id}/business_services/impacts` require incident read access (`incidents.read`). Set the real `incident` ID, expected technical `serviceId`, and public `incidentId` alias. The API supplies the opening time and currently impacted business services. Add previously impacted business service IDs in `historicalServiceIds` and supply independent status `intervals` by business service ID through `cutoff`. Maximum eight services and 32 intervals. A non-null impact cursor fails collection.
 
-`servicesComplete` covers the entire historical membership and `historyComplete` covers the interval export. Current impacts identify services only. Missing history leaves gaps. Neither incident resolution nor a point observation proves sustained recovery.
+`servicesComplete` covers the entire historical membership and `historyComplete` covers the interval export. Only `impacted` rows on a complete cursor page identify current impacts. A `not_impacted` row supplies no historical duration. Missing history leaves gaps. Neither incident resolution nor a point observation proves sustained recovery.
 
 ## pagerduty/incident_context
 

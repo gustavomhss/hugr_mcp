@@ -6,6 +6,29 @@ const deployment = { projectId: base.projectId, ownerId: teamId, target: "produc
 const ms = n => (now - n) * 1000;
 const response = body => ({ body, headers: new Headers() });
 
+// Vercel returns different deployment shapes in the list, owner detail and rolling release.
+export function ownerDeployment(id, buildingAt, readyState = "READY") {
+  return { ...deployment, id, name: project, url: id.slice(4) + ".example.com", createdAt: buildingAt - 1000,
+    aliasAssigned: readyState === "READY", bootedAt: buildingAt, buildingAt, build: { env: [] }, buildSkipped: false,
+    createdIn: "iad1", creator: { uid: "uid_example" }, duration: {}, env: [], inspectorUrl: null,
+    isInConcurrentBuildsQueue: false, isInSystemBuildsQueue: false, meta: {}, plan: "pro", projectSettings: {},
+    public: false, readyState, regions: ["iad1"], routes: [], status: readyState, type: "LAMBDAS", version: 2 };
+}
+export function rollingRelease(canary, stable, targetPercentage) {
+  const activeStage = { index: 0, duration: null, isFinalStage: false, requireApproval: true, targetPercentage };
+  const nextStage = { index: 1, duration: null, isFinalStage: true, requireApproval: false, targetPercentage: 100 };
+  const release = (id, createdAt) => ({ id, name: project, readyState: "READY", createdAt, url: id.slice(4) + ".example.com" });
+  return { state: "ACTIVE", substate: null, advancementType: "manual-approval", startedAt: ms(400), updatedAt: ms(400),
+    activeStage, nextStage, stages: [activeStage, nextStage], queuedDeploymentId: null,
+    canaryDeployment: release(canary, ms(500)), currentDeployment: release(stable, ms(900)) };
+}
+export function checkRun(deploymentId, checkId, id, conclusion, elapsed) {
+  const start = ms(120), end = start + elapsed;
+  return { ownerId: teamId, projectId: base.projectId, deploymentId, id, checkId, name: checkId,
+    source: { origin: "api", subKind: "vercel-native-check" }, timeout: 300, createdAt: start, updatedAt: end,
+    ...(conclusion ? { startedAt: start, completedAt: end, status: "completed", conclusion } : { status: "queued" }) };
+}
+
 export const examples = {
   "vercel/broken_env_recovery_check": {
     now, options: { ...base, baselineId: "dpl_first", revisedId: "dpl_second", from: now - 600, through: now,
@@ -13,16 +36,19 @@ export const examples = {
     query: { project, baseline: "baseline", revised: "revised" },
     async mock({ path }) {
       const first = path === "/v13/deployments/dpl_first";
-      return response({ ...deployment, id: first ? "dpl_first" : "dpl_second", buildingAt: ms(first ? 500 : 200),
-        buildSkipped: false, build: { env: first ? ["API_HOST"] : [] } });
+      return response({ ...ownerDeployment(first ? "dpl_first" : "dpl_second", ms(first ? 500 : 200)),
+        build: { env: first ? ["API_HOST"] : [] } });
     },
   },
   "vercel/deployment_failure_triage": {
     now, options: { ...base, from: now - 600 }, query: { project, start: now - 600, end: now },
     async mock({ path }) {
-      const attempt = { ...deployment, id: "dpl_first", createdAt: ms(510), readyState: "ERROR",
-        gitSource: { type: "github", repoId: 123, sha: "a".repeat(40) } };
-      if (path === "/v13/deployments/dpl_first") return response({ ...attempt, buildErrorAt: ms(501) });
+      const gitSource = { type: "github", repoId: 123, sha: "a".repeat(40) };
+      const attempt = { ...deployment, id: "dpl_first", uid: "dpl_first", created: ms(510), createdAt: ms(510),
+        creator: { uid: "uid_example" }, name: project, team: { id: teamId, name: "Example", slug: "example" },
+        url: "first.example.com", inspectorUrl: null, type: "LAMBDAS", readyState: "ERROR", gitSource };
+      if (path === "/v13/deployments/dpl_first")
+        return response({ ...ownerDeployment("dpl_first", ms(509), "ERROR"), gitSource, buildErrorAt: ms(501) });
       return response({ deployments: [attempt], pagination: { count: 1, next: null, prev: null } });
     },
   },
@@ -32,12 +58,9 @@ export const examples = {
       canary: { requests: 200, errors: 20 }, stable: { requests: 1000, errors: 10 } },
     query: { project, stage: "stageA", minimumRequests: 100 },
     async mock({ path }) {
-      if (path === "/v1/projects/prj_demo/rolling-release") return response({ rollingRelease: {
-        state: "ACTIVE", startedAt: ms(400), activeStage: { index: 0 },
-        canaryDeployment: { id: "dpl_second" }, currentDeployment: { id: "dpl_first" },
-      } });
-      return response({ runs: [{ id: "run_demo", deploymentId: "dpl_second", ownerId: teamId,
-        projectId: base.projectId, status: "completed", conclusion: "succeeded" }] });
+      if (path === "/v1/projects/prj_demo/rolling-release")
+        return response({ rollingRelease: rollingRelease("dpl_second", "dpl_first", 15) });
+      return response({ runs: [checkRun("dpl_second", "check_demo", "run_demo", "succeeded", 5000)] });
     },
   },
   "vercel/log_drain_health_check": {
@@ -46,7 +69,10 @@ export const examples = {
     query: { project, drain: "sink", start: now - 600, end: now - 100, graceSeconds: 60 },
     async mock() {
       return response({ id: "drn_demo", ownerId: teamId, projectIds: [base.projectId], schemas: { log: {} },
-        deliveryStats: { window: "24h", state: "failing" } });
+        name: "Log destination", createdAt: ms(90000), updatedAt: ms(300), source: { kind: "self-served" },
+        delivery: { type: "http", endpoint: "https://logs.invalid", encoding: "json", headers: {} },
+        deliveryStats: { window: "24h", state: "failing", attempts: 20, failures: 20,
+          totalFailedDeliveries: 20, totalRetriedDeliveries: 0, totalSuccessfulDeliveries: 0 } });
     },
   },
   "vercel/sandbox_incident_inspector": {
@@ -54,7 +80,7 @@ export const examples = {
       commands: [{ id: "cmd_demo", command: "build", attempt: "attempt1", createdAt: now - 300, state: "running" }] },
     query: { sandbox: "box", limitSeconds: 120 },
     async mock() {
-      return response({ command: { id: "cmd_demo", sessionId: "sbx_demo", startedAt: ms(220), exitCode: null } });
+      return response({ command: { id: "cmd_demo", sessionId: "sbx_demo", name: "build", args: [], cwd: "/app", startedAt: ms(220), exitCode: null } });
     },
   },
   "vercel/sso_lockout_diagnosis": {
@@ -63,7 +89,7 @@ export const examples = {
     query: { team: "teamA", user: "memberA", at: now - 300 },
     async mock() {
       return response({ events: [{ id: "evt_demo", type: "sso-login", userId: "uid_example",
-        principalId: "uid_example", createdAt: ms(300) }] });
+        principalId: "uid_example", createdAt: ms(300), text: "SSO login", entities: [] }] });
     },
   },
 };

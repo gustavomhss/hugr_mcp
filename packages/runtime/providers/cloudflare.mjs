@@ -180,7 +180,9 @@ const audit = {
     const query = { since: iso(start - 1), before: iso(end), limit: "50" };
     for (;;) {
       const { result, result_info: info } = await read(io, base(o) + "/logs/audit", query);
-      check(Array.isArray(result) && info?.count === result.length && result.length <= 50);
+      // Audit v2 declares a string count, but its official example uses a number.
+      check(Array.isArray(result) && result.length <= 50 &&
+        (info?.count === result.length || info?.count === String(result.length)));
       for (const r of result) {
         check(r.account?.id === o.accountId && !ids.has(ref.parse(r.id)));
         ids.add(r.id);
@@ -261,7 +263,12 @@ const fleet = {
     }
     const rows = [];
     for (const r of await pages(io, base(o) + "/dex/warp-change-events", { from: iso(start - 1), to: iso(end + 1) }, 8)) {
-      check(r.account_tag === o.accountId);
+      // Toggle events carry the account directly. Configuration switches
+      // carry a pair of account references and must stay inside the same scope.
+      if (r.from !== undefined || r.to !== undefined) {
+        check(r.account_tag === undefined && r.toggle === undefined &&
+          r.from?.account_tag === o.accountId && r.to?.account_tag === o.accountId);
+      } else check(r.account_tag === o.accountId && ["on", "off"].includes(r.toggle));
       const id = uuid.parse(r.device_id);
       const device = devices.find(d => d.id === id);
       if (!device) continue;
@@ -346,7 +353,7 @@ const posture = {
     if (o.devices === "account_physical_devices") {
       const { result, result_info: info } = await read(io, base(o) + "/devices/physical-devices", { per_page: "32" });
       check(Array.isArray(result) && result.length > 0 && result.length <= 31 && info?.count === result.length &&
-        info.per_page === 32 && (info.cursor == null || info.cursor === "") &&
+        info.per_page === 32 && info.cursor === "" &&
         (info.total_count == null || info.total_count === result.length) && unique(result, "id"));
       for (const id of result.map(r => uuid.parse(r.id)).sort()) roster.set(id, "device" + (roster.size + 1));
     } else for (const { deviceId, device } of o.devices) {

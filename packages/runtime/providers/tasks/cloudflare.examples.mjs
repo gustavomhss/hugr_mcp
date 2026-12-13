@@ -1,4 +1,5 @@
 // Synthetic records only. Pass the question's scope at startup, then call with {}.
+import { zoneRecord } from "../cloudflare.examples.mjs";
 const now = 1700000000, accountId = "a".repeat(32), account = "shop";
 const tag = n => String(n).repeat(32);
 const id = n => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
@@ -8,9 +9,10 @@ const window = span(0, 60), service = "orders", dataset = "spring", event = "eve
 const host = { type: "domain", value: "hostX" }, address = { type: "address", value: "addressX" };
 const queue = "orders", monitor = "checkout", message = "mailA", profileId = id(2), version = "policyA";
 const zoneId = tag(1), rulesetId = tag(2), zone = "store", series = "requests", category = "one";
+const date = new Date((now - 60) * 1000).toISOString();
 const sample = { now, query: {} };
 function reply(result, result_info) {
-  return { body: { success: true, errors: [], result, result_info }, headers: new Headers() };
+  return { body: { success: true, errors: [], messages: [], result, result_info }, headers: new Headers() };
 }
 function page(result) {
   return reply(result, { count: result.length, page: 1, per_page: 50, total_count: result.length });
@@ -43,7 +45,9 @@ export const tasks = {
       references: { accountId, profileId, at: now - 20, ...rows([], false) } },
     async mock({ path }) {
       if (path === "/client/v4/accounts/" + accountId + "/dlp/profiles/" + profileId)
-        return reply({ id: profileId, entries: [{ id: id(3), enabled: false, pattern: { validation: "luhn" } }] });
+        return reply({ id: profileId, type: "custom", name: "Example", created_at: date, updated_at: date,
+          allowed_match_count: 0, ocr_enabled: false, entries: [{ id: id(3), type: "custom", name: "Sample",
+            created_at: date, updated_at: date, enabled: false, pattern: { regex: "[0-9]{16}", validation: "luhn" } }] });
       throw Error("unexpected read");
     },
     expected: { "entries.0.status": "deviation", "rules.0.status": "pending" },
@@ -55,11 +59,13 @@ export const tasks = {
       tunnels: rows([{ id: tag(2), cloudflare: "192.0.2.1", customer: "192.0.2.2" }]) } },
     async mock({ path }) {
       const base = "/client/v4/accounts/" + accountId + "/magic/";
-      if (path === base + "routes") return reply({ routes: [{ id: tag(1), nexthop: "192.0.2.1" }] });
+      if (path === base + "routes") return reply({ routes: [{ id: tag(1), prefix: "198.51.100.0/24", priority: 100, nexthop: "192.0.2.1" }] });
       if (path === base + "gre_tunnels") return reply({ gre_tunnels: [
-        { id: tag(2), cloudflare_gre_endpoint: "192.0.2.1", customer_gre_endpoint: "192.0.2.2" }] });
+        { id: tag(2), name: "example-gre", interface_address: "192.0.2.5/31",
+          cloudflare_gre_endpoint: "192.0.2.1", customer_gre_endpoint: "192.0.2.2" }] });
       if (path === base + "ipsec_tunnels") return reply({ ipsec_tunnels: [
-        { id: tag(3), cloudflare_endpoint: "192.0.2.1", customer_endpoint: "192.0.2.3" }] });
+        { id: tag(3), name: "example-ipsec", interface_address: "192.0.2.7/31",
+          cloudflare_endpoint: "192.0.2.1", customer_endpoint: "192.0.2.3" }] });
       throw Error("unexpected read");
     },
     expected: { "routes.0.change": "new_ambiguity", "routes.0.after.candidates.1.side": "cloudflare" },
@@ -71,8 +77,11 @@ export const tasks = {
     async mock({ path }) {
       const base = "/client/v4/accounts/" + accountId + "/access/";
       if (path === base + "identity_providers") return page([]);
-      if (path === base + "apps") return page([{ id: id(3), allowed_idps: [id(1)] },
-        { id: id(4), allowed_idps: [id(1), id(2)] }, { id: id(5) }]);
+      if (path === base + "apps") return page([
+        { type: "self_hosted", domain: "one.example.org", id: id(3), allowed_idps: [id(1)] },
+        { type: "self_hosted", domain: "two.example.org", id: id(4), allowed_idps: [id(1), id(2)] },
+        { type: "self_hosted", domain: "three.example.org", id: id(5) },
+      ]);
       throw Error("unexpected read");
     },
     expected: { present: false, applicationCount: 3, authentication: "unknown", "onlyReferenceMissing.0": "r993224b4fe85990df64d" },
@@ -107,13 +116,15 @@ export const tasks = {
     options: { accountId, zoneId, rulesetId, approvedVersion: "1" },
     async mock({ path }) {
       const base = "/client/v4/zones/" + zoneId;
-      if (path === base) return reply({ id: zoneId, account: { id: accountId } });
+      if (path === base) return reply(zoneRecord(zoneId, accountId));
       const resource = base + "/rulesets/" + rulesetId;
-      const shared = { id: rulesetId, phase: "http_request_firewall_custom", kind: "zone" };
+      const shared = { id: rulesetId, name: "Example", last_updated: date, phase: "http_request_firewall_custom", kind: "zone" };
       if (path === resource + "/versions/1") return reply({ ...shared, version: "1", rules: [
-        { id: tag(3), enabled: true, action: "log" }, { id: tag(4), enabled: false, action: "block" }] });
+        { id: tag(3), last_updated: date, version: "1", enabled: true, action: "log" },
+        { id: tag(4), last_updated: date, version: "1", enabled: false, action: "block" }] });
       if (path === resource) return reply({ ...shared, version: "2", rules: [
-        { id: tag(4), enabled: true }, { id: tag(3), enabled: false, action: "log" }] });
+        { id: tag(4), last_updated: date, version: "2", enabled: true },
+        { id: tag(3), last_updated: date, version: "2", enabled: false, action: "log" }] });
       throw Error("unexpected read");
     },
     expected: { "rules.0.enabled": "changed", "rules.1.enabled": "changed", "rules.1.action": "pending",

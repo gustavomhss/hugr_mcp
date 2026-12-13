@@ -3,7 +3,10 @@ const plan = { account: "shop", live: false, price: "price_A", plan: "basic" };
 const subscription = {
   object: "subscription", id: "sub_A", start_date: now - 100, ended_at: null, status: "active",
   livemode: false, customer: "cus_A",
-  items: { object: "list", has_more: false, data: [{ price: { id: plan.price, product: "prod_A" } }] },
+  items: { object: "list", url: "/v1/subscription_items?subscription=sub_A", has_more: false, data: [{
+    object: "subscription_item", id: "si_A", subscription: "sub_A",
+    price: { object: "price", id: plan.price, product: "prod_A", livemode: false },
+  }] },
 };
 const response = body => ({ body, headers: new Headers() });
 const list = (url, data) => response({ object: "list", url, data, has_more: false });
@@ -14,7 +17,7 @@ export const examples = {
     query: { account: "shop" },
     async mock({ path }) {
       if (path === "/v1/accounts/acct_A/capabilities/card_payments") return response({
-        object: "capability", id: "card_payments", account: "acct_A",
+        object: "capability", id: "card_payments", account: "acct_A", requested: true, status: "inactive",
         requirements: { currently_due: ["company.tax_id"], current_deadline: now + 100 },
       });
       throw Error("unexpected capability");
@@ -55,7 +58,7 @@ export const examples = {
       requests: [{ id: "request", amountMinor: 400, currency: "usd", state: "approved", at: now - 80 }] },
     query: { chargeId: "sale", asOf: now },
     async mock({ path, query }) {
-      if (path === "/v1/charges/ch_A") return response({ object: "charge", id: "ch_A", captured: true,
+      if (path === "/v1/charges/ch_A") return response({ object: "charge", id: "ch_A", captured: true, status: "succeeded",
         amount_captured: 1000, currency: "usd", created: now - 100, livemode: false });
       if (path === "/v1/refunds" && query.charge === "ch_A") return list(path, [{
         object: "refund", id: "re_A", charge: "ch_A", currency: "usd", created: now - 50, amount: 300, status: "succeeded",

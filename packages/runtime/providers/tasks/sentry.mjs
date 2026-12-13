@@ -1,3 +1,4 @@
+import { nextCursor } from "../sentry.pagination.mjs";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { CollectionFailure } from "../transport.mjs";
@@ -40,13 +41,9 @@ async function pages(io,path,query,maxPages) {
     const {body,headers} = await io.get(path,{...query,...(cursor ? {cursor} : {})});
     check(Array.isArray(body) && body.length<=Number(query.limit ?? query.per_page) && (!cursor || body.length));
     rows.push(...body);
-    const next = (headers.get("link") ?? "").split(/,\s*(?=<)/).filter(l=>/;\s*rel="next"/.test(l));
-    check(next.length===1);
-    const match = next[0].match(/^<[^<>]+>;\s*rel="next";\s*results="(true|false)"(?:;\s*cursor="([A-Za-z0-9:._=-]{1,256})")?$/);
-    check(match);
-    if (match[1]==="false") return {rows,more:false};
-    cursor = match[2];
-    check(body.length && cursor && !seen.has(cursor));
+    cursor = nextCursor(headers,check);
+    if (!cursor) return {rows,more:false};
+    check(!seen.has(cursor) && body.length);
     seen.add(cursor);
   }
   return {rows,more:true};

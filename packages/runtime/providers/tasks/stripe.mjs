@@ -74,7 +74,7 @@ async function snapshots(io, o, from, through, types, schema, max) {
 
 const summary = obj({ attempts: count, declines: count, declineRate: ratio });
 const networkBrand = z.enum(["amex", "cartes_bancaires", "diners", "discover", "eftpos_au", "jcb",
-  "girocard", "mastercard", "unionpay", "visa"]);
+  "link", "mastercard", "unionpay", "visa"]);
 function summarize(a) {
   const declines = a.filter(x => x.declined).length;
   return { attempts: a.length, declines, declineRate: rate(declines, a.length) };
@@ -153,8 +153,9 @@ const card = {
     const { out } = await list(io, o, "/v1/issuing/authorizations", { card: o.card, ...period(o.since, io.now + 1) }, {
       object: z.literal("issuing.authorization"), id: native("iauth"), created: time.nullable(), currency,
       status: z.enum(["pending", "closed", "reversed", "expired"]),
-      card: z.union([z.literal(o.card), z.object({ object: z.literal("issuing.card"), id: z.literal(o.card),
-        livemode: z.literal(o.live) })]).nullable(),
+      // Issuing embeds the card. Preserve a null link as unresolved evidence only.
+      card: z.object({ object: z.literal("issuing.card"), id: z.literal(o.card),
+        livemode: z.literal(o.live) }).nullable(),
     }, 64);
     const pending = [];
     let excludedCurrency = 0, notPending = 0;
