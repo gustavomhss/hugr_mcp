@@ -266,6 +266,32 @@ test("a moved published tag or modified public bytes fail idempotency without mu
   }
 });
 
+test("download negotiation distinguishes Actions artifact redirects from release asset bytes", async () => {
+  for (const { path, accept, location } of [
+    { path: "/actions/artifacts/1/zip", accept: "application/vnd.github+json", location: "https://results.blob.core.windows.net/artifact" },
+    { path: "/releases/assets/2", accept: "application/octet-stream" },
+  ]) {
+    const calls = [], endpoint = "https://api.github.com/repos/" + approved.repository + path;
+    const client = githubClient(approved.repository, "fixture-token", async (url, options) => {
+      calls.push({ url, headers: options.headers, redirect: options.redirect });
+      if (url === endpoint) {
+        if (options.headers.Accept !== accept) return new Response("Unsupported Media Type", { status: 415 });
+        if (location) return new Response(null, { status: 302, headers: { location } });
+      }
+      return new Response("downloaded bytes");
+    });
+    assert.equal((await client.binary(path)).toString(), "downloaded bytes");
+    assert.equal(calls[0].headers.Accept, accept);
+    assert.equal(calls[0].headers.Authorization, "Bearer fixture-token");
+    assert.ok(calls.every(call => call.redirect === "manual"));
+    assert.equal(calls.length, location ? 2 : 1);
+    if (location) {
+      assert.equal(calls[1].url, location);
+      assert.deepEqual(calls[1].headers, {});
+    }
+  }
+});
+
 test("authenticated downloads drop Authorization on GitHub redirects; public reads never add it", async () => {
   const calls = [];
   const client = githubClient(approved.repository, "never-print-this-token", async (url, options) => {
