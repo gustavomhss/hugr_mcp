@@ -52,6 +52,7 @@ if (extra.length || !["--all", "--list"].includes(target) && !cases.some(c => c.
     const task = tasks.get(id);
     const { question, requires, expected } = task;
     const { reads, identityReads, selection, args, findings, fields } = await exerciseProvider(entry, task, expected);
+    if (kind === "local" || kind === "hybrid") assert(fields.length > 0, name + " must exercise artifact import");
     const demo = { simulatedTask: name, ...(kind && { kind, importedFields: fields }), question, requires, selection, arguments: args,
       readsPerCollection: { provider: reads, awsIdentity: identityReads }, findings };
     console.log(JSON.stringify(demo, null, target === "--all" ? 0 : 2));

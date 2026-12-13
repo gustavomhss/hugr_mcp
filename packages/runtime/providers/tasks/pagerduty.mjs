@@ -54,18 +54,55 @@ async function dependencies(service, io) {
 }
 
 const change = obj({ change: alias, service: id, environment: alias, at: epoch });
+const deploymentScope = {
+  incident: id,
+  environment: alias,
+  lookbackMinutes: z.int().min(1).max(10080),
+};
+const deployments = obj({ coverage, records: unique(change, (r) => r.change, 48) });
+const utc = (t) => new Date(t * 1000).toISOString().replace(".000Z", "Z");
+
+// The host attests that each selected integration records only deployments
+// to this environment. A generic change event cannot establish either fact.
+async function deploymentEvents(streams, incident, targets, since, io) {
+  check(streams.every((s) => s.service === incident.service || targets.includes(s.service)));
+  const records = [];
+  for (const { service, integration, environment } of streams) {
+    const { body } = await io.get("/services/" + service + "/change_events", {
+      "integration_ids[]": integration, since: utc(since), until: utc(incident.openedAt), limit: "48",
+    });
+    const page = z.object({
+      ...terminal,
+      offset: z.literal(0).nullish(),
+      total: z.int().nonnegative().nullish(),
+      change_events: list(z.object({
+        id: alias, type: z.literal("change_event"), timestamp: z.iso.datetime({ offset: true }),
+        services: z.tuple([z.object({ id: z.literal(service) })]),
+        integration: z.object({ id: z.literal(integration) }),
+      }), 48 - records.length),
+    }).parse(body);
+    check(page.total == null || page.total === page.change_events.length);
+    for (const row of page.change_events) {
+      const at = Math.floor(Date.parse(row.timestamp) / 1000);
+      check(at >= since && at <= incident.openedAt);
+      records.push({ change: row.id, service, environment, at });
+    }
+  }
+  return deployments.parse({ coverage: "partial", records });
+}
 const deployment = {
   name: "pd_incident_deployment_candidates",
   kind: "hybrid",
   description:
     "Which supplied deployments preceded incident creation on the affected service or a current direct technical dependency? Timing cannot establish cause.",
   evidenceFields: ["deployments"],
-  config: obj({
-    incident: id,
-    environment: alias,
-    lookbackMinutes: z.int().min(1).max(10080),
-    deployments: obj({ coverage, records: unique(change, (r) => r.change, 48) }),
-  }),
+  config: z.union([
+    obj({ ...deploymentScope, deployments }),
+    obj({
+      ...deploymentScope,
+      deploymentStreams: unique(obj({ service: id, integration: id, environment: alias }), (s) => s.integration, 12, 1),
+    }),
+  ]),
   answer: obj({
     ...incidentFields,
     environment: alias,
@@ -82,9 +119,10 @@ const deployment = {
     const incident = await readIncident(o.incident, io);
     const { targets, excludedBusiness } = await dependencies(incident.service, io);
     const since = Math.max(0, incident.openedAt - o.lookbackMinutes * 60);
+    const source = o.deployments ?? await deploymentEvents(o.deploymentStreams, incident, targets, since, io);
     const candidates = [],
       excluded = [];
-    for (const row of [...o.deployments.records].sort((a, b) => b.at - a.at || cmp(a.change, b.change))) {
+    for (const row of [...source.records].sort((a, b) => b.at - a.at || cmp(a.change, b.change))) {
       const affected = row.service === incident.service;
       const reason =
         row.environment !== o.environment
@@ -108,7 +146,7 @@ const deployment = {
       ...incident,
       environment: o.environment,
       since,
-      deploymentCoverage: o.deployments.coverage,
+      deploymentCoverage: source.coverage,
       excludedBusiness,
       candidates,
       excluded,
@@ -165,19 +203,36 @@ const topology = {
   },
 };
 
+const journal = obj({ account: alias, stream: alias });
+// Start with a through-cutoff snapshot, then accept only adjacent (afterCutoff, cutoff] batches.
+// Revalidate the complete accumulated record before advancing the checkpoint.
+function appendBatch(io, batch, schema, fields) {
+  check(io.history && batch.cutoff <= io.now);
+  const { afterCutoff, ...combined } = batch;
+  const prior = io.history.previous && schema.parse(io.history.previous.value);
+  check((prior?.cutoff ?? null) === afterCutoff && (afterCutoff === null || afterCutoff < batch.cutoff));
+  if (prior?.coverage === "partial") combined.coverage = "partial";
+  for (const field of fields) {
+    check(batch[field].every((r) => r.at <= batch.cutoff && (afterCutoff === null || r.at > afterCutoff)));
+    combined[field] = [...(prior?.[field] ?? []), ...batch[field]];
+  }
+  return schema.parse(combined);
+}
+
 const shiftEvent = obj({ transfer: alias, type: z.enum(["request", "ack"]), at: epoch });
+const shiftScope = { shift: alias, start: epoch, end: epoch, deadlineMinutes: z.int().min(1).max(1440) };
+const shiftLog = obj({ shift: alias, coverage, cutoff: epoch, events: list(shiftEvent, 48) });
 const handoff = {
   name: "pd_shift_ack_deadlines",
   kind: "local",
   description: "Which handoff requests still lack acknowledgment after the shift deadline? Uses supplied events only.",
   evidenceFields: ["log"],
-  config: obj({
-    shift: alias,
-    start: epoch,
-    end: epoch,
-    deadlineMinutes: z.int().min(1).max(1440),
-    log: obj({ shift: alias, coverage, cutoff: epoch, events: list(shiftEvent, 48) }),
-  }).refine((o) => o.shift === o.log.shift && o.start < o.end && o.log.cutoff >= o.start),
+  config: z.union([
+    obj({ ...shiftScope, log: shiftLog }),
+    obj({ ...shiftScope, journal, log: shiftLog.extend({ afterCutoff: epoch.nullable() }) }),
+  ]).refine((o) => o.shift === o.log.shift && o.start < o.end && o.log.cutoff >= o.start),
+  historyKey: ({ journal, shift, start, end, deadlineMinutes }) =>
+    journal ? { journal, shift, start, end, deadlineMinutes } : null,
   answer: obj({
     shift: alias,
     cutoff: epoch,
@@ -195,8 +250,9 @@ const handoff = {
     ),
   }),
   async collect(o, io) {
-    const { cutoff, coverage, events } = o.log;
-    check(cutoff <= io.now);
+    const log = o.journal ? appendBatch(io, o.log, shiftLog, ["events"]) : o.log;
+    const { cutoff, coverage, events } = log;
+    check(log.shift === o.shift && cutoff <= io.now);
     const pairs = new Map();
     for (const { transfer, type, at } of events) {
       check(at >= o.start && (type !== "request" || at < o.end));
@@ -224,6 +280,7 @@ const handoff = {
         return { transfer, requestedAt: request, acknowledgedAt: ack, ageSeconds, state };
       })
       .sort((a, b) => (b.ageSeconds ?? -1) - (a.ageSeconds ?? -1) || cmp(a.transfer, b.transfer));
+    if (o.journal) io.history.save(log);
     return { shift: o.shift, cutoff, deadlineMinutes: o.deadlineMinutes, coverage, transfers };
   },
 };
@@ -231,20 +288,23 @@ const handoff = {
 const decision = z.enum(["confirmed", "dismissed"]);
 const pairIds = { a: id, b: id };
 const pairKey = (row) => [row.a, row.b].sort().join("/");
+const reviewQueue = obj({
+  cutoff: epoch,
+  coverage,
+  nominations: list(obj({ ...pairIds, group: alias, at: epoch }), 40),
+  decisions: list(obj({ ...pairIds, decision, at: epoch }), 60),
+});
 const related = {
   name: "pd_incident_pair_review_queue",
   kind: "local",
   description:
     "Which supplied incident pairs need review? Deduplicates reverse pairs and returns conflicts to the queue, oldest first.",
   evidenceFields: ["queue"],
-  config: obj({
-    queue: obj({
-      cutoff: epoch,
-      coverage,
-      nominations: list(obj({ ...pairIds, group: alias, at: epoch }), 40),
-      decisions: list(obj({ ...pairIds, decision, at: epoch }), 60),
-    }),
-  }).refine(({ queue }) => [...queue.nominations, ...queue.decisions].every((r) => r.a !== r.b)),
+  config: z.union([
+    obj({ queue: reviewQueue }),
+    obj({ journal, queue: reviewQueue.extend({ afterCutoff: epoch.nullable() }) }),
+  ]).refine(({ queue }) => [...queue.nominations, ...queue.decisions].every((r) => r.a !== r.b)),
+  historyKey: (o) => o.journal ?? null,
   answer: obj({
     cutoff: epoch,
     coverage,
@@ -262,7 +322,8 @@ const related = {
     ),
     reviewed: list(obj({ ...pairIds, decision }), 40),
   }),
-  async collect({ queue }, io) {
+  async collect(o, io) {
+    const queue = o.journal ? appendBatch(io, o.queue, reviewQueue, ["nominations", "decisions"]) : o.queue;
     const { cutoff, coverage } = queue;
     check(cutoff <= io.now);
     const pairs = new Map();
@@ -297,6 +358,7 @@ const related = {
           reason: decisions.size > 1 ? "conflict" : coverage === "partial" ? "incomplete_history" : "awaiting_review",
         });
     }
+    if (o.journal) io.history.save(queue);
     return { cutoff, coverage, unmatchedDecisions, pending: pending.sort(by((r) => r.since)), reviewed };
   },
 };
@@ -315,9 +377,13 @@ const workflow = {
   description:
     "Which supplied rehearsal steps changed from pass to fail under identical criteria and parameters? Separates unpaired and incomparable steps.",
   evidenceFields: ["before", "after"],
-  config: obj({ before: report, after: report }).refine(
-    (o) => o.before.workflow === o.after.workflow && o.before.at < o.after.at,
-  ),
+  config: z.union([
+    obj({ before: report, after: report }).refine(
+      (o) => o.before.workflow === o.after.workflow && o.before.at < o.after.at,
+    ),
+    obj({ journal, after: report }),
+  ]),
+  historyKey: (o) => o.journal ? { journal: o.journal, workflow: o.after.workflow } : null,
   answer: obj({
     workflow: alias,
     beforeAt: epoch,
@@ -335,8 +401,18 @@ const workflow = {
       64,
     ),
   }),
-  async collect({ before, after }, io) {
+  async collect({ journal, before, after }, io) {
     check(after.at <= io.now);
+    if (journal) {
+      check(io.history);
+      const prior = io.history.previous;
+      if (prior) {
+        before = report.parse(prior.value);
+        check(before.workflow === after.workflow && before.at < after.at);
+      }
+      io.history.save(after);
+      if (!prior) return io.history.bootstrap();
+    }
     const keys = (rows) => rows.map((r) => r.step);
     const comparison = [...new Set([...keys(before.steps), ...keys(after.steps)])].sort().map((step) => {
       const a = before.steps.find((r) => r.step === step),
@@ -398,24 +474,27 @@ const transition = z
       (!t.timestamp || !t.creation_timestamp || t.timestamp === t.creation_timestamp),
   );
 const invocation = obj({ invocation: id, action: id, state: invocationState, createdAt: epoch.nullable() });
+const versionKey = (r) => r.action + "/" + r.version;
+const versionWindow = obj({ action: id, version: alias, from: epoch, until: epoch }).refine((w) => w.from < w.until);
+const catalogScope = { service: id, coverage };
+const actionCatalog = z.union([
+  obj({
+    ...catalogScope,
+    definitions: unique(obj({ action: id, version: alias, invocationIds: ids(25) }), versionKey, 24),
+  }).refine((c) => distinct(c.definitions.flatMap((r) => r.invocationIds))),
+  obj({
+    ...catalogScope,
+    versionAtCreation: unique(versionWindow, versionKey, 24, 1),
+  }).refine(({ versionAtCreation: windows }) => windows.every((a, i) =>
+    windows.slice(i + 1).every((b) => a.action !== b.action || a.until <= b.from || b.until <= a.from))),
+]);
 const automation = {
   name: "pd_incident_action_records",
   kind: "hybrid",
   description:
     "Which service action versions have recorded invocation states for this incident? Uses host version bindings and at most 25 recent invocations. Never starts an action.",
   evidenceFields: ["catalog"],
-  config: obj({
-    incident: id,
-    catalog: obj({
-      service: id,
-      coverage,
-      definitions: unique(
-        obj({ action: id, version: alias, invocationIds: ids(25) }),
-        (r) => r.action + "/" + r.version,
-        24,
-      ),
-    }).refine((c) => distinct(c.definitions.flatMap((r) => r.invocationIds))),
-  }),
+  config: obj({ incident: id, catalog: actionCatalog }),
   answer: obj({
     ...incidentFields,
     catalogCoverage: coverage,
@@ -467,15 +546,20 @@ const automation = {
       .sort((a, b) => (a.createdAt ?? Infinity) - (b.createdAt ?? Infinity) || cmp(a.invocation, b.invocation));
     const otherIncidentCount = invocations.length - current.length;
     const bound = new Set();
-    const actions = [...o.catalog.definitions]
-      .sort(by((r) => r.action + "/" + r.version))
+    const definitions = o.catalog.definitions ?? o.catalog.versionAtCreation.map(({ action, version, from, until }) => ({
+      action, version,
+      invocationIds: current.filter((r) => r.action === action && r.createdAt !== null &&
+        from <= r.createdAt && r.createdAt < until).map((r) => r.invocation),
+    }));
+    const actions = [...definitions]
+      .sort(by(versionKey))
       .map(({ action, version, invocationIds }) => {
         const records = current.filter((r) => r.action === action && invocationIds.includes(r.invocation));
         for (const r of records) bound.add(r.invocation);
         const uncertain = current.some(
           (r) =>
             r.action === action &&
-            !o.catalog.definitions.some((d) => d.action === action && d.invocationIds.includes(r.invocation)),
+            !definitions.some((d) => d.action === action && d.invocationIds.includes(r.invocation)),
         );
         return {
           action,
@@ -501,6 +585,20 @@ const automation = {
 
 const channelKey = (r) => r.commitment + "/" + r.channel;
 const commitment = obj({ commitment: alias, channel: alias, due: epoch });
+const commitments = unique(commitment, channelKey, 40);
+const schedule = z.union([
+  obj({ incident: id, commitments }),
+  obj({
+    offsets: list(obj({
+      commitment: alias,
+      minutesAfterOpening: z.int().nonnegative(),
+      channels: list(alias, 40, 1).refine(distinct),
+    }), 40, 1),
+  }).refine(({ offsets }) => {
+    const keys = offsets.flatMap((r) => r.channels.map((channel) => channelKey({ ...r, channel })));
+    return keys.length <= 40 && distinct(keys);
+  }),
+]);
 const communication = {
   name: "pd_incident_update_deadlines",
   kind: "hybrid",
@@ -509,14 +607,14 @@ const communication = {
   evidenceFields: ["schedule", "publications"],
   config: obj({
     incident: id,
-    schedule: obj({ incident: id, commitments: unique(commitment, channelKey, 40) }),
+    schedule,
     publications: obj({
       incident: id,
       cutoff: epoch,
       channels: unique(obj({ channel: alias, coverage }), (r) => r.channel, 40),
       records: list(obj({ incident: id, commitment: alias, channel: alias, at: epoch }), 120),
     }),
-  }).refine((o) => o.incident === o.schedule.incident && o.incident === o.publications.incident),
+  }).refine((o) => (o.schedule.offsets || o.incident === o.schedule.incident) && o.incident === o.publications.incident),
   answer: obj({
     ...incidentFields,
     cutoff: epoch,
@@ -537,7 +635,11 @@ const communication = {
     check(incident.openedAt <= cutoff && cutoff <= io.now);
     const uncovered = new Set();
     let used = 0;
-    const updates = [...o.schedule.commitments]
+    const planned = o.schedule.commitments ?? commitments.parse(
+      o.schedule.offsets.flatMap(({ commitment, minutesAfterOpening, channels }) =>
+        channels.map((channel) => ({ commitment, channel, due: incident.openedAt + minutesAfterOpening * 60 }))),
+    );
+    const updates = [...planned]
       .sort((a, b) => a.due - b.due || cmp(channelKey(a), channelKey(b)))
       .map((row) => {
         check(row.due >= incident.openedAt);
@@ -578,20 +680,26 @@ const communication = {
 
 const fieldValue = z.union([z.string(), z.boolean(), z.number(), list(z.string(), 100)]).nullable();
 const rule = obj({ rule: alias, class: alias, field: id });
+const policy = obj({ version: alias, rules: unique(rule, (r) => r.rule, 12, 1) })
+  .refine(({ rules }) => distinct(rules.map((r) => r.class + "/" + r.field)));
 const required = {
   name: "pd_team_field_backlog",
   kind: "hybrid",
   description:
     "Which required custom fields need attention per team under the selected service classes and rule version? Returns presence only.",
   evidenceFields: ["policy", "services"],
-  config: obj({
-    services: unique(obj({ service: id, class: alias }), (r) => r.service, 12, 1),
-    policy: obj({ version: alias, rules: unique(rule, (r) => r.rule, 12, 1) }),
-  }).refine(
-    (o) =>
-      distinct(o.policy.rules.map((r) => r.class + "/" + r.field)) &&
-      o.services.reduce((n, s) => n + o.policy.rules.filter((r) => r.class === s.class).length, 0) <= 24,
-  ),
+  config: z.union([
+    obj({
+      services: unique(obj({ service: id, class: alias }), (r) => r.service, 12, 1),
+      policy,
+    }).refine((o) => o.services.reduce((n, s) => n + o.policy.rules.filter((r) => r.class === s.class).length, 0) <= 24),
+    obj({
+      services: ids(12, 1),
+      classField: id,
+      classes: unique(obj({ value: alias, class: alias }), (r) => r.value, 32, 1),
+      policy,
+    }),
+  ]),
   answer: obj({
     version: alias,
     notApplicable: ids(12),
@@ -603,11 +711,11 @@ const required = {
     const backlog = [],
       notApplicable = [],
       groups = new Map();
-    let presentCount = 0;
-    for (const row of [...o.services].sort(by((r) => r.service))) {
+    let presentCount = 0, applicable = 0;
+    const selected = o.classField ? o.services.map((service) => ({ service })) : [...o.services];
+    for (const row of selected.sort(by((r) => r.service))) {
       const { service } = row;
-      const rules = o.policy.rules.filter((r) => r.class === row.class).sort(by((r) => r.rule));
-      if (!rules.length) {
+      if (!o.classField && !o.policy.rules.some((r) => r.class === row.class)) {
         notApplicable.push(service);
         continue;
       }
@@ -622,6 +730,15 @@ const required = {
           custom_fields: unique(z.object({ id, value: fieldValue.optional() }), (r) => r.id, 256),
         })
         .parse((await io.get(path + "/custom_fields/values")).body);
+      if (o.classField) {
+        const label = custom_fields.find((f) => f.id === o.classField)?.value;
+        row.class = o.classes.find((r) => r.value === label)?.class;
+        check(row.class !== undefined);
+      }
+      const rules = o.policy.rules.filter((r) => r.class === row.class).sort(by((r) => r.rule));
+      if (!rules.length) notApplicable.push(service);
+      applicable += rules.length;
+      check(applicable <= 24);
       for (const rule of rules) {
         const value = custom_fields.find((f) => f.id === rule.field)?.value;
         const missing =

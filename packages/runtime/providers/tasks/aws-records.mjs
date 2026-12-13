@@ -31,18 +31,42 @@ const window = obj({
   opening:count, admitted:count, completed:count, otherTerminal:count, closing:count,
 }).refine(w => w.start < w.end);
 const pair = obj({ id:alias, before:window, after:window });
+const workLog = obj({
+  start:epoch,end:epoch,complete:z.boolean(),opening:count,closing:count,
+  events:z.array(obj({ job:alias,at:epoch,kind:z.enum(["admitted","completed","otherTerminal"]) })).max(500),
+});
+const loggedPair = obj({id:alias,partition:alias,unit:alias,before:workLog,after:workLog});
+function countWork({id,partition,unit,before,after}) {
+  function summarize({events,...interval}) {
+    const totals = {admitted:0,completed:0,otherTerminal:0};
+    const jobs = new Map();
+    for (const {job,at,kind} of events) {
+      check(at >= interval.start && at < interval.end);
+      const seen = jobs.get(job) ?? {};
+      const transition = kind === "admitted" ? "arrival" : "terminal";
+      check(seen[transition] === undefined);
+      seen[transition] = at;
+      check(seen.arrival === undefined || seen.terminal === undefined || seen.arrival <= seen.terminal);
+      jobs.set(job,seen);
+      totals[kind]++;
+    }
+    return window.parse({...interval,partition,unit,...totals});
+  }
+  return {id,before:summarize(before),after:summarize(after)};
+}
 const residual = w => w.complete ? w.opening + w.admitted - w.completed - w.otherTerminal - w.closing : null;
 const balances = {
   name:"aws_lambda_work_boundary_review", kind:"local", evidenceFields:["sources"],
   description:"Do consecutive work ledgers reconcile internally and at the boundary? Differences do not establish loss.",
-  config:obj({ scope:alias, sources:list(pair,20,1) }),
+  config:obj({ scope:alias, sources:list(z.union([pair,loggedPair]),20,1) }),
   answer:obj({ scope:alias, rows:z.array(pair.extend({
     beforeResidual:z.int().nullable(), afterResidual:z.int().nullable(),
     boundaryDifference:z.int().nullable(),
     gaps:z.array(z.enum(["partition","unit","gap","overlap","incomplete"])),
   })).max(20) }),
   async collect({scope,sources},io) {
-    const rows = sources.map(({id,before,after}) => {
+    const rows = sources.map(source => {
+      const {id,before,after} = source.partition ? countWork(source) : source;
       check(before.end <= io.now && after.end <= io.now);
       const gaps = ["partition","unit"].filter(k => before[k] !== after[k]);
       if (before.end !== after.start) gaps.push(before.end < after.start ? "gap" : "overlap");
@@ -54,28 +78,45 @@ const balances = {
   },
 };
 
+const deployment = obj({...scope,functionName,version,completedAt:epoch});
+const allocationOptions = {id:alias,functionName,version,graceSeconds:count.max(86400)};
+const allocationPoint = obj({requested:positive,allocated:count});
+const allocationStatus = z.enum(["IN_PROGRESS","READY","FAILED"]);
 const provisioned = {
   name:"aws_lambda_allocation_followup", kind:"hybrid", evidenceFields:["deployment"],
   description:"Has this version reached requested provisioned concurrency after the deployment grace period? Two samples only.",
-  config:obj({ id:alias, functionName, version, graceSeconds:count.max(86400), deployment:obj({
-    ...scope, functionName, version, completedAt:epoch, requested:positive, sampledAt:epoch, allocated:count,
-  }) }),
+  config:z.union([
+    obj({...allocationOptions,deployment:deployment.extend({...allocationPoint.shape,sampledAt:epoch})}),
+    obj({...allocationOptions,deployment,trackAllocation:z.literal(true)}),
+  ]),
+  historyKey:o => o.trackAllocation ? {id:o.id,functionName:o.functionName,version:o.version,completedAt:o.deployment.completedAt} : null,
   answer:obj({ id:alias, version, requested:positive, completedAt:epoch, deadline:epoch,
     sampledAt:epoch, priorAllocated:count, observedAt:epoch, allocated:count, deficit:count,
-    status:z.enum(["IN_PROGRESS","READY","FAILED"]),
+    status:allocationStatus,
     state:z.enum(["ready","failed","pending","within_grace","persistent_deficit","new_deficit","above_request"]),
   }),
-  async collect({id,functionName,version,graceSeconds,deployment:d},io) {
+  async collect({id,functionName,version,graceSeconds,deployment:d,trackAllocation},io) {
     checkScope(d,io);
     check(d.functionName === functionName && d.version === version);
-    check(d.completedAt <= d.sampledAt && d.sampledAt < io.now);
+    check(d.completedAt <= io.now);
+    if (trackAllocation) {
+      check(io.history);
+      const prior = io.history.previous;
+      if (prior) d = {...d,...allocationPoint.parse(prior.value),sampledAt:epoch.parse(prior.at)};
+    }
+    if (d.sampledAt !== undefined) check(d.completedAt <= d.sampledAt && d.sampledAt < io.now);
     const r = await io.aws("lambda","get-provisioned-concurrency-config",{
       FunctionName:functionName, Qualifier:version,
     });
-    check(r.RequestedProvisionedConcurrentExecutions === d.requested);
+    const requested = positive.parse(r.RequestedProvisionedConcurrentExecutions);
     const allocated = count.parse(r.AllocatedProvisionedConcurrentExecutions);
-    const status = r.Status;
-    const deadline = d.completedAt + graceSeconds;
+    const status = allocationStatus.parse(r.Status);
+    const deadline = epoch.parse(d.completedAt + graceSeconds);
+    if (d.sampledAt !== undefined) check(requested === d.requested);
+    if (trackAllocation) {
+      io.history.save({requested,allocated});
+      if (d.sampledAt === undefined) return io.history.bootstrap();
+    }
     const deficit = Math.max(0,d.requested - allocated);
     const state = status === "FAILED" ? "failed"
       : allocated > d.requested ? "above_request"
@@ -87,33 +128,66 @@ const provisioned = {
   },
 };
 
-// Operators normalize only declarations for the selected resource. Never invoke a URL.
+// Review declarations only for the selected resource. Never invoke a URL.
 const statement = obj({
   id:alias, effect:z.enum(["Allow","Deny"]), action:z.enum(["url","function","both"]),
   applicability:z.enum(["broad","restricted","unknown"]),
 });
 const declaredPolicy = obj({ id:alias, name:functionName, complete:z.boolean(), statements:list(statement,16) });
 const refs = z.array(alias).max(16);
+const policyStatement = obj({
+  Sid:z.string().optional(),Effect:statement.shape.effect,Principal:z.json(),Resource:z.string(),
+  Action:z.union([z.string().min(1),z.array(z.string().min(1)).min(1).max(16)]),Condition:z.json().optional(),
+});
+const policyDocument = obj({
+  Version:z.literal("2012-10-17"),Id:z.string().optional(),Statement:z.array(policyStatement).min(1).max(16),
+});
+const wildcard = z.union([z.literal("*"),obj({AWS:z.literal("*")})]);
+const urlCondition = obj({StringEquals:obj({"lambda:FunctionUrlAuthType":z.literal("NONE")})});
+const functionCondition = obj({Bool:obj({"lambda:InvokedViaFunctionUrl":z.union([z.literal("true"),z.literal(true)])})});
+const lambdaArn = (io,name) => "arn:aws:lambda:"+io.region+":"+io.accountId+":function:"+name;
+async function readDeclarations({name,id},io) {
+  const r = await io.aws("lambda","get-policy",{FunctionName:name});
+  const doc = policyDocument.parse(JSON.parse(z.string().max(65536).parse(r.Policy)));
+  const statements = doc.Statement.map((s,index) => {
+    check(s.Resource === lambdaArn(io,name));
+    const actions = [s.Action].flat().map(a => a.toLowerCase());
+    const url = actions.includes("lambda:invokefunctionurl");
+    const fn = actions.includes("lambda:invokefunction");
+    const action = url && fn ? "both" : url ? "url" : "function";
+    const known = actions.every(a => ["lambda:invokefunctionurl","lambda:invokefunction"].includes(a));
+    const condition = s.Condition === undefined ||
+      (action === "url" && urlCondition.safeParse(s.Condition).success) ||
+      (action === "function" && functionCondition.safeParse(s.Condition).success);
+    const broad = known && condition && wildcard.safeParse(s.Principal).success;
+    return {id:"s"+(index+1),effect:s.Effect,action,applicability:broad ? "broad" : "unknown"};
+  });
+  return {id,name,complete:true,statements};
+}
 const declarations = {
   name:"aws_lambda_url_declaration_review", kind:"hybrid", evidenceFields:["policies"],
+  kinds:["hybrid","direct"],kindFor:o => o.readPolicies ? "direct" : "hybrid",
   description:"Which selected function URL auth modes and documented statements merit policy review? No effective access check.",
-  config:obj({
+  config:z.union([obj({
     functions:z.array(functionName).min(1).max(8).refine(names => new Set(names).size === names.length),
     policies:obj({...scope,at:epoch,functions:list(declaredPolicy,8,1,["id","name"])}),
-  }),
+  }),obj({readPolicies:z.literal(true),functions:list(obj({id:alias,name:functionName}),4,1,["id","name"])})]),
   answer:obj({ policyAt:epoch, observedAt:epoch, rows:z.array(obj({
     id:alias,auth:z.enum(["AWS_IAM","NONE"]),complete:z.boolean(),urlAllows:refs,functionAllows:refs,
     denies:refs,unknown:refs,restricted:refs,
     state:z.enum(["iam_auth","incomplete","deny_present","pair","url_only","function_only","absent"]),
   })).max(8) }),
-  async collect({functions,policies:p},io) {
-    checkScope(p,io);
-    check(functions.length === p.functions.length && p.functions.every(f => functions.includes(f.name)));
-    check(p.at <= io.now);
+  async collect({functions,policies:p,readPolicies},io) {
+    if (!readPolicies) {
+      checkScope(p,io);
+      check(functions.length === p.functions.length && p.functions.every(f => functions.includes(f.name)));
+      check(p.at <= io.now);
+    }
     const rows = [];
-    for (const f of p.functions) {
+    for (const selected of readPolicies ? functions : p.functions) {
+      const f = readPolicies ? await readDeclarations(selected,io) : selected;
       const r = await io.aws("lambda","get-function-url-config",{FunctionName:f.name});
-      check(r.FunctionArn === "arn:aws:lambda:"+io.region+":"+io.accountId+":function:"+f.name);
+      check(r.FunctionArn === lambdaArn(io,f.name));
       const broad = f.statements.filter(s => s.applicability === "broad");
       const allows = action => ids(broad.filter(s => s.effect === "Allow" && [action,"both"].includes(s.action)));
       const urlAllows = allows("url"), functionAllows = allows("function");
@@ -126,7 +200,7 @@ const declarations = {
         : functionAllows.length ? "function_only" : "absent";
       rows.push({id:f.id,auth:r.AuthType,complete:f.complete,urlAllows,functionAllows,denies,unknown,restricted,state});
     }
-    return {policyAt:p.at,observedAt:io.now,rows:rows.sort(byId)};
+    return {policyAt:readPolicies ? io.now : p.at,observedAt:io.now,rows:rows.sort(byId)};
   },
 };
 
@@ -134,6 +208,23 @@ const dbName = z.string().regex(/^[a-z](?!.*--)[a-z0-9-]{0,62}(?<!-)$/);
 const category = z.string().regex(/^[a-z][a-z0-9 -]{0,47}$/);
 const event = obj({ id:alias, atMs:z.int().nonnegative(),category });
 const ledger = obj({...scope, name:dbName,start:epoch,end:epoch,complete:z.boolean(), events:z.array(event).max(500)});
+const eventBridge = z.object({
+  id:z.guid(),source:z.literal("aws.rds"),"detail-type":z.literal("RDS DB Instance Event"),
+  account:scope.accountId,region:scope.region,resources:z.array(z.string()).length(1),
+  detail:z.object({Date:z.string(),SourceType:z.literal("DB_INSTANCE"),SourceIdentifier:dbName,
+    SourceArn:z.string(),EventCategories:z.array(category).max(20)}),
+});
+const exportedEvents = ledger.omit({events:true}).extend({eventBridge:z.array(eventBridge).max(500)});
+const dbArn = (io,name) => "arn:aws:rds:"+io.region+":"+io.accountId+":db:"+name;
+const eventCategory = c => c.length === 1 ? c[0] : c.length ? "multiple" : "uncategorized";
+function projectEvents(rows,io,name) {
+  const arn = dbArn(io,name);
+  return rows.map(({id,account,region,resources,detail}) => {
+    check(account === io.accountId && region === io.region && resources[0] === arn);
+    check(detail.SourceIdentifier === name && detail.SourceArn === arn);
+    return {id,atMs:timestamp(detail.Date),category:eventCategory(detail.EventCategories)};
+  });
+}
 const page = z.object({
   Marker:z.string().min(1).max(2048).optional(),NextToken:z.never().optional(),
   Events:z.array(z.object({
@@ -164,18 +255,29 @@ function reconcile(api,records) {
 }
 const volume = {
   name:"aws_rds_category_change",kind:"hybrid",evidenceFields:["records"],
+  kinds:["hybrid","direct"],kindFor:o => o.end === "now" ? "direct" : "hybrid",
   description:"Which categories account for a change in RDS event rows? Distinct counts require a matching keyed export.",
-  config:obj({ id:alias,name:dbName, end:epoch, seconds:positive.max(6*86400), records:ledger.optional() }),
+  config:z.union([
+    obj({id:alias,name:dbName,end:epoch,seconds:positive.max(6*86400),records:z.union([ledger,exportedEvents]).optional()}),
+    obj({id:alias,name:dbName,end:z.literal("now"),seconds:positive.max(6*86400)}),
+    obj({id:alias,name:dbName,records:z.union([ledger,exportedEvents])}),
+  ]),
   answer:obj({ id:alias,start:epoch,split:epoch,end:epoch, pages:positive,apiRows:count,
     basis:z.enum(["provider_rows","distinct_keys","incomplete_export","export_disagrees"]),
     duplicates:count.nullable(), before:count,after:count,delta:z.int().nullable(),
     categories:z.array(obj({category,before:count,after:count,delta:z.int().nullable()})).max(50),
   }),
   async collect({id,name,end,seconds,records},io) {
+    if (end === "now") end = epoch.parse(io.now);
+    if (end === undefined) {
+      end = records.end;
+      seconds = positive.max(6*86400).parse((end-records.start)/2);
+    }
     const split = end-seconds, start = split-seconds;
     check(end <= io.now && start >= io.now-13*86400);
     if (records) {
       checkScope(records,io);
+      if (records.eventBridge) records = {...records,events:projectEvents(records.eventBridge,io,name)};
       check(records.name === name && records.start === start && records.end === end &&
         records.events.every(e => e.atMs >= start*1000 && e.atMs < end*1000));
     }
@@ -188,12 +290,11 @@ const volume = {
         MaxRecords:100,...(marker ? {Marker:marker} : {}),
       }));
       for (const row of r.Events) {
-        check(row.SourceIdentifier === name && row.SourceArn === "arn:aws:rds:"+io.region+":"+io.accountId+":db:"+name);
+        check(row.SourceIdentifier === name && row.SourceArn === dbArn(io,name));
         const atMs = timestamp(row.Date);
         check(atMs >= start*1000 && atMs <= end*1000);
         if (atMs === end*1000) continue;
-        const c = row.EventCategories;
-        api.push({atMs,category:c.length === 1 ? c[0] : c.length ? "multiple" : "uncategorized"});
+        api.push({atMs,category:eventCategory(row.EventCategories)});
       }
       marker = r.Marker;
       check(!markers.has(marker));
@@ -223,15 +324,27 @@ const contains = (c,r) => c?.refs.some(x => token(x) === token(r));
 const overlap = {
   name:"aws_detective_reference_changes",kind:"local",evidenceFields:["before","after"],
   description:"Which investigation pairs now share typed references, and does prior coverage establish a change?",
-  config:obj({before:review,after:review}),
+  config:z.union([obj({before:review,after:review}),obj({rememberReview:z.literal(true),after:review})]),
+  historyKey:o => o.rememberReview ? {scope:o.after.scope,map:o.after.map} : null,
   answer:obj({
     scope:alias,map:alias,beforeAt:epoch,afterAt:epoch,priorComplete:z.boolean(),currentComplete:z.boolean(),
     priorPartial:z.array(alias),currentPartial:z.array(alias),priorOnly:z.array(alias),currentOnly:z.array(alias),
     shared:z.array(obj({left:alias,right:alias,reference:ref,
       state:z.enum(["repeated","new_overlap","first_seen_history_uncertain"])})).max(60),
   }),
-  async collect({before,after},io) {
+  async collect({before,after,rememberReview},io) {
+    if (rememberReview) {
+      check(io.history && after.at <= io.now);
+      const prior = io.history.previous;
+      if (!prior) {
+        io.history.save(after);
+        return io.history.bootstrap();
+      }
+      before = review.parse(prior.value);
+      check(before.at <= prior.at && prior.at < io.now);
+    }
     check(before.scope === after.scope && before.map === after.map && before.at < after.at && after.at <= io.now);
+    if (rememberReview) io.history.save(after);
     const shared = [];
     const cases = [...after.cases].sort(byId);
     for (const [i,a] of cases.entries()) {
@@ -318,36 +431,58 @@ const severity = z.number().min(0).max(10);
 const guardFinding = z.object({
   Id:awsId, AccountId:scope.accountId, Region:scope.region, Severity:severity, UpdatedAt:z.string(),
 });
+const reviewOptions = {cutoff:severity,selected:selection,detectorId:awsId};
+const guardPoints = list(obj({id:alias,severity}),24);
 const handoff = {
   name:"aws_guardduty_review_changes",kind:"hybrid",evidenceFields:["previous"],
+  kinds:["hybrid","direct"],kindFor:o => o.trackReview ? "direct" : "hybrid",
   description:"Which selected alerts crossed a single severity cutoff since review? Missing details stay unresolved.",
-  config:obj({ cutoff:severity,selected:selection,detectorId:awsId,previous:obj({
+  config:z.union([obj({...reviewOptions,previous:obj({
     ...scope,detectorId:awsId,at:epoch,complete:z.boolean(),
     findings:list(obj({findingId:awsId,severity:severity.nullable()}),50,0,["findingId"]),
-  }) }),
+  }) }),obj({...reviewOptions,trackReview:z.literal(true)})]),
+  historyKey:o => o.trackReview ? {detectorId:o.detectorId,selected:structuredClone(o.selected).sort(byId)} : null,
   answer:obj({ previousAt:epoch,observedAt:epoch,priorComplete:z.boolean(),cutoff:severity,
     rows:z.array(obj({id:alias,priorPresent:z.boolean(),before:severity.nullable(),after:severity.nullable(),
       updatedSinceReview:z.boolean().nullable(),state:z.enum(["missing_current","unknown_history","new_above","new_below",
         "crossed_up","crossed_down","still_above","still_below"]),
     })).max(24),
   }),
-  async collect({cutoff,previous:p,selected,detectorId},io) {
-    checkScope(p,io);
-    check(p.at < io.now && detectorId === p.detectorId);
+  async collect({cutoff,previous:p,selected,detectorId,trackReview},io) {
+    if (trackReview) {
+      check(io.history);
+      const prior = io.history.previous;
+      if (prior) {
+        const points = guardPoints.parse(prior.value);
+        const findings = points.map(({id,severity}) => {
+          const target = selected.find(s => s.id === id);
+          check(target);
+          return {findingId:target.findingId,severity};
+        });
+        p = {at:epoch.parse(prior.at),complete:findings.length === selected.length,findings};
+      }
+    } else {
+      checkScope(p,io);
+      check(detectorId === p.detectorId);
+    }
+    if (p) check(p.at < io.now);
     const r = await io.aws("guardduty","get-findings",{
       DetectorId:detectorId,FindingIds:selected.map(s => s.findingId),
     });
     const findings = z.array(guardFinding).max(24).parse(r.Findings);
-    const rows = joinFindings(selected,findings,"Id").map(({id,findingId,row}) => {
+    const joined = joinFindings(selected,findings,"Id");
+    for (const row of findings) {
+      checkScope({accountId:row.AccountId,region:row.Region},io);
+      check(timestamp(row.UpdatedAt) <= io.now*1000);
+    }
+    if (trackReview) {
+      io.history.save(joined.filter(f => f.row).map(({id,row}) => ({id,severity:row.Severity})));
+      if (!p) return io.history.bootstrap();
+    }
+    const rows = joined.map(({id,findingId,row}) => {
       const old = p.findings.find(e => e.findingId === findingId);
       const before = old?.severity ?? null, after = row?.Severity ?? null;
-      let updatedSinceReview = null;
-      if (row) {
-        checkScope({accountId:row.AccountId,region:row.Region},io);
-        const atMs = timestamp(row.UpdatedAt);
-        check(atMs <= io.now*1000);
-        updatedSinceReview = atMs > p.at*1000;
-      }
+      const updatedSinceReview = row ? timestamp(row.UpdatedAt) > p.at*1000 : null;
       const state = after === null ? "missing_current"
         : !old && p.complete ? (after >= cutoff ? "new_above" : "new_below")
         : before === null ? "unknown_history"
@@ -371,10 +506,24 @@ const filters = obj(fields(v => z.array(v).min(1).max(v.options.length).refine(a
 const alert = obj({id:alias,...fields(v => v.nullable())});
 const assignment = obj({id:alias,owner:alias.nullable(),dueAt:epoch.nullable()});
 const records = {scope:alias,map:alias,at:epoch,complete:z.boolean()};
+const updates = obj({...records,changes:z.array(assignment.extend({at:epoch})).max(500)});
+function latestAssignments({changes,...roster}) {
+  const seen = new Set(), latest = new Map();
+  for (const {at,...row} of changes) {
+    const key = row.id + "/" + at;
+    check(at <= roster.at && !seen.has(key));
+    seen.add(key);
+    const prior = latest.get(row.id);
+    if (!prior || prior.at < at) latest.set(row.id,{at,row});
+  }
+  check(latest.size <= 48);
+  return {...roster,rows:[...latest.values()].map(v => v.row)};
+}
 const tickets = {
   name:"aws_inspector_ticket_handoff",kind:"local",evidenceFields:["alerts","roster"],
   description:"Which existing alerts match the team's review filter and need ownership, deadline or data follow-up? No scans or ticket writes.",
-  config:obj({ filters, alerts:obj({...records,rows:list(alert,24)}), roster:obj({...records,rows:list(assignment,48)}) }),
+  config:obj({filters,alerts:obj({...records,rows:list(alert,24)}),
+    roster:z.union([obj({...records,rows:list(assignment,48)}),updates])}),
   answer:obj({scope:alias,alertsAt:epoch,rosterAt:epoch,asOf:epoch,alertsComplete:z.boolean(),rosterComplete:z.boolean(),
     filters,unmatchedRoster:z.array(alias),rows:z.array(alert.extend({
       mismatch:z.array(field),missing:z.array(field),owner:alias.nullable(),dueAt:epoch.nullable(),
@@ -383,6 +532,7 @@ const tickets = {
   }),
   async collect({filters,alerts,roster},io) {
     check(alerts.scope === roster.scope && alerts.map === roster.map && alerts.at <= io.now && roster.at <= io.now);
+    if (roster.changes) roster = latestAssignments(roster);
     const rows = alerts.rows.map(a => {
       const missing = field.options.filter(k => a[k] === null);
       const mismatch = field.options.filter(k => a[k] !== null && !filters[k].includes(a[k]));

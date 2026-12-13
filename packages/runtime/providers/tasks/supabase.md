@@ -15,3 +15,96 @@ Hybrid reads require `SUPABASE_ACCESS_TOKEN` with the indicated permission. Each
 - **supabase/edge_deploy_readiness** uses `first` and `second` from distinct CI runs of one function. Include the full Git revision, hashes of resolved dependencies and build parameters, package bytes and SHA-256, and up to 64 file aliases with hashes per run. Use null for unknown hashes. Hash the same artifact contents in each job. Missing or differing inputs suspend repeatability. File differences remain visible even with equal package sizes. Identical files alone cannot certify the archive.
 - **supabase/session_compromise_assessment** uses `profile` and `logins` from one authorized account. Export only opaque aliases and times for up to 32 identities and 128 events. Never supply subjects, tokens, emails or message bodies. Each event needs exact owner and identity references to link. Provider equality and equal timestamps never establish ownership. The comparison uses the half-open window from start through end exclusive. Delta equals identity time minus profile time. Source row indexes identify links at either timestamp, other linked events and ambiguous events. This cannot establish compromise.
 - **supabase/storage_compliance_snapshot** uses `expected` and `observed` for the same bucket, instant and ordered key space. Use stable numeric boundaries shared by both exports, independent of returned row order. Each manifest takes up to 32 half-open intervals in bytes with at most 100 trillion bytes per interval. A complete export must cover all intended ranges, including empty ones. The host attests that coverage. Overlap, partial coverage, empty comparisons, unmatched boundaries or missing bytes suspend totals. Separate shortages and excesses prevent offsetting discrepancies from disappearing.
+
+## Optional preparation from operating records
+
+These examples use the same project and simulated records as the selections above. Keep the original options except where specified. They add no provider requests.
+
+### Edge builds from CI files
+
+Run this standalone host command from the repository root in each CI job, after freezing the files. Use an existing private directory and a distinct run alias for each job. Set `GIT_SHA` to the full checked-out revision.
+
+```sh
+umask 077
+node packages/runtime/providers/tasks/supabase-build-manifest.mjs \
+  --ref abcdefghijklmnopqrst --fn worker --run ci12 --revision "$GIT_SHA" \
+  --coverage partial --artifact /ci/build/worker.zip \
+  --dependencies /ci/build/resolved.lock --parameters /ci/build/build-parameters.json \
+  --file A=/ci/build/index.js --file B=/ci/build/helper.js \
+  > /private/current.tmp && mv /private/current.tmp /private/current.json
+```
+
+The producer hashes the exact bytes of the artifact, resolved dependency record, non-secret parameter record and each named output. The artifact limit is 64 MiB, each other file 16 MiB, all reads together 128 MiB. Use trusted absolute paths to regular files. Final symlinks fail. No automatic directory traversal or archive extraction occurs. You must attest the project, function, revision, run, correspondence of these files to that build, alias consistency and file-list coverage. The producer records observation time when it starts hashing. It cannot recover historical inputs from today's checkout.
+
+Enable [private history](../history.md) in the selection and use this source to supply only the latest manifest.
+
+```json
+{
+  "id": "supabase/edge_deploy_readiness",
+  "options": {"ref":"abcdefghijklmnopqrst","fn":"worker","rolling":true},
+  "artifacts": [{
+    "file":"/private/current.json",
+    "match":{"/ref":"abcdefghijklmnopqrst","/fn":"worker"},
+    "observedAt":"/observedAt",
+    "fields":{"second":"/manifest"}
+  }]
+}
+```
+
+The first collection seeds the checkpoint for that project and function. The next distinct run compares against the last collected manifest in that slot. Supplying the same run twice consecutively fails. Collect once per job in build order. Without history, omit `rolling` and map two independent files to `first` and `second`.
+
+### JWT policy across the project
+
+For a project-wide rule, replace `policy` with the following object.
+
+```json
+{"ref":"abcdefghijklmnopqrst","revision":"r7","all":true,"verify":true,
+ "overrides":[{"id":"c1","fn":"C","verify":true,"exceptionUntil":1700000100}]}
+```
+
+The host still supplies the policy, revision and approved overrides. The single functions read supplies the remaining IDs. Each receives the default requirement and a stable alias formed from `F_` and the first 16 lowercase hex digits of SHA-256 of its ID. Missing overrides stay visible as missing functions. Only named IDs can be checked for absence. Use an empty overrides array if none apply. More than 48 combined entries or an alias collision fails the comparison.
+
+### IPv4 changes from a reviewed change set
+
+Replace `proposal` with a versioned edit to the applied configuration or a complete local baseline.
+
+```json
+{"ref":"abcdefghijklmnopqrst","revision":"v2","remove":["192.0.2.0/24"],"add":["192.0.2.0/25"]}
+```
+
+Supply both arrays, one of which may be empty. Literal CIDR strings identify entries. Duplicate entries, missing removals, already present additions and partial baselines fail. The host still supplies the authorized address inventory. The comparison constructs the proposed list in memory and never submits changes.
+
+### Pool usage from timestamped samples
+
+Replace `readings` with up to 576 samples across the selected pools.
+
+```json
+{"ref":"abcdefghijklmnopqrst","samples":[
+  {"identifier":"abcdefghijklmnopqrst","mode":"transaction","side":"client","at":1699999880,"used":48},
+  {"identifier":"abcdefghijklmnopqrst","mode":"transaction","side":"client","at":1699999940,"used":60}
+]}
+```
+
+Only the newest instant contributes. A missing pool at that instant stays unknown even if an earlier sample exists. Future timestamps, unselected pools and repeated keys at one instant fail. Provide authoritative usage, age limit, reserves, selected pools and additional worker demand. The provider read supplies configured limits only.
+
+### Login records in a sliding window
+
+Replace `start` and `end` with `"lastSeconds":180` for the 180 seconds before collection, excluding collection time. Profile and identity login times, event times and explicit window bounds also accept whole-second UTC timestamps such as `"2023-11-14T22:12:20Z"`. Fractional times fail to avoid introducing false matches through rounding. Keep independent authorized profile and event exports, explicit coverage for the intended window and consistent opaque owner and identity references.
+
+### Storage partitions from individual object records
+
+Use these options for two independent, same-instant inventories. Each row has one unique stable numeric object index and a byte count. Row positions in separate exports cannot establish a common index.
+
+```json
+{
+  "ref":"abcdefghijklmnopqrst","bucket":"app","boundaries":[0,50,100],
+  "expected":{"ref":"abcdefghijklmnopqrst","bucket":"app","coverage":"complete",
+    "at":1699999940,"unit":"bytes","ordering":"index_v2",
+    "objects":[{"index":4,"bytes":40},{"index":49,"bytes":60},{"index":50,"bytes":100}]},
+  "observed":{"ref":"abcdefghijklmnopqrst","bucket":"app","coverage":"complete",
+    "at":1699999940,"unit":"bytes","ordering":"index_v2",
+    "objects":[{"index":4,"bytes":90},{"index":50,"bytes":110}]}
+}
+```
+
+Choose 2–33 strictly increasing boundaries covering all supplied indices. Each adjacent pair defines a half-open interval. The collector totals up to 4,096 rows per export. An empty interval in a complete export contributes zero. A null byte count withholds that interval. A partial export withholds all its subtotals. You must provide a shared ordering, scope, capture instant and trustworthy coverage for both inventories.

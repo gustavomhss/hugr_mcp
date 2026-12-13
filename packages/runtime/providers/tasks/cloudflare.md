@@ -69,3 +69,76 @@ The backticked fields below can be imported via the host evidence file.
   Bind one series alias to an identical dimension, filter, source and unit across both periods.
   Independently supply counts where available. Percentage comparisons allow half a millionth of a
   percentage point of rounding. Missing or inconsistent counts suppress the volume delta.
+
+## Optional preparation from existing records
+
+The examples below replace or add fields in the corresponding [synthetic options](./cloudflare.examples.mjs).
+Keep the other identifiers and scopes. The same evidence fields can carry the new export shapes.
+For retained observations enable [private history](../history.md) in the selection, with a separate
+directory and key per authorized audience. Use stable, unique aliases within that store.
+The store's maximum age applies to each checkpoint. Partial updates retain original event times.
+A missing or expired comparison checkpoint needs a new first observation.
+
+### Reuse the last observation
+
+- **emergency_network_triage** accepts `{"accountId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","before":"checkpoint"}`.
+  This direct mode uses only provider observations. Importing an earlier capture keeps the hybrid mode.
+  The first collection seeds the three Magic reads. Each later collection compares with the last successful
+  capture in the same account and credential scope, then replaces it. The encrypted checkpoint includes
+  IPv4 addresses and raw configuration IDs. Answers still use tokens. Account authorization, read permissions
+  and a second observation remain necessary.
+- **platform_incident_triage** can use a monitor's cumulative counters. For example, set
+  `"window":{"seconds":60}` and
+  `"ledger":{"queue":"orders","epoch":"startA","at":1699999940,"balance":0,"arrivals":7,"completions":7,"discarded":0}`.
+  Supply the actual queue and target. The first reading seeds the counters. With the same epoch, a second
+  reading at 1700000000 with balance 60, arrivals 127, completions 67 and discarded 0 yields 120 arrivals
+  and 60 completions. Balances remain independent. Null measurements stay unknown. Use an epoch alias
+  unique to the uninterrupted counter series. Resets need a new epoch. Gaps, decreases and repeated
+  timestamps reject the comparison. Supply the missing reading or start a new baseline after a gap.
+- **weekly_threat_landscape** accepts `"previous":"checkpoint"`. Supply a new `current` for each collection.
+  The first seeds a period for the selected series, category and duration. Equal periods must progress
+  without overlap. Keep the reported percentage independent. In either period, instead of `counts`,
+  a producer can supply an exhaustive partition such as
+  `"partition":{"complete":true,"disjoint":true,"rows":[{"category":"one","count":80},{"category":"other","count":320}]}`.
+  The collector sums up to 48 unique categories and requires an explicit count for the selected category.
+  Use this only for measured, mutually exclusive categories. Omit counts when unavailable.
+
+### Retain a ledger or a pinned review
+
+- **bgp_anomaly_investigation** accepts `"rememberNotices":true`. Send new notices such as
+  `"notices":{"complete":false,"rows":[{"id":"next","prefix":"p","at":1699999400}]}`.
+  The collector combines them with retained notices for that account, service and interruption window
+  and rechecks the entire timeline against the supplied dated inventory. Supply actual timestamps or null.
+- **threat_triage** accepts `"rememberReviews":true`. For example, send
+  `"history":{"account":"shop","complete":false,"rows":[{"id":"next","address":"link","at":1699999999,"verdict":"clean"}]}`.
+  Send current findings and the validity limit. The collector retains existing verdicts for the same
+  account and message and recalculates recency and ties. A partial ledger cannot confirm current status.
+
+Both ledgers accept identical repeats across batches, reject conflicting IDs and enforce their original
+combined limits. A partial batch keeps the result partial. A full authoritative export with `complete:true`
+replaces the ledger and is required to correct earlier rows or recover complete coverage.
+
+- **waf_rule_investigation** accepts `"rememberApproval":true` with an explicitly approved capture and
+  a later current capture. Keep the switch enabled and use `"approved":{"reuseAt":1699999940}` on later
+  runs to reuse that exact approval for the selected zone and package. A different capture at the
+  same approval time fails. Supply a current export each time and reimport the approved one if it expires.
+  An observed mode never becomes an approval automatically.
+
+### Derive inputs from less processed exports
+
+- **incident_triage** accepts `"window":{"lastSeconds":3600}` ending at collection time and
+  `"observations":{"monitor":"checkout","interruptionsComplete":false,"buckets":[{"at":1699999940,"seconds":60,"state":"down"}]}`.
+  Supply up to 64 non-overlapping, measured durations with states `up`, `down` or `unknown`.
+  Unknown or missing spans remain gaps. A point sample alone cannot establish a duration.
+- **campaign_ioc_investigation** accepts one record per explicit link, for example
+  `"issues":{"account":"shop","complete":false,"links":[{"id":"caseA","state":"open","type":"domain","value":"hostX"}]}`.
+  The collector groups links by case and rejects inconsistent states. Supply the independent event ledger
+  and typed aliases. The original limits of 24 cases and 12 references per case still apply.
+- **dlp_violation_triage** accepts rule rows such as
+  `{"id":"00000000-0000-4000-8000-000000000004","profileIds":["00000000-0000-4000-8000-000000000002"]}`
+  inside `references.rows`. Supply an exhaustive list of up to 64 explicit DLP profile UUIDs for that rule,
+  or null if unavailable. A verified empty list is negative. Keep the approved requirements, profile
+  permission, source identity, capture time and coverage declaration. The collector checks membership
+  without interpreting traffic expressions. [Gateway reusable expressions](https://developers.cloudflare.com/api/resources/zero_trust/subresources/gateway/subresources/profiles/methods/create/)
+  and the [DLP Profile selector](https://developers.cloudflare.com/cloudflare-one/data-loss-prevention/dlp-policies/)
+  are different resources. A separate rule export is still required.

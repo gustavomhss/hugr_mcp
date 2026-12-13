@@ -28,3 +28,61 @@ Both migration and placement plans carry `accountId`, `region`, `revision`, `eff
 ## IAM
 
 **aws_iam_compare_action_clauses** uses [iam:GetPolicyVersion](https://docs.aws.amazon.com/cli/latest/reference/iam/get-policy-version.html) twice on one account-owned managed policy. Supply up to 24 approved catalog actions. Results compare case-insensitive [Action patterns](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_action.html) by Allow and Deny independently, including wildcards. Statement numbers start at one. NotAction and unsupported patterns are skipped. Ignored context flags conditions, principals and NotResource. Resources are never evaluated. Changes refer only to supported clauses and cannot establish effective authorization.
+
+## Reusing approved inputs
+
+These alternatives use the same provider reads, permissions and result contracts as the examples. Replace only the indicated options. The timestamps below refer to the simulated clock at 1700000000.
+
+### CloudWatch
+
+For either comparison, `"start":"latest_closed"` ends the window at the most recent period boundary at collection time. Late or absent observations retain their usual missing status.
+
+For **aws_cloudwatch_rollout_share** replace the schedule array with an approved ramp, for example
+
+```json
+{"schedule":{"firstAt":1699999620,"expiresAt":1700003220,"initialB":10,"finalB":100,"stepPoints":10,"everySeconds":60}}
+```
+
+Starting at 10%, the target rises by 10 percentage points per minute until 100%. Decreasing ramps also work. The last step stops at the specified final target. All transitions and the exclusive expiry must align with the metric period. Outside this interval the target is unknown. The operator still selects the metric, version partition, window size, tolerance and approved targets. Use explicit schedule rows for irregular changes.
+
+For **aws_cloudwatch_compare_reference_bands** replace the list of timestamps with a UTC calendar, for example
+
+```json
+{"start":"latest_closed","equivalentStarts":{"utcWeekdays":[1,2,3,4,5],"excludeDates":["2023-11-13"],"windows":2}}
+```
+
+The last two eligible windows start at the same UTC time on November 9 and 10. Weekdays run from Monday (1) to Sunday (7). Every date touched by a reference window must be eligible. The period must divide 86,400 seconds. The search excludes the preceding comparison window and fails before metric requests if the 14-day horizon cannot supply all 2–6 requested windows. Missing datapoints never trigger substitution of a different day. Select the metric, unit, window size, comparable days and exclusions explicitly. Use exact timestamps when local clock changes affect equivalence.
+
+### One EC2 deployment for three questions
+
+Supply this object as `plan` for either migration or placement and as `cases` for ingress. A trusted producer can reuse the same revision. Omit sections unrelated to the selected checks.
+
+```json
+{
+  "accountId":"123456789012","region":"us-east-1","revision":"move7",
+  "effectiveAt":1699999620,"expiresAt":1700003220,
+  "nodes":[
+    {"name":"a","interface":"eni-11111111","allocations":["eipalloc-aaaaaaaa"]},
+    {"name":"b","interface":"eni-22222222","allocations":["eipalloc-bbbbbbbb"]},
+    {"name":"c","interface":"eni-33333333"}
+  ],
+  "constraints":[{"rule":"placement","field":"SubnetId","relation":"distinct","nodes":["a","b","c"]}],
+  "services":[{"node":"a","protocol":"tcp","port":443,"clients":[{"id":"example","ip":"192.0.2.5"}]}]
+}
+```
+
+The manifest requires a currently effective revision in the connected account and region. Up to 24 unique node names each identify one distinct interface. Unknown references fail collection.
+
+- **aws_ec2_migration_bindings** derives each allocation's expected interface from its node. Supply 1–24 distinct approved allocations across the nodes. Current bindings cannot establish intent.
+- **aws_ec2_deployment_constraints** resolves the named nodes in each approved constraint, reads only participating interfaces and compares their pairs. Specify the field, relationship and members of each rule.
+- **aws_ec2_review_ingress_cases** keeps the host's explicit `source` and `interface` (here `eni-11111111`). It selects only services declared for that interface and assigns each service's protocol and port to its approved clients. Supply 1–8 uniquely identified cases in total for that interface. Packet mode still needs the packet. No probes run.
+
+### IAM action selection
+
+For **aws_iam_compare_action_clauses** the host can authorize review of all literal actions in supported statements from the two requested versions by using these complete options
+
+```json
+{"policyArn":"arn:aws:iam::123456789012:policy/demo","before":"v1","after":"v2","reviewVersionLiterals":true}
+```
+
+Choose either this flag or an explicit `catalog`. The flag is a host option, outside imported evidence. Case-insensitive duplicates keep their first spelling in version and statement order. Wildcards participate in matching but never generate catalog entries. Zero or more than 24 distinct literals fails collection. Supply an explicit approved catalog for wildcard-only policies, narrower reviews or actions absent from both versions. Neither mode determines effective permissions.

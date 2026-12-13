@@ -20,3 +20,61 @@ These four checks take authorized normalized evidence without a provider token. 
 - **sentry/postmortem_builder** selects an incident from up to 32 `transitions`. Use distinct record IDs and comparable detection, acknowledgement, mitigation and resolution definitions. Other incident records are excluded by ID. Identical times corroborate a milestone. Conflicts, future times, gaps and reversed chronology suppress ranking. All tied longest phases appear. Ordered detection and resolution alone suffice for total elapsed seconds.
 - **sentry/prevent_security_context** compares the repository alias against source metadata on up to eight `batches` of 16 existing finding labels each. A null source is unknown. External and unknown batches remain separate. No matching batch gives a null summary. Repeated finding IDs within the selected repository are rejected to avoid double counting. This check neither scans repositories nor infers exposure.
 - **sentry/replay_evidence_harvest** requires `synthetic: true` and fictitious data only. Provide separate `errors`, `links` and `index` fixtures of at most 32 rows each. An unknown or different example on any fixture blocks all confirmations. Matching issue keys across disputed sources are shown as collisions. Missing links or index rows only describe fixture gaps. No real sessions are accessed.
+
+## Optional preparation from existing records
+
+These examples show complete `options`. Choose one input form per question. The first two require the host's Sentry connection, for example `{"region":"global"}`, and token. The other three run locally. The [automation tests](./sentry.automation.test.mjs) use simulated HTTP and synthetic exports.
+
+### Direct pre-deploy baseline with registered release projects
+
+```json
+{"organization":"acme","release":"v2","environment":"prod","limit":10,
+ "releaseProjects":{"version":"api@2.0.0","slugs":["api","web"]}}
+```
+
+With `project:read` and `event:read`, the collector reads [one organization release](https://docs.sentry.io/api/releases/retrieve-an-organizations-release/) and resolves IDs for the listed slugs. The host supplies the exact version, the independent rollout list and the threshold. Use non-sensitive slugs since they serve as project aliases in the answer. `release` stays a display alias. The version must already exist in Sentry. The host list allows 1–15 slugs, leaving room for up to 31 reads. The release response can contain up to 16 projects. A wrong version or duplicate mapping aborts. Missing slugs remain unmapped, extra projects trigger no reads, and issue counts still span versions.
+
+### Incident triage with explicit workflow references
+
+```json
+{"report":"run1","workflowScope":{"organizationId":"111","allowedIds":["101"]},
+ "workflowIncidents":[
+   {"incident":"I1","returnedIncident":"I1","organizationId":"111","workflowId":"101"},
+   {"incident":"I2","returnedIncident":"I2","organizationId":"111","workflowId":"101"}]}
+```
+
+This hybrid mode needs `alerts:read`. Supply independent incident observations with explicit Sentry workflow IDs. Legacy metric rule IDs, detector IDs and generic rule aliases belong to different namespaces. Keep the original local mode for those reports. Only the host can set `workflowScope`. The collector [fetches the alert](https://docs.sentry.io/api/monitors/fetch-an-alert/) once per allowed workflow referenced by an identity-matched incident, up to 32 reads. It checks organization and alert type, then compares returned IDs. Workflow references use the hash convention above with prefix `w`. A 404 leaves the lookup unknown. Other request errors abort. Out-of-list references stay unchecked. This checks current identity only and cannot establish which rule fired.
+
+### Postmortem from incident summaries
+
+```json
+{"incident":"I1","summaries":[
+  {"record":"r1","source":"timeline","incident":"I1","detectedAt":"2023-11-14T21:13:20Z",
+   "acknowledgedAt":1699996700,"mitigatedAt":1699997600,"resolvedAt":1700000000},
+  {"record":"r2","source":"review","incident":"I1","mitigatedAt":1699998800}]}
+```
+
+Each row supplies at least one explicit milestone in Unix seconds or ISO 8601 at whole-second precision with a zone. Null and omitted times add no transition. The collector expands at most 32 transitions and appends `-d`, `-a`, `-m` or `-r` to each unique record alias (up to 22 characters). Preserve the incident and source of each record and verify milestone definitions are comparable. The two mitigation times above remain a conflict.
+
+### Prevent from flat finding labels
+
+```json
+{"repository":"A","labels":[
+  {"batch":"one","repository":"A","finding":"F1","state":"resolved","severity":"low"},
+  {"batch":"two","repository":"B","finding":"F3","state":"pending","severity":"critical"}]}
+```
+
+Existing export rows group by batch with the original size and duplicate checks. Each batch requires one consistent source repository, which may be null. Use the original nested form for empty batches. Keep aliases unique across owners and supply the reported severity and state. This mode performs no scans.
+
+### Replay from two synthetic CI exports
+
+```json
+{"synthetic":true,"example":"toy","scopeAlias":"demo",
+ "toyReferences":{"scopeAlias":"demo","replayAlias":"toy","capturedAt":2000,
+   "references":{"state":"complete","errorAliases":["submit"]},
+   "associations":{"state":"complete","records":[{"errorAlias":"submit","outcome":"linked","issueAlias":"gateway"}]}},
+ "toyIndex":{"scopeAlias":"demo","replayAlias":"other","capturedAt":2000,
+   "issues":{"state":"complete","records":[{"issueAlias":"gateway","presence":"present","status":"resolved"}]}}}
+```
+
+Supply the two result objects in the [synthetic exercise format](../../test/utility/eight/replay.ts). Preserve both replay aliases and the shared scope and capture time. All three collections must declare complete coverage. A different replay alias still exposes collisions without confirming links. Only present issues enter the index. Null links and missing index entries remain inconclusive about cause or existence. Use fictitious records exclusively.

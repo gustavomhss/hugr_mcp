@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { CollectionFailure } from "../transport.mjs";
 
 const obj = z.strictObject;
 const alias = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/);
@@ -161,19 +162,40 @@ const forensic = {
   },
 };
 
+const deployment={organization,release:alias,environment:alias,limit:n};
+const manifest=list(obj({project:alias,projectId:id.nullable()}),16).min(1)
+  .refine(rows=>unique(rows.map(r=>r.project)) && unique(rows.map(r=>r.projectId).filter(Boolean)));
+// Release membership supplies IDs, never the scope of the subsequent issue reads.
+const releaseProjects=obj({
+  version:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.@+-]{0,199}$/),
+  slugs:list(alias,15).min(1).refine(unique),
+});
+async function resolveManifest({organization,releaseProjects:{version,slugs}},io) {
+  const {body}=await io.get("/api/0/organizations/"+organization+"/releases/"+encodeURIComponent(version)+"/",{});
+  check(body?.version===version && Array.isArray(body.projects) && body.projects.length<=16);
+  const projectIds=new Map();
+  for (const row of body.projects) {
+    check(typeof row?.slug==="string" && row.slug.length && !projectIds.has(row.slug));
+    const projectId=typeof row.id==="number" && Number.isSafeInteger(row.id) ? String(row.id) : row.id;
+    check(id.safeParse(projectId).success);
+    projectIds.set(row.slug,projectId);
+  }
+  check(unique([...projectIds.values()]));
+  return manifest.parse(slugs.map(project=>({project,projectId:projectIds.get(project) ?? null})));
+}
 const baseline = {
   name:"sentry_release_manifest_coverage",kind:"hybrid",evidenceFields:["manifest"],
+  kinds:["hybrid","direct"],kindFor:o=>o.releaseProjects ? "direct" : "hybrid",
   description:"Which deployment projects lack a dated unresolved-issue baseline or already exceed the limit in this environment?",
-  config:obj({organization,release:alias,environment:alias,limit:n,
-    manifest:list(obj({project:alias,projectId:id.nullable()}),16).min(1)
-      .refine(rows=>unique(rows.map(r=>r.project)) && unique(rows.map(r=>r.projectId).filter(Boolean)))}),
+  config:z.union([obj({...deployment,manifest}),obj({...deployment,releaseProjects})]),
   answer:obj({release:alias,environment:alias,observedAt:time,limit:n,minimumTotal:n,exactTotal:n.nullable(),
     missing:list(alias,16),aboveLimit:list(alias,16),projects:list(obj({
       project:alias,count:n.nullable(),basis:z.enum(["exact","at_least","unmapped"]),
       comparison:z.enum(["above","within","unknown"]),
     }),16)}),
   async collect(o,io) {
-    const {release,environment,limit,manifest}=o;
+    const {release,environment,limit}=o;
+    const manifest=o.manifest ?? await resolveManifest(o,io);
     const projects=[];
     let minimumTotal=0;
     for (const {project,projectId} of manifest) {
@@ -197,17 +219,46 @@ const baseline = {
 const incidentRow=obj({incident:alias,returnedIncident:alias.nullable(),rule:alias.nullable()});
 const ruleLookup=obj({requested:alias,returned:alias.nullable(),outcome:z.enum(["found","absent","unknown"])})
   .refine(r=>(r.outcome==="found")===(r.returned!==null));
+// A legacy alertRule.id is not a workflow ID. Require explicitly typed source
+// references and a separate host allowlist before issuing any point reads.
+const workflowReport=obj({
+  report:alias,workflowScope:obj({organizationId:id,allowedIds:list(id).min(1).refine(unique)}),
+  workflowIncidents:keyed(obj({incident:alias,returnedIncident:alias.nullable(),
+    organizationId:id,workflowId:id.nullable()}),"incident"),
+}).refine(o=>o.workflowIncidents.every(i=>i.organizationId===o.workflowScope.organizationId &&
+  (i.workflowId===null || i.returnedIncident!==null)));
+async function workflowLookups({workflowScope:{organizationId,allowedIds},workflowIncidents},io) {
+  const incidents=workflowIncidents.map(({incident,returnedIncident,workflowId})=>({
+    incident,returnedIncident,rule:workflowId===null ? null : ref("w",workflowId),
+  }));
+  const rules=[];
+  for (const key of allowedIds) {
+    if (!workflowIncidents.some(i=>i.incident===i.returnedIncident && i.workflowId===key)) continue;
+    const requested=ref("w",key);
+    try {
+      const {body}=await io.get("/api/0/organizations/"+organizationId+"/workflows/"+key+"/",{});
+      check(body?.organizationId===organizationId && body.type==="alert" && id.safeParse(body.id).success);
+      rules.push({requested,returned:ref("w",body.id),outcome:"found"});
+    } catch (error) {
+      if (!(error instanceof CollectionFailure && error.code==="not_found")) throw error;
+      rules.push({requested,returned:null,outcome:"unknown"});
+    }
+  }
+  return {incidents,rules};
+}
 const triage={
   name:"sentry_rule_rechecks",kind:"local",
+  kinds:["local","hybrid"],kindFor:o=>o.workflowScope ? "hybrid" : "local",
   description:"Which rule lookups would clarify the most incidents in one supplied report?",
-  evidenceFields:["incidents","rules"],
-  config:obj({report:alias,incidents:keyed(incidentRow,"incident"),rules:keyed(ruleLookup,"requested")})
-    .refine(o=>o.incidents.every(i=>i.returnedIncident!==null || i.rule===null)),
+  evidenceFields:["incidents","rules","workflowIncidents"],
+  config:z.union([obj({report:alias,incidents:keyed(incidentRow,"incident"),rules:keyed(ruleLookup,"requested")})
+    .refine(o=>o.incidents.every(i=>i.returnedIncident!==null || i.rule===null)),workflowReport]),
   answer:obj({report:alias,confirmedAbsent:n,unusedRules:list(alias),
     incidents:list(incidentRow.extend({returnedRule:alias.nullable(),reason:z.enum([
       "incident_unknown","incident_mismatch","no_reference","no_lookup","rule_unknown","rule_mismatch","absent","matched",
     ])})),recheck:list(obj({rule:alias,affected:n,incidents:list(alias)}))}),
-  async collect(o) {
+  async collect(o,io) {
+    if (o.workflowScope) o={report:o.report,...await workflowLookups(o,io)};
     const pending=new Map(), used=new Set();
     const incidents=o.incidents.map(row=>{
       const {incident,returnedIncident,rule}=row;
@@ -234,11 +285,24 @@ const triage={
 const steps=["detected","acknowledged","mitigated","resolved"];
 const phases=["detection_to_ack","ack_to_mitigation","mitigation_to_resolution"];
 const transition=obj({record:alias,source:alias,incident:alias,milestone:z.enum(steps),at:time});
+const timeline=obj({incident:alias,transitions:keyed(transition,"record")});
+const milestoneTime=z.union([time,z.iso.datetime({offset:true}).regex(/T\d\d:\d\d:\d\d(?:\.0+)?(?:Z|[+-]\d\d:\d\d)$/)])
+  .nullish();
+const incidentSummary=obj({record:alias.max(22),source:alias,incident:alias,
+  detectedAt:milestoneTime,acknowledgedAt:milestoneTime,mitigatedAt:milestoneTime,resolvedAt:milestoneTime})
+  .refine(row=>steps.some(step=>row[step+"At"]!=null));
+const wideTimeline=obj({incident:alias,summaries:keyed(incidentSummary,"record")})
+  .transform(({incident,summaries})=>({incident,transitions:summaries.flatMap(row=>
+    steps.filter(step=>row[step+"At"]!=null).map(milestone=>{
+      const value=row[milestone+"At"];
+      return {record:row.record+"-"+milestone[0],source:row.source,incident:row.incident,milestone,
+        at:typeof value==="number" ? value : Date.parse(value)/1000};
+    }))})).pipe(timeline);
 const postmortem={
   name:"sentry_incident_phase_review",kind:"local",
   description:"Which recorded incident phase took longest, and which milestones need confirmation across sources?",
-  evidenceFields:["transitions"],
-  config:obj({incident:alias,transitions:keyed(transition,"record")}),
+  evidenceFields:["transitions","summaries"],
+  config:z.union([timeline,wideTimeline]),
   answer:obj({incident:alias,excludedRecords:list(alias),totalSeconds:n.nullable(),
     milestones:list(obj({milestone:z.enum(steps),at:time.nullable(),state:z.enum(["missing","conflict","future","known"]),
       records:list(transition)}),4),outOfOrder:z.boolean(),
@@ -265,6 +329,22 @@ const postmortem={
 const finding=obj({finding:alias,state:z.enum(["resolved","pending","unknown"]),
   severity:z.enum(["critical","high","medium","low","unknown"])});
 const batch=obj({batch:alias,repository:alias.nullable(),findings:keyed(finding,"finding",16)});
+const preventBatches=obj({repository:alias,batches:keyed(batch,"batch",8)})
+  .refine(o=>unique(o.batches.flatMap(b=>b.repository===o.repository ? b.findings.map(f=>f.finding) : [])));
+const flatFindings=obj({repository:alias,labels:list(finding.extend({batch:alias,repository:alias.nullable()}),128)})
+  .transform(({repository,labels},ctx)=>{
+    const groups=new Map();
+    for (const {batch,repository:source,...row} of labels) {
+      if (!groups.has(batch)) groups.set(batch,{batch,repository:source,findings:[]});
+      const group=groups.get(batch);
+      if (group.repository!==source) {
+        ctx.addIssue({code:"custom",message:"Conflicting repository identities in a batch"});
+        return z.NEVER;
+      }
+      group.findings.push(row);
+    }
+    return {repository,batches:[...groups.values()]};
+  }).pipe(preventBatches);
 const summary=obj({observed:n,pending:list(alias,128),resolved:n,unknown:n,pendingCritical:n});
 function summarize(rows) {
   const pending=rows.filter(r=>r.state==="pending");
@@ -274,9 +354,8 @@ function summarize(rows) {
 const prevent={
   name:"sentry_prevent_batch_scope",kind:"local",
   description:"Which pending labels belong to the selected repository in authorized offline reports? No exposure assessment.",
-  evidenceFields:["batches"],
-  config:obj({repository:alias,batches:keyed(batch,"batch",8)})
-    .refine(o=>unique(o.batches.flatMap(b=>b.repository===o.repository ? b.findings.map(f=>f.finding) : []))),
+  evidenceFields:["batches","labels"],
+  config:z.union([preventBatches,flatFindings]),
   answer:obj({repository:alias,inScope:summary.nullable(),review:list(alias,8),
     batches:list(obj({batch:alias,repository:alias.nullable(),scope:z.enum(["matched","external","unknown"]),summary}),8)}),
   async collect(o) {
@@ -291,17 +370,40 @@ const prevent={
 const fixture=rows=>obj({example:alias.nullable(),rows});
 const link=obj({error:alias,issue:alias.nullable()});
 const sources=["errors","links","index"];
+const synthetic={synthetic:z.literal(true),example:alias};
+// Consume the two toy exports used by the utility exercises. Only a positive
+// presence record can enter the index, regardless of reported issue status.
+const toyOrigin={scopeAlias:alias,replayAlias:alias,capturedAt:time};
+const toyLink=obj({errorAlias:alias,outcome:z.enum(["linked","confirmed_unlinked","unknown"]),issueAlias:alias.nullable()})
+  .refine(r=>(r.outcome==="linked")===(r.issueAlias!==null));
+const toyIssue=obj({issueAlias:alias,presence:z.enum(["present","confirmed_absent","unknown"]),
+  status:z.enum(["resolved","unresolved","other","unknown"])}).refine(r=>r.presence==="present" || r.status==="unknown");
+const toyPair=obj({...synthetic,scopeAlias:alias,
+  toyReferences:obj({...toyOrigin,references:obj({state:z.literal("complete"),errorAliases:list(alias).refine(unique)}),
+    associations:obj({state:z.literal("complete"),records:keyed(toyLink,"errorAlias")})}),
+  toyIndex:obj({...toyOrigin,issues:obj({state:z.literal("complete"),records:keyed(toyIssue,"issueAlias")})}),
+}).refine(o=>o.toyReferences.scopeAlias===o.scopeAlias && o.toyIndex.scopeAlias===o.scopeAlias &&
+  o.toyReferences.capturedAt===o.toyIndex.capturedAt);
+function projectToyPair({example,toyReferences:a,toyIndex:b}) {
+  return {example,errors:{example:a.replayAlias,rows:a.references.errorAliases},
+    links:{example:a.replayAlias,rows:a.associations.records.map(r=>({error:r.errorAlias,issue:r.issueAlias}))},
+    index:{example:b.replayAlias,rows:b.issues.records.filter(r=>r.presence==="present").map(r=>r.issueAlias)}};
+}
 const replay={
   name:"sentry_synthetic_replay_check",kind:"local",
   description:"Which simulated error references have matching issue records from the same example? Synthetic fixtures only.",
-  evidenceFields:sources,
-  config:obj({synthetic:z.literal(true),example:alias,
+  evidenceFields:[...sources,"toyReferences","toyIndex"],
+  config:z.union([toyPair,obj({...synthetic,
     errors:fixture(list(alias).refine(unique)),links:fixture(keyed(link,"error")),
-    index:fixture(list(alias).refine(unique))}),
+    index:fixture(list(alias).refine(unique))})]),
   answer:obj({example:alias,origins:obj({errors:alias.nullable(),links:alias.nullable(),index:alias.nullable()}),
     sourceGaps:list(z.enum(sources),3),collisions:list(alias),confirmed:list(alias),unusedLinks:list(alias),
     checks:list(link.extend({result:z.enum(["source_gap","missing_link","unknown_issue","missing_issue","confirmed"])}))}),
-  async collect(o) {
+  async collect(o,io) {
+    if (o.toyReferences) {
+      check(o.toyReferences.capturedAt<=io.now);
+      o=projectToyPair(o);
+    }
     const origins=Object.fromEntries(sources.map(key=>[key,o[key].example]));
     const sourceGaps=sources.filter(key=>origins[key]!==o.example);
     const collisions=new Set();

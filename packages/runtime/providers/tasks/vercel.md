@@ -45,3 +45,50 @@ These comparisons need independent historical evidence. They use no token, conta
 | `firewall_bypass_audit` | `capture`, `approvals`, `approvalsComplete` | Compare documented exceptions against up to 128 approvals. The latest approval for the same project and exception effective by capture supersedes earlier approvals. Ties, incomplete history, expiry at capture, missing owners and uncertain references require review. |
 | `firewall_incident_state` | `baseline`, `revised`, `policies` | Select the unique policy covering each capture in a start-inclusive, end-exclusive interval. Foreign control identities, null values, policy gaps and overlapping policies prevent definitive comparisons. This covers configuration records only. |
 | `route_exposure_audit` | `approved`, `baseline`, `revised` | Compare approved routes only, against two reports for one project and manifest. Method order is irrelevant. Each field has independent history. Persistent means that the field diverged at both captures. Unknown destinations never establish reachability. |
+
+## Optional preparation from existing records
+
+These examples replace the indicated options in the [simulated selections](./vercel.examples.mjs). Keep all other fields. The [automation tests](./vercel.automation.test.mjs) exercise all twelve alternatives. Only authorized, trusted producers can supply evidence. None of these modes adds a provider call.
+
+### Remember one earlier observation
+
+For the following four local tasks, enable [private history](../history.md), omit `baseline` and add `"track":{"environment":"production","series":"storeA"}`. Use a separate series per team, source and alias convention. Supply only the new `revised` record each time. The first collection seeds a checkpoint. A later observation must have a strictly newer capture time and, for release pairs, a different release. Expired or differently scoped checkpoints start a fresh series. The operator still selects the project and validates the origin and coverage of each observation.
+
+| ID suffix | Required records in this mode |
+| --- | --- |
+| `artifact_storage_audit` | Supply a current manifest and add e.g. `"capturedAt":1700000000` in Unix seconds. For [webpack stats](https://webpack.js.org/api/stats/#asset-objects), use the flat option below instead. Only assert stable names for outputs that keep the same logical file names across releases. A content hash in a name can break that assumption. |
+| `edge_config_investigation` | Add `"capturedAt":1700000000`. Keep the current anonymized manifest and its `convention`. Changing the convention starts a new series. The producer still fingerprints content privately. |
+| `firewall_incident_state` | Keep `revised.at` and the current authorized control capture. The supplied `policies` must cover both times for a definitive comparison. The checkpoint stores the prior observed controls. |
+| `route_exposure_audit` | Keep the current report including `revised.at`, the manifest ID and approved routes. Changing the manifest or approved list starts a new series. Unknown fields stay unknown. |
+
+Flat webpack options use `assets` projected to `name` and `size`. These two columns, `release`, `capturedAt` and `complete` can come from a scoped CI export. The tool hashes exact file names and groups bytes by common extension or `other`. This series is isolated from manually labeled manifests. Without history, each of `baseline` and `revised` can contain `project`, `release`, `complete`, `stableNames` and `assets`.
+
+```json
+{"project":"store","track":{"environment":"production","series":"static"},
+ "stableNames":true,"capturedAt":1700000000,"release":"v1","complete":true,
+ "assets":[{"name":"dist/main.js","size":18200}]}
+```
+
+### Derive timings from successful CI jobs
+
+For `build_cache_health`, replace `records` and `build` with `jobs`, `jobId` and one shared command, profile and environment. Select the shown fields from [GitHub Actions workflow jobs](https://docs.github.com/en/rest/actions/workflow-jobs) in one verified repository and comparable job configuration. Steps can also contain `number`. The host must select only the intended builds and consistently named, uniquely timed steps. Use the original mode for mixed profiles or cache observations.
+
+```json
+{"project":"store","command":"compile","profile":"linux","environment":"production","jobId":41,
+ "jobs":[{"id":41,"head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"completed","conclusion":"success",
+ "started_at":"2026-01-01T10:00:00Z","completed_at":"2026-01-01T10:01:00Z",
+ "steps":[{"name":"Compile","status":"completed","conclusion":"success",
+ "started_at":"2026-01-01T10:00:03Z","completed_at":"2026-01-01T10:00:53Z"}]}]}
+```
+
+The collector computes whole-second step durations inside each job interval, uses job completion for cohort order, hashes job IDs, revisions and step names, and leaves cache status unknown. This single sample has no median. Supply at least three earlier measured samples per stage. Fractional durations, unsuccessful jobs and unsuccessful selected steps are rejected.
+
+### Use approved records and reusable policies
+
+- `access_group_restructure_audit` can derive `plan` from an importable `approvedGroups` object. Include the exact `teamId`, `sourceId`, `destinationId`, and complete approved `before` and `after` states. For example use `{"complete":true,"members":[],"projects":[{"id":"prj_a","role":"PROJECT_VIEWER"}]}` before and the same state with role `ADMIN` after. Members use `id` and team `role`. Never submit a partial list as complete.
+- `canary_rollback_context` accepts `"canaryId":"active"` to select the active rollout's canary from the existing project read. Keep the alias ID and an independently approved stable deployment, SHA and environment.
+- `check_gated_promotion` accepts `"revision":"all"` **inside** `policy` only for requirements approved across every project revision. Omit the top-level revision to take it from the selected deployment. A missing Git SHA fails collection. Keep the project, deployment ID, check IDs, aliases and time budgets. Retain explicit SHA pins for revision-specific policies.
+- `feature_flag_deployment_state` accepts two complete approved boolean snapshots as `plan.changes`, e.g. `{"before":{"complete":true,"defaults":[{"slug":"old_ui","defaultValue":true}]},"after":{"complete":true,"defaults":[]}}`. Keep both deployment IDs and the matching environment and project. Only the approved snapshots determine planned transitions.
+- `firewall_bypass_audit` accepts an approval's documented duration, e.g. `"validSeconds":86400`, in place of `expiresAt`. Expiry is computed from `approvedAt`. Keep the real capture, history coverage, owner and scope. Use `expiresAt:null` for unknown terms.
+- `ssl_cert_health` accepts `"shiftSeconds":28800` in place of `by` to count from `inventory.at`. In `inventory`, keep `teamId` and `at`, and replace `services` with `"certificates":[{"id":"cert_a","validFrom":1699990000}],"bindings":[{"service":"checkout","boundId":"cert_a","registered":["cert_a"]}]`. Supply independent service bindings, registration lists and validity starts or explicit nulls. Only registered IDs are queried.
+- `webhook_registration_check` accepts named event profiles as `destinations`, e.g. `{"profiles":[{"profile":"ci","expected":["deployment.ready"]}],"hooks":[{"webhookId":"hook_a","destination":"chat","profile":"ci"}]}`. Reuse a profile for several selected hooks. Expectations and hook IDs still come from the operator. Each hook needs its own independent confirmation for any missing event. Unconfirmed omissions stay pending.

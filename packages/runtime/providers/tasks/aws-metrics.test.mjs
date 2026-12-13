@@ -191,3 +191,145 @@ test("rollout boundaries compare exact basis points", async () => {
   assert.equal(answer.periods[1].status, "within");
   assert.equal(answer.periods[0].status, "outside");
 });
+
+test("approved ramp clips to its lifetime and final target on the latest closed grid", async () => {
+  const now = tasks[share].now;
+  const firstAt = Math.floor(now / 60) * 60 - 180;
+  const schedule = {
+    firstAt,
+    expiresAt: firstAt + 180,
+    initialB: 20.05,
+    finalB: 19.9,
+    stepPoints: 0.1,
+    everySeconds: 60,
+  };
+  const answer = await run(share, { start: "latest_closed", schedule }, ({ input }) => {
+    assert.equal(input.StartTime, new Date(firstAt * 1000).toISOString());
+    assert.equal(input.EndTime, new Date((firstAt + 180) * 1000).toISOString());
+    return {
+      MetricDataResults: ["a", "b"].map((Id) => ({ Id, StatusCode: "Complete", Timestamps: [], Values: [] })),
+    };
+  });
+  assert.deepEqual(
+    answer.periods.map((r) => r.targetB),
+    [20.05, 19.95, 19.9],
+  );
+  const start = tasks[share].options.start;
+  const short = await run(share, { schedule: { ...schedule, firstAt: start + 60, expiresAt: start + 120 } });
+  assert.deepEqual(
+    short.periods.map((r) => r.targetB),
+    [null, 20.05, null],
+  );
+  assert.equal(short.periods[0].status, "no_target");
+  await assert.rejects(run(share, { schedule: { ...schedule, stepPoints: 0 } }));
+  await assert.rejects(run(share, { period: 120, start: "latest_closed", schedule }));
+});
+
+test("UTC calendar skips weekends and excluded days and rejects insufficient history before reads", async () => {
+  const equivalentStarts = { utcWeekdays: [1, 2, 3, 4, 5], excludeDates: ["2023-11-13"], windows: 2 };
+  const recent = Math.floor(tasks[bands].now / 60) * 60 - 120;
+  const reads = [];
+  const result = await run(bands, { equivalentStarts, start: "latest_closed" }, (call) => {
+    reads.push(Date.parse(call.input.StartTime) / 1000);
+    return tasks[bands].mock(call);
+  });
+  assert.deepEqual(result.equivalentStarts, [recent - 5 * 86400, recent - 4 * 86400]);
+  assert.deepEqual(reads, [recent, recent - 120, ...result.equivalentStarts]);
+  await assert.rejects(
+    run(bands, { equivalentStarts: { ...equivalentStarts, utcWeekdays: [2] } }, () => reads.push(0)),
+  );
+  assert.equal(reads.length, 4);
+  await assert.rejects(
+    run(bands, { equivalentStarts: { ...equivalentStarts, excludeDates: ["2023-02-29"] } }),
+  );
+});
+
+const deployment = {
+  ...scope,
+  revision: "move7",
+  effectiveAt: 1699999620,
+  expiresAt: 1700003220,
+  nodes: [
+    { name: "a", interface: "eni-11111111", allocations: ["eipalloc-aaaaaaaa"] },
+    { name: "b", interface: "eni-22222222", allocations: ["eipalloc-bbbbbbbb"] },
+    { name: "c", interface: "eni-33333333" },
+  ],
+  constraints: [{ rule: "placement", field: "SubnetId", relation: "distinct", nodes: ["a", "b", "c"] }],
+  services: [
+    { node: "b", protocol: "udp", port: 53, clients: [{ id: "other", ip: "192.0.2.9" }] },
+    { node: "a", protocol: "tcp", port: 443, clients: [{ id: "example", ip: "192.0.2.5" }] },
+  ],
+};
+for (const id of [eip, network, ingress]) {
+  test(
+    id + " derives its original answer from one shared deployment and rejects stale or ambiguous manifests",
+    async () => {
+      const field = id === ingress ? "cases" : "plan";
+      assert.deepEqual(await run(id, { [field]: deployment }), await run(id));
+      const [a, b, c] = deployment.nodes;
+      let reads = 0;
+      for (const change of [
+        { accountId: "000000000000" },
+        { expiresAt: tasks[id].now },
+        { nodes: [a, b, { ...c, allocations: a.allocations }] },
+        { nodes: [a, b, { ...c, interface: a.interface }] },
+        { nodes: [a, b] },
+      ]) {
+        await assert.rejects(run(id, { [field]: { ...deployment, ...change } }, () => reads++));
+      }
+      assert.equal(reads, 0);
+    },
+  );
+}
+test("approved clients stay scoped to the selected interface and packet mode remains offline", async () => {
+  const packet = {
+    ...scope,
+    interface: deployment.nodes[0].interface,
+    attached: ["sg-11111111"],
+    groups: [],
+  };
+  const answer = await run(ingress, { cases: deployment, source: "packet", packet });
+  assert.deepEqual(answer.cases, [{ id: "example", status: "inconclusive", matches: [] }]);
+  let reads = 0;
+  await assert.rejects(
+    run(ingress, { cases: deployment, interface: deployment.nodes[2].interface }, () => reads++),
+  );
+  await assert.rejects(
+    run(
+      ingress,
+      { cases: { ...deployment, services: [...deployment.services, deployment.services[1]] } },
+      () => reads++,
+    ),
+  );
+  assert.equal(reads, 0);
+});
+
+test("host-approved literal catalog unions both versions, folds case and never expands wildcards", async () => {
+  const options = { catalog: undefined, reviewVersionLiterals: true };
+  assert.equal(collectors[policy].kindFor(options), "direct");
+  assert.equal(collectors[policy].kindFor(tasks[policy].options), "hybrid");
+  assert.deepEqual(await run(policy, options), await run(policy));
+  const mock =
+    (actions) =>
+    ({ input: { VersionId } }) => ({
+      PolicyVersion: { VersionId, Document: { Statement: { Effect: "Allow", Action: actions[VersionId] } } },
+    });
+  const result = await run(
+    policy,
+    options,
+    mock({ v1: ["s3:GetObject", "s3:List*"], v2: ["S3:getobject", "s3:ListBucket"] }),
+  );
+  assert.deepEqual(
+    result.matches.filter((r) => r.effect === "Allow").map((r) => [r.action, r.change]),
+    [
+      ["s3:GetObject", "preserved"],
+      ["s3:ListBucket", "preserved"],
+    ],
+  );
+  await assert.rejects(run(policy, { reviewVersionLiterals: true }));
+  await assert.rejects(run(policy, { catalog: undefined }));
+  await assert.rejects(run(policy, options, mock({ v1: "*", v2: "s3:Get*" })));
+  await assert.rejects(
+    run(policy, options, mock({ v1: "*", v2: Array.from({ length: 25 }, (_, i) => "demo:A" + i) })),
+  );
+});

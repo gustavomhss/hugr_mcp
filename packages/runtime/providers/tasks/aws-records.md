@@ -36,3 +36,78 @@ Use an empty connection and no AWS credentials. Keep messages, resource names an
 - `aws_lambda_work_boundary_review` accepts `sources` for up to 20 paired work ledgers. Each residual is opening plus admitted minus completed, other terminal and closing. Compare prior closing minus next opening only for contiguous complete windows with matching partition and unit. A difference of three warrants reconciliation and cannot establish loss.
 - `aws_detective_reference_changes` compares `before` and `after` exports with matching scope and alias map. Include up to five investigations and six typed references each. Finding X and group X are distinct. A first overlap needs both previous reference lists complete to be labeled new. A shared reference alone cannot establish a common cause.
 - `aws_inspector_ticket_handoff` joins up to 24 existing `alerts` and 48 `roster` entries by alias and common map. Each selected status, severity and availability criterion must match. A known exclusion takes precedence over missing fields. Matching alerts receive one queue state. Missing links in partial rosters stay unresolved. An assigned ticket is overdue strictly after its due time. Duplicate aliases fail. This reads only existing review records.
+
+## Optional preparation modes
+
+These are alternative host `options`. The original inputs still work. For `trackAllocation`, `trackReview` or `rememberReview`, configure [encrypted history](../history.md#start-with-a-baseline). The first collection for a scope or after expiration saves a baseline and issues no comparison. A later collection compares against the last saved point. Changing the connection or AWS credential identity can start a new baseline.
+
+### Lambda job log
+
+For `aws_lambda_work_boundary_review`, replace per-window transition totals with up to 500 job events per window. The host still supplies the independent opening and closing counts, unit, partition and coverage. Times must fall in the half-open window. Each job alias represents one lifecycle within that window. Duplicate admissions, two terminal outcomes or a terminal before admission fail. Counts are independent across windows. No missing count is inferred from the balance equation.
+
+```json
+{"scope":"west","sources":[{"id":"Q","partition":"first","unit":"jobs",
+  "before":{"start":10,"end":20,"complete":true,"opening":0,"closing":1,"events":[{"job":"A","at":12,"kind":"admitted"}]},
+  "after":{"start":20,"end":30,"complete":true,"opening":1,"closing":0,"events":[{"job":"A","at":25,"kind":"completed"}]}}]}
+```
+
+Use `otherTerminal` for a distinct non-completion terminal outcome.
+
+### Lambda allocation
+
+For `aws_lambda_allocation_followup`, supply the actual deployment completion and grace period. The same version read supplies both the request and the allocation. A changed request blocks comparison. A different version or completion time starts a separate baseline. Use the original mode with a known earlier sample for an immediate comparison.
+
+```json
+{"id":"worker","functionName":"sample-worker","version":"5","graceSeconds":300,"trackAllocation":true,
+ "deployment":{"accountId":"123456789012","region":"us-east-1","functionName":"sample-worker","version":"5","completedAt":1699999640}}
+```
+
+### Lambda declarations
+
+For `aws_lambda_url_declaration_review`, additionally grant [lambda:GetPolicy](https://docs.aws.amazon.com/cli/latest/reference/lambda/get-policy.html). The host chooses up to four unqualified functions. Each gets one policy read and one URL configuration read, within the existing eight-read maximum.
+
+```json
+{"readPolicies":true,"functions":[{"id":"A","name":"sample-a"}]}
+```
+
+Statement aliases `s1`, `s2` follow policy order. Only exact resource ARNs and up to 16 statements are accepted. Broad declarations require a wildcard principal and exact invocation actions with no condition or the corresponding [Lambda URL condition](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html) for NONE or invocation via URL. Other conditions, principals or actions stay unknown. Unsupported document shapes, scope changes and failed reads including a missing policy abort collection. Use the original reviewed export for unsupported policies. Both observation times use the collection start. The reads are sequential and cannot establish effective access.
+
+### RDS windows and records
+
+For `aws_rds_category_change`, use `{"id":"orders","name":"orders-db","end":"now","seconds":3600}` for two rolling hours of provider row counts. For independent evidence, supply `records` and omit both window parameters to derive equal intervals from its start and end. Their difference must be an even number of seconds.
+
+The `eventBridge` alternative to `events` accepts up to 500 [RDS DB instance notifications](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_Events.overview.html#USER_Events.overview.EventBridge). The following example includes a single envelope.
+
+```json
+{"id":"orders","name":"orders-db","records":{"accountId":"123456789012","region":"us-east-1","name":"orders-db",
+ "start":1699992800,"end":1700000000,"complete":false,"eventBridge":[{
+ "id":"68f6e973-1a0c-d37b-f2f2-94a7f62ffd4e","source":"aws.rds","detail-type":"RDS DB Instance Event",
+ "account":"123456789012","region":"us-east-1","resources":["arn:aws:rds:us-east-1:123456789012:db:orders-db"],
+ "detail":{"SourceType":"DB_INSTANCE","SourceIdentifier":"orders-db","SourceArn":"arn:aws:rds:us-east-1:123456789012:db:orders-db",
+ "Date":"2023-11-14T22:00:00.000Z","EventCategories":["backup"]}}]}}
+```
+
+The collector checks account, region, both resource ARNs and DB name before the API read. It derives timestamps and categories from the detail and deduplicates on the envelope ID. Distinct keys here identify notifications. The repeated event code cannot identify a unique occurrence. The host must establish coverage and identity stability. The same reconciliation and partial-export rules apply.
+
+### Existing reviews
+
+For `aws_guardduty_review_changes`, keep the detector, selected aliases and existing IDs fixed. The encrypted checkpoint stores only aliases and returned severities. Coverage is complete only for the requested set when all requested rows were returned. A missing prior row leaves history unknown. No detector-wide coverage is assumed.
+
+```json
+{"trackReview":true,"cutoff":7,"detectorId":"sample","selected":[{"id":"A","findingId":"alertA"}]}
+```
+
+For `aws_detective_reference_changes`, supply only the current authorized export on each run. The saved review preserves both levels of coverage. A new scope or alias map starts a separate history. Repeated or older export timestamps fail.
+
+```json
+{"rememberReview":true,"after":{"scope":"west","map":"mapA","at":1700000000,"complete":true,
+ "cases":[{"id":"A","complete":true,"refs":[{"id":"X","type":"finding"}]}]}}
+```
+
+For `aws_inspector_ticket_handoff`, retain the original `alerts` and `filters`. Replace just the `roster` value with an unordered change log like this one. Each change must be a full ownership and deadline snapshot at that time. The latest row wins per alias, including explicit nulls. The host still supplies the authorized queue, alias map, coverage and actual due dates. A partial roster must still give the latest state for each included alias. Ambiguous equal timestamps for one alias and changes after capture fail. Limits are 500 changes and 48 distinct aliases.
+
+```json
+{"scope":"west","map":"mapA","at":1700000000,"complete":false,
+ "changes":[{"at":1699999980,"id":"A","owner":"teamB","dueAt":1700000300},
+            {"at":1699999900,"id":"A","owner":"teamA","dueAt":1699999950}]}
+```

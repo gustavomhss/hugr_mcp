@@ -29,9 +29,48 @@ async function read(io, o, path, schema, query = {}) {
 }
 
 const versions = { project: alias, before: alias, after: alias };
-function pair(schema, extra = {}) {
-  const manifest = object({ project: alias, release: alias, complete: boolean, rows: keyed(schema, "key") });
-  return object({ project: alias, baseline: manifest, revised: manifest, ...extra })
+// Only a fully validated new observation may replace a prior one. Keep the
+// host's project, environment and stream fixed across deployments.
+const track = object({ environment: alias, series: alias });
+function withPrevious(entry, releases = false) {
+  const current = object({ ...entry.config.shape, baseline: z.never().optional(), track,
+    ...(releases && { capturedAt: time }) }).refine(o => o.revised.project === o.project &&
+      (!o.manifest || o.revised.manifest === o.manifest));
+  return { ...entry, config: entry.config.or(current),
+    evidenceFields: [...entry.evidenceFields, ...(releases ? ["capturedAt"] : [])],
+    historyKey: o => o.track ? { project: o.project, track: o.track,
+      ...(o.manifest && { manifest: o.manifest, routes: o.approved }),
+      ...(o.revised.convention && { convention: o.revised.convention }) } : null,
+    async collect(o, io) {
+      if (!o.track) return entry.collect(o, io);
+      const { track, capturedAt, ...fields } = o;
+      const at = capturedAt ?? fields.revised.at;
+      requireEvidence(io.history && at <= io.now);
+      const previous = io.history.previous;
+      const next = { at, revised: fields.revised };
+      if (!previous) {
+        io.history.save(next);
+        return io.history.bootstrap();
+      }
+      requireEvidence(previous.value.at < at && previous.value.at <= previous.at);
+      const pair = entry.config.parse({ ...fields, baseline: previous.value.revised });
+      const result = await entry.collect(pair, io);
+      io.history.save(next);
+      return result;
+    },
+  };
+}
+const bytes = count.max(10 ** 13);
+const release = { project: alias, release: alias, complete: boolean };
+const assetManifest = object({ ...release, rows: keyed(object({ key: alias, label: alias, bytes }), "key") });
+// Stable output names only. Never infer a logical chunk by stripping a hash.
+const assets = keyed(object({ name: z.string().min(1).max(512), size: bytes }), "name");
+const webpackManifest = object({ ...release, stableNames: z.literal(true), assets })
+  .transform(({ stableNames, assets, ...meta }) => ({ ...meta, rows: assets.map(({ name, size }) => ({
+    key: hash(name), label: /\.(js|mjs|css|wasm|json|map|html|svg|png|jpg|webp|woff2)$/.exec(name)?.[1] ?? "other", bytes: size,
+  })) })).pipe(assetManifest);
+function pair(manifest) {
+  return object({ project: alias, baseline: manifest, revised: manifest })
     .refine(o => o.baseline.project === o.project && o.revised.project === o.project &&
       o.baseline.release !== o.revised.release);
 }
@@ -50,7 +89,7 @@ const changes = z.enum(["added", "removed", "changed", "unchanged", "unknown_ori
 const artifact = {
   name: "vercel_artifact_growth_by_label", kind: "local",
   description: "Which logical artifacts explain a release size change? Only comparable, supplied manifests count.",
-  config: pair(object({ key: alias, label: alias, bytes: count.max(10 ** 13) })),
+  config: pair(assetManifest),
   evidenceFields: ["baseline", "revised"],
   answer: object({ ...versions, complete: boolean, netBytes: z.int().nullable(),
     knownGrowth: count, knownShrinkage: count,
@@ -80,6 +119,21 @@ const artifact = {
   },
 };
 
+// A flat assets field lets the host select columns directly from stats.json.
+// Keep this naming scheme separate from manually aliased artifact streams.
+const trackedArtifacts = withPrevious(artifact, true);
+const webpack = object({ ...release, stableNames: z.literal(true), assets, capturedAt: time,
+  track })
+  .transform(({ track, capturedAt, ...manifest }) => ({ track, capturedAt, project: manifest.project, revised: manifest }))
+  .pipe(object({ project: alias, track, capturedAt: time, revised: webpackManifest }))
+  .transform(o => ({ ...o, webpack: true }));
+const artifactOptions = { ...trackedArtifacts,
+  config: trackedArtifacts.config.or(pair(webpackManifest)).or(webpack),
+  evidenceFields: [...trackedArtifacts.evidenceFields, "release", "complete", "assets"],
+  historyKey: o => o.webpack ? { ...trackedArtifacts.historyKey(o), webpack: true } : trackedArtifacts.historyKey(o),
+  collect({ webpack, ...o }, io) { return trackedArtifacts.collect(o, io); },
+};
+
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const edgeManifest = object({ project: alias, release: alias, convention: alias, complete: boolean,
   rows: keyed(object({ key: alias, fingerprint: digest }), "key") });
@@ -104,6 +158,21 @@ const cache = z.enum(["hit", "miss", "unknown"]);
 const build = object({ project: alias, revision: alias, build: alias, at: time, command: alias,
   environment: alias, profile: alias, cache,
   stages: keyed(object({ stage: alias, seconds: count.max(86400) }), "stage", 12, 1) });
+const instant = z.iso.datetime({ offset: true }).refine(s => Number.isFinite(Date.parse(s)));
+const timing = { started_at: instant, completed_at: instant, status: z.literal("completed"), conclusion: z.literal("success") };
+const job = object({ id: z.int().positive(), head_sha: sha, ...timing,
+  steps: keyed(object({ name: z.string().min(1).max(256), number: z.int().positive().optional(), ...timing }), "name", 12, 1) })
+  .refine(j => Date.parse(j.started_at) <= Date.parse(j.completed_at) && j.steps.every(s =>
+    Date.parse(s.started_at) >= Date.parse(j.started_at) && Date.parse(s.completed_at) <= Date.parse(j.completed_at) &&
+    Date.parse(s.completed_at) >= Date.parse(s.started_at) && (Date.parse(s.completed_at) - Date.parse(s.started_at)) % 1000 === 0));
+const jobs = object({ project: alias, command: alias, environment: alias, profile: alias,
+  jobId: z.int().positive(), jobs: keyed(job, "id", 32, 1) }).transform(({ jobId, jobs, ...scope }) => ({
+    project: scope.project, build: hash(String(jobId)), records: jobs.map(j => ({ ...scope, build: hash(String(j.id)),
+      at: Math.floor(Date.parse(j.completed_at) / 1000), revision: hash(j.head_sha), cache: "unknown",
+      stages: j.steps.map(s => ({ stage: hash(s.name), seconds: (Date.parse(s.completed_at) - Date.parse(s.started_at)) / 1000 })),
+    })),
+  }));
+const buildOptions = object({ project: alias, build: alias, records: keyed(build, "build", 32, 1) });
 function median(values) {
   values.sort((a, b) => a - b);
   const n = values.length;
@@ -112,8 +181,8 @@ function median(values) {
 const builds = {
   name: "vercel_build_stage_regression", kind: "local",
   description: "Which timed stage slowed versus earlier comparable builds? Cache observations are independent.",
-  config: object({ project: alias, build: alias, records: keyed(build, "build", 32, 1) }),
-  evidenceFields: ["records"],
+  config: buildOptions.or(jobs.pipe(buildOptions)),
+  evidenceFields: ["records", "jobs"],
   answer: object({ project: alias, revision: alias, build: alias, cache, excluded: count,
     cohort: list(object({ build: alias, revision: alias, cache }), 31),
     rows: list(object({ stage: alias, seconds: count.nullable(), samples: count,
@@ -142,12 +211,16 @@ const builds = {
 const exception = object({ exception: alias, reference: z.enum(["known", "missing", "unknown"]) });
 const approval = object({ project: alias, exception: alias, owner: alias.nullable(), approvedAt: time,
   expiresAt: time.nullable() }).refine(a => a.expiresAt === null || a.expiresAt > a.approvedAt);
+const termApproval = object({ project: alias, exception: alias, owner: alias.nullable(), approvedAt: time,
+  validSeconds: z.int().positive() }).transform(({ validSeconds, ...a }) => ({
+    ...a, expiresAt: a.approvedAt + validSeconds,
+  })).pipe(approval);
 const exceptions = {
   name: "vercel_exception_approval_review", kind: "local",
   description: "Which documented project exceptions lack a current approval, owner or reference? No enforcement claims.",
   config: object({ project: alias, capture: object({ project: alias, at: time,
     complete: boolean, exceptions: keyed(exception, "exception") }),
-    approvals: list(approval, 128), approvalsComplete: boolean }),
+    approvals: list(approval.or(termApproval), 128), approvalsComplete: boolean }),
   evidenceFields: ["capture", "approvals", "approvalsComplete"],
   answer: object({ project: alias, at: time, complete: boolean, review: list(alias),
     rows: list(exception.extend({ owner: alias.nullable(), approvedAt: time.nullable(), expiresAt: time.nullable(),
@@ -299,10 +372,28 @@ async function assignments(io, o, groupId) {
 const planItem = object({ type: category, id, from: role.nullable(), to: role.nullable() })
   .refine(row => row.from !== row.to && [row.from, row.to].every(value => value === null ||
     (row.type === "members" ? teamRoles : roles).safeParse(value).success));
+// Compute exact planned transitions from two explicitly complete approved
+// inventories. Live observations never stand in for either side of a plan.
+function transitions(left, right, key, value, absent) {
+  const a = index(left, key), b = index(right, key);
+  return union([...a.keys()], [...b.keys()]).map(k => ({
+    [key]: k, from: a.has(k) ? value(a.get(k)) : absent, to: b.has(k) ? value(b.get(k)) : absent,
+  })).filter(row => row.from !== row.to);
+}
+const groupState = object({ complete: z.literal(true),
+  members: keyed(object({ id, role: teamRoles }), "id", 30),
+  projects: keyed(object({ id: projectId, role: roles }), "id", 30) });
+const groupPlan = list(planItem, 32);
+const approvedGroups = object({ teamId, sourceId: id, destinationId: id, before: groupState, after: groupState });
 const groups = {
-  name: "vercel_group_assignment_plan", kind: "hybrid", evidenceFields: ["plan"],
+  name: "vercel_group_assignment_plan", kind: "hybrid", evidenceFields: ["plan", "approvedGroups"],
   description: "Which member team roles or project roles differ between two groups, optionally against an approved plan?",
-  config: object({ teamId, sourceId: id, destinationId: id, plan: list(planItem, 32).optional() })
+  config: object({ teamId, sourceId: id, destinationId: id, plan: groupPlan.optional(), approvedGroups: approvedGroups.optional() })
+    .refine(o => !o.approvedGroups || (!o.plan && ["teamId", "sourceId", "destinationId"].every(k => o[k] === o.approvedGroups[k])))
+    .transform(({ approvedGroups: approved, ...o }) => !approved ? o : ({ ...o,
+      plan: ["members", "projects"].flatMap(type => transitions(approved.before[type], approved.after[type],
+        "id", r => r.role, null).map(row => ({ type, ...row }))),
+    })).pipe(object({ teamId, sourceId: id, destinationId: id, plan: groupPlan.optional() }))
     .refine(o => o.sourceId !== o.destinationId && distinct((o.plan ?? []).map(r => r.type + ":" + r.id))),
   answer: object({ coverage: list(object({ type: category, sourceComplete: boolean, destinationComplete: boolean }), 2),
     rows: list(object({ type: category, subject: alias, from: role.nullable(), to: role.nullable(),
@@ -331,7 +422,7 @@ const target = z.enum(["stage", "alias"]);
 const rollback = {
   name: "vercel_canary_stable_references", kind: "hybrid",
   description: "Do the active rollout and alias still reference the approved stable deployment? No rollback is performed.",
-  config: object({ ...scope, canaryId: deploymentId, aliasId: id,
+  config: object({ ...scope, canaryId: deploymentId.or(z.literal("active")), aliasId: id,
     approved: object({ projectId, deploymentId, revision: sha, environment: z.enum(["production", "staging"]) }) })
     .refine(o => o.approved.projectId === o.projectId && o.approved.deploymentId !== o.canaryId),
   evidenceFields: ["approved"],
@@ -343,8 +434,8 @@ const rollback = {
     const { rollingRelease: roll } = await read(io, o, "/v1/projects/" + o.projectId + "/rolling-release",
       z.object({ rollingRelease: z.object({ state: z.literal("ACTIVE"),
         activeStage: z.object({ index: count, targetPercentage: z.number().min(0).max(100) }),
-        canaryDeployment: z.object({ id: z.literal(o.canaryId) }), currentDeployment: z.object({ id: deploymentId }) }) }));
-    requireEvidence(roll.currentDeployment.id !== o.canaryId);
+        canaryDeployment: z.object({ id: o.canaryId === "active" ? deploymentId : z.literal(o.canaryId) }), currentDeployment: z.object({ id: deploymentId }) }) }));
+    requireEvidence(roll.currentDeployment.id !== roll.canaryDeployment.id && roll.canaryDeployment.id !== o.approved.deploymentId);
     const record = await read(io, o, "/v4/aliases/" + o.aliasId, z.object({ uid: z.literal(o.aliasId),
       projectId: z.literal(o.projectId), deploymentId: deploymentId.nullable(), deletedAt: z.null().optional(),
       redirect: z.null().optional(), microfrontends: z.never().optional() }), { projectId: o.projectId });
@@ -365,14 +456,14 @@ const rollback = {
 };
 
 const conclusion = z.enum(["canceled", "failed", "neutral", "skipped", "succeeded", "timeout"]);
+const required = keyed(object({ checkId: id, check: alias, budgetSeconds: count.max(86400) }), "checkId", 24, 1)
+  .refine(rows => unique(rows, "check"));
 const checks = {
   name: "vercel_required_check_attempts", kind: "hybrid",
   description: "Which required checks failed, are missing or exceeded budget on this deployment revision? No promotion.",
-  config: object({ ...scope, deploymentId, revision: sha,
-    policy: object({ projectId, revision: sha,
-      required: keyed(object({ checkId: id, check: alias, budgetSeconds: count.max(86400) }), "checkId", 24, 1)
-        .refine(rows => unique(rows, "check")) }) }).refine(o =>
-      o.policy.projectId === o.projectId && o.policy.revision === o.revision),
+  config: object({ ...scope, deploymentId, revision: sha.optional(),
+    policy: object({ projectId, revision: sha.or(z.literal("all")), required }) }).refine(o =>
+      o.policy.projectId === o.projectId && (o.policy.revision === "all" || o.policy.revision === o.revision)),
   evidenceFields: ["policy"],
   answer: object({ unresolved: list(alias), late: list(alias),
     rows: list(object({ check: alias, attempts: count, latest: alias.nullable(),
@@ -380,7 +471,7 @@ const checks = {
       budgetSeconds: count, elapsedMs: count.nullable(), overBudget: boolean.nullable() })) }),
   async collect(o, io) {
     const d = await deployment(o, io, o.deploymentId);
-    requireEvidence(d.gitSource?.sha === o.revision);
+    requireEvidence(d.gitSource?.sha && (!o.revision || d.gitSource.sha === o.revision));
     const { runs } = await read(io, o, "/v2/deployments/" + o.deploymentId + "/check-runs",
       z.object({ ...noPages, runs: keyed(z.object({ ...owner(o), projectId: z.literal(o.projectId).optional(),
         deploymentId: z.literal(o.deploymentId), id, checkId: id.optional(), createdAt: ms, startedAt: ms.optional(),
@@ -425,13 +516,17 @@ async function manifest(o, io, key) {
   const complete = ok && response.status.flagCount === response.flags.length;
   return { flags, complete, lookup: name => flags.get(name) ?? (complete ? "absent" : "unknown") };
 }
+const flagState = object({ complete: z.literal(true), defaults: keyed(object({ slug, defaultValue: boolean }), "slug", 48) });
+const changesPlan = keyed(object({ slug, from: setting, to: setting }).refine(r => r.from !== r.to), "slug");
+const approvedDefaults = object({ before: flagState, after: flagState }).transform(({ before, after }) =>
+  transitions(before.defaults, after.defaults, "slug", row => row.defaultValue ? "on" : "off", "absent")).pipe(changesPlan);
 const flags = {
   name: "vercel_release_flag_plan", kind: "hybrid",
   description: "Which discovered boolean defaults changed outside the environment's release plan? No runtime evaluation.",
   config: object({ ...scope, environment: z.enum(["production", "staging"]), baselineId: deploymentId,
     revisedId: deploymentId, plan: object({ projectId, environment: z.enum(["production", "staging"]),
       baselineId: deploymentId, revisedId: deploymentId,
-      changes: keyed(object({ slug, from: setting, to: setting }).refine(r => r.from !== r.to), "slug") }) })
+      changes: changesPlan.or(approvedDefaults) }) })
     .refine(o => o.baselineId !== o.revisedId &&
       ["projectId", "environment", "baselineId", "revisedId"].every(k => o[k] === o.plan[k])),
   evidenceFields: ["plan"],
@@ -455,12 +550,24 @@ const flags = {
   },
 };
 
+const certificate = object({ id, validFrom: time.nullable() });
+const inventory = object({ teamId, at: time, services: keyed(object({ service: alias, boundId: id.nullable(),
+  certificates: keyed(certificate, "id", 8) }), "service", 16, 1) });
+const bindings = object({ teamId, at: time, certificates: keyed(certificate, "id", 32),
+  bindings: keyed(object({ service: alias, boundId: id.nullable(), registered: list(id, 8).refine(distinct) }), "service", 16, 1) })
+  .transform(({ certificates, bindings, ...meta }) => {
+    const byId = index(certificates, "id");
+    return { ...meta, services: bindings.map(({ registered, ...service }) => ({
+      ...service, certificates: registered.map(id => byId.get(id)),
+    })) };
+  }).pipe(inventory);
 const certificates = {
   name: "vercel_service_certificate_review", kind: "hybrid",
   description: "Which services had a bound certificate due by the next shift? Requires independent binding and start times.",
-  config: object({ teamId, by: time, inventory: object({ teamId, at: time,
-    services: keyed(object({ service: alias, boundId: id.nullable(),
-      certificates: keyed(object({ id, validFrom: time.nullable() }), "id", 8) }), "service", 16, 1) }) })
+  config: object({ teamId, by: time.optional(), shiftSeconds: z.int().positive().optional(), inventory: inventory.or(bindings) })
+    .refine(o => (o.by === undefined) !== (o.shiftSeconds === undefined))
+    .transform(({ shiftSeconds, ...o }) => shiftSeconds ? { ...o, by: o.inventory.at + shiftSeconds } : o)
+    .pipe(object({ teamId, by: time, inventory }))
     .refine(o => o.inventory.teamId === o.teamId && o.inventory.at <= o.by),
   evidenceFields: ["inventory"],
   answer: object({ at: time, by: time, review: list(alias, 16),
@@ -496,6 +603,13 @@ const certificates = {
 
 const event = z.string().regex(/^[a-z][a-z0-9_.-]{0,79}$/);
 const events = list(event, 32).refine(distinct);
+const destinations = keyed(object({ webhookId: id, destination: alias,
+  expected: events, confirmedAbsent: events.optional() }), "webhookId", 12, 1).refine(rows => unique(rows, "destination"));
+const eventProfiles = object({ profiles: keyed(object({ profile: alias, expected: events }), "profile", 12, 1),
+  hooks: keyed(object({ webhookId: id, destination: alias, profile: alias, confirmedAbsent: events.optional() }), "webhookId", 12, 1) })
+  .transform(({ profiles, hooks }) => hooks.map(({ profile, ...row }) => ({
+    ...row, expected: profiles.find(p => p.profile === profile)?.expected,
+  }))).pipe(destinations);
 const webhooks = {
   name: "vercel_project_webhook_events", kind: "hybrid",
   kindFor: o => o.snapshot ? "local" : "hybrid",
@@ -504,9 +618,7 @@ const webhooks = {
   config: object({ ...scope, snapshot: object({ ...scope, at: time, subscriptions: keyed(object({
     webhookId: id, events: keyed(object({ event, status: z.enum(["present", "confirmed_absent", "unknown"]) }), "event", 32),
   }), "webhookId", 64) }).optional(),
-    destinations: keyed(object({ webhookId: id, destination: alias,
-    expected: events, confirmedAbsent: events.optional() }), "webhookId", 12, 1)
-    .refine(rows => unique(rows, "destination")) }).refine(o => !o.snapshot ||
+    destinations: destinations.or(eventProfiles) }).refine(o => !o.snapshot ||
       (o.snapshot.projectId === o.projectId && o.snapshot.teamId === o.teamId && o.destinations.every(d => !d.confirmedAbsent))),
   answer: object({ at: time, unselected: count, rows: list(object({ destination: alias, observed: boolean,
     shared: events, missing: events, extra: events, pending: events }), 12) }),
@@ -535,15 +647,15 @@ const webhooks = {
 
 export const collectors = {
   "vercel/access_group_restructure_audit": groups,
-  "vercel/artifact_storage_audit": artifact,
+  "vercel/artifact_storage_audit": artifactOptions,
   "vercel/build_cache_health": builds,
   "vercel/canary_rollback_context": rollback,
   "vercel/check_gated_promotion": checks,
-  "vercel/edge_config_investigation": edge,
+  "vercel/edge_config_investigation": withPrevious(edge, true),
   "vercel/feature_flag_deployment_state": flags,
   "vercel/firewall_bypass_audit": exceptions,
-  "vercel/firewall_incident_state": controls,
-  "vercel/route_exposure_audit": routes,
+  "vercel/firewall_incident_state": withPrevious(controls),
+  "vercel/route_exposure_audit": withPrevious(routes),
   "vercel/ssl_cert_health": certificates,
   "vercel/webhook_registration_check": webhooks,
 };

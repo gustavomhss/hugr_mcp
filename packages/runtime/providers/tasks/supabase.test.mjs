@@ -167,3 +167,105 @@ test("omitted pool cost leaves both requested plan and maximum unknown", async (
   assert.equal(r.plan, "unknown");
   assert.deepEqual(r.pools[0].gaps, ["missing_cost"]);
 });
+
+test("successive Edge runs seed then compare within project/function only", async () => {
+  const c = collectors[build];
+  const { ref, fn, first, second } = tasks[build].options;
+  const options = c.config.parse({ ref, fn, rolling: true, second: first });
+  assert.deepEqual(c.historyKey(options), { ref, fn });
+  assert.equal(c.historyKey(tasks[build].options), null);
+  const history = { save(value) { this.previous = { value }; }, bootstrap() { throw Error("seeded"); } };
+  await assert.rejects(c.collect(options, {}));
+  await assert.rejects(c.collect(options, { history }), /seeded/);
+  assert.deepEqual(history.previous.value, first);
+  await assert.rejects(c.collect(options, { history }), /inconsistent/);
+  await assert.rejects(c.collect({ ...options, second: { ...second, fn: "other" } }, { history }), /inconsistent/);
+  assert.deepEqual(history.previous.value, first);
+  assert.deepEqual(await c.collect({ ...options, second }, { history }), await run(build));
+  assert.deepEqual(history.previous.value, second);
+  assert(!c.config.safeParse({ ...options, first }).success);
+});
+
+test("project policy expands by ID and retains missing overrides without exposing discovered identifiers", async () => {
+  const edit = o => { o.policy = { ref: o.ref, revision: "v3", all: true, verify: true,
+    overrides: [o.policy.rules[2], { id: "absent", fn: "X", verify: false }] }; };
+  const r = await run(policy, edit, rows => { rows[1].id = "a_sensitive"; });
+  assert.deepEqual(r.functions.map(f => f.result), ["exception", "missing_function", "deviation", "missing_flag"]);
+  assert.match(r.functions[2].fn, /^F_[a-f0-9]{16}$/);
+  assert(!JSON.stringify(r).includes("a_sensitive"));
+  assert.equal(r.outsidePolicy, 0);
+  await assert.rejects(run(policy, edit, rows => {
+    for (let i = 0; i < 46; i++) rows.push({ id: "new" + i, status: "ACTIVE" });
+  }));
+  await assert.rejects(run(policy, o => { edit(o); o.policy.overrides.push(o.policy.overrides[0]); }));
+});
+
+test("IPv4 change sets reuse complete baselines and reject conflicting operations", async () => {
+  const edit = o => { o.proposal = { ref: o.ref, revision: "v2", remove: ["192.0.2.0/24"], add: o.proposal.cidrs }; };
+  assert.deepEqual(await run(network, edit), await run(network));
+  await assert.rejects(run(network, o => { edit(o); o.proposal.remove = ["192.0.2.0/25"]; }));
+  await assert.rejects(run(network, o => { edit(o); o.proposal.add = o.proposal.remove; }));
+  await assert.rejects(run(network, o => {
+    edit(o);
+    o.baseline = { ref: o.ref, revision: "v1", coverage: "partial", cidrs: o.proposal.remove };
+  }));
+});
+
+test("latest pool sample never borrows historical usage or ignores a foreign pool", async () => {
+  const edit = o => {
+    const { ref, at, rows } = o.readings;
+    o.readings = { ref, samples: [{ ...rows[0], at }, { ...rows[0], at: at - 1, used: 0 }] };
+  };
+  assert.deepEqual(await run(scaling, edit), await run(scaling));
+  const incomplete = o => {
+    edit(o);
+    o.pools.push({ ...o.pools[0], pool: "backend", side: "server" });
+    o.readings.samples[1].side = "server";
+  };
+  assert.equal((await run(scaling, incomplete)).plan, "exceeds");
+  const r = await run(scaling, o => { incomplete(o); o.requested = 2; });
+  assert.equal(r.plan, "unknown");
+  assert.deepEqual(r.pools[1].gaps, ["missing_usage"]);
+  await assert.rejects(run(scaling, o => { edit(o); o.readings.samples[1].side = "server"; }));
+  await assert.rejects(run(scaling, o => { edit(o); o.readings.samples.push(o.readings.samples[0]); }));
+  await assert.rejects(run(scaling, o => { edit(o); o.readings.samples[1].at = tasks[scaling].now + 1; }));
+});
+
+test("rolling login window accepts whole UTC seconds without rounding distinct events together", async () => {
+  const edit = o => {
+    o.lastSeconds = o.end - o.start;
+    delete o.end;
+    delete o.start;
+    o.logins.events[0].at = "2023-11-14T22:12:20Z";
+  };
+  assert.deepEqual(await run(auth, edit), await run(auth));
+  const r = await run(auth, o => { edit(o); o.lastSeconds = 59; });
+  assert.equal(r.outsideWindow, 1);
+  assert.equal(r.identities[0].result, "outside_window");
+  await assert.rejects(run(auth, o => { edit(o); o.logins.events[0].at = "2023-11-14T22:12:20.001Z"; }));
+  await assert.rejects(run(auth, o => { o.lastSeconds = 300; }));
+});
+
+test("disjoint storage buckets sum object bytes at shared half-open boundaries and reject invalid projections", async () => {
+  const edit = o => {
+    o.boundaries = [0, 50, 100];
+    for (const m of [o.expected, o.observed]) {
+      m.objects = [{ index: 50, bytes: m.parts[1].bytes }, { index: 49, bytes: 40 },
+        { index: 0, bytes: m.parts[0].bytes - 40 }];
+      delete m.parts;
+    }
+  };
+  assert.deepEqual(await run(storage, edit), await run(storage));
+  const empty = await run(storage, o => { edit(o); o.observed.objects = []; });
+  assert.equal(empty.totals.shortageBytes, 200);
+  const partial = await run(storage, o => { edit(o); o.observed.coverage = "partial"; });
+  assert.equal(partial.totals, null);
+  assert(partial.pairs.every(row => row.result === "missing_bytes"));
+  const gap = await run(storage, o => { edit(o); o.observed.objects[1].bytes = null; });
+  assert.equal(gap.totals, null);
+  assert.equal(gap.pairs[1].result, "excess");
+  await assert.rejects(run(storage, o => { edit(o); o.observed.objects[0].index = 100; }));
+  await assert.rejects(run(storage, o => { edit(o); o.observed.objects[0].index = 49; }));
+  await assert.rejects(run(storage, o => { edit(o); o.boundaries = [0, 50, 50, 100]; }));
+  await assert.rejects(run(storage, o => { edit(o); o.observed.objects[1].bytes = 100_000_000_000_000; }));
+});

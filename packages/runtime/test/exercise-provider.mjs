@@ -172,9 +172,33 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
     await assert.rejects(replayBatch(config, deps), e => e.code === "snapshot_mismatch");
     assert.equal(additionalProviderReads, 0);
     assert.equal(identityReads, aws ? 2 : 0);
+    if (fields.length) {
+      // Exercise the same question against an existing export with unrelated
+      // metadata and a different layout, without a HuGR producer envelope.
+      const exported = structuredClone(bound);
+      const [source] = exported.sources;
+      delete source.evidence;
+      source.artifacts = [{ file, match: { "/job": name }, observedAt: "/generated",
+        fields: Object.fromEntries(fields.map(field => [field, "/report/" + field])) }];
+      await writeFile(file, JSON.stringify({
+        job: name, generated: new Date(now * 1000).toISOString(), report: options, ignored: marker,
+      }), { mode: 0o600 });
+      const checked = await preflight(exported, { ...deps, fetchImpl: deny, run: deny });
+      assert.equal(checked.sources[0].evidence, true);
+      const fromExport = await collectDecisions(exported, deps);
+      await rm(file);
+      assert.equal(reads, before * 3);
+      assert.equal(identityReads, aws ? 3 : 0);
+      assert.deepEqual(await verify(fromExport, reads, fixed), compact);
+      const restored = await replayBatch(exported, {
+        env: { HUGR_MCP_HISTORY_KEY }, clock: () => (now + 1) * 1000, fetchImpl: deny, run: deny,
+      });
+      assert.deepEqual(await verify(restored.registry, reads, fixed), compact);
+      assert.equal(additionalProviderReads, 0);
+    }
     const args = Object.fromEntries(Object.entries(query).filter(([key]) => !fixed.includes(key)));
     return {
-      reads: before, identityReads: identityReads / 2, additionalProviderReads, answer, fixed,
+      reads: before, identityReads: identityReads / (fields.length ? 3 : 2), additionalProviderReads, answer, fixed,
       selection: { version: 1, bindScope: true, sources: config.sources },
       args, fields, findings: compact.result.structuredContent.findings,
     };

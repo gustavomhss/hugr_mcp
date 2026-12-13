@@ -30,7 +30,7 @@ const reads = new Set([
   "ec2/describe-instances", "lambda/list-functions", "lambda/get-function-concurrency", "rds/describe-db-instances",
   "cloudwatch/get-metric-data", "ec2/describe-addresses", "ec2/describe-network-interfaces",
   "ec2/describe-security-groups", "iam/get-policy-version", "lambda/get-provisioned-concurrency-config",
-  "lambda/get-function-url-config", "rds/describe-events", "macie2/get-findings", "guardduty/get-findings",
+  "lambda/get-function-url-config", "lambda/get-policy", "rds/describe-events", "macie2/get-findings", "guardduty/get-findings",
   "ce/get-cost-and-usage", "iam/get-role", "iam/get-role-policy", "secretsmanager/describe-secret",
 ]);
 

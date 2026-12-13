@@ -24,8 +24,15 @@ export async function collectTask({ id, entry, kind, options, connection }, io) 
   };
 }
 
+export function taskKinds(entry) {
+  return entry.kinds ?? (entry.kindFor ? [entry.kind, "local"] : [entry.kind]);
+}
+
 export function bindTask(id, entry, data) {
-  const kind = entry.kindFor && data.kind === "local" ? "local" : entry.kind;
+  const kind = data.kind;
+  if (!Object.hasOwn(sources, kind) || !taskKinds(entry).includes(kind)) {
+    throw new CollectionFailure("invalid_observation");
+  }
   const findings = z.strictObject({
     query: input, sourceSha256: z.string().regex(/^[a-f0-9]{64}$/),
     kind: z.literal(kind), answer: entry.answer.nonoptional(),

@@ -59,6 +59,12 @@ node packages/runtime/test/provider-tasks.mjs supabase_compare_edge_builds
 
 The client sees `findings.kind`, an empty `findings.query`, a source digest and the typed `findings.answer`. The digest covers the ID, validated host inputs and connection, collection time and answer. It excludes credentials, request headers and raw HTTP or CLI responses. Incomplete records can support a narrower answer. The guide for each provider identifies which conclusions require more evidence.
 
+## Automate recurring questions
+
+The examples above keep their original inputs for comparison. The eight linked guides also describe optional ways to supply less data on subsequent runs. For example, Stripe can collect balance movements between two observations, Cloudflare can retain the last route inventory and Supabase can hash the output of a CI build. A prior observation can establish change. An approved target still requires a policy or plan.
+
+Use the [export guide](artifacts.md) to select fields directly from existing JSON or JSON Lines files, including ledger rows and CI reports. Use [encrypted history](history.md) to reuse earlier observations. Run `--provider-schemas` to see supported modes, options, importable fields and history support. The default `kind` describes the original example. Check `--preflight` for the selected mode before starting collection. Some provider-only modes answer a narrower question, such as whether readers moved since the last observation. Assessing compliance with approved store assignments still needs the approved roster.
+
 ## Run a scoped session
 
 Use Node 22.12+ with the repository's frozen workspace dependencies. Choose a provider below and prepare a private JSON file outside the checkout. Use a dedicated, read-only credential for the selected resources in the process environment. A sample for the Supabase recovery decision follows. Replace the synthetic project reference with an authorized project reference.

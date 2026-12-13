@@ -35,6 +35,7 @@ The final Cloudflare batch adds [account actor reference](evidence/cloudflare/ac
 ## Start here
 
 - [Try 108 operator questions without credentials](packages/runtime/providers/README.md#try-an-operator-question) or run the [Stripe refund demonstration over stdio](packages/runtime/providers/stripe.md#current-refund-status). These experimental diagnostics use simulated responses in tests and remain separate from the offline release.
+- [Automate recurring questions](packages/runtime/providers/README.md#automate-recurring-questions) using scoped reads, existing JSON exports and optional encrypted history.
 - [Download the offline preview](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0) — public archive, checksums and build/acceptance receipts; Node.js 22.12+ required.
 - [Install and try v0.1.0](docs/releases/v0.1.0.md) — client configuration and a complete synthetic payment example.
 - [Current foundation gates](docs/foundation-gates.md) — accepted offline baseline and concrete remaining gates.

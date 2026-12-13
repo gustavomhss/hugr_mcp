@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isIPv4 } from "node:net";
 import { z } from "zod";
 
@@ -25,7 +26,7 @@ async function read(io, project, suffix, schema) {
 
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
 const inputs = ["revision", "dependenciesSha256", "parametersSha256"];
-const manifest = z.strictObject({
+export const buildManifest = z.strictObject({
   ref, fn: alias, run: alias, revision: z.string().regex(/^[a-f0-9]{40}([a-f0-9]{24})?$/).nullable(),
   dependenciesSha256: digest.nullable(), parametersSha256: digest.nullable(),
   bytes: amount, artifactSha256: digest.nullable(), coverage,
@@ -34,7 +35,11 @@ const manifest = z.strictObject({
 const build = {
   name: "supabase_compare_edge_builds", kind: "local", evidenceFields: ["first", "second"],
   description: "Which files differ across two CI builds of one Edge Function? Repeatability requires matching build inputs.",
-  config: z.strictObject({ ref, fn: alias, first: manifest, second: manifest }),
+  historyKey: o => o.rolling ? { ref: o.ref, fn: o.fn } : null,
+  config: z.union([
+    z.strictObject({ ref, fn: alias, first: buildManifest, second: buildManifest }),
+    z.strictObject({ ref, fn: alias, rolling: z.literal(true), second: buildManifest }),
+  ]),
   answer: z.strictObject({
     fn: alias, runs: z.tuple([alias, alias]), bytes: z.tuple([amount, amount]),
     coverage: z.tuple([coverage, coverage]), differingInputs: z.array(z.enum(inputs)).max(3),
@@ -45,8 +50,18 @@ const build = {
       "changed", "same", "added", "removed", "missing_first", "missing_second", "missing_hash",
     ]) })).max(128),
   }),
-  async collect({ ref, fn, first, second }) {
+  async collect({ ref, fn, first, second, rolling }, io) {
+    if (rolling) {
+      check(io.history && second.ref === ref && second.fn === fn);
+      const prior = io.history.previous;
+      if (!prior) {
+        io.history.save(second);
+        return io.history.bootstrap();
+      }
+      first = buildManifest.parse(prior.value);
+    }
     check([first, second].every(m => m.ref === ref && m.fn === fn) && first.run !== second.run);
+    if (rolling) io.history.save(second);
     const unknownInputs = inputs.filter(k => first[k] === null || second[k] === null);
     const differingInputs = inputs.filter(k => !unknownInputs.includes(k) && first[k] !== second[k]);
     const [a, b] = [first, second].map(m => new Map(m.files.map(f => [f.file, f.sha256])));
@@ -73,13 +88,24 @@ const state = z.enum(["ACTIVE", "THROTTLED", "REMOVED"]);
 const rule = z.strictObject({
   id: identifier, fn: alias, verify: z.boolean(), exceptionUntil: time.optional(),
 });
+const rules = z.array(rule).max(48).refine(uniqueBy(r => r.id)).refine(uniqueBy(r => r.fn));
+function projectRules(policy, rows) {
+  if (policy.rules) return policy.rules;
+  const selected = new Set(policy.overrides.map(r => r.id));
+  const rest = rows.filter(r => !selected.has(r.id)).map(({ id }) => ({
+    id, verify: policy.verify,
+    fn: "F_" + createHash("sha256").update(id).digest("hex").slice(0, 16),
+  }));
+  // Keep overrides even when the corresponding function was not returned.
+  return rules.parse([...policy.overrides, ...rest.sort((a, b) => a.id < b.id ? -1 : 1)]);
+}
 const jwt = {
   name: "supabase_compare_function_jwt_policy", kind: "hybrid", evidenceFields: ["policy"],
   description: "Which selected functions differ from the versioned JWT policy? Compares reported configuration only.",
-  config: z.strictObject({ ref, policy: z.strictObject({
-    ref, revision: alias, rules: z.array(rule).min(1).max(48)
-      .refine(uniqueBy(r => r.id)).refine(uniqueBy(r => r.fn)),
-  }) }),
+  config: z.strictObject({ ref, policy: z.union([
+    z.strictObject({ ref, revision: alias, rules: rules.min(1) }),
+    z.strictObject({ ref, revision: alias, all: z.literal(true), verify: z.boolean(), overrides: rules }),
+  ]) }),
   answer: z.strictObject({
     revision: alias, checkedAt: time, outsidePolicy: amount,
     deviations: amount, unknown: amount, exceptions: amount,
@@ -95,7 +121,7 @@ const jwt = {
       id: identifier, status: state, verify_jwt: z.boolean().optional(),
     })).max(500).refine(uniqueBy(r => r.id)));
     const byId = new Map(rows.map(r => [r.id, r]));
-    const functions = policy.rules.map(({ id, fn, verify, exceptionUntil }) => {
+    const functions = projectRules(policy, rows).map(({ id, fn, verify, exceptionUntil }) => {
       const row = byId.get(id);
       byId.delete(id);
       const observed = row?.verify_jwt ?? null;
@@ -117,6 +143,20 @@ const cidr = z.string().regex(/^[0-9.]{7,15}\/(?:[0-9]|[12][0-9]|3[0-2])$/)
 const ranges = z.array(cidr).max(256);
 const config = z.object({ dbAllowedCidrs: ranges });
 const networkManifest = z.strictObject({ ref, revision: alias, coverage, cidrs: ranges });
+const edits = ranges.refine(uniqueBy(s => s));
+const networkChange = z.strictObject({ ref, revision: alias, add: edits, remove: edits })
+  .refine(p => p.add.length + p.remove.length > 0);
+function applyChange(original, baselineCoverage, change) {
+  const next = new Set(original);
+  check(baselineCoverage === "complete" && next.size === original.length);
+  for (const value of change.add) {
+    check(!next.has(value));
+    next.add(value);
+  }
+  for (const value of change.remove) check(original.includes(value) && next.delete(value));
+  check(next.size <= 256);
+  return [...next];
+}
 const numberOf = ip => ip.split(".").reduce((n, octet) => 256 * n + Number(octet), 0);
 function matcher(cidrs) {
   const networks = cidrs.map(s => {
@@ -134,7 +174,7 @@ const network = {
     inventory: z.strictObject({ ref, addresses: z.array(z.strictObject({ label: alias, ip: ipv4 }))
       .min(1).max(64).refine(uniqueBy(r => r.label)) }),
     baseline: networkManifest.optional(),
-    proposal: z.union([z.literal("pending"), networkManifest]),
+    proposal: z.union([z.literal("pending"), networkManifest, networkChange]),
   }).refine(o => !o.baseline || o.proposal !== "pending"),
   answer: z.strictObject({ checkedAt: time, source: z.enum(["pending", "manifest"]), revision: alias.nullable(),
     beforeCount: amount, proposedCount: amount, coverage, baselineRevision: alias.nullable(), baselineCoverage: coverage,
@@ -149,8 +189,9 @@ const network = {
     }));
     const original = baseline ? baseline.cidrs : row.config.dbAllowedCidrs;
     const baselineCoverage = baseline ? baseline.coverage : "complete";
-    const candidate = pending ? row.pending_config.dbAllowedCidrs : proposal.cidrs;
-    const coverage = pending ? "complete" : proposal.coverage;
+    const candidate = pending ? row.pending_config.dbAllowedCidrs
+      : proposal.cidrs ?? applyChange(original, baselineCoverage, proposal);
+    const coverage = pending ? "complete" : proposal.coverage ?? baselineCoverage;
     const was = matcher(original), proposed = matcher(candidate);
     const changes = inventory.addresses.map(({ label, ip }) => {
       const n = numberOf(ip);
@@ -170,15 +211,26 @@ const side = z.enum(["client", "server"]);
 const count = z.int().min(0).max(1_000_000_000);
 const keyOf = p => [p.identifier, p.mode, p.side].join("/");
 const poolKey = { identifier, mode, side };
+const usage = z.strictObject({ ...poolKey, used: count.nullable() });
+function latestReadings(readings, pools, project, now) {
+  const all = readings.samples ?? readings.rows;
+  check(readings.ref === project && all.every(r => pools.some(p => keyOf(p) === keyOf(r))));
+  const at = readings.at ?? Math.max(...all.map(r => r.at));
+  check(at <= now);
+  // A partial latest instant must not silently borrow an older reading.
+  return { at, rows: readings.rows ?? all.filter(r => r.at === at) };
+}
 const scaling = {
   name: "supabase_replica_connection_limits", kind: "hybrid", evidenceFields: ["readings"],
   description: "How many extra application replicas fit across selected pool limits, given current usage, reserves and per-replica demand?",
   config: z.strictObject({ ref, requested: z.int().min(1).max(10000), maxAgeSeconds: z.int().min(1).max(86400),
     pools: z.array(z.strictObject({ ...poolKey, pool: alias, reserve: count,
       perReplica: count.min(1).nullish() })).min(1).max(24).refine(uniqueBy(keyOf)).refine(uniqueBy(p => p.pool)),
-    readings: z.strictObject({ ref, at: time, rows: z.array(z.strictObject({
-      ...poolKey, used: count.nullable(),
-    })).max(24).refine(uniqueBy(keyOf)) }),
+    readings: z.union([
+      z.strictObject({ ref, at: time, rows: z.array(usage).max(24).refine(uniqueBy(keyOf)) }),
+      z.strictObject({ ref, samples: z.array(usage.extend({ at: time })).min(1).max(576)
+        .refine(uniqueBy(r => keyOf(r) + "/" + r.at)) }),
+    ]),
   }),
   answer: z.strictObject({ requested: amount, measuredAt: time, checkedAt: time, maxAgeSeconds: amount,
     additional: amount.nullable(), limiting: z.array(alias).max(24), plan: z.enum(["fits", "exceeds", "unknown"]),
@@ -188,9 +240,8 @@ const scaling = {
       gaps: z.array(z.enum(["stale", "missing_capacity", "missing_usage", "missing_cost"])).max(4),
     })).max(24) }),
   async collect(o, io) {
-    const { ref, readings, requested, maxAgeSeconds } = o;
-    check(readings.ref === ref && readings.at <= io.now &&
-      readings.rows.every(r => o.pools.some(p => keyOf(p) === keyOf(r))));
+    const { ref, requested, maxAgeSeconds } = o;
+    const readings = latestReadings(o.readings, o.pools, ref, io.now);
     const configs = await read(io, ref, "/config/database/pooler", z.array(z.object({
       identifier, pool_mode: mode, max_client_conn: count.nullable(), default_pool_size: count.nullable(),
     })).max(128).refine(uniqueBy(p => [p.identifier, p.pool_mode].join("/"))));
@@ -218,17 +269,24 @@ const scaling = {
 
 // Source identifiers are local opaque references. Return row positions and
 // deltas, never owner references, provider subjects or exact sign-in times.
+const loginTime = z.union([time, z.iso.datetime({ precision: 0 })
+  .transform(s => Date.parse(s) / 1000).pipe(time)]);
+const loginSources = {
+  ref, owner: alias,
+  profile: z.strictObject({ ref, owner: alias, lastLogin: loginTime.nullable(), coverage,
+    identities: z.array(z.strictObject({ owner: alias, id: alias, provider: alias, lastLogin: loginTime.nullable() }))
+      .max(32).refine(uniqueBy(i => i.id)) }),
+  logins: z.strictObject({ ref, coverage, events: z.array(z.strictObject({
+    owner: alias.nullable(), identity: alias.nullable(), at: loginTime,
+  })).max(128) }),
+};
 const auth = {
   name: "supabase_reconcile_login_times", kind: "local", evidenceFields: ["profile", "logins"],
   description: "Which identity login times differ from the selected profile, and which timestamps have explicit event links? No compromise inference.",
-  config: z.strictObject({ ref, owner: alias, start: time, end: time,
-    profile: z.strictObject({ ref, owner: alias, lastLogin: time.nullable(), coverage,
-      identities: z.array(z.strictObject({ owner: alias, id: alias, provider: alias, lastLogin: time.nullable() }))
-        .max(32).refine(uniqueBy(i => i.id)) }),
-    logins: z.strictObject({ ref, coverage, events: z.array(z.strictObject({
-      owner: alias.nullable(), identity: alias.nullable(), at: time,
-    })).max(128) }),
-  }),
+  config: z.union([
+    z.strictObject({ ...loginSources, start: loginTime, end: loginTime }),
+    z.strictObject({ ...loginSources, lastSeconds: time.min(1) }),
+  ]),
   answer: z.strictObject({ identityCoverage: coverage, eventCoverage: coverage,
     ambiguousEvents: z.array(amount).max(128), outsideWindow: amount,
     identities: z.array(z.strictObject({ row: amount, deltaSeconds: z.int().nullable(),
@@ -236,7 +294,11 @@ const auth = {
       identityEvents: z.array(amount).max(128), profileEvents: z.array(amount).max(128),
       otherEvents: z.array(amount).max(128),
     })).max(32) }),
-  async collect({ ref, owner, start, end, profile, logins }, io) {
+  async collect({ ref, owner, start, end, lastSeconds, profile, logins }, io) {
+    if (lastSeconds) {
+      end = time.parse(io.now);
+      start = time.parse(end - lastSeconds);
+    }
     check(profile.ref === ref && logins.ref === ref && start < end && end <= io.now &&
       profile.owner === owner && profile.identities.every(i => i.owner === owner) &&
       logins.events.every(e => e.owner === null || e.owner === owner));
@@ -263,17 +325,38 @@ const auth = {
   },
 };
 
-const partition = z.strictObject({ start: amount, end: amount, bytes: z.int().min(0).max(100_000_000_000_000).nullable() })
+const byteCount = z.int().min(0).max(100_000_000_000_000).nullable();
+const partition = z.strictObject({ start: amount, end: amount, bytes: byteCount })
   .refine(p => p.start < p.end);
 const storageManifest = z.strictObject({ ref, bucket: alias, at: time, unit: z.literal("bytes"),
   ordering: alias, coverage, parts: z.array(partition).max(32) });
+const objects = storageManifest.omit({ parts: true }).extend({
+  objects: z.array(z.strictObject({ index: amount, bytes: byteCount })).max(4096).refine(uniqueBy(r => r.index)),
+});
+function partitionObjects({ objects, ...meta }, boundaries) {
+  // An incomplete export cannot establish empty intervals or exact subtotals.
+  const parts = boundaries.slice(1).map((end, i) => ({
+    start: boundaries[i], end, bytes: meta.coverage === "complete" ? 0 : null,
+  }));
+  for (const { index, bytes } of objects) {
+    const part = parts.find(p => p.start <= index && index < p.end);
+    check(part);
+    if (bytes === null) part.bytes = null;
+    else if (part.bytes !== null) part.bytes = byteCount.parse(part.bytes + bytes);
+  }
+  return storageManifest.parse({ ...meta, parts });
+}
 function overlaps(parts) {
   return parts.flatMap((p, i) => parts.some((q, j) => j !== i && q.start < p.end && p.start < q.end) ? [i] : []);
 }
 const storage = {
   name: "supabase_reconcile_storage_partitions", kind: "local", evidenceFields: ["expected", "observed"],
   description: "Which storage intervals have shortages or excess bytes? Overlap or incomplete comparisons suspend totals.",
-  config: z.strictObject({ ref, bucket: alias, expected: storageManifest, observed: storageManifest }),
+  config: z.union([
+    z.strictObject({ ref, bucket: alias, expected: storageManifest, observed: storageManifest }),
+    z.strictObject({ ref, bucket: alias, expected: objects, observed: objects,
+      boundaries: z.array(amount).min(2).max(33).refine(a => a.every((n, i) => !i || n > a[i - 1])) }),
+  ]),
   answer: z.strictObject({ bucket: alias, at: time, ordering: alias, unit: z.literal("bytes"),
     coverage: z.tuple([coverage, coverage]), expectedOverlaps: z.array(amount).max(32),
     observedOverlaps: z.array(amount).max(32), totals: z.strictObject({
@@ -283,9 +366,13 @@ const storage = {
       observedRow: amount.nullable(), expectedBytes: amount.nullable(), observedBytes: amount.nullable(),
       deltaBytes: z.int().nullable(), result: z.enum(["overlap", "unmatched", "missing_bytes", "equal", "shortage", "excess"]),
     })).max(64) }),
-  async collect({ ref, bucket, expected, observed }, io) {
+  async collect({ ref, bucket, expected, observed, boundaries }, io) {
     check([expected, observed].every(m => m.ref === ref && m.bucket === bucket) &&
       expected.at === observed.at && expected.at <= io.now && expected.ordering === observed.ordering);
+    if (boundaries) {
+      expected = partitionObjects(expected, boundaries);
+      observed = partitionObjects(observed, boundaries);
+    }
     const expectedOverlaps = overlaps(expected.parts), observedOverlaps = overlaps(observed.parts);
     const used = new Set();
     function pair(expectedRow, observedRow) {

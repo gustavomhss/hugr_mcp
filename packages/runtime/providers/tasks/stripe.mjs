@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { CollectionFailure } from "../transport.mjs";
 
 const obj = z.strictObject;
 const rows = (fields, max = 64) => z.array(obj(fields)).max(max);
@@ -30,7 +31,10 @@ const period = (start, end) => ({ "created[gte]": String(start), "created[lt]": 
 // inventory can return a prefix, with absence classifications disabled.
 async function list(io, o, path, query, fields, max, prefix = false) {
   const out = [], seen = new Set();
-  const row = z.object({ ...fields, livemode: z.literal(o.live) });
+  // Balance transactions have no livemode. Their collector first verifies
+  // GET /v1/balance using the same host connection.
+  const mode = z.literal(o.live);
+  const row = z.object({ ...fields, livemode: path === "/v1/balance_transactions" ? mode.optional() : mode });
   for (let page = 0; page < 32; page++) {
     const limit = Math.min(50, max - out.length);
     const cursor = out.length ? { starting_after: out.at(-1).id } : {};
@@ -51,6 +55,21 @@ async function list(io, o, path, query, fields, max, prefix = false) {
     }
   }
   throw Error("stripe_page_limit");
+}
+
+// Event snapshots are dated observations. A missing event never establishes
+// a transition or confirms that a customer opened or returned from a UI.
+const stripeEvents = z.literal(true);
+const eventsKind = o => o.stripeEvents ? "direct" : "hybrid";
+async function snapshots(io, o, from, through, types, schema, max) {
+  check(from <= through && through <= io.now && from > io.now - 30 * 86400);
+  const { out } = await list(io, o, "/v1/events", { ...period(from, through + 1), "types[]": types }, {
+    object: z.literal("event"), id: native("evt"), created: time, type: z.enum(types),
+    data: z.object({ object: schema.extend({ livemode: z.literal(o.live) }),
+      previous_attributes: z.object({ status: z.string().optional() }).optional() }),
+  }, max);
+  check(out.every(e => e.created >= from && e.created <= through));
+  return out;
 }
 
 const summary = obj({ attempts: count, declines: count, declineRate: ratio });
@@ -103,14 +122,31 @@ const cohorts = {
   },
 };
 
+const cardState = z.enum(["active", "inactive", "canceled"]);
+const cardScope = { ...money, card: native("ic"), since: time };
 const card = {
   name: "stripe_canceled_card_holds", kind: "hybrid", evidenceFields: ["history"],
   description: "Which pending Issuing authorizations predate or follow a recorded card cancellation? Ties and missing links remain unresolved.",
-  config: obj({ ...money, card: native("ic"), since: time,
-    history: rows({ card: native("ic"), at: time, state: z.enum(["active", "inactive", "canceled"]) }).min(1) }),
+  kinds: ["hybrid", "direct"], kindFor: eventsKind,
+  config: z.union([obj({ ...cardScope, stripeEvents }),
+    obj({ ...cardScope, history: rows({ card: native("ic"), at: time, state: cardState }).min(1) })]),
   answer: obj({ ...money, since: time, canceledAt: time.nullable(), excludedCurrency: count, notPending: count,
     pending: rows({ authorization: alias, at: time.nullable(), relation: z.enum(["before", "after", "unknown_time", "unlinked"]) }) }),
   async collect(o, io) {
+    if (o.stripeEvents) {
+      const events = await snapshots(io, o, o.since, io.now, ["issuing_card.updated"],
+        z.object({ object: z.literal("issuing.card"), id: native("ic"), status: cardState }), 64);
+      const history = [];
+      for (const { created, data } of events) {
+        if (data.object.id !== o.card) continue;
+        const state = data.object.status;
+        // A metadata edit to an already canceled card is not a cancellation.
+        if (state !== "canceled" || ["active", "inactive"].includes(data.previous_attributes?.status)) {
+          history.push({ card: o.card, at: created, state });
+        }
+      }
+      o = { ...o, history };
+    }
     check(o.since <= io.now && o.history.every(h => h.card === o.card && h.at <= io.now));
     const first = o.history.filter(h => h.state === "canceled").sort((a,b) => a.at - b.at)[0];
     const canceledAt = first && !o.history.some(h => h.state !== "canceled" && h.at >= first.at) ? first.at : null;
@@ -145,8 +181,10 @@ const state = z.enum(["won", "lost", "needs_response", "under_review", "other"])
 const portfolio = {
   name: "stripe_dispute_loss_share", kind: "hybrid", evidenceFields: ["revisions"],
   description: "What share of decided dispute value was lost? Historical cutoffs require dated evidence. Unknown or conflicting outcomes stay separate.",
-  config: obj({ ...money, since: time, cutoff: time.optional(),
-    revisions: rows({ dispute: native("du"), currency, at: time, amountMinor: amount, status: state }, 500).optional() }),
+  kinds: ["hybrid", "direct"], kindFor: eventsKind,
+  config: z.union([obj({ ...money, since: time, cutoff: time, stripeEvents }),
+    obj({ ...money, since: time, cutoff: time.optional(),
+      revisions: rows({ dispute: native("du"), currency, at: time, amountMinor: amount, status: state }, 500).optional() })]),
   answer: obj({ ...money, since: time, cutoff: time, current: flag, excludedCurrency: count, ignoredLater: count,
     unmatchedRevisions: count, wonMinor: count, lostMinor: count, openMinor: count, decidedMinor: count, lossShare: ratio,
     decisions: rows({ dispute: alias, at: time.nullable(), amountMinor: amount.nullable(),
@@ -155,6 +193,18 @@ const portfolio = {
     const cutoff = o.cutoff ?? io.now, current = o.cutoff === undefined;
     const batch = await disputes(o, io, cutoff, { amount, status: z.string().min(1) }, 64);
     const revisions = o.revisions ?? [];
+    if (o.stripeEvents) {
+      const events = await snapshots(io, o, o.since, cutoff,
+        ["charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed",
+          "charge.dispute.funds_reinstated", "charge.dispute.funds_withdrawn"],
+        z.object({ ...disputeFields, amount, status: z.string().min(1) }), 500);
+      for (const { created, data: { object: d } } of events) {
+        const listed = batch.find(r => r.id === d.id);
+        check(d.created <= created && (!listed || (listed.currency === d.currency && listed.created === d.created)));
+        if (d.currency === o.currency) revisions.push({ dispute: d.id, amountMinor: d.amount, at: created,
+          currency: d.currency, status: state.safeParse(d.status).success ? d.status : "other" });
+      }
+    }
     check(revisions.every(v => v.at <= io.now && v.currency === o.currency));
     const selected = batch.filter(d => d.currency === o.currency);
     const decisions = selected.map(d => {
@@ -210,11 +260,13 @@ const warnings = {
 const stage = z.enum(["required", "opened", "returned", "succeeded", "failed"]);
 const intentStatus = z.enum(["requires_payment_method", "requires_confirmation", "requires_action", "processing",
   "requires_capture", "canceled", "succeeded"]);
+const actionLog = { returnsComplete: flag, events: rows({ attempt: native("ch"), at: time, stage }) };
+const actionScope = { ...money, attempt: native("ch") };
 const action = {
   name: "stripe_payment_action_progress", kind: "hybrid", evidenceFields: ["events", "returnsComplete"],
   description: "Where did this charge attempt stop? Compare observed application milestones with the current PaymentIntent only if its latest charge matches.",
-  config: obj({ ...money, attempt: native("ch"), returnsComplete: flag,
-    events: rows({ attempt: native("ch"), at: time, stage }) }),
+  kinds: ["hybrid", "direct"], kindFor: o => o.events ? "hybrid" : "direct",
+  config: z.union([obj({ ...actionScope, stripeEvents }), obj({ ...actionScope, ...actionLog, stripeEvents: stripeEvents.optional() })]),
   answer: obj({ ...money, latestAttempt: flag, currentStatus: intentStatus.nullable(),
     currentActionPresent: flag.nullable(), excludedAttempts: count, lastAt: time.nullable(),
     lastStages: z.array(stage).max(5), openedAt: time.nullable(), returnedAt: time.nullable(),
@@ -227,6 +279,21 @@ const action = {
       status: intentStatus, next_action: z.object({ type: z.string().min(1) }).nullable(),
     }).parse((await io.get("/v1/payment_intents/" + charge.payment_intent)).body);
     const latestAttempt = intent.latest_charge === o.attempt;
+    if (o.stripeEvents) {
+      const changes = await snapshots(io, o, charge.created, io.now,
+        ["payment_intent.requires_action", "payment_intent.succeeded", "payment_intent.payment_failed"],
+        z.object({ object: z.literal("payment_intent"), id: native("pi"), currency,
+          latest_charge: native("ch").nullable() }), 64);
+      const events = [...(o.events ?? [])];
+      for (const { type, created, data: { object: pi } } of changes) {
+        if (pi.latest_charge !== o.attempt) continue;
+        check(pi.id === intent.id && pi.currency === o.currency);
+        events.push({ attempt: o.attempt, at: created, stage: type === "payment_intent.requires_action"
+          ? "required" : type === "payment_intent.succeeded" ? "succeeded" : "failed" });
+      }
+      check(events.length <= 64);
+      o = { ...o, events };
+    }
     const events = o.events.filter(e => e.attempt === o.attempt).sort((a,b) => a.at - b.at);
     check(charge.created <= io.now && o.events.every(e => e.at <= io.now) && events.every(e => e.at >= charge.created));
     const lastAt = events.at(-1)?.at ?? null, first = s => events.find(e => e.stage === s)?.at ?? null;
@@ -242,18 +309,32 @@ const action = {
   },
 };
 
+const roster = rows({ reader: native("tmr"), store: native("tml") }, 40).min(1);
 const fleet = {
   name: "stripe_reader_assignments", kind: "hybrid", evidenceFields: ["expected", "expectedAt"],
   description: "Which Terminal reader assignments differ from the deployment roster? A partial scan cannot establish missing readers.",
-  config: obj({ live: flag, expectedAt: time, expected: rows({ reader: native("tmr"), store: native("tml") }, 40).min(1) }),
+  kinds: ["hybrid", "direct"], kindFor: o => o.comparePrevious ? "direct" : "hybrid",
+  historyKey: o => o.comparePrevious ? { live: o.live, basis: "previous-registration" } : null,
+  config: z.union([obj({ live: flag, expectedAt: time, expected: roster }),
+    obj({ live: flag, comparePrevious: z.literal(true) })]),
   answer: obj({ live: flag, expectedAt: time, observedAt: time, partial: flag, missing: count.nullable(),
     readers: rows({ reader: alias, expectedStores: z.array(alias).max(40), observedStore: alias.nullable(),
       result: z.enum(["duplicate_roster", "unexpected", "unconfirmed", "missing", "unassigned", "moved", "matched"]) }, 80) }),
   async collect(o, io) {
-    check(o.expectedAt <= io.now);
+    check(o.comparePrevious ? io.history : o.expectedAt <= io.now);
     const { out, partial } = await list(io, o, "/v1/terminal/readers", {}, {
       object: z.literal("terminal.reader"), id: native("tmr"), location: native("tml").nullable(),
     }, 40, true);
+    if (o.comparePrevious) {
+      const prior = io.history.previous;
+      // Never promote a prefix or unassigned roster to the reference.
+      if (!partial && out.length && out.every(r => r.location)) {
+        io.history.save(roster.parse(out.map(r => ({ reader: r.id, store: r.location }))));
+        if (!prior) return io.history.bootstrap();
+      }
+      check(prior && prior.at < io.now);
+      o = { ...o, expectedAt: prior.at, expected: roster.parse(prior.value) };
+    }
     const readers = unique([...o.expected.map(e => e.reader), ...out.map(r => r.id)]).map(id => {
       const expected = o.expected.filter(e => e.reader === id), observed = out.find(r => r.id === id);
       return { reader: token(id), expectedStores: expected.map(e => token(e.store)).sort(),
@@ -268,14 +349,50 @@ const fleet = {
 };
 
 const checkpoint = { at: time, balanceMinor: signed };
+const statement = { ...money, opening: obj(checkpoint), checkpoints: rows(checkpoint).min(1) };
+async function statementFromStripe(o, io) {
+  const balances = z.array(z.object({ amount: signed, currency })).max(256);
+  const current = z.object({ object: z.literal("balance"), livemode: z.literal(o.live),
+    available: balances, pending: balances }).parse((await io.get("/v1/balance")).body);
+  if (o.trackBalances) {
+    check(io.history);
+    const component = list => {
+      const found = list.filter(r => r.currency === o.currency);
+      check(found.length === 1);
+      return found[0].amount;
+    };
+    const prior = io.history.previous;
+    const points = prior ? rows(checkpoint).min(1).parse(prior.value) : [];
+    check(!prior || (points.at(-1).at === prior.at && prior.at < io.now));
+    points.push(obj(checkpoint).parse({ at: io.now, balanceMinor: component(current.available) + component(current.pending) }));
+    io.history.save(points.slice(-o.trackBalances));
+    if (!prior) return io.history.bootstrap();
+    o = { ...o, opening: points[0], checkpoints: points.slice(1) };
+  }
+  const end = Math.max(...o.checkpoints.map(p => p.at));
+  check(end <= io.now && o.opening.at < end);
+  const { out } = await list(io, o, "/v1/balance_transactions",
+    { currency: o.currency, ...period(o.opening.at + 1, end + 1) }, {
+      object: z.literal("balance_transaction"), id: native("txn"), created: time, currency: z.literal(o.currency),
+      balance_type: z.enum(["payments", "issuing", "refund_and_dispute_prefunding", "risk_reserved"]), net: signed,
+    }, 500);
+  check(out.every(t => t.created > o.opening.at && t.created <= end));
+  return { ...o, entries: out.filter(t => t.balance_type === "payments")
+    .map(t => ({ entry: token(t.id), at: t.created, netMinor: t.net })) };
+}
 const balance = {
   name: "stripe_balance_first_difference", kind: "local", evidenceFields: ["opening", "checkpoints", "entries"],
   description: "Does the statement reconcile, and when did it first diverge? Each interval starts at the prior observed balance.",
-  config: obj({ ...money, opening: obj(checkpoint), checkpoints: rows(checkpoint).min(1),
-    entries: rows({ entry: alias, at: time, netMinor: signed }, 500) }),
+  kinds: ["local", "hybrid", "direct"],
+  kindFor: o => o.trackBalances ? "direct" : o.balanceTransactions ? "hybrid" : "local",
+  historyKey: o => o.trackBalances ? { ...scope(o), trackBalances: o.trackBalances, basis: "payments" } : null,
+  config: z.union([obj({ ...statement, entries: rows({ entry: alias, at: time, netMinor: signed }, 500) }),
+    obj({ ...statement, balanceTransactions: z.literal(true) }),
+    obj({ ...money, trackBalances: z.int().min(1).max(64) })]),
   answer: obj({ ...money, opening: obj(checkpoint), firstDifferenceAt: time.nullable(), overallDifferenceMinor: z.int(),
     intervals: rows({ ...checkpoint, entries: count, netMinor: z.int(), differenceMinor: z.int() }) }),
   async collect(o, io) {
+    if (o.trackBalances || o.balanceTransactions) o = await statementFromStripe(o, io);
     const points = [...o.checkpoints].sort((a,b) => a.at - b.at);
     let prev = o.opening;
     distinct(o.entries.map(e => e.entry));
@@ -293,18 +410,63 @@ const balance = {
 };
 
 const lineType = z.enum(["regular", "adjustment", "unknown"]);
+const quantity = z.int().min(1).max(1000);
+async function billedLines(o, io) {
+  check(o.changeAt <= io.now);
+  distinct(o.expectedItems.map(i => i.item));
+  // An older draft can finalize after the change. Do not filter on created.
+  const { out } = await list(io, o, "/v1/invoices", { subscription: o.subscription }, {
+    object: z.literal("invoice"), id: native("in"), currency: z.literal(o.currency),
+    parent: z.object({ type: z.literal("subscription_details"),
+      subscription_details: z.object({ subscription: z.literal(o.subscription) }) }),
+    status: z.enum(["draft", "open", "paid", "void", "uncollectible"]),
+    status_transitions: z.object({ finalized_at: time.nullable() }),
+  }, 24);
+  const lines = [];
+  let remaining = 96;
+  for (const invoice of out) {
+    if (["draft", "void"].includes(invoice.status)) continue;
+    const at = invoice.status_transitions.finalized_at;
+    check(at !== null && at <= io.now);
+    if (at < o.changeAt) continue;
+    check(remaining > 0);
+    const page = await list(io, o, "/v1/invoices/" + invoice.id + "/lines", {}, {
+      object: z.literal("line_item"), id: native("il"), invoice: z.literal(invoice.id),
+      currency: z.literal(o.currency), subtotal: signed,
+      parent: z.union([z.object({ type: z.literal("invoice_item_details") }),
+        z.object({ type: z.literal("subscription_item_details"), subscription_item_details: z.object({
+          subscription: z.literal(o.subscription), subscription_item: native("si"), proration: flag }) })]),
+      pricing: z.object({ type: z.literal("price_details"),
+        price_details: z.object({ price: native("price") }) }).nullable(),
+    }, remaining);
+    remaining -= page.out.length;
+    for (const line of page.out) {
+      const detail = line.parent.subscription_item_details;
+      if (!detail || !o.expectedItems.some(i => i.item === detail.subscription_item)) continue;
+      lines.push({ item: token(detail.subscription_item), line: token(line.id), at,
+        type: detail.proration ? "adjustment" : "regular", subtotalMinor: line.subtotal,
+        price: line.pricing ? token(line.pricing.price_details.price) : null });
+    }
+  }
+  return { ...o, price: token(o.targetPrice), lines,
+    items: o.expectedItems.map(i => ({ item: token(i.item), quantity: i.quantity })) };
+}
 const migration = {
   name: "stripe_first_regular_price", kind: "local", evidenceFields: ["items", "lines"],
   description: "Did each selected item use the target price and expected subtotal on its first regular line? Equal-time candidates stay ambiguous.",
-  config: obj({ ...money, changeAt: time, price: alias, unitMinor: amount,
-    items: rows({ item: alias, quantity: z.int().min(1).max(1000) }, 32).min(1),
+  kinds: ["local", "hybrid"], kindFor: o => o.subscription ? "hybrid" : "local",
+  config: z.union([obj({ ...money, changeAt: time, price: alias, unitMinor: amount,
+    items: rows({ item: alias, quantity }, 32).min(1),
     lines: rows({ item: alias, line: alias, at: time, type: lineType, price: alias.nullable(), subtotalMinor: signed }, 96) }),
+    obj({ ...money, changeAt: time, subscription: native("sub"), targetPrice: native("price"), unitMinor: amount,
+      expectedItems: rows({ item: native("si"), quantity }, 32).min(1) })]),
   answer: obj({ ...money, changeAt: time, price: alias,
     items: rows({ item: alias, at: time.nullable(), candidates: z.array(alias).max(96), expectedMinor: count,
       observedPrice: alias.nullable(), differenceMinor: z.int().nullable(),
       result: z.enum(["missing", "ambiguous", "unknown_price", "wrong_price", "wrong_subtotal", "matched"]) }, 32),
     excluded: rows({ line: alias, reason: z.enum(["before_change", "adjustment", "later"]) }, 96) }),
   async collect(o, io) {
+    if (o.subscription) o = await billedLines(o, io);
     distinct(o.items.map(i => i.item));
     distinct(o.lines.map(l => l.line));
     check(o.changeAt <= io.now && o.lines.every(l => l.at <= io.now && o.items.some(i => i.item === l.item)));
@@ -331,16 +493,48 @@ const migration = {
 };
 
 const lookup = { requested: alias, returned: alias.nullable() };
+async function issuingLinks(o, io) {
+  check(o.since <= io.now);
+  const { out } = await list(io, o, "/v1/issuing/disputes", period(o.since, io.now + 1), {
+    id: native("idp"), object: z.literal("issuing.dispute"), transaction: native("ipi"), created: time,
+  }, 15);
+  check(out.every(d => d.created >= o.since && d.created <= io.now));
+  const disputes = out.map(d => ({ dispute: token(d.id), transaction: token(d.transaction) }));
+  const transactions = [], authorizations = [], linked = new Set();
+  async function read(kind, id, fields) {
+    try {
+      const { body } = await io.get("/v1/issuing/" + kind + "s/" + id);
+      return z.object({ ...fields, object: z.literal("issuing." + kind), livemode: z.literal(o.live) }).parse(body);
+    } catch (error) {
+      if (error instanceof CollectionFailure && error.code === "not_found") return null;
+      throw error;
+    }
+  }
+  for (const id of unique(out.map(d => d.transaction))) {
+    const tx = await read("transaction", id, { id: native("ipi"), authorization: native("iauth").nullable() });
+    const auth = tx?.id === id && tx.authorization;
+    if (auth) linked.add(auth);
+    transactions.push({ requested: token(id), returned: tx && token(tx.id), authorization: auth ? token(auth) : null });
+  }
+  for (const id of linked) {
+    const auth = await read("authorization", id, { id: native("iauth") });
+    authorizations.push({ requested: token(id), returned: auth && token(auth.id) });
+  }
+  return { ...o, disputes, transactions, authorizations };
+}
 const chain = {
   name: "stripe_issuing_blocked_references", kind: "local", evidenceFields: ["disputes", "transactions", "authorizations"],
   description: "Which Issuing disputes trace to an authorization? Group the first blocked lookups by requested reference.",
-  config: obj({ live: flag, disputes: rows({ dispute: alias, transaction: alias }, 48),
+  kinds: ["local", "direct"], kindFor: o => o.since !== undefined ? "direct" : "local",
+  config: z.union([obj({ live: flag, disputes: rows({ dispute: alias, transaction: alias }, 48),
     transactions: rows({ ...lookup, authorization: alias.nullable() }), authorizations: rows(lookup) }),
+    obj({ live: flag, since: time })]),
   answer: obj({ live: flag, verified: rows({ dispute: alias, transaction: alias, authorization: alias }),
     pending: rows({ kind: z.enum(["transaction", "authorization"]), reference: alias, returned: alias.nullable(),
       reason: z.enum(["not_checked", "inconclusive", "wrong_reference", "no_authorization_reference"]),
       disputes: z.array(alias).max(48) }), unusedTransactions: count, unusedAuthorizations: count }),
-  async collect(o) {
+  async collect(o, io) {
+    if (o.since !== undefined) o = await issuingLinks(o, io);
     distinct(o.disputes.map(d => d.dispute));
     for (const records of [o.transactions, o.authorizations]) distinct(records.map(r => r.requested));
     const verified = [], blocked = new Map(), visited = new Set();
@@ -368,16 +562,25 @@ const chain = {
 
 const deliverySummary = obj({ deliveries: count, attempts: count, completed: count, delayed: count, delayedShare: ratio,
   pending: count.nullable(), unresolved: count });
+const deliveryScope = { live: flag, destination: alias, duration: windows.duration, followUp: time,
+  delayThreshold: time, completeThrough: time, complete: flag };
 const lag = {
-  name: "stripe_destination_delivery_trend", kind: "local", evidenceFields: ["attempts", "completeThrough", "complete"],
+  name: "stripe_destination_delivery_trend", kind: "local", evidenceFields: ["attempts", "completeThrough", "complete", "httpLog"],
   description: "How did webhook delay and open deliveries change at equal follow-up? Delayed share is conditional on observed completion.",
-  config: obj({ live: flag, destination: alias, ...windows, followUp: time, delayThreshold: time,
-    completeThrough: time, complete: flag, attempts: rows({ destination: alias, delivery: alias, started: time,
-      at: time, success: flag }, 1000) }),
+  config: z.union([obj({ ...deliveryScope, baselineStart: time, attempts: rows({
+    destination: alias, delivery: alias, started: time, at: time, success: flag }, 1000) }),
+    obj({ ...deliveryScope, httpLog: rows({ destination: alias, event: native("evt"), created: time,
+      at: time, status: z.int().min(100).max(599), livemode: flag }, 1000) })]),
   answer: obj({ live: flag, destination: alias, ...windows, followUp: time, delayThreshold: time, complete: flag,
     baseline: deliverySummary, recent: deliverySummary, excludedOtherDestination: count, excludedOutside: count,
     excludedAfterFollowUp: count }),
   async collect(o, io) {
+    if (o.httpLog) {
+      check(o.httpLog.every(r => r.livemode === o.live));
+      o = { ...o, baselineStart: time.parse(o.completeThrough - o.followUp - 2 * o.duration),
+        attempts: o.httpLog.map(r => ({ destination: r.destination, delivery: r.event, started: r.created,
+          at: r.at, success: r.status >= 200 && r.status < 300 })) };
+    }
     const { live, destination, baselineStart, duration, followUp, delayThreshold, complete } = o;
     const end = baselineStart + 2 * duration;
     check(followUp > delayThreshold && end + followUp <= o.completeThrough && o.completeThrough <= io.now);

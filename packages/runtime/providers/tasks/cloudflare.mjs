@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
 const obj = z.strictObject;
@@ -29,22 +30,50 @@ function dated({ start, end }, now) {
 function scoped(o, ...sources) {
   for (const s of sources) check(o.account === s.account);
 }
-const local = (name, description, config, answer, evidenceFields, collect) =>
-  ({ kind: "local", name, description, config: obj(config), answer: obj(answer), evidenceFields, collect });
+const local = (name, description, config, answer, evidenceFields, collect, historyKey) =>
+  ({ kind: "local", name, description, config: config instanceof z.ZodObject ? config : obj(config),
+    answer: obj(answer), evidenceFields, collect, historyKey });
+
+const checkpoint = z.literal("checkpoint");
+function prior(io, schema) {
+  check(io.history);
+  const row = io.history.previous;
+  if (!row) return null;
+  check(row.at < io.now);
+  return schema.parse(row.value);
+}
+// Only an authoritative full export can replace an accumulated partial ledger.
+function accumulate(batch, schema, io) {
+  const previous = prior(io, schema);
+  const records = index(batch.rows);
+  if (previous && !batch.complete) {
+    check(batch.account === previous.account);
+    const retained = index(previous.rows);
+    for (const [id, row] of records) {
+      check(!retained.has(id) || isDeepStrictEqual(retained.get(id), row));
+      retained.set(id, row);
+    }
+    return schema.parse({ ...batch, rows: [...retained.values()] });
+  }
+  return batch;
+}
 
 // Existing notices only. Prefix tokens are opaque aliases in a dated service inventory.
 const notice = obj({ id: alias, prefix: alias, at: time.nullable() });
+const noticeBatch = rows(notice);
 const bgp = local("cf_service_notice_timeline",
   "Which recorded routing notices coincide with the service interruption under the dated inventory?",
   { ...account, service: alias, window: period,
     inventory: obj({ ...account, service: alias, ...complete,
       assignments: list(obj({ prefix: alias, active: period })) }),
-    notices: rows(notice) },
+    notices: noticeBatch, rememberNotices: z.literal(true).optional() },
   { service: alias, window: period, inventoryComplete: bool, noticesComplete: bool,
     timeline: list(notice.extend({ classification: z.enum(["coincides", "outside_window", "not_assigned",
       "time_unknown", "assignment_unknown"]) })) },
-  ["inventory", "notices"], async (o, { now }) => {
-    const { service, window, inventory, notices } = o;
+  ["inventory", "notices"], async (o, io) => {
+    const { service, window, inventory } = o;
+    const { now } = io;
+    const notices = o.rememberNotices ? accumulate(o.notices, noticeBatch, io) : o.notices;
     scoped(o, inventory);
     dated(window, now);
     check(inventory.service === service);
@@ -58,22 +87,38 @@ const bgp = local("cf_service_notice_timeline",
         t < window.start || t >= window.end ? "outside_window" : assigned ? "coincides" :
           inventory.complete ? "not_assigned" : "assignment_unknown" };
     }).sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
+    if (o.rememberNotices) io.history.save(notices);
     return { service, window, inventoryComplete: inventory.complete, noticesComplete: notices.complete, timeline };
-  });
+  }, o => o.rememberNotices ? { account: o.account, service: o.service, window: o.window } : null);
 
 const ref = obj({ type: z.enum(["domain", "address"]), value: alias });
 const key = r => r.type + "/" + r.value;
 const indicator = ref.extend({ id: alias, dataset: alias, event: alias });
-const issue = obj({ id: alias, state: z.enum(["open", "resolved"]).nullable(), references: list(ref, 12) });
+const caseIdentity = { id: alias, state: z.enum(["open", "resolved"]).nullable() };
+const issue = obj({ ...caseIdentity, references: list(ref, 12) });
+const cases = rows(issue, 24).extend(account);
+const flatCases = obj({ ...account, ...complete, links: list(ref.extend(caseIdentity), 288) });
+function groupCases(source) {
+  if (!source.links) return source;
+  const grouped = new Map();
+  for (const { id, state, type, value } of source.links) {
+    const row = grouped.get(id) ?? { id, state, references: [] };
+    check(row.state === state);
+    row.references.push({ type, value });
+    grouped.set(id, row);
+  }
+  return cases.parse({ account: source.account, complete: source.complete, rows: [...grouped.values()] });
+}
 const linked = obj({ issue: alias, indicators: list(alias, 24) });
 const campaign = local("cf_campaign_issue_queue",
   "Which account issues explicitly cite indicators from this dataset and event, by recorded issue state?",
   { ...account, dataset: alias, event: alias, indicators: rows(indicator, 24),
-    issues: rows(issue, 24).extend(account) },
+    issues: z.union([cases, flatCases]) },
   { dataset: alias, event: alias, issuesComplete: bool, indicatorsComplete: bool, open: list(linked),
     resolved: list(linked), unknown: list(linked), noObservedIssue: list(alias) },
   ["indicators", "issues"], async o => {
-    const { dataset, event, issues, indicators } = o;
+    const { dataset, event, indicators } = o;
+    const issues = groupCases(o.issues);
     scoped(o, issues);
     const selected = indicators.rows.filter(i => i.dataset === dataset && i.event === event);
     const unmatched = new Set(index(selected).keys());
@@ -112,13 +157,23 @@ function resolve(row, snapshot) {
 const routes = {
   kind: "hybrid", name: "cf_route_reference_changes", description:
   "Which routes lost a unique tunnel-side reference between two account captures? Traffic is unobserved.",
-  config: obj({ accountId: tag, before: capture }),
+  config: obj({ accountId: tag, before: z.union([capture, checkpoint]) }),
+  kinds: ["hybrid", "direct"],
+  kindFor: o => o.before === "checkpoint" ? "direct" : "hybrid",
+  historyKey: o => o.before === "checkpoint" ? { accountId: o.accountId } : null,
   answer: obj({ before: time, after: time, routesComplete: bool, tunnelsComplete: bool,
     routes: list(obj({ route: alias, before: match, after: match, change: z.enum(["new_ambiguity", "lost",
       "switched", "unchanged", "pending", "route_removed", "route_added", "previously_unresolved"]) })) }),
   evidenceFields: ["before"],
-  async collect({ accountId, before }, io) {
-    check(before.accountId === accountId && before.at < io.now);
+  async collect({ accountId, before: source }, io) {
+    const rolling = source === "checkpoint";
+    const before = rolling ? prior(io, capture) : source;
+    if (before) {
+      check(before.accountId === accountId && before.at < io.now);
+      if (rolling) check(before.at === io.history.previous.at);
+      index(before.tunnels.rows);
+    }
+    const a = before && index(before.routes.rows);
     const base = "/client/v4/accounts/" + accountId + "/magic/";
     const current = async resource => z.array(z.object({ id: tag }).passthrough()).max(16)
       .parse((await detail(io, base + resource))[resource]);
@@ -129,9 +184,10 @@ const routes = {
       id: t.id, cloudflare: t.cloudflare_endpoint, customer: t.customer_endpoint ?? null }));
     const after = capture.parse({ accountId, at: io.now, routes: { complete: true, rows: routesNow },
       tunnels: { complete: true, rows: [...gre, ...ipsec] } });
-    index(before.tunnels.rows);
     index(after.tunnels.rows);
-    const a = index(before.routes.rows), b = index(after.routes.rows);
+    const b = index(after.routes.rows);
+    if (rolling) io.history.save(after);
+    if (!before) return io.history.bootstrap();
     const routes = union(a.keys(), b.keys()).map(route => {
       const x = resolve(a.get(route), before), y = resolve(b.get(route), after);
       const change = x.state === "unresolved" || y.state === "unresolved" ? "pending" :
@@ -160,14 +216,35 @@ function merge(intervals, window, now) {
   return result;
 }
 const seconds = spans => spans.reduce((total, r) => total + r.end - r.start, 0);
+const intervals = obj({ monitor: alias, coverage: list(period, 64),
+  interruptions: list(period, 64), interruptionsComplete: bool });
+const buckets = obj({ monitor: alias, interruptionsComplete: bool,
+  buckets: list(obj({ at: time, seconds: count.positive(), state: z.enum(["up", "down", "unknown"]) }), 64) });
+function unpackBuckets(source, now) {
+  if (!source.buckets) return source;
+  const coverage = [], interruptions = [];
+  let end = 0;
+  for (const row of [...source.buckets].sort((a, b) => a.at - b.at)) {
+    check(row.at >= end);
+    end = row.at + row.seconds;
+    check(end <= now);
+    const span = { start: row.at, end };
+    if (row.state !== "unknown") coverage.push(span);
+    if (row.state === "down") interruptions.push(span);
+  }
+  return intervals.parse({ monitor: source.monitor, interruptionsComplete: source.interruptionsComplete,
+    coverage, interruptions });
+}
 const monitor = local("cf_observed_interruption_time",
   "How much monitor coverage was interrupted without counting overlaps, and when are the gaps?",
-  { monitor: alias, window: period, observations: obj({ monitor: alias, coverage: list(period, 64),
-    interruptions: list(period, 64), interruptionsComplete: bool }) },
+  { monitor: alias, window: z.union([period, obj({ lastSeconds: time.positive() })]),
+    observations: z.union([intervals, buckets]) },
   { monitor: alias, window: period, gaps: list(period, 65), observedInterruptions: list(period, 128),
     coveredMinutes: z.number(), interruptedMinutes: z.number(), outsideCoverageMinutes: z.number(),
     percentOfCoverage: z.number().nullable(), interruptionsComplete: bool },
-  ["observations"], async ({ monitor, window, observations: obs }, { now }) => {
+  ["observations"], async ({ monitor, window: selected, observations }, { now }) => {
+    const window = selected.lastSeconds ? period.parse({ start: now - selected.lastSeconds, end: now }) : selected;
+    const obs = unpackBuckets(observations, now);
     dated(window, now);
     check(monitor === obs.monitor);
     const coverage = merge(obs.coverage, window, now), outages = merge(obs.interruptions, window, now);
@@ -187,13 +264,37 @@ const monitor = local("cf_observed_interruption_time",
 
 const ledger = obj({ queue: alias, window: period, opening: count.nullable(), arrivals: count.nullable(),
   completions: count.nullable(), discarded: count.nullable(), closing: count.nullable() });
+const counters = obj({ queue: alias, epoch: alias, at: time, balance: count.nullable(),
+  arrivals: count.nullable(), completions: count.nullable(), discarded: count.nullable() });
+function queueLedger(o, io) {
+  const current = o.ledger;
+  check(current.queue === o.queue && current.at <= io.now && current.at >= o.window.seconds);
+  const previous = prior(io, counters);
+  if (!previous) {
+    io.history.save(current);
+    return io.history.bootstrap();
+  }
+  check(previous.queue === current.queue && previous.epoch === current.epoch &&
+    previous.at <= io.history.previous.at && current.at - previous.at === o.window.seconds);
+  const delta = key => current[key] === null || previous[key] === null ? null : current[key] - previous[key];
+  const result = ledger.parse({ queue: o.queue, window: { start: previous.at, end: current.at },
+    opening: previous.balance, closing: current.balance, arrivals: delta("arrivals"),
+    completions: delta("completions"), discarded: delta("discarded") });
+  io.history.save(current);
+  return result;
+}
 const throughput = local("cf_queue_balance",
   "Was work accumulating during the target period, or was available demand served? Requires independent queue totals.",
-  { queue: alias, window: period, target: count.positive(), ledger },
+  obj({ queue: alias, window: z.union([period, obj({ seconds: time.positive() })]),
+    target: count.positive(), ledger: z.union([ledger, counters]) })
+    .refine(o => ("seconds" in o.window) === ("epoch" in o.ledger)),
   { ledger, target: count, shortfall: count.nullable(), growth: z.int().nullable(), residual: z.int().nullable(),
     assessment: z.enum(["unknown", "inconsistent", "accumulation", "discards", "low_demand", "target_met", "backlog"]) },
-  ["ledger"], async ({ queue, window, target, ledger }, { now }) => {
-    dated(window, now);
+  ["ledger"], async (o, io) => {
+    const { queue, target } = o;
+    const ledger = o.window.seconds ? queueLedger(o, io) : o.ledger;
+    const window = o.window.seconds ? ledger.window : o.window;
+    dated(window, io.now);
     check(queue === ledger.queue && window.start === ledger.window.start && window.end === ledger.window.end);
     const { opening, arrivals, completions, discarded, closing } = ledger;
     const shortfall = completions === null ? null : Math.max(0, target - completions);
@@ -204,21 +305,25 @@ const throughput = local("cf_queue_balance",
       growth > 0 ? "accumulation" : discarded > 0 ? "discards" :
       shortfall === 0 ? "target_met" : closing === 0 ? "low_demand" : "backlog";
     return { ledger, target, shortfall, growth, residual, assessment };
-  });
+  }, o => o.window.seconds ? { queue: o.queue, epoch: o.ledger.epoch, seconds: o.window.seconds } : null);
 
 const verdict = z.enum(["malicious", "clean", "inconclusive"]);
 const finding = obj({ id: alias, address: alias });
 const review = finding.extend({ at: time, verdict });
+const reviewBatch = rows(review, 96).extend(account);
 const messages = local("cf_message_review_queue",
   "Which message references lack a recent conclusive assessment in the authorized review history?",
   { ...account, message: alias, ttlSeconds: count.positive(),
-    findings: rows(finding).extend({ ...account, message: alias }), history: rows(review, 96).extend(account) },
+    findings: rows(finding).extend({ ...account, message: alias }), history: reviewBatch,
+    rememberReviews: z.literal(true).optional() },
   { message: alias, asOf: time, ttlSeconds: count, findingsComplete: bool, historyComplete: bool,
     pending: count, references: list(obj({ address: alias, findings: list(alias), latest: list(alias, 96),
       ageSeconds: count.nullable(), verdict: verdict.nullable(),
       status: z.enum(["expired", "inconclusive", "missing", "current", "partial_history"]) })) },
-  ["findings", "history"], async (o, { now }) => {
-    const { findings, history, message, ttlSeconds } = o;
+  ["findings", "history"], async (o, io) => {
+    const { findings, message, ttlSeconds } = o;
+    const { now } = io;
+    const history = o.rememberReviews ? accumulate(o.history, reviewBatch, io) : o.history;
     scoped(o, findings, history);
     check(findings.message === message);
     index(findings.rows);
@@ -236,26 +341,33 @@ const messages = local("cf_message_review_queue",
           ageSeconds >= ttlSeconds ? "expired" : verdict === "inconclusive" ? "inconclusive" :
             history.complete ? "current" : "partial_history" };
     });
+    if (o.rememberReviews) io.history.save(history);
     return { message, asOf: now, ttlSeconds, findingsComplete: findings.complete, historyComplete: history.complete,
       pending: references.filter(r => r.status !== "current").length, references };
-  });
+  }, o => o.rememberReviews ? { account: o.account, message: o.message } : null);
 
 const mode = z.enum(["on", "off", "default_off"]).nullable();
 const groups = rows(obj({ package: alias, group: alias, mode })).extend({ zone: alias, at: time });
 const packages = local("cf_package_mode_changes",
   "Which legacy WAF groups changed mode in the same zone and package between authorized captures?",
-  { zone: alias, package: alias, approved: groups, current: groups },
+  obj({ zone: alias, package: alias, approved: z.union([groups, obj({ reuseAt: time })]), current: groups,
+    rememberApproval: z.literal(true).optional() }).refine(o => o.approved.reuseAt === undefined || o.rememberApproval),
   { zone: alias, package: alias, approvedAt: time, currentAt: time, approvedComplete: bool, currentComplete: bool,
     groups: list(obj({ group: alias, approved: mode, current: mode,
       status: z.enum(["changed", "unchanged", "approved_only", "current_only", "pending"]) }), 96) },
-  ["approved", "current"], async (o, { now }) => {
-    const { zone, approved, current } = o;
-    dated({ start: approved.at, end: current.at }, now);
+  ["approved", "current"], async (o, io) => {
+    const { zone, current } = o;
+    const stored = o.rememberApproval ? prior(io, groups) : null;
+    const approved = o.approved.reuseAt === undefined ? o.approved : stored;
+    check(approved && (o.approved.reuseAt === undefined || approved.at === o.approved.reuseAt));
+    if (stored) check(isDeepStrictEqual(approved, stored));
+    dated({ start: approved.at, end: current.at }, io.now);
     function select(s) {
       check(s.zone === zone);
       return index(s.rows.filter(r => r.package === o.package), r => r.group);
     }
     const a = select(approved), b = select(current);
+    if (o.rememberApproval && !stored) io.history.save(approved);
     return { zone, package: o.package, approvedAt: approved.at, currentAt: current.at,
       approvedComplete: approved.complete, currentComplete: current.complete,
       groups: union(a.keys(), b.keys()).map(group => {
@@ -264,10 +376,21 @@ const packages = local("cf_package_mode_changes",
           status: !x ? "current_only" : !y ? "approved_only" : x.mode === null || y.mode === null ?
             "pending" : x.mode === y.mode ? "unchanged" : "changed" };
       }) };
-  });
+  }, o => o.rememberApproval ? { zone: o.zone, package: o.package, at: o.approved.reuseAt ?? o.approved.at } : null);
 
 const statistics = obj({ series: alias, category: alias, window: period, percent: z.number().min(0).max(100),
   counts: obj({ category: count, total: count }).optional() });
+const measured = z.union([statistics, statistics.omit({ counts: true }).extend({
+  partition: obj({ complete: z.literal(true), disjoint: z.literal(true),
+    rows: list(obj({ category: alias, count })) }) })]);
+function totals(record) {
+  if (!record.partition) return record;
+  const { partition, ...values } = record;
+  const selected = index(partition.rows, r => r.category).get(record.category);
+  check(selected);
+  return statistics.parse({ ...values, counts: { category: selected.count,
+    total: partition.rows.reduce((sum, row) => sum + row.count, 0) } });
+}
 const consistency = z.enum(["unavailable", "consistent", "inconsistent"]);
 function compareShare(s) {
   if (!s.counts) return "unavailable";
@@ -277,22 +400,34 @@ function compareShare(s) {
 }
 const radar = local("cf_category_share_and_volume",
   "Did category volume increase along with its reported share for comparable periods of the same series?",
-  { series: alias, category: alias, previous: statistics, current: statistics },
+  { series: alias, category: alias, previous: z.union([measured, checkpoint]), current: measured },
   { previous: statistics, current: statistics, previousCounts: consistency, currentCounts: consistency,
     changePoints: z.number(), changeOccurrences: z.int().nullable() },
-  ["previous", "current"], async ({ series, category, previous, current }, { now }) => {
-    for (const s of [previous, current]) {
-      dated(s.window, now);
+  ["previous", "current"], async ({ series, category, previous: source, current: reading }, io) => {
+    const rolling = source === "checkpoint";
+    const previous = rolling ? prior(io, statistics) : totals(source);
+    const current = totals(reading);
+    for (const s of previous ? [previous, current] : [current]) {
+      dated(s.window, io.now);
       check(series === s.series && category === s.category);
+    }
+    if (!previous) {
+      io.history.save(current);
+      return io.history.bootstrap();
     }
     check(previous.window.end <= current.window.start &&
       previous.window.end - previous.window.start === current.window.end - current.window.start);
+    if (rolling) {
+      check(previous.window.end <= io.history.previous.at);
+      io.history.save(current);
+    }
     const previousCounts = compareShare(previous), currentCounts = compareShare(current);
     return { previous, current, previousCounts, currentCounts,
       changePoints: Number((current.percent - previous.percent).toFixed(12)),
       changeOccurrences: previousCounts === "consistent" && currentCounts === "consistent" ?
         current.counts.category - previous.counts.category : null };
-  });
+  }, o => o.previous === "checkpoint" ? { series: o.series, category: o.category,
+    seconds: o.current.window.end - o.current.window.start } : null);
 
 // Project provider identifiers into reproducible lookup tokens. Discard all upstream free text.
 function token(id) {
@@ -358,7 +493,8 @@ const dlp = {
   config: obj({ accountId: tag, profileId: uuid, version: alias,
     approved: obj({ accountId: tag, profileId: uuid, version: alias,
       entries: list(obj({ id: uuid, requireValidation: bool }), 24), rules: list(uuid, 24) }),
-    references: rows(obj({ id: uuid, referencesProfile: bool.nullable() }), 64)
+    references: rows(z.union([obj({ id: uuid, referencesProfile: bool.nullable() }),
+      obj({ id: uuid, profileIds: list(uuid, 64).nullable() })]), 64)
       .extend({ accountId: tag, profileId: uuid, at: time }) }),
   evidenceFields: ["approved", "references"],
   answer: obj({ version: alias, profile: alias, referenceTime: time, referencesComplete: bool,
@@ -386,7 +522,8 @@ const dlp = {
       }),
       rules: approved.rules.map(id => {
         const row = rules.get(id);
-        const value = row ? row.referencesProfile : references.complete ? false : null;
+        const value = !row ? (references.complete ? false : null) : "profileIds" in row ?
+          (row.profileIds?.includes(profileId) ?? null) : row.referencesProfile;
         return { rule: token(id), status: value === null ? "pending" : value ? "met" : "deviation" };
       }) };
   },

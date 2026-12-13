@@ -174,10 +174,44 @@ function grid({ start, period, periods }, io) {
   check(start % period === 0 && start >= io.now - 14 * 86400 && start + periods * period <= io.now);
   return Array.from({ length: periods }, (_, i) => start + i * period);
 }
+const comparisonStart = z.union([minute, z.literal("latest_closed")]);
+function resolveWindow(o, now) {
+  if (o.start !== "latest_closed") return o;
+  return { ...o, start: minute.parse((Math.floor(now / o.period) - o.periods) * o.period) };
+}
 
 const percent = z.number().min(0).max(100);
 // Compare exact basis points before division so equality never becomes a breach.
 const basisPoints = percent.multipleOf(0.01);
+const ramp = obj({
+  firstAt: minute,
+  expiresAt: minute,
+  initialB: basisPoints,
+  finalB: basisPoints,
+  stepPoints: basisPoints.positive(),
+  everySeconds: z
+    .int()
+    .min(60)
+    .max(14 * 86400)
+    .multipleOf(60),
+}).refine((r) => r.firstAt < r.expiresAt);
+
+function rolloutTargets(schedule, times, period) {
+  if (Array.isArray(schedule)) {
+    check(schedule.every(({ at }, i) => times.includes(at) && (!i || at > schedule[i - 1].at)));
+    return times.map((at) => schedule.findLast((row) => row.at <= at)?.targetB ?? null);
+  }
+  const { firstAt, expiresAt, initialB, finalB, stepPoints, everySeconds } = schedule;
+  check([firstAt, expiresAt, everySeconds].every((t) => t % period === 0));
+  const initial = Math.round(initialB * 100);
+  const change = Math.round(finalB * 100) - initial;
+  return times.map((at) => {
+    if (at < firstAt || at >= expiresAt) return null;
+    const moved = Math.floor((at - firstAt) / everySeconds) * Math.round(stepPoints * 100);
+    return (initial + Math.sign(change) * Math.min(Math.abs(change), moved)) / 100;
+  });
+}
+
 function exceeds(a, b, target, tolerance) {
   const total = BigInt(a + b);
   const diff = BigInt(b) * 10000n - total * BigInt(Math.round(target * 100));
@@ -190,14 +224,18 @@ const rollout = {
   evidenceFields: ["schedule"],
   config: obj({
     ...windowFields,
+    start: comparisonStart,
     versionDimension: label,
     a: label,
     b: label,
     tolerancePoints: basisPoints,
-    schedule: z
-      .array(obj({ at: minute, targetB: basisPoints }))
-      .min(1)
-      .max(48),
+    schedule: z.union([
+      z
+        .array(obj({ at: minute, targetB: basisPoints }))
+        .min(1)
+        .max(48),
+      ramp,
+    ]),
   }),
   answer: obj({
     tolerancePoints: basisPoints,
@@ -216,10 +254,11 @@ const rollout = {
     ),
   }),
   async collect(o, io) {
+    o = resolveWindow(o, io.now);
     const times = grid(o, io),
       { metric, versionDimension, period, schedule, tolerancePoints } = o;
     check(o.a !== o.b && !metric.Dimensions.some((d) => d.Name === versionDimension));
-    check(schedule.every(({ at }, i) => times.includes(at) && (!i || at > schedule[i - 1].at)));
+    const targets = rolloutTargets(schedule, times, period);
     const values = { a: new Map(), b: new Map() };
     const total = await pages(
       io,
@@ -232,7 +271,10 @@ const rollout = {
         MetricDataQueries: ["a", "b"].map((Id) => ({
           Id,
           MetricStat: {
-            Metric: { ...metric, Dimensions: [...metric.Dimensions, { Name: versionDimension, Value: o[Id] }] },
+            Metric: {
+              ...metric,
+              Dimensions: [...metric.Dimensions, { Name: versionDimension, Value: o[Id] }],
+            },
             Stat: "Sum",
             Unit: "Count",
             Period: period,
@@ -264,10 +306,10 @@ const rollout = {
         }
       },
     );
-    const periods = times.map((at) => {
+    const periods = times.map((at, i) => {
       const a = values.a.get(at) ?? null,
         b = values.b.get(at) ?? null,
-        targetB = schedule.findLast((row) => row.at <= at)?.targetB ?? null;
+        targetB = targets[i];
       const missing = a === null || b === null;
       const shareB = missing || a + b === 0 ? null : (100 * b) / (a + b);
       const deltaPoints = shareB === null || targetB === null ? null : shareB - targetB;
@@ -338,7 +380,10 @@ const latency = {
     missing: z.array(stamp),
     used: z.array(obj({ row: count, at: stamp, samples: count, average: z.number() })),
     rejected: z.array(
-      obj({ row: count, reason: z.enum(["scope", "metric", "period", "unit", "time", "sample", "duplicate"]) }),
+      obj({
+        row: count,
+        reason: z.enum(["scope", "metric", "period", "unit", "time", "sample", "duplicate"]),
+      }),
     ),
   }),
   async collect(o, io) {
@@ -419,6 +464,28 @@ async function averages(o, io) {
   return times.map((at) => points.get(at) ?? null);
 }
 const outside = (v, b) => (v === null || b.min === null ? null : v < b.min || v > b.max);
+const serviceCalendar = obj({
+  utcWeekdays: z.array(z.int().min(1).max(7)).min(1).max(7).refine(distinct),
+  excludeDates: z.array(z.iso.date()).max(366).refine(distinct),
+  windows: z.int().min(2).max(6),
+});
+function calendarStarts(o, now, span) {
+  if (Array.isArray(o.equivalentStarts)) return o.equivalentStarts;
+  const { utcWeekdays, excludeDates, windows } = o.equivalentStarts;
+  const eligible = (at) =>
+    utcWeekdays.includes(new Date(at * 1000).getUTCDay() || 7) &&
+    !excludeDates.includes(iso(at).slice(0, 10));
+  const starts = [];
+  // A window lasts at most one day. Check both dates if it spans midnight.
+  check(86400 % o.period === 0);
+  for (let days = 1; days <= 14 && starts.length < windows; days++) {
+    const at = o.start - days * 86400;
+    if (at < 0 || at < now - 14 * 86400) break;
+    if (at + span <= o.start - span && eligible(at) && eligible(at + span - 1)) starts.unshift(at);
+  }
+  check(starts.length === windows);
+  return starts;
+}
 const anomaly = {
   name: "aws_cloudwatch_compare_reference_bands",
   kind: "hybrid",
@@ -427,9 +494,10 @@ const anomaly = {
   evidenceFields: ["equivalentStarts"],
   config: obj({
     ...windowFields,
+    start: comparisonStart,
     unit: z.enum(["Count", "Milliseconds", "Percent", "Seconds", "Bytes"]),
     periods: z.int().min(2).max(24),
-    equivalentStarts: z.array(minute).min(2).max(6).refine(distinct),
+    equivalentStarts: z.union([z.array(minute).min(2).max(6).refine(distinct), serviceCalendar]),
   }),
   answer: obj({
     previous: band,
@@ -446,23 +514,26 @@ const anomaly = {
     ),
   }),
   async collect(o, io) {
+    o = resolveWindow(o, io.now);
     const times = grid(o, io),
       span = o.period * o.periods,
       prior = o.start - span;
+    const equivalentStarts = calendarStarts(o, io.now, span);
     check(
-      o.equivalentStarts.every((at, i) => at + span <= prior && (!i || at >= o.equivalentStarts[i - 1] + span)),
+      equivalentStarts.every((at, i) => at + span <= prior && (!i || at >= equivalentStarts[i - 1] + span)),
     );
+    for (const start of [prior, ...equivalentStarts]) grid({ ...o, start }, io);
     const recent = await averages(o, io),
       previous = range(prior, await averages({ ...o, start: prior }, io)),
       calendar = [];
-    for (const start of o.equivalentStarts) calendar.push(await averages({ ...o, start }, io));
+    for (const start of equivalentStarts) calendar.push(await averages({ ...o, start }, io));
     return {
       previous,
-      equivalentStarts: o.equivalentStarts,
+      equivalentStarts,
       points: times.map((at, i) => {
         const value = recent[i],
           equivalent = range(
-            o.equivalentStarts[0] + i * o.period,
+            equivalentStarts[0] + i * o.period,
             calendar.map((c) => c[i]),
           );
         const a = outside(value, previous),
@@ -487,20 +558,100 @@ const plan = { ...scope, revision: alias, effectiveAt: stamp, expiresAt: stamp }
 function active(p, io) {
   check(scoped(p, io) && p.effectiveAt <= io.now && p.expiresAt > io.now);
 }
+const relation = z.enum(["same", "distinct"]);
+const field = z.enum(["SubnetId", "VpcId", "AvailabilityZone"]);
+const port = z.int().min(0).max(65535);
+const protocol = z.enum(["tcp", "udp"]);
+const ipv4 = z.ipv4(),
+  cidr = z.cidrv4();
+const approvedCases = z
+  .array(obj({ id: alias, ip: ipv4, protocol, port }))
+  .min(1)
+  .max(8)
+  .refine((rows) => distinct(rows.map((r) => r.id)));
+
+// Resolve all three checks against a single approved deployment revision.
+// Current EC2 observations never supply missing targets, rules or clients.
+const deployment = obj({
+  ...plan,
+  nodes: z
+    .array(
+      obj({
+        name: alias,
+        interface: eni,
+        allocations: z.array(allocation).max(24).optional(),
+      }),
+    )
+    .min(1)
+    .max(24),
+  constraints: z
+    .array(
+      obj({
+        rule: alias,
+        field,
+        relation,
+        nodes: z.array(alias).min(2).max(6).refine(distinct),
+      }),
+    )
+    .min(1)
+    .max(4)
+    .optional(),
+  services: z
+    .array(
+      obj({
+        node: alias,
+        protocol,
+        port,
+        clients: z
+          .array(obj({ id: alias, ip: ipv4 }))
+          .min(1)
+          .max(8),
+      }),
+    )
+    .min(1)
+    .max(8)
+    .optional(),
+}).refine(({ nodes, constraints = [], services = [] }) => {
+  const names = nodes.map((n) => n.name);
+  const allocations = nodes.flatMap((n) => n.allocations ?? []);
+  return (
+    distinct(names) &&
+    distinct(nodes.map((n) => n.interface)) &&
+    allocations.length <= 24 &&
+    distinct(allocations) &&
+    distinct(constraints.map((r) => r.rule)) &&
+    constraints.every((r) => r.nodes.every((name) => names.includes(name))) &&
+    services.every((s) => names.includes(s.node))
+  );
+});
+function serviceCases(manifest, id, io) {
+  if (Array.isArray(manifest)) return manifest;
+  active(manifest, io);
+  const node = manifest.nodes.find((n) => n.interface === id);
+  check(node);
+  return approvedCases.parse(
+    manifest.services
+      .filter((s) => s.node === node.name)
+      .flatMap(({ protocol, port, clients }) => clients.map((c) => ({ ...c, protocol, port }))),
+  );
+}
 const bindings = {
   name: "aws_ec2_migration_bindings",
   kind: "hybrid",
   description: "Which Elastic IP allocations differ from the interface targets in a current migration plan?",
   evidenceFields: ["plan"],
   config: obj({
-    plan: obj({
-      ...plan,
-      targets: z
-        .array(obj({ allocation, expected: eni }))
-        .min(1)
-        .max(24)
-        .refine((rows) => distinct(rows.map((r) => r.allocation))),
-    }),
+    plan: z.union([
+      obj({
+        ...plan,
+        targets: z
+          .array(obj({ allocation, expected: eni }))
+          .min(1)
+          .max(24)
+          .refine((rows) => distinct(rows.map((r) => r.allocation))),
+      }),
+      deployment.refine((p) => p.nodes.some((n) => n.allocations?.length)),
+    ]),
   }),
   answer: obj({
     revision: alias,
@@ -517,7 +668,12 @@ const bindings = {
   }),
   async collect({ plan }, io) {
     active(plan, io);
-    const ids = plan.targets.map((t) => t.allocation);
+    const targets =
+      plan.targets ??
+      plan.nodes.flatMap((n) =>
+        (n.allocations ?? []).map((allocation) => ({ allocation, expected: n.interface })),
+      );
+    const ids = targets.map((t) => t.allocation);
     const response = await io.aws("ec2", "describe-addresses", {
       Filters: [{ Name: "allocation-id", Values: ids }],
     });
@@ -531,7 +687,7 @@ const bindings = {
     return {
       revision: plan.revision,
       observedAt: io.now,
-      bindings: plan.targets.map((t) => {
+      bindings: targets.map((t) => {
         const found = rows.filter((r) => r.AllocationId === t.allocation);
         const actual = found.length === 1 ? (found[0].NetworkInterfaceId ?? null) : null;
         return {
@@ -571,8 +727,6 @@ async function interfaces(io, ids) {
   for (const r of rows) check(ids.includes(r.NetworkInterfaceId) && r.OwnerId === io.accountId);
   return rows;
 }
-const relation = z.enum(["same", "distinct"]);
-const field = z.enum(["SubnetId", "VpcId", "AvailabilityZone"]);
 const fieldType = {
   SubnetId: z.string().regex(/^subnet-(?:[0-9a-f]{8}|[0-9a-f]{17})$/),
   VpcId: z.string().regex(/^vpc-(?:[0-9a-f]{8}|[0-9a-f]{17})$/),
@@ -585,14 +739,19 @@ const network = {
     "Which pairwise deployment constraints disagree with current interface metadata? Missing or duplicate observations remain unresolved.",
   evidenceFields: ["plan"],
   config: obj({
-    plan: obj({
-      ...plan,
-      rules: z
-        .array(obj({ rule: alias, field, relation, interfaces: z.array(eni).min(2).max(6).refine(distinct) }))
-        .min(1)
-        .max(4)
-        .refine((rs) => distinct(rs.map((r) => r.rule))),
-    }),
+    plan: z.union([
+      obj({
+        ...plan,
+        rules: z
+          .array(
+            obj({ rule: alias, field, relation, interfaces: z.array(eni).min(2).max(6).refine(distinct) }),
+          )
+          .min(1)
+          .max(4)
+          .refine((rs) => distinct(rs.map((r) => r.rule))),
+      }),
+      deployment.refine((p) => !!p.constraints),
+    ]),
   }),
   answer: obj({
     revision: alias,
@@ -614,15 +773,27 @@ const network = {
   }),
   async collect({ plan }, io) {
     active(plan, io);
-    const rows = await interfaces(io, [...new Set(plan.rules.flatMap((r) => r.interfaces))]);
+    const rules =
+      plan.rules ??
+      plan.constraints.map(({ nodes, ...rule }) => ({
+        ...rule,
+        interfaces: nodes.map((name) => plan.nodes.find((n) => n.name === name).interface),
+      }));
+    const rows = await interfaces(io, [...new Set(rules.flatMap((r) => r.interfaces))]);
     const pairs = [];
-    for (const { rule, field, relation, interfaces: ids } of plan.rules) {
+    for (const { rule, field, relation, interfaces: ids } of rules) {
       for (const [i, left] of ids.entries())
         for (const right of ids.slice(i + 1)) {
           const [a, b] = [left, right].map((id) => rows.filter((r) => r.NetworkInterfaceId === id));
-          const known = [a, b].every((x) => x.length === 1 && fieldType[field].safeParse(x[0][field]).success);
+          const known = [a, b].every(
+            (x) => x.length === 1 && fieldType[field].safeParse(x[0][field]).success,
+          );
           const equal = known ? a[0][field] === b[0][field] : null;
-          const status = !known ? "inconclusive" : equal === (relation === "same") ? "consistent" : "divergent";
+          const status = !known
+            ? "inconclusive"
+            : equal === (relation === "same")
+              ? "consistent"
+              : "divergent";
           pairs.push({
             rule,
             field,
@@ -645,10 +816,6 @@ const network = {
   },
 };
 
-const port = z.int().min(0).max(65535);
-const protocol = z.enum(["tcp", "udp"]);
-const ipv4 = z.ipv4(),
-  cidr = z.cidrv4();
 const numberOf = (ip) => ip.split(".").reduce((n, x) => n * 256 + Number(x), 0);
 function contains(range, ip) {
   const [base, prefix] = range.split("/"),
@@ -734,11 +901,7 @@ const ingress = {
     source: z.enum(["aws", "packet"]),
     interface: eni,
     packet: packet.optional(),
-    cases: z
-      .array(obj({ id: alias, ip: ipv4, protocol, port }))
-      .min(1)
-      .max(8)
-      .refine((rows) => distinct(rows.map((r) => r.id))),
+    cases: z.union([approvedCases, deployment.refine((p) => !!p.services)]),
   }).refine((o) => (o.source === "packet" ? !!o.packet : !o.packet)),
   answer: obj({
     source: z.enum(["aws", "packet"]),
@@ -756,6 +919,7 @@ const ingress = {
   async collect(o, io) {
     check((o.source === "packet") === (o.packet !== undefined));
     if (o.packet) check(scoped(o.packet, io) && o.packet.interface === o.interface);
+    const cases = serviceCases(o.cases, o.interface, io);
     const { attached, groups, permissionOrdinals } = o.packet ?? (await readPacket(io, o.interface));
     const unresolved = [],
       usable = [];
@@ -769,7 +933,7 @@ const ingress = {
       interface: o.interface,
       unresolved,
       discarded: groups.filter((g) => !attached.includes(g.group)).length,
-      cases: o.cases.map((c) => {
+      cases: cases.map((c) => {
         const matches = [];
         for (const g of usable) {
           const rules = g.rules.flatMap((r, i) =>
@@ -840,15 +1004,35 @@ async function clauses(io, PolicyArn, VersionId) {
       skipped.push(i + 1);
       return;
     }
-    if ("Condition" in s || "NotResource" in s || "Principal" in s || "NotPrincipal" in s) conditions.push(i + 1);
+    if ("Condition" in s || "NotResource" in s || "Principal" in s || "NotPrincipal" in s)
+      conditions.push(i + 1);
     supported.push({ index: i + 1, effect: s.Effect, patterns });
   });
   return { skipped, conditions, supported };
 }
 const review = obj({ version, skipped: z.array(count), ignoredContext: z.array(count) });
+const actionCatalog = z
+  .array(action)
+  .min(1)
+  .max(24)
+  .refine((rows) => distinct(rows.map((a) => a.toLowerCase())));
+function versionLiterals(a, b) {
+  const literals = new Map();
+  for (const version of [a, b]) {
+    for (const { patterns } of version.supported) {
+      for (const pattern of patterns) {
+        if (!action.safeParse(pattern).success) continue;
+        if (!literals.has(pattern.toLowerCase())) literals.set(pattern.toLowerCase(), pattern);
+      }
+    }
+  }
+  return actionCatalog.parse([...literals.values()]);
+}
 const policies = {
   name: "aws_iam_compare_action_clauses",
   kind: "hybrid",
+  kinds: ["hybrid", "direct"],
+  kindFor: (o) => o.reviewVersionLiterals ? "direct" : "hybrid",
   description:
     "How did Action matches change by effect between two managed policy versions? Resources and conditions are not evaluated.",
   evidenceFields: ["catalog"],
@@ -856,12 +1040,9 @@ const policies = {
     policyArn: z.string().regex(/^arn:aws:iam::\d{12}:policy\/[\w+=,.@/-]{1,256}$/),
     before: version,
     after: version,
-    catalog: z
-      .array(action)
-      .min(1)
-      .max(24)
-      .refine((rows) => distinct(rows.map((a) => a.toLowerCase()))),
-  }),
+    catalog: actionCatalog.optional(),
+    reviewVersionLiterals: z.literal(true).optional(),
+  }).refine((o) => (o.catalog !== undefined) !== (o.reviewVersionLiterals === true)),
   answer: obj({
     before: review,
     after: review,
@@ -875,13 +1056,13 @@ const policies = {
       }),
     ),
   }),
-  async collect({ policyArn, before, after, catalog }, io) {
+  async collect({ policyArn, before, after, catalog, reviewVersionLiterals }, io) {
     check(policyArn.split(":")[4] === io.accountId && before !== after);
     const a = await clauses(io, policyArn, before),
       b = await clauses(io, policyArn, after);
     const summary = (version, v) => ({ version, skipped: v.skipped, ignoredContext: v.conditions });
     const rows = [];
-    for (const action of catalog)
+    for (const action of reviewVersionLiterals ? versionLiterals(a, b) : catalog)
       for (const effect of ["Allow", "Deny"]) {
         const [left, right] = [a, b].map((v) =>
           v.supported

@@ -25,3 +25,75 @@ Use opaque, non-personal identifiers for the same account. Answers can include r
 - `pd_shift_ack_deadlines` pairs up to 48 events in a shift `log` by transfer ID. Requests must fall within the shift, excluding its end. Acknowledgments may arrive later. A request exactly at its deadline remains pending. Partial coverage leaves unacknowledged requests unknown.
 - `pd_incident_pair_review_queue` requires a `queue` of up to 40 nominations and 60 decisions. Reversed pairs share the earliest nomination across groups. Earlier decisions cannot close a new review. Conflicting judgments or partial history keep the pair in the queue.
 - `pd_rehearsal_regressions` aligns `before` and `after` by workflow and step ID (32 steps per report, five typed parameters each). Only a pass followed by failure under the same criterion, version and complete parameter set counts. Changed thresholds, unknown outcomes and unpaired steps remain separate.
+
+## Optional preparation from scoped observations
+
+These alternatives use the same answers and limits as the corresponding examples above. Each JSON object below is a complete `options` example. The [PagerDuty REST specification](https://github.com/PagerDuty/api-schema/blob/main/reference/REST/openapiv3.json) describes `listServiceChangeEvents` and `getServiceCustomFieldValues`, both requiring `services.read`. These examples have only been checked with simulated responses.
+
+### Deployment integrations
+
+For `pd_incident_deployment_candidates`, replace `deployments` with up to 12 trusted streams. Only use an integration that exclusively records deployments to its declared service and environment, with event time equal to deployment time.
+
+```json
+{"incident":"I1","environment":"production","lookbackMinutes":30,"deploymentStreams":[{"service":"B","integration":"DEP","environment":"production"}]}
+```
+
+After the incident and dependency reads, each stream adds one GET to `/services/{id}/change_events`, filtered by `integration_ids[]` and the UTC `since` and `until` window. Only the affected service and current direct technical dependencies are eligible. The collector rejects ambiguous service references, mismatched integrations, pagination and more than 48 total events. Results always have partial coverage because the selected integrations cannot prove completeness. For mixed change streams keep using verified deployment records.
+
+### Action release ledger
+
+For `pd_incident_action_records`, a service ledger can replace per-invocation assignments if it explicitly guarantees which version every invocation created within each interval used.
+
+```json
+{"incident":"I1","catalog":{"service":"A","coverage":"partial","versionAtCreation":[{"action":"B","version":"v3","from":1699996500,"until":1700000000}]}}
+```
+
+Intervals include `from` and exclude `until`. Windows for the same action cannot overlap. Missing creation timestamps and gaps leave invocations unbound. This requires authoritative version-at-creation semantics. Use the exact invocation ID mode for pinned versions, exceptions or uncertain cutovers.
+
+### Service classification
+
+For `pd_team_field_backlog`, authorize up to 12 service IDs and map observed class field values to policy classes.
+
+```json
+{"services":["A","B"],"classField":"TIER","classes":[{"value":"p0","class":"critical"},{"value":"p3","class":"experimental"}],"policy":{"version":"v2","rules":[{"rule":"r1","class":"critical","field":"ONCALL"}]}}
+```
+
+This mode reads service detail and custom fields for every selected ID, at most 24 reads. Only a single string with an exact mapping can select a class. Unmapped or absent labels and more than 24 applicable pairs abort the collection. The host still supplies the authorized mapping and policy. Field values remain private.
+
+### Update schedule
+
+For `pd_incident_update_deadlines`, reuse a policy with offsets from the incident's recorded opening. Expand each commitment across explicit channels, up to 40 unique commitment/channel pairs.
+
+```json
+{"incident":"I1","schedule":{"offsets":[{"commitment":"first","minutesAfterOpening":15,"channels":["A","B"]}]},"publications":{"incident":"I1","cutoff":1700000000,"channels":[{"channel":"A","coverage":"complete"},{"channel":"B","coverage":"partial"}],"records":[{"incident":"I1","commitment":"first","channel":"A","at":1699997000}]}}
+```
+
+The host still supplies agreed deadlines, actual receipts, coverage and cutoff. A missing channel has unknown coverage.
+
+## Incremental local evidence
+
+Enable [encrypted history](../history.md) and use a distinct `journal` account and stream per authorized source. These three modes make no network requests. Keep the same stream across consecutive collections. Evidence files may supply `log`, `queue` or `after` while the selection stays fixed.
+
+For shifts and reviews, start with a snapshot using `afterCutoff: null`. Then supply only new records strictly after the previous inclusive cutoff and through the next cutoff. Set `afterCutoff` to the previous cutoff. Gaps, expired or absent required baselines, repeated intervals, out-of-window rows and accumulated overflow fail closed. Partial coverage persists. For corrections or reset, choose a new stream and provide a new snapshot.
+
+**Shift acknowledgments.** For `pd_shift_ack_deadlines`, the shift interval and deadline are part of the history key. The host still supplies the shift policy, coverage and transfer events. The total limit is 48 events.
+
+```json
+{"journal":{"account":"acme","stream":"west"},"shift":"morning","start":1699996400,"end":1700000000,"deadlineMinutes":15,"log":{"shift":"morning","afterCutoff":null,"cutoff":1699999900,"coverage":"complete","events":[{"transfer":"t1","type":"request","at":1699998800}]}}
+```
+
+The next `log` can be just `{"shift":"morning","afterCutoff":1699999900,"cutoff":1700000000,"coverage":"complete","events":[{"transfer":"t1","type":"ack","at":1700000000}]}`.
+
+**Incident reviews.** For `pd_incident_pair_review_queue`, keep up to 40 nominations and 60 decisions across all batches. Supply actual nominations, judgments and coverage for the same review scope.
+
+```json
+{"journal":{"account":"acme","stream":"west"},"queue":{"afterCutoff":null,"cutoff":1699999900,"coverage":"complete","nominations":[{"a":"A","b":"B","group":"g1","at":1699996400}],"decisions":[]}}
+```
+
+A later `queue` can be `{"afterCutoff":1699999900,"cutoff":1700000000,"coverage":"complete","nominations":[],"decisions":[{"a":"B","b":"A","decision":"confirmed","at":1699999990}]}`.
+
+**Rehearsals.** For `pd_rehearsal_regressions`, provide just the newest real report with complete step parameters. The first observation per workflow seeds history without a comparison. Each later report must be strictly newer. Expiry requires another baseline.
+
+```json
+{"journal":{"account":"acme","stream":"west"},"after":{"workflow":"failover","at":1699996400,"steps":[{"step":"A","criterion":"elapsed","version":"v1","parameters":[{"key":"seconds","value":60}],"result":"pass"}]}}
+```
