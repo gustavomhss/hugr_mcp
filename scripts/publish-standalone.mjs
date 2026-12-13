@@ -186,8 +186,11 @@ export function githubClient(repository, token, fetcher = fetch) {
   async function binary(pathOrUrl, authenticated = true) {
     let url = authenticated ? "https://api.github.com" + prefix + pathOrUrl : publicLocation(pathOrUrl);
     let auth = authenticated;
+    // Actions artifacts negotiate an API redirect; release assets negotiate binary data.
+    const accept = /^\/actions\/artifacts\/[1-9]\d*\/zip$/.test(pathOrUrl)
+      ? headers.Accept : "application/octet-stream";
     for (let redirects = 0; redirects <= 3; redirects++) {
-      const { response, bytes } = await request(url, { headers: auth ? { ...headers, Accept: "application/octet-stream" } : {} });
+      const { response, bytes } = await request(url, { headers: auth ? { ...headers, Accept: accept } : {} });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         url = publicLocation(response.headers.get("location")); auth = false; continue;
       }
