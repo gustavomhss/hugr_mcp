@@ -16,6 +16,8 @@ The last two rows partition the same cases. They exclude shared discovery, which
 
 All 32 multi-read cases used fewer call bytes than direct reads. Only 58 of 190 single-read cases did. A few large observations outweigh many small regressions. We recommend testing joins first and keeping ordinary reads available. No live services or models participated. The server and client share review code. The frozen literal answers check correctness within these scripts, with no independent replication of their interpretation. These results do not establish token, time or whole-task savings.
 
+The [Sentry model follow-up](sentry-model.md) measures complete model turns for one of these 37 pilots, including a separate normalized batch control.
+
 ## Reproduce
 
 ```sh

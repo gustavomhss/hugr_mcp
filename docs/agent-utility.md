@@ -27,3 +27,9 @@ The [current-contract applicability review](../evidence/agent-utility/pagerduty-
 Track the offline qualification, connected qualification and measured utility separately. Any promotion still requires the [tool standard](tool-standard.md) and [qualification workflow](qualification-workflow.md).
 
 The [local model sweep](../evidence/agent-utility/local-model.md) measures tool choice, evidence coverage and answer correctness separately on the synthetic PagerDuty and Vercel pilots.
+
+## Retained exploratory model receipts
+
+The [Sentry comparison](../evidence/agent-utility/sentry-model.md) retains 18 attempts on six selected cases. The [eight-pilot comparison](../evidence/agent-utility/eight-model.md) retains 48 attempts on sixteen selected cases across five providers. Both compare individual observations, a normalized batch and calculated text with complete evidence retained by the local client. Their checked-in receipts replay recorded calls through the official MCP client without contacting a model or provider.
+
+These are single-pass exploratory studies on synthetic, already selected inputs. Both miss the proposed 20% token-saving target against the normalized batch; unsuccessful answers and unfavorable cases remain included. They do not satisfy a repeated confirmatory study, measure source selection or live collection, qualify another contract, or replace the separate [Utility48](../benchmarks/utility48/RESULTS.md) evidence. Receipt replay verifies consistency with the frozen tasks and reported usage; it cannot independently authenticate upstream token counts.
