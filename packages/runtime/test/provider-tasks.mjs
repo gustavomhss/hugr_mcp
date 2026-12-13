@@ -56,9 +56,8 @@ if ((extra.length && !launcher) || (!["--all", "--list"].includes(target) && !ca
       const { bundleProviderTaskPreload } = await import("./exercise-provider-launcher.mjs");
       packaged = { launcher, preload: await bundleProviderTaskPreload(directory) };
     }
-    for (const entry of cases) {
+    async function runCase(entry) {
       const { id, name, kind } = entry;
-      if (target !== "--all" && target !== name) continue;
       const task = tasks.get(id);
       const { question, requires, expected } = task;
       const { reads, identityReads, selection, args, findings, fields } = await exerciseProvider(entry, task, expected, packaged);
@@ -66,7 +65,18 @@ if ((extra.length && !launcher) || (!["--all", "--list"].includes(target) && !ca
       const demo = { simulatedTask: name, ...(packaged && { packagedLauncher: true, id }),
         ...(kind && { kind, importedFields: fields }), question, requires, selection, arguments: args,
         readsPerCollection: { provider: reads, awsIdentity: identityReads }, findings };
-      console.log(JSON.stringify(demo, null, target === "--all" ? 0 : 2));
+      return JSON.stringify(demo, null, target === "--all" ? 0 : 2);
+    }
+    // Packaged cases have separate child processes, trace files and snapshot directories.
+    // Wait for the entire batch before removing the shared read-only preload, even on failure.
+    const selected = cases.filter(entry => target === "--all" || target === entry.name);
+    const width = packaged ? 3 : 1;
+    for (let i = 0; i < selected.length; i += width) {
+      const batch = await Promise.allSettled(selected.slice(i, i + width).map(runCase));
+      for (const result of batch) {
+        if (result.status === "rejected") throw result.reason;
+        console.log(result.value);
+      }
     }
   } finally { if (directory) await rm(directory, { recursive: true, force: true }); }
 }
