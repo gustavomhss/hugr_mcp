@@ -46,6 +46,10 @@ it("requires matching selected archive, run, artifact and exact local bytes", as
   await set(selection,run,{...list,artifacts:[{...row,expired:true}]});
   expect(await tool.invoke({},signal())).toMatchObject({structuredContent:{findings:{artifact:{expired:true},verdict:"consistent_first_attempt_archive"}}});
 }));
+it("preserves partial-page evidence when the exact selected row is present",async()=>fixture(async({set,tool})=>{
+  await set(selection,run,{total_count:2,artifacts:[row]});
+  expect(await tool.invoke({},signal())).toMatchObject({structuredContent:{findings:{list:{total:2,listed:1,complete:false},artifactRelation:"digest_match",verdict:"consistent_first_attempt_archive"}}});
+}));
 it.each([
   [{...run,status:"in_progress",conclusion:null},"not_completed"],
   [{...run,conclusion:"failure"},"not_success"],
