@@ -14,6 +14,6 @@ Before promoting a tool:
 
 For new designs, reconstruct a complete specification before coding. Names in historical ledgers are ideas, not implementation specifications. Prefer a smaller number of genuinely useful composites over count-driven expansion.
 
-The [protocol migration contract](protocol-migration.md) governs publication. A qualified entry must declare `contractVersion: "hugr/1"` and use a tool-specific findings schema. No legacy output is automatically promoted.
+The [protocol migration contract](protocol-migration.md) governs publication. The current qualified offline entries declare `contractVersion: "hugr/1"` and use tool-specific findings schemas. No legacy output is automatically promoted. The additive [successful observation contract](observation-result.md) is available to an isolated candidate when a score has no defensible meaning; it requires complete typed findings and the same 20,000-byte canonical-object boundary. It does not change the catalog's accepted contract versions or authorize production registration. Adopting it in a production entry requires a separately reviewed metadata and qualification decision.
 
 Use the [qualification workflow](qualification-workflow.md) and [evidence record template](qualification-record-template.md) for every candidate. The CI matrix is a regression gate, not automatic qualification.

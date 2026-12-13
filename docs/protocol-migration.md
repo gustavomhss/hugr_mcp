@@ -2,7 +2,7 @@
 
 ## Canonical boundary
 
-New and qualified tools publish explicit `hugr/1` envelopes using the tool-specific findings schema. This is a versioned machine-readable contract, not a Markdown convention. `prepareQualifiedEnvelope` validates the schema, tool identity, basic cross-field invariants and JSON serialization without discarding fields. The default payload limit is 20,000 UTF-8 bytes (not a token count). Oversize results fail explicitly rather than silently deleting evidence. A tool that needs a compact result must supply a deliberately bounded evidence summary and state its source limits; the runtime must not guess how to shrink it. The legacy renderer remains unchanged for imported tests.
+The 108 qualified offline tools publish explicit `hugr/1` envelopes using the tool-specific findings schema. This is a versioned machine-readable contract, not a Markdown convention. `prepareQualifiedEnvelope` validates the schema, tool identity, basic cross-field invariants and JSON serialization without discarding fields. The default payload limit is 20,000 UTF-8 bytes (not a token count). Oversize results fail explicitly rather than silently deleting evidence. A tool that needs a compact result must supply a deliberately bounded evidence summary and state its source limits; the runtime must not guess how to shrink it. The legacy renderer remains unchanged for imported tests.
 
 This boundary does not certify truth, redaction, causal inference, provider permissions, completeness or calibrated confidence. Those are tool-level review and test requirements. Recommendation fields are advisory data only; the host never executes them.
 
@@ -40,6 +40,12 @@ The batch45 contracts bound exception evidence to eight rows and eight rules wit
 ## Valid but unscorable offline observations
 
 The separately versioned [hugr/unscored/1 contract](unscored-evidence.md) preserves tool-specific findings when valid observations cannot support a score. It retains the existing error code and first text block, adds schema-validated structured evidence and a JSON fallback, and explicitly extends the advertised output schema. Successful hugr/1 semantics and catalog contract versions are unchanged. No generic exception or invalid input is converted into evidence. This resolves the transport limitation previously tracked in issue #16 for all currently qualified offline adapters.
+
+## Successful observation candidate
+
+The separate [hugr/observation/1 contract](observation-result.md) supports a completed observation report when a score has no defensible meaning. The isolated PagerDuty grouping adapter uses a strict `{ protocol, tool, findings }` wrapper; its findings retain the bound scope, typed answer and every accepted read projection. Unavailable sources remain explicit findings when the full report validates. Unexpected exceptions do not become evidence.
+
+This additive factory leaves `hugr/1`, `hugr/unscored/1`, production descriptors and catalog versions unchanged. It applies a fixed 20,000-byte cap to the whole canonical object, retaining full JSON in both text modes and rejecting overflow atomically. The isolated official-client and production-dependency installation gates do not register or qualify a live integration. Production adoption needs its own reviewed lifecycle metadata and acceptance decision.
 
 ## Final Cloudflare snapshot contracts
 
