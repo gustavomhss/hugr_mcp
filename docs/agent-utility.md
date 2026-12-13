@@ -4,6 +4,8 @@ Each catalog ID can have several distinct questions. Track the operator's input,
 
 The next selected source path is the [PagerDuty grouping session](pagerduty-grouping-session.md): one explicitly configured service, bounded HTTP reads and retained source observations. It remains a connected candidate. Its observation-result contract and installed/live acceptance gates are explicit; earlier normalized model results are not silently applied to the REST implementation.
 
+The [current-contract applicability review](../evidence/agent-utility/pagerduty-current-contract-review.md) identifies the changed starting scope, source representation and full-evidence delivery. Utility for that REST/report contract remains `NOT_MEASURED`. The [one-execution capture command](pagerduty-live-capture.md) prepares local account evidence, but its synthetic proof is neither a consumer comparison nor live acceptance.
+
 ## Pilot contracts
 
 | Catalog ID | Starting input and operator question | Reads and checks to move out of the agent | Existing offline boundary |
@@ -25,3 +27,9 @@ The next selected source path is the [PagerDuty grouping session](pagerduty-grou
 Track the offline qualification, connected qualification and measured utility separately. Any promotion still requires the [tool standard](tool-standard.md) and [qualification workflow](qualification-workflow.md).
 
 The [local model sweep](../evidence/agent-utility/local-model.md) measures tool choice, evidence coverage and answer correctness separately on the synthetic PagerDuty and Vercel pilots.
+
+## Retained exploratory model receipts
+
+The [Sentry comparison](../evidence/agent-utility/sentry-model.md) retains 18 attempts on six selected cases. The [eight-pilot comparison](../evidence/agent-utility/eight-model.md) retains 48 attempts on sixteen selected cases across five providers. Both compare individual observations, a normalized batch and calculated text with complete evidence retained by the local client. Their checked-in receipts replay recorded calls through the official MCP client without contacting a model or provider.
+
+These are single-pass exploratory studies on synthetic, already selected inputs. Both miss the proposed 20% token-saving target against the normalized batch; unsuccessful answers and unfavorable cases remain included. They do not satisfy a repeated confirmatory study, measure source selection or live collection, qualify another contract, or replace the separate [Utility48](../benchmarks/utility48/RESULTS.md) evidence. Receipt replay verifies consistency with the frozen tasks and reported usage; it cannot independently authenticate upstream token counts.

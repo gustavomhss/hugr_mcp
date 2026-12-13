@@ -33,6 +33,16 @@ The current catalog contains **108 qualified offline implementations**, **128 hi
 
 Closing this integration does not select a new historical design or publish a public release. Any promotion of a collection path still needs its own operator question, source configuration, evidence, utility assessment and qualification decision.
 
+## PagerDuty connected observation candidate
+
+The [PagerDuty grouping session](pagerduty-grouping-session.md) binds one authorized service and retains the accepted projections of bounded HTTP reads. Its additive [successful observation contract](observation-result.md) provides an unscored report through an isolated candidate map using the existing runtime. The [candidate evidence](../evidence/pagerduty/service_grouping_observation.md) covers strict source/answer validation, independent literal expectations, the official MCP client and a production-dependency installation gate.
+
+The full canonical report is either published within 20,000 UTF-8 bytes or rejected with `payload_too_large`; evidence is never trimmed to fit. The original session retains its six-MiB result bound. JSON and Summary modes retain the same complete findings. The 108 production descriptors, catalog lifecycle, CLI and public archive remain unchanged. This is a candidate under an existing imported ID, not tool 109 or a new historical design.
+
+Authorized account validation, utility measurement for the selected REST/host contract and production adoption remain open. Catalog `connected` metadata still accepts only `hugr/1`, so adopting the observation version requires an explicit reviewed change. Neither the isolated installation gate nor the offline foundation receipt certifies that future promotion.
+
+The [local capture command](pagerduty-live-capture.md) prepares one authorized execution and records the actual MCP result without making acceptance or utility claims. Its host/runner and installation are tested with synthetic sources; no authorized account was available for this delivery, so live acceptance is `NOT_RUN`. The [utility applicability review](../evidence/agent-utility/pagerduty-current-contract-review.md) explains why older model gains cannot be transferred to the current host-bound REST contract. No new model campaign or catalog-promotion block is selected by that preparation.
+
 ## F3-P1 scope and acceptance
 
 The accepted implementation merged as main commit `613e82816b7db87e6eec9dc2fb06b137d07539e0`, tree `c048dc6efcfd942c71e1a7156289e869e6f87075`, through [PR #56](https://github.com/gustavomhss/hugr_mcp/pull/56). [Foundation 49019979152](https://github.com/gustavomhss/hugr_mcp/actions/runs/49019979152), attempt 1, passed **19 jobs and 202 steps**, without failed or skipped steps, on that same tree. Its isolated archive matrix passed 108 scored and 108 unscored cases plus three distinction cases in both text modes. The accepted `hugr-mcp-0.1.0.tgz` is 387,197 bytes with SHA-256 `78bb0e558550a700f9304001f1461d43c42ee16829c9a9cb3e40c40faa00b744`; Linux Node 22/npm 10 and local Node 24/npm 11 produced the same archive hash. The [CI artifact](https://github.com/gustavomhss/hugr_mcp/actions/runs/49019979152/artifacts/16636715433) includes its build and acceptance receipts. This is artifact acceptance, not public publication or live-provider qualification.

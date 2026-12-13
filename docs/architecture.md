@@ -14,6 +14,8 @@ Operational comparison evidence lives in [utility48](../benchmarks/utility48/RES
 
 The [foundation gate map](foundation-gates.md) closes build, protocol and source-checkout stdio acceptance for the 108 qualified offline snapshots. Legacy live handlers and the staged RDS collector retain their separate status. [F3-P1](distribution.md) packages the same explicit registry and canonical catalog into a local standalone archive, with its own isolated Linux acceptance gate. Operational utility and public publication remain separate from this packaging work.
 
+The isolated [PagerDuty grouping candidate](pagerduty-grouping-session.md) reuses this runtime through a one-entry test map and an additive [successful observation contract](observation-result.md). A small provider module validates the retained source projections and deterministic answer; the runtime publishes the entire result within the fixed canonical byte cap or rejects it atomically. This path has no production registry import or archive entry. Its scoped credential context, official-client checks and production-dependency installation evidence do not qualify live account behavior or authorize catalog promotion.
+
 Historical batch receipts below describe their original candidate and registration counts; they are not the current inventory.
 
 ## Target boundaries

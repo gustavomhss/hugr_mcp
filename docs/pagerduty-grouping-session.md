@@ -6,7 +6,7 @@ The next selected collection path is **PagerDuty alert grouping for one explicit
 
 This candidate reports a numeric window only for the `time` strategy, in seconds; zero means grouping until the incident is resolved. Other recognized strategies return `strategy_only`, without inferring a time window.
 
-The local session connects the existing REST inspector to bounded HTTP reads. It is a development export from the checkout, not a qualified MCP adapter or part of the v0.1.0 offline archive. The 108 qualified registrations and their contracts remain unchanged.
+The local session connects the existing REST inspector to bounded HTTP reads. A separate observation adapter now exposes it through an isolated MCP candidate host. Both remain development exports from the checkout, outside the qualified production registry and v0.1.0 offline archive. The 108 qualified registrations and their contracts remain unchanged.
 
 PagerDuty was selected because the earlier [operator comparison](../evidence/agent-utility/workflows.md) and [holdout](../evidence/agent-utility/holdout.md) justify investigating this question. Those model results used an earlier normalized fixture contract. They do not establish the utility or correctness of this HTTP session. The [REST evidence](../evidence/agent-utility/pagerduty-rest.md) retains that distinction.
 
@@ -33,18 +33,26 @@ Each request has a five-second deadline covering headers and body, with a one-Mi
 
 The result is `{ answer, observations }`: the typed answer and the accepted projection of every observed read, plus typed reasons for unavailable or malformed observations. Earlier accepted evidence remains available when a later read fails. Shared-setting member service IDs remain because the inspector compares list and detail associations; their names and arbitrary metadata are discarded. Cursor values, including each page's requested cursor, are retained as SHA-256 fingerprints. Unvalidated response fields, credential-bearing text and arbitrary exception messages are not copied into the report.
 
-This collection result is **not a canonical MCP envelope**. Its final candidate report has a six-MiB bound, separate from the existing 20,000-byte canonical-object limit. A production adapter must define a source/output budget that preserves all accepted findings within that boundary; transport duplication does not change the canonical limit.
+This collection result is **not a canonical MCP envelope**. Its final candidate report retains a six-MiB bound, separate from the 20,000-byte canonical-object limit. The observation adapter admits the whole report when the complete wrapper fits that smaller boundary and returns `payload_too_large` otherwise. It does not reduce the session's limits, truncate evidence or substitute an unavailable-source finding. An oversized MCP call provides no report; the original programmatic session remains available with its existing contract. Transport duplication does not change the canonical limit.
 
-## Explicit contract gate before MCP promotion
+## Isolated MCP observation adapter
 
 A successfully observed configuration is an ordinary successful observation even when it has no meaningful numeric score. The existing `hugr/1` envelope requires a score. This session does not invent one, label a valid observation `insufficient_evidence`, or relax any existing offline contract to make the new question fit.
 
-Promotion therefore requires a separately reviewed observation-result contract with a validated output schema, explicit source states and complete findings. That adapter must then pass the official-client and installed stdio gates. Until then, this session remains outside the production registry and the public archive.
+The separate [observation-result contract](observation-result.md) supplies `{ protocol: "hugr/observation/1", tool, findings }`. Findings contain exactly `{ scope, answer, observations }`. A strict semantic validator recomputes the complete read sequence and answer from the retained projections, including page/detail linkage, coverage, identity and cursor fingerprints. It preserves explicit nulls, omitted metadata and complete pages even when the inspector stops at a conflicting row.
+
+`createPagerDutyGroupingObservationContext(env, fetcher?)`, exported from `@hugr/pagerduty/grouping-observation-pilot`, snapshots only the four configuration variables above and uses the original session factory for validation. Its frozen public scope contains only the service ID and name; credentials remain in the original session. All-absent configuration returns `null`.
+
+The runtime candidate `pd_service_grouping_observation` accepts exactly `{}`. Its host supplies that context and the adapter invokes the session for the fixed service name. Caller-supplied scope, credential, endpoint or cursor arguments are rejected before reads. Missing host configuration produces `not_configured`. The candidate is placed in an explicit one-entry map passed to the existing stdio server; it is not imported by the production CLI or qualified registry.
+
+Official-client tests check discovery before calls, rediscovery, full JSON/Summary parity, independent literal results and atomic overflow. The Linux standalone-install job also runs a dependency-only candidate smoke from an unrelated working directory, using the official client and a fixed synthetic HTTP host. This is installation evidence for the candidate test host, not an archive release or live account acceptance. See the [observation evidence](../evidence/pagerduty/service_grouping_observation.md).
 
 ## Validation boundary
+
+The checkout provides a [one-execution capture command](pagerduty-live-capture.md) for a future authorized account check. Preflight makes no provider calls; live execution is explicit, uses the official client and saves the complete returned MCP result with a local receipt. The command was delivered without an available live account, so real-account acceptance remains `NOT_RUN`. Its synthetic installation proof does not change that status.
 
 The session tests use controlled HTTP requests and responses to verify actual URL, method and header construction, scope and identity checks, page/detail linkage, bounded bodies, malformed data, typed failures, timeout, cancellation, closure and evidence retention. They are transport and integration fixtures, not calls to a real PagerDuty account.
 
 An authorized live validation still requires a selected account, region, service and read credential. It must observe the real feature availability, response fields and pagination for that account. A separate utility assessment must apply to the selected REST/host contract before claiming task-level gains. The old synthetic token result is retained as prioritization evidence, not transferred to this implementation.
 
-This block closes the local transport/configuration implementation and its Linux regression gate. It does not close the observation-result contract, installed MCP promotion, authorized live acceptance or representative utility decision. The implementation PR records the exact tests and CI revision.
+The local transport/configuration implementation, additive observation contract and isolated installed-MCP path have separate regression evidence. Authorized live acceptance, representative utility for this REST contract, catalog metadata changes and production registration remain separate gates. The implementation PR records the exact candidate tests, Linux CI revision and merge outcome; no isolated test promotes this candidate automatically.
