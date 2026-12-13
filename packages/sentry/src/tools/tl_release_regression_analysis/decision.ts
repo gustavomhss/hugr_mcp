@@ -26,7 +26,9 @@ const ids = z.array(alias).max(96);
 export const answer = z.strictObject({
   state:z.enum(["observed","partial","conflict","scope_mismatch","no_activity"]),
   newIssues:ids, resolvedInWindow:ids, transient:ids, recurring:ids, reopened:ids,
-  continuing:ids, insufficientHistory:ids, conflictingIssues:ids,
+  continuing:ids, insufficientHistory:ids,
+  // 16 baseline-only conflicts (two rows each), plus up to 48 occurrence and 48 transition issues.
+  conflictingIssues:z.array(alias).max(112),
   netNewMinusResolved:z.int().min(-48).max(48).nullable(),
 });
 type Result = z.infer<typeof answer>;
