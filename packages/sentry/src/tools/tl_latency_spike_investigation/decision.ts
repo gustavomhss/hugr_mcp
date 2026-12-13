@@ -53,6 +53,10 @@ export const answer = z.strictObject({
     route: alias, baselineSamples: samples.nullable(), recentSamples: samples.nullable(),
     baselineP95Ms: bound.nullable(), recentP95Ms: bound.nullable(),
   })).max(32),
+  routeScenarios: z.array(z.strictObject({
+    route: alias, baselineSamples: samples.positive(), recentSamples: samples.positive(),
+    modeledP95Ms: duration, histogramRange: range.optional(),
+  })).min(1).max(16).optional().describe("One baseline distribution restored at a time, holding route weights fixed. Histogram values are bucket ceilings. Effects cannot be added."),
   addedRoutes: z.array(z.strictObject({route:alias, recentSamples:samples.positive()})).min(1).max(32).optional(),
   worsenedRoutes: z.array(alias).max(32), duplicates: z.int().min(0).max(32),
 });
@@ -140,6 +144,19 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       worsenedRoutes:baseline.filter(r=>r.exact!.recentP95Ms!>r.exact!.baselineP95Ms!).map(r=>r.route)};
   }
   const histogram=compare(data.upperMs);
+  const measured = result.exact ?? histogram;
+  if (measured.reweightedP95Ms > measured.baselineP95Ms) {
+    // A route can move the aggregate quantile even when its own p95 is unchanged.
+    // Recompute the whole CDF for every positive-weight pair, including ties.
+    result.routeScenarios = original.map((h, i) => {
+      const restored = paired.slice();
+      restored[i] = h;
+      const modeledP95Ms = p95(raw ? null : data.upperMs, restored, weights);
+      return { route: h.route, baselineSamples: weights[i]!, recentSamples: sum(paired[i]!),
+        modeledP95Ms, ...(!raw && { histogramRange: interval(modeledP95Ms) }) };
+    }).sort((a, b) => a.modeledP95Ms - b.modeledP95Ms ||
+      (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
+  }
   return {...result,state:"compared",...histogram,histogramRanges:{baseline:interval(histogram.baselineP95Ms),
     recent:interval(histogram.recentP95Ms),reweighted:interval(histogram.reweightedP95Ms)}};
 }

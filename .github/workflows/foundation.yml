@@ -146,7 +146,7 @@ jobs:
       - run: node --test scripts/check-experimental.test.mjs
       - name: Verify operational schemas and command contracts
         working-directory: packages/runtime
-        run: node --import tsx --test ../../scripts/rc-contract.test.mjs
+        run: node --import tsx --test ../../scripts/rc-contract.test.mjs ../../benchmarks/latency/pilot.test.mjs
       - name: Score the operational review cases
         run: node --test benchmarks/rc/replay.test.mjs
       - run: pnpm build:experimental
@@ -158,6 +158,8 @@ jobs:
           npm install --prefix "$target" --offline --ignore-scripts --no-fund --no-audit "$PWD/dist/experimental/$archive"
           launcher="$target/node_modules/hugr-mcp/bin/hugr-mcp.mjs"
           test "$("$target/node_modules/.bin/hugr-mcp" --version)" = "1.0.1"
+          node benchmarks/latency/score.mjs
+          node benchmarks/latency/compare.mjs "$launcher"
           node packages/runtime/test/stable-incident.mjs "$launcher"
           node packages/runtime/test/stable-diagnostics.mjs "$launcher"
           node packages/runtime/test/beta-smoke.mjs "$launcher"

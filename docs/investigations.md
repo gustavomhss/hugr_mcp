@@ -58,6 +58,12 @@ The demo case, plan and findings carry `synthetic: true`. The MCP instructions a
 - In a latency check, `histogramRanges` bounds the quantiles. A difference between bucket ceilings is not the exact slowdown. A route added after the baseline appears separately and has zero baseline weight. Losing a positively weighted route still prevents a fixed-mix comparison.
 - For current PagerDuty API reads, choose a case end after collection. The wizard closes Sentry at setup. If the case expires, use a fresh case or a historical export. When history stops early, `currentImpact` shows a later in-window reading separately. It cannot fill the intervening timeline.
 
+### Which route should I inspect first?
+
+When adjusted p95 rises, the latency evidence includes `routeScenarios`. Each row replaces one recent route distribution with its baseline distribution and recomputes aggregate p95 using the original route weights. Other routes keep their recent samples. Rows sort by the lowest modeled p95, with ties preserved. A route can affect aggregate p95 even when its own p95 stays flat.
+
+Compare `modeledP95Ms` with adjusted p95 and baseline p95. For histogram-only inputs read `histogramRange` too. Returning to the same bucket does not establish an exact recovery. Use `baselineSamples` and `recentSamples` to spot thin evidence. Inspect traces for the leading candidates and check shared dependencies if no single replacement helps. The scenarios overlap, so never sum their effects. They establish neither causality nor the outcome of a rollback. See the [paired evaluation](../benchmarks/latency/README.md).
+
 ### One case, one authorized selection
 
 Use `version: 1` and choose one non-sensitive `service` alias, `environment`, `start` and `end`. Choose the Vercel `target` independently of the environment. It defaults to `production`. For `preview`, supply local deployment records with `data` and `query`. The wizard, plan and server reject preview with a remote Vercel deployment source before collection. Bind the same service, environment, account set and time basis across inputs. You own this mapping. The launcher checks explicit service and environment fields and rejects Stripe test mode for prod/production. It cannot verify aliases against organizations, join customers to errors or infer which revision received traffic. Sentry issue events may span environments and are marked incomplete.

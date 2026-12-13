@@ -340,6 +340,7 @@
       "recentP95Ms": 900,
       "reweightedP95Ms": 900,
       "routes": [{"baselineRange": {"aboveMs": null, "throughMs": 100}, "recentRange": {"aboveMs": 100, "throughMs": 900}, "route": "fast", "baselineSamples": 98, "recentSamples": 90, "baselineP95Ms": 100, "recentP95Ms": 900}],
+      "routeScenarios": [{"route": "fast", "baselineSamples": 98, "recentSamples": 90, "modeledP95Ms": 100, "histogramRange": {"aboveMs": null, "throughMs": 100}}],
       "worsenedRoutes": ["fast"],
       "duplicates": 0
     }

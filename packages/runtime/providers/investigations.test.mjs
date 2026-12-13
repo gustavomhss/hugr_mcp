@@ -621,6 +621,9 @@ test("histogram bounds and zero-weight routes remain visible alongside fixed-mix
   histograms.push({ ...histograms[2], route: "new", counts: [1, 0] });
   const added = await check();
   assert.equal(added.outcome, "observed");
+  assert.deepEqual(row(added, "latency").routeScenarios, row(original, "latency").routeScenarios);
+  assert.equal(row(added, "latency").routeScenarios[0].modeledP95Ms, 100);
+  assert.match(added.nextCheck, /Inspect traces for fast.*bucket ceiling.*not additive/);
   assert.deepEqual(added.overlaps, original.overlaps);
   assert(added.gaps.some(g => g.reason === "added_routes"));
   assert.match(added.explanation, /1 of 101 recent samples/);
@@ -631,6 +634,8 @@ test("histogram bounds and zero-weight routes remain visible alongside fixed-mix
   assert.equal(row(exact, "latency").histogramRanges, undefined);
   assert.match(exact.explanation, /exact samples.*100, 101, 101/);
   assert.equal(row(exact, "latency").metrics.deltaMs, 1);
+  assert.match(exact.nextCheck, /sample p95 of 100 ms/);
+  assert.equal(row(exact, "latency").routeScenarios[0].histogramRange, undefined);
   histograms.splice(2, 1);
   const missing = await check();
   assert.equal(missing.outcome, "inconclusive");

@@ -197,6 +197,10 @@ const evidence = obj({
   })).max(13).optional(),
   omittedRates: events.optional(),
   histogramRanges: obj({ baseline: bucket, recent: bucket, reweighted: bucket }).optional(),
+  routeScenarios: z.array(obj({
+    route: alias, baselineSamples: z.int().min(1).max(32_000_000), recentSamples: z.int().min(1).max(32_000_000),
+    modeledP95Ms: z.number().min(0).max(86_400_000), histogramRange: bucket.optional(),
+  })).min(1).max(16).optional(),
   addedRoutes: z.array(obj({ route: alias, recentSamples: z.int().min(1).max(32_000_000) })).max(32).optional(),
   currentImpact: obj({ observedAt: time, services: z.array(obj({
     serviceId: alias, status: z.enum(["impacted", "not_impacted", "unobserved"]), diverges: z.boolean().nullable(),
@@ -226,7 +230,22 @@ const intersect = (a,b) => {
 
 function latencyCheck(usable) {
   const checks = [];
-  if (usable.has("latency")) checks.push("Inspect route samples behind the adjusted p95.");
+  const mix = usable.get("latency");
+  if (mix?.routeScenarios) {
+    const best = mix.routeScenarios[0].modeledP95Ms;
+    const tied = mix.routeScenarios.filter(r => r.modeledP95Ms === best);
+    if (best < mix.metrics.reweightedP95Ms) {
+      const label = mix.histogramRanges ? "p95 bucket ceiling" : "sample p95";
+      const recovers = best <= mix.metrics.baselineP95Ms;
+      checks.push("Inspect traces for " + tied.map(r => r.route).join(", ") + ". Restoring each route alone to its baseline distribution"
+        + " at the original mix gives the lowest modeled " + label + " of " + best + " ms."
+        + (recovers ? " This reaches the baseline " + label + " or lower." : " No single route reaches the baseline " + label + ".")
+        + " Effects are not additive. Verify with fresh samples.");
+    } else {
+      checks.push("No single route restored to its earlier distribution lowers the adjusted "
+        + (mix.histogramRanges ? "p95 bucket ceiling." : "sample p95.") + " Inspect shared dependencies and joint changes.");
+    }
+  } else if (mix) checks.push("Inspect route samples behind the adjusted p95.");
   if (usable.has("metric")) checks.push("Verify sample counts behind the weighted mean.");
   if (!checks.length) return "Collect comparable latency samples for both periods.";
   if (usable.has("pool")) checks.push("Compare request timings with the pool queue measurements.");

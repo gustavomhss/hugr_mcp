@@ -64,3 +64,30 @@ it("requires ascending bounds, aligned vectors and valid chronology", () => {
   expect(() => run(rows,"complete",[100])).toThrow();
   expect(input.safeParse({...query,split:300}).success).toBe(false);
 });
+
+it("models individual replacements with fixed weights even when the route p95 is unchanged", () => {
+  // The fast route reaches exactly 95% at the lower bound. Together with
+  // 2% slow traffic this still moves aggregate p95 to the upper bucket.
+  const mix = rows.map((r, i) => ({ ...r, counts: [[98,0], [0,2], [19,1], [0,10]][i]! }));
+  const answer = run(mix);
+  expect(answer.worsenedRoutes).toEqual([]);
+  expect(answer.routeScenarios).toEqual([
+    { route:"fast", baselineSamples:98, recentSamples:20, modeledP95Ms:100, histogramRange:{aboveMs:null,throughMs:100} },
+    { route:"slow", baselineSamples:2, recentSamples:10, modeledP95Ms:900, histogramRange:{aboveMs:100,throughMs:900} },
+  ]);
+  expect(run([...mix].reverse())).toEqual(answer);
+  expect(run().routeScenarios).toBeUndefined();
+  expect(run(mix,"partial").routeScenarios).toBeUndefined();
+  expect(run(mix.slice(0,-1)).routeScenarios).toBeUndefined();
+});
+
+it("preserves ties, exact sub-bucket shifts and cases where a single restoration is insufficient", () => {
+  const pair = (slow: number) => rows.map((r,i) => ({...r, counts:[100],
+    durationsMs:Array.from({length:100},(_,j) => i<2 || j>=slow ? 1 : 2.5)}));
+  const tied = run(pair(10),"complete",[100]);
+  expect(tied.exact?.reweightedP95Ms).toBe(2.5);
+  expect(tied.routeScenarios?.map(r => [r.route,r.modeledP95Ms,r.histogramRange]))
+    .toEqual([["fast",1,undefined],["slow",1,undefined]]);
+  const joint = run(pair(11),"complete",[100]);
+  expect(joint.routeScenarios?.map(r=>r.modeledP95Ms)).toEqual([2.5,2.5]);
+});

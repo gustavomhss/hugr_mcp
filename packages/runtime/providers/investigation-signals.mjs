@@ -120,6 +120,7 @@ export const project = {
         p95Method: a.exact ? "samples" : "histogram" },
       [span(q.split, q.end)], worsenedRoutes);
     if (!a.exact) mix.histogramRanges = a.histogramRanges;
+    if (a.routeScenarios) mix.routeScenarios = a.routeScenarios;
     if (a.addedRoutes?.length) {
       mix.addedRoutes = a.addedRoutes;
       mix.metrics.addedRouteSamples = sum(a.addedRoutes, r => r.recentSamples);
