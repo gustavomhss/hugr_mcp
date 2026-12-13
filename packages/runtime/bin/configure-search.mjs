@@ -1,0 +1,139 @@
+// Render only trusted provider schemas. The adapter preflight remains authoritative.
+import { providerSchemas } from "../providers/session.mjs";
+import { sourceDescriptions, sourceSchemas } from "../src/candidates/operational-decisions.ts";
+
+let entries;
+export function diagnostics() {
+  if (!entries) {
+    const names = new Map(sourceSchemas().map(s => [s.id, s.name]));
+    const descriptions = sourceDescriptions();
+    entries = providerSchemas().map(s => ({
+      ...s, name: s.name ?? names.get(s.id), question: s.question ?? descriptions.get(s.id),
+    }));
+  }
+  return entries;
+}
+
+const words = s => s.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+const stop = new Set(words("a an the do did does are is for to how what when which of and in was were my"));
+export function matches(query) {
+  const terms = [...new Set(words(query).filter(w => !stop.has(w)))];
+  if (!terms.length || terms.length > 24) return [];
+  return diagnostics().map(entry => {
+    const { name, id, question } = entry;
+    const tokens = words(name + " " + id + " " + question);
+    const score = terms.filter(t => tokens.some(w => w === t || (t.length > 3 && (w.startsWith(t) || w + "s" === t)))).length;
+    return { entry, score };
+  }).filter(row => row.score).sort((a, b) => b.score - a.score).map(row => row.entry);
+}
+
+function label(s) {
+  if (Object.hasOwn(s, "const")) return String(s.const);
+  if (s.enum) return s.enum.join("/");
+  if (s.type === "object") return !s.properties ? "named fields" : Object.entries(s.properties).map(([name, field]) =>
+    name + (Object.hasOwn(field, "const") ? "=" + field.const : "")).join(", ") || "no fields";
+  if (s.type === "array") return s.items ? "list of " + label(s.items) : "tuple";
+  if (s.anyOf || s.oneOf) return (s.anyOf ?? s.oneOf).map(label).join(" or ");
+  return s.pattern ?? s.type;
+}
+
+async function fields(s, path, ask, print) {
+  const choices = s.anyOf ?? s.oneOf;
+  if (choices) {
+    for (const [i, variant] of choices.entries()) print(`${i + 1}. ${label(variant)}\n`);
+    const i = await ask(path + " choice number");
+    const variant = choices.find((_, n) => String(n + 1) === i);
+    if (!variant) throw Error();
+    return fields(variant, path, ask, print);
+  }
+  if (s.type === "object") {
+    const value = Object.create(null);
+    if (!s.properties && s.additionalProperties) {
+      for (;;) {
+        const key = await ask(path + " field name (Enter to finish)", "");
+        if (!key) return value;
+        if (Object.hasOwn(value, key)) throw Error();
+        value[key] = await fields(s.additionalProperties, path + " value", ask, print);
+      }
+    }
+    for (const [name, field] of Object.entries(s.properties)) {
+      const key = path + "." + name;
+      if (!s.required?.includes(name)) {
+        const add = await ask("Include optional " + key + "? (yes/no) [no]", "no");
+        if (add === "no") continue;
+        if (add !== "yes") throw Error();
+      }
+      value[name] = await fields(field, key, ask, print);
+    }
+    return value;
+  }
+  if (s.type === "array") {
+    if (s.prefixItems) {
+      const tuple = [];
+      for (const field of s.prefixItems) tuple.push(await fields(field, path + "[" + (tuple.length + 1) + "]", ask, print));
+      return tuple;
+    }
+    const min = s.minItems ?? 0, max = s.maxItems ?? 10000;
+    const count = Number(await ask(path + " item count (" + min + "–" + max + ")"));
+    if (!Number.isSafeInteger(count) || count < min || count > max) throw Error();
+    const rows = [];
+    for (let i = 1; i <= count; i++) rows.push(await fields(s.items, path + "[" + i + "]", ask, print));
+    return rows;
+  }
+  if (s.type === "null") return null;
+  if (Object.hasOwn(s, "const")) {
+    print(path + " = " + s.const + "\n");
+    return s.const;
+  }
+  if (s.description) print(s.description + "\n");
+  const value = await ask(path + " (" + (s.type === "boolean" ? "yes/no" : label(s)) + ")");
+  if (s.type === "boolean") {
+    if (!["yes", "no"].includes(value)) throw Error();
+    return value === "yes";
+  }
+  if (s.type === "number" || s.type === "integer") return Number(value);
+  return value;
+}
+
+export async function projectScope(ask) {
+  const teamId = await ask("Authorized team ID (team_…)");
+  const type = await ask("Project lookup (id/name). A name authorizes resolution at startup and may be reassigned");
+  if (!["id", "name"].includes(type)) throw Error();
+  return { teamId, ...(type === "name" ? { projectName: await ask("Exact project name") }
+    : { projectId: await ask("Project ID (prj_…)") }) };
+}
+
+export async function stripeLive(ask) {
+  const mode = await ask("Stripe mode (test/live) [test]", "test");
+  if (!["test", "live"].includes(mode)) throw Error();
+  return mode === "live";
+}
+
+export async function search(ask, print) {
+  const rows = matches(await ask("Question or keywords (e.g. Stripe refunds)"));
+  if (!rows.length) {
+    print("No matching diagnostic. Try fewer keywords.\n");
+    throw Error();
+  }
+  for (const [i, s] of rows.entries()) print(`${i + 1}. ${s.name}  ${s.id}\n   ${s.question}\n`);
+  const choice = await ask("Tool number, name or ID");
+  const entry = rows.find((s, i) => choice === String(i + 1) || choice === s.id || choice === s.name);
+  if (!entry) throw Error();
+  const { id } = entry;
+  if (id === "stripe/ops_charge_refund_resolver") {
+    const key = await ask("Charge ID or PaymentIntent ID (pi_… authorizes lookup of its single captured charge)");
+    const live = await stripeLive(ask);
+    const account = await ask("Connected account ID (Enter for the key's own account)", "");
+    return { id, options: { mode: "refunds_only", live, ...(key.startsWith("pi_") ? { paymentIntent: key } : { id: key }) },
+      connection: account ? { connectedAccount: account } : {} };
+  }
+  if (id === "vercel/deployment_failure_triage") {
+    return { id, options: { ...await projectScope(ask), project: await ask("Project alias [app]", "app"),
+      lookbackSeconds: Number(await ask("Lookback seconds [3600]", "3600")) } };
+  }
+  print("Choose only authorized scopes. Automatic lookups run at startup. Use manual setup for history or external files.\n");
+  const options = await fields(entry.options, "options", ask, print);
+  const connection = await fields(entry.connection, "connection", ask, print);
+  if (await ask("Save these options and scope? (yes/no) [no]", "no") !== "yes") throw Error();
+  return { id, options, connection };
+}

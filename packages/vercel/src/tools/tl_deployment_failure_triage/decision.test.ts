@@ -10,8 +10,15 @@ function review(attempts: typeof fail[], through = 60) {
 it("keeps failed attempts but resolves only same-target retries", () => {
   const rows = [pass, fail, { ...fail, id: "b", at: 20 }, { ...fail, id: "c", revision: "R2" },
     { ...pass, id: "e", revision: "R2", target: "preview" }];
-  expect(review(rows)).toMatchObject({ observedFailures: 3, persistentProduction: ["R2"] });
+  expect(review(rows)).toMatchObject({ observedFailures: 3, persistentProduction: ["R2"], successfulPreviewRevisions: ["R2"] });
   expect(review(rows)).toEqual(review([...rows.reverse(), fail]));
+});
+it("separates successful previews from production and excludes conflicts and later observations", () => {
+  const preview = { ...pass, target: "preview" };
+  expect(review([fail, preview, { ...preview, id: "again" }, { ...pass, revision: "R2", id: "prod" }]))
+    .toMatchObject({ successfulPreviewRevisions: ["R1"], persistentProduction: ["R1"] });
+  expect(review([preview, { ...preview, outcome: "failed" }, { ...preview, id: "other", at: 61 }], 65)
+    .successfulPreviewRevisions).toEqual([]);
 });
 it("keeps stale, pending, simultaneous and conflicting results separate", () => {
   expect(review([fail], 59).groups[0]?.status).toBe("unknown");

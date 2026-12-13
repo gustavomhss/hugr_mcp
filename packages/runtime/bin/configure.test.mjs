@@ -7,7 +7,9 @@ import { Readable } from "node:stream";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { configure } from "./configure.mjs";
-import { collectBatch, preflight } from "../providers/session.mjs";
+import { diagnostics, matches } from "./configure-search.mjs";
+import { investigationPlan, investigate } from "../providers/investigations.mjs";
+import { collectBatch, preflight, providerSchemas } from "../providers/session.mjs";
 
 async function destination(t) {
   const dir = await mkdtemp(join(tmpdir(), "hugr setup-"));
@@ -35,7 +37,7 @@ test("checkout --init emits only MCP JSON on stdout and creates a runnable priva
   const { hugr } = JSON.parse(child.stdout).mcpServers;
   assert.equal(hugr.command, "npx");
   assert.deepEqual(hugr.args, ["--yes", "--ignore-scripts",
-    "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz",
+    "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz",
     "hugr-mcp-experimental", "--providers", path]);
   assert.match(child.stderr, /Synthetic local/);
   const contents = await readFile(path, "utf8");
@@ -108,4 +110,106 @@ test("invalid paths, interrupted sessions and symlinks cannot overwrite a file",
     assert.match(result.stderr, /already exists/);
   }
   assert.equal(await readFile(path, "utf8"), "keep");
+});
+
+
+test("question search covers the full operational catalog and resolves only selected resources at startup", async t => {
+  assert.equal(diagnostics().length, 108);
+  assert.deepEqual(diagnostics().map(s => s.id), providerSchemas().map(s => s.id));
+  for (const s of diagnostics()) {
+    assert.ok(s.name && s.question, s.id);
+    assert.ok(matches(s.name).includes(s), s.name);
+  }
+  assert.equal(matches("How do I reconcile Stripe refunds?")[0].name, "stripe_refund_reconciliation");
+  const path = await destination(t);
+  const result = await run(path, "search", "noSuchQuestion", "search", "stripe refunds",
+    "stripe_refund_reconciliation", "pi_Example", "test", "acct_A",
+    "search", "deployment retries", "vercel/deployment_failure_triage", "team_demo", "name", "my-project", "", "",
+    "search", "recovery point", "supabase/pitr_restore_readiness", "abcdefghijklmnopqrst", "no", "yes", "");
+  assert.ok(result.ok, result.stderr);
+  assert.match(result.stderr, /No matching/);
+  const { sources } = JSON.parse(await readFile(path, "utf8"));
+  assert.deepEqual(sources.map(s => s.id), ["stripe/ops_charge_refund_resolver", "vercel/deployment_failure_triage",
+    "supabase/pitr_restore_readiness"], result.stderr);
+  assert.deepEqual(sources[0].options, { mode: "refunds_only", live: false, paymentIntent: "pi_Example" });
+  assert.deepEqual(sources[0].connection, { connectedAccount: "acct_A" });
+  assert.deepEqual(sources[1].options, { teamId: "team_demo", projectName: "my-project", project: "app", lookbackSeconds: 3600 });
+  assert.deepEqual(sources[2].options, { ref: "abcdefghijklmnopqrst" });
+  assert.doesNotMatch(result.stdout + result.stderr, /my-project|pi_Example|acct_A/);
+});
+
+const topics = ["revenue", "deployment", "latency", "incident", "cost", "payment"];
+test("each guided demo and the combined case run locally without credentials", async t => {
+  for (const topic of ["all", ...topics]) {
+    const path = await destination(t);
+    const { ok, stderr, stdout } = await run(path, "investigate", "demo", topic);
+    assert.ok(ok, stderr);
+    assert.deepEqual(JSON.parse(stdout).mcpServers.hugr.args.slice(-2), ["--investigate", path]);
+    assert.doesNotMatch(stderr, /SECRET|_TOKEN/);
+    const c = JSON.parse(await readFile(path, "utf8"));
+    const expectedLocal = ["all", "latency", "payment"].includes(topic) ? ["cloudflare/incident_triage"] : [];
+    assert.deepEqual((await investigationPlan(c)).collection, expectedLocal);
+    if (expectedLocal.length) {
+      const { sources } = await preflight({ version: 1, sources: c.sources.filter(s => s.options) }, { env: {} });
+      assert.deepEqual(sources.map(s => s.kind), ["local"]);
+    }
+    const registry = await investigate(c, { env: {} });
+    assert.deepEqual([...registry.keys()].map(name => name.split("_")[1]), topic === "all" ? topics : [topic]);
+    for (const tool of registry.values()) {
+      const response = await tool.invoke({}, new AbortController().signal);
+      assert.ok(response.structuredContent?.findings, topic);
+    }
+  }
+});
+
+test("guided API cases validate one scoped plan per question without providers or credential input", async t => {
+  const end = Math.floor(Date.now() / 60000) * 60 - 60, start = end - 600;
+  const sentry = ["global", "acme", "123"];
+  const aws = ["123456789012", "us-east-1"];
+  const cases = {
+    revenue: [start, end, "cus_A", "test", "usd"],
+    cost: [1741478400, 1741564800, "aws,vercel,supabase", ...aws, "yes", "team_demo", "abcdefghijklmnopqrst"],
+    payment: [start, end + 3600, ...sentry, "77", "pi_A", "test"],
+    deployment: [start, end, "preview", ...aws, "/demo/shop", "team_demo", "id", "prj_demo"],
+    incident: [start, end, ...sentry, "77", "eu", "PINC1"],
+    latency: [start, end, ...sentry, ...aws, "Demo/Checkout", "Latency", "Stage", "test", ""],
+  };
+  for (const [topic, answers] of Object.entries(cases)) {
+    const path = await destination(t);
+    const { ok, stderr, stdout } = await run(path, "investigate", "api", topic, "shop", "test", ...answers, "yes");
+    assert.ok(ok, stderr);
+    const contents = await readFile(path, "utf8");
+    const c = JSON.parse(contents);
+    const plan = await investigationPlan(c);
+    assert.deepEqual(plan.questions.map(q => q.name.split("_")[1]), [topic]);
+    assert.deepEqual(plan.collection, plan.questions[0].sources);
+    assert.equal(plan.providerAccess, "not_checked");
+    assert.equal(JSON.parse(stdout).mcpServers.hugr.args.at(-2), "--investigate");
+    assert.doesNotMatch(contents + stdout + stderr, /configuration-only/);
+    assert.match(stderr, /_TOKEN|_KEY/);
+    if (topic === "revenue") assert.deepEqual(c.billing, { stripe: { customer: "cus_A", currency: "usd", live: false } });
+    if (topic === "cost") assert.equal(c.billing.aws.acceptCostExplorerCharges, true);
+    if (topic === "incident") assert.deepEqual(c.sources[0].options.serviceId, { fromIncident: true });
+  }
+});
+
+test("billing requires valid scopes and explicit approval, mixed sessions never widen a selection", async t => {
+  const path = await destination(t);
+  for (const [topic, environment, ...answers] of [
+    ["cost", "test", "aws", "123456789012", "us-east-1", "no", "yes"],
+    ["cost", "test", "vercel", "team_A", ""],
+    ["revenue", "test", "accidental-secret", "test", "usd", "yes"],
+    ["revenue", "prod", "cus_A", "test", "usd", "yes"],
+    ["revenue", "test", "cus_A", "test", "usd"],
+  ]) {
+    const r = await run(path, "investigate", "api", topic, "shop", environment, 1741478400, 1741564800, ...answers);
+    assert.equal(r.ok, false);
+    assert.equal(r.stdout, "");
+    assert.doesNotMatch(r.stderr, /accidental-secret/);
+    await assert.rejects(stat(path), { code: "ENOENT" });
+  }
+  const mixed = await run(path, "demo", "investigate", "");
+  assert.ok(mixed.ok);
+  assert.match(mixed.stderr, /separate --init/);
+  assert.equal(JSON.parse(mixed.stdout).mcpServers.hugr.args.at(-2), "--providers");
 });

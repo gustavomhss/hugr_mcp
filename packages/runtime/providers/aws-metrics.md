@@ -77,6 +77,8 @@ The current ARN and configuration update second must match AWS. The old namespac
 
 ## aws-cloudwatch/log_error_investigation — direct, structured errors
 
+For local exports, `distinctAfterAliases` counts distinct order aliases per operation and error code after the change. One order can appear in several groups. The count is null for incomplete coverage of that window or a missing alias. The direct collector omits order identifiers, so any group with matching events after the change has a null count in that mode.
+
 Grant [logs:FilterLogEvents](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_FilterLogEvents.html)
 on one service-specific `logGroupName`. To compare errors around a known change,
 give its Unix second and the number of seconds on each side (1–43,200).

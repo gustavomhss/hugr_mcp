@@ -1,10 +1,12 @@
 # HuGR MCP
 
-**Give your AI agent 108 read-only diagnostics for payments, infrastructure and incidents.** HuGR runs on your machine as a Model Context Protocol (MCP) server. It gathers the records you authorize, calculates the answer and shows where evidence is missing.
+**Checkout is slower. Did traffic shift to slower routes, or did requests slow down on the same routes?** HuGR gives your AI agent read-only tools to compare the two periods, inspect the evidence and tell you what remains unknown.
 
-For example, a lower p95 can hide slower routes when the mix of requests changes. In the [Sentry example](packages/runtime/providers/README.md#try-an-operator-question), reported latency falls from 100 ms to 50 ms. Holding traffic mix constant reveals an increase to 200 ms. Your agent gets both measurements and the affected route.
+In the [synthetic shop incident](docs/showcase.md), estimated p95 latency rises from **100 ms to 900 ms** even after holding the route mix constant. A database connection queue overlaps the whole two-minute measurement. A monitor interruption overlaps 35 seconds. Check request traces before blaming either one.
 
-[Download the beta](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.2.0-beta.2) · [Setup guide](docs/experimental-package-readme.md) · [Offline preview](docs/releases/v0.1.0.md) · [MIT license](LICENSE)
+[Download v1.0.0-rc.1](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.0.0-rc.1) · [Verify the package](docs/experimental-package-readme.md#obtain-and-verify-the-package) · [Guided setup](docs/setup.md) · [Upgrade from beta](docs/upgrade.md) · [MIT license](LICENSE)
+
+HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diagnostics or investigate six questions across providers. You control the records and accounts each server can read.
 
 ## Start here
 
@@ -18,7 +20,7 @@ Try a synthetic Stripe refund with **Node.js 22.12+**, `npx` and an MCP client t
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz",
         "hugr-mcp-experimental",
         "--demo"
       ]
@@ -35,20 +37,24 @@ Of the **$10.00 captured**, **$3.50** was refunded, **$2.00** is pending and a *
 
 ## Investigate an incident across providers
 
-[Try six investigations in beta 2](docs/investigations.md) with a [synthetic incident](https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation.json). Ask whether latency rose for the same mix of routes, which services were affected or why payments failed. The report separates observed changes from possible explanations.
-
-For revenue and cost comparisons, start with the [API example](https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation-apis.json). [Direct billing reads](docs/investigations.md#direct-billing-reads) are opt-in. Statements are optional.
-
-## Connect your own data
-
 Run the setup wizard in a terminal. Choose an unused filename in a private directory. The command fetches the versioned package from GitHub Releases. You can also [verify and run the archive directly](docs/experimental-package-readme.md#obtain-and-verify-the-package).
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/selection.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/shop.json"
 ```
 
-1. Pick a provider and the resources your agent may inspect. Press Enter after your last selection.
+Choose `investigate`, then `demo`, then `all`. Add the printed server to your client and reconnect. This synthetic case uses local records and needs no provider credentials.
+
+> Call `investigate_latency_spike` with `{"detail":"evidence"}`. Did the change in route mix explain the slowdown? Which events overlapped it, and for how long?
+
+Check the numbers above against `findings.evidence` and `findings.overlaps`. The signal is observed with partial coverage. [Try the other five questions](docs/showcase.md) to see which release to inspect, which services showed impact, which payments failed to recover, how revenue changed and where costs rose.
+
+## Connect your own data
+
+Run the same wizard again, replacing `shop.json` with a fresh filename such as `selection.json`.
+
+1. Choose `search` to find a question by keyword or pick a provider preset. Select only the resources your agent may inspect. Press Enter after your last selection.
 2. Provide the listed read-only credentials through your MCP host's environment. Keep secrets out of the selection file and chat.
 3. Replace the demo configuration with the client snippet printed by the wizard. Reconnect to collect the first snapshot.
 
@@ -64,16 +70,18 @@ npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/rel
 
 Choose up to 38 sources per process. The client sees only the selected diagnostics. By default each call uses the startup snapshot. [Opt in to refresh on demand and isolate provider failures](docs/experimental-package-readme.md#refresh-and-provider-isolation), or [collect once and replay an encrypted batch](packages/runtime/providers/history.md). AWS collection requires AWS CLI v2. Your provider may charge for requests.
 
+For [cross-provider investigations](docs/investigations.md), review your case with `--investigation-plan` before starting `--investigate`. [Billing reads](docs/investigations.md#direct-billing-reads) require explicit selection. Statements are optional.
+
 ## Project status
 
-- **[v0.2.0-beta.2](docs/releases/v0.2.0-beta.2.md)** covers 108 operational questions. [82 have an API mode and 26 use local inputs only](packages/runtime/providers/contracts/README.md). Some API modes also need independent evidence such as an approved plan or export. Provider tests use simulated responses reviewed against official references. Live account compatibility remains unverified.
-- **[v0.1.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0)** remains available for the 108 qualified offline snapshots. You supply observations. The [beta and offline tools](docs/experimental-distribution.md) share inventory IDs but have different names and contracts. Existing offline configurations stay unchanged.
+- **[v1.0.0-rc.1](docs/releases/v1.0.0-rc.1.md)** is a GitHub prerelease. Review the [public contract](docs/public-contract.md) and [validation scope](docs/rc-validation.md) before adopting it. [82 diagnostics have an API mode and 26 use local inputs only](packages/runtime/providers/contracts/README.md). Some API modes also need independent evidence such as an approved plan or export. Provider tests use simulated responses reviewed against official references. Live account compatibility remains unverified.
+- **[v0.1.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0)** remains available for the 108 qualified offline snapshots. You supply observations. The [RC and offline tools](docs/experimental-distribution.md) share inventory IDs but have different names and contracts. Existing offline configurations stay unchanged.
 
 HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR account, a hosted gateway or mandatory telemetry. Diagnostics never execute remediation. Review the reported coverage and the [security policy](SECURITY.md) before using sensitive data.
 
 ## Explore and contribute
 
-- [Historical-design expansion candidates](docs/expansion-candidates.md) — staged checkout-only tools, distinct from both releases.
+- [Historical-design expansion candidates](docs/expansion-candidates.md) — staged checkout-only tools, outside the RC and offline releases.
 
 - [Run 108 simulated questions](packages/runtime/providers/README.md#try-an-operator-question), [try Stripe over stdio](packages/runtime/providers/stripe.md#current-refund-status) or [automate recurring questions](packages/runtime/providers/README.md#automate-recurring-questions).
 - Review the [architecture](docs/architecture.md), [tool standard](docs/tool-standard.md), [qualification workflow](docs/qualification-workflow.md) and [roadmap](docs/roadmap.md).
@@ -81,7 +89,7 @@ HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR accou
 
 ### Historical qualification receipts
 
-[Earlier reviews and CI records](docs/history-offline.md) preserve the offline qualification history and [provenance](docs/provenance.md). See the [foundation gates](docs/foundation-gates.md), [offline distribution](docs/distribution.md), [inventory reconciliation](docs/inventory-status.md), [protocol migration](docs/protocol-migration.md) and [unscored evidence](docs/unscored-evidence.md). The [seven paired offline tasks](benchmarks/utility48/RESULTS.md) showed equal accuracy and higher recorded costs with HuGR available. The beta has no established performance advantage.
+[Earlier reviews and CI records](docs/history-offline.md) preserve the offline qualification history and [provenance](docs/provenance.md). See the [foundation gates](docs/foundation-gates.md), [offline distribution](docs/distribution.md), [inventory reconciliation](docs/inventory-status.md), [protocol migration](docs/protocol-migration.md) and [unscored evidence](docs/unscored-evidence.md). The [seven paired offline tasks](benchmarks/utility48/RESULTS.md) showed equal accuracy and higher recorded costs with HuGR available. Those measurements do not establish an advantage for the RC.
 
 ## Development — foundation only
 
@@ -95,7 +103,7 @@ pnpm check
 
 ## Local installation (source checkout)
 
-For the beta, use the [provider launcher](packages/runtime/providers/README.md). The following steps prepare the offline runtime and print its catalog. See [offline tool selection](docs/tool-selection.md) to limit the catalog.
+For the RC, use the [provider launcher](packages/runtime/providers/README.md). The following steps prepare the offline runtime and print its catalog. See [offline tool selection](docs/tool-selection.md) to limit the catalog.
 
 ```sh
 corepack enable

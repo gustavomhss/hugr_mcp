@@ -9,12 +9,11 @@ import { chmod, copyFile, lstat, mkdir, mkdtemp, readFile, readdir, realpath, re
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { archiveName, packageName, version } from "../packages/runtime/bin/release.mjs";
 
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL("..", import.meta.url));
-const packageName = "hugr-mcp-experimental";
-// The workspace version belongs to the independent standalone release.
-const version = "0.2.0-beta.2";
+const launcherPath = `bin/${packageName}.mjs`;
 const bundlePath = "lib/local-decisions.mjs";
 const entryPoint = "packages/runtime/bin/local-decisions-bundle.mjs";
 const readmePath = "docs/experimental-package-readme.md";
@@ -100,7 +99,8 @@ const taskFiles = new Set([
   ...Object.keys(taskGroups).map(name => `tasks/${name}.mjs`),
 ].map(path => `packages/runtime/providers/${path}`));
 const allowedRuntime = new Set([
-  "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs", "bin/configure.mjs",
+  "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs", "bin/configure.mjs", "bin/release.mjs",
+  "bin/configure-search.mjs", "bin/configure-investigations.mjs", "examples/investigation.json",
   "providers/refresh.mjs", "providers/isolation.mjs",
   "providers/investigations.mjs", "providers/investigation-signals.mjs", "providers/investigation-billing.mjs",
   "src/candidates/operational-decisions.ts", "src/observation-tool.ts", "src/server.ts",
@@ -204,7 +204,8 @@ async function main() {
   if (output === root || relative(output, root).split(sep)[0] !== "..") throw Error("Output cannot contain the source checkout");
   if (await exists(output)) throw Error("Output already exists; choose a fresh --out-dir");
   const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
-  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(manifest.version)) throw Error("Invalid package version");
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(manifest.version)) throw Error("Invalid workspace version");
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) throw Error("Invalid package version");
   const inventory = JSON.parse(await readFile(join(root, catalogPath), "utf8"));
   // Reconcile identities only. Experimental questions do not inherit lifecycle or qualification status.
   if (inventory.schemaVersion !== 1 || !Array.isArray(inventory.tools)
@@ -238,16 +239,17 @@ async function main() {
     if ([...taskFiles].some(path => !Object.hasOwn(result.metafile.inputs, path)))
       throw Error("Experimental bundle does not contain the reviewed fixed-question modules");
     const includedInputs = new Set(Object.entries(bundleMeta.inputs).filter(([, value]) => value.bytesInOutput > 0).map(([path]) => path));
+    if (!includedInputs.has("packages/runtime/bin/release.mjs")) throw Error("Missing bundled release metadata");
     const licenses = await collectLicenses(result.metafile, includedInputs);
     const generatedManifest = {
       name: packageName, version, private: true, license: "MIT", type: "module",
       description: "Experimental scoped MCP decisions; no production qualification or live acceptance implied",
-      engines: { node: ">=22.12.0" }, bin: { "hugr-mcp-experimental": "bin/hugr-mcp-experimental.mjs" },
-      files: ["bin/hugr-mcp-experimental.mjs", bundlePath, "examples/refunds.source.json", "LICENSE", "THIRD_PARTY_LICENSES.md", "README.md"],
+      engines: { node: ">=22.12.0" }, bin: { [packageName]: launcherPath },
+      files: [launcherPath, bundlePath, "examples/refunds.source.json", "LICENSE", "THIRD_PARTY_LICENSES.md", "README.md"],
     };
     const launcher = '#!/usr/bin/env node\ntry {\n  const [major, minor] = process.versions.node.split(".").map(Number);\n  if (major < 22 || (major === 22 && minor < 12)) throw Error("unsupported_node");\n  await import("../lib/local-decisions.mjs");\n} catch {\n  process.stderr.write("HuGR experimental startup failed. Use Node.js 22.12+ and an intact experimental package.\\n");\n  process.exitCode = 1;\n}\n';
     const generatedFiles = {
-      "package.json": json(generatedManifest), "bin/hugr-mcp-experimental.mjs": launcher,
+      "package.json": json(generatedManifest), [launcherPath]: launcher,
       [bundlePath]: result.outputFiles[0].contents, "THIRD_PARTY_LICENSES.md": licenses.notices,
     };
     for (const [path, content] of Object.entries(generatedFiles)) {
@@ -259,7 +261,7 @@ async function main() {
       await copyFile(join(root, source), join(packageDir, destination));
     }
     const paths = (await filesUnder(packageDir)).sort();
-    for (const path of paths) await chmod(join(packageDir, path), path === "bin/hugr-mcp-experimental.mjs" ? 0o755 : 0o644);
+    for (const path of paths) await chmod(join(packageDir, path), path === launcherPath ? 0o755 : 0o644);
     const files = await Promise.all(paths.map(path => fileRecord(packageDir, path)));
     const env = { ...process.env, npm_config_offline: "true", npm_config_ignore_scripts: "true", npm_config_audit: "false", npm_config_fund: "false", npm_config_cache: join(staging, "npm-cache") };
     delete env.NODE_OPTIONS;
@@ -271,7 +273,6 @@ async function main() {
     const { stdout: npmVersion } = await exec("npm", ["--version"], { cwd: packageDir, env });
     const { stdout: packOutput } = await exec("npm", ["pack", "--offline", "--ignore-scripts", "--json", "--pack-destination", staging], { cwd: packageDir, env, maxBuffer: 1_048_576 });
     const packed = JSON.parse(packOutput);
-    const archiveName = `${packageName}-${version}.tgz`;
     if (packed.length !== 1 || packed[0].filename !== archiveName ||
       JSON.stringify(packed[0].files.map(file => file.path).sort()) !== JSON.stringify(paths)) throw Error("npm pack file list differs from the generated package");
     const archiveBytes = await readFile(join(staging, archiveName));

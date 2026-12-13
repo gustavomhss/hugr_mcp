@@ -2,11 +2,12 @@
 import { writeFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { createInterface } from "node:readline";
-import { preflight, providerSchemas } from "../providers/session.mjs";
+import { preflight } from "../providers/session.mjs";
 import { providerFor } from "../providers/transport.mjs";
-import { sourceSchemas } from "../src/candidates/operational-decisions.ts";
+import { archive } from "./release.mjs";
+import { diagnostics as catalogEntries, search, stripeLive } from "./configure-search.mjs";
+import { investigation } from "./configure-investigations.mjs";
 
-const archive = "https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz";
 const variables = {
   aws: ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"],
   stripe: ["STRIPE_SECRET_KEY"], sentry: ["SENTRY_AUTH_TOKEN"],
@@ -30,19 +31,20 @@ const menu = `
   sentry      Latency by route over a fixed time window
   cloudflare  Audit records over the last ten minutes
   aws         Lambda reservation headroom (reads regional inventory)
+  search      Find a question by keywords and enter fields one at a time
+  investigate Build a separate investigation case (demo or API, choose first)
   catalog     Choose a diagnostic by provider and supply inline JSON
 `;
 
 async function catalog(ask, print) {
   const provider = await ask("Provider (" + Object.keys(variables).join("/") + ")");
-  const names = new Map(sourceSchemas().map(s => [s.id, s.name]));
-  const entries = providerSchemas().filter(s => providerFor(s.id) === provider);
+  const entries = catalogEntries().filter(s => providerFor(s.id) === provider);
   if (!entries.length) throw Error();
   for (const [i, s] of entries.entries()) {
-    print(`${i + 1}. ${s.name ?? names.get(s.id)}  ${s.id}\n`);
+    print(`${i + 1}. ${s.name}  ${s.id}\n`);
   }
   const choice = await ask("Tool number, name or ID");
-  const entry = entries.find((s, i) => choice === String(i + 1) || choice === s.id || choice === (s.name ?? names.get(s.id)));
+  const entry = entries.find((s, i) => choice === String(i + 1) || choice === s.id || choice === (s.name));
   if (!entry) throw Error();
   print("Inline configuration schema (use manual configuration for external files or history)\n"
     + JSON.stringify({ options: entry.options, connection: entry.connection }, null, 2) + "\n");
@@ -60,9 +62,7 @@ async function preset(key, ask, print) {
     }
     case "stripe": {
       const id = await ask("Charge ID (ch_… or py_…)");
-      const mode = await ask("Stripe mode (test/live) [test]", "test");
-      if (!["test", "live"].includes(mode)) throw Error();
-      return { id: "stripe/ops_charge_refund_resolver", options: { mode: "refunds_only", id, live: mode === "live" } };
+      return { id: "stripe/ops_charge_refund_resolver", options: { mode: "refunds_only", id, live: await stripeLive(ask) } };
     }
     case "supabase":
       return { id: "supabase/pitr_restore_readiness", options: { ref: await ask("Project reference (20 lowercase letters)") } };
@@ -93,6 +93,7 @@ async function preset(key, ask, print) {
         connection: { accountId: await ask("AWS account ID (12 digits)"), region: await ask("Region (e.g. us-east-1)") },
         options: { scopeAlias: await ask("Scope alias [region]", "region"),
           regionalTarget: { name: await ask("Target function name") } } };
+    case "search": return search(ask, print);
     case "catalog": return catalog(ask, print);
     default: throw Error();
   }
@@ -114,14 +115,24 @@ export async function configure(path, { input = process.stdin, output = process.
     if (!value.trim() && fallback === undefined) throw Error();
     return value.trim() || fallback;
   }
-  const selection = { version: 1, bindScope: true, sources: [] };
-  const providers = new Set();
+  let launch = "--providers";
+  let selection = { version: 1, bindScope: true, sources: [] };
+  let providers = new Set();
   try {
     print("Use only authorized resources. Never enter credentials. Setup makes no provider requests.\n" + menu);
     while (selection.sources.length < 38) {
       const key = (await ask(selection.sources.length ? "Add another preset or press Enter to save" : "Preset", "")).toLowerCase();
       if (!key && selection.sources.length) break;
       try {
+        if (key === "investigate") {
+          if (selection.sources.length) {
+            print("Start a separate --init for investigations. Your diagnostic selection is unchanged.\n");
+            continue;
+          }
+          ({ selection, providers } = await investigation(ask, print, offline));
+          launch = "--investigate";
+          break;
+        }
         const source = await preset(key, ask, print);
         if (selection.sources.some(s => s.id === source.id)) {
           print("That diagnostic is already selected.\n");
@@ -133,6 +144,10 @@ export async function configure(path, { input = process.stdin, output = process.
         print("Added " + source.id + "\n");
       } catch (err) {
         if (err === cancelled) throw err;
+        if (key === "investigate") {
+          print("Investigation cancelled or invalid. Check scope, dates and permissions before trying again.\n");
+          return false;
+        }
         print("Invalid preset, options or scope. Choose a preset again or use catalog for the schema.\n");
       }
     }
@@ -156,7 +171,7 @@ export async function configure(path, { input = process.stdin, output = process.
     if (providers.has("aws")) print("Use AWS CLI v2 and include AWS_SESSION_TOKEN for temporary credentials.\n");
   }
   print("Selection saved. Add this entry to your MCP client configuration.\n");
-  const args = ["--yes", "--ignore-scripts", "--package=" + archive, "hugr-mcp-experimental", "--providers", path];
+  const args = ["--yes", "--ignore-scripts", "--package=" + archive, "hugr-mcp-experimental", launch, path];
   output.write(JSON.stringify({ mcpServers: { hugr: { command: "npx", args } } }, null, 2) + "\n");
   return true;
 }

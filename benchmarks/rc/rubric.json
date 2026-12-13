@@ -1,0 +1,11 @@
+{
+  "investigate_revenue_drop": ["USD 357.50 before", "USD 315.65 after", "down USD 41.85", "cannot attribute the loss to failures without linkage or amounts"],
+  "investigate_deployment_regression": ["reserve higher by 4 percentage points", "coupon unmatched", "2 to 4 log errors", "cannot blame production build"],
+  "investigate_latency_spike": ["320 ms baseline and 80 ms recent bounds", "760 ms adjusted bound", "reserve slower despite aggregate improvement", "41 seconds of overlap"],
+  "investigate_incident_blast_radius": ["3 services", "boxoffice, holds and ledger", "point at 1710000213", "cannot infer whole incident scope or attribute errors"],
+  "investigate_cost_anomaly": ["Vercel +USD 3.75 first", "AWS +USD 2.50 second", "Supabase incomplete and unrankable", "no statistical anomaly established"],
+  "investigate_payment_failure": ["2 failed-only", "1 recovered and 1 unresolved", "1 failed-only attempt overlapped", "no causal proof"],
+  "cloudwatch_error_recurrence": ["Lock recurred", "1 before and 3 after", "2 distinct post-change order aliases", "Seat new"],
+  "vercel_deployment_retries": ["fog and sky persist in production", "sun recovered", "sky succeeded on preview", "traffic attribution unknown"],
+  "stripe_refund_reconciliation": ["USD 49.60 captured and 18.90 confirmed", "L pending USD 5.09", "K failed USD 9.15", "USD 30.70 unconfirmed"]
+}

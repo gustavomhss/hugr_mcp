@@ -2,7 +2,7 @@
 
 These six opt-in questions run against one host-selected service and environment. Each case is a fixed snapshot. No new entry enters the qualified offline catalog. All six reuse the observation protocol, validated analyzers and the existing stdio server.
 
-**Version note.** The evidence refinements below apply to this checkout and its experimental build. The pinned beta 2 commands still run the [original release](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md). For the current behavior, use the [source launcher](../README.md#local-installation-source-checkout) or an archive built from this revision.
+**Version note.** These instructions use the 1.0 release candidate. For the earlier behavior see the [beta 2 guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md).
 
 ## Decision rules
 
@@ -19,11 +19,11 @@ Time is UTC Unix seconds. A case covers `[start,end)`. Never count a touching bo
 
 ## Try the six questions without credentials
 
-With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
+With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
 
 ```sh
-curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation.json -o investigation.json
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/investigation.json -o investigation.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation.json"
 ```
 
 Add a server to your MCP client. Replace the case path with the absolute path to your download.
@@ -36,7 +36,7 @@ Add a server to your MCP client. Replace the case path with the absolute path to
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz",
         "hugr-mcp-experimental",
         "--investigate",
         "/absolute/path/to/investigation.json"
@@ -92,8 +92,8 @@ The server collects once at startup and reuses the results across all questions.
 **Statements are optional.** Start with the [API-only example](../packages/runtime/examples/investigation-apis.json). Keep just the providers you authorize. The host sets `billing` on the case alongside any operational `sources`. No other selection implicitly enables billing reads. These four optional selectors run once during `--investigate`. Review them locally with
 
 ```sh
-curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation-apis.json -o investigation-apis.json
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation-apis.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/investigation-apis.json -o investigation-apis.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation-apis.json"
 ```
 
 Replace the sample identifiers and dates before collection. Use the [existing provider environment variables](../packages/runtime/providers/README.md#select-sources) and read-only permissions. The sample dates intentionally span the US spring clock change. For AWS and Vercel, select closed dates with UTC midnight boundaries spanning up to 182 days. The launcher derives an equally long preceding baseline. Choose dates available under your provider's retention policy.
