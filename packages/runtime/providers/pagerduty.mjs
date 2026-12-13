@@ -50,6 +50,8 @@ async function list(io, path, query, field, row, max) {
 
 const incidentOptions = { incidentId: alias, incident: id, serviceId: id };
 const incidentScope = ({ incidentId }) => ({ incidentId });
+const incidentKey = ({ incidentId, incident, serviceId }) => ({ incidentId, incident, serviceId });
+const impactArchive = z.strictObject({ openedAt: time, services: ids(8) });
 async function opening(o, io) {
   const { body } = await io.get('/incidents/' + o.incident);
   const incident = z.object({
@@ -61,8 +63,11 @@ async function opening(o, io) {
 }
 
 const recovery = {
+  evidenceFields: ["cutoff", "historicalServiceIds", "servicesComplete", "historyComplete", "intervals"],
+  historyKey: o => o.rememberImpacts ? incidentKey(o) : null,
   config: z.strictObject({
-    ...incidentOptions, cutoff: time, servicesComplete: z.boolean(), historyComplete: z.boolean(),
+    ...incidentOptions, rememberImpacts: z.boolean().optional(), cutoff: time,
+    servicesComplete: z.boolean(), historyComplete: z.boolean(),
     historicalServiceIds: ids(8),
     intervals: z.array(z.strictObject({
       serviceId: id, start: time, end: time, state: z.enum(["operational", "impacted", "unknown"]),
@@ -70,6 +75,7 @@ const recovery = {
   }),
   scope: incidentScope,
   async collect(o, io) {
+    if (o.rememberImpacts) check(io.history);
     const openedAt = await opening(o, io);
     check(openedAt < o.cutoff && o.cutoff <= io.now);
     const { body } = await io.get('/incidents/' + o.incident + '/business_services/impacts');
@@ -80,7 +86,10 @@ const recovery = {
     }).parse(body);
     const current = page.services.map(s => s.id);
     check(distinct(current));
-    const all = [...new Set([...o.historicalServiceIds, ...current])].sort();
+    const prior = o.rememberImpacts && io.history.previous
+      ? impactArchive.parse(io.history.previous.value) : null;
+    if (prior) check(prior.openedAt === openedAt && openedAt <= io.history.previous.at && io.history.previous.at < io.now);
+    const all = [...new Set([...o.historicalServiceIds, ...current, ...(prior?.services ?? [])])].sort();
     check(all.length <= 8);
     const service = aliases("business");
     const services = all.map(key => ({ serviceId: service(key) }));
@@ -88,20 +97,78 @@ const recovery = {
       check(all.includes(r.serviceId) && r.start < r.end && r.end <= o.cutoff);
       return { ...r, serviceId: service(r.serviceId) };
     });
+    if (o.rememberImpacts) io.history.save({ openedAt, services: all });
     return { incidentId: o.incidentId, openedAt, cutoff: o.cutoff, services, intervals,
       servicesComplete: o.servicesComplete, historyComplete: o.historyComplete };
   },
 };
 
 const context = { policy: id.nullable(), teams: ids(8).nullable() };
+const closedVersion = z.strictObject({ start: time, end: time, ...context });
+const policyArchive = z.strictObject({
+  openedAt: time, previous: z.array(closedVersion.extend({ checkpoint: z.literal(true).optional() })).max(31),
+  observed: z.strictObject({ policy: id, teams: ids(8), start: time.nullable() }),
+});
+const sameTeams = (a, b) => a === b || (a && b && a.length === b.length && a.every(t => b.includes(t)));
+
+// Only independent version records justify spans. An attested current version
+// covers through its own capture, never the gap to the next observation.
+function retainedVersions(o, io, openedAt, observed) {
+  const last = io.history.previous;
+  const prior = last ? policyArchive.parse(last.value) : null;
+  const rows = [];
+  const matches = (a, b) => a.policy === b.policy && sameTeams(a.teams, b.teams);
+  function add(v, through) {
+    check(v.start < v.end && v.end <= through);
+    const match = rows.find(r => r.start === v.start);
+    if (match) {
+      check(matches(v, match));
+      if (match.checkpoint && !v.checkpoint && v.end > match.end) {
+        // A later authoritative record can close a previously open version.
+        match.end = v.end;
+        delete match.checkpoint;
+      } else check(match.end === v.end && match.checkpoint === v.checkpoint);
+    } else rows.push({ ...v });
+  }
+  if (prior) {
+    check(prior.openedAt === openedAt && openedAt <= last.at && last.at < io.now);
+    for (const row of prior.previous) add(row, last.at);
+  }
+  for (const row of o.previous) add(row, io.now);
+  if (prior) {
+    const point = prior.observed;
+    const active = rows.find(v => v.start <= last.at && last.at < v.end)
+      ?? (o.current && o.current.start <= last.at ? o.current : null);
+    if (active) {
+      check((active.policy === null || active.policy === point.policy) &&
+        (active.teams === null || sameTeams(active.teams, point.teams)));
+      if (point.start !== null) check(active.start === point.start && matches(active, point));
+    } else if (point.start !== null && point.start < last.at) {
+      add({ ...point, end: last.at, checkpoint: true }, last.at);
+    }
+  }
+  rows.sort((a, b) => a.start - b.start);
+  const tail = rows.at(-1);
+  if (o.current && tail?.checkpoint && tail.start === o.current.start && matches(tail, o.current)) rows.pop();
+  check(rows.every((v, i) => (i === 0 || rows[i - 1].end <= v.start) &&
+    (!o.current || v.end <= o.current.start)));
+  const value = policyArchive.parse({ openedAt, previous: rows, observed });
+  io.history.save(value);
+  return rows;
+}
+
 const policyHistory = {
+  evidenceFields: ["opening", "historyComplete", "current", "previous"],
+  historyKey: o => o.rememberPolicies ? { ...incidentKey(o), account: o.account } : null,
   config: z.strictObject({
-    ...incidentOptions, account: alias, opening: z.strictObject(context), historyComplete: z.boolean(),
+    ...incidentOptions, account: alias, rememberPolicies: z.boolean().optional(),
+    opening: z.strictObject(context), historyComplete: z.boolean(),
     current: z.strictObject({ start: time, policy: id, teams: ids(8) }).nullable(),
-    previous: z.array(z.strictObject({ start: time, end: time, ...context })).max(31),
+    previous: z.array(closedVersion).max(31),
   }),
   scope: incidentScope,
   async collect(o, io) {
+    if (o.rememberPolicies) check(io.history);
     const openedAt = await opening(o, io);
     const { body } = await io.get('/services/' + o.serviceId);
     const service = z.object({
@@ -116,7 +183,10 @@ const policyHistory = {
     const team = aliases("team"), policy = aliases("policy");
     const project = r => ({ serviceId: "service", policy: r.policy && policy(r.policy), teams: r.teams?.map(team) ?? null });
     const incident = { incidentId: o.incidentId, openedAt, ...project(o.opening) };
-    const versions = o.previous.map((r, i) => {
+    const previous = o.rememberPolicies ? retainedVersions(o, io, openedAt, {
+      start: o.current?.start ?? null, policy: service.escalation_policy.id, teams,
+    }) : o.previous;
+    const versions = previous.map((r, i) => {
       check(r.start < r.end && r.end <= io.now);
       return { versionId: "v" + i, start: r.start, end: r.end, ...project(r) };
     });
@@ -128,6 +198,7 @@ const policyHistory = {
 };
 
 const grouping = {
+  evidenceFields: ["versionsComplete", "reviewsComplete", "cohortComplete", "versions", "reviews"],
   config: z.strictObject({
     account: alias, service: alias, serviceId: id, since: time, start: time, end: time,
     versionsComplete: z.boolean(), reviewsComplete: z.boolean(), cohortComplete: z.boolean(),

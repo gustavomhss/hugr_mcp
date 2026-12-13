@@ -19,10 +19,70 @@ function json(s) {
 const db = z.strictObject({
   id: alias, name: z.string().regex(/^[a-z][a-z0-9-]{0,62}$/),
   resourceId: z.string().regex(/^db-[A-Z0-9]{1,60}$/),
-  stableSince: time,
+  stableSince: time.optional(),
 });
 const selected = (schema, limit) => z.array(schema).min(1).max(limit)
   .refine(rows => ["id","name","resourceId"].every(k => distinct(rows,k)));
+
+const tracking = {
+  trackConfiguration:z.literal(true).optional(),
+  stability:z.array(z.strictObject({id:alias,stableSince:time})).min(1).max(15).optional(),
+};
+function matches(rows, evidence, key) {
+  return rows.length === evidence.length && distinct(evidence,key) &&
+    rows.every(row => evidence.some(e => e[key] === row[key]));
+}
+function stabilityInput(o) {
+  return o.stability
+    ? matches(o.databases,o.stability,"id") && o.databases.every(d=>d.stableSince===undefined)
+    : o.databases.every(d=>d.stableSince!==undefined);
+}
+function stableRows(o) {
+  return o.databases.map(d=>({...d,stableSince:d.stableSince ?? o.stability.find(s=>s.id===d.id).stableSince}));
+}
+const byId = (a,b) => a.id<b.id?-1:a.id>b.id?1:0;
+const dbHistory = {
+  evidenceFields:["stability"],
+  historyKey:o=>o.trackConfiguration ? {
+    account:o.account, tag:o.exclusiveAllocationTag??null,
+    databases:o.databases.map(({stableSince,...target})=>target).sort(byId),
+  } : null,
+};
+const observedDb = z.strictObject({
+  id:alias, type:z.string().regex(/^db\.[a-z][a-z0-9]*\.[a-z0-9]+$/).max(64),
+  storage:z.string().regex(/^[a-z0-9-]{1,16}$/), gib:z.int().positive().max(97656),
+  otherAt:time.nullable(),
+});
+// The most recent contrary observation invalidates even a repeated matching
+// observation until the independently attested interval starts after it.
+function guard(o,io) {
+  if (!o.trackConfiguration) return {observe:()=>true,save:()=>{}};
+  check(io.history);
+  const prev = io.history.previous;
+  const prior = prev ? z.array(observedDb).max(15).parse(prev.value) : [];
+  if (prev) check(prev.at<=io.now && matches(o.databases,prior,"id") &&
+    prior.every(p=>p.otherAt===null || p.otherAt<=prev.at));
+  const next = [];
+  return {
+    observe(row,r) {
+      const old = prior.find(p=>p.id===row.id);
+      const {DBInstanceClass:type,StorageType:storage,AllocatedStorage:gib} = r;
+      check(!r.AdditionalStorageVolumes?.length && !r.PendingModifiedValues?.AllocatedStorage);
+      let wrongTag = false;
+      if (o.exclusiveAllocationTag) {
+        const tags = r.TagList?.filter(t=>t.Key===o.exclusiveAllocationTag);
+        wrongTag = tags?.length!==1 || tags[0].Value!==row.tagValue;
+      }
+      const changed = old && (type!==old.type || storage!==old.storage || gib!==old.gib);
+      const otherAt = wrongTag ? io.now : changed ? prev.at : old?.otherAt??null;
+      next.push(observedDb.parse({id:row.id,type,storage,gib,otherAt}));
+      return otherAt===null || otherAt<row.stableSince;
+    },
+    save:()=>io.history.save(next),
+  };
+}
+const storageTime = (o,now) => o.asOf ?? (Math.floor(now/60)-o.lagMinutes)*60;
+const costTime = (o,now) => o.start ?? (Math.floor(now/day)-o.lagDays)*day;
 
 async function instance(io, row, start) {
   check(row.stableSince <= start);
@@ -56,14 +116,21 @@ async function points(io, name, metric, start, end, period) {
 }
 
 const storage = {
-  config:z.strictObject({account:alias, databases:selected(db, 15), asOf:time.multipleOf(60)}),
-  scope:({asOf}) => ({asOf}),
-  async collect({account, databases, asOf}, io) {
+  ...dbHistory,
+  config:z.strictObject({...tracking,account:alias,databases:selected(db,15),
+    asOf:time.multipleOf(60).optional(),lagMinutes:z.int().min(1).max(20158).optional(),
+  }).refine(stabilityInput).refine(o=>(o.asOf===undefined)!==(o.lagMinutes===undefined)),
+  scope:(o,now)=>({asOf:storageTime(o,now)}),
+  async collect(o,io) {
+    const {account} = o, asOf = storageTime(o,io.now), databases = stableRows(o);
+    const history = guard(o,io);
+    let coverage = "complete";
     const start = asOf-120;
     check(start >= io.now-14*day && asOf+60 <= io.now);
     const readings = [];
     for (const row of databases) {
       const r = await instance(io,row,start);
+      if (!history.observe(row,r)) { coverage="partial"; continue; }
       check(Number.isInteger(r.AllocatedStorage) && r.AllocatedStorage > 0 &&
         !r.PendingModifiedValues?.AllocatedStorage && !r.AdditionalStorageVolumes?.length);
       const data = await points(io,row.name,"FreeStorageSpace",start,asOf+60,60);
@@ -71,18 +138,23 @@ const storage = {
         volume:row.id, at, capacityMiB:r.AllocatedStorage*1024, freeMiB:Math.floor(value/1048576),
       });
     }
-    return {account,coverage:"complete",intervalSeconds:60,volumes:databases.map(d=>d.id),readings};
+    history.save();
+    return {account,coverage,intervalSeconds:60,volumes:databases.map(d=>d.id),readings};
   },
 };
 
 const cost = {
+  ...dbHistory,
   config:z.strictObject({
-    account:alias, start:time.multipleOf(day), acceptCostExplorerCharges:z.literal(true),
+    ...tracking,account:alias,start:time.multipleOf(day).optional(),lagDays:z.int().min(1).max(61).optional(), acceptCostExplorerCharges:z.literal(true),
     exclusiveAllocationTag:z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
     databases:selected(db.extend({tagValue:alias}),10).refine(rows=>distinct(rows,"tagValue")),
-  }),
-  scope:({start}) => ({start,end:start+day}),
-  async collect({account,start,databases,exclusiveAllocationTag},io) {
+  }).refine(stabilityInput).refine(o=>(o.start===undefined)!==(o.lagDays===undefined)),
+  scope:(o,now)=>({start:costTime(o,now),end:costTime(o,now)+day}),
+  async collect(o,io) {
+    const {account,exclusiveAllocationTag} = o, databases = stableRows(o), start = costTime(o,io.now);
+    const history = guard(o,io);
+    let inventory = "complete";
     const end = start+day;
     check(end <= io.now && start >= io.now-62*day);
     const TimePeriod = {Start:iso(start).slice(0,10),End:iso(end).slice(0,10)};
@@ -90,6 +162,11 @@ const cost = {
     let billing = "complete", usage = "complete";
     for (const row of databases) {
       const r = await instance(io,row,start);
+      if (!history.observe(row,r)) {
+        inventory = billing = usage = "partial";
+        instances.push({id:row.id,storage:null,family:null});
+        continue;
+      }
       const family = /^db\.([a-z][a-z0-9]*)\.[a-z0-9]+$/.exec(r.DBInstanceClass)?.[1];
       check(family && typeof r.StorageType === "string");
       instances.push({id:row.id,storage:r.StorageType,family});
@@ -115,36 +192,102 @@ const cost = {
       const mills = Number(fraction.padEnd(3,"0").slice(0,3));
       charges.push({id:row.id,members:[row.id],minor:Number(whole)*100+Math.round(mills/10)});
     }
-    return {account,start,end,currency:"USD",inventory:"complete",billing,usage,instances,charges,cpu};
+    history.save();
+    return {account,start,end,currency:"USD",inventory,billing,usage,instances,charges,cpu};
   },
 };
 
 const sameStart = rows => new Set(rows.map(r=>r.startsAt)).size === 1;
+const cycleFields = {cycle:alias,startsAt:time,dueAt:time};
+const ordered = c=>c.startsAt<=c.dueAt;
+const schedule = z.strictObject({item:alias,...cycleFields}).refine(ordered);
+const secretTarget = z.strictObject({
+  item:alias,
+  arn:z.string().regex(/^arn:aws:secretsmanager:[a-z0-9-]+:\d{12}:secret:[A-Za-z0-9/_+=.@-]{1,512}-[A-Za-z0-9]{6}$/),
+});
+const inlineTarget = secretTarget.extend(cycleFields).refine(ordered);
+const savedCycle = z.strictObject({...cycleFields,last:time.nullable()}).refine(ordered);
+const savedRotation = z.strictObject({
+  item:alias,current:savedCycle,prior:savedCycle.nullable(),
+}).refine(r=>!r.prior || (r.prior.cycle!==r.current.cycle && r.prior.startsAt<r.current.startsAt &&
+  r.prior.dueAt<r.current.startsAt && r.prior.last!==null && r.prior.last<r.current.startsAt));
+function advance(old,current,at) {
+  if (!old) return {current,prior:null};
+  const prev = old.current;
+  check(prev.startsAt<=at && (prev.last===null || prev.last<=at));
+  if (current.last!==null && prev.last!==null) check(current.last>=prev.last);
+  if (current.startsAt===prev.startsAt) {
+    check(current.cycle===prev.cycle && current.dueAt===prev.dueAt);
+    // Missing metadata never erases the last witnessed completion.
+    current.last ??= prev.last;
+    if (prev.last!==null && prev.last>=prev.startsAt) check(current.last===prev.last);
+    return {current,prior:old.prior};
+  }
+  check(current.startsAt>at && current.cycle!==prev.cycle && current.cycle!==old.prior?.cycle &&
+    prev.dueAt<current.startsAt);
+  // An earlier cycle is publishable only when a completion was witnessed
+  // or LastRotatedDate still covers that cycle across the boundary.
+  let prior = null;
+  if (prev.dueAt+1===current.startsAt) {
+    if (current.last!==null && current.last<current.startsAt) {
+      if (prev.last!==null && prev.last>=prev.startsAt) check(prev.last===current.last);
+      prior = {...prev,last:current.last};
+    } else if (prev.last!==null && prev.last>=prev.startsAt) prior = prev;
+  }
+  // Preserve the last known lower bound across unavailable rollover reads.
+  current.last ??= prev.last;
+  return {current,prior};
+}
 const rotation = {
+  evidenceFields:["calendar"],
+  historyKey:o=>o.trackRotations ? {
+    account:o.account,targets:o.secrets.map(({item,arn})=>({id:item,arn})).sort(byId),
+  } : null,
   config:z.strictObject({
-    account:alias, singleRotationPerCycle:z.literal(true),
-    secrets:z.array(z.strictObject({
-      item:alias,cycle:alias,startsAt:time,dueAt:time,
-      arn:z.string().regex(/^arn:aws:secretsmanager:[a-z0-9-]+:\d{12}:secret:[A-Za-z0-9/_+=.@-]{1,512}-[A-Za-z0-9]{6}$/),
-    }).refine(s=>s.startsAt<=s.dueAt)).min(1).max(30).refine(a=>distinct(a,"item")&&distinct(a,"arn")&&sameStart(a)),
-  }),
+    account:alias,singleRotationPerCycle:z.literal(true),trackRotations:z.literal(true).optional(),
+    secrets:z.array(z.union([inlineTarget,secretTarget])).min(1).max(30)
+      .refine(a=>distinct(a,"item")&&distinct(a,"arn")),
+    calendar:z.array(schedule).min(1).max(30).optional(),
+  }).refine(o=>o.calendar ? matches(o.secrets,o.calendar,"item") &&
+    o.secrets.every(s=>s.cycle===undefined) && sameStart(o.calendar)
+    : o.secrets.every(s=>s.cycle!==undefined) && sameStart(o.secrets))
+    .refine(o=>!o.trackRotations || o.secrets.length<=24),
   scope:(_,now)=>({asOf:now}),
-  async collect({account,secrets},io) {
-    const records = [], cycles = [];
+  async collect({account,secrets,calendar,trackRotations},io) {
+    const records = [], cycles = [], next = [];
     let coverage = "complete";
-    for (const {arn,...cycle} of secrets) {
-      check(arn.startsWith(`arn:aws:secretsmanager:${io.region}:${io.accountId}:secret:`) && cycle.startsAt <= io.now);
+    if (trackRotations) check(io.history);
+    const prev = trackRotations && io.history.previous;
+    const prior = prev ? z.array(savedRotation).max(24).parse(prev.value) : [];
+    if (prev) check(prev.at<=io.now && matches(secrets,prior,"item") && sameStart(prior.map(p=>p.current)));
+    for (const {arn,...inline} of secrets) {
+      const {item,...cycle} = calendar?.find(c=>c.item===inline.item) ?? inline;
+      check(arn.startsWith(`arn:aws:secretsmanager:${io.region}:${io.accountId}:secret:`) && cycle.startsAt<=io.now);
       const r = await io.aws("secretsmanager","describe-secret",{SecretId:arn});
-      check(r.ARN === arn && !r.DeletedDate && seconds(r.CreatedDate) <= cycle.startsAt);
-      cycles.push(cycle);
-      if (r.RotationEnabled !== true || r.LastRotatedDate == null) {
-        coverage = "partial";
-        continue;
+      check(r.ARN===arn && !r.DeletedDate && seconds(r.CreatedDate)<=cycle.startsAt);
+      let last = null;
+      if (r.RotationEnabled!==true || r.LastRotatedDate==null) coverage="partial";
+      else {
+        last = Math.floor(seconds(r.LastRotatedDate));
+        check(last<=io.now && last>=Math.floor(seconds(r.CreatedDate)));
       }
-      const completedAt = Math.floor(seconds(r.LastRotatedDate));
-      check(completedAt <= io.now && completedAt >= Math.floor(seconds(r.CreatedDate)));
-      if (completedAt >= cycle.startsAt)
-        records.push({id:cycle.item,item:cycle.item,cycle:cycle.cycle,completedAt});
+      const state = advance(prior.find(p=>p.item===item),{...cycle,last},prev?.at);
+      next.push({item,...state});
+      function add({last,...window},id) {
+        cycles.push({item,...window});
+        if (last!==null && last>=window.startsAt) records.push({id,item,cycle:window.cycle,completedAt:last});
+      }
+      add(state.current,trackRotations?"current"+next.length:item);
+    }
+    // Keep a common coverage interval for every selected item.
+    if (trackRotations) {
+      if (next.every(s=>s.prior) && sameStart(next.map(s=>s.prior))) {
+        for (const [index,{item,prior:{last,...window}}] of next.entries()) {
+          cycles.push({item,...window});
+          if (last>=window.startsAt) records.push({id:"prior"+(index+1),item,cycle:window.cycle,completedAt:last});
+        }
+      }
+      io.history.save(next);
     }
     return {account,calendar:"complete",cycles,history:{
       from:Math.min(...cycles.map(c=>c.startsAt)),through:io.now,coverage,records,
@@ -183,6 +326,7 @@ function canonical(value) {
   return Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,canonical(v)]);
 }
 const roleReview = {
+  evidenceFields:["approved"],
   config:z.strictObject({
     scopeAlias:alias,roleAlias:alias,roleName:z.string().regex(/^[\w+=,.@-]{1,64}$/),
     roleId:z.string().regex(/^AROA[A-Z0-9]{12,64}$/),

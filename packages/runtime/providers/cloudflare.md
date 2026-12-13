@@ -15,6 +15,10 @@ for the half-open interval `[start,end)`. Up to eight cursor pages and 48 select
 user IDs. For token links use token IDs. Dashboard and API-key user references and API-token/OAuth token references
 are mapped separately. Unsupported actor contexts stay unknown. Current membership cannot establish historical access.
 
+For unattended runs, `source.evidence.fields` can import `["history"]` from a trusted lifecycle ledger.
+Keep the account and audit window in host options. Use `end: null` only where the ledger explicitly establishes
+the link through its coverage cutoff. A gap between membership polls does not establish continuity.
+
 ## cloudflare/connectivity_investigation — direct
 
 With Cloudflare DEX Read, map 1–24 device IDs to up to eight stable site aliases. Choose closed UTC minute buckets
@@ -33,6 +37,20 @@ The API verifies identities only. The host must independently establish outcomes
 for example by joining [posture results](https://developers.cloudflare.com/logs/logpush/logpush-job/datasets/account/device_posture_results/)
 to a versioned rule inventory. Never infer historical versions from current configuration. Mark incomplete history partial.
 
+For unattended runs, `source.evidence.fields` can import `["through","rosterCoverage","evaluations"]`.
+Keep the group, account, physical devices and rule in host options. Supply only evaluations for that exact scope.
+The default consumes a full snapshot and does not read the local history store.
+
+For [incremental batches](./cloudflare.history.examples.mjs), enable the top-level history store and set
+`evaluationHistory` to `"incremental"` in host options. Set `evaluations.after` to the exclusive start of the
+batch and `through` to its inclusive cutoff. To advance, set the next `after` equal to the previous `through`.
+Only mark the batch complete when the independent feed covers that interval for all selected devices.
+The collector retains the newest two distinct evaluation times per device, with at most two conflicting witnesses
+per time. Replayed rows deduplicate. A complete overlapping batch that omits a retained evaluation time or
+a cutoff moving backwards rejects the collection. A gap or partial batch breaks continuity. The analyzer reports
+partial history until every selected device has two distinct times within contiguous complete evidence.
+The history contains aliases, timestamps and outcomes. Each collection still verifies the device and rule IDs.
+
 ## cloudflare/dns_incident_triage — direct
 
 DNS Read covers [zone verification](https://developers.cloudflare.com/api/zones/methods/get/) and
@@ -49,6 +67,11 @@ mapped to exact mechanism types and values, independent history ID → trigger/a
 Up to eight triggers, four destinations each, 32 links, 48 receipts and eight pages of 50 account sends.
 Unlinked sends for the policy, unresolved links or windows older than 30 days make attempt coverage partial.
 A send alone never confirms receipt. Use partial receipt coverage if destination records are unavailable.
+
+For unattended runs, `source.evidence.fields` can import `["triggers","links","receipts"]`. Keep the
+policy, destination map, window and cutoff in host options. Import triggers from the event ledger and receipts
+from the destination. Correlate each send by its exact Cloudflare history ID in `links`. Matching timestamps
+or repeated polling alone cannot supply that link or confirm delivery.
 
 ## cloudflare/worker_dependency_diagnosis — direct
 

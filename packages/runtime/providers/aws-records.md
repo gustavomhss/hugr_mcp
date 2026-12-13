@@ -16,3 +16,25 @@ Both RDS decisions require [rds:DescribeDBInstances](https://docs.aws.amazon.com
 ## aws-iam/role_permission_blast_radius
 
 [iam:GetRole](https://docs.aws.amazon.com/cli/latest/reference/iam/get-role.html) brackets one [iam:GetRolePolicy](https://docs.aws.amazon.com/cli/latest/reference/iam/get-role-policy.html) read. Provide `scopeAlias`, `roleAlias`, exact `roleName`, immutable `roleId`, one `inlinePolicy` name and a host-approved baseline with revision `id`, timestamp `at` and matching `permissions` and `trust` documents. The host must verify approval and provenance. Only version 2012-10-17 documents with 1–12 uniquely identified Sid statements and positive Action and Resource or Principal forms are accepted. Use stable Sids across revisions. The comparison assigns opaque references within this snapshot. It reports structural differences, with string sets normalized. Inline permission coverage stays partial, so matched statement changes are visible but added or removed permission statements cannot be established. No managed policies, effective access or other roles are evaluated. These reads do not constitute an atomic revision.
+
+## Independent evidence and optional history
+
+Use [the paired examples](./aws-records.history.examples.mjs) for the options, clock and queries on consecutive collections. Resource selectors always stay in local configuration. The following fields may instead be refreshed through the host evidence file. Each supplied field must be absent from the inline options. Evidence import and the persistent history settings are independent.
+
+| Decision | Allowed file field | Owner and scope |
+| --- | --- | --- |
+| Both RDS decisions | `stability` | Change-control evidence as an array of `{id, stableSince}`, one per configured alias. Omit `stableSince` from each database selector when using this array. |
+| Rotation deadlines | `calendar` | Scheduling records as an array of `{item, cycle, startsAt, dueAt}`, one per selected secret alias. Keep only `item` and `arn` in each secret selector. |
+| IAM revision review | `approved` | Independent approval process supplying the entire baseline object described above. An observed policy never becomes an approved one automatically. |
+
+### RDS change detection
+
+Enable `trackConfiguration: true` with the host history store. Use `lagMinutes` (1–20158) instead of `asOf` for a rolling storage window, or `lagDays` (1–61) instead of `start` for a rolling cost day. Both lags count back from the current UTC minute or day boundary. Each cost collection can incur fresh charges.
+
+Both collectors save the alias, observed instance class, storage type, capacity and most recent contrary observation time. The cost collector additionally checks the current [instance TagList](https://docs.aws.amazon.com/cli/latest/reference/rds/describe-db-instances.html) for the selected allocation. During the attested interval, a contradictory observation or missing tag makes the result partial and suppresses projections or rankings. A subsequent matching point cannot erase the conflict. To resume, an independent declaration must start after the last contrary observation and still cover the full requested period. On first use or history expiry, only the current observation and the independent declaration are available. Matching point samples cannot prove continuity or tag exclusivity. Retain the stability declaration and independent allocation checks.
+
+### Rotation continuity
+
+Enable `trackRotations: true` with the host history store and up to 24 items. Keep the independent single-rotation assurance. Publish each new cycle after its start, before collecting with the superseded calendar. Use a new cycle alias and a common start for all items. For consecutive cycles the new start is exactly one second after the prior inclusive deadline.
+
+The store retains the current cycle and at most one adjacent prior cycle per alias with the last witnessed rotation second. No ARN is stored in the observations. Regressing timestamps, conflicting schedules or two observed successful rotations in one cycle fail collection. Missing rotation metadata degrades coverage. The first collection can review the current cycle. Subsequent results also include the prior cycle only when every item has adjacent coverage and a witnessed completion or a last-rotation timestamp still covering that deadline. A gap, expired history or an unwitnessed intervening rotation can limit the review to the current cycle. A new LastRotatedDate alone cannot recover superseded events.

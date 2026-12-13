@@ -128,6 +128,7 @@ const worker = {
 };
 
 const audit = {
+  evidenceFields: ["history"],
   config: z.strictObject({ ...account, account: alias, start: time, end: time,
     history: z.strictObject({ coverage, start: time, end: time,
       links: z.array(z.strictObject({ id: alias, actorId: ref, kind: z.enum(["token", "member"]),
@@ -213,15 +214,66 @@ const fleet = {
   },
 };
 
+const reading = z.strictObject({ version: alias, passed: z.boolean().nullable(), at: time });
+const batch = z.strictObject({ ruleId: uuid, coverage,
+  rows: z.array(reading.extend({ deviceId: uuid })).max(256) });
+const rosterConfig = z.strictObject({ ...account, group: alias, rule: alias, ruleId: uuid, through: time,
+  rosterCoverage: coverage, devices: z.array(z.strictObject({ deviceId: uuid, device: alias })).min(1).max(31) });
+const storedPosture = z.strictObject({ through: time, coverage,
+  rows: z.array(reading.extend({ device: alias })).max(124) });
+
+// Keep the two newest distinct evaluation times per device and two witnesses
+// per conflicting time. Device IDs and raw Logpush fields never enter the cache.
+function accumulatePosture(o, history, current) {
+  const { after, coverage } = o.evaluations;
+  const previous = history.previous && storedPosture.parse(history.previous.value);
+  const devices = o.devices.map(d => d.device);
+  let candidates = current;
+  if (previous) {
+    check(previous.through <= history.previous.at && previous.through <= o.through &&
+      previous.rows.every(r => devices.includes(r.device) && r.at <= previous.through));
+    // A complete overlapping batch cannot silently retract a known evaluation.
+    if (coverage === "complete") check(previous.rows.every(r =>
+      r.at <= after || current.some(c => c.device === r.device && c.at === r.at)));
+    // A gap or partial batch breaks the chain. Retain overlapping witnesses
+    // even after an incomplete read so a later disagreement remains visible.
+    const contiguous = coverage === "complete" && previous.coverage === "complete" && after <= previous.through;
+    candidates = previous.rows.filter(r => contiguous || r.at > after).concat(current);
+  }
+  const rows = [];
+  let complete = coverage === "complete";
+  for (const device of devices) {
+    const observations = candidates.filter(r => r.device === device);
+    const times = [...new Set(observations.map(r => r.at))].sort((a, b) => b - a).slice(0, 2);
+    if (times.length < 2) complete = false;
+    for (const at of times) {
+      const matches = observations.filter(r => r.at === at);
+      const first = matches[0];
+      rows.push(first);
+      const conflict = matches.find(r => r.version !== first.version || r.passed !== first.passed);
+      if (conflict) rows.push(conflict);
+    }
+  }
+  history.save({ through: o.through, coverage, rows });
+  return { coverage: complete ? "complete" : "partial", rows };
+}
+
 const posture = {
-  config: z.strictObject({ ...account, group: alias, rule: alias, ruleId: uuid, through: time,
-    rosterCoverage: coverage, devices: z.array(z.strictObject({ deviceId: uuid, device: alias })).min(1).max(31),
-    evaluations: z.strictObject({ ruleId: uuid, coverage, rows: z.array(z.strictObject({
-      deviceId: uuid, version: alias, passed: z.boolean().nullable(), at: time })).max(256) }) })
-    .refine(o => o.evaluations.ruleId === o.ruleId && unique(o.devices, "deviceId") && unique(o.devices, "device")),
+  evidenceFields: ["through", "rosterCoverage", "evaluations"],
+  historyKey: o => o.evaluationHistory === "incremental" ? {
+    accountId: o.accountId, group: o.group, rule: o.rule, ruleId: o.ruleId,
+    devices: [...o.devices].sort((a, b) => a.deviceId < b.deviceId ? -1 : 1),
+  } : null,
+  config: z.union([
+    rosterConfig.extend({ evaluations: batch }),
+    rosterConfig.extend({ evaluationHistory: z.literal("incremental"),
+      evaluations: batch.extend({ after: time }) }),
+  ]).refine(o => o.evaluations.ruleId === o.ruleId && unique(o.devices, "deviceId") && unique(o.devices, "device") &&
+    (!o.evaluationHistory || (o.evaluations.after < o.through &&
+      o.evaluations.rows.every(row => row.at > o.evaluations.after && row.at <= o.through)))),
   scope: ({ group, rule }) => ({ group, rule }),
   async collect(o, io) {
-    check(o.through <= io.now);
+    check(o.through <= io.now && (!o.evaluationHistory || io.history));
     const rule = await read(io, base(o) + "/devices/posture/" + o.ruleId);
     check(rule.result.id === o.ruleId);
     const roster = new Map();
@@ -232,14 +284,19 @@ const posture = {
     }
     const rows = o.evaluations.rows.map(({ deviceId, ...row }) => {
       check(roster.has(deviceId) && row.at <= o.through);
-      return { device: roster.get(deviceId), rule: o.rule, ...row };
+      return { device: roster.get(deviceId), ...row };
     });
+    const observations = o.evaluationHistory ? accumulatePosture(o, io.history, rows)
+      : { coverage: o.evaluations.coverage, rows };
     return { group: o.group, through: o.through, devices: [...roster.values()],
-      rosterCoverage: o.rosterCoverage, evaluations: { coverage: o.evaluations.coverage, rows } };
+      rosterCoverage: o.rosterCoverage, evaluations: {
+        coverage: observations.coverage,
+        rows: observations.rows.map(({ device, ...r }) => ({ device, rule: o.rule, ...r })) } };
   },
 };
 
 const alerts = {
+  evidenceFields: ["triggers", "links", "receipts"],
   config: z.strictObject({ ...account, account: alias, policy: alias, policyId: ref,
     start: time, end: time, through: time,
     triggers: z.strictObject({ coverage, rows: z.array(z.strictObject({

@@ -13,8 +13,23 @@ Grant [cloudwatch:DescribeAlarms](https://docs.aws.amazon.com/AmazonCloudWatch/l
 [cloudwatch:DescribeAlarmHistory](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_DescribeAlarmHistory.html)
 and [cloudwatch:GetMetricStatistics](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_GetMetricStatistics.html).
 Set `alarmName`, `alarmAlias`, `transitionAt` (the [StateUpdate history](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/describe-alarm-history.html)
-timestamp truncated to seconds) and **independently confirmed** `evaluationEnd` (exclusive minute
-boundary of the last evaluated period). Use one alarm incarnation. The current
+timestamp truncated to seconds) and choose an `evaluationEnd` mode. Use one alarm incarnation.
+
+- Set `"evaluationEnd": "from_history"` to use the selected transition's
+  [single-metric state reason data](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-actions.html).
+  This reads AWS history directly from the first session. It requires version 1.0
+  `newState.stateReasonData` with all N timestamped, contiguous `evaluatedDatapoints`
+  beginning at `startDate`, matching chronological `recentDatapoints`, statistic, threshold
+  and period. The exclusive end is the final explicit slot start plus one period.
+  The query must follow or coincide with that end and precede or coincide with the transition.
+  A subset of triggering points or a transition timestamp alone leaves the window unknown.
+  Conflicting metric aggregates abort collection. No local sampling history is needed.
+- Alternatively, supply an independently confirmed exclusive minute boundary in Unix seconds.
+  Only `evaluationEnd` can be imported via `source.evidence.fields` from a record for this
+  exact alarm and transition. Use this when AWS omits detailed evaluation points. Keep
+  `transitionAt`, `alarmName`, `alarmAlias` and `scopeAlias` in host configuration.
+
+The current
 [metric alarm](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_MetricAlarm.html)
 must predate the transition. Supports an explicit unit, basic statistic, single metric,
 minute-multiple periods, up to 12 slots in the past 14 days. Later revisions, unsupported

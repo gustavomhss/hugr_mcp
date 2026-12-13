@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { analyze as analyzeRecurrence } from "@hugr/sentry/decision/release_regression_analysis";
 import { createHash } from "node:crypto";
 
 const alias = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/);
@@ -163,24 +164,81 @@ const alerts = {
     return {project,start,end,incidents:{coverage:o.coverage,rows:incidents},sends:{coverage:o.coverage,rows:sends}};
   }
 };
+const issueState = z.enum(["unknown","unseen","open","resolved"]);
+const issueStates = z.array(z.strictObject({issue:alias,state:issueState})).min(1).max(16);
+const issueCheckpoint = z.strictObject({
+  start:time, end:time, before:issueStates, after:issueStates,
+  ids:z.array(z.string().regex(/^[et][a-f0-9]{22}$/)).max(96),
+}).refine(c=>valid(c) && unique(c.ids));
+const aligned = (o, states) => states.length===o.issues.length &&
+  unique(states.map(s=>s.issue)) && states.every(s=>o.issues.some(i=>i.alias===s.issue));
+
+function issueBaseline(o,io) {
+  if (!o.carryBaseline) return {rows:o.issues.map(({alias:issue,state})=>({issue,state}))};
+  check(io.history);
+  const prior = io.history.previous;
+  const last = prior && issueCheckpoint.parse(prior.value);
+  if (last) check(last.end<=prior.at && aligned(o,last.before) && aligned(o,last.after) &&
+    (last.end<=o.start || (last.start===o.start && last.end<=o.end)));
+  const adjacent = last?.end===o.start;
+  const priorStates = adjacent ? last.after : last?.start===o.start ? last.before : [];
+  const rows = o.issues.map(({alias:issue})=>{
+    const carried = priorStates.find(s=>s.issue===issue)?.state ?? "unknown";
+    const supplied = o.baseline?.rows.find(s=>s.issue===issue)?.state;
+    check(!supplied || carried==="unknown" || supplied===carried || supplied==="unknown");
+    return {issue,state:supplied ?? carried};
+  });
+  return {rows,priorIds:adjacent ? last.ids : []};
+}
+
+function checkpointIssues(o,io,data,priorIds) {
+  const {start,end,baseline,occurrences,transitions} = data;
+  const ids = [...new Set([...occurrences.rows.map(e=>e.id),...transitions.rows.map(e=>key("t",e.id))])];
+  check(ids.every(i=>!priorIds.includes(i)));
+  const answer = analyzeRecurrence(releaseScope(o),data);
+  const after = baseline.rows.map(({issue,state})=>{
+    // Only an explicit state change establishes a new status. Absence of
+    // occurrences in one environment cannot extend a lifetime negative lookup.
+    const changes = transitions.rows.filter(t=>t.issue===issue).sort((a,b)=>b.at-a.at);
+    const last = changes[0];
+    const ambiguous = changes.some(t=>t.action==="resolved" && (
+      changes.some(r=>r.at===t.at && r.action==="reopened") ||
+      occurrences.rows.some(e=>e.issue===issue && e.at===t.at)));
+    if (transitions.coverage!=="complete" || answer.conflictingIssues.includes(issue) || ambiguous) state="unknown";
+    else if (last) state=last.action==="resolved" ? "resolved" : "open";
+    else if (state==="unseen") state="unknown";
+    return {issue,state};
+  });
+  io.history.save(issueCheckpoint.parse({start,end,before:baseline.rows,after,ids}));
+}
+
 const recurrence = {
+  evidenceFields:["baseline","transitions"],
+  historyKey:o=>o.carryBaseline ? {
+    organization:o.organization, projectId:o.projectId, environment:o.environment,
+    issues:o.issues.map(({id,alias})=>({id,alias})).sort((a,b)=>a.id<b.id?-1:1),
+  } : null,
   config:z.strictObject({...common,release:alias,
-    issues:z.array(z.strictObject({id,alias,state:z.enum(["unknown","unseen","open","resolved"])})).min(1).max(16),
+    issues:z.array(z.strictObject({id,alias,state:issueState.optional()})).min(1).max(16),
+    carryBaseline:z.literal(true).optional(),
+    baseline:z.strictObject({at:time,rows:issueStates}).optional(),
     transitions:z.strictObject({coverage:z.enum(["complete","partial","unavailable"]),rows:z.array(z.strictObject({
       id:alias,issue:alias,at:time,action:z.enum(["resolved","reopened"]),
     })).max(48)}),
   }).refine(o=>valid(o) && unique(o.issues.map(i=>i.id)) && unique(o.issues.map(i=>i.alias)) &&
+    (o.carryBaseline ? o.issues.every(i=>i.state===undefined) : o.issues.every(i=>i.state!==undefined) && !o.baseline) &&
+    (!o.baseline || (o.baseline.at===o.start && aligned(o,o.baseline.rows))) &&
     (o.transitions.coverage!=="unavailable" || !o.transitions.rows.length) &&
     o.transitions.rows.every(r=>o.issues.some(i=>i.alias===r.issue) && r.at>=o.start && r.at<o.end)),
   scope:releaseScope,
   async collect(o,io) {
     const {release,environment,start,end,transitions} = o;
-    const occurrences = [], baseline = [];
+    const occurrences = [];
+    const baseline = issueBaseline(o,io);
     check(end <= io.now);
     for (const issue of o.issues) {
       const {body} = await io.get("/api/0/organizations/"+o.organization+"/issues/"+issue.id+"/", {});
       check(body.id===issue.id && body.project?.id===o.projectId);
-      baseline.push({issue:issue.alias,state:issue.state});
       const events = await rows(io,o,"issues/"+issue.id+"/events",{},48-occurrences.length);
       for (const e of events) {
         check(e.projectID===o.projectId && e.groupID===issue.id && /^[0-9a-f]{32}$/.test(e.eventID) &&
@@ -190,8 +248,11 @@ const recurrence = {
       }
     }
     check(unique(occurrences.map(r=>r.id)));
-    return {release,environment,start,end,transitions,baseline:{coverage:"complete",rows:baseline},
+    const coverage = o.carryBaseline && baseline.rows.every(r=>r.state==="unknown") ? "partial" : "complete";
+    const data = {release,environment,start,end,transitions,baseline:{coverage,rows:baseline.rows},
       occurrences:{coverage:"complete",rows:occurrences}};
+    if (o.carryBaseline) checkpointIssues(o,io,data,baseline.priorIds);
+    return data;
   }
 };
 export const collectors = {

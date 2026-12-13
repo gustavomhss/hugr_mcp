@@ -23,3 +23,19 @@ The decision compares two adjacent versions. Groups reflect current parentage an
 ## pagerduty/oncall_program_health_audit
 
 Direct for the current team roster and explicitly selected schedules. Set `team` alias, real `teamId`, one to 12 unique `scheduleIds`, `start` and `end` in **Unix minutes** (up to 31 days). `GET /teams/{id}/members` (`teams.read`) returns up to 32 members. `GET /schedules/{id}` (`schedules.read`) supplies the final rendered entries with overrides already applied. Each schedule must belong to that team. Up to 96 whole-minute shifts across schedules are accepted. Off-roster assignments fail collection. The comparison describes scheduled time for the selected program, without reconstructing earlier membership or measuring response work.
+
+## Optional history and independent records
+
+Both history switches default to disabled and require the host history store when enabled. [Two successive captures](./pagerduty.history.examples.mjs) demonstrate each option. A cold or expired history can give a partial answer. Host evidence files can supply any subset of the fields listed below. Keep API selectors, aliases, switches and grouping windows in the static host configuration. No imported field changes a GET request.
+
+| Decision | Allowed evidence fields | Independent source |
+| --- | --- | --- |
+| `incident_health_snapshot` | `cutoff`, `historicalServiceIds`, `intervals`, `servicesComplete`, `historyComplete` | Service-impact ledger and status intervals through the specified exclusive cutoff |
+| `incident_context` | `opening`, `previous`, `current`, `historyComplete` | Opening record and effective-dated service changes, with an attested start for the active policy and team set |
+| `alert_grouping_diagnosis` | `versions`, `reviews`, `versionsComplete`, `reviewsComplete`, `cohortComplete` | Effective grouping revisions, independently reviewed problem labels and cohort completeness checks |
+
+Set `rememberImpacts: true` to retain affected business service IDs for the incident. Subsequent sessions union these with new impacts and host history, even after the API returns no impacts. Supply `historicalServiceIds: []` if no additional IDs are known. Supply the full interval export for every cutoff. The store keeps membership only. Polling can miss impacts between reads, so an exhaustive list still requires independent confirmation.
+
+Set `rememberPolicies: true` to retain closed service versions and the last observed policy and teams. Send only newly closed versions in `previous` while the store is available. Exact repeats are safe. A previously corroborated `current` record can establish a span from its independently supplied start to the prior capture. The next capture leaves any intervening time uncovered unless an independent record explicitly covers it. A later matching closure can fill that gap. Without a known start, the last sample can detect inconsistent backdated records but supplies no duration. Conflicting or overlapping records, changed incident opening times and exceeded bounds fail collection. Keep the source ledger for reinitialization.
+
+Grouping uses evidence import only. Observing parent incidents repeatedly cannot establish effective configuration changes or independently reviewed problem labels.

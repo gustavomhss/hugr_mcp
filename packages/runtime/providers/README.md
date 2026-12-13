@@ -2,6 +2,8 @@
 
 This optional checkout launcher collects records **when the MCP process starts**. The client lists and calls only the selected decisions. Each call works from that snapshot, including repeat calls with new thresholds. Restart to refresh. The 108-tool offline command and standalone archive stay unchanged.
 
+[Local history and independent records](history.md) explains optional cross-session comparisons, the one-shot collector and importing refreshed evidence. Without these options, the selection remains stateless.
+
 ## Run a scoped session
 
 Use Node 22.12+ with the repository's frozen workspace dependencies. Choose a provider below and prepare a private JSON file outside the checkout. Use a dedicated, read-only credential for the selected resources in the process environment. A sample for the Supabase recovery decision follows. Replace the synthetic project reference with an authorized project reference.
@@ -58,6 +60,7 @@ Some providers expose the observations directly. A deployment history can establ
 cd packages/runtime
 node --import tsx --test providers/*.test.mjs
 node --import tsx test/provider-decisions-smoke.mjs
+node --import tsx test/history-smoke.mjs
 ```
 
 The checks substitute synthetic HTTP responses and AWS command results. They exercise the existing analyzers, official MCP client, a separate stdio process and rejected calls. The authors supplied the simulated data. These checks do not qualify live accounts, endpoint compatibility, end-to-end operator effort or production registration.

@@ -27,3 +27,20 @@ Read `GET /v2/sandboxes/sessions/{sessionId}/cmd/{id}` (getSessionCommand) for 1
 ## vercel/sso_lockout_diagnosis – partial
 
 Read `GET /v3/events` (listUserEvents) filtered to one team, user principal, `sso-login` and one second. Supply anonymous team/user aliases, user ID, exact recorded event second, inclusive history interval, up to 32 independent effective membership changes and coverage. Only visible, non-delegated login events count. Outcome remains unknown. An empty response cannot exclude an attempt. The collector rejects a full 20-event page and unexpected pagination. Event generation time is the reference second. Provider retention and logging can omit failed attempts.
+
+## Host evidence and rolling history
+
+The host can import the following option fields from a scoped evidence file. Keep selectors, aliases identifying the configured resources and API credentials outside the file. Publish each independent measurement with its actual timestamps and coverage in the same update.
+
+| Decision | Eligible fields | Independent source |
+| --- | --- | --- |
+| Canary | `start`, `end`, `canary`, `stable`, `trafficComplete` | Deployment-attributed traffic counters for one verified stage window |
+| Log drain | `from`, `through`, `emissions`, `receipts`, `originCoverage`, `destinationCoverage` | Eligible source events and destination arrivals with stable aliases |
+| SSO | `from`, `through`, `changes`, `changesCoverage` | Effective membership change journal for the selected team and user |
+| Sandbox | `capturedAt`, `observations` | Queue and process supervisor records at the stated capture time |
+
+To accumulate the first three sources, enable the host history store and set `options.historyWindows` to 2–16. See [two-cycle examples](./vercel.history.examples.mjs). The first collection analyzes one window. Each later collection appends an independently measured interval and keeps the newest configured number of windows. The newest interval may be resubmitted unchanged. Overlap, conflicting replay or reversed order fails collection. Gaps remain visible as incomplete coverage. Canary intervals are half-open, so the next start equals the previous end. Drain and SSO intervals include both endpoints, so the next start is the previous end plus one second. The retained total must fit 40 emissions and 80 receipts or 32 changes. An SSO attempt outside retained history returns `outside_window`.
+
+Canary history verifies the same deployment pair, active index and rollout start. Each counter window needs independent evidence of stage assignment throughout. Only the latest checks and drain probe are used. A later drain window may supply receipts for earlier emissions. Membership changes after the queried login remain separate from membership at that time. Retain only non-sensitive aliases and never reuse an alias for a different event. These modes automate merging host evidence. They cannot reconstruct missing measurements from polling.
+
+For sandbox imports, keep `commands` static as e.g. `[{"id":"cmd_demo","command":"build","attempt":"attempt1"}]`. Supply both `capturedAt` and `observations` with exactly one observation per configured attempt, e.g. `[{"attempt":"attempt1","createdAt":1699999700,"state":"running"}]`. An earlier running state cannot certify a later one, so sandbox observations are never carried forward. The original inline command format remains supported.

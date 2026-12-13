@@ -41,6 +41,7 @@ async function list(io, path, query, fields, max) {
 }
 
 const refunds = {
+  evidenceFields: ["requests", "capturedAt"],
   config: z.strictObject({
     account: alias, charge: alias, id: native("ch"), live: z.boolean(), capturedAt: time,
     requests: z.array(z.strictObject({
@@ -102,33 +103,70 @@ const payments = {
   },
 };
 
+const dueKeys = z.array(z.string().min(1).max(255)).max(5);
+const capabilityId = { id: z.string().regex(/^[a-z][a-z0-9_]{0,100}$/), alias };
+const previousFields = { previousDue: dueKeys, previousDeadline: time.nullable() };
+const accountScope = { account: alias, id: native("acct") };
+const capabilitiesScope = { ...accountScope, capabilities: selected(z.strictObject(capabilityId), 6) };
+const storedCapabilities = z.array(z.strictObject({
+  capability: alias, coverage: z.literal("complete"), deadline: time.nullable(),
+  requirements: z.array(z.string().regex(/^q[a-f0-9]{15}$/)).max(5),
+})).min(1).max(6);
+
+function requirementRow(capability, due, deadline) {
+  return { capability, coverage: "complete", requirements: due.map(d => label("q", d)), deadline };
+}
+
+function priorCapabilities(o, io) {
+  if (o.automatic) {
+    check(io.history);
+    const prior = io.history.previous;
+    if (prior === null) return null;
+    return { at: time.parse(prior.at), rows: storedCapabilities.parse(prior.value) };
+  }
+  const at = o.previousCapture?.at ?? o.baselineAt;
+  const rows = (o.previousCapture?.rows ?? o.capabilities)
+    .map(c => requirementRow(c.alias, c.previousDue, c.previousDeadline));
+  return { at, rows };
+}
+
 const capabilities = {
-  config: z.strictObject({
-    account: alias, id: native("acct"), baselineAt: time,
-    capabilities: selected(z.strictObject({
-      id: z.string().regex(/^[a-z][a-z0-9_]{0,100}$/), alias,
-      previousDue: z.array(z.string().min(1).max(255)).max(5), previousDeadline: time.nullable(),
-    }), 6),
+  evidenceFields: ["previousCapture"],
+  config: z.union([
+    z.strictObject({
+      ...accountScope, baselineAt: time,
+      capabilities: selected(z.strictObject({ ...capabilityId, ...previousFields }), 6),
+    }),
+    z.strictObject({ ...capabilitiesScope, automatic: z.literal(true) }),
+    z.strictObject({
+      ...capabilitiesScope, previousCapture: z.strictObject({
+        at: time, rows: z.array(z.strictObject({ alias, ...previousFields })).min(1).max(6),
+      }),
+    }),
+  ]),
+  historyKey: o => !o.automatic ? null : ({
+    account: o.account, id: o.id,
+    capabilities: o.capabilities.map(({ id, alias }) => ({ id, alias })).sort((a, b) => a.id < b.id ? -1 : 1),
   }),
   scope: o => ({ account: o.account }),
   async collect(o, io) {
-    check(o.baselineAt < io.now);
-    const previous = [], current = [];
-    const row = (capability, due, deadline) => ({
-      capability, coverage: "complete", requirements: due.map(d => label("q", d)), deadline,
-    });
+    const previous = priorCapabilities(o, io);
+    if (previous) {
+      check(previous.at < io.now && previous.rows.length === o.capabilities.length &&
+        o.capabilities.every(c => previous.rows.some(r => r.capability === c.alias)));
+    }
+    const current = [];
     for (const c of o.capabilities) {
       const { requirements } = await read(io, "/v1/accounts/" + o.id + "/capabilities/" + c.id, {
         object: z.literal("capability"), id: z.literal(c.id), account: z.literal(o.id),
-        requirements: z.object({
-          currently_due: z.array(z.string().min(1).max(255)).max(5), current_deadline: time.nullable(),
-        }),
+        requirements: z.object({ currently_due: dueKeys, current_deadline: time.nullable() }),
       });
-      previous.push(row(c.alias, c.previousDue, c.previousDeadline));
-      current.push(row(c.alias, requirements.currently_due, requirements.current_deadline));
+      current.push(requirementRow(c.alias, requirements.currently_due, requirements.current_deadline));
     }
+    if (o.automatic) io.history.save(current);
+    if (!previous) return io.history.bootstrap();
     return { captures: [
-      { account: o.account, at: o.baselineAt, ...complete(previous) },
+      { account: o.account, at: previous.at, ...complete(previous.rows) },
       { account: o.account, at: io.now, ...complete(current) },
     ] };
   },

@@ -139,14 +139,37 @@ const logs = {
 const comparisons = { GreaterThanThreshold: "gt", GreaterThanOrEqualToThreshold: "gte",
   LessThanThreshold: "lt", LessThanOrEqualToThreshold: "lte" };
 const state = z.enum(["OK", "ALARM", "INSUFFICIENT_DATA"]);
+
+// A reason can list only the triggering subset. Require every evaluated period
+// explicitly, with the same statistic, threshold and period as the active rule.
+function evaluatedWindow(reason, rule, updated, transition) {
+  if (!reason || reason.version !== "1.0" || reason.period !== rule.Period ||
+      reason.statistic !== rule.Statistic || reason.threshold !== rule.Threshold ||
+      !Array.isArray(reason.evaluatedDatapoints) || reason.evaluatedDatapoints.length !== rule.EvaluationPeriods ||
+      !Array.isArray(reason.recentDatapoints) || reason.recentDatapoints.length !== rule.EvaluationPeriods)
+    return null;
+  const time = value => epoch(z.string().parse(value).replace(/\+0000$/, "Z"));
+  const start = time(reason.startDate);
+  const query = time(reason.queryDate);
+  const end = start + rule.Period * rule.EvaluationPeriods;
+  if (start % 60 !== 0 || updated > query || end > query || query > transition) return null;
+  const entries = reason.evaluatedDatapoints.map(p => [time(p.timestamp), z.number().parse(p.value)]);
+  entries.sort(([a], [b]) => a - b);
+  if (!entries.every(([at, value], index) =>
+    at === start + index * rule.Period && value === reason.recentDatapoints[index])) return null;
+  return { end, entries };
+}
+
 const alarm = {
+  evidenceFields: ["evaluationEnd"],
   scope: ({ alarmAlias, transitionAt }) => ({ alarmAlias, transitionAt }),
   config: z.strictObject({
     scopeAlias: alias, alarmAlias: alias, alarmName: z.string().regex(/^[A-Za-z0-9 _./-]{1,255}$/),
-    transitionAt: timestamp, evaluationEnd: minute,
-  }).refine(o => o.evaluationEnd <= o.transitionAt),
+    transitionAt: timestamp, evaluationEnd: z.union([minute, z.literal("from_history")]),
+  }).refine(o => o.evaluationEnd === "from_history" || o.evaluationEnd <= o.transitionAt),
   async collect({ scopeAlias, alarmAlias, alarmName, transitionAt, evaluationEnd }, io) {
-    check(transitionAt < io.now && evaluationEnd >= io.now - 14 * 86400);
+    const automatic = evaluationEnd === "from_history";
+    check(transitionAt < io.now && (automatic ? transitionAt : evaluationEnd) >= io.now - 14 * 86400);
     const [rule] = await pages(io, "cloudwatch", "describe-alarms", {
       AlarmNames: [alarmName], AlarmTypes: ["MetricAlarm"],
     }, "MetricAlarms", 1, "NextToken");
@@ -156,16 +179,20 @@ const alarm = {
       StartDate: iso(transitionAt - 1), EndDate: iso(transitionAt + 1),
     }, "AlarmHistoryItems", 12, "NextToken");
     const history = [];
+    let reason, transition;
     for (const item of items) {
       check(item.AlarmName === alarmName && item.HistoryItemType === "StateUpdate" &&
         (item.AlarmType === undefined || item.AlarmType === "MetricAlarm"));
-      const at = Math.floor(epoch(item.Timestamp));
+      const instant = epoch(item.Timestamp);
+      const at = Math.floor(instant);
       if (at !== transitionAt) continue;
       let data;
       try { data = JSON.parse(item.HistoryData); } catch { throw new Error("Malformed alarm history"); }
       const from = state.parse(data.oldState.stateValue), to = state.parse(data.newState.stateValue);
       check(from !== to);
-      history.push({ at, from, to, evaluationEnd });
+      history.push({ at, from, to, evaluationEnd: automatic ? null : evaluationEnd });
+      reason = data.newState.stateReasonData;
+      transition = instant;
     }
     const source = { scopeAlias, alarmAlias, historyCoverage: "complete", history,
       configurationCoverage: "partial", configurations: [], pointCoverage: "partial", points: [] };
@@ -175,6 +202,11 @@ const alarm = {
         rule.EvaluationPeriods > 12 || rule.Period % 60 !== 0) return source;
     const periodSeconds = z.int().min(60).max(86400).parse(rule.Period);
     const periods = z.int().min(1).max(12).parse(rule.EvaluationPeriods);
+    const window = automatic && evaluatedWindow(reason, rule, updated, transition);
+    if (automatic) {
+      if (!window) return source;
+      evaluationEnd = history[0].evaluationEnd = window.end;
+    }
     const series = { seriesAlias: "metric", unit: alias.parse(rule.Unit), periodSeconds };
     const dimensions = z.array(z.object({
       Name: z.string().min(1).max(255), Value: z.string().min(1).max(1024),
@@ -186,6 +218,8 @@ const alarm = {
       Dimensions: dimensions, Unit: series.unit, Period: periodSeconds,
       Statistics: [z.enum(["Average", "Minimum", "Maximum", "Sum", "SampleCount"]).parse(rule.Statistic)],
     }, evaluationEnd - periods * periodSeconds, evaluationEnd);
+    if (window && window.entries.some(([at, value]) => points.has(at) && points.get(at) !== value))
+      throw new Error("AWS evaluation and metric aggregates disagree");
     source.configurations.push({ revision: "current", effectiveFrom: Math.ceil(updated), effectiveUntil: null,
       ...series, periods, required: rule.DatapointsToAlarm ?? periods, threshold: rule.Threshold,
       comparison: comparisons[rule.ComparisonOperator], missingPolicy: rule.TreatMissingData === "breaching"

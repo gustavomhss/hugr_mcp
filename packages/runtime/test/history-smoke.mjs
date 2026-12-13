@@ -1,0 +1,189 @@
+// Disk-backed, two-session checks with synthetic HTTP and AWS responses.
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { createLocalServer } from "../src/server.ts";
+import { collectBatch, evidenceTemplates, providerSchemas } from "../providers/session.mjs";
+
+const schemas = providerSchemas();
+const groups = ["aws-records", "stripe", "vercel", "supabase", "sentry", "pagerduty", "cloudflare"];
+const histories = {}, examples = {};
+for (const group of [...groups, "aws-metrics"]) {
+  Object.assign(examples, (await import("../providers/" + group + ".examples.mjs")).examples);
+  if (groups.includes(group)) Object.assign(histories, (await import("../providers/" + group + ".history.examples.mjs")).histories);
+}
+assert.equal(schemas.filter(s => s.evidenceFields.length).length, 21);
+assert.equal(Object.keys(histories).length, 13);
+assert.deepEqual(new Set(schemas.filter(s => s.supportsHistory).map(s => s.id)), new Set(Object.keys(histories)));
+
+const env = Object.fromEntries(["STRIPE_SECRET_KEY", "SENTRY_AUTH_TOKEN", "PAGERDUTY_API_TOKEN",
+  "CLOUDFLARE_API_TOKEN", "VERCEL_TOKEN", "SUPABASE_ACCESS_TOKEN", "AWS_ACCESS_KEY_ID",
+  "AWS_SECRET_ACCESS_KEY"].map(name => [name, "synthetic"]));
+env.HUGR_MCP_HISTORY_KEY = randomBytes(32).toString("hex");
+
+async function exercise(id, sample, directory, fields = []) {
+  const { now, mock, query, region = "us-east-1", accountId = "123456789012" } = sample;
+  const connection = id.startsWith("aws-") ? { region, accountId } : id.startsWith("sentry/") ?
+    { region: "global" } : id.startsWith("pagerduty/") ? { region: "us" } : {};
+  const options = structuredClone(sample.options);
+  const source = { id, options, connection };
+  const config = { version: 1, sources: [source] };
+  if (fields.length) {
+    const file = join(directory, "producer.json");
+    source.evidence = { file, fields };
+    const records = {};
+    for (const key of fields) {
+      records[key] = options[key];
+      delete options[key];
+    }
+    const [template] = evidenceTemplates(config);
+    await writeFile(file, JSON.stringify({ ...template, observedAt: now, options: records }));
+  } else config.history = { directory };
+  const { registry, seeded } = await collectBatch(config, {
+    env, clock: () => now * 1000,
+    async fetchImpl(url) {
+      const query = Object.fromEntries(url.searchParams);
+      for (const k in query) {
+        const values = url.searchParams.getAll(k);
+        if (values.length > 1) query[k] = values;
+      }
+      const { body, headers } = await mock({ path: url.pathname, query });
+      return Response.json(body, { headers });
+    },
+    async run(_, args) {
+      const [service, operation] = args;
+      const input = JSON.parse(args.at(-1));
+      const body = service === "sts" ? { Account: accountId } : await mock({ service, operation, input });
+      return { stdout: JSON.stringify(body) };
+    },
+  });
+  if (seeded.length) {
+    assert.deepEqual(seeded, [id]);
+    assert.equal(registry.size, 0);
+    return null;
+  }
+  const server = createLocalServer(registry);
+  const client = new Client({ name: "history", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(a);
+    await client.connect(b);
+    const { tools } = await client.listTools();
+    assert.equal(tools.length, 1);
+    const name = tools[0].name;
+    const reply = await client.callTool({ name, arguments: query });
+    assert(!reply.isError, id);
+    assert(!JSON.stringify([tools, reply]).includes(directory));
+    const invalid = await client.callTool({ name, arguments: { ...query, history: {} } });
+    assert.equal(invalid.isError, true);
+    return reply.structuredContent.findings.answer;
+  } finally {
+    await client.close();
+    await server.close();
+  }
+}
+
+function splitExample(id) {
+  const e = examples[id];
+  if (id.startsWith("aws-rds/") || id.startsWith("aws-security/")) {
+    const first = histories[id].first;
+    const { trackConfiguration, trackRotations, ...options } = first.options;
+    return { ...first, options };
+  }
+  if (id === "stripe/account_capability_inspector") {
+    const { baselineAt, capabilities, ...options } = e.options;
+    const rows = capabilities.map(({ id, ...r }) => r);
+    return { ...e, options: { ...options, previousCapture: { at: baselineAt, rows },
+      capabilities: capabilities.map(({ id, alias }) => ({ id, alias })) } };
+  }
+  return e;
+}
+
+const checks = {
+  "stripe/account_capability_inspector": a => assert.equal(a.requirements[0].links[0].change, "earlier"),
+  "aws-security/secrets_rotation_compliance": a => assert.deepEqual(a.cycles.map(c => c.cycle), ["A", "B"]),
+  "aws-rds/db_cost_optimizer": a => assert.equal(a.instances[0].directMinor, 313),
+  "aws-rds/db_instance_health": a => assert.equal(a.volumes[0].secondsToThreshold, 92),
+  "vercel/canary_health_snapshot": a => assert.equal(a.alignedWindows, 2),
+  "vercel/log_drain_health_check": a => assert.equal(a.events[0].status, "late"),
+  "vercel/sso_lockout_diagnosis": a => assert.deepEqual(a.timeline.map(r => r.state), ["confirmed", "absent"]),
+  "supabase/connection_pool_diagnostics": a => assert.equal(a.series[0].highWithQueue[0].minutes, 2),
+  "supabase/fleet_cost_audit": a => assert.equal(a.projects[0].deltaMinor, 13),
+  "sentry/release_regression_analysis": a => assert.deepEqual(a.recurring, ["bug"]),
+  "pagerduty/incident_health_snapshot": a => assert.equal(a.services[1].decision, "inconclusive"),
+  "pagerduty/incident_context": a => assert.deepEqual(a.subsequent.map(s => s.state), ["unique", "gap", "unique"]),
+  "cloudflare/device_posture_triage": a => assert.equal(a.devices[0].status, "regression"),
+};
+
+async function verifyCommands(temp) {
+  const id = "stripe/account_capability_inspector";
+  const { first, second } = histories[id];
+  const directory = join(temp, "cli");
+  const file = join(temp, "client.json");
+  const program = fileURLToPath(new URL("../bin/local-decisions.mjs", import.meta.url));
+  const prefix = ["--import", new URL("./history-preload.mjs", import.meta.url).href, program];
+  const config = { version: 1, history: { directory }, sources: [{ id, options: first.options }] };
+  await writeFile(file, JSON.stringify(config));
+  const launch = promisify(execFile);
+  const options = { cwd: temp, env: { ...env, TEST_PHASE: "first" } };
+  const { stdout, stderr } = await launch(process.execPath, [...prefix, "--collect-once", file], options);
+  assert.equal(stderr, "");
+  assert.deepEqual(JSON.parse(stdout), { ready: [], seeded: [id] });
+  const client = new Client({ name: "history-command", version: "1" });
+  const transport = new StdioClientTransport({
+    cwd: temp, command: process.execPath, args: [...prefix, "--providers", file],
+    env: { ...env, TEST_PHASE: "second" }, stderr: "pipe",
+  });
+  let diagnostics = "";
+  transport.stderr.on("data", data => { diagnostics += data; });
+  try {
+    await client.connect(transport);
+    const result = await client.callTool({ name: "stripe_requirement_deadlines", arguments: second.query });
+    checks[id](result.structuredContent.findings.answer);
+    assert.equal(result.structuredContent.findings.answer.baselineAt, first.now);
+  } finally { await client.close(); }
+  assert.equal(diagnostics, "");
+  const refund = "stripe/ops_charge_refund_resolver";
+  const { requests, ...fixed } = examples[refund].options;
+  const raw = { version: 1, sources: [{ id: refund, options: fixed,
+    evidence: { file: join(temp, "never-opened"), fields: ["requests"] } }] };
+  await writeFile(file, JSON.stringify(raw));
+  const templates = await launch(process.execPath, [program, "--evidence-templates", file], { cwd: temp, env: {} });
+  assert.deepEqual(JSON.parse(templates.stdout), evidenceTemplates(raw));
+  await assert.rejects(launch(process.execPath, [program, "--providers", file], { cwd: temp, env: {} }),
+    e => e.code === 1 && !e.stdout && e.stderr.includes("invalid_evidence") && !e.stderr.includes(temp));
+}
+
+const temp = await mkdtemp(join(tmpdir(), "hugr-history-"));
+try {
+  for (const { id, evidenceFields } of schemas) {
+    if (!evidenceFields.length) continue;
+    const sample = splitExample(id);
+    const fields = evidenceFields.filter(key => Object.hasOwn(sample.options, key));
+    assert(fields.length, id);
+    const result = await exercise(id, sample, temp, fields);
+    assert(result, id);
+    console.log(JSON.stringify({ imported: id, fields }));
+  }
+  for (const [id, { first, second, bootstrap }] of Object.entries(histories)) {
+    const directory = join(temp, id.replace("/", "_"));
+    const initial = await exercise(id, first, directory);
+    assert.equal(initial === null, Boolean(bootstrap), id);
+    const subsequent = await exercise(id, second, directory);
+    assert(subsequent, id);
+    checks[id](subsequent);
+    console.log(JSON.stringify({ history: id, initial, subsequent }));
+  }
+  await verifyCommands(temp);
+  console.log(JSON.stringify({ imports: 21, histories: 13, crossProcess: true }));
+} finally {
+  await rm(temp, { recursive: true, force: true });
+}

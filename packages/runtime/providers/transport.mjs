@@ -186,3 +186,10 @@ export function prepareConnection(id, raw, { env = process.env, fetchImpl = fetc
     };
   };
 }
+
+// Used only as input to a keyed digest. AWS checks the configured account via
+// STS on every read session, including after temporary credentials rotate.
+export function credentialIdentity(id, env) {
+  const provider = providerFor(id);
+  return provider === "aws" ? env.AWS_ACCESS_KEY_ID : env[endpoints[provider][0]];
+}

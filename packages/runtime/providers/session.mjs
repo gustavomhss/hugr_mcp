@@ -1,3 +1,5 @@
+import { Bootstrap, settings, withHistory } from "./history.mjs";
+import { evidenceConfig, mergeOptions, migrationConfig, template } from "./evidence.mjs";
 import { z } from "zod";
 import { bindDecisions } from "../src/candidates/operational-decisions.ts";
 import { errorResult } from "../src/registry.ts";
@@ -20,8 +22,9 @@ for (const group of [awsMetrics, awsRecords, cloudflare, stripe, vercel, pagerdu
 }
 
 const selection = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(1), history: settings.optional(),
   sources: z.array(z.strictObject({
+    evidence: evidenceConfig.optional(), migrations: migrationConfig.optional(),
     id: z.string(), connection: z.unknown().optional(), options: z.unknown(),
   })).min(1).max(catalog.size),
 });
@@ -29,7 +32,8 @@ const selection = z.strictObject({
 export function providerSchemas() {
   const schema = input => z.toJSONSchema(input, { io: "input" });
   return [...catalog].map(([id, entry]) => ({
-    id, connection: schema(connectionSchema(providerFor(id))), options: schema(entry.config),
+    id, evidenceFields: entry.evidenceFields ?? [], supportsHistory: Boolean(entry.historyKey),
+    connection: schema(connectionSchema(providerFor(id))), options: schema(entry.config),
   }));
 }
 
@@ -56,48 +60,77 @@ function restrict(tool, scope, now) {
   };
 }
 
-// Validate the entire selection before the first request. No partially initialized
-// registry escapes. Only the normalized decision data survives this function.
-export async function collectDecisions(raw, dependencies = {}) {
-  let plan;
-  try {
-    const seen = new Set();
-    plan = selection.parse(raw).sources.map(({ id, connection = {}, options }) => {
-      const entry = catalog.get(id);
-      if (!entry || seen.has(id)) throw Error("selection");
-      seen.add(id);
-      return { id, entry, options: entry.config.parse(options), open: prepareConnection(id, connection, dependencies) };
-    });
-  } catch (e) {
-    if (e instanceof CollectionFailure) throw e;
+function parseSelection(raw) {
+  const parsed = selection.safeParse(raw);
+  if (!parsed.success || new Set(parsed.data.sources.map(s => s.id)).size !== parsed.data.sources.length) {
     throw new CollectionFailure("invalid_config");
   }
-  const controller = new AbortController();
-  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]);
-  const registry = new Map();
-  let next = 0;
-  async function worker() {
-    while (next < plan.length && !signal.aborted) {
-      const { id, entry, open, options } = plan[next++];
-      try {
-        const now = Math.floor((dependencies.clock ?? Date.now)() / 1000);
-        const scope = entry.scope?.(options, now) ?? {};
-        const io = await open(now, signal);
-        const data = await entry.collect(options, io);
-        const [tool] = bindDecisions({ version: 1, sources: [{ id, data }] }).values();
-        registry.set(tool.descriptor.name, restrict(tool, scope, now));
-      } catch (err) {
-        const failure = err instanceof CollectionFailure ? err : new CollectionFailure("invalid_observation");
-        failure.id = id; // Fixed catalog ID, never a host-supplied string outside the allowlist.
-        throw failure;
-      }
+  return parsed.data;
+}
+
+export function evidenceTemplates(raw) {
+  return parseSelection(raw).sources.map(source => template(source, catalog.get(source.id))).filter(Boolean);
+}
+
+// Finish validating all files, credentials and selectors before the first read.
+export async function collectBatch(raw, dependencies = {}) {
+  const { history, sources } = parseSelection(raw);
+  const clock = () => Math.floor((dependencies.clock ?? Date.now)() / 1000);
+  const plan = [];
+  for (const source of sources) {
+    const { id, connection = {} } = source;
+    const entry = catalog.get(id);
+    try {
+      const options = await mergeOptions(source, entry, clock());
+      const historyKey = entry.historyKey?.(options) ?? null;
+      if (historyKey && !history) throw new CollectionFailure("history_required");
+      plan.push({ id, entry, options, historyKey, connection, open: prepareConnection(id, connection, dependencies) });
+    } catch (err) {
+      const failure = err instanceof CollectionFailure ? err : new CollectionFailure("invalid_config");
+      if (entry) failure.id = id;
+      throw failure;
     }
   }
-  try {
-    await Promise.all(Array.from({ length: Math.min(3, plan.length) }, worker));
-    if (signal.aborted || registry.size !== plan.length) throw new CollectionFailure("timeout");
-    return registry;
-  } finally {
-    controller.abort();
-  }
+  if (history && !plan.some(item => item.historyKey)) throw new CollectionFailure("history_unused");
+  return withHistory(history, dependencies, async scoped => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]);
+    const registry = new Map(), seeded = [];
+    let next = 0;
+    async function worker() {
+      while (next < plan.length && !signal.aborted) {
+        const item = plan[next++];
+        const { id, entry, open, options, historyKey } = item;
+        try {
+          const now = clock();
+          const scope = entry.scope?.(options, now) ?? {};
+          const state = historyKey ? scoped(item, now) : null;
+          const io = await open(now, signal);
+          if (state) io.history = state;
+          const data = await entry.collect(options, io);
+          const [tool] = bindDecisions({ version: 1, sources: [{ id, data }] }).values();
+          registry.set(tool.descriptor.name, restrict(tool, scope, now));
+        } catch (err) {
+          if (err instanceof Bootstrap) {
+            seeded.push(id);
+            continue;
+          }
+          const failure = err instanceof CollectionFailure ? err : new CollectionFailure("invalid_observation");
+          failure.id = id;
+          throw failure;
+        }
+      }
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.min(3, plan.length) }, worker));
+      if (signal.aborted || registry.size + seeded.length !== plan.length) throw new CollectionFailure("timeout");
+      return { registry, seeded: seeded.sort() };
+    } finally {
+      controller.abort();
+    }
+  });
+}
+
+export async function collectDecisions(raw, dependencies = {}) {
+  return (await collectBatch(raw, dependencies)).registry;
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDeepStrictEqual } from "node:util";
 
 const ref = z.string().regex(/^[a-z]{20}$/);
 const alias = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/);
@@ -46,6 +47,7 @@ const recovery = {
 const version = z.string().regex(/^[0-9]{1,40}$/);
 const hash = z.strictObject({ basis: z.enum(["lf", "bytes"]), sha256: z.string().regex(/^[a-f0-9]{64}$/) });
 const migrations = {
+  evidenceFields: ["manifest", "appliedHashes"],
   config: z.strictObject({
     ref, environment: alias,
     manifest: z.strictObject({ revision: alias, coverage,
@@ -62,12 +64,34 @@ const migrations = {
   },
 };
 
+const sample = z.strictObject({ minute, connections: count.nullable(), waiting: count.nullable() });
+const poolHistory = z.strictObject({ readings: z.array(sample.extend({ capacity: count })).max(40) });
+function rollingReadings(io, current) {
+  requireEvidence(io.history);
+  const { previous } = io.history;
+  const prior = previous ? poolHistory.parse(previous.value).readings : [];
+  requireEvidence(prior.every(row => row.minute + 60 <= previous.at));
+  const cutoff = Math.floor(io.now / 60) * 60 - 600;
+  requireEvidence(current.every(row => row.minute >= cutoff));
+  // Deduplicate only exact repeats. Conflicts must reach the decision analyzer.
+  const readings = [];
+  for (const row of [...prior, ...current]) {
+    if (row.minute >= cutoff && !readings.some(r => isDeepStrictEqual(r, row))) readings.push(row);
+  }
+  io.history.save(poolHistory.parse({ readings }));
+  return readings;
+}
+
 const pool = {
+  evidenceFields: ["readings", "capacityUnchangedSince"],
+  historyKey: ({ rolling, ref, project, pool, identifier, mode, side }) =>
+    rolling ? { ref, project, pool, identifier, mode, side } : null,
   config: z.strictObject({
     ...projectScope, pool: alias.max(24), identifier: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
     mode: z.enum(["transaction", "session"]), side: z.enum(["client", "server"]),
     capacityUnchangedSince: minute,
-    readings: z.array(z.strictObject({ minute, connections: count.nullable(), waiting: count.nullable() })).min(1).max(10),
+    rolling: z.literal(true).optional(),
+    readings: z.array(sample).min(1).max(10),
   }),
   scope: ({ project }) => ({ project }),
   async collect(o, io) {
@@ -82,7 +106,8 @@ const pool = {
     requireEvidence(capacity !== null);
     const series = { pool: o.pool, side: o.side };
     const utilization = [], queues = [];
-    for (const { minute, connections, waiting } of o.readings) {
+    const current = o.readings.map(row => ({ ...row, capacity }));
+    for (const { minute, connections, waiting, capacity } of o.rolling ? rollingReadings(io, current) : current) {
       if (connections !== null) utilization.push({ ...series, minute, connections, capacity });
       if (waiting !== null) queues.push({ ...series, minute, waiting });
     }
@@ -97,17 +122,55 @@ const period = { start: time, end: time, currency: z.string().regex(/^[A-Z]{3}$/
 const statement = z.strictObject({ ...period, rows: z.array(z.strictObject({
   id: alias, category: alias, ref: ref.nullable(), minor,
 })).max(24) });
+const savedStatement = z.strictObject({ ...period, rows: z.array(z.strictObject({
+  id: alias, category: alias, project: alias.nullable(), minor,
+})).max(24) }).refine(s => s.start < s.end && (s.coverage !== "unavailable" || !s.rows.length));
+const fleetHistory = z.strictObject({ before: savedStatement, after: savedStatement });
+
+function adjacent(before, after) {
+  return before.end === after.start && before.end - before.start === after.end - after.start &&
+    before.currency === after.currency;
+}
+
+function previousStatement(io, aliases, after, budgets) {
+  requireEvidence(io.history && after.start < after.end && after.end <= io.now &&
+    budgets.start === after.start && budgets.end === after.end && budgets.currency === after.currency);
+  const { previous } = io.history;
+  const old = previous && fleetHistory.parse(previous.value);
+  if (old) {
+    const allowed = new Set(aliases.values());
+    requireEvidence(adjacent(old.before, old.after) && old.after.end <= previous.at &&
+      [...old.before.rows, ...old.after.rows].every(r => r.project === null || allowed.has(r.project)));
+    if (old.after.start === after.start) {
+      requireEvidence(isDeepStrictEqual(old.after, after));
+      return old.before;
+    }
+    requireEvidence(after.start >= old.after.end);
+  }
+  // Only an immediately preceding statement supports a comparison. A missing
+  // baseline still lets the analyzer report current charges and budget excess.
+  const before = old && adjacent(old.after, after) ? old.after : {
+    start: after.start - (after.end - after.start), end: after.start,
+    currency: after.currency, coverage: "unavailable", rows: [],
+  };
+  io.history.save(fleetHistory.parse({ before, after }));
+  return before;
+}
+
 const fleet = {
+  evidenceFields: ["before", "after", "budgets"],
+  historyKey: ({ rolling, organization, account, projects }) => rolling ?
+    { organization, account, projects: [...projects].sort((a, b) => a.ref.localeCompare(b.ref)) } : null,
   config: z.strictObject({
     account: alias, organization: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
     projects: z.array(z.strictObject(projectScope)).min(1).max(24),
-    before: statement, after: statement,
+    rolling: z.literal(true).optional(), before: statement.optional(), after: statement,
     budgets: z.strictObject({ ...period, rows: z.array(z.strictObject({ ref, minor })).max(24) }),
   }).refine(o => {
     const refs = o.projects.map(p => p.ref);
-    const referenced = new Set([...o.before.rows, ...o.after.rows, ...o.budgets.rows].map(r => r.ref).filter(Boolean));
-    return unique(refs) && unique(o.projects.map(p => p.project)) &&
-      refs.length === referenced.size && refs.every(r => referenced.has(r));
+    const referenced = new Set([...(o.before?.rows ?? []), ...o.after.rows, ...o.budgets.rows].map(r => r.ref).filter(Boolean));
+    return Boolean(o.rolling) === !o.before && unique(refs) && unique(o.projects.map(p => p.project)) &&
+      (o.rolling || refs.length === referenced.size) && [...referenced].every(r => refs.includes(r));
   }),
   scope: ({ account }) => ({ account }),
   async collect(o, io) {
@@ -118,7 +181,9 @@ const fleet = {
     }
     const bind = p => ({ ...p, rows: p.rows.map(({ ref, ...line }) =>
       ({ ...line, project: ref === null ? null : aliases.get(ref) })) });
-    return { account: o.account, before: bind(o.before), after: bind(o.after), budgets: bind(o.budgets) };
+    const after = bind(o.after), budgets = bind(o.budgets);
+    const before = o.rolling ? previousStatement(io, aliases, after, budgets) : bind(o.before);
+    return { account: o.account, before, after, budgets };
   },
 };
 
