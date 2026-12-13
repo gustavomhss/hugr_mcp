@@ -26,7 +26,10 @@ export const identifiers = {
 };
 
 export const project = {
-  payments(a, q) {
+  payments(a, q, source, c) {
+    // Cohort outcomes can include events after the order-creation window.
+    // A later cutoff must not turn an in-window failure into an apparent recovery.
+    if (q.cutoff > c.end) return signal("unknown", "cutoff_outside_case", { cutoff: q.cutoff });
     if (a.coverage !== "complete") return gap(a.coverage);
     const state = a.failedOnly ? "observed" : a.inconclusive || a.pendingAttempts || !a.orders.length
       ? "unknown" : "not_observed";
