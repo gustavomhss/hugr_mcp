@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { CollectionFailure } from "./transport.mjs";
 
 const alias = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,15}$/);
 const time = z.int().min(0).max(4102444799);
@@ -54,6 +55,7 @@ async function capturedCharge(o, io) {
   };
   if (o.id) return read(io, "/v1/charges/" + o.id, {
     ...fields, id: z.literal(o.id), captured: z.literal(true),
+    ...(o.mode === "refunds_only" ? { status: z.literal("succeeded") } : {}),
   });
   const attempts = await list(io, "/v1/charges", { payment_intent: o.paymentIntent }, {
     ...fields, id: native("ch"), payment_intent: z.literal(o.paymentIntent),
@@ -66,15 +68,65 @@ async function capturedCharge(o, io) {
   return successful[0];
 }
 
+const refundPage = z.object({
+  object: z.literal("list"), url: z.literal("/v1/refunds"), has_more: z.boolean(),
+  data: z.array(z.object({
+    object: z.literal("refund"), id: native("re"), charge: native("ch"),
+    currency, amount, created: time, status: z.string().min(1).nullable(),
+  })).max(32),
+});
+
+// Only a validated prefix may be reported as partial. Malformed pages,
+// duplicate IDs, authorization failures and scope changes abort the batch.
+async function currentRefunds(charge, io) {
+  check(charge.created <= io.now);
+  const rows = [], seen = new Set();
+  const observation = interruption => ({
+    mode: "refunds_only", chargeId: label("c", charge.id), observedAt: io.now,
+    capturedMinor: charge.amount_captured, currency: charge.currency, rows, interruption,
+  });
+  let cursor;
+  for (;;) {
+    const limit = 32 - rows.length;
+    let result;
+    try {
+      result = await io.get("/v1/refunds", {
+        charge: charge.id, limit: String(limit), ...(cursor && { starting_after: cursor }),
+      });
+    } catch (err) {
+      if (!rows.length || !(err instanceof CollectionFailure) ||
+        !["rate_limited", "read_limit", "timeout", "upstream_failed"].includes(err.code)) throw err;
+      return observation(err.code);
+    }
+    const page = refundPage.parse(result.body);
+    check(page.data.length <= limit && (page.data.length || (!cursor && !page.has_more)));
+    for (const r of page.data) {
+      check(!seen.has(r.id) && r.charge === charge.id && r.currency === charge.currency &&
+        r.created >= charge.created && r.created <= io.now);
+      seen.add(r.id);
+      const state = r.status === "succeeded" ? "confirmed"
+        : ["pending", "failed", "canceled", "requires_action"].includes(r.status) ? r.status : "unknown";
+      rows.push({ id: label("r", r.id), state, amountMinor: r.amount });
+    }
+    if (!page.has_more) return observation(null);
+    if (rows.length === 32) return observation("row_limit");
+    cursor = page.data.at(-1).id;
+  }
+}
+
+const statusScope = { mode: z.literal("refunds_only"), live: z.boolean() };
 const refunds = {
   evidenceFields: ["requests", "capturedAt"],
   config: z.union([
+    z.strictObject({ ...statusScope, id: native("ch") }),
+    z.strictObject({ ...statusScope, paymentIntent: native("pi") }),
     z.strictObject({ ...refundScope, id: native("ch") }),
     z.strictObject({ ...refundScope, paymentIntent: native("pi") }),
   ]),
-  scope: (o, now) => ({ chargeId: o.charge, asOf: now }),
+  scope: (o, now, data) => ({ chargeId: o.charge ?? data.chargeId, asOf: now }),
   async collect(o, io) {
     const charge = await capturedCharge(o, io);
+    if (o.mode === "refunds_only") return currentRefunds(charge, io);
     check(charge.created <= o.capturedAt && o.capturedAt <= io.now && o.requests.every(r => r.at <= io.now));
     const rows = await list(io, "/v1/refunds", { charge: charge.id }, {
       object: z.literal("refund"), id: native("re"), charge: z.literal(charge.id),

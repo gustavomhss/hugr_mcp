@@ -246,3 +246,5 @@ assert.equal(additionalProviderReads, 0);
 console.log(JSON.stringify({ preflight: cases.length, replayed: cases.length, additionalProviderReads }));
 
 console.log(JSON.stringify({ boundExamples }));
+
+await import("./refund-status-smoke.mjs");

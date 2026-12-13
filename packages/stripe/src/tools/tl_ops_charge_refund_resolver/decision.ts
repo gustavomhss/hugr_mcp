@@ -119,3 +119,56 @@ export function analyze(query: z.infer<typeof input>, data: Data): z.infer<typeo
     issues: [...issues],
   });
 }
+
+// A provider observation has no effective capture timestamp or approval history.
+// Keep it distinct from the time-indexed reconciliation contract above.
+const currentRows = z.array(z.strictObject({
+  id: alias, amountMinor: minor,
+  state: z.enum(["confirmed", "pending", "requires_action", "failed", "canceled", "unknown"]),
+})).max(32);
+const interruption = z.enum(["row_limit", "read_limit", "rate_limited", "timeout", "upstream_failed"]);
+const currentSource = z.strictObject({
+  mode: z.literal("refunds_only"), chargeId: alias, observedAt: time,
+  currency, capturedMinor: minor, rows: currentRows, interruption: interruption.nullable(),
+}).refine(s => new Set(s.rows.map(r => r.id)).size === s.rows.length &&
+  (!s.interruption || s.rows.length > 0) && (s.interruption !== "row_limit" || s.rows.length === 32));
+
+const currentAnswer = z.strictObject({
+  mode: z.literal("refunds_only"), currency, capturedMinor: minor,
+  coverage: z.enum(["complete", "partial", "inconsistent"]),
+  interruption: interruption.nullable(),
+  confirmedMinor: total, pendingMinor: total,
+  observedConfirmedMinor: total.unwrap(), observedPendingMinor: total.unwrap(),
+  requiresActionIds: z.array(alias).max(32), unknownIds: z.array(alias).max(32),
+  rows: currentRows,
+});
+
+function summarizeCurrent(query: z.infer<typeof input>, data: z.infer<typeof currentSource>) {
+  if (query.chargeId !== data.chargeId || query.asOf !== data.observedAt) {
+    throw Error("outside_observation");
+  }
+  const rows = [...data.rows].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const sum = (state: "confirmed" | "pending") =>
+    rows.reduce((n, row) => row.state === state ? n + row.amountMinor : n, 0);
+  const observedConfirmedMinor = sum("confirmed"), observedPendingMinor = sum("pending");
+  const unknownIds = rows.filter(r => r.state === "unknown").map(r => r.id);
+  const requiresActionIds = rows.filter(r => r.state === "requires_action").map(r => r.id);
+  const coverage = observedConfirmedMinor + observedPendingMinor > data.capturedMinor ? "inconsistent"
+    : data.interruption || unknownIds.length ? "partial" : "complete";
+  return currentAnswer.parse({
+    mode: data.mode, currency: data.currency, capturedMinor: data.capturedMinor, coverage,
+    interruption: data.interruption, observedConfirmedMinor, observedPendingMinor,
+    confirmedMinor: coverage === "complete" ? observedConfirmedMinor : null,
+    pendingMinor: coverage === "complete" ? observedPendingMinor : null,
+    unknownIds, requiresActionIds, rows,
+  });
+}
+
+const supportedSource = z.union([source, currentSource]);
+export const diagnostic = {
+  description: "Report confirmed and pending refunds for one charge in minor units. In refunds_only mode, check coverage before using totals. Observed subtotals include only the listed states. With an approval ledger, compare against approved requests. No settlement or execution.",
+  input, source: supportedSource, answer: z.union([answer, currentAnswer]),
+  analyze(query: z.infer<typeof input>, data: z.infer<typeof supportedSource>) {
+    return "mode" in data ? summarizeCurrent(query, data) : analyze(query, data);
+  },
+};

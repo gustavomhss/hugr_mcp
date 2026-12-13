@@ -32,6 +32,7 @@ The final Cloudflare batch adds [account actor reference](evidence/cloudflare/ac
 
 ## Start here
 
+- [Try the experimental provider checkout](packages/runtime/providers/README.md) or run the [credential-free Stripe refund demonstration](packages/runtime/providers/stripe.md#current-refund-status). These 38 diagnostics are isolated from the offline release. Provider tests use simulated responses.
 - [Download the offline preview](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0) — public archive, checksums and build/acceptance receipts; Node.js 22.12+ required.
 - [Install and try v0.1.0](docs/releases/v0.1.0.md) — client configuration and a complete synthetic payment example.
 - [Current foundation gates](docs/foundation-gates.md) — accepted offline baseline and concrete remaining gates.

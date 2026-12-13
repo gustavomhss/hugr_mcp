@@ -85,7 +85,7 @@ export function candidate<Q extends z.ZodType, D extends z.ZodType, A extends z.
 }
 
 const candidates = [
-  candidate("stripe/ops_charge_refund_resolver", "stripe_refund_reconciliation", refunds),
+  candidate("stripe/ops_charge_refund_resolver", "stripe_refund_reconciliation", refunds.diagnostic),
   candidate("stripe/payment_failure_triage", "stripe_order_recovery", orders),
   candidate("supabase/schema_deploy_gate", "supabase_migration_integrity", migrations),
   candidate("sentry/deploy_regression_report", "sentry_release_comparison", releases),
