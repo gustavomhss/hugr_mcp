@@ -5,7 +5,7 @@ See [host options, queries and synthetic responses](./stripe.examples.mjs). Use 
 All times are Unix seconds. Startup time is the logical observation time across sequential reads. Stripe does not provide an atomic snapshot. Use a stable observation window. A failed request, missing page, duplicate ID, invalid identity, excess rows or exceeding 32 calls aborts collection except for the partial results documented for individual entitlement lookups and current refund status. Completeness refers only to the declared selection. The following fixed query fields are published by the host.
 
 - **stripe/account_capability_inspector** (automatic history or supplied baseline). For a static baseline, supply connected account `id`, fixed `account` alias and `baselineAt`. Each of 1–6 selected capabilities needs its native ID, alias and complete prior `previousDue` field names and `previousDeadline` (nullable) for this same account. [Retrieve capability](https://docs.stripe.com/api/capabilities/retrieve) supplies current requirements.currently_due and current_deadline. Up to five due keys per capability per observation. A disappearing key cannot prove resolution.
-- **stripe/cancellation_spike_analysis** (direct under a fixed-price assumption). Supply `account`, fixed `plan` alias and recurring `price`. Only set `fixedLifetimePrice: true` for an unmigrated single-item cohort. [List subscriptions](https://docs.stripe.com/api/subscriptions/list) with this price and status all covers up to 128 rows outside test clocks. [Subscription](https://docs.stripe.com/api/subscriptions/object) start_date and ended_at bound membership. Canceled counts as cancellation and incomplete_expired as expiration. Scheduled requests do not terminate membership. Price changes cannot be reconstructed.
+- **stripe/cancellation_spike_analysis** (direct under a fixed-price assumption). Supply `account`, fixed `plan` alias and recurring `price`. Only set `fixedLifetimePrice: true` for an unmigrated single-item cohort. [List subscriptions](https://docs.stripe.com/api/subscriptions/list) with this price and status all covers up to 128 rows outside test clocks. [Subscription](https://docs.stripe.com/api/subscriptions/object) start_date and ended_at bound membership. Canceled counts as cancellation and incomplete_expired as expiration. Scheduled requests do not terminate membership. Use the independent price history option below for migrations.
 - **stripe/entitlement_rollout_verifier** (direct for a selected cohort). Supply `account`, `plan`, `price`, `product`, `featureId`, fixed `feature` alias and 1–14 customer ID/alias pairs. Fixed `asOf` equals startup. Verify the [price](https://docs.stripe.com/api/prices/retrieve) and required [product feature](https://docs.stripe.com/api/product-feature/list), then [active subscriptions](https://docs.stripe.com/api/subscriptions/list) for that price and each customer (64 single-item subscriptions total). Only eligible customers trigger [active entitlement reads](https://docs.stripe.com/api/entitlements/active-entitlement/list). Product features and entitlements are limited to 100 each per list. A missing attachment aborts. Once eligibility is complete, an individual timeout, rate limit or upstream failure invalidates that customer's entire lookup, including any pages already read. That customer remains eligible with unknown entitlement. The result is partial and only comparable recipients contribute to the absence percentage. Denied access, malformed responses, exhausted read budgets or incomplete eligibility still abort collection. This checks current product mapping, independent of billing-cycle rollout delays.
 - **stripe/ops_charge_refund_resolver** (approval reconciliation). To check Stripe alone, see [current refund status](#current-refund-status). To reconcile against company approvals, supply `account`, native charge `id`, `charge` alias (fixed query `chargeId`), effective single `capturedAt` and complete independent approval history in `requests` (up to 16 changes, minor currency units) through startup, the fixed `asOf`. [Retrieve charge](https://docs.stripe.com/api/charges/retrieve) supplies captured amount and currency. [List refunds](https://docs.stripe.com/api/refunds/list) supplies up to 32 current [refund states](https://docs.stripe.com/api/refunds/object). Succeeded counts as confirmed. Open `requires_action` refunds appear separately in `requiresActionRows`, `requiresActionIds` and `requiresActionMinor`. The decision and uncovered balance remain unknown until those refunds resolve. For example, with 400 approved, 300 succeeded and 100 requiring action, the confirmed total is 300, ordinary pending is zero and `uncoveredMinor` is null. Null and unfamiliar statuses remain unknown. State timestamps represent observation time.
 - **stripe/payment_failure_triage** (direct by PaymentIntent, optionally grouped by commercial order). Supply `orders` with 1–15 PaymentIntent ID/alias pairs. Fixed `cutoff` equals startup. Each [PaymentIntent](https://docs.stripe.com/api/payment_intents/retrieve) defines one intent row and its creation time. To group multiple intents for one purchase, see [commercial order links](#commercial-order-links). [List charges](https://docs.stripe.com/api/charges/list) by intent supplies up to 64 attempts total, ordered by charge creation with current status. Attempts without a Charge and external orders are outside this selection. Successful authorization does not establish capture.
@@ -128,7 +128,7 @@ For `stripe/cancellation_spike_analysis`, replace `price` with `priceLookupKey` 
 {"account":"shop","live":false,"plan":"basic","priceLookupKey":"basic_monthly","fixedLifetimePrice":true}
 ```
 
-Use a key of 1–128 ASCII letters, digits, underscores, periods or hyphens. Exactly one active recurring price must match the key and mode. The subscriptions query covers that price alone. Use the explicit price ID to pin a cohort across key reassignments. The host still requires the fixed lifetime assumption for every subscription.
+Use a key of 1–128 ASCII letters, digits, underscores, periods or hyphens. Exactly one active recurring price must match the key and mode. The subscriptions query covers that price alone. Use the explicit price ID to pin a cohort across key reassignments. The lookup-key option still requires the fixed lifetime assumption for every subscription.
 
 ### Single captured charge by PaymentIntent
 
@@ -139,3 +139,29 @@ For `stripe/ops_charge_refund_resolver`, replace `id` with `paymentIntent` when 
 ```
 
 The host [lists charges](https://docs.stripe.com/api/charges/list) for that PaymentIntent across pages, up to 64 attempts. Exactly one charge must have succeeded with a positive captured amount and a true capture flag. Other attempts must have failed with zero captured amount. The resulting charge ID scopes the refund list. The [charge creation timestamp](https://docs.stripe.com/api/charges/object) supplies only a lower bound for the independently supplied capture time. The example uses synthetic evidence.
+
+### Cancellation cohorts with price history
+
+For a migrating single-item cohort, supply an explicit target price and plan alias. Replace `fixedLifetimePrice` with a host-approved list of up to seven additional price IDs and an independent dated export. For example, a subscription moved from A to B at Unix second 1699999988.
+
+```json
+{
+  "account": "shop",
+  "live": false,
+  "price": "price_A",
+  "plan": "basic",
+  "additionalPrices": ["price_B"],
+  "priceHistory": {
+    "through": 1700000000,
+    "coverage": "complete",
+    "rows": [
+      {"subscription": "sub_X", "price": "price_A", "from": 1699999900, "until": 1699999988},
+      {"subscription": "sub_X", "price": "price_B", "from": 1699999988, "until": null}
+    ]
+  }
+}
+```
+
+The host must authorize every price used by the population, including current destinations. Only the explicit price selectors drive subscription reads. The export can also arrive via the scoped `priceHistory` evidence field. Allow up to 128 total subscriptions and 512 periods. Supply continuous half-open periods from subscription start through the last effective price. The final period can end at termination or stay open. Subscription end controls cancellation and expiration, including a termination exactly at window opening. Partial or stale history, gaps, unlinked subscriptions and overlaps suspend comparison. Mark missing coverage as `partial` or `unavailable`.
+
+Each window uses the price at opening for starting members. `migrations.intoPlan` and `migrations.outOfPlan` count price changes from baseline opening through the gap and recent window, excluding the recent end. A change alone never counts as a termination.

@@ -11,9 +11,10 @@ async function produce(args) {
   const required = ["ref", "fn", "run", "revision", "coverage", "dependencies", "parameters", "artifact"];
   const { values } = parseArgs({ args, options: {
     ...Object.fromEntries(required.map(key => [key, { type: "string", multiple: true }])),
+    "extracted-sha256": { type: "string", multiple: true, default: [] },
     file: { type: "string", multiple: true, default: [] },
   } });
-  if (required.some(key => values[key]?.length !== 1) || values.file.length > 64) throw Error();
+  if (required.some(key => values[key]?.length !== 1) || values.file.length > 64 || values["extracted-sha256"].length > 1) throw Error();
   const [ref, fn, run, revision, coverage, dependencies, parameters, artifact] = required.map(k => values[k][0]);
   const files = values.file.map(pair => {
     const index = pair.indexOf("=");
@@ -22,6 +23,7 @@ async function produce(args) {
   });
   const manifest = buildManifest.parse({
     ref, fn, run, revision, coverage, dependenciesSha256: null, parametersSha256: null,
+    ...(values["extracted-sha256"].length && { extractedSha256: values["extracted-sha256"][0] }),
     bytes: 0, artifactSha256: null, files: files.map(({ file }) => ({ file, sha256: null })),
   });
   let remaining = 128 * 1024 * 1024;

@@ -255,7 +255,10 @@ test("disjoint storage buckets sum object bytes at shared half-open boundaries a
       delete m.parts;
     }
   };
-  assert.deepEqual(await run(storage, edit), await run(storage));
+  const { byIndex, ...partitions } = await run(storage, edit);
+  assert.deepEqual(partitions, await run(storage));
+  assert.deepEqual(byIndex, { compared: 3, changed: 2, omitted: 0, shortageBytes: 10, excessBytes: 10,
+    changes: [{ index: 0, deltaBytes: -10, result: "shortage" }, { index: 50, deltaBytes: 10, result: "excess" }] });
   const empty = await run(storage, o => { edit(o); o.observed.objects = []; });
   assert.equal(empty.totals.shortageBytes, 200);
   const partial = await run(storage, o => { edit(o); o.observed.coverage = "partial"; });
@@ -268,4 +271,116 @@ test("disjoint storage buckets sum object bytes at shared half-open boundaries a
   await assert.rejects(run(storage, o => { edit(o); o.observed.objects[0].index = 49; }));
   await assert.rejects(run(storage, o => { edit(o); o.boundaries = [0, 50, 50, 100]; }));
   await assert.rejects(run(storage, o => { edit(o); o.observed.objects[1].bytes = 100_000_000_000_000; }));
+});
+
+test("canonical extracted hashes isolate packaging only for complete consistent manifests", async () => {
+  const set = o => {
+    o.second.files = structuredClone(o.first.files);
+    o.first.extractedSha256 = o.second.extractedSha256 = "d".repeat(64);
+  };
+  const r = await run(build, set);
+  assert.deepEqual([r.artifactHash, r.repeatability, r.extractedContent, r.differenceOrigin],
+    ["different", "different", "equal", "packaging_only"]);
+  for (const weaken of [o => { o.second.coverage = "partial"; }, o => { delete o.second.extractedSha256; },
+    o => { o.second.revision = null; }, o => { o.second.parametersSha256 = "f".repeat(64); }]) {
+    assert.equal((await run(build, o => { set(o); weaken(o); })).differenceOrigin, "undetermined");
+  }
+  const conflict = await run(build, o => { o.first.extractedSha256 = o.second.extractedSha256 = "a".repeat(64); });
+  assert.equal(conflict.repeatability, "conflicting_evidence");
+  assert.equal(conflict.differenceOrigin, "undetermined");
+  const changed = await run(build, o => { set(o); o.second.extractedSha256 = "e".repeat(64); });
+  assert.equal(changed.differenceOrigin, "content_changed");
+  await assert.rejects(run(build, o => { o.first.extractedSha256 = "short"; }));
+});
+
+test("JWT review projects only current mismatches expiring by the inclusive horizon", async () => {
+  const { now } = tasks[policy], day = 86400;
+  const check = horizon => run(policy, o => {
+    o.nextReviewAt = now + horizon;
+    o.policy.rules[0].exceptionUntil = now + day;
+    o.policy.rules[1].exceptionUntil = now + day;
+    o.policy.rules[2].exceptionUntil = now + day * 3;
+  });
+  const r = await check(day * 2);
+  assert.deepEqual([r.exceptions, r.deviations, r.unknown], [2, 0, 1]);
+  assert.deepEqual(r.review, { at: now + day * 2, newDeviations: ["A"] });
+  assert.deepEqual((await check(day)).review.newDeviations, ["A"]);
+  assert.deepEqual((await check(day - 1)).review.newDeviations, []);
+  await assert.rejects(check(-1));
+});
+
+test("IPv4 union differences count overlaps once even with unchanged aliases", async () => {
+  const check = (from, to, coverage = "complete") => run(network, o => {
+    o.baseline = { ...o.proposal, cidrs: from };
+    o.proposal.cidrs = to;
+    o.proposal.coverage = coverage;
+  });
+  const half = "192.0.2.128/25", full = "192.0.2.0/24";
+  const a = await check([half], [half, full, full]);
+  assert.deepEqual(a.addressChanges, { entering: 128, leaving: 0 });
+  assert.equal(a.changes[0].result, "unchanged");
+  assert.deepEqual((await check([full], ["0.0.0.0/32"])).addressChanges, { entering: 1, leaving: 256 });
+  assert.deepEqual((await check(["0.0.0.0/0"], [])).addressChanges, { entering: 0, leaving: 2 ** 32 });
+  assert.equal((await check([half], [full], "partial")).addressChanges, null);
+});
+
+test("replica peak scenario preserves latest fit and withholds a fit across missing samples", async () => {
+  const edit = o => {
+    o.requested = 2;
+    o.pools[0].perReplica = 10;
+    const { ref, at, rows: [r] } = o.readings;
+    o.readings = { ref, samples: [{ ...r, at: at - 60, used: 85 }, { ...r, at }] };
+    o.peakWindow = { start: at - 60, end: at, cadenceSeconds: 60 };
+  };
+  const a = await run(scaling, edit);
+  assert.deepEqual([a.additional, a.plan, a.peak.additional, a.peak.plan], [3, "fits", 0, "exceeds"]);
+  assert.deepEqual(a.peak.pools, [{ pool: "app", peakUsed: 85, missingSamples: 0, additional: 0, overBy: 15 }]);
+  const gap = await run(scaling, o => { edit(o); o.readings.samples.shift(); });
+  assert.equal(gap.peak.pools[0].missingSamples, 1);
+  assert.deepEqual([gap.plan, gap.peak.plan, gap.peak.additional], ["fits", "unknown", null]);
+  const stale = await run(scaling, o => { edit(o); o.maxAgeSeconds = 59; });
+  assert.equal(stale.peak.plan, "unknown");
+  for (const cadence of [0, 7]) await assert.rejects(run(scaling, o => { edit(o); o.peakWindow.cadenceSeconds = cadence; }));
+  await assert.rejects(run(scaling, o => { edit(o); o.readings.samples[0].at++; }));
+});
+
+test("linked events split around profile login without exposing times or counting ambiguous owners", async () => {
+  const edit = o => {
+    const at = o.end - 110;
+    o.profile.lastLogin = o.profile.identities[0].lastLogin = at;
+    o.logins.events = [-30, 90, 100].map((d, i) => ({ owner: i === 2 ? null : o.owner, identity: "A", at: at + d }));
+  };
+  const a = await run(auth, edit);
+  const [r] = a.identities;
+  assert.deepEqual([r.beforeProfile, r.afterProfile, r.maxLagSeconds, a.ambiguousEvents], [[0], [1], 90, [2]]);
+  assert.deepEqual(r.otherEvents, [0, 1]);
+  assert.doesNotMatch(JSON.stringify(a), /\d{10}/);
+  const unknown = await run(auth, o => { edit(o); o.profile.lastLogin = null; });
+  assert.equal(unknown.identities[0].afterProfile, null);
+  assert.equal(unknown.identities[0].maxLagSeconds, null);
+});
+
+test("stable object indices expose offsetting changes within one storage partition", async () => {
+  const edit = o => {
+    o.boundaries = [0, 5000];
+    for (const m of [o.expected, o.observed]) {
+      delete m.parts;
+      m.objects = [{ index: 1, bytes: 100 }, { index: 2, bytes: 100 }];
+    }
+    o.observed.objects = [{ index: 2, bytes: 110 }, { index: 1, bytes: 90 }];
+  };
+  const a = await run(storage, edit);
+  assert.equal(a.pairs[0].deltaBytes, 0);
+  assert.deepEqual(a.byIndex, { compared: 2, changed: 2, omitted: 0, shortageBytes: 10, excessBytes: 10,
+    changes: [{ index: 1, deltaBytes: -10, result: "shortage" }, { index: 2, deltaBytes: 10, result: "excess" }] });
+  assert.equal((await run(storage, o => { edit(o); o.observed.coverage = "partial"; })).byIndex, null);
+  assert.equal((await run(storage, o => { edit(o); o.observed.objects[1].bytes = null; })).byIndex, null);
+  await assert.rejects(run(storage, o => { edit(o); o.observed.ordering = "other"; }));
+  const many = await run(storage, o => {
+    edit(o);
+    o.expected.objects = [];
+    o.observed.objects = Array.from({ length: 4096 }, (_, index) => ({ index, bytes: 1 }));
+  });
+  assert.deepEqual([many.byIndex.excessBytes, many.byIndex.changes.length, many.byIndex.omitted], [4096, 64, 4032]);
+  assert(Buffer.byteLength(JSON.stringify(many)) < 20000);
 });

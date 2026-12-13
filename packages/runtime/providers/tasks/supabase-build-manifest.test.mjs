@@ -36,6 +36,11 @@ test("CI producer hashes explicit binary inputs, omits paths and rejects ambiguo
     bytes: 4, artifactSha256: hash(bytes), dependenciesSha256: hash("dependencies"),
     parametersSha256: hash("private-settings"), files: [{ file: "A", sha256: hash("dependencies") }],
   } });
+  const extracted = run("--extracted-sha256", hash("canonical"));
+  assert.equal(extracted.status, 0);
+  assert.equal(JSON.parse(extracted.stdout).manifest.extractedSha256, hash("canonical"));
+  assert.equal(run("--extracted-sha256", "bad").status, 1);
+  assert.equal(run("--extracted-sha256", hash("a"), "--extracted-sha256", hash("b")).status, 1);
   for (const invalid of ["B=" + link, "A=" + params, "B=relative"]) {
     const failure = run("--file", invalid);
     assert.equal(failure.status, 1);

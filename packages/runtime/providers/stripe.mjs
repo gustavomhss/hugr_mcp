@@ -355,8 +355,16 @@ async function subscriptions(o, io, filter, max) {
   return rows;
 }
 
+const priceHistory = z.strictObject({
+  through: time, coverage: z.enum(["complete", "partial", "unavailable"]),
+  rows: z.array(z.strictObject({
+    subscription: native("sub"), price: native("price"), from: time, until: time.nullable(),
+  })).max(512),
+});
 const cancellations = {
+  evidenceFields: ["priceHistory"],
   config: z.union([
+    z.strictObject({ ...planScope, additionalPrices: z.array(native("price")).max(7), priceHistory }),
     z.strictObject({
       account: alias, live: z.boolean(), price: native("price"), fixedLifetimePrice: z.literal(true),
       rolling: z.strictObject({
@@ -387,12 +395,25 @@ const cancellations = {
       check(prices.length === 1);
       price = prices[0].id;
     }
-    const rows = await subscriptions({ ...o, price }, io, { status: "all" }, 128);
     const plan = o.plan ?? label("p", price);
-    const starts = rows.map(r => ({ id: label("s", r.id), plan, startedAt: r.start_date }));
+    const prices = [price, ...(o.additionalPrices ?? [])];
+    const plans = new Map(prices.map(p => [p, p === price ? plan : label("p", p)]));
+    check(plans.size === prices.length && new Set(plans.values()).size === prices.length);
+    const history = o.priceHistory;
+    if (history) check(history.through <= io.now && history.rows.every(r => plans.has(r.price)
+      && r.from <= history.through && (r.until === null || r.until <= history.through)));
+    const rows = [];
+    for (const selectedPrice of prices) {
+      rows.push(...await subscriptions({ ...o, price: selectedPrice }, io, { status: "all" }, 128));
+      check(rows.length <= 128);
+    }
+    const starts = rows.map(r => ({ id: label("s", r.id), plan: plans.get(r.items.data[0].price.id), startedAt: r.start_date }));
     check(unique(starts, "id"));
     return {
       account: o.account, through: io.now, subscriptions: complete(starts),
+      ...(history && { priceHistory: { through: history.through, coverage: history.coverage,
+        rows: history.rows.map(r => ({ subscription: label("s", r.subscription),
+          plan: plans.get(r.price), from: r.from, until: r.until })) } }),
       terminations: complete(rows.filter(r => r.ended_at !== null).map(r => ({
         event: label("e", r.id), subscription: label("s", r.id), at: r.ended_at,
         reason: r.status === "canceled" ? "cancelled" : "expired",

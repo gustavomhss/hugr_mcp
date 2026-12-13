@@ -307,3 +307,160 @@ test("Outside-manifest routes require explicit coverage to infer additions or re
   }
   await assert.rejects(run(key, o => { o.baseline.complete = "true"; }));
 });
+
+test("Large artifact manifests retain directional totals and a bounded remainder", async () => {
+  const key = "artifact_storage_audit";
+  function setup(o, n = 80) {
+    o.baseline.rows = Array.from({ length: n }, (_, i) => ({ key: "k" + i, label: "js", bytes: 100 }));
+    o.revised.rows = o.baseline.rows.map((r, i) => ({ ...r, bytes: i === 79 ? 1000 : i < 3 ? 0 : 100 }));
+  }
+  const answer = await run(key, setup);
+  assert.deepEqual(answer.byLabel, [{ label: "js", knownGrowth: 900, knownShrinkage: 300, knownDelta: 600 }]);
+  assert.equal(answer.netBytes, 600);
+  assert.equal(answer.rows[0].key, "k79");
+  assert.deepEqual(answer.remainder, { files: 56, unknown: 0, knownDelta: 0, netBytes: 0 });
+  const partial = await run(key, o => {
+    setup(o, 512);
+    o.revised.complete = false;
+    o.revised.rows.pop();
+    for (const r of o.revised.rows) r.bytes++;
+  });
+  assert.equal(partial.netBytes, null);
+  assert.deepEqual(partial.remainder, { files: 488, unknown: 1, knownDelta: 487, netBytes: null });
+  await assert.rejects(run(key, o => setup(o, 513)));
+});
+
+test("Same cache stage medians require three earlier matching observations", async () => {
+  function setup(o) {
+    o.build = "j7";
+    o.records = Array.from({ length: 8 }, (_, i) => ({ ...o.records[0], build: "j" + i,
+      at: o.records[0].at + i, cache: i < 4 ? "hit" : "miss",
+      stages: [{ stage: "compile", seconds: i < 4 ? 10 : i === 7 ? 62 : 60 }] }));
+  }
+  const key = "build_cache_health";
+  const result = await run(key, setup);
+  assert.equal(result.rows[0].deltaSeconds, 52);
+  assert.deepEqual(result.rows[0].sameCache, { samples: 3, medianSeconds: 60, deltaSeconds: 2 });
+  const sparse = await run(key, o => { setup(o); o.records[4].stages[0].stage = "install"; });
+  assert.deepEqual(sparse.rows[0].sameCache, { samples: 2, medianSeconds: null, deltaSeconds: null });
+  assert.equal((await run(key)).rows[0].sameCache, undefined);
+});
+
+test("Rollout and alias rereads suspend joint agreement on any reference change", async () => {
+  const key = "canary_rollback_context";
+  for (const field of ["stage", "configuredPercent", "canary", "stable", "alias", "none"]) {
+    let releases = 0, aliases = 0;
+    const answer = await run(key, undefined, (r, path) => {
+      if (path.includes("/aliases/")) r.deploymentId = ++aliases === 2 && field === "alias" ? "dpl_b" : "dpl_a";
+      if (!r.rollingRelease) return;
+      const roll = r.rollingRelease;
+      roll.activeStage.targetPercentage = 5;
+      if (++releases === 1) return;
+      if (field === "stage") roll.activeStage.index++;
+      if (field === "stage" || field === "configuredPercent") roll.activeStage.targetPercentage = 20;
+      if (field === "canary") roll.canaryDeployment.id = "dpl_new";
+      if (field === "stable") roll.currentDeployment.id = "dpl_new";
+    });
+    assert.equal(releases, 2);
+    assert.equal(aliases, 2);
+    assert.equal(answer.stability, field === "none" ? "stable" : "unstable");
+    if (field === "stage") {
+      assert.deepEqual([answer.stage, answer.configuredPercent], [0, 5]);
+      assert.deepEqual([answer.final.stage, answer.final.configuredPercent], [1, 20]);
+    }
+    assert.equal(answer.agreement, field === "none" ? true : null);
+    assert.deepEqual(answer.conflicts, field === "none" ? [] : null);
+    assert.deepEqual(answer.changed, field === "none" ? [] : field === "stage" ? ["stage", "configuredPercent"] : [field]);
+  }
+});
+
+test("Edge changes are reconciled only against a matching release plan", async () => {
+  const key = "edge_config_investigation";
+  function setup(o) {
+    o.plan = { project: o.project, before: "v1", after: "v2", convention: "teamV1",
+      changes: [{ key: "A", operation: "changed" }, { key: "B", operation: "removed" }] };
+  }
+  const answer = await run(key, setup);
+  assert.deepEqual(answer.assessment, [
+    { key: "A", expected: "changed", result: "not_applied" },
+    { key: "B", expected: "removed", result: "planned" },
+    { key: "C", expected: null, result: "unexpected" },
+  ]);
+  assert.doesNotMatch(JSON.stringify(answer), /fingerprint|11111111/);
+  const partial = await run(key, o => { setup(o); o.revised.complete = false; });
+  assert.equal(partial.assessment[1].result, "unverified");
+  for (const k of ["project", "before", "after", "convention"]) {
+    await assert.rejects(run(key, o => { setup(o); o.plan[k] = "other"; }));
+  }
+});
+
+test("Approval scope revision is independent of temporal validity and owner", async () => {
+  const key = "firewall_bypass_audit";
+  const review = revision => run(key, o => {
+    o.capture.exceptions[0].revision = "v2";
+    o.approvals[0].expiresAt = o.capture.at + 100;
+    if (revision) o.approvals[0].revision = revision;
+  });
+  const old = await review("v1");
+  assert.equal(old.rows[0].approval, "current");
+  assert.equal(old.rows[0].scopeMatch, false);
+  assert.deepEqual(old.review, ["E"]);
+  assert.deepEqual((await review("v2")).review, []);
+  assert.deepEqual((await review()).review, ["E"]);
+  const noOwner = await run(key, o => {
+    o.capture.exceptions[0].revision = "v2";
+    Object.assign(o.approvals[0], { revision: "v2", owner: null, expiresAt: o.capture.at + 100 });
+  });
+  assert.deepEqual(noOwner.review, ["E"]);
+});
+
+test("Resolution identifies which observed policy or control value changed", async () => {
+  const key = "firewall_incident_state";
+  for (const [field, reason] of [["control", "control_changed"], ["policy", "requirement_changed"]]) {
+    const answer = await run(key, o => {
+      if (field === "control") o.revised.controls[1].value = true;
+      else o.policies[1].controls[1].value = false;
+    });
+    assert.equal(answer.rows[1].state, "resolved");
+    assert.equal(answer.rows[1].resolution, reason);
+    assert.equal(answer.rows[2].resolution, undefined);
+  }
+  assert.equal((await run(key)).rows[1].resolution, undefined);
+});
+
+test("Certificate alternatives quantify handoff gaps without clearing binding review", async () => {
+  const key = "ssl_cert_health";
+  const now = tasks["vercel/" + key].now;
+  const check = start => run(key, o => {
+    o.by = now + 8 * 3600;
+    o.inventory.services[0].certificates[1].validFrom = start;
+  }, r => { if (r.id === "cert_a") r.expiresAt = (now + 7200) * 1000; });
+  const gap = await check(now + 10800);
+  assert.deepEqual(gap.review, ["checkout"]);
+  assert.deepEqual(gap.rows[0].alternatives, [{ gapMs: 3600000, overlap: false,
+    expiresAfterShift: true, coversThroughShift: false }]);
+  const ready = await check(now - 100);
+  assert.deepEqual(ready.review, ["checkout"]);
+  assert.deepEqual(ready.rows[0].alternatives, [{ gapMs: 0, overlap: true,
+    expiresAfterShift: true, coversThroughShift: true }]);
+  assert.equal((await check(null)).rows[0].alternatives[0].coversThroughShift, null);
+});
+
+test("Webhook absence confirmations expire independently at the operator deadline", async () => {
+  const key = "webhook_registration_check";
+  const now = tasks["vercel/" + key].now;
+  function setup(o) {
+    const d = o.destinations[0];
+    d.expected = ["a", "b"];
+    d.confirmedAbsent = { validSeconds: 3600, checks: [{ event: "a", checkedAt: now - 900 },
+      { event: "b", checkedAt: now - 7200 }] };
+  }
+  const result = await run(key, setup);
+  assert.deepEqual(result.rows[0].missing, ["a"]);
+  assert.deepEqual(result.rows[0].pending, ["b"]);
+  const expired = await run(key, o => { setup(o); o.destinations[0].confirmedAbsent.validSeconds = 900; });
+  assert.deepEqual(expired.rows[0].pending, ["a", "b"]);
+  const legacy = await run(key, o => { o.destinations[0].confirmedAbsent = ["deployment.error"]; });
+  assert.deepEqual(legacy.rows[0].pending, ["deployment.error"]);
+  await assert.rejects(run(key, o => { setup(o); o.destinations[0].confirmedAbsent.checks[0].checkedAt = now + 1; }));
+});

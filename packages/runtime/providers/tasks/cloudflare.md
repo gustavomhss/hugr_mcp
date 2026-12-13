@@ -30,7 +30,10 @@ Each selection needs only the relevant read permissions. The four tasks accept a
   and [latest ruleset](https://developers.cloudflare.com/api/rulesets/methods/get/).
   Grant Zone Read and Zone WAF Read. Supply the zone and ruleset IDs and approved version string.
   Compare up to 64 distinct custom rules in the union by ID. Positions are one-based.
-  Missing counterparts and unsupported actions yield pending comparisons. No traffic is evaluated.
+  Missing counterparts and unsupported actions yield pending comparisons. When both versions
+  provide expressions, `expressionText` compares them exactly, including whitespace. An absent
+  expression yields `pending`. Text is limited to 16,384 UTF-16 code units per rule and discarded
+  after comparison. Text differences do not establish a change in traffic or behavior.
 - **dlp_violation_triage** reads the [DLP profile](https://developers.cloudflare.com/api/zero-trust/dlp/profiles/methods/get/)
   with Zero Trust Read. Bind the profile UUID and approval version. Import `approved` (up to 24 required
   enabled entries and 24 rule IDs) and `references` (up to 64 independently verified Gateway references).
@@ -47,7 +50,10 @@ Each selection needs only the relevant read permissions. The four tasks accept a
   [IPsec](https://developers.cloudflare.com/api/magic-transit/ipsec-tunnels/methods/list/).
   Import `before` with the earlier account IDs and IPv4 configuration, up to 16 routes and 16 combined tunnels
   per capture. The collector matches literal next hops to endpoint roles, preserving every candidate.
-  Unknown endpoints preclude a unique match. A literal reference says nothing about traffic or reachability.
+  Two observed candidates in each capture establish `ambiguity_persistent`. An exhaustive unique
+  match after ambiguity yields `ambiguity_resolved`, or `reference_recovered` after a confirmed
+  absence of candidates. Unknown endpoints preclude a unique match. A literal reference says
+  nothing about traffic or reachability.
 
 ## Local evidence only
 
@@ -56,13 +62,26 @@ The backticked fields below can be imported via the host evidence file.
 
 - **bgp_anomaly_investigation** uses `inventory` and `notices` (48 each). Match prefix aliases against service
   assignments active at the notice timestamp. Unknown time and incomplete inventory remain distinct.
-  A coincident notice is a chronology candidate. It establishes no cause.
+  When the notice has a documented duration, use `at` as its start and add an exclusive `endAt`,
+  later than the start and at or before collection. For example,
+  `{"id":"early","prefix":"p","at":1699995800,"endAt":1699997300}` starts before the example
+  window. With assignment from 1699996700 onward, `overlapSeconds` is 600. This counts the
+  union of matching assignments during the notice and window, a lower bound with partial inventory.
+  Omit `endAt` for point evidence. Coincidence establishes no cause.
 - **campaign_ioc_investigation** uses `indicators` and `issues` (24 each). Preserve the exact dataset/event,
   typed references and independent case states. No public enrichment or target lookups. Partial records can
   establish documented links only. One open issue with two indicators yields one task.
+  Each selected indicator appears in `followUp`. An open link takes precedence. Otherwise
+  incomplete issue coverage or unknown linked states yield `uncertain`. Only `resolved_only`
+  and `no_issue` qualify for `withoutOpenIssue`. A partial indicator list limits the scope to
+  supplied indicators.
 - **incident_triage** uses `observations` (64 coverage intervals and 64 interruption intervals from one monitor).
   The calculation intersects interval unions within the specified window. With no coverage the percentage
-  is null. Incomplete interruption evidence bounds the observed time from below.
+  is null. `windowBounds` gives minimum and maximum interrupted minutes and percentages of the
+  full window. The minimum counts only covered interruptions. With complete interruption records
+  the maximum adds every gap. With partial records the maximum is the entire window. For example,
+  the observed 30% in the example above implies 15 to 25 minutes for complete records, or 15 to
+  60 minutes for partial records.
 - **platform_incident_triage** uses a single queue `ledger` and a completion target for the full period.
   Closing minus opening must equal arrivals minus completions and discards. A mismatch or unknown count
   sets `signals` to null. Otherwise `signals` reports positive growth (zero when draining), discarded
@@ -71,15 +90,22 @@ The backticked fields below can be imported via the host evidence file.
   and a shortfall of 40 against a target of 100. A closing balance of 51 leaves a residual of 1.
 - **threat_triage** uses `findings` (48) and existing `history` (96). Supply opaque reference aliases only.
   Group by exact alias, retain all latest ties, and expire at age greater than or equal to the TTL.
-  Conflicting verdicts remain inconclusive. No message content or URL is used.
+  Opposing fresh `clean` and `malicious` verdicts at the latest timestamp yield status
+  `conflict`. Other inconclusive reviews yield `inconclusive`. Either counts once per address
+  in `pending`. No message content or URL is used.
 - **waf_rule_investigation** uses `approved` and `current` (48 each) for the same zone and selected package.
   This preserves historical evidence for the [deprecated legacy WAF group API](https://developers.cloudflare.com/api/firewall/waf/packages/groups/methods/list/).
   Its group modes are `on` and `off`. The additional `default_off` label is local review metadata.
-  A one-sided group is unpaired. No removal or enforcement is inferred.
+  A group missing from a partial capture yields `pending_current` or `pending_approved` to
+  identify the capture to complete. With complete coverage on the missing side, `approved_only`
+  or `current_only` confirms absence in that capture. No removal or enforcement is inferred.
 - **weekly_threat_landscape** uses `previous` and `current` for equal, non-overlapping windows.
   Bind one series alias to an identical dimension, filter, source and unit across both periods.
   Independently supply counts where available. Percentage comparisons allow half a millionth of a
-  percentage point of rounding. Missing or inconsistent counts suppress the volume delta.
+  percentage point of rounding by default. If documented, supply `"rounding":{"decimals":2,"rule":"half_up"}`
+  on each applicable period. The collector checks the exact ratio at 0–9 decimal places using
+  `half_up`, `half_even` or `truncate`. This also works with partitions and checkpoints.
+  Missing or inconsistent counts suppress the volume delta.
 
 ## Optional preparation from existing records
 

@@ -23,6 +23,8 @@ test("midpoint and observed bins retain the p95 under a route mix reversal",asyn
   const {data,answer} = await run(latency);
   assert.deepEqual(data.upperMs,[50,100,200]);
   assert.deepEqual([answer.baselineP95Ms,answer.recentP95Ms,answer.reweightedP95Ms],[100,50,200]);
+  assert.deepEqual(answer.exact,{baselineP95Ms:100,recentP95Ms:50,reweightedP95Ms:200,deltaMs:100,
+    worsenedRoutes:["rbafb0e85134b39e584feb3"]});
   const start = tasks[latency].options.start;
   assert.throws(()=>collectors[latency].config.parse({...tasks[latency].options,end:start+1}));
   for (const value of [null,-1,86400000.1,"10"])

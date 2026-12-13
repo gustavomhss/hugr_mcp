@@ -89,11 +89,12 @@ export const project = {
     }, [span(q.changeAt, q.changeAt + a.secondsPerWindow)]);
   },
   latency(a, q) {
-    if (a.state !== "compared" || a.reweightedP95Ms === null || a.baselineP95Ms === null) return gap(a.state);
-    const { baselineP95Ms, recentP95Ms, reweightedP95Ms } = a;
+    const { baselineP95Ms, recentP95Ms, reweightedP95Ms, worsenedRoutes } = a.exact ?? a;
+    if (a.state !== "compared" || ![baselineP95Ms, recentP95Ms, reweightedP95Ms].every(Number.isFinite)) return gap(a.state);
     return comparison(reweightedP95Ms > baselineP95Ms, "p95_at_baseline_route_mix",
-      { baselineP95Ms, recentP95Ms, reweightedP95Ms, deltaMs: reweightedP95Ms - baselineP95Ms },
-      [span(q.split, q.end)], a.worsenedRoutes);
+      { baselineP95Ms, recentP95Ms, reweightedP95Ms, deltaMs: reweightedP95Ms - baselineP95Ms,
+        p95Method: a.exact ? "samples" : "histogram" },
+      [span(q.split, q.end)], worsenedRoutes);
   },
   metric(a, q, source) {
     const { start, period, periods } = source.options;

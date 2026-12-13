@@ -24,6 +24,7 @@ export const source = z.strictObject({
   history: z.strictObject({
     environment: alias, coverage,
     capturedAt: z.number().int().min(1).max(4102444800).describe("Unix seconds"),
+    confirmedAbsent: z.array(alias).min(1).max(24).optional(),
     records: z.array(file.extend({ state: application })).max(24)
       .describe("One current application record per ID. Only explicit negative records establish gaps. Hash refers to applied file."),
   }),
@@ -65,6 +66,10 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     throw new Error("Migration selector outside supplied scope");
   }
 
+  for (const id of history.confirmedAbsent ?? []) {
+    if (!manifest.files.some(file => file.id === id)) throw new Error("Negative version outside plan");
+    history.records.push({ id, state: "confirmed_not_applied", hash: null });
+  }
   // Do not resolve competing identities by array position or last write.
   const conflicts = new Set<string>();
   for (const collection of [manifest.files, history.records]) {

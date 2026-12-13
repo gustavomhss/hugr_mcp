@@ -29,9 +29,14 @@ const row = z.strictObject({
   event: alias, at: time.nullable(), link: alias.nullable(),
   state: z.enum(["supported", "gap", "ambiguous", "unknown_actor", "incomplete", "event_conflict"]),
 });
+const gapGroup = z.strictObject({
+  actor: alias, kind, gaps: z.array(z.strictObject({
+    event: alias, previousLink: alias.nullable(), secondsSinceEnd: time.nullable(),
+  })).max(48),
+});
 export const answer = z.strictObject({
   scopeMatches: z.boolean(), auditComplete: z.boolean(), historyComplete: z.boolean(),
-  events: z.array(row).max(48),
+  events: z.array(row).max(48), gapGroups: z.array(gapGroup).max(48).optional(),
 });
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
@@ -59,5 +64,22 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       return { ...base, state: "ambiguous" };
     return { ...base, link: match.id, state: "supported" };
   });
-  return { scopeMatches: true, auditComplete: covers(audit), historyComplete: covers(history), events };
+  const groups = new Map<string, z.infer<typeof gapGroup>>();
+  for (const e of events.filter(e => e.state === "gap").sort((a,b) => a.at! - b.at!)) {
+    const event = selected.find(r => r.id === e.event)!;
+    const actor = event.actor!, kind = event.kind!;
+    const key = actor + "/" + kind;
+    const group = groups.get(key) ?? { actor, kind, gaps: [] as z.infer<typeof gapGroup>["gaps"] };
+    const prior = history.links.filter(l => l.actor === actor && l.kind === kind &&
+      l.end !== null && l.end >= history.start && l.end <= event.at).sort((a,b) => b.end! - a.end!);
+    const nearest = prior[0];
+    const reliable = nearest && !prior.some(l => l.end === nearest.end && l.id !== nearest.id) &&
+      !history.links.some(l => l.id === nearest.id &&
+        (l.actor !== actor || l.kind !== kind || l.start !== nearest.start || l.end !== nearest.end));
+    group.gaps.push({ event: e.event, previousLink: reliable ? nearest.id : null,
+      secondsSinceEnd: reliable ? event.at - nearest.end! : null });
+    groups.set(key, group);
+  }
+  return { scopeMatches: true, auditComplete: covers(audit), historyComplete: covers(history), events,
+    ...(groups.size ? { gapGroups: [...groups.values()] } : {}) };
 }

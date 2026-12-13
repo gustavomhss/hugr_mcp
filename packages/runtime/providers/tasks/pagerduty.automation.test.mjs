@@ -116,7 +116,7 @@ test("creation-time bindings are half-open, reject overlaps and leave missing ti
   await assert.rejects(run("incident_automation_triage", o));
 });
 
-test("explicit class mapping uses the same custom field page, rejects unknown values and caps all pairs", async () => {
+test("explicit class mapping uses the same custom field page, isolates unknown values and caps all pairs", async () => {
   const { policy } = sample("required_field_audit");
   const o = {
     services: ["A", "B", "C"], classField: "TIER", policy,
@@ -134,9 +134,18 @@ test("explicit class mapping uses the same custom field page, rejects unknown va
   assert.deepEqual(result.notApplicable, ["B"]);
   assert.deepEqual(result.backlog.map((r) => r.service), ["A", "C"]);
   assert(!JSON.stringify(result).includes("p0"));
-  await assert.rejects(run("required_field_audit", o));
+  const absent = await run("required_field_audit", o);
+  assert.equal(absent.classificationCoverage, "partial");
+  assert.deepEqual(absent.needsClassification.map(r => r.service), ["A", "B", "C"]);
+  assert.deepEqual(absent.notApplicable, []);
+  assert.deepEqual(absent.backlog, []);
   o.classes.pop();
-  await assert.rejects(run("required_field_audit", o, { get }));
+  const partial = await run("required_field_audit", o, { get });
+  assert.equal(partial.classificationCoverage, "partial");
+  assert.deepEqual(partial.needsClassification, [{ service: "B", teams: ["OPS"] }]);
+  assert.deepEqual(partial.notApplicable, []);
+  assert.deepEqual(partial.backlog, result.backlog);
+  assert(!JSON.stringify(partial).includes("p3"));
   o.classes.push({ value: "p3", class: "critical" });
   policy.rules = Array.from({ length: 9 }, (_, i) => ({ rule: "r" + i, field: "F" + i, class: "critical" }));
   await assert.rejects(run("required_field_audit", o, { get }));
@@ -214,4 +223,170 @@ test("encrypted rehearsal history seeds separately per account and requires incr
   assert.deepEqual(result.structuredContent.findings.answer.regressions, ["A"]);
   await assert.rejects(collect(after));
   await assert.rejects(collect(before));
+});
+
+test("opening dependencies separate historical deployments from later links", async () => {
+  const options = sample("deployment_rca");
+  const openedAt = now - 3600;
+  options.deployments.records = ["C", "B"].map(service => ({
+    change: "deployment" + service, service, at: openedAt - 300, environment: "production",
+  }));
+  const collect = () => run("deployment_rca", options, {
+    get(path) {
+      if (!path.startsWith("/service_dependencies/")) return;
+      const ref = id => ({ type: "technical_service_reference", id });
+      return { body: { relationships: [{ dependent_service: ref("A"), supporting_service: ref("C") }] } };
+    },
+  });
+  const current = await collect();
+  assert.equal(current.dependencyBasis, "current_only");
+  assert.deepEqual(current.candidates.map(r => r.service), ["C"]);
+  options.openingDependencies = { incident: "I1", service: "A", openedAt, coverage: "complete", targets: ["B"] };
+  const historical = await collect();
+  assert.equal(historical.dependencyBasis, "opening_complete");
+  assert.deepEqual(historical.openingOnly, ["B"]);
+  assert.deepEqual(historical.currentOnly, ["C"]);
+  assert.deepEqual(historical.candidates.map(r => [r.service, r.beforeSeconds]), [["B", 300]]);
+  assert.deepEqual(historical.excluded.map(r => [r.service, r.reason]), [["C", "linked_later"]]);
+  options.openingDependencies.coverage = "partial";
+  assert.equal((await collect()).excluded[0].reason, "opening_unknown");
+  options.openingDependencies.openedAt--;
+  await assert.rejects(collect());
+  options.openingDependencies.openedAt++;
+  options.openingDependencies.service = "Z";
+  await assert.rejects(collect());
+});
+
+test("ack response times stop at acknowledgment and exclude invalid pairs", async () => {
+  const o = sample("escalation_resolver");
+  o.log.events = [900, 961].flatMap((elapsed, i) => [
+    { transfer: "T" + i, at: o.start, type: "request" },
+    { transfer: "T" + i, at: o.start + elapsed, type: "ack" },
+  ]);
+  const read = () => run("escalation_resolver", o);
+  const result = await read();
+  assert.deepEqual(result.transfers.map(t => [t.responseSeconds, t.lateSeconds]), [[900, 0], [961, 61]]);
+  assert.deepEqual(result.openRequests, []);
+  o.log.events[0].at += 901;
+  o.log.events.pop();
+  const open = await read();
+  assert.deepEqual(open.openRequests, ["T1"]);
+  assert.deepEqual(open.transfers.map(t => t.state), ["overdue", "invalid_order"]);
+  assert(open.transfers.every(t => t.responseSeconds === null && t.lateSeconds === null));
+});
+
+test("automation queue and execution durations require a unique consistent terminal sequence", async () => {
+  const read = async (times, state = "completed") => {
+    const result = await run("incident_automation_triage", sample("incident_automation_triage"), {
+      get(path) {
+        if (!path.endsWith("/invocations")) return;
+        const timing = times.map(([state, seconds]) => ({
+          state, timestamp: new Date((now - 3600 + seconds) * 1000).toISOString(),
+        }));
+        return { body: { invocations: [{ id: "RUN1", action_id: "B", state, timing, metadata: { incident: { id: "I1" } } }] } };
+      },
+    });
+    const row = result.actions[1].records[0];
+    return [row.timingStatus, row.queueSeconds, row.executionSeconds];
+  };
+  const times = [["created", 0], ["queued", 5], ["running", 125], ["completed", 145]];
+  assert.deepEqual(await read([...times].reverse()), ["measured", 120, 20]);
+  assert.deepEqual(await read(times.filter(([s]) => s !== "running")), ["missing", null, null]);
+  assert.deepEqual(await read(times, "error"), ["conflict", null, null]);
+  assert.deepEqual(await read([...times, ["queued", 10]]), ["conflict", null, null]);
+  assert.deepEqual(await read([...times.slice(0, 3), ["completed", 30]]), ["conflict", null, null]);
+});
+
+test("review resolution references all active votes and retains the encrypted journal trail", async () => {
+  const history = checkpoint();
+  const pair = { a: "A", b: "B" };
+  const vote = (id, at, decision = "confirmed") => ({ ...pair, id, decision, at });
+  const queue = { afterCutoff: null, cutoff: 10, coverage: "complete",
+    nominations: [{ ...pair, group: "g", at: 1 }],
+    decisions: [vote("v1", 2), { ...vote("v2", 3, "dismissed"), a: "B", b: "A" }] };
+  const collect = () => run("related_incident_audit", { journal, queue }, { history });
+  assert.equal((await collect()).pending[0].reason, "conflict");
+  async function advance(row) {
+    Object.assign(queue, { nominations: [], decisions: [row], afterCutoff: queue.cutoff, cutoff: row.at });
+    return collect();
+  }
+  assert.equal((await advance(vote("v3", 11))).pending[0].reason, "conflict");
+  const stale = await advance({ ...vote("r1", 12), supersedes: ["v1", "v2"] });
+  assert.equal(stale.pending[0].reason, "conflict");
+  assert.deepEqual(stale.resolutions, [{ ...vote("r1", 12), applied: false, replaced: [] }]);
+  const resolved = await advance({ ...vote("r2", 13), supersedes: ["v1", "v2", "v3"] });
+  assert.deepEqual(resolved.reviewed, [{ ...pair, decision: "confirmed" }]);
+  assert.deepEqual(resolved.pending, []);
+  assert.equal(resolved.resolutions[1].applied, true);
+  assert.deepEqual(resolved.resolutions[1].replaced.map(r => r.id), ["v1", "v2", "v3"]);
+  assert.deepEqual(history.previous.value.decisions.map(r => r.id), ["v1", "v2", "v3", "r1", "r2"]);
+  assert.equal((await advance(vote("v4", 14, "dismissed"))).pending[0].reason, "conflict");
+  await assert.rejects(advance(vote("v1", 15)));
+});
+
+test("unmapped service classes preserve missing fields and known exemptions privately", async () => {
+  const { policy } = sample("required_field_audit");
+  const o = { services: ["A", "B", "C"], classField: "TIER", policy,
+    classes: [{ value: "p0", class: "critical" }, { value: "p3", class: "experimental" }] };
+  const result = await run("required_field_audit", o, {
+    get(path) {
+      if (!path.endsWith("/values")) return;
+      const value = path.includes("/A/") ? "p0" : path.includes("/B/") ? "secret_value" : "p3";
+      return { body: { custom_fields: [{ id: "TIER", value }, { id: "ONCALL", value: null }] } };
+    },
+  });
+  assert.equal(result.classificationCoverage, "partial");
+  assert.deepEqual(result.backlog.map(r => [r.service, r.state]), [["A", "missing"]]);
+  assert.deepEqual(result.needsClassification, [{ service: "B", teams: ["OPS"] }]);
+  assert.deepEqual(result.notApplicable, ["C"]);
+  assert.doesNotMatch(JSON.stringify(result), /secret_value|p0|p3/);
+});
+
+test("every reachable focus has a deterministic shortest path inside the selection", async () => {
+  const options = { services: ["A", "B", "C", "D"], focus: ["D", "B"] };
+  const graph = { A: ["C", "B", "X"], B: ["A"], C: ["D"], D: [] };
+  const collect = () => run("service_topology_snapshot", options, {
+    get(path) {
+      const service = path.split("/").at(-1);
+      const ref = id => ({ id, type: "technical_service_reference" });
+      return { body: { relationships: graph[service].map(id => ({
+        dependent_service: ref(service), supporting_service: ref(id),
+      })) } };
+    },
+  });
+  const result = await collect();
+  assert.deepEqual(result.paths.filter(p => p.service === "A").map(p => [p.focus, p.path]),
+    [["B", ["A", "B"]], ["D", ["A", "C", "D"]]]);
+  assert.deepEqual(result.paths.find(p => p.service === "B").path, ["B", "A", "C", "D"]);
+  assert(!JSON.stringify(result).includes('"X"'));
+  graph.A.reverse();
+  options.focus.reverse();
+  assert.deepEqual(await collect(), result);
+  graph.C = ["X"];
+  assert(!(await collect()).paths.some(p => p.focus === "D"));
+});
+
+test("comparable rehearsal series count alternations and failures across bounded checkpoints", async () => {
+  const history = { ...checkpoint(), bootstrap() { throw Error("seed"); } };
+  const step = sample("workflow_finder").before.steps[0];
+  const report = (at, result, value = 60) => ({ at, workflow: "W", steps: [
+    { ...step, result, parameters: [{ key: "seconds", value }] },
+  ] });
+  const read = after => run("workflow_finder", { journal, after }, { history });
+  const rows = [report(1, "pass"), report(2, "fail"), report(3, "fail", 15), report(4, "pass"), report(5, "fail")];
+  await assert.rejects(read(rows[0]), /seed/);
+  for (const row of rows.slice(1, 4)) await read(row);
+  const recent = await read(rows[4]);
+  assert.deepEqual(recent.regressions, ["A"]);
+  assert.deepEqual(recent.series, [{ step: "A", results: ["pass", "fail", "pass", "fail"], known: 4, failures: 2, alternations: 3 }]);
+  const supplied = { earlier: rows.slice(0, 3), before: rows[3], after: rows[4] };
+  assert.deepEqual(await run("workflow_finder", supplied), recent);
+  await assert.rejects(run("workflow_finder", { ...supplied, earlier: rows.slice(0, 4) }));
+  await read(report(6, "unknown"));
+  const next = await read(report(7, "pass"));
+  assert.equal(next.series[0].known, 5);
+  assert.equal(next.series[0].alternations, 3);
+  for (let i = 8; i < 20; i++) await read(report(i, "pass"));
+  assert.equal(history.previous.value.earlier.length, 6);
+  assert.equal((await read(report(20, "fail"))).series[0].results.length, 8);
 });

@@ -206,3 +206,86 @@ test("a full DEX day retains all 1,441 minutes at the site and device limits", a
   }
   assert.ok(Buffer.byteLength(JSON.stringify(result)) < 19000);
 });
+
+test("Audit groups gaps by actor and kind with the closest reliable end", async () => {
+  const { start, end } = examples["cloudflare/"+audit].query;
+  const tool=await import("@hugr/cloudflare/decision/account_security_investigation");
+  const query={account:"west",start,end:end+1};
+  const review=coverage=>tool.answer.parse(tool.analyze(query,tool.source.parse({
+    account:query.account,audit:{coverage:"complete",start,end:end+1,
+      events:[start,end].map((at,i)=>({id:"event"+i,at,actor:"actor1",kind:"member"}))},
+    history:{coverage,start:start-100,end:end+1,links:[
+      {id:"membership",start:start-100,end:start,actor:"actor1",kind:"member"},
+      {id:"older",start:start-100,end:start-1,actor:"actor1",kind:"member"},
+      {id:"other",start:start-100,end,actor:"actor1",kind:"token"},
+    ]},
+  })));
+  assert.deepEqual(review("complete").gapGroups,[{actor:"actor1",kind:"member",gaps:[
+    {event:"event0",previousLink:"membership",secondsSinceEnd:0},
+    {event:"event1",previousLink:"membership",secondsSinceEnd:120},
+  ]}]);
+  assert.deepEqual(review("partial").events.map(e=>e.state),["incomplete","incomplete"]);
+  assert.equal(review("partial").gapGroups,undefined);
+});
+
+test("DNS compares opt-in proxy requirements independently of target sets",async()=>{
+  const compare=(expected,observed)=>collect(dns,b=>{
+    if (b.result_info) b.result[0].proxied=observed;
+  },o=>{
+    o.desired[0].value="192.0.2.2";
+    if (expected!==undefined) o.desired[0].proxied=expected;
+  });
+  const mismatch=await compare(true,false);
+  assert.equal(mismatch.decision,"difference");
+  assert.deepEqual(mismatch.sets[0].proxy,[{target:"new",expected:true,observed:false,state:"difference"}]);
+  assert.deepEqual(mismatch.sets[0].missing,[]);
+  assert.deepEqual(mismatch.sets[0].extra,[]);
+  assert.equal((await compare(undefined,false)).decision,"matches");
+  assert.equal((await compare(false,false)).decision,"matches");
+  assert.equal((await compare(true,undefined)).decision,"inconclusive");
+  await assert.rejects(compare("yes",true));
+  await assert.rejects(compare(false,"false"));
+});
+
+test("Notifications measure trigger delays separately from attempt latency",async()=>{
+  const {start}=examples["cloudflare/"+alerts].query;
+  const review=(receipt,coverage="complete")=>collect(alerts,b=>{
+    b.result[0].sent=new Date((start+180)*1000).toISOString();
+  },o=>{
+    o.deadlineSeconds=60;
+    o.receipts.coverage=coverage;
+    if (receipt) o.receipts.rows[0].at=start+receipt;
+    else o.receipts.rows=[];
+  });
+  const result=await review(182);
+  assert.equal(result.decision,"all_confirmed");
+  const [trace]=result.traces;
+  assert.equal(trace.confirmations[0].latencySeconds,2);
+  assert.equal(trace.firstSendSeconds,180);
+  assert.equal(trace.firstReceiptSeconds,182);
+  assert.deepEqual(trace.deadline,{seconds:60,state:"late",overBySeconds:122});
+  for (const missing of [await review(null),await review(179)]) {
+    assert.equal(missing.traces[0].firstReceiptSeconds,null);
+    assert.equal(missing.traces[0].deadline.state,"unknown");
+  }
+  assert.equal((await review(182,"partial")).traces[0].deadline.state,"unknown");
+  await assert.rejects(collect(alerts,undefined,o=>{o.deadlineSeconds=-1;}));
+});
+
+test("Worker preserves manifest discrepancies after a denied target lookup",async()=>{
+  const result=await collect(worker,(b,path)=>{
+    if (path.includes("/kv/")) throw Error("SECRET");
+  },o=>{o.approvals[1].target.id="e".repeat(32);});
+  assert.equal(result.complete,false);
+  assert.equal(result.decision,"discrepancy");
+  assert.deepEqual(result.bindings.map(r=>[r.mapping,r.identity]),[["matches","verified"],["divergent","unknown"]]);
+  const first=await collect(worker,(b,path)=>{if(path.includes("/d1/")) b.success=false;});
+  assert.equal(first.decision,"inconclusive");
+  assert.equal(first.bindings[1].identity,"verified");
+  let reads=0;
+  await assert.rejects(collect(worker,(b,path)=>{
+    if (path.includes("/versions/")) b.result.resources.bindings[1].namespace_id="invalid";
+    else reads++;
+  }));
+  assert.equal(reads,0);
+});

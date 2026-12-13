@@ -23,11 +23,17 @@ const charge = z.strictObject({
 export const source = z.strictObject({
   account: alias, currency, start: time, end: time,
   inventory: coverage, billing: coverage, usage: coverage,
+  completeCpuIds: z.array(alias).max(16).optional()
+    .describe("Complete instance series inside a partial usage export"),
   instances: z.array(instance).max(16).describe("Selected configurations at period end, family such as r4"),
   charges: z.array(charge).max(64).describe("Distinct positive or zero charges in minor units for this exact period"),
   cpu: z.array(z.strictObject({ id: alias, meanBps: cpu })).max(32)
     .describe("Per-instance CPU utilization mean in basis points over the same period"),
-}).refine(ordered, "Invalid source period");
+}).refine(ordered, "Invalid source period")
+  .refine(d => !d.completeCpuIds || (d.usage === "partial" &&
+    new Set(d.completeCpuIds).size === d.completeCpuIds.length &&
+    d.completeCpuIds.every(id => d.instances.some(i => i.id === id) && d.cpu.some(r => r.id === id))),
+  "Invalid CPU coverage");
 const amount = z.number().int().min(0).max(64_000_000_000_000);
 const row = z.strictObject({
   id: alias, flags: z.array(z.enum(["gp2", "older_family"])).max(2),
@@ -72,7 +78,8 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     if (!conflict && config.storage === "gp2") flags.push("gp2");
     if (!conflict && ["m4", "r4", "t2"].includes(config.family ?? "")) flags.push("older_family");
     const means = [...new Set(data.cpu.filter(r => r.id === id).map(r => r.meanBps))];
-    const cpuState = means.length > 1 ? "conflict" : data.usage !== "complete" ? "partial"
+    const covered = data.usage === "complete" || data.completeCpuIds?.includes(id);
+    const cpuState = means.length > 1 ? "conflict" : !covered ? "partial"
       : means.length ? "observed" : "missing";
     const direct = lines.filter(l => l.members.length === 1 && l.members[0] === id);
     const state = conflict ? "configuration_conflict" : !config.storage || !config.family ? "configuration_unknown"

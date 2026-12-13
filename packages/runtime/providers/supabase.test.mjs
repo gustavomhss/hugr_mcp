@@ -7,8 +7,8 @@ const migration = "supabase/schema_deploy_gate", recovery = "supabase/pitr_resto
 const pool = "supabase/connection_pool_diagnostics", cost = "supabase/fleet_cost_audit";
 const incident = "supabase/incident_triage";
 
-async function run(id, mutate = () => {}, options = examples[id].options) {
-  const { now, query, mock } = examples[id];
+async function run(id, mutate = () => {}, options = examples[id].options, query = examples[id].query) {
+  const { now, mock } = examples[id];
   const { config, collect, scope } = collectors[id];
   const parsed = config.parse(options);
   for (const [key, value] of Object.entries(scope(parsed, now))) assert.equal(query[key], value);
@@ -122,4 +122,83 @@ test("one function's invalid window withholds global leaders but preserves valid
   ]);
   const partial = await run(incident, mutate({ versions: 2 }), { ...opts, logCoverage: "partial" });
   assert.equal(partial.rows[0].excessErrors, null);
+});
+
+test("pool episodes retain the earliest queue peak and highest valid occupancy", async () => {
+  const o = structuredClone(examples[pool].options);
+  const start = o.readings[0].minute;
+  o.readings[1].waiting = 30;
+  const [row] = (await run(pool, undefined, o)).series;
+  assert.deepEqual(row.highWithQueue, [{ start, minutes: 2, peakWaiting: 30,
+    peakWaitingMinute: start + 60, maxUtilizationPercent: 95 }]);
+  o.readings[0].waiting = 30;
+  assert.equal((await run(pool, undefined, o)).series[0].highWithQueue[0].peakWaitingMinute, start);
+  o.readings.push({ ...o.readings[1], waiting: 99 });
+  const [conflict] = (await run(pool, undefined, o)).series;
+  assert.equal(conflict.highWithQueue[0].minutes, 1);
+  assert.equal(conflict.highUtilization[0].peakWaiting, 30);
+  assert.equal(conflict.gaps[0].queue, "conflict");
+  o.readings[0].waiting = null;
+  const [missing] = (await run(pool, undefined, o)).series;
+  assert.equal(missing.highUtilization[0].peakWaiting, null);
+  assert.equal(missing.highUtilization[0].peakWaitingMinute, null);
+});
+
+test("complete statements reconcile assigned and unassigned category changes without budgets", async () => {
+  const o = structuredClone(examples[cost].options);
+  delete o.budgets;
+  o.before.rows[0].minor = 100;
+  o.after.rows[0].minor = 110;
+  o.before.rows.push({ ref: null, id: "u1", category: "net", minor: 5 });
+  const line = { ref: null, id: "u2", category: "net", minor: 95 };
+  o.after.rows.push(line, { ...line });
+  const a = await run(cost, undefined, o);
+  assert.equal(a.decision, "partial");
+  assert.equal(a.duplicateLines, 1);
+  assert.deepEqual(a.reconciliation, { totalDeltaMinor: 100, assignedDeltaMinor: 10, unassignedDeltaMinor: 90,
+    unassignedCategories: [{ category: "net", beforeMinor: 5, afterMinor: 95, deltaMinor: 90 }] });
+  o.before.rows.push({ ref: null, id: "u3", category: "disk", minor: 200 });
+  const b = (await run(cost, undefined, o)).reconciliation;
+  assert.equal(b.totalDeltaMinor, -100);
+  assert.deepEqual(b.unassignedCategories.map(c => c.deltaMinor), [90, -200]);
+  o.before.coverage = "partial";
+  assert.equal((await run(cost, undefined, o)).reconciliation, null);
+});
+
+test("recovery margin moves the cutoff while retaining the original distance", async () => {
+  const { query, options } = examples[recovery];
+  const withMargin = marginSeconds => run(recovery, r => {
+    const d = r.body.physical_backup_data;
+    d.earliest_physical_backup_date_unix = query.incidentAt - 120;
+    d.latest_physical_backup_date_unix = query.incidentAt;
+  }, options, { ...query, toleranceSeconds: 30, marginSeconds });
+  const a = await withMargin(60);
+  assert.equal(a.candidateAt, query.incidentAt - 60);
+  assert.equal(a.distanceSeconds, 60);
+  assert.equal(a.decision, "exceeds");
+  assert.equal((await withMargin(0)).decision, "within");
+  assert.equal((await withMargin(120)).distanceSeconds, 120);
+  assert.equal((await withMargin(121)).decision, "no_reported_point");
+  for (const invalid of [-1, 1.5, 31536001]) await assert.rejects(withMargin(invalid));
+});
+
+test("migration negatives require matching project environment and collection time and expose contradictions", async () => {
+  const { options, now } = examples[migration];
+  const { ref, environment } = options;
+  const manifest = { revision: "r2", coverage: "complete", versions: ["1", "2", "3"] };
+  const negativeReceipt = { ref, environment, capturedAt: now, versions: ["2"] };
+  const check = receipt => run(migration, r => { r.body = [{ version: "1" }, { version: "3" }]; },
+    { ref, environment, manifest, ...(receipt && { negativeReceipt: receipt }) });
+  const absent = await check();
+  assert.deepEqual([absent.plan[2].afterUnknown, absent.plan[2].afterGap], [true, false]);
+  const confirmed = await check(negativeReceipt);
+  assert.equal(confirmed.result, "divergence");
+  assert.deepEqual([confirmed.plan[2].afterUnknown, confirmed.plan[2].afterGap], [false, true]);
+  const conflict = await check({ ...negativeReceipt, versions: ["1"] });
+  assert.equal(conflict.result, "inconclusive");
+  assert.deepEqual(conflict.conflicts, ["1"]);
+  for (const mismatch of [{ ref: "z".repeat(20) }, { environment: "qa" }, { capturedAt: now - 1 },
+    { capturedAt: now + 1 }, { versions: ["4"] }, { versions: ["2", "2"] }]) {
+    await assert.rejects(check({ ...negativeReceipt, ...mismatch }));
+  }
 });

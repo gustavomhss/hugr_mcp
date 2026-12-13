@@ -8,8 +8,8 @@ export const input = z.strictObject({
   zone: alias.describe("Zone alias"), plan: alias.describe("Approved migration plan alias"),
 });
 const key = z.strictObject({ owner: alias, type: z.enum(["A", "AAAA", "CNAME"]) });
-const desired = key.extend({ target: alias });
-const observed = key.extend({ id: alias, target: alias.nullable() });
+const desired = key.extend({ target: alias, proxied: z.boolean().optional() });
+const observed = key.extend({ id: alias, target: alias.nullable(), proxied: z.boolean().nullish() });
 export const source = z.strictObject({
   zone: alias, plan: alias,
   desired: z.array(desired).min(1).max(24).describe("Complete desired sets for selected keys. Use case-insensitive owner and target aliases in both collections."),
@@ -17,6 +17,8 @@ export const source = z.strictObject({
 });
 const values = z.array(alias).max(48);
 const result = key.extend({
+  proxy: z.array(z.strictObject({ target: alias, expected: z.boolean(), observed: z.boolean().nullable(),
+    state: z.enum(["matches", "difference", "unknown"]) })).max(24).optional(),
   matched: values, missing: values, extra: values, uncertain: values, unresolvedRecords: values,
 });
 export const answer = z.strictObject({
@@ -48,14 +50,26 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       if (value === null || versions.some(r => group(r) !== k || r.target !== value)) unresolvedRecords.push(id);
       else actual.add(value);
     }
+    const proxy = wanted.flatMap(target => {
+      const flags = new Set(rows.filter(r => r.target === target && r.proxied !== undefined).map(r => r.proxied!));
+      if (flags.size > 1) throw Error("Conflicting proxy requirements");
+      if (!flags.size || !actual.has(target)) return [];
+      const expected = [...flags][0]!;
+      const observedFlags = new Set(observations.filter(r => group(r) === k &&
+        r.target === target && !unresolvedRecords.includes(r.id)).map(r => r.proxied ?? null));
+      const observed = observedFlags.size === 1 ? [...observedFlags][0]! : null;
+      const state: "unknown" | "matches" | "difference" = observed === null ? "unknown"
+        : observed === expected ? "matches" : "difference";
+      return [{ target, expected, observed, state }];
+    });
     const absent = wanted.filter(v => !actual.has(v));
     const complete = d.records.coverage === "complete" && !unresolvedRecords.length;
     return {
-      owner, type, matched: wanted.filter(v => actual.has(v)), missing: complete ? absent : [],
+      owner, type, ...(proxy.length ? { proxy } : {}), matched: wanted.filter(v => actual.has(v)), missing: complete ? absent : [],
       extra: [...actual].filter(v => !wanted.includes(v)).sort(), uncertain: complete ? [] : absent, unresolvedRecords,
     };
   });
-  return { decision: sets.some(s => s.extra.length || s.missing.length) ? "difference"
-    : d.records.coverage === "partial" || sets.some(s => s.unresolvedRecords.length) ? "inconclusive"
+  return { decision: sets.some(s => s.extra.length || s.missing.length || s.proxy?.some(p => p.state === "difference")) ? "difference"
+    : d.records.coverage === "partial" || sets.some(s => s.unresolvedRecords.length || s.proxy?.some(p => p.state === "unknown")) ? "inconclusive"
     : "matches", coverage: d.records.coverage, sets };
 }

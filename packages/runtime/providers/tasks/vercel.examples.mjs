@@ -131,7 +131,7 @@ export const tasks = {
     "Which expected webhook events are explicitly missing, extra or still pending?",
     "Select project webhook IDs and event expectations. Confirm absence separately for omissions. Delivery is untested.",
     { ...scope, destinations: [{ webhookId: "hook_a", destination: "chat", expected: ["deployment.ready", "deployment.error"],
-      confirmedAbsent: ["deployment.error"] }] },
+      confirmedAbsent: { validSeconds: 3600, checks: [{ event: "deployment.error", checkedAt: now - 60 }] } }] },
     { "rows.0.missing": ["deployment.error"], "rows.0.extra": ["deployment.created"], "rows.0.pending": [] },
     async () => response([{ id: "hook_a", ownerId: teamId, projectIds: [projectId], url: "https://hooks.invalid",
       createdAt: (now - 200) * 1000, updatedAt: (now - 100) * 1000, events: ["deployment.ready", "deployment.created"] }])),

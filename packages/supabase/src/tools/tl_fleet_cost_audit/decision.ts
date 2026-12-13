@@ -19,15 +19,22 @@ export const source = z.strictObject({
     (p.coverage !== "unavailable" || !p.rows.length)), "Invalid statement period or coverage");
 
 const total = z.number().int().min(0).max(24_000_000_000_000);
+const delta = z.int().min(-24_000_000_000_000).max(24_000_000_000_000);
 const change = z.strictObject({
   project: alias, beforeMinor: total.nullable(), afterMinor: total.nullable(),
-  deltaMinor: z.number().int().min(-24_000_000_000_000).max(24_000_000_000_000).nullable(),
+  deltaMinor: delta.nullable(),
 });
 export const answer = z.strictObject({
   decision: z.enum(["compared", "partial", "empty", "unknown"]),
   issue: z.enum(["scope", "currency", "period", "line_conflict", "budget_conflict", "coverage"]).nullable(),
   currency: currency.nullable(), duplicateLines: z.number().int().min(0).max(48),
   unassignedBeforeMinor: total.nullable(), unassignedAfterMinor: total.nullable(),
+  reconciliation: z.strictObject({
+    totalDeltaMinor: delta, assignedDeltaMinor: delta, unassignedDeltaMinor: delta,
+    unassignedCategories: z.array(z.strictObject({
+      category: alias, beforeMinor: total, afterMinor: total, deltaMinor: delta,
+    })).max(48),
+  }).nullable(),
   projects: z.array(change.extend({ budgetMinor: minor.nullable(), overMinor: total.nullable() })).max(72),
   categories: z.array(change.extend({ category: alias })).max(48),
 });
@@ -39,7 +46,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const { account, before, after, budgets } = source.parse(data);
   const stop = (issue: Answer["issue"]): Answer => ({
     decision: "unknown", issue, currency: null, duplicateLines: 0,
-    unassignedBeforeMinor: null, unassignedAfterMinor: null, projects: [], categories: [],
+    reconciliation: null, unassignedBeforeMinor: null, unassignedAfterMinor: null, projects: [], categories: [],
   });
   if (account !== q.account) return stop("scope");
   if (before.currency !== after.currency || after.currency !== budgets.currency) return stop("currency");
@@ -89,10 +96,22 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     [...new Set(all.filter(r => r.project === project).map(r => r.category))].sort()
       .map(category => ({ ...compare(project, category), category })));
   const descending = (a: z.infer<typeof change>, b: z.infer<typeof change>) => (b.deltaMinor ?? 0) - (a.deltaMinor ?? 0);
+  const gross = (rows: Line[]) => rows.reduce((n, r) => n + r.minor, 0);
+  const unassignedDeltaMinor = sum(current, null) - sum(prior, null);
+  const reconciliation = comparable ? {
+    totalDeltaMinor: gross(current) - gross(prior),
+    assignedDeltaMinor: gross(current.filter(r => r.project !== null)) - gross(prior.filter(r => r.project !== null)),
+    unassignedDeltaMinor,
+    unassignedCategories: [...new Set(all.filter(r => r.project === null).map(r => r.category))]
+      .sort().map(category => {
+        const beforeMinor = sum(prior, null, category), afterMinor = sum(current, null, category);
+        return { category, beforeMinor, afterMinor, deltaMinor: afterMinor - beforeMinor };
+      }).sort((a, b) => b.deltaMinor - a.deltaMinor),
+  } : null;
   const complete = comparable && budgets.coverage === "complete";
   return answer.parse({
     decision: !complete ? "partial" : all.length ? "compared" : "empty", issue: complete ? null : "coverage",
-    currency: after.currency, duplicateLines,
+    currency: after.currency, duplicateLines, reconciliation,
     unassignedBeforeMinor: before.coverage === "complete" ? sum(prior, null) : null,
     unassignedAfterMinor: after.coverage === "complete" ? sum(current, null) : null,
     projects: ranked.sort(descending), categories: categories.sort(descending),

@@ -142,3 +142,92 @@ test("all synthetic origins must match, even with an identical issue key",async(
   assert.equal((await run(replay,{index:{example:"A",rows:[]}})).checks[0].result,"missing_issue");
   await assert.rejects(run(replay,{synthetic:false}));
 });
+
+test("backlog ranks post-removal volume in triage and marks truncated counts as minima",async()=>{
+  const now=tasks[backlog].now,iso=t=>new Date(t*1000).toISOString();
+  const edit=(r,path,q)=>{
+    if (q.project) {
+      r.body=r.body.slice(0,2);
+      for (const [i,row] of r.body.entries()) row.lastSeen=iso(now-10-i);
+    } else if (path.endsWith("/events/")) {
+      const groupID=path.split("/").at(-3);
+      if (groupID==="78") r.headers.set("link",'<x>; rel="next"; results="true"; cursor="more"');
+      r.body=Array.from({length:50},(_,i)=>({groupID,projectID:"123",eventID:i.toString(16).padStart(32,"0"),
+        dateCreated:iso(now-11-i)}));
+    } else r.body.activity[0].dateCreated=iso(now-(path.endsWith("/78/activities/") ? 50.5 : 12.5));
+  };
+  const answer=await run(backlog,{},edit);
+  assert.deepEqual(answer.issues.map(i=>[i.recentEvents,i.eventsSinceRemoval,i.removalCountBasis]),
+    [[50,40,"at_least"],[50,2,"exact"]]);
+  const conflict=await run(backlog,{},(r,path,q)=>{
+    edit(r,path,q);
+    if (path.endsWith("/activities/")) r.body.activity.push({...r.body.activity[0],type:"assigned"});
+  });
+  assert.ok(conflict.issues.every(i=>i.eventsSinceRemoval===null && i.removalCountBasis==="unknown"));
+  assert.equal((await run(backlog)).issues[0].removalCountBasis,"exact");
+});
+
+test("forensic selection exposes every tied latest eligible event independently of list order",async()=>{
+  const c=collectors[forensic],{options,now}=tasks[forensic];
+  const inspect=async(order,drift=0)=>{
+    const event=ch=>({eventID:ch.repeat(32),projectID:"123",groupID:"77",
+      dateCreated:new Date((now-(ch==="c" ? 11 : 10))*1000).toISOString().replace(".000Z",".000001Z")});
+    const result=await c.collect(c.config.parse(options),{now,async get(path,q){
+      if (q.collapse) {
+        const ch=path.split("/").at(-2)[0],row=event(ch);
+        if (ch==="a") row.dateCreated=new Date((now-10+drift)*1000).toISOString();
+        return {body:row};
+      }
+      const response=await tasks[forensic].mock({path});
+      if (path.endsWith("/events/")) response.body=order.map(event);
+      return response;
+    }});
+    return c.answer.parse(result);
+  };
+  const order=["a","b","c"],a=await inspect(order),b=await inspect([...order].reverse());
+  assert.deepEqual(a.latestEligible,a.events.slice(0,2).map(e=>e.event));
+  assert.deepEqual(a.latestEligible,b.latestEligible);
+  assert.equal(a.selected,null);
+  assert.equal(b.selected,null);
+  const failure=await inspect(order,6);
+  assert.equal(failure.latestEligible.length,1);
+  assert.equal(failure.selected,failure.latestEligible[0]);
+});
+
+test("phase ranges require one strict winner across all chronological combinations",async()=>{
+  const review=(values,resolvedAt=45)=>run(incident,{transitions:[
+    ["detected",0],["acknowledged",2],...values.map(t=>["mitigated",t]),["resolved",resolvedAt],
+  ].map(([milestone,t],i)=>({incident:"I1",record:"r"+i,source:"review",milestone,at:t*60}))});
+  const a=await review([40,42,40,1,46]);
+  assert.equal(a.milestones[2].state,"conflict");
+  assert.equal(a.validTimelines,2);
+  assert.deepEqual(a.ranges[1],{phase:"ack_to_mitigation",minSeconds:2280,maxSeconds:2400});
+  assert.equal(a.dominant,"ack_to_mitigation");
+  assert.deepEqual(a.longest,["ack_to_mitigation"]);
+  assert.equal((await review([20,42])).dominant,null);
+  assert.equal((await review([24,42],46)).dominant,null);
+  const impossible=await review([1,50]);
+  assert.equal(impossible.validTimelines,0);
+  assert.ok(impossible.ranges.every(r=>r.minSeconds===null && r.maxSeconds===null));
+  assert.equal(impossible.dominant,null);
+});
+
+test("Prevent separates critical and unclassified pending findings by authorized batch",async()=>{
+  const batch={batch:"A",repository:"A",findings:["critical","low","unknown","critical","unknown"].map((severity,i)=>({
+    severity,finding:"F"+(i+1),state:i===3 ? "resolved" : i===4 ? "unknown" : "pending",
+  }))};
+  const foreign={...batch,repository:"B",batch:"B"};
+  const {inScope}=await run(prevent,{batches:[batch,foreign,{...foreign,batch:"C",repository:null}]});
+  assert.deepEqual(inScope.pending,["F1","F2","F3"]);
+  assert.deepEqual(inScope.critical,[{batch:"A",findings:["F1"]}]);
+  assert.deepEqual(inScope.needsSeverity,[{batch:"A",findings:["F3"]}]);
+  assert.equal(inScope.pendingCritical,1);
+  assert.equal((await run(prevent,{batches:[foreign]})).inScope,null);
+  const full=await run(prevent,{batches:Array.from({length:8},(_,i)=>({
+    batch:String(i).padStart(24,"a"),repository:"A",findings:Array.from({length:16},(_,j)=>({
+      finding:String(i*16+j).padStart(24,"f"),state:"pending",severity:j%2 ? "critical" : "unknown",
+    })),
+  }))});
+  assert.ok(Buffer.byteLength(JSON.stringify(full))<19000);
+  assert.equal(full.inScope.pendingCritical,64);
+});

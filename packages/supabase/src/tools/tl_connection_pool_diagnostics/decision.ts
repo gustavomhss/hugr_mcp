@@ -32,7 +32,10 @@ export const source = z.strictObject({
     [...data.utilization.rows, ...data.queues.rows].every(row => selected.has(key(row)));
 }, "Readings must belong to a unique selected pool side");
 
-const episode = z.strictObject({ start: minute, minutes });
+const episode = z.strictObject({
+  start: minute, minutes, peakWaiting: count.nullable(), peakWaitingMinute: minute.nullable(),
+  maxUtilizationPercent: z.number().min(0).max(100_000_000_000),
+});
 const gap = z.strictObject({
   minute,
   utilization: z.enum(["known", "missing", "conflict", "zero_capacity"]),
@@ -47,10 +50,19 @@ export const answer = z.strictObject({
   })).max(4),
 });
 
-function append(runs: z.infer<typeof episode>[], at: number) {
+function append(runs: z.infer<typeof episode>[], at: number, percent: number, waiting: number | null) {
   const previous = runs.at(-1);
-  if (previous && previous.start + previous.minutes * 60 === at) previous.minutes++;
-  else runs.push({ start: at, minutes: 1 });
+  if (!previous || previous.start + previous.minutes * 60 !== at) {
+    runs.push({ start: at, minutes: 1, peakWaiting: waiting,
+      peakWaitingMinute: waiting === null ? null : at, maxUtilizationPercent: percent });
+    return;
+  }
+  previous.minutes++;
+  previous.maxUtilizationPercent = Math.max(previous.maxUtilizationPercent, percent);
+  if (waiting !== null && (previous.peakWaiting === null || waiting > previous.peakWaiting)) {
+    previous.peakWaiting = waiting;
+    previous.peakWaitingMinute = at;
+  }
 }
 
 type Result = z.infer<typeof answer>;
@@ -74,8 +86,10 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
         const queue = !w ? "missing" : waits.some(r => r.waiting !== w.waiting) ? "conflict" : "known";
         if (utilization !== "known" || queue !== "known") gaps.push({ minute: at, utilization, queue });
         if (u && utilization === "known" && u.connections * 100 >= u.capacity * query.reviewAtPercent) {
-          append(highUtilization, at);
-          if (w && queue === "known" && w.waiting > 0) append(highWithQueue, at);
+          const percent = u.connections * 100 / u.capacity;
+          const waiting = w && queue === "known" ? w.waiting : null;
+          append(highUtilization, at, percent, waiting);
+          if (waiting !== null && waiting > 0) append(highWithQueue, at, percent, waiting);
         }
       }
       return { ...item, highUtilization, highWithQueue, gaps };

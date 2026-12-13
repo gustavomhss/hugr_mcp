@@ -85,6 +85,8 @@ const cohorts = {
   description: "Did card network decline rates change within brands or did the mix shift? Counts only known network decisions.",
   config: obj({ ...money, ...windows }),
   answer: obj({ ...money, ...windows, baseline: summary, recent: summary, recentAtBaselineWeights: ratio,
+    commonBrands: obj({ baselineCoverage: ratio, recentCoverage: ratio, baselineRate: ratio,
+      recentAtBaselineWeights: ratio, deltaPercentagePoints: z.number().min(-100).max(100).nullable() }),
     excludedCurrency: count, excludedDecisionOrBrand: count,
     groups: rows({ brand: networkBrand, presence: z.enum(["new", "missing", "both"]), baseline: summary, recent: summary }),
   }),
@@ -117,11 +119,20 @@ const cohorts = {
     });
     const recentAtBaselineWeights = !baseline.length || groups.some(g => g.presence === "missing") ? null
       : sum(groups, g => g.baseline.attempts * g.recent.declineRate) / baseline.length;
-    return { ...o, baseline: summarize(baseline), recent: summarize(recent), recentAtBaselineWeights,
+    const common = groups.filter(g => g.presence === "both");
+    const n = sum(common, g => g.baseline.attempts);
+    const baselineRate = rate(sum(common, g => g.baseline.declines), n);
+    const adjusted = rate(sum(common, g => g.baseline.attempts * g.recent.declineRate), n);
+    const commonBrands = { baselineCoverage: rate(n, baseline.length),
+      recentCoverage: rate(sum(common, g => g.recent.attempts), recent.length),
+      baselineRate, recentAtBaselineWeights: adjusted,
+      deltaPercentagePoints: n ? (adjusted - baselineRate) * 100 : null };
+    return { ...o, baseline: summarize(baseline), recent: summarize(recent), recentAtBaselineWeights, commonBrands,
       excludedCurrency, excludedDecisionOrBrand, groups };
   },
 };
 
+const holdTotal = obj({ knownMinor: count, missingAmounts: count });
 const cardState = z.enum(["active", "inactive", "canceled"]);
 const cardScope = { ...money, card: native("ic"), since: time };
 const card = {
@@ -131,7 +142,8 @@ const card = {
   config: z.union([obj({ ...cardScope, stripeEvents }),
     obj({ ...cardScope, history: rows({ card: native("ic"), at: time, state: cardState }).min(1) })]),
   answer: obj({ ...money, since: time, canceledAt: time.nullable(), excludedCurrency: count, notPending: count,
-    pending: rows({ authorization: alias, at: time.nullable(), relation: z.enum(["before", "after", "unknown_time", "unlinked"]) }) }),
+    pendingAmounts: obj({ before: holdTotal, after: holdTotal, unknown_time: holdTotal, unlinked: holdTotal }),
+    pending: rows({ authorization: alias, amountMinor: amount.nullable(), at: time.nullable(), relation: z.enum(["before", "after", "unknown_time", "unlinked"]) }) }),
   async collect(o, io) {
     if (o.stripeEvents) {
       const events = await snapshots(io, o, o.since, io.now, ["issuing_card.updated"],
@@ -151,7 +163,7 @@ const card = {
     const first = o.history.filter(h => h.state === "canceled").sort((a,b) => a.at - b.at)[0];
     const canceledAt = first && !o.history.some(h => h.state !== "canceled" && h.at >= first.at) ? first.at : null;
     const { out } = await list(io, o, "/v1/issuing/authorizations", { card: o.card, ...period(o.since, io.now + 1) }, {
-      object: z.literal("issuing.authorization"), id: native("iauth"), created: time.nullable(), currency,
+      object: z.literal("issuing.authorization"), id: native("iauth"), created: time.nullable(), currency, amount: amount.nullish(),
       status: z.enum(["pending", "closed", "reversed", "expired"]),
       // Issuing embeds the card. Preserve a null link as unresolved evidence only.
       card: z.object({ object: z.literal("issuing.card"), id: z.literal(o.card),
@@ -164,10 +176,15 @@ const card = {
       check(at === null || (at >= o.since && at <= io.now));
       if (r.currency !== o.currency) excludedCurrency++;
       else if (r.status !== "pending") notPending++;
-      else pending.push({ authorization: token(r.id), at, relation: !r.card ? "unlinked"
+      else pending.push({ authorization: token(r.id), amountMinor: r.amount ?? null, at, relation: !r.card ? "unlinked"
         : at === null || canceledAt === null || at === canceledAt ? "unknown_time" : at < canceledAt ? "before" : "after" });
     }
-    return { ...scope(o), since: o.since, canceledAt, excludedCurrency, notPending, pending };
+    const pendingAmounts = Object.fromEntries(["before", "after", "unknown_time", "unlinked"].map(relation => {
+      const group = pending.filter(r => r.relation === relation);
+      return [relation, { knownMinor: sum(group, r => r.amountMinor ?? 0),
+        missingAmounts: group.filter(r => r.amountMinor === null).length }];
+    }));
+    return { ...scope(o), since: o.since, canceledAt, excludedCurrency, notPending, pending, pendingAmounts };
   },
 };
 
@@ -188,6 +205,8 @@ const portfolio = {
       revisions: rows({ dispute: native("du"), currency, at: time, amountMinor: amount, status: state }, 500).optional() })]),
   answer: obj({ ...money, since: time, cutoff: time, current: flag, excludedCurrency: count, ignoredLater: count,
     unmatchedRevisions: count, wonMinor: count, lostMinor: count, openMinor: count, decidedMinor: count, lossShare: ratio,
+    coverage: obj({ selected: count, decided: count, decidedShare: ratio, open: count,
+      noHistory: count, conflict: count, other: count }),
     decisions: rows({ dispute: alias, at: time.nullable(), amountMinor: amount.nullable(),
       result: z.enum(["won", "lost", "open", "conflict", "no_history", "other"]) }) }),
   async collect(o, io) {
@@ -220,19 +239,24 @@ const portfolio = {
           : ["needs_response", "under_review"].includes(ref.status) ? "open" : ref.status };
     });
     const total = outcome => sum(decisions.filter(d => d.result === outcome), d => d.amountMinor);
+    const tally = status => decisions.filter(d => d.result === status).length;
+    const decided = tally("won") + tally("lost");
+    const coverage = { selected: selected.length, decided, decidedShare: rate(decided, selected.length),
+      open: tally("open"), noHistory: tally("no_history"), conflict: tally("conflict"), other: tally("other") };
     const wonMinor = total("won"), lostMinor = total("lost"), decidedMinor = wonMinor + lostMinor;
     return { ...scope(o), since: o.since, cutoff, current, excludedCurrency: batch.length - selected.length,
       ignoredLater: revisions.filter(v => v.at > cutoff).length,
       unmatchedRevisions: revisions.filter(v => v.at <= cutoff && !selected.some(d => d.id === v.dispute)).length,
-      wonMinor, lostMinor, openMinor: total("open"), decidedMinor, lossShare: rate(lostMinor, decidedMinor), decisions };
+      wonMinor, lostMinor, openMinor: total("open"), decidedMinor, lossShare: rate(lostMinor, decidedMinor), coverage, decisions };
   },
 };
 
 const warnings = {
   name: "stripe_dispute_prior_warnings", kind: "direct",
   description: "Which disputes have an earlier Radar warning on the same charge? Association cannot establish prevention.",
-  config: obj({ ...money, since: time }),
+  config: obj({ ...money, since: time, minimumReviewSeconds: time.optional() }),
   answer: obj({ ...money, since: time, excludedCurrency: count, withPrior: count, observedShare: ratio,
+    minimumReviewSeconds: time.optional(), withSufficientLead: count.nullable(), sufficientShare: ratio,
     disputes: rows({ dispute: alias, opened: time, firstPrior: time.nullable(), leadSeconds: count.nullable(),
       before: count, simultaneous: count, after: count }, 15) }),
   async collect(o, io) {
@@ -253,7 +277,10 @@ const warnings = {
         simultaneous: times.filter(t => t === d.created).length, after: times.filter(t => t > d.created).length });
     }
     const withPrior = outcomes.filter(d => d.before).length;
-    return { ...o, excludedCurrency: batch.length - outcomes.length, withPrior,
+    const withSufficientLead = o.minimumReviewSeconds === undefined ? null
+      : outcomes.filter(d => d.leadSeconds !== null && d.leadSeconds >= o.minimumReviewSeconds).length;
+    return { ...o, excludedCurrency: batch.length - outcomes.length, withPrior, withSufficientLead,
+      sufficientShare: withSufficientLead === null ? null : rate(withSufficientLead, outcomes.length),
       observedShare: rate(withPrior, outcomes.length), disputes: outcomes };
   },
 };
@@ -269,6 +296,8 @@ const action = {
   kinds: ["hybrid", "direct"], kindFor: o => o.events ? "hybrid" : "direct",
   config: z.union([obj({ ...actionScope, stripeEvents }), obj({ ...actionScope, ...actionLog, stripeEvents: stripeEvents.optional() })]),
   answer: obj({ ...money, latestAttempt: flag, currentStatus: intentStatus.nullable(),
+    milestones: rows({ source: z.enum(["application", "stripe"]), at: time, stage, statusConflict: flag.nullable() }),
+    statusComparison: obj({ collectionStartedAt: time, conflict: flag, possibleReadSkew: z.literal(true) }).nullable(),
     currentActionPresent: flag.nullable(), excludedAttempts: count, lastAt: time.nullable(),
     lastStages: z.array(stage).max(5), openedAt: time.nullable(), returnedAt: time.nullable(),
     returnEvidence: z.enum(["observed", "not_recorded", "unknown"]), chronologyConflict: flag }),
@@ -289,7 +318,7 @@ const action = {
       for (const { type, created, data: { object: pi } } of changes) {
         if (pi.latest_charge !== o.attempt) continue;
         check(pi.id === intent.id && pi.currency === o.currency);
-        events.push({ attempt: o.attempt, at: created, stage: type === "payment_intent.requires_action"
+        events.push({ source: "stripe", attempt: o.attempt, at: created, stage: type === "payment_intent.requires_action"
           ? "required" : type === "payment_intent.succeeded" ? "succeeded" : "failed" });
       }
       check(events.length <= 64);
@@ -300,7 +329,15 @@ const action = {
     const lastAt = events.at(-1)?.at ?? null, first = s => events.find(e => e.stage === s)?.at ?? null;
     const openedAt = first("opened"), returnedAt = first("returned");
     const rank = { required: 0, opened: 1, returned: 2, succeeded: 3, failed: 3 };
-    return { ...scope(o), latestAttempt, currentStatus: latestAttempt ? intent.status : null,
+    const milestones = events.map(({ source = "application", at, stage }) => {
+      let statusConflict = null;
+      if (latestAttempt && stage === "succeeded") statusConflict = intent.status !== "succeeded";
+      if (latestAttempt && stage === "failed") statusConflict = !["requires_payment_method", "canceled"].includes(intent.status);
+      return { source, at, stage, statusConflict };
+    });
+    const statusComparison = milestones.some(m => m.statusConflict !== null)
+      ? { collectionStartedAt: io.now, possibleReadSkew: true, conflict: milestones.some(m => m.statusConflict) } : null;
+    return { ...scope(o), latestAttempt, milestones, statusComparison, currentStatus: latestAttempt ? intent.status : null,
       currentActionPresent: latestAttempt ? !!intent.next_action : null,
       excludedAttempts: o.events.length - events.length, lastAt,
       lastStages: unique(events.filter(e => e.at === lastAt).map(e => e.stage)), openedAt, returnedAt,
@@ -314,15 +351,21 @@ const roster = rows({ reader: native("tmr"), store: native("tml") }, 40).min(1);
 const fleet = {
   name: "stripe_reader_assignments", kind: "hybrid", evidenceFields: ["expected", "expectedAt"],
   description: "Which Terminal reader assignments differ from the deployment roster? A partial scan cannot establish missing readers.",
-  kinds: ["hybrid", "direct"], kindFor: o => o.comparePrevious ? "direct" : "hybrid",
-  historyKey: o => o.comparePrevious ? { live: o.live, basis: "previous-registration" } : null,
-  config: z.union([obj({ live: flag, expectedAt: time, expected: roster }),
+  kinds: ["hybrid", "direct"], kindFor: o => o.comparePrevious && !o.expected ? "direct" : "hybrid",
+  historyKey: o => o.comparePrevious ? (o.expected ? o : { live: o.live, basis: "previous-registration" }) : null,
+  config: z.union([obj({ live: flag, expectedAt: time, expected: roster, comparePrevious: z.literal(true).optional() }),
     obj({ live: flag, comparePrevious: z.literal(true) })]),
   answer: obj({ live: flag, expectedAt: time, observedAt: time, partial: flag, missing: count.nullable(),
-    readers: rows({ reader: alias, expectedStores: z.array(alias).max(40), observedStore: alias.nullable(),
+    previousAt: time.nullable().optional(), recentChanges: count.nullable().optional(),
+    persistentMoves: count.optional(), confirmedDeviations: count.optional(),
+    readers: rows({ reader: alias, previousStore: alias.nullable().optional(), persistentMove: flag.optional(), expectedStores: z.array(alias).max(40), observedStore: alias.nullable(),
       result: z.enum(["duplicate_roster", "unexpected", "unconfirmed", "missing", "unassigned", "moved", "matched"]) }, 80) }),
   async collect(o, io) {
-    check(o.comparePrevious ? io.history : o.expectedAt <= io.now);
+    const pinned = o.comparePrevious && !!o.expected;
+    if (o.comparePrevious) check(io.history);
+    if (o.expected) check(o.expectedAt <= io.now);
+    if (pinned) distinct(o.expected.map(r => r.reader));
+    let previous;
     const { out, partial } = await list(io, o, "/v1/terminal/readers", {}, {
       object: z.literal("terminal.reader"), id: native("tmr"), location: native("tml").nullable(),
     }, 40, true);
@@ -331,20 +374,38 @@ const fleet = {
       // Never promote a prefix or unassigned roster to the reference.
       if (!partial && out.length && out.every(r => r.location)) {
         io.history.save(roster.parse(out.map(r => ({ reader: r.id, store: r.location }))));
-        if (!prior) return io.history.bootstrap();
+        if (!prior && !pinned) return io.history.bootstrap();
       }
-      check(prior && prior.at < io.now);
-      o = { ...o, expectedAt: prior.at, expected: roster.parse(prior.value) };
+      if (prior) {
+        check(prior.at < io.now);
+        previous = roster.parse(prior.value);
+        distinct(previous.map(r => r.reader));
+      }
+      if (!pinned) {
+        check(prior);
+        o = { ...o, expectedAt: prior.at, expected: previous };
+      }
     }
     const readers = unique([...o.expected.map(e => e.reader), ...out.map(r => r.id)]).map(id => {
       const expected = o.expected.filter(e => e.reader === id), observed = out.find(r => r.id === id);
-      return { reader: token(id), expectedStores: expected.map(e => token(e.store)).sort(),
+      const priorStore = pinned && previous?.find(r => r.reader === id)?.store;
+      const persistentMove = !!priorStore && !!expected.length && priorStore !== expected[0].store
+        && observed?.location === priorStore;
+      return { reader: token(id),
+        ...(pinned && { previousStore: priorStore ? token(priorStore) : null, persistentMove }),
+        expectedStores: expected.map(e => token(e.store)).sort(),
         observedStore: observed?.location ? token(observed.location) : null,
         result: expected.length > 1 ? "duplicate_roster" : !expected.length ? "unexpected"
           : !observed ? (partial ? "unconfirmed" : "missing") : !observed.location ? "unassigned"
           : observed.location === expected[0].store ? "matched" : "moved" };
     });
+    const recentChanges = !previous || partial ? null
+      : out.filter(r => !previous.some(p => p.reader === r.id && p.store === r.location)).length
+        + previous.filter(p => !out.some(r => r.id === p.reader)).length;
     return { live: o.live, expectedAt: o.expectedAt, observedAt: io.now, partial, readers,
+      ...(pinned && { previousAt: io.history.previous?.at ?? null, recentChanges,
+        persistentMoves: readers.filter(r => r.persistentMove).length,
+        confirmedDeviations: readers.filter(r => !["matched", "unconfirmed"].includes(r.result)).length }),
       missing: partial ? null : readers.filter(r => r.result === "missing").length };
   },
 };
@@ -391,6 +452,8 @@ const balance = {
     obj({ ...statement, balanceTransactions: z.literal(true) }),
     obj({ ...money, trackBalances: z.int().min(1).max(64) })]),
   answer: obj({ ...money, opening: obj(checkpoint), firstDifferenceAt: time.nullable(), overallDifferenceMinor: z.int(),
+    boundaryHypotheses: rows({ at: time, nextAt: time, entry: alias, netMinor: signed }, 24),
+    additionalHypotheses: count,
     intervals: rows({ ...checkpoint, entries: count, netMinor: z.int(), differenceMinor: z.int() }) }),
   async collect(o, io) {
     if (o.trackBalances || o.balanceTransactions) o = await statementFromStripe(o, io);
@@ -405,31 +468,54 @@ const balance = {
       prev = p;
       return { ...p, entries: entries.length, netMinor, differenceMinor };
     });
-    return { ...scope(o), opening: o.opening, firstDifferenceAt: intervals.find(p => p.differenceMinor)?.at ?? null,
+    const candidates = intervals.slice(0, -1).flatMap(({ at, differenceMinor }, i) => {
+      const next = intervals[i + 1];
+      if (!differenceMinor || next.differenceMinor !== -differenceMinor) return [];
+      return o.entries.filter(e => e.at === at && e.netMinor === -differenceMinor)
+        .map(({ entry, netMinor }) => ({ at, nextAt: next.at, entry, netMinor }));
+    });
+    return { ...scope(o), opening: o.opening,
+      boundaryHypotheses: candidates.slice(0, 24), additionalHypotheses: Math.max(candidates.length - 24, 0),
+      firstDifferenceAt: intervals.find(p => p.differenceMinor)?.at ?? null,
       overallDifferenceMinor: sum(intervals, p => p.differenceMinor), intervals };
   },
 };
 
 const lineType = z.enum(["regular", "adjustment", "unknown"]);
 const quantity = z.int().min(1).max(1000);
+const lineRows = rows({ item: alias, line: alias, at: time, type: lineType, price: alias.nullable(), subtotalMinor: signed }, 96);
+const scanState = obj({ through: time, cursor: native("in"), seen: z.array(alias).min(1).max(768),
+  remaining: z.int().min(0).max(96), lines: lineRows });
 async function billedLines(o, io) {
   check(o.changeAt <= io.now);
   distinct(o.expectedItems.map(i => i.item));
   // An older draft can finalize after the change. Do not filter on created.
-  const { out } = await list(io, o, "/v1/invoices", { subscription: o.subscription }, {
+  if (o.resumeInvoices) check(io.history);
+  const prior = o.resumeInvoices && io.history.previous;
+  const pageState = prior ? z.union([scanState, obj({ complete: z.literal(true) })]).parse(prior.value) : null;
+  const scan = pageState?.complete ? null : pageState;
+  const through = scan?.through ?? io.now;
+  check(!prior || (prior.at < io.now && (!scan || (through >= o.changeAt && through <= prior.at
+    && scan.seen.at(-1) === token(scan.cursor) && scan.lines.length <= 96 - scan.remaining))));
+  const { out, partial } = await list(io, o, "/v1/invoices", { subscription: o.subscription,
+    ...(scan && { starting_after: scan.cursor }) }, {
     object: z.literal("invoice"), id: native("in"), currency: z.literal(o.currency),
     parent: z.object({ type: z.literal("subscription_details"),
       subscription_details: z.object({ subscription: z.literal(o.subscription) }) }),
     status: z.enum(["draft", "open", "paid", "void", "uncollectible"]),
     status_transitions: z.object({ finalized_at: time.nullable() }),
-  }, 24);
-  const lines = [];
-  let remaining = 96;
+  }, 24, !!o.resumeInvoices);
+  check(!scan || out.length);
+  const seen = [...(scan?.seen ?? []), ...out.map(i => token(i.id))];
+  distinct(seen);
+  check(seen.length <= 768 && (!partial || seen.length < 768));
+  const lines = scan?.lines ?? [];
+  let remaining = scan?.remaining ?? 96;
   for (const invoice of out) {
     if (["draft", "void"].includes(invoice.status)) continue;
     const at = invoice.status_transitions.finalized_at;
     check(at !== null && at <= io.now);
-    if (at < o.changeAt) continue;
+    if (at < o.changeAt || at > through) continue;
     check(remaining > 0);
     const page = await list(io, o, "/v1/invoices/" + invoice.id + "/lines", {}, {
       object: z.literal("line_item"), id: native("il"), invoice: z.literal(invoice.id),
@@ -449,25 +535,35 @@ async function billedLines(o, io) {
         price: line.pricing ? token(line.pricing.price_details.price) : null });
     }
   }
+  distinct(lines.map(l => l.line));
+  if (o.resumeInvoices) {
+    io.history.save(partial ? scanState.parse({ through, cursor: out.at(-1).id, seen, lines, remaining })
+      : { complete: true });
+  }
   return { ...o, price: token(o.targetPrice), lines,
+    ...(o.resumeInvoices && { scan: { through, invoices: seen.length, complete: !partial } }),
     items: o.expectedItems.map(i => ({ item: token(i.item), quantity: i.quantity })) };
 }
 const migration = {
   name: "stripe_first_regular_price", kind: "local", evidenceFields: ["items", "lines"],
   description: "Did each selected item use the target price and expected subtotal on its first regular line? Equal-time candidates stay ambiguous.",
   kinds: ["local", "hybrid"], kindFor: o => o.subscription ? "hybrid" : "local",
+  historyKey: o => o.resumeInvoices ? o : null,
   config: z.union([obj({ ...money, changeAt: time, price: alias, unitMinor: amount,
     items: rows({ item: alias, quantity }, 32).min(1),
-    lines: rows({ item: alias, line: alias, at: time, type: lineType, price: alias.nullable(), subtotalMinor: signed }, 96) }),
+    lines: lineRows }),
     obj({ ...money, changeAt: time, subscription: native("sub"), targetPrice: native("price"), unitMinor: amount,
-      expectedItems: rows({ item: native("si"), quantity }, 32).min(1) })]),
+      resumeInvoices: z.literal(true).optional(), expectedItems: rows({ item: native("si"), quantity }, 32).min(1) })]),
   answer: obj({ ...money, changeAt: time, price: alias,
+    scan: obj({ through: time, invoices: count, complete: flag }).optional(),
     items: rows({ item: alias, at: time.nullable(), candidates: z.array(alias).max(96), expectedMinor: count,
       observedPrice: alias.nullable(), differenceMinor: z.int().nullable(),
       result: z.enum(["missing", "ambiguous", "unknown_price", "wrong_price", "wrong_subtotal", "matched"]) }, 32),
     excluded: rows({ line: alias, reason: z.enum(["before_change", "adjustment", "later"]) }, 96) }),
   async collect(o, io) {
     if (o.subscription) o = await billedLines(o, io);
+    const header = { ...scope(o), changeAt: o.changeAt, price: o.price, ...(o.scan && { scan: o.scan }) };
+    if (o.scan && !o.scan.complete) return { ...header, items: [], excluded: [] };
     distinct(o.items.map(i => i.item));
     distinct(o.lines.map(l => l.line));
     check(o.changeAt <= io.now && o.lines.every(l => l.at <= io.now && o.items.some(i => i.item === l.item)));
@@ -489,10 +585,11 @@ const migration = {
         result: !candidates.length ? "missing" : !target ? "ambiguous" : !target.price ? "unknown_price"
           : target.price !== o.price ? "wrong_price" : differenceMinor ? "wrong_subtotal" : "matched" };
     });
-    return { ...scope(o), changeAt: o.changeAt, price: o.price, items, excluded };
+    return { ...header, items, excluded };
   },
 };
 
+const transient = ["timeout", "rate_limited", "upstream_failed"];
 const lookup = { requested: alias, returned: alias.nullable() };
 async function issuingLinks(o, io) {
   check(o.since <= io.now);
@@ -502,12 +599,17 @@ async function issuingLinks(o, io) {
   check(out.every(d => d.created >= o.since && d.created <= io.now));
   const disputes = out.map(d => ({ dispute: token(d.id), transaction: token(d.transaction) }));
   const transactions = [], authorizations = [], linked = new Set();
+  const failures = new Map();
   async function read(kind, id, fields) {
     try {
       const { body } = await io.get("/v1/issuing/" + kind + "s/" + id);
       return z.object({ ...fields, object: z.literal("issuing." + kind), livemode: z.literal(o.live) }).parse(body);
     } catch (error) {
       if (error instanceof CollectionFailure && error.code === "not_found") return null;
+      if (error instanceof CollectionFailure && transient.includes(error.code)) {
+        failures.set(token(id), error.code);
+        return null;
+      }
       throw error;
     }
   }
@@ -521,7 +623,7 @@ async function issuingLinks(o, io) {
     const auth = await read("authorization", id, { id: native("iauth") });
     authorizations.push({ requested: token(id), returned: auth && token(auth.id) });
   }
-  return { ...o, disputes, transactions, authorizations };
+  return { ...o, disputes, transactions, authorizations, failures };
 }
 const chain = {
   name: "stripe_issuing_blocked_references", kind: "local", evidenceFields: ["disputes", "transactions", "authorizations"],
@@ -532,7 +634,7 @@ const chain = {
     obj({ live: flag, since: time })]),
   answer: obj({ live: flag, verified: rows({ dispute: alias, transaction: alias, authorization: alias }),
     pending: rows({ kind: z.enum(["transaction", "authorization"]), reference: alias, returned: alias.nullable(),
-      reason: z.enum(["not_checked", "inconclusive", "wrong_reference", "no_authorization_reference"]),
+      reason: z.enum([...transient, "not_checked", "inconclusive", "wrong_reference", "no_authorization_reference"]),
       disputes: z.array(alias).max(48) }), unusedTransactions: count, unusedAuthorizations: count }),
   async collect(o, io) {
     if (o.since !== undefined) o = await issuingLinks(o, io);
@@ -544,7 +646,7 @@ const chain = {
         const key = kind + ":" + reference;
         const r = records.find(row => row.requested === reference);
         if (r) visited.add(key);
-        const reason = !r ? "not_checked" : !r.returned ? "inconclusive" : r.returned !== reference ? "wrong_reference"
+        const reason = !r ? "not_checked" : !r.returned ? (o.failures?.get(reference) ?? "inconclusive") : r.returned !== reference ? "wrong_reference"
           : kind === "transaction" && !r.authorization ? "no_authorization_reference" : null;
         if (!reason) return r;
         if (!blocked.has(key)) blocked.set(key, { kind, reference, reason, returned: r?.returned ?? null, disputes: [] });
@@ -562,7 +664,12 @@ const chain = {
 };
 
 const deliverySummary = obj({ deliveries: count, attempts: count, completed: count, delayed: count, delayedShare: ratio,
-  pending: count.nullable(), unresolved: count });
+  pending: count.nullable(), unresolved: count,
+  initialDelays: count.nullable(), retryDelays: count.nullable(), unattributedDelays: count,
+  firstAttempts: rows({ delivery: alias, firstAt: time, firstDelaySeconds: time,
+    firstHttpClasses: z.array(z.enum(["1xx", "2xx", "3xx", "4xx", "5xx"])).max(5),
+    firstSuccessAt: time.nullable(), recoverySeconds: time.nullable() }, 24),
+  additionalFirstAttempts: count });
 const deliveryScope = { live: flag, destination: alias, duration: windows.duration, followUp: time,
   delayThreshold: time, completeThrough: time, complete: flag };
 const lag = {
@@ -580,7 +687,7 @@ const lag = {
       check(o.httpLog.every(r => r.livemode === o.live));
       o = { ...o, baselineStart: time.parse(o.completeThrough - o.followUp - 2 * o.duration),
         attempts: o.httpLog.map(r => ({ destination: r.destination, delivery: r.event, started: r.created,
-          at: r.at, success: r.status >= 200 && r.status < 300 })) };
+          at: r.at, httpClass: Math.floor(r.status / 100) + "xx", success: r.status >= 200 && r.status < 300 })) };
     }
     const { live, destination, baselineStart, duration, followUp, delayThreshold, complete } = o;
     const end = baselineStart + 2 * duration;
@@ -591,19 +698,42 @@ const lag = {
       check(a.started <= a.at && a.at <= o.completeThrough);
       if (a.destination !== destination) { excludedOtherDestination++; continue; }
       if (a.started < baselineStart || a.started >= end) { excludedOutside++; continue; }
-      if (!groups.has(a.delivery)) groups.set(a.delivery, { started: a.started, attempts: 0, elapsed: null });
+      if (!groups.has(a.delivery)) groups.set(a.delivery, {
+        delivery: o.httpLog ? token(a.delivery) : a.delivery, started: a.started, attempts: 0, elapsed: null,
+        firstAt: null, firstClasses: [], firstFailureAt: null,
+      });
       const d = groups.get(a.delivery);
       check(d.started === a.started);
       const lag = a.at - d.started;
       if (lag > followUp) { excludedAfterFollowUp++; continue; }
       d.attempts++;
+      if (d.firstAt === null || a.at < d.firstAt) {
+        d.firstAt = a.at;
+        d.firstClasses = [];
+      }
+      if (a.at === d.firstAt && a.httpClass) d.firstClasses.push(a.httpClass);
+      if (!a.success && (d.firstFailureAt === null || a.at < d.firstFailureAt)) d.firstFailureAt = a.at;
       if (a.success && (d.elapsed === null || lag < d.elapsed)) d.elapsed = lag;
     }
     function report(start) {
       const all = [...groups.values()].filter(d => d.started >= start && d.started < start + duration);
       const completed = all.filter(d => d.elapsed !== null), delayed = completed.filter(d => d.elapsed > delayThreshold).length;
       const unresolved = all.length - completed.length;
-      return { deliveries: all.length, attempts: sum(all, d => d.attempts), completed: completed.length, delayed,
+      const late = completed.filter(d => d.elapsed > delayThreshold);
+      const initialDelays = complete ? late.filter(d => d.firstAt - d.started > delayThreshold).length : null;
+      const retryDelays = complete ? late.filter(d => d.firstAt - d.started <= delayThreshold).length : null;
+      const observed = all.filter(d => d.firstAt !== null).sort((a,b) =>
+        Number(b.elapsed > delayThreshold) - Number(a.elapsed > delayThreshold) || a.firstAt - b.firstAt);
+      const firstAttempts = observed.slice(0, 24).map(d => {
+        const firstSuccessAt = d.elapsed === null ? null : d.started + d.elapsed;
+        return { delivery: d.delivery, firstAt: d.firstAt, firstDelaySeconds: d.firstAt - d.started,
+          firstHttpClasses: unique(d.firstClasses), firstSuccessAt,
+          recoverySeconds: d.firstFailureAt !== null && firstSuccessAt !== null && d.firstFailureAt < firstSuccessAt
+            ? firstSuccessAt - d.firstFailureAt : null };
+      });
+      return { initialDelays, retryDelays, unattributedDelays: complete ? 0 : delayed,
+        firstAttempts, additionalFirstAttempts: observed.length - firstAttempts.length,
+        deliveries: all.length, attempts: sum(all, d => d.attempts), completed: completed.length, delayed,
         delayedShare: rate(delayed, completed.length), pending: complete ? unresolved : null, unresolved };
     }
     return { live, destination, baselineStart, duration, followUp, delayThreshold, complete,

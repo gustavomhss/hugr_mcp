@@ -47,7 +47,7 @@ test("Stable webpack asset names produce private keys, byte growth and extension
   const data = { project: o.project, baseline: manifest("first", 10), revised: manifest("next", 21) };
   const result = await run(data);
   assert.equal(result.netBytes, 11);
-  assert.deepEqual(result.byLabel, [{ label: "js", knownDelta: 11 }]);
+  assert.deepEqual(result.byLabel, [{ label: "js", knownDelta: 11, knownGrowth: 11, knownShrinkage: 0 }]);
   assert.doesNotMatch(JSON.stringify(result), /PRIVATE/);
   data.revised.stableNames = false;
   assert.throws(() => parse(data));

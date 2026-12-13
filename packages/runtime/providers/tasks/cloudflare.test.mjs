@@ -132,7 +132,8 @@ test("a newer report supersedes stale evidence, conflicting latest reports stay 
     recent(o);
     o.history.rows.push({ ...o.history.rows[1], id: "also", verdict: "malicious" });
   });
-  assert.equal(conflict.references[0].status, "inconclusive");
+  assert.equal(conflict.references[0].status, "conflict");
+  assert.equal(conflict.references[0].verdict, "inconclusive");
   assert.deepEqual(conflict.references[0].latest, ["fresh", "also"]);
   await assert.rejects(run(id, o => { o.findings.message = "other"; }));
 });
@@ -150,7 +151,9 @@ test("custom WAF verifies version, zone and rule identity before comparing", asy
 test("same-name groups from another package cannot complete a partial capture", async () => {
   const id = "waf_rule_investigation";
   const result = await run(id, o => { o.current.rows.pop(); o.current.complete = false; });
-  assert.equal(result.groups[0].status, "approved_only");
+  assert.equal(result.groups[0].status, "pending_current");
+  assert.equal(result.groups[0].approved, "on");
+  assert.equal(result.groups[0].current, null);
   assert.equal(result.currentComplete, false);
   await assert.rejects(run(id, o => { o.current.zone = "elsewhere"; }));
 });
@@ -235,4 +238,138 @@ test("joint queue signals require complete and reconciled counts", async () => {
   const draining = await review({ opening: 10, arrivals: 100, completions: 100, closing: 0 });
   assert.equal(draining.growth, -10);
   assert.deepEqual(draining.signals, { growth: 0, discarded: 10, shortfall: 0 });
+});
+
+test("notice duration intersects the window and union of matching assignments", async () => {
+  const review = (end, complete = true) => run("bgp_anomaly_investigation", o => {
+    const at = minutes => o.window.start + minutes * 60;
+    Object.assign(o.notices.rows[0], { at: at(-10), endAt: at(end) });
+    o.inventory.complete = complete;
+    o.inventory.assignments = [5, 8].map(start => ({ prefix: "p", active: { start: at(start), end: at(80) } }));
+  });
+  const result = await review(15);
+  assert.equal(result.timeline[0].overlapSeconds, 600);
+  assert.equal(result.timeline[0].classification, "coincides");
+  assert.equal(result.timeline[1].overlapSeconds, undefined);
+  assert.equal((await review(5)).timeline[0].overlapSeconds, 0);
+  assert.equal((await review(5, false)).timeline[0].classification, "assignment_unknown");
+  assert.equal((await review(0)).timeline[0].classification, "outside_window");
+  await assert.rejects(review(-10));
+  await assert.rejects(review(61));
+});
+
+test("indicator follow-up requires exhaustive case evidence for negative conclusions", async () => {
+  const review = (complete, state = "resolved") => run("campaign_ioc_investigation", o => {
+    const [a, b] = o.issues.rows;
+    b.references.push(a.references.pop());
+    b.state = state;
+    o.issues.complete = complete;
+  });
+  const result = await review(true);
+  assert.deepEqual(result.followUp, [{ indicator: "iA", status: "open" }, { indicator: "iB", status: "resolved_only" }]);
+  assert.deepEqual(result.withoutOpenIssue, ["iB"]);
+  for (const uncertain of [await review(false), await review(true, null)]) {
+    assert.deepEqual(uncertain.followUp.map(r => r.status), ["open", "uncertain"]);
+    assert.deepEqual(uncertain.withoutOpenIssue, []);
+  }
+  const none = await run("campaign_ioc_investigation", o => { o.issues.rows = []; });
+  assert.deepEqual(none.withoutOpenIssue, ["iA", "iB"]);
+  assert.equal(none.followUp[0].status, "no_issue");
+});
+
+test("tunnel recovery requires a unique exhaustive current reference", async () => {
+  const review = async (prior, after, complete = true) => {
+    const result = await run("emergency_network_triage", o => {
+      const tunnels = o.before.tunnels;
+      tunnels.complete = complete;
+      if (!prior) tunnels.rows = [];
+      else tunnels.rows.push({ ...tunnels.rows[0], id: "3".repeat(32) });
+    }, b => {
+      if (!b.result.ipsec_tunnels) return;
+      if (after === "unique") b.result.ipsec_tunnels = [];
+      if (after === "partial") {
+        b.result.ipsec_tunnels[0].cloudflare_endpoint = "192.0.2.6";
+        b.result.ipsec_tunnels[0].customer_endpoint = null;
+      }
+    });
+    return result.routes[0].change;
+  };
+  assert.equal(await review(2, "unique"), "ambiguity_resolved");
+  assert.equal(await review(2, "both"), "ambiguity_persistent");
+  assert.equal(await review(0, "unique"), "reference_recovered");
+  assert.equal(await review(0, "unique", false), "pending");
+  assert.equal(await review(2, "partial"), "pending");
+});
+
+test("full-window bounds include gaps and allow missing monitored interruptions", async () => {
+  const id = "incident_triage";
+  const result = await run(id);
+  assert.equal(result.percentOfCoverage, 30);
+  assert.deepEqual(result.windowBounds, { minMinutes: 15, maxMinutes: 25, minPercent: 25, maxPercent: 2500 / 60 });
+  const partial = await run(id, o => { o.observations.interruptionsComplete = false; });
+  assert.deepEqual(partial.windowBounds, { minMinutes: 15, maxMinutes: 60, minPercent: 25, maxPercent: 100 });
+  const empty = await run(id, o => { o.observations.coverage = []; });
+  assert.deepEqual(empty.windowBounds, { minMinutes: 0, maxMinutes: 60, minPercent: 0, maxPercent: 100 });
+});
+
+test("opposing fresh verdicts require reconciliation once per address", async () => {
+  const review = (age, other) => run("threat_triage", o => {
+    const at = tasks["cloudflare/threat_triage"].now - age;
+    o.findings.rows.push({ id: "fourth", address: "page" });
+    o.history.rows.push({ id: "a", address: "link", at, verdict: "clean" },
+      { id: "b", address: "link", at, verdict: other },
+      { id: "c", address: "page", at, verdict: "inconclusive" });
+  });
+  const result = await review(0, "malicious");
+  assert.equal(result.pending, 2);
+  assert.deepEqual(result.references.map(r => [r.status, r.latest]), [["conflict", ["a", "b"]], ["inconclusive", ["c"]]]);
+  assert.equal((await review(0, "inconclusive")).references[0].status, "inconclusive");
+  assert.equal((await review(86400, "malicious")).references[0].status, "expired");
+});
+
+test("WAF expression comparison exposes only textual change and handles missing evidence", async () => {
+  const review = expression => run("waf_incident_triage", undefined, b => {
+    if (!b.result.rules) return;
+    if (b.result.version === "2") b.result.rules.reverse();
+    Object.assign(b.result.rules[0], { enabled: true, expression: b.result.version === "1" ? "/loja" : expression });
+  });
+  const result = await review("/pedidos");
+  const { enabled, action, position, expressionText } = result.rules[0];
+  assert.deepEqual([enabled, action, position, expressionText], ["same", "same", "same", "changed"]);
+  assert.doesNotMatch(JSON.stringify(result), /loja|pedidos/);
+  assert.equal((await review("/loja")).rules[0].expressionText, "same");
+  assert.equal((await review(undefined)).rules[0].expressionText, "pending");
+  await assert.rejects(review(5));
+});
+
+test("legacy group absence distinguishes the missing inventory in either direction", async () => {
+  const review = async (side, complete) => {
+    const r = await run("waf_rule_investigation", o => { o[side].rows = []; o[side].complete = complete; });
+    return r.groups[0].status;
+  };
+  assert.equal(await review("current", false), "pending_current");
+  assert.equal(await review("current", true), "approved_only");
+  assert.equal(await review("approved", false), "pending_approved");
+  assert.equal(await review("approved", true), "current_only");
+});
+
+test("declared share rounding validates the exact count ratio including ties", async () => {
+  const review = (percent, rule = "half_up", total = 3) => run("weekly_threat_landscape", o => {
+    for (const [i, row] of [o.previous, o.current].entries()) {
+      row.counts = { category: i + 1, total: total * (i + 1) };
+      row.percent = i || total !== 3 ? percent : 33.33;
+      if (rule) row.rounding = { decimals: 2, rule };
+    }
+  });
+  const consistent = await review(33.33);
+  assert.equal(consistent.changePoints, 0);
+  assert.equal(consistent.changeOccurrences, 1);
+  const inconsistent = await review(33.34);
+  assert.equal(inconsistent.currentCounts, "inconsistent");
+  assert.equal(inconsistent.changeOccurrences, null);
+  assert.equal((await review(33.33, null)).currentCounts, "inconsistent");
+  assert.equal((await review(3.12, "half_even", 32)).changeOccurrences, 1);
+  assert.equal((await review(3.12, "half_up", 32)).changeOccurrences, null);
+  assert.equal((await review(16.66, "truncate", 6)).changeOccurrences, 1);
+  await assert.rejects(review(33.33, "unsupported"));
 });

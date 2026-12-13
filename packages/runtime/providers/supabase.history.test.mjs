@@ -104,7 +104,7 @@ test("fleet compares only adjacent periods and rejects revisions, reversal and u
 });
 
 test("only independent input fields can be supplied as evidence", () => {
-  assert.deepEqual(collectors[migration].evidenceFields, ["manifest", "appliedHashes"]);
+  assert.deepEqual(collectors[migration].evidenceFields, ["manifest", "appliedHashes", "negativeReceipt"]);
   assert.deepEqual(collectors[pool].evidenceFields, ["readings", "capacityUnchangedSince"]);
   assert.deepEqual(collectors[fleet].evidenceFields, ["before", "after", "budgets"]);
   const { options } = histories[fleet].first;

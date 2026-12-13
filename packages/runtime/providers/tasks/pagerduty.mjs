@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
 const obj = z.strictObject;
@@ -58,6 +59,7 @@ const deploymentScope = {
   incident: id,
   environment: alias,
   lookbackMinutes: z.int().min(1).max(10080),
+  openingDependencies: obj({ ...incidentFields, coverage, targets: ids(48) }).optional(),
 };
 const deployments = obj({ coverage, records: unique(change, (r) => r.change, 48) });
 const utc = (t) => new Date(t * 1000).toISOString().replace(".000Z", "Z");
@@ -94,7 +96,7 @@ const deployment = {
   name: "pd_incident_deployment_candidates",
   kind: "hybrid",
   description:
-    "Which supplied deployments preceded incident creation on the affected service or a current direct technical dependency? Timing cannot establish cause.",
+    "Which supplied deployments preceded incident creation on the affected service or a direct technical dependency at opening (current graph if omitted)? Timing cannot establish cause.",
   evidenceFields: ["deployments"],
   config: z.union([
     obj({ ...deploymentScope, deployments }),
@@ -107,19 +109,29 @@ const deployment = {
     ...incidentFields,
     environment: alias,
     since: epoch,
+    dependencyBasis: z.enum(["current_only", "opening_complete", "opening_partial"]).optional(),
+    openingOnly: ids(48).optional(),
+    stillLinked: ids(48).optional(),
+    currentOnly: ids(48).optional(),
+    omittedCurrentOnly: z.int().nonnegative().optional(),
     deploymentCoverage: coverage,
     excludedBusiness: z.int().nonnegative(),
     candidates: list(change.extend({ beforeSeconds: epoch, link: z.enum(["affected", "direct_dependency"]) }), 48),
     excluded: list(
-      change.extend({ reason: z.enum(["environment", "not_prior", "before_window", "outside_direct_scope"]) }),
+      change.extend({ reason: z.enum(["environment", "not_prior", "before_window", "outside_direct_scope", "linked_later", "opening_unknown"]) }),
       48,
     ),
   }),
   async collect(o, io) {
     const incident = await readIncident(o.incident, io);
     const { targets, excludedBusiness } = await dependencies(incident.service, io);
+    const opening = o.openingDependencies;
+    if (opening) check(opening.incident === incident.incident && opening.service === incident.service &&
+      opening.openedAt === incident.openedAt && !opening.targets.includes(incident.service));
+    const eligible = opening?.targets ?? targets;
+    const currentOnly = targets.filter(t => !eligible.includes(t));
     const since = Math.max(0, incident.openedAt - o.lookbackMinutes * 60);
-    const source = o.deployments ?? await deploymentEvents(o.deploymentStreams, incident, targets, since, io);
+    const source = o.deployments ?? await deploymentEvents(o.deploymentStreams, incident, [...targets, ...eligible], since, io);
     const candidates = [],
       excluded = [];
     for (const row of [...source.records].sort((a, b) => b.at - a.at || cmp(a.change, b.change))) {
@@ -131,8 +143,9 @@ const deployment = {
             ? "not_prior"
             : row.at < since
               ? "before_window"
-              : !affected && !targets.includes(row.service)
-                ? "outside_direct_scope"
+              : !affected && !eligible.includes(row.service)
+                ? opening?.coverage === "partial" ? "opening_unknown"
+                  : targets.includes(row.service) ? "linked_later" : "outside_direct_scope"
                 : null;
       if (reason) excluded.push({ ...row, reason });
       else
@@ -146,6 +159,13 @@ const deployment = {
       ...incident,
       environment: o.environment,
       since,
+      dependencyBasis: opening ? "opening_" + opening.coverage : "current_only",
+      ...(opening && {
+        openingOnly: eligible.filter(t => !targets.includes(t)).sort(),
+        stillLinked: eligible.filter(t => targets.includes(t)).sort(),
+        currentOnly: currentOnly.slice(0, 48),
+        omittedCurrentOnly: Math.max(0, currentOnly.length - 48),
+      }),
       deploymentCoverage: source.coverage,
       excludedBusiness,
       candidates,
@@ -156,28 +176,29 @@ const deployment = {
 
 // Work only inside the selected induced graph. A shortest witness is relative to that graph.
 function shortest(start, focus, graph) {
+  const paths = [];
   const queue = [[start]],
     seen = new Set([start]);
   for (const path of queue) {
     for (const next of graph.get(path.at(-1)).dependsOn) {
       if (seen.has(next)) continue;
       seen.add(next);
-      if (focus.includes(next)) return [...path, next];
+      if (focus.includes(next)) paths.push([...path, next]);
       queue.push([...path, next]);
     }
   }
-  return null;
+  return paths;
 }
 const topology = {
   name: "pd_dependency_paths",
   kind: "direct",
   description:
-    "Which selected technical services depend on a focus? Shortest observed path per non-focus service, with scope gaps and cycle edges.",
+    "Which selected technical services depend on a focus? Shortest observed path to each other reachable focus, with scope gaps and cycle edges.",
   config: obj({ services: ids(12, 1), focus: ids(4, 1) }).refine((o) => o.focus.every((s) => o.services.includes(s))),
   answer: obj({
     focus: ids(4),
     graph: list(obj({ service: id, dependsOn: ids(12), outsideSelection: z.int().nonnegative() }), 12),
-    paths: list(obj({ service: id, path: ids(12), partialLists: ids(12) }), 12),
+    paths: list(obj({ service: id, focus: id.optional(), path: ids(12), partialLists: ids(12) }), 44),
     noObservedPath: ids(12),
   }),
   async collect(o, io) {
@@ -194,10 +215,11 @@ const topology = {
     const paths = [],
       noObservedPath = [];
     for (const service of graph.keys()) {
-      if (o.focus.includes(service)) continue;
-      const path = shortest(service, o.focus, graph);
-      if (!path) noObservedPath.push(service);
-      else paths.push({ service, path, partialLists: path.filter((s) => graph.get(s).outsideSelection > 0) });
+      const witnesses = shortest(service, o.focus, graph);
+      if (!witnesses.length && !o.focus.includes(service)) noObservedPath.push(service);
+      for (const path of witnesses) {
+        paths.push({ service, focus: path.at(-1), path, partialLists: path.filter((s) => graph.get(s).outsideSelection > 0) });
+      }
     }
     return { focus: [...o.focus].sort(), graph: [...graph.values()], paths, noObservedPath };
   },
@@ -238,12 +260,15 @@ const handoff = {
     cutoff: epoch,
     deadlineMinutes: z.int(),
     coverage,
+    openRequests: list(alias, 48).optional(),
     transfers: list(
       obj({
         transfer: alias,
         requestedAt: epoch.nullable(),
         acknowledgedAt: epoch.nullable(),
         ageSeconds: epoch.nullable(),
+        responseSeconds: epoch.nullable().optional(),
+        lateSeconds: epoch.nullable().optional(),
         state: z.enum(["overdue", "pending", "acknowledged", "unknown", "invalid_order", "unpaired_ack"]),
       }),
       48,
@@ -277,22 +302,27 @@ const handoff = {
                 : ageSeconds > o.deadlineMinutes * 60
                   ? "overdue"
                   : "pending";
-        return { transfer, requestedAt: request, acknowledgedAt: ack, ageSeconds, state };
+        const responseSeconds = state === "acknowledged" ? ack - request : null;
+        const lateSeconds = responseSeconds === null ? null : Math.max(0, responseSeconds - o.deadlineMinutes * 60);
+        return { transfer, requestedAt: request, acknowledgedAt: ack, ageSeconds, state, responseSeconds, lateSeconds };
       })
       .sort((a, b) => (b.ageSeconds ?? -1) - (a.ageSeconds ?? -1) || cmp(a.transfer, b.transfer));
     if (o.journal) io.history.save(log);
-    return { shift: o.shift, cutoff, deadlineMinutes: o.deadlineMinutes, coverage, transfers };
+    const openRequests = transfers.filter(t => ["pending", "overdue"].includes(t.state)).map(t => t.transfer);
+    return { shift: o.shift, cutoff, deadlineMinutes: o.deadlineMinutes, coverage, transfers, openRequests };
   },
 };
 
 const decision = z.enum(["confirmed", "dismissed"]);
 const pairIds = { a: id, b: id };
 const pairKey = (row) => [row.a, row.b].sort().join("/");
+const vote = obj({ ...pairIds, decision, at: epoch, id: alias.optional() });
+const resolution = vote.extend({ id: alias, supersedes: list(alias, 60, 2).refine(distinct) });
 const reviewQueue = obj({
   cutoff: epoch,
   coverage,
   nominations: list(obj({ ...pairIds, group: alias, at: epoch }), 40),
-  decisions: list(obj({ ...pairIds, decision, at: epoch }), 60),
+  decisions: list(z.union([vote, resolution]), 60),
 });
 const related = {
   name: "pd_incident_pair_review_queue",
@@ -309,6 +339,10 @@ const related = {
     cutoff: epoch,
     coverage,
     unmatchedDecisions: z.int().nonnegative(),
+    resolutions: list(obj({
+      ...pairIds, id: alias, at: epoch, decision, applied: z.boolean(),
+      replaced: list(obj({ id: alias, at: epoch, decision }), 59),
+    }), 60).optional(),
     pending: list(
       obj({
         ...pairIds,
@@ -330,21 +364,40 @@ const related = {
     for (const row of queue.nominations) {
       if (row.at > cutoff) continue;
       const key = pairKey(row);
-      const entry = pairs.get(key) ?? { groups: new Set(), since: row.at, decisions: new Set() };
+      const entry = pairs.get(key) ?? { groups: new Set(), since: row.at, active: [] };
       entry.groups.add(row.group);
       entry.since = Math.min(entry.since, row.at);
       pairs.set(key, entry);
     }
     let unmatchedDecisions = 0;
-    for (const row of queue.decisions) {
+    check(distinct(queue.decisions.flatMap(r => r.id ? [r.id] : [])));
+    const resolutions = [];
+    for (const row of [...queue.decisions].sort((a, b) => a.at - b.at || cmp(a.id ?? "", b.id ?? ""))) {
       if (row.at > cutoff) continue;
       const entry = pairs.get(pairKey(row));
-      if (!entry || row.at < entry.since) unmatchedDecisions++;
-      else entry.decisions.add(row.decision);
+      if (!entry || row.at < entry.since) {
+        unmatchedDecisions++;
+        continue;
+      }
+      if (row.supersedes) {
+        // A resolution needs explicit, strictly older witnesses from this pair.
+        // Partial or stale references never count as a fresh vote.
+        const simultaneous = queue.decisions.some(r => r !== row && r.at === row.at && pairKey(r) === pairKey(row));
+        const applied = coverage === "complete" && !simultaneous && entry.active.length === row.supersedes.length &&
+          entry.active.every(r => r.id && r.at < row.at && row.supersedes.includes(r.id)) &&
+          new Set(entry.active.map(r => r.decision)).size > 1;
+        const replaced = applied ? entry.active.map(({ id, at, decision }) => ({ id, at, decision })) : [];
+        const [a, b] = pairKey(row).split("/");
+        resolutions.push({ a, b, id: row.id, at: row.at, decision: row.decision, applied, replaced });
+        if (!applied) continue;
+        entry.active = [];
+      }
+      entry.active.push(row);
     }
     const pending = [],
       reviewed = [];
-    for (const [key, { groups, since, decisions }] of [...pairs].sort(by(([key]) => key))) {
+    for (const [key, { groups, since, active }] of [...pairs].sort(by(([key]) => key))) {
+      const decisions = new Set(active.map(row => row.decision));
       const [a, b] = key.split("/");
       if (decisions.size === 1 && coverage === "complete") reviewed.push({ a, b, decision: [...decisions][0] });
       else
@@ -359,7 +412,7 @@ const related = {
         });
     }
     if (o.journal) io.history.save(queue);
-    return { cutoff, coverage, unmatchedDecisions, pending: pending.sort(by((r) => r.since)), reviewed };
+    return { cutoff, coverage, unmatchedDecisions, resolutions, pending: pending.sort(by((r) => r.since)), reviewed };
   },
 };
 
@@ -371,15 +424,41 @@ const step = obj({
   result: z.enum(["pass", "fail", "unknown"]),
 });
 const report = obj({ workflow: alias, at: epoch, steps: unique(step, (r) => r.step, 32) });
+// Retain only the most recent full report and compact earlier results in the encrypted journal.
+const sample = obj({ key: z.string().regex(/^[0-9a-f]{64}$/), result: step.shape.result });
+const compactReport = obj({ at: epoch, samples: unique(sample, s => s.key, 32) });
+const checkpoint = report.extend({ earlier: list(compactReport, 6).optional() });
+function conditionKey(r) {
+  const parameters = [...r.parameters].sort(by(p => p.key)).map(p => [p.key, p.value]);
+  return createHash("sha256").update(JSON.stringify([r.step, r.version, r.criterion, parameters])).digest("hex");
+}
+function compact(r) {
+  return { at: r.at, samples: r.steps.map(s => ({ key: conditionKey(s), result: s.result })) };
+}
+function seriesFor(current, reports) {
+  const key = conditionKey(current);
+  const results = reports.flatMap(r => r.samples.filter(s => s.key === key).map(s => s.result));
+  let alternations = 0;
+  for (let i = 1; i < results.length; i++) {
+    const prior = results[i - 1], next = results[i];
+    if (prior !== "unknown" && next !== "unknown" && prior !== next) alternations++;
+  }
+  return {
+    step: current.step, results, alternations,
+    failures: results.filter(r => r === "fail").length,
+    known: results.filter(r => r !== "unknown").length,
+  };
+}
 const workflow = {
   name: "pd_rehearsal_regressions",
   kind: "local",
   description:
     "Which supplied rehearsal steps changed from pass to fail under identical criteria and parameters? Separates unpaired and incomparable steps.",
-  evidenceFields: ["before", "after"],
+  evidenceFields: ["before", "after", "earlier"],
   config: z.union([
-    obj({ before: report, after: report }).refine(
-      (o) => o.before.workflow === o.after.workflow && o.before.at < o.after.at,
+    obj({ before: report, after: report, earlier: list(report, 6).optional() }).refine(
+      (o) => o.before.workflow === o.after.workflow && o.before.at < o.after.at &&
+        (o.earlier ?? []).every((r, i, rows) => r.workflow === o.after.workflow && r.at < (rows[i + 1] ?? o.before).at),
     ),
     obj({ journal, after: report }),
   ]),
@@ -389,6 +468,10 @@ const workflow = {
     beforeAt: epoch,
     afterAt: epoch,
     regressions: list(alias, 32),
+    series: list(obj({
+      step: alias, results: list(step.shape.result, 8, 1), alternations: z.int().min(0).max(7),
+      failures: z.int().min(0).max(8), known: z.int().min(0).max(8),
+    }), 32).optional(),
     comparison: list(
       obj({
         step: alias,
@@ -401,18 +484,22 @@ const workflow = {
       64,
     ),
   }),
-  async collect({ journal, before, after }, io) {
+  async collect({ journal, before, after, earlier = [] }, io) {
+    let past = earlier.map(compact);
     check(after.at <= io.now);
     if (journal) {
       check(io.history);
       const prior = io.history.previous;
       if (prior) {
-        before = report.parse(prior.value);
+        before = checkpoint.parse(prior.value);
+        past = before.earlier ?? [];
+        check(past.every((r, i) => r.at < (past[i + 1] ?? before).at));
         check(before.workflow === after.workflow && before.at < after.at);
       }
-      io.history.save(after);
+      io.history.save({ ...after, earlier: prior ? [...past, compact(before)].slice(-6) : [] });
       if (!prior) return io.history.bootstrap();
     }
+    const reports = [...past, compact(before), compact(after)];
     const keys = (rows) => rows.map((r) => r.step);
     const comparison = [...new Set([...keys(before.steps), ...keys(after.steps)])].sort().map((step) => {
       const a = before.steps.find((r) => r.step === step),
@@ -444,6 +531,7 @@ const workflow = {
       workflow: before.workflow,
       beforeAt: before.at,
       afterAt: after.at,
+      series: [...after.steps].sort(by(r => r.step)).map(r => seriesFor(r, reports)),
       regressions: keys(comparison.filter((c) => c.state === "regressed")),
       comparison,
     };
@@ -473,7 +561,37 @@ const transition = z
       Boolean(t.timestamp || t.creation_timestamp) &&
       (!t.timestamp || !t.creation_timestamp || t.timestamp === t.creation_timestamp),
   );
-const invocation = obj({ invocation: id, action: id, state: invocationState, createdAt: epoch.nullable() });
+const invocation = obj({
+  invocation: id, action: id, state: invocationState, createdAt: epoch.nullable(),
+  timingStatus: z.enum(["measured", "missing", "conflict"]).optional(),
+  queueSeconds: epoch.nullable().optional(), executionSeconds: epoch.nullable().optional(),
+});
+function invocationTiming(row, openedAt, now) {
+  const missing = { queueSeconds: null, executionSeconds: null, timingStatus: "missing" };
+  const conflict = { ...missing, timingStatus: "conflict" };
+  const terminalStates = ["completed", "aborted", "error"];
+  const times = new Map();
+  for (const t of row.timing ?? []) {
+    const at = Date.parse(t.timestamp ?? t.creation_timestamp);
+    if (times.has(t.state) || at < openedAt * 1000 || Math.floor(at / 1000) > now ||
+      (terminalStates.includes(t.state) && row.state !== t.state)) return conflict;
+    times.set(t.state, at);
+  }
+  if (times.has("unknown")) return missing;
+  const order = ["created", "prepared", "sent", "queued", "running", ...terminalStates];
+  let last = -1;
+  for (const state of order) {
+    if (!times.has(state)) continue;
+    if (times.get(state) < last || (row.state !== "unknown" && order.indexOf(state) > order.indexOf(row.state))) return conflict;
+    last = times.get(state);
+  }
+  if (!terminalStates.includes(row.state) || !["created", "queued", "running", row.state].every(s => times.has(s))) return missing;
+  return {
+    timingStatus: "measured",
+    queueSeconds: Math.floor((times.get("running") - times.get("queued")) / 1000),
+    executionSeconds: Math.floor((times.get(row.state) - times.get("running")) / 1000),
+  };
+}
 const versionKey = (r) => r.action + "/" + r.version;
 const versionWindow = obj({ action: id, version: alias, from: epoch, until: epoch }).refine((w) => w.from < w.until);
 const catalogScope = { service: id, coverage };
@@ -536,12 +654,11 @@ const automation = {
       .filter((r) => r.metadata.incident.id === o.incident)
       .map((r) => {
         const created = r.timing?.filter((t) => t.state === "created") ?? [];
-        check(created.length <= 1);
-        const createdAt = created.length
+        const createdAt = created.length === 1
           ? Math.floor(Date.parse(created[0].timestamp ?? created[0].creation_timestamp) / 1000)
           : null;
         check(createdAt === null || (createdAt >= incident.openedAt && createdAt <= io.now));
-        return { invocation: r.id, action: r.action_id, state: r.state, createdAt };
+        return { invocation: r.id, action: r.action_id, state: r.state, createdAt, ...invocationTiming(r, incident.openedAt, io.now) };
       })
       .sort((a, b) => (a.createdAt ?? Infinity) - (b.createdAt ?? Infinity) || cmp(a.invocation, b.invocation));
     const otherIncidentCount = invocations.length - current.length;
@@ -721,13 +838,15 @@ const required = {
   ]),
   answer: obj({
     version: alias,
+    classificationCoverage: coverage.optional(),
+    needsClassification: list(obj({ service: id, teams: ids(8).nullable() }), 12).optional(),
     notApplicable: ids(12),
     presentCount: z.int().nonnegative(),
     backlog: list(rule.extend({ service: id, teams: ids(8).nullable(), state: z.enum(["missing", "unknown"]) }), 24),
     byTeam: list(obj({ team: id.nullable(), items: list(z.int().nonnegative(), 24) }), 97),
   }),
   async collect(o, io) {
-    const backlog = [],
+    const needsClassification = [], backlog = [],
       notApplicable = [],
       groups = new Map();
     let presentCount = 0, applicable = 0;
@@ -754,7 +873,10 @@ const required = {
       if (o.classField) {
         const label = custom_fields.find((f) => f.id === o.classField)?.value;
         row.class = o.classes.find((r) => r.value === label)?.class;
-        check(row.class !== undefined);
+        if (row.class === undefined) {
+          needsClassification.push({ service, teams });
+          continue;
+        }
       }
       const rules = o.policy.rules.filter((r) => r.class === row.class).sort(by((r) => r.rule));
       if (!rules.length) notApplicable.push(service);
@@ -778,7 +900,8 @@ const required = {
       }
     }
     const byTeam = [...groups].map(([team, items]) => ({ team, items })).sort(by((g) => g.team ?? ""));
-    return { version: o.policy.version, notApplicable, presentCount, backlog, byTeam };
+    const classificationCoverage = needsClassification.length ? "partial" : "complete";
+    return { version: o.policy.version, classificationCoverage, needsClassification, notApplicable, presentCount, backlog, byTeam };
   },
 };
 

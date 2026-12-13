@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { collectDecisions, preflight } from "../session.mjs";
+import { randomBytes } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { examples } from "../sentry.examples.mjs";
+import { collectBatch, collectDecisions, preflight, replayBatch } from "../session.mjs";
 import { collectors } from "./sentry.mjs";
 import { tasks } from "./sentry.examples.mjs";
 import { cases } from "../../test/utility/eight/replay.ts";
@@ -46,7 +51,7 @@ test("workflow lookups are host selected, deduplicated and never turn HTTP 404 i
   });
   assert.deepEqual(reads,["101","102","103"].map(id=>"/api/0/organizations/111/workflows/"+id+"/"));
   assert.deepEqual(answer.incidents.map(i=>i.reason),
-    ["rule_mismatch","rule_mismatch","rule_unknown","matched","incident_mismatch","no_lookup"]);
+    ["rule_mismatch","rule_mismatch","rule_unknown","matched","incident_mismatch","outside_scope"]);
   assert.equal(answer.confirmedAbsent,0);
   assert.deepEqual(answer.recheck[0].incidents,["I0","I1"]);
   assert.match(answer.recheck[0].rule,/^w[a-f0-9]{22}$/);
@@ -127,7 +132,7 @@ test("existing synthetic CI exports preserve source gaps and use only present in
   const pair={synthetic:true,example:"toy",scopeAlias:"example",toyReferences,toyIndex};
   const same=await local(replay,pair);
   assert.deepEqual(same.confirmed,["submit","retry","cart"]);
-  assert.equal(same.checks.find(c=>c.error==="tax").result,"missing_issue");
+  assert.equal(same.checks.find(c=>c.error==="tax").result,"confirmed_absent");
   const other=await local(replay,{...pair,toyIndex:{...toyIndex,replayAlias:"other"}});
   assert.deepEqual(other.confirmed,[]);
   assert.deepEqual(other.collisions,["gateway","quantity"]);
@@ -135,4 +140,106 @@ test("existing synthetic CI exports preserve source gaps and use only present in
     await assert.rejects(local(replay,{...pair,toyIndex:{...toyIndex,...patch}}));
   }
   await assert.rejects(local(replay,{...pair,synthetic:false}));
+});
+
+test("workflow scope review separates unauthorized references from permitted uncertain rechecks",async()=>{
+  const options={...workflowOptions,workflowScope:{organizationId:"111",allowedIds:["101"]},
+    workflowIncidents:["105","105","105","101"].map((workflowId,i)=>({
+      organizationId:"111",incident:"I"+i,returnedIncident:"I"+i,workflowId,
+    }))};
+  const reads=[];
+  const answer=await providerAnswer(triage,options,path=>{
+    reads.push(path);
+    return new Response(null,{status:404});
+  });
+  assert.deepEqual(reads,["/api/0/organizations/111/workflows/101/"]);
+  assert.deepEqual(answer.recheck.map(r=>[r.affected,r.incidents]),[[1,["I3"]]]);
+  assert.deepEqual(answer.scopeReview.map(r=>[r.affected,r.incidents]),[[3,["I0","I1","I2"]]]);
+  assert.equal(answer.confirmedAbsent,0);
+  assert.deepEqual(answer.incidents.map(i=>i.reason),["outside_scope","outside_scope","outside_scope","rule_unknown"]);
+  assert.equal(answer.scopeReview[0].rule,answer.incidents[0].rule);
+  assert.notEqual(answer.scopeReview[0].rule,answer.recheck[0].rule);
+});
+
+test("release coverage distinguishes an exact selection from an incomplete version without disclosing extras",async()=>{
+  const options={...release,releaseProjects:{version,slugs:["api","web"]}};
+  const inspect=async extra=>{
+    const reads=[];
+    const result=await providerAnswer(baseline,options,(path,q)=>{
+      if (path.includes("/releases/")) return Response.json({version,projects:[{slug:"api",id:123},{slug:"web",id:456},...extra]});
+      reads.push(q.project);
+      return Response.json(Array.from({length:q.project==="123" ? 4 : 7},(_,i)=>({
+        project:{id:q.project},id:String(i+1),status:"unresolved",
+      })),{headers:{link:'<x>; rel="next"; results="false"'}});
+    });
+    assert.deepEqual(reads,["123","456"]);
+    assert.equal(result.exactTotal,11);
+    assert.equal(result.excludedProjects,extra.length);
+    return result;
+  };
+  const partial=await inspect([{slug:"secret-team",id:899987}]);
+  assert.equal(partial.releaseExactTotal,null);
+  assert.doesNotMatch(JSON.stringify(partial),/secret-team|899987/);
+  assert.equal((await inspect([])).releaseExactTotal,11);
+});
+
+test("synthetic integration check distinguishes explicit unlinked unknown link and unknown presence",async()=>{
+  const origin={scopeAlias:"example",replayAlias:"toy",capturedAt:now};
+  const pair={synthetic:true,example:"toy",scopeAlias:"example",
+    toyReferences:{...origin,references:{state:"complete",errorAliases:["A","B","C"]},associations:{state:"complete",records:[
+      {errorAlias:"A",outcome:"confirmed_unlinked",issueAlias:null},
+      {errorAlias:"B",outcome:"unknown",issueAlias:null},
+      {errorAlias:"C",outcome:"linked",issueAlias:"I"},
+    ]}},toyIndex:{...origin,issues:{state:"complete",records:[{issueAlias:"I",presence:"unknown",status:"unknown"}]}}};
+  const result=await local(replay,pair);
+  assert.deepEqual(result.confirmed,[]);
+  assert.deepEqual(result.checks.map(r=>[r.result,r.outcome,r.presence,r.status]),[
+    ["confirmed_unlinked","confirmed_unlinked",null,null],["unknown_link","unknown",null,null],
+    ["unknown_presence","linked","unknown","unknown"],
+  ]);
+  const row=pair.toyIndex.issues.records[0];
+  row.presence="confirmed_absent";
+  assert.equal((await local(replay,pair)).checks[2].result,"confirmed_absent");
+  row.status="resolved";
+  await assert.rejects(local(replay,pair));
+  row.presence="present";
+  assert.deepEqual((await local(replay,pair)).confirmed,["C"]);
+  pair.toyIndex.replayAlias="other";
+  const foreign=await local(replay,pair);
+  assert.deepEqual(foreign.confirmed,[]);
+  assert.equal(foreign.checks[2].result,"source_gap");
+  assert.equal(foreign.checks[2].status,"resolved");
+});
+
+test("Sentry replays all eleven scoped answers and independent policies without provider access",async t=>{
+  const directory=await mkdtemp(join(tmpdir(),"sentry-replay-"));
+  t.after(()=>rm(directory,{recursive:true,force:true}));
+  const offline={clock:()=>now*1000,env:{HUGR_MCP_HISTORY_KEY:randomBytes(32).toString("hex")}};
+  const policies={
+    "sentry/alert_noise_audit":{cadences:[{rule:"high",channel:"mail",stage:1,minimumSeconds:300}]},
+    "sentry/deploy_regression_report":{minimumRequests:50},
+    "sentry/release_regression_analysis":{eventVersions:{previous:"v1",rows:[{eventId:"a".repeat(32),version:"v2"}]}},
+  };
+  const all={...examples,...tasks};
+  assert.equal(Object.keys(all).length,11);
+  for (const [id,sample] of Object.entries(all)) {
+    const source={id,options:{...sample.options,...policies[id]}};
+    if (sample.mock) source.connection={region:"de"};
+    const config={version:1,bindScope:true,history:{directory,snapshotTtlSeconds:60},sources:[source]};
+    const {registry}=await collectBatch(config,{...offline,env:{...offline.env,SENTRY_AUTH_TOKEN:"synthetic"},
+      async fetchImpl(url) {
+        const {body,headers}=await sample.mock({path:url.pathname,query:Object.fromEntries(url.searchParams)});
+        return Response.json(body,{headers});
+      }});
+    const [tool]=registry.values();
+    const answer=await tool.invoke({},new AbortController().signal);
+    assert.ok(answer.structuredContent?.findings?.answer,id);
+    assert.ok(Buffer.byteLength(JSON.stringify(answer.structuredContent))<=20000);
+    const [saved]=(await replayBatch(config,offline)).registry.values();
+    assert.deepEqual(await saved.invoke({},new AbortController().signal),answer,id);
+    if (policies[id]) {
+      const changed={...config,sources:[{...source,options:sample.options}]};
+      await assert.rejects(replayBatch(changed,offline),{code:"snapshot_mismatch"});
+    }
+  }
 });

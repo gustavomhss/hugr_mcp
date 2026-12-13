@@ -13,7 +13,7 @@ const trigger = z.strictObject({ id: alias, policy: alias, at: time, destination
 const attempt = z.strictObject({ id: alias, trigger: alias, destination: alias, at: time });
 const receipt = z.strictObject({ id: alias, attempt: alias, destination: alias, at: time });
 export const source = z.strictObject({
-  account: alias, through: time.describe("Inclusive export cutoff for triggers, attempts and receipts in Unix seconds"),
+  account: alias, deadlineSeconds: z.int().min(0).max(31536000).optional(), through: time.describe("Inclusive export cutoff for triggers, attempts and receipts in Unix seconds"),
   triggers: z.strictObject({ coverage, rows: z.array(trigger).max(8) }),
   attempts: z.strictObject({ coverage, rows: z.array(attempt).max(32) }),
   receipts: z.strictObject({ coverage, rows: z.array(receipt).max(48) }),
@@ -23,6 +23,9 @@ export const source = z.strictObject({
 const confirmation = z.strictObject({ attempt: alias, receipt: alias, latencySeconds: time });
 const trace = z.strictObject({
   trigger: alias, destination: alias, stage: z.enum(["triggered", "attempted", "received"]),
+  firstSendSeconds: time.nullable(), firstReceiptSeconds: time.nullable(),
+  deadline: z.strictObject({ seconds: time, state: z.enum(["met", "late", "unknown"]),
+    overBySeconds: time.nullable() }).optional(),
   attempts: z.array(alias).max(32), confirmations: z.array(confirmation).max(32),
 });
 export const answer = z.strictObject({
@@ -83,7 +86,16 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       const r = receipts.find(r => r.attempt === a.id);
       return r ? [{ attempt: a.id, receipt: r.id, latencySeconds: r.at - a.at }] : [];
     });
+    const first = receipts.find(r => sends.some(a => a.id === r.attempt));
+    const firstReceiptSeconds = first ? first.at - t.at : null;
+    const seconds = d.deadlineSeconds;
+    const deadline: z.infer<typeof trace>["deadline"] = seconds === undefined ? undefined
+      : firstReceiptSeconds === null || issues.size ? { seconds, state: "unknown", overBySeconds: null }
+      : { seconds, state: firstReceiptSeconds <= seconds ? "met" : "late",
+        overBySeconds: Math.max(0, firstReceiptSeconds - seconds) };
     traces.push({ trigger: t.id, destination,
+      firstSendSeconds: sends.length ? sends[0]!.at - t.at : null, firstReceiptSeconds,
+      ...(deadline ? { deadline } : {}),
       stage: confirmations.length ? "received" : sends.length ? "attempted" : "triggered",
       attempts: sends.map(a => a.id), confirmations });
   }

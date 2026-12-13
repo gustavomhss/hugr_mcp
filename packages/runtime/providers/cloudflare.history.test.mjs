@@ -85,3 +85,36 @@ test("Host imports exclude API selectors and incremental identity is stable only
   changed.evaluations.ruleId = changed.devices[0].deviceId;
   assert.equal(posture.config.safeParse(changed).success, false);
 });
+
+test("Posture carries the observed failure run across contiguous batches",async()=>{
+  const start=first.options.through;
+  function batch(i,previous,edit=()=>{}) {
+    const at=start+60*i;
+    return run({...second,now:at+1},previous,o=>{
+      o.through=at;
+      o.evaluations.after=at-60;
+      o.evaluations.rows[0].at=at;
+      edit(o);
+    });
+  }
+  const pass=await run(first);
+  const fail=await batch(1,pass.saved);
+  const again=await batch(2,fail.saved);
+  const expected={since:start+60,count:2,lastPassAt:start};
+  assert.equal(again.result.devices[0].status,"persistent_failure");
+  assert.deepEqual(again.result.devices[0].failureRun,expected);
+  const third=await batch(3,again.saved);
+  assert.deepEqual(third.result.devices[0].failureRun,{...expected,count:3});
+  assert.deepEqual((await batch(3,third.saved)).result,third.result);
+  const gap=await batch(4,again.saved);
+  assert.equal(gap.result.devices[0].failureRun,undefined);
+  assert.deepEqual((await batch(5,gap.saved)).result.devices[0].failureRun,{since:start+240,count:2,lastPassAt:null});
+  const change=await batch(3,again.saved,o=>{o.evaluations.rows[0].version="two";});
+  assert.equal(change.result.devices[0].failureRun,undefined);
+  const conflict=await batch(3,again.saved,o=>o.evaluations.rows.push({...o.evaluations.rows[0],passed:true}));
+  assert.equal(conflict.result.devices[0].failureRun,undefined);
+  const next=await batch(4,conflict.saved);
+  assert.deepEqual((await batch(5,next.saved)).result.devices[0].failureRun,{since:start+240,count:2,lastPassAt:null});
+  again.saved.value.prefixes[0].at=start+60;
+  await assert.rejects(batch(3,again.saved));
+});

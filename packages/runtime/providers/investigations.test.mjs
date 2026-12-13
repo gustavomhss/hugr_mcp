@@ -34,7 +34,8 @@ test("six questions share a snapshot, report precise overlaps and distinguish me
   const latency = await ask(registry, "latency_spike");
   assert.equal(row(latency, "latency").metrics.deltaMs, 800);
   assert.deepEqual(latency.overlaps.find(r => r.related === id.interruptions),
-    { primary: id.latency, related: id.interruptions, start: start + 125, end: start + 160 });
+    { primary: id.latency, related: id.interruptions, start: start + 125, end: start + 160,
+      count: 1, totalSeconds: 35, longest: { start: start + 125, end: start + 160, seconds: 35 } });
   const impact = await ask(registry, "incident_blast_radius");
   assert.deepEqual(row(impact, "impacts").labels, ["api", "cart"]);
   assert.equal(impact.coverage, "partial");
@@ -360,4 +361,46 @@ test("a commercial recovery on a second intent removes the first intent's overla
   assert.equal(metrics.failedOnly, 0);
   assert.equal(result.outcome, "not_observed");
   assert.deepEqual(result.overlaps, []);
+});
+
+test("latency pairs count disjoint overlap and highlight the longest measurement interval", async () => {
+  const c = structuredClone(example);
+  const latency = source(c, "latency"), monitor = source(c, "interruptions");
+  const split = start + 300;
+  Object.assign(latency.query, { split, end });
+  for (const h of latency.data.histograms) {
+    if (h.start === start) h.end = split;
+    else Object.assign(h, { start: split, end });
+  }
+  c.sources = [latency, monitor];
+  delete c.finance;
+  const obs = monitor.options.observations;
+  obs.interruptions = [{ start: split, end: split + 5 }, { start: split + 50, end: split + 140 }];
+  const review = async () => ask(await investigate(c, offline), "latency_spike");
+  const result = await review();
+  assert.deepEqual(result.overlaps, [{ primary: id.latency, related: id.interruptions, start: split, end: split + 5,
+    count: 2, totalSeconds: 95, longest: { start: split + 50, end: split + 140, seconds: 90 } }]);
+  assert.equal(row(result, "latency").metrics.p95Method, "histogram");
+  assert.match(result.explanation, /do not establish spike onset/);
+  assert.match(result.nextCheck, /monitor/);
+  assert.doesNotMatch(result.nextCheck, /pool|mean/);
+  obs.interruptions.push(...Array.from({ length: 10 }, (_, i) => ({ start: split + 150 + i * 3, end: split + 151 + i * 3 })));
+  const many = await review();
+  assert(many.omittedIntervals > 0);
+  assert.equal(many.overlaps[0].totalSeconds, 105);
+  assert.equal(many.overlaps[0].count, 12);
+  obs.coverage = [];
+  const gap = await review();
+  assert.deepEqual(gap.overlaps, []);
+  assert.doesNotMatch(gap.nextCheck, /monitor|pool|mean/);
+});
+
+test("latency projection uses exact sample percentiles when the same histogram bucket masks a rise", () => {
+  const a = { state: "compared", baselineP95Ms: 500, recentP95Ms: 500, reweightedP95Ms: 500, worsenedRoutes: [],
+    exact: { baselineP95Ms: 200, recentP95Ms: 350, reweightedP95Ms: 350, worsenedRoutes: ["checkout"] } };
+  const projected = project.latency(a, { split: start, end });
+  assert.equal(projected.state, "observed");
+  assert.equal(projected.metrics.deltaMs, 150);
+  assert.equal(projected.metrics.p95Method, "samples");
+  assert.deepEqual(projected.labels, ["checkout"]);
 });

@@ -5,10 +5,10 @@ import {examples} from "./sentry.examples.mjs";
 
 const deploy = "sentry/deploy_regression_report", alerts = "sentry/alert_noise_audit";
 const latency = "sentry/latency_spike_investigation", issues = "sentry/release_regression_analysis";
-async function run(id, edit=()=>{}, overrides={}) {
+async function run(id, edit=()=>{}, overrides={}, queryScope=examples[id].query) {
   const e = examples[id], c = collectors[id];
   const config = c.config.parse({...e.options,...overrides});
-  assert.deepEqual(c.scope(config,e.now),e.query);
+  assert.deepEqual(c.scope(config,e.now),queryScope);
   const data = await c.collect(config,{now:e.now,async get(path,query) {
     assert.ok(path.startsWith("/api/0/organizations/acme/"));
     if (id!==issues) {
@@ -24,7 +24,7 @@ async function run(id, edit=()=>{}, overrides={}) {
   }});
   assert.doesNotMatch(JSON.stringify(data),/private|GET \/cart|acme/);
   const d = await import("@hugr/sentry/decision/"+id.split("/")[1]);
-  return d.answer.parse(d.analyze(d.input.parse(e.query),d.source.parse(data)));
+  return d.answer.parse(d.analyze(d.input.parse(queryScope),d.source.parse(data)));
 }
 
 test("compares explicit request outcomes in the rollout interval",async()=>{
@@ -105,4 +105,102 @@ test("Sentry URL-only cursors preserve the local query and reject conflicting in
   assert.equal(result.rules[0].candidateRepeats,1);
   for (const invalid of [link+'; cursor="0:2:0"',link.replace("project=-1","cursor=0:1:0")])
     await assert.rejects(run(alerts,r=>r.headers.set("link",invalid)));
+});
+
+test("notification cadence compares consecutive distinct sends within the exact rule channel and stage",async()=>{
+  const cadence={rule:"high",channel:"mail",stage:1,minimumSeconds:300};
+  const start=examples[alerts].options.start-100;
+  const read=cadences=>run(alerts,r=>{
+    const row=r.body.data[0];
+    r.body.data=[310,0,10,10].map(i=>({...row,"tag[send_id, string]":"send"+i,
+      "tag[open_time, string]":String(start),timestamp:new Date((start+i)*1000).toISOString()}));
+  },{start,cadences},{...examples[alerts].query,start});
+  const {rules,repetitions:[group],duplicateSends}=await read([cadence]);
+  assert.equal(duplicateSends,1);
+  assert.equal(rules[0].candidateRepeats,2);
+  assert.deepEqual(group.intervalSeconds,[10,300]);
+  assert.deepEqual(group.cadence,{minimumSeconds:300,earlyCount:1,earlySends:[{send:group.laterSends[0],at:start+10}]});
+  for (const policy of [undefined,[{...cadence,stage:2}]]) {
+    const answer=await read(policy);
+    assert.equal(answer.repetitions[0].cadence,undefined);
+    assert.deepEqual(answer.repetitions[0].intervalSeconds,[10,300]);
+  }
+  for (const rows of [[cadence,cadence],[{...cadence,channel:"other"}],[{...cadence,minimumSeconds:0}]])
+    await assert.rejects(read(rows));
+});
+
+test("release volume threshold preserves observed direction for tiny and sufficient pairs",async()=>{
+  const d=await import("@hugr/sentry/decision/deploy_regression_report");
+  const deployment={...examples[deploy].query,previous:"v1",start:1,end:2};
+  const counters=["canary","main"].flatMap(route=>["v2","v1"].map(version=>({
+    route,version,start:1,end:2,requests:version==="v2" && route==="canary" ? 1 : 100,
+    withError:version==="v1" ? 0 : route==="canary" ? 1 : 10,
+  })));
+  const evaluate=(rows,coverage="complete")=>d.answer.parse(d.analyze(examples[deploy].query,
+    d.source.parse({deployment,minimumRequests:50,traffic:{environment:"prod",coverage,counters:rows}})));
+  assert.deepEqual(evaluate(counters).windows.map(w=>[w.assignedRate,w.deltaPercentagePoints,w.sufficientVolume]),
+    [["higher",100,false],["higher",10,true]]);
+  assert.equal(evaluate(counters.slice(0,1)).windows[0].sufficientVolume,null);
+  assert.equal(evaluate(counters,"partial").windows[1].sufficientVolume,null);
+  assert.equal((await run(deploy,undefined,{minimumRequests:1})).windows[0].sufficientVolume,true);
+  assert.equal((await run(deploy)).windows[0].sufficientVolume,undefined);
+  await assert.rejects(run(deploy,undefined,{minimumRequests:0}));
+});
+
+test("latency exposes exact movement within one bucket and retains histogram uncertainty",async()=>{
+  const edit=r=>{
+    const sample=r.body.data[0],early=sample["span.duration"]===100;
+    r.body.data=Array.from({length:100},(_,i)=>({...sample,"span.duration":early ? 120 : 480,
+      "transaction.span_id":String((early ? 1 : 101)+i).padStart(16,"0")}));
+  };
+  const result=await run(latency,edit);
+  assert.deepEqual([result.baselineP95Ms,result.recentP95Ms,result.reweightedP95Ms],[500,500,500]);
+  assert.deepEqual(result.exact,{baselineP95Ms:120,recentP95Ms:480,reweightedP95Ms:480,deltaMs:360,worsenedRoutes:["cart"]});
+  assert.deepEqual(result.routes[0].exact,{baselineP95Ms:120,recentP95Ms:480});
+  assert.deepEqual(result.worsenedRoutes,[]);
+  const d=await import("@hugr/sentry/decision/latency_spike_investigation");
+  const {query}=examples[latency],{service,start,split,end}=query;
+  const first={route:"cart",start,end:split,counts:[0,1]};
+  const second={...first,start:split,end};
+  const evaluate=histograms=>d.answer.parse(d.analyze(query,d.source.parse({service,histograms,upperMs:[100,500],coverage:"complete"})));
+  const coarse=evaluate([first,second]);
+  assert.equal(coarse.exact,undefined);
+  assert.deepEqual(coarse.histogramRanges.reweighted,{aboveMs:100,throughMs:500});
+  assert.deepEqual(coarse.routes[0].baselineRange,coarse.histogramRanges.baseline);
+  assert.throws(()=>evaluate([{...first,durationsMs:[120]},second]));
+  for (const ms of [99,501,-1]) assert.throws(()=>evaluate([{...first,durationsMs:[ms]},{...second,durationsMs:[480]}]));
+  const a={...first,durationsMs:[120.25]},b={...second,durationsMs:[480.5]};
+  assert.equal(evaluate([a,b]).exact.deltaMs,360.25);
+  assert.equal(evaluate([a,b,{...a,durationsMs:[125]}]).state,"conflict");
+});
+
+test("recurrence groups use independent event versions only after a known resolution",async()=>{
+  const e=examples[issues],c=collectors[issues];
+  const d=await import("@hugr/sentry/decision/release_regression_analysis");
+  const cohort=["A","B","C"].map((alias,i)=>({id:String(77+i),alias,state:"resolved"}));
+  const rows=[{eventId:"a".repeat(32),version:"v1"},{eventId:"b".repeat(32),version:"v2"}];
+  const evaluate=async (bindings,patch={})=>{
+    const options=c.config.parse({...e.options,issues:cohort,eventVersions:{previous:"v1",rows:bindings},...patch});
+    const data=await c.collect(options,{now:e.now,async get(path,query){
+      const response=await e.mock({path:path.replace(/issues\/\d+\//,"issues/77/"),query});
+      const id=path.split("/")[6];
+      if (Array.isArray(response.body)) Object.assign(response.body[0],{groupID:id,eventID:"abc"[Number(id)-77].repeat(32)});
+      else response.body.id=id;
+      return response;
+    }});
+    assert.doesNotMatch(JSON.stringify(data),/aaaaaaaa|bbbbbbbb|cccccccc/);
+    return d.answer.parse(d.analyze(e.query,d.source.parse(data)));
+  };
+  const result=await evaluate(rows);
+  assert.deepEqual(result.recurring,["A","B","C"]);
+  assert.deepEqual(result.recurringByVersion,{previousVersion:"v1",previous:["A"],release:["B"],unknown:["C"]});
+  assert.deepEqual((await evaluate(rows,{transitions:{coverage:"partial",rows:[]}})).recurringByVersion.release,[]);
+  for (const invalid of [[...rows,rows[0]],[{...rows[0],version:"v3"}],[{...rows[0],eventId:"f".repeat(32)}]])
+    await assert.rejects(evaluate(invalid));
+  const data={...e.query,start:1,end:5,baseline:{coverage:"complete",rows:[{issue:"D",state:"open"}]},
+    occurrences:{coverage:"complete",rows:[{issue:"D",id:"a",at:1},{issue:"D",id:"b",at:3},{issue:"D",id:"c",at:4}]},
+    transitions:{coverage:"complete",rows:[{issue:"D",id:"r",action:"resolved",at:2}]},
+    eventVersions:{previous:"v1",rows:[{event:"a",version:"v2"},{event:"b",version:"v1"}]}};
+  assert.deepEqual(d.analyze(e.query,d.source.parse(data)).recurringByVersion,
+    {previousVersion:"v1",previous:["D"],release:[],unknown:["D"]});
 });

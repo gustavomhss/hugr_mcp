@@ -18,13 +18,15 @@ export const source = z.strictObject({
     volume: alias, at: time, capacityMiB: size, freeMiB: size.nullable(),
   })).max(144),
 });
+const duration = z.int().min(0).max(8_640_000_000_000);
 const row = z.strictObject({
   volume: alias, samples: z.number().int().min(0).max(144),
   capacityMiB: size.nullable(), freeMiB: size.nullable(),
   declineMiBPerInterval: size.nullable(),
-  secondsToThreshold: z.number().int().min(0).max(8_640_000_000_000).nullable(),
+  secondsToThreshold: duration.nullable(),
+  scenarioSeconds: z.strictObject({ earliest: duration, latest: duration }).optional(),
   state: z.enum(["within", "beyond", "already_low", "partial", "missing", "stale",
-    "conflict", "resized", "gap", "insufficient", "inconsistent"]),
+    "conflict", "resized", "gap", "insufficient", "inconsistent", "inconclusive"]),
 });
 export const answer = z.strictObject({
   account: alias, coverage, intervalSeconds: z.number().int().min(1).max(86400),
@@ -61,10 +63,15 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     const margin = latest.freeMiB * 100 - thresholdPercent * latest.capacityMiB;
     if (margin <= 0) return { ...result, state: "already_low", secondsToThreshold: 0 };
     if (result.samples < 3) return { ...result, state: stop };
-    const decline = unique[1]!.freeMiB! - latest.freeMiB;
-    if (decline <= 0 || unique.slice(1, result.samples).some((r,i) =>
-        r.freeMiB! - unique[i]!.freeMiB! !== decline)) return { ...result, state: "inconsistent" };
+    const declines = unique.slice(1, result.samples).map((r,i) => r.freeMiB! - unique[i]!.freeMiB!);
+    const decline = Math.min(...declines), fastest = Math.max(...declines);
+    if (decline <= 0) return { ...result, state: "inconsistent" };
     const seconds = Math.ceil(margin * intervalSeconds / (100 * decline));
+    if (fastest !== decline) {
+      const earliest = Math.ceil(margin * intervalSeconds / (100 * fastest));
+      return { ...result, scenarioSeconds: { earliest, latest: seconds },
+        state: seconds <= horizonSeconds ? "within" : earliest > horizonSeconds ? "beyond" : "inconclusive" };
+    }
     return { ...result, declineMiBPerInterval: decline, secondsToThreshold: seconds,
       state: seconds <= horizonSeconds ? "within" : "beyond" };
   });

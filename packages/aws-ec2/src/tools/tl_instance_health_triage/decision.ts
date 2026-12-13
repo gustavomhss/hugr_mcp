@@ -18,14 +18,22 @@ export const source = z.strictObject({
   scopeAlias: alias, group: alias, coverage: z.enum(["complete", "partial", "unavailable"]),
   periodSeconds: z.int().min(1).max(86400),
   gridStart: time, gridEnd: time,
-  instances: z.array(alias).max(6).describe("Fixed selected group membership across this export"),
+  selectedAt: time.optional(),
+  intervals: z.array(z.strictObject({ instance: alias, start: time, end: time })).max(30).optional(),
+  instances: z.array(alias).max(6).describe("Selected instances, restricted to membership intervals when supplied"),
   checks: z.array(check).min(1).max(3),
   readings: z.array(reading).max(80),
 }).refine(d => d.gridEnd > d.gridStart && (d.gridEnd - d.gridStart) % d.periodSeconds === 0 &&
-  d.readings.every(r => d.instances.includes(r.instance) && r.at >= d.gridStart && r.at < d.gridEnd &&
+  (!d.intervals || (d.selectedAt !== undefined && d.selectedAt >= d.gridEnd &&
+    d.instances.every(id => d.intervals?.some(w => w.instance === id)) &&
+    d.intervals.every((w, i, all) => d.instances.includes(w.instance) && w.start < w.end &&
+      w.start >= d.gridStart && w.end <= d.gridEnd && (w.start - d.gridStart) % d.periodSeconds === 0 &&
+      (w.end - d.gridStart) % d.periodSeconds === 0 &&
+      !all.some((other, j) => i !== j && other.instance === w.instance && other.start < w.end && w.start < other.end)))) &&
+  d.readings.every(r => (!d.intervals || d.intervals.some(w => w.instance === r.instance && w.start <= r.at && r.at < w.end)) && d.instances.includes(r.instance) && r.at >= d.gridStart && r.at < d.gridEnd &&
     (r.at - d.gridStart) % d.periodSeconds === 0));
 
-const sample = z.enum(["ok", "failed", "stopped", "missing", "unknown", "conflict"]);
+const sample = z.enum(["ok", "failed", "stopped", "outside_group", "missing", "unknown", "conflict"]);
 const line = z.strictObject({
   instance: alias, check,
   latest: sample, lastFailure: time.nullable(),
@@ -36,6 +44,7 @@ const line = z.strictObject({
 export const answer = z.strictObject({
   status: z.enum(["group_mismatch", "invalid_window", "empty", "complete", "partial", "conflict"]),
   periodSeconds: z.int().min(1).max(86400),
+  selectedAt: time.optional(),
   lines: z.array(line).max(18),
 });
 type Result = z.infer<typeof answer>;
@@ -58,6 +67,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const { periodSeconds, gridStart, gridEnd } = host;
   const result: Result = { status: "group_mismatch", periodSeconds, lines: [] };
   if (group !== host.group) return result;
+  if (host.selectedAt !== undefined) result.selectedAt = host.selectedAt;
   const slots = (end - start) / periodSeconds;
   if (start < gridStart || end > gridEnd || (start - gridStart) % periodSeconds !== 0 ||
       !Number.isInteger(slots) || slots < 1 || slots > 12) return { ...result, status: "invalid_window" };
@@ -68,7 +78,9 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       const row: Line = { instance, check: kind, latest: "unknown", lastFailure: null,
         runs: [], recoveries: [], timeline: [] };
       for (let at = start; at < end; at += periodSeconds) {
-        const value = resolve(rows.filter(r => r.at === at), kind);
+        const member = !host.intervals || host.intervals.some(w =>
+          w.instance === instance && w.start <= at && at < w.end);
+        const value = member ? resolve(rows.filter(r => r.at === at), kind) : "outside_group";
         if (value === "conflict") result.status = "conflict";
         if ((value === "missing" || value === "unknown") && result.status === "complete") result.status = "partial";
         if (value === "failed") {

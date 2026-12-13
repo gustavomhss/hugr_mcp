@@ -232,7 +232,8 @@ const cost = {
       charges.push({id:row.id,members:[row.id],minor:Number(whole)*100+Math.round(mills/10)});
     }
     history.save();
-    return {account,start,end,currency:"USD",inventory,billing:usageOnly?"unavailable":billing,usage,instances,charges,cpu};
+    return {account,start,end,currency:"USD",inventory,billing:usageOnly?"unavailable":billing,usage,instances,charges,cpu,
+      ...(usage==="partial" ? {completeCpuIds:cpu.map(r=>r.id)} : {})};
   },
 };
 

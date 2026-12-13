@@ -78,10 +78,22 @@ const charge = z.object({
 const charges = z.object({
   object: z.literal("list"), url: z.literal("/v1/charges"), has_more: z.boolean(), data: z.array(charge).max(100),
 });
+// Use integer arithmetic for the display too. Stripe charge amounts retain
+// two decimal places for ISK and UGX even on zero-decimal payment amounts.
+function displayDelta(currency, minor) {
+  if (!Intl.supportedValuesOf("currency").includes(currency)) return currency + " " + minor + " minor units";
+  const digits = ["ISK", "UGX"].includes(currency) ? 2 :
+    new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+  const value = String(Math.abs(minor)).padStart(digits + 1, "0");
+  return currency + " " + (minor < 0 ? "-" : "") +
+    (digits ? value.slice(0, -digits) + "." + value.slice(-digits) : value);
+}
+
 async function stripeCharges(io, { options, baseline, start, end }) {
   const { currency, customer, live } = options;
   const seen = new Set();
-  let cursor, previous = end, before = 0, after = 0, excluded = 0, pending = 0;
+  const before = { minor: 0, captures: 0, pending: 0 }, after = { ...before };
+  let cursor, previous = end, excluded = 0;
   do {
     const { body } = await io.get("/v1/charges", {
       "created[gte]": String(baseline), "created[lt]": String(end), limit: "100",
@@ -95,16 +107,25 @@ async function stripeCharges(io, { options, baseline, start, end }) {
       previous = row.created;
       seen.add(row.id);
       if (row.currency !== currency) { excluded++; continue; }
-      if (row.status === "pending") pending++;
+      const period = row.created < start ? before : after;
+      if (row.status === "pending") period.pending++;
       if (row.status !== "succeeded") { requireThat(!row.amount_captured); continue; }
-      if (row.created < start) before += row.amount_captured;
-      else after += row.amount_captured;
+      if (row.amount_captured > 0) {
+        period.captures++;
+        period.minor += row.amount_captured;
+      }
     }
     cursor = page.has_more ? page.data.at(-1).id : null;
   } while (cursor);
   requireThat(seen.size > excluded, "no_data");
-  return comparison("gross_captured", currency.toUpperCase(), before, after, {
-    charges: seen.size - excluded, excludedCurrency: excluded, pending, live, scope: customer ? "customer" : "account",
+  const code = currency.toUpperCase();
+  return comparison("gross_captured", code, before.minor, after.minor, {
+    charges: seen.size - excluded, excludedCurrency: excluded, live, scope: customer ? "customer" : "account",
+    pending: before.pending + after.pending, beforePending: before.pending, afterPending: after.pending,
+    beforeCaptures: before.captures, afterCaptures: after.captures,
+    beforeAverageMinor: before.captures ? before.minor / before.captures : null,
+    afterAverageMinor: after.captures ? after.minor / after.captures : null,
+    deltaDisplay: displayDelta(code, after.minor - before.minor),
   });
 }
 
