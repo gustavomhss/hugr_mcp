@@ -124,7 +124,7 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
       await refreshCounts();
       assert.equal(reads, before);
       assert.equal(additionalProviderReads, 0);
-      return { result, input: tool.inputSchema };
+      return { result, input: tool.inputSchema, output: tool.outputSchema, annotations: tool.annotations };
     } finally {
       if (packaged) await packaged.close(registry);
       else { await client.close(); await server.close(); }
@@ -220,6 +220,7 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
     return {
       reads: before, identityReads: identityReads / (fields.length ? 3 : 2), additionalProviderReads, answer, fixed,
       selection: { version: 1, bindScope: true, sources: config.sources },
+      input: original.input, boundInput: compact.input, output: original.output, annotations: original.annotations,
       args, fields, findings: compact.result.structuredContent.findings,
     };
   } finally {

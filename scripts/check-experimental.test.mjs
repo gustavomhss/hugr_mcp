@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { archive, archiveName, packageName, tag, version } from "../packages/runtime/bin/release.mjs";
 import {
-  containedPath, expectedFiles, checkArchiveListing, checkManifest, checkProjectInput, checkExperimental,
+  containedPath, expectedFiles, checkArchiveListing, checkManifest, checkReleaseDocs, checkProjectInput, checkExperimental,
 } from "./check-experimental.mjs";
 
 const entries = expectedFiles.map(path => "package/" + path);
@@ -13,7 +14,7 @@ const metadata = entries.map(path =>
   (path === "package/bin/hugr-mcp-experimental.mjs" ? "-rwxr-xr-x" : "-rw-r--r--")
   + " 0/0 1 1985-10-26 08:15 " + path);
 const manifest = {
-  name: "hugr-mcp-experimental", version: "0.2.0-beta.2", private: true, license: "MIT", type: "module",
+  name: "hugr-mcp-experimental", version, private: true, license: "MIT", type: "module",
   engines: { node: ">=22.12.0" }, bin: { "hugr-mcp-experimental": "bin/hugr-mcp-experimental.mjs" },
   files: expectedFiles.filter(path => path !== "package.json"),
 };
@@ -21,6 +22,29 @@ const manifest = {
 test("accepts only the seven declared files with safe archive modes", () => {
   checkArchiveListing(entries.join("\n"), metadata.join("\n"));
   checkManifest(manifest);
+});
+
+test("binds the operational package and GitHub asset to a single release", () => {
+  assert.equal(packageName, "hugr-mcp-experimental");
+  assert.equal(tag, "v" + version);
+  assert.equal(archiveName, packageName + "-" + version + ".tgz");
+  assert.equal(archive, "https://github.com/gustavomhss/hugr_mcp/releases/download/" + tag + "/" + archiveName);
+  assert.throws(() => checkManifest({ ...manifest, name: "hugr-mcp" }));
+  assert.throws(() => checkManifest({ ...manifest, version: "0.2.0-beta.2" }));
+});
+
+test("rejects stale, substituted or missing package instructions alongside valid examples", () => {
+  const demo = { command: "npx", args: ["--yes", "--ignore-scripts", "--package=" + archive, packageName, "--demo"] };
+  const block = "```json\n" + JSON.stringify({ mcpServers: { hugr: demo } }) + "\n```\n";
+  checkReleaseDocs(block + '```json\n["/path/to/bin.mjs", "--demo"]\n```\n', { demo: true });
+  for (const extra of [
+    block.replace("--ignore-scripts", "--force"),
+    block.replace(archive, "https://example.invalid/" + archiveName),
+    "tar -xzf hugr-mcp-experimental-0.2.0-beta.2.tgz",
+    archive.replace(tag, "v0.2.0-beta.2").replace(archiveName, "investigation.json"),
+  ]) assert.throws(() => checkReleaseDocs(block + extra, { demo: true }));
+  assert.throws(() => checkReleaseDocs("", {}));
+  assert.throws(() => checkReleaseDocs("--package=" + archive, { demo: true }));
 });
 
 test("rejects traversal, absolute, ambiguous and non-string provenance paths before IO", () => {
@@ -62,6 +86,7 @@ test("rejects source loaders, production registry, legacy handlers and fixture i
   checkProjectInput([...decisions][0], decisions);
   checkProjectInput("packages/runtime/bin/local-decisions-bundle.mjs", decisions);
   checkProjectInput("packages/runtime/bin/configure.mjs", decisions);
+  checkProjectInput("packages/runtime/bin/release.mjs", decisions);
   for (const name of ["refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "artifacts", "sentry.pagination", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",
     "tasks/cloudflare", "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel"]) {
     checkProjectInput("packages/runtime/providers/" + name + ".mjs", decisions);

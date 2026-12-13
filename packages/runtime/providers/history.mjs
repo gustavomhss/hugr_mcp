@@ -1,8 +1,8 @@
 // Opt-in, private, single-writer history. One encrypted batch replaces the
 // previous one only after every selected source has validated successfully.
 import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
-import { mkdir, lstat, open, rename, unlink, access, constants } from "node:fs/promises";
-import { isAbsolute, join, dirname } from "node:path";
+import { mkdir, lstat, open, rename, unlink, access, constants, realpath, writeFile } from "node:fs/promises";
+import { isAbsolute, join, dirname, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 import { loadBytes } from "./files.mjs";
 import { CollectionFailure, credentialIdentity } from "./transport.mjs";
@@ -179,5 +179,27 @@ export async function withHistory(config, dependencies, collect) {
       try { await handle.close(); await unlink(lock); }
       catch { fail("history_lock"); }
     }
+  }
+}
+
+// Only copy the operator's selection. Keep inline evidence, time bounds and
+// source order exact, and never copy checkpoints into the next collection.
+export async function createUpgradeSelection(raw, destination) {
+  try {
+    if (resolve(destination) !== destination) fail("upgrade_destination");
+    const parent = dirname(destination);
+    await checkDirectory(parent);
+    const fromStore = relative(await realpath(raw.history.directory), await realpath(parent));
+    if (fromStore !== ".." && !fromStore.startsWith(".." + sep)) fail("upgrade_destination");
+    const history = { ...raw.history, directory: join(destination, "history") };
+    settings.parse(history);
+    const bytes = JSON.stringify({ ...raw, history }) + "\n";
+    if (Buffer.byteLength(bytes) > 1024 * 1024) fail("upgrade_destination");
+    await mkdir(destination, { mode: 0o700 });
+    await checkDirectory(destination);
+    await mkdir(history.directory, { mode: 0o700 });
+    await writeFile(join(destination, "selection.json"), bytes, { mode: 0o600, flag: "wx" });
+  } catch {
+    fail("upgrade_destination");
   }
 }

@@ -1,0 +1,914 @@
+{
+  "format": 1,
+  "questions": [
+    {
+      "id": "aws-cloudwatch/alarm_triage",
+      "name": "cloudwatch_alarm_explanation",
+      "host": "9b032be69135fd873e18122f0f77232c4c60befe63519aad7b37cca04ec54f16",
+      "input": "1d5a362a88211f689e8cbdaa7ad5ea0b4c9377349352b4db62517e9329fb357d",
+      "output": "b2afb68da972bb513763668ae5603a96347567436013b714ab12e9c6eefe21ea",
+      "example": "f791697f10f30c172df559f81d6ffe53d4088e4634ceda72cd0b67728ad31903"
+    },
+    {
+      "id": "aws-cloudwatch/log_error_investigation",
+      "name": "cloudwatch_error_recurrence",
+      "host": "bd0c87b51443724278b25a04ce02b831432ab73e8c2a9403f8de551ab21a464e",
+      "input": "39c779ca0e3c22beaf9e04cb54deab6f24b99df74b4e9198b648728cdeb9f72c",
+      "output": "a5f8d1a9bbb8af5735a83f1f5ebd6de41d22d2188ffc1950b8d41419e9efe42c",
+      "example": "05e101500a49ade439c5934df9c298fae0bc55cbd264b156d5b170a02e7146ba"
+    },
+    {
+      "id": "aws-ec2/instance_health_triage",
+      "name": "ec2_check_history",
+      "host": "99c3920c5c18c6c54c8cb279808d0130e18dd49ad2b31e321d2188ab262799c7",
+      "input": "29d5212c8e02687a03bfdba96a5602d8d7456ff112bd7900418b7c6e77ed1542",
+      "output": "7a157cecadd8fcf6d7b897b94de930c6022e994b2854b61cf49df31ea087a4ba",
+      "example": "0f70b20c0a9a3954fedea4f5442286ba0f0c8e6edb21ebc0aa778298b3b33ea1"
+    },
+    {
+      "id": "aws-lambda/concurrency_capacity_planner",
+      "name": "lambda_reservation_headroom",
+      "host": "2c461fbb6723341c4b0b6364bf8e23da2512aee5c73ff200779f7767558c4a58",
+      "input": "2b87d4a615f420e8ef0e85977cb1e3e13cf8d31a69c5e1f9f2b0e169258913b6",
+      "output": "3e80d867eaa37b78ad7ad7ccae07f529b71377bc86b847a632b88a0fdab3fb22",
+      "example": "c537035793c5b295b5f071a622f0a6ee0c32da3cd1ec6d6c544b8b399d2381b7"
+    },
+    {
+      "id": "aws-rds/db_cost_optimizer",
+      "name": "rds_attributed_cost_review",
+      "host": "cee003f98826bef141d044472270f8e2cb4b6dcde5d73b64cb07163710d70e60",
+      "input": "9d1b6f14b9ffdea84ff925faf19e55ada24b66a04487b4a06e4a432d7b8c9972",
+      "output": "8fb6d1367791b0ddc4c4bd668816eb42858039ad6efea9189d0070dd3b553f90",
+      "example": "d449f9dbf01438bafc36e86ee62bd79c28d1dbb717885e2be44d4083a0a0c047"
+    },
+    {
+      "id": "aws-rds/db_instance_health",
+      "name": "rds_storage_trend",
+      "host": "7f1e4a4fecb25c024c01db01646289450fcc0a20c33f5a844614c6e25c2a999b",
+      "input": "88d5eab10b9502f4cac8f622978f98408c2eb95f636a96320c34cc6c7fe905a9",
+      "output": "94cffc258632f4137b88f49645931bdb2888462644283fe7dfecc23d7a5da253",
+      "example": "c9103944d7dd499179da463024845a1932e5911c355e3c31ff0788ee5f48ef5f"
+    },
+    {
+      "id": "aws-security/secrets_rotation_compliance",
+      "name": "secrets_rotation_deadlines",
+      "host": "b279face00993cd710ebe2b7d8c29f77ee64968a73659725db3b802c7bdb0340",
+      "input": "97ecae0c685348489319e19018755584a71395c7628a8dbb8adb4989abb0a154",
+      "output": "46733c6d2ad5176d06d317accb63c5d30ebef15970938bf8c812d2fe51dbd1ef",
+      "example": "541c1e8df5b2e3df0436e14dc6dccc038cd5d166724e48be8b5be73ea3b4cf88"
+    },
+    {
+      "id": "aws-iam/role_permission_blast_radius",
+      "name": "iam_role_revision_review",
+      "host": "ac06f98c6324e9298d719b8387d7587f351fbbdb7eba646f8f8cb921b646144c",
+      "input": "c7efa521be55f640c74c03c04b8f3d096c97f8cbe011fc00d9d7593a1390367c",
+      "output": "67f21dc82107d24699d55578c6042b64627759804485fffa9ba80f480a5934df",
+      "example": "c400fb18a84cdb764e6e0d7d2bbb954837ce8ce221472831833671f5c0e5094e"
+    },
+    {
+      "id": "cloudflare/account_security_investigation",
+      "name": "cloudflare_actor_history",
+      "host": "c7fd20f593f8945b919fb98d3332efcaa87b9910b3f1a738582c522b7c44c06e",
+      "input": "4e90a2f527ece5770d2c28ce918036a12f54a5dbfb371e18c61665643f4a5b5c",
+      "output": "2738c23b9864b4fe733dcf7d6589cff7a74890f46e2aabe81396a1fff183f6df",
+      "example": "aa1c3656e3b92b6afd1671d6751217d9a8399475abf5264130f07bcff00cb11d"
+    },
+    {
+      "id": "cloudflare/connectivity_investigation",
+      "name": "cloudflare_fleet_transitions",
+      "host": "09aa7cc742730906a935b1b6f746ba7953a6d31a23be67d3be6aa5ab3fccb021",
+      "input": "a572faf36d71231dcb85d657317b7795bea85fc00e4f10145c8b701edb9aa64f",
+      "output": "173f29fcb8a7a9081cd862270154dddbee135a159005c83dc93975fca7c83eeb",
+      "example": "2423b1999bd92c0e504097e4f9f7e83c25c0661582bf692c695d8114275f61fc"
+    },
+    {
+      "id": "cloudflare/device_posture_triage",
+      "name": "cloudflare_device_regressions",
+      "host": "a37d0bfd4b37a272a9e8807d555dbd2400e66f0a1a5e4946b8bb42779301b3d2",
+      "input": "d9b5d6c66ebbafb32390a68086522d6b90509246d641e6f19f9e3a771fdf2b30",
+      "output": "96b31d5a64f2759d0694874d5eb03c6bb6746c08fe7123db8a57027c52c8fbad",
+      "example": "1f36818b74ae9207a6c7cb432cb24587acfa4c560b874126985ccaa19c0dc54f"
+    },
+    {
+      "id": "cloudflare/dns_incident_triage",
+      "name": "cloudflare_dns_plan_diff",
+      "host": "81d6d711506d8fda090954e4736cfa8816daf15fd7d31e39007f1f744f5907df",
+      "input": "d28ad27be1bb3924b655296bc4f630e8bf365cf836c6aba57d5152e43428abbd",
+      "output": "5d3288d6f913d91dafb6e79df132b172cfdce913e08184065e55decfef93255e",
+      "example": "d6a521274d603b1dbd8bdc73d07edc3af48637baa3e279790c6529403216e992"
+    },
+    {
+      "id": "cloudflare/sre_alert_investigation",
+      "name": "cloudflare_notification_receipts",
+      "host": "07d541088576e003c30b334555010a0d8159d36dd0e7593e87c7729d611decce",
+      "input": "c33f0e9f440b1287ea3769b2918ec5048201fbc9b961ab222144028f8b00de47",
+      "output": "ccb5fd33ed1a2f23272fb4b7a544ff8c1ba17aab1a8e00f068eea6dc4a403dec",
+      "example": "0c53c9d8f33d1f4a22ee756a8e264cc6dbbffba92787e19ce0e69887264532be"
+    },
+    {
+      "id": "cloudflare/worker_dependency_diagnosis",
+      "name": "cloudflare_worker_target_review",
+      "host": "67dda72a99ae095a09d87a8affb96ce0cde5218f9bc50a6226308a774ec4a1b4",
+      "input": "9ea1eabe22fcdbeb48c67ff8f18a4ccda361fd677e8b536cbef1215f229c48d4",
+      "output": "af1f9416c00ce8cc218fc5b9c74ad774e4b12e601d271071e5a91f08778bb799",
+      "example": "f9332a238c2543d49cde725cf5fd48f1bf54aa9d228e3acdb4b5658574206b0a"
+    },
+    {
+      "id": "stripe/account_capability_inspector",
+      "name": "stripe_requirement_deadlines",
+      "host": "91c90279a756f89d53c2f9dc6652ba44d8f744b3e9128a2d1b7c6e1094554075",
+      "input": "9359cfda28c3b1a0e515248033d99e2f6952125d329d06a6daad1d1685f3cebb",
+      "output": "ad45f319e4d1620a65e29d408b4825f41d54e81f156123a4d12c59e331b78c9b",
+      "example": "7a90a377eece8b37d70aed581c573c3a3f14ce9b8ddf035462811bdc7501529a"
+    },
+    {
+      "id": "stripe/cancellation_spike_analysis",
+      "name": "stripe_cancellation_cohorts",
+      "host": "35d96d2a965be6fceebebf86dacc138c4ba261d230ef77ba0da2679a9e392916",
+      "input": "27feeba62bfdd08dd74f010508ef579607bcc60b182c328b6ebbfa224b705946",
+      "output": "37a2445a1e5d6bf4854eec64654945713bb6bb3d50bee0a7546f47bd543ad637",
+      "example": "b9185004a3c20eeda855abd18dd1c4f10972f740ee1c341c0d4645b98df4fe5e"
+    },
+    {
+      "id": "stripe/entitlement_rollout_verifier",
+      "name": "stripe_entitlement_gaps",
+      "host": "aa9eb1768e114781d54c6dacdbd31694a589ca36848febb779114d161d8a6643",
+      "input": "6bb455a55bc43d1a6ed303e5fe16aecad589897ba2cf47bd8149b059cacd403f",
+      "output": "bba69e3cb99a995b45587be5fc77b23c16e3ab1cc0fa6096cc0885dea540d95a",
+      "example": "1d7015af35de316b2e560cd847a5bc92a32ab58f94d4df68251dc3cade5538d5"
+    },
+    {
+      "id": "stripe/ops_charge_refund_resolver",
+      "name": "stripe_refund_reconciliation",
+      "host": "1a93d603c385d3dec102c0f3ba6b992ac235f5d81ce5ccd0eb79c2bb1b653239",
+      "input": "5f2130068bba20f0ba3dd97f79c656c1f1bcf735f86b19bd7c14b8d54c266286",
+      "output": "4168b4b54a95f10f1d5cf5f54e81f9c0130c1fcdd2e57716c7fe6c91233f347d",
+      "example": "0b0ff535ef078181f10dd3eaa099bff234a6203554a9dfd27d71e94833331968"
+    },
+    {
+      "id": "stripe/payment_failure_triage",
+      "name": "stripe_order_recovery",
+      "host": "d037df7074ad23db3ee3d42fcbee47c4049dc62f37126f14ed11c80c80cf29bd",
+      "input": "b321a59ea7e22b72c77abd1d4ef1b2d530536d9ce6ef6ae3176e63e8f1e25a1a",
+      "output": "e2bcd15348dea3ae3d174c1744695c0fa154b9beb1a504c9ce7cf6c1c996fa63",
+      "example": "44b51f325e86e62ca4a5c9f28ec2f9af93c9b52b3eb8a58ac3b25ea2b8ddfdc1"
+    },
+    {
+      "id": "vercel/broken_env_recovery_check",
+      "name": "vercel_build_env_history",
+      "host": "a08a137a573e66f64d333d9bf975e4a3d1b0c1e9ff6f32402378b3d67a9a68cd",
+      "input": "e4d0eb66515b9d2f69718e2ad05e9fc9d5055cc0ac7835ee132038eca2cf15c0",
+      "output": "f16f6c7c423f610fae2d98277ebdc5e17731f246b9620a60dc011f9b2e250fa1",
+      "example": "fc3dca260c98dd7810ee6d187ac93856e2c701d9ad255a2f09bc1ffd56e9aa42"
+    },
+    {
+      "id": "vercel/deployment_failure_triage",
+      "name": "vercel_deployment_retries",
+      "host": "4f53d5bfea141db5523e31fec40061d3a6995abf0d8a375d8055c6b46a0c3e33",
+      "input": "40b518be3d3e995b920298bdfd1fabcfb64c9b1f4dd25e408ac50c9b018c71e9",
+      "output": "d6ef94648c94cade676f3a47e143ce1ffe218401091ffa84704db0ee08003dd0",
+      "example": "070fa74b0a89fdf831f9321fa0d3e9bbae45c6701ee095171663af72504aeade"
+    },
+    {
+      "id": "vercel/canary_health_snapshot",
+      "name": "vercel_canary_comparison",
+      "host": "c2b4e91c7452819a43f16d4b3948ed8884aef3f69b56e24b95db6cddacbe5a7a",
+      "input": "7f057bd30567411a80feffaa9d27014d9054d952e593a374eaceb9ad87e2638e",
+      "output": "6791e63b2415daaa981803c023c7d0ab470875562fddf598e514dfe4e1b2e506",
+      "example": "b0c32fde2b26222ee26741623a648946b5528f2692ccd16c99bf540a0c598e29"
+    },
+    {
+      "id": "vercel/log_drain_health_check",
+      "name": "vercel_log_receipts",
+      "host": "85c2e5dade381366133e7c78c2f982156368b936c4387332038793a58410d714",
+      "input": "824f2e2c3f4dc87e9643011935df1f9adcab08dba5b3489fbe00c55de0a4a49f",
+      "output": "84ba0e448ee814383e3b5515bd9468973ac54b4fb14c40dd9cb73ec0a14e3302",
+      "example": "c23b2cca0538ac41398f00e16a3621161ecfe5cdd574a1d788e0fb59bd107df1"
+    },
+    {
+      "id": "vercel/sandbox_incident_inspector",
+      "name": "vercel_command_timing",
+      "host": "96b07b94a0802afe82dd08f9e764a34fe8aee5ff64d2d038ce8c8434b491c881",
+      "input": "8816d459a21320e73fe0077b4e900301a4ae9021860425d48d2f38e188d20222",
+      "output": "2bf56ee29fcc91613e82317a86748926e0903b3cc100427ca544835a4a09fb52",
+      "example": "6df41df179c25504e2c0cc0557c1e9c87daeb8b6110c2a2b09b4fb44925b5d4c"
+    },
+    {
+      "id": "vercel/sso_lockout_diagnosis",
+      "name": "vercel_sso_membership_history",
+      "host": "acea502542b3eb4a38e98e79b038a0115d7351f75a1daca0f88b07ebeb0a6e17",
+      "input": "7b44d7e5f471efce7de8435436e62b48f60557091f6cfcd585e2cf04ea302ca8",
+      "output": "cb72513c81783274b04684be6e915390c35d039478cfedd863f71518a12d0741",
+      "example": "57537c20828011728a4746f819dc519321e1b8351d190d3630b88cd3f6decf86"
+    },
+    {
+      "id": "pagerduty/incident_health_snapshot",
+      "name": "pagerduty_recovery_stability",
+      "host": "c4e65d4bf5d78cec3bf6d2e6662bc26ee198fdd342c050bbaa510c5a2fbe81be",
+      "input": "28a68891983b72b9841adc3e1dd4fd553abe3a0ea268fadfe09a549b65f76cb8",
+      "output": "08a2e775e694cfdb724f683f52114b319a6d68062717cec583a9a9165cad6df3",
+      "example": "1ddce3519005eb191d8e72c171869ec1f78e653fc49f8bd19162d3dc7862dc69"
+    },
+    {
+      "id": "pagerduty/incident_context",
+      "name": "pagerduty_policy_history",
+      "host": "480dd9715921272c1a4fcc5e88238cd2e17067355f39718b91e91f0bccbce4d3",
+      "input": "9dec37fb2d96956ef33c3d04e162f76276e1834ab71482f7b3da0bc27869e1fe",
+      "output": "d9f840ebe735847e81b8e14bd2910e2ad3073be6a5dfbf36f93aae7895b156a7",
+      "example": "dc93752384e6ff8f423610574a1a0ab8f261ba2205f9ba75ce38b10408732095"
+    },
+    {
+      "id": "pagerduty/alert_grouping_diagnosis",
+      "name": "pagerduty_group_mixing",
+      "host": "d64277871562bf4242e44e26778e5ef10abac3c91afa7aa6c35cc8daf1bb79cd",
+      "input": "a561a168fce1472bced115f49291be3f0754a7a6c24861ebd25c5fd074965709",
+      "output": "2865a1d58e47fc15ac8da8ca11b61508d97add8cb9be4003d9b68fb2534c66ba",
+      "example": "4fc4af31b7f6a11d0af4282f515a7dca871db8e4df1540e097bcfed40bab42de"
+    },
+    {
+      "id": "pagerduty/oncall_program_health_audit",
+      "name": "pagerduty_oncall_load",
+      "host": "bf77571df55f0b076f20f89821df0114f1167bad694650cffe041e7b8271318d",
+      "input": "06b9ef5a2157b4131ea6bce91edc344a6f19f2598f450fcb4eb903369ff9b83f",
+      "output": "af8f4593a393e7c0bbb651cc9a9b4b2eb7df1107d4551ac28911a9fba68d5c88",
+      "example": "6b7229762af0ee8ed866b785ebd383091a8358bb856d53e56a16ecabb8c37b73"
+    },
+    {
+      "id": "sentry/alert_noise_audit",
+      "name": "sentry_repeated_notifications",
+      "host": "8a3de7ff57dc7bbc6eb4cb1176ae56aa406f1baf82fc9ad776a54f19adaff4d6",
+      "input": "239029b3255d56185b52cf7895b68be5916d00ad712fa9b30a49c6c4262e8306",
+      "output": "cad516db8fd1c633b7f1cd4dfc78dc6bc3b1a9b30d5e70d700c307b7816e483d",
+      "example": "89330650be217f69ea4479d1bfc76575e0ad92d9177e43caeac5c8c132e01f03"
+    },
+    {
+      "id": "sentry/deploy_regression_report",
+      "name": "sentry_release_comparison",
+      "host": "7ef1410dd97619ee333b3a013945457fe078d3e3d4822c02627d275b8e929904",
+      "input": "a29442d3469c28a7e662b84f47f52aad97e701f3b7a8ca107f069ec986fd21dd",
+      "output": "00e46d22bf05830b7a5220b1c0dcb841ba577044929b64534973c348f47a1fdc",
+      "example": "b581016c4522217928e84e2a595e72304a5695e91acf9f79eb6f2541f3b872a1"
+    },
+    {
+      "id": "sentry/latency_spike_investigation",
+      "name": "sentry_latency_mix",
+      "host": "7907840fe9462511be5af3610fabf22b2ee4bd4bb4b8131b371b799d00831b61",
+      "input": "6649f0de484a621e9d22d6a066b27ae0ef9613fd8f3eacbccc3bfce64923c296",
+      "output": "7a2b42fa86feda848d3571f9ece571c229774fbe4659638fc8b40ced784fd2bf",
+      "example": "c35c5727389b279a97a22f6b340b1af9f4a14afcd6684e10b5b9d95abd2dea73"
+    },
+    {
+      "id": "sentry/release_regression_analysis",
+      "name": "sentry_issue_recurrence",
+      "host": "896c3623aeb3f64d0664eb7fc5db8d2737db10169edc1d9fd0ee9f9a05fc021e",
+      "input": "0278f1484e6c5c313e35cad6e6278ce7a5d391f53f4ab484998dec75780243aa",
+      "output": "0670ebb88a5d683918b9d5fba5a6cd9dacb8aa73ba67eb7fbd2dd3ab602506fd",
+      "example": "e839e6bef314685a7a3c6dfac858f8d5293b13c799bd16d2d46cda304b38d3d1"
+    },
+    {
+      "id": "supabase/schema_deploy_gate",
+      "name": "supabase_migration_integrity",
+      "host": "e490d210e41a4f26f37d54bb215ca05db22704c72bf87bbf0dc57ca08af8fa1a",
+      "input": "dfaef3d0bb92c29ff0db389ae508a0626eefdf12d0809160e5f8a115f3b915b6",
+      "output": "e172832108f4d94b72a0a916b421d69c3c061d71a40dc398bc7d1938b458fa4e",
+      "example": "a09b489f9d3c17d03ac2aa53252399652a54d11eb2c85f9f4fbdf4c228cb0b42"
+    },
+    {
+      "id": "supabase/connection_pool_diagnostics",
+      "name": "supabase_pool_pressure",
+      "host": "096333ab69f1e21c1c64fcb253ce6931f3f08b197d2ef896e748af0314b396ae",
+      "input": "abd25318529c7bf98016505d5e4de809b18f340aa2c306007a0b6aebffbaf6bc",
+      "output": "6d73c03193ba957454860a8da8c5a5b12a4f3972da0b3589553ed1cfdc94451d",
+      "example": "c9e665ae02c80fe2a172e39f2f34ce0ed987011bcbc2d8b403b34d0d61321e1d"
+    },
+    {
+      "id": "supabase/fleet_cost_audit",
+      "name": "supabase_project_cost_change",
+      "host": "e24917c7a19a306c9443d9f17919f33cd32f74fb09fe6f20ada319b131646b91",
+      "input": "b61620bfde41f5c06ed75082293c3956ec32a6e903295e7af2c7f08f31d953ca",
+      "output": "3242371893613d4e129955714b7aa9b7a34922505401feb0c790f35d419a9e74",
+      "example": "00e839e89df030a41a53b8608c91051cdca8914f85c70524ebcf9a0781ac0344"
+    },
+    {
+      "id": "supabase/incident_triage",
+      "name": "supabase_function_error_change",
+      "host": "9cab9379359faf17accf00d7432852be5aebe7590f96f97917ac4421d7108794",
+      "input": "8cd92819172aacb123a8b072c7d74029543e69ca7e40d44eaf5c8c110aef8302",
+      "output": "b8f93a446f1526c6fc9cf85bf6e30c54695086f2bfc6137b2d6e244c8d321e3c",
+      "example": "31da7d7736a580e12dad0fded2b10e93ee3a079684ad2b17900a77cef49f3e32"
+    },
+    {
+      "id": "supabase/pitr_restore_readiness",
+      "name": "supabase_recovery_point",
+      "host": "0fa70f44e2b134f5d26257cb2403385ee7ad0287e54e9841d166d5817d90c480",
+      "input": "d621e3dd323f7defcba2c2c8cecf1219b7368b2fc965224df3db2b08fe6e179c",
+      "output": "7a108739747da6f44600419ce5dfb4b9ad9f87a55b7c7b64a0f46f2fc9cc80e0",
+      "example": "e71f86e08ee8d07ac56c7f380e06c165ca9566e320ed3f957586e14319d48230"
+    },
+    {
+      "id": "aws-cloudwatch/filter_log_events",
+      "name": "aws_cloudwatch_select_recurring_errors",
+      "host": "7b91e521dd2c52f5edda11f79a423de7535a61df6f14245da22c6e5618833bee",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "1e143c62f854adbf2f80cec06b690441c965a84b47f96b86d8bb449d993e8d6c",
+      "example": "b3c3d97f29037ef0d48d82ca5a17d784e4f2418869c9c37ccc2666b2a40384f0"
+    },
+    {
+      "id": "aws-cloudwatch/get_metric_data",
+      "name": "aws_cloudwatch_rollout_share",
+      "host": "40fae93c7e0c1f4fb0e0bfaf1c739163245bb49d2d6107c86edc382be16e5b62",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "6fdd113d96e6dc9369467c946002e7f5009103f81f3b4b20fa653366efe8462f",
+      "example": "c61fc14d472c4af4ce7226ff7b68f098681728e8f1eff87fa32e54519fb9d979"
+    },
+    {
+      "id": "aws-cloudwatch/get_metric_statistics",
+      "name": "aws_cloudwatch_window_latency",
+      "host": "e4e6cb2d32e1b43ef51cdc8f4baa6ab5e891a973cebde03610be8126e55db4e3",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "cdf038222b6c49c3212a4ba628d299c883ec97e8087bb5b8bd3ffdcdf741a46c",
+      "example": "c7d37a4b84842b0f304efb766bbe036a4d65edd91bca89e85c5eebfc528b914f"
+    },
+    {
+      "id": "aws-cloudwatch/metric_anomaly_check",
+      "name": "aws_cloudwatch_compare_reference_bands",
+      "host": "013e38cb0ae723d232d51cc7de384716e8787973969eb8160b47a24cec649daf",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "769bf025e291ba5041cb675b50df6316888acb7f2161c4a91d73964ad0fb9fd4",
+      "example": "3529ade4a43be7a9b99a200026e145eb437cd5afdc4fce0b5e0ae846895856be"
+    },
+    {
+      "id": "aws-ec2/elastic_ip_inventory",
+      "name": "aws_ec2_migration_bindings",
+      "host": "0af7535eb119896a29607bc7e40c1f314a542c0df1c7490bfe7e4504208b614b",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "6d299f1631c0f45f177f36e4f81d3fd57b1e98ecebcdc948792fb499188e0bf8",
+      "example": "7ee84960c26962f23de719569dc7ce2ce83f1769e66e8ffc6c1ce3a8c18ef41d"
+    },
+    {
+      "id": "aws-ec2/network_interface_diagnosis",
+      "name": "aws_ec2_deployment_constraints",
+      "host": "2f397360bd96a59cac6c5f35c205dbc33979da7a8086b5a7a9c7ea612e39e6a2",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "117858df5f24410732aa51c356ae394ce78c2c6077e8b786befd84c0bdf9645b",
+      "example": "1d1df23016c0478f12c2cc72f6b21d003f439902a6fdcab33310a008c0dad58d"
+    },
+    {
+      "id": "aws-ec2/security_group_audit",
+      "name": "aws_ec2_review_ingress_cases",
+      "host": "c2bb36380b55684f41e16ee61c5148ae56136560983b61cca9cf5b34e1127671",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "2e4a77bca68fe6c0b8ddcf75a815cb401c094132ccb73f37765694146cef4763",
+      "example": "d208e2239a9d78c450a13be0993427fce9fb21c7eda9bff1375221b10ee6aa51"
+    },
+    {
+      "id": "aws-iam/policy_overprivilege_scan",
+      "name": "aws_iam_compare_action_clauses",
+      "host": "e02a4c324e9bfd75843fc1e843a10ac05b351930d8b4b0252bf111e8bf5c9018",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "3785e2e1b85578a0a978b7b43a1693e28f6eb4b1328797d6706b60401f12cb7b",
+      "example": "6df8069b36bca30f375dcdfa27e0261ff96673427e0c44e3213fdb890828c74e"
+    },
+    {
+      "id": "aws-lambda/event_source_triage",
+      "name": "aws_lambda_work_boundary_review",
+      "host": "cd60cf7a52aff300a847ea863eb3550d438f6f5bb74419d7947ca0398e02e31c",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "271d01973f62b3b3e7458cce9626b92ec3be0938f8d1590e7ef0c22495ec9ae3",
+      "example": "7c7c64d556057a81587381f7491a384c98c9bf34638a89c80b1eca54d3be2ccc"
+    },
+    {
+      "id": "aws-lambda/function_health_snapshot",
+      "name": "aws_lambda_allocation_followup",
+      "host": "fc86c2d0b1956c2682e4b922ef9dd47cc1a7db6486ccfd43c7fd55195c6f4424",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "03545c7f79d7b762e5145e7cf086f500a90082d2c833951915d43b46fddd345f",
+      "example": "70aca3f31e895d8f5004197f620e4cb1a5ae8be7edb250fcde7652ce972892cd"
+    },
+    {
+      "id": "aws-lambda/function_url_exposure",
+      "name": "aws_lambda_url_declaration_review",
+      "host": "1c72bdb840d773d9b5ba58e84797abbd27923126545c8aa7aaadc49ed4dde70e",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "bae4495d39305d211f4628258fc05e9c80ef870e2e1a3b95192e5f741851f23c",
+      "example": "d5ee2cf1f2b9d85294ae1b84249a647cd273156f5f9a5ded2a986aaf614dc9c2"
+    },
+    {
+      "id": "aws-rds/db_event_log",
+      "name": "aws_rds_category_change",
+      "host": "539cb4c850a8a1808cd422043da95d17e43995359b48a0317507928f6b506151",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "7d5301d16253fd09f4555b03723968503aa8c4a968706752ac7fb0aae7dbaa69",
+      "example": "189acc223a33f9db80efbb563ed9b8ccf96cc03f35158b1ba4b720875a57a3fd"
+    },
+    {
+      "id": "aws-security-ext/detective_finding_groups",
+      "name": "aws_detective_reference_changes",
+      "host": "836f12ec82517c6f768206019029cecc561360e4e35b1d72e51fe0ac7f5e135b",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "215f414f8cfd3f3c5b1f801d5122cc648a1d34dd6cbbf863767f1c42376429df",
+      "example": "6bfdac8964e1f7c28c5e70bd7fcac4a89be321e265c8068bf056c53931fb8de0"
+    },
+    {
+      "id": "aws-security-ext/macie_finding_summary",
+      "name": "aws_macie_bucket_threshold_review",
+      "host": "d1a23f4d101a8254e8d61585bb00ccd7ccc90b21d9d41ffebe368a432abf3017",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "567fb0ef0474576a5ba1b425751d1ed511205e7d20f00ad97cdb1ff6554ebc6c",
+      "example": "ebccdf491eab94e2b07cb52c09aee3186910ac898b242973bf38999a219e335d"
+    },
+    {
+      "id": "aws-security/guardduty_finding_details",
+      "name": "aws_guardduty_review_changes",
+      "host": "ff421f1ee7853412739eb729200544aac7fda893a5fd3c9c1d2cd5239b59e4e5",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "c9ca3f676c1e07996f6eba88110e02da06b80f8177543b8b8959ca59d85d8a5c",
+      "example": "7c357d9dda1d7fc827ff6f5ce774c297dd4d898f6a5487a9426ead945a4213fc"
+    },
+    {
+      "id": "aws-security/vulnerability_triage",
+      "name": "aws_inspector_ticket_handoff",
+      "host": "37cd950e2d094d73606f9d36b17a96f454360567164abcab07410fb4b6862bc1",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "4bd11c15d49d8014cbd3870e2e66c3086a83bb096d1e46ec33a01250b3300eb9",
+      "example": "9c69ce904140e807a30047c0a29556d92f375728e26b46f50d6242ebcd0caaed"
+    },
+    {
+      "id": "cloudflare/bgp_anomaly_investigation",
+      "name": "cf_service_notice_timeline",
+      "host": "dc30cffc57e93679ecd64e2963dd1a26ece17a3d6ce03cc4ca285f255cb59f4d",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "d36450c6a42b0aecb37e4f5de498607a109fc6adc197872723933c660e353ce2",
+      "example": "223866613bb36ca00c150493c92cb0584eb7f8bef73c82e4501d6d51be3d451d"
+    },
+    {
+      "id": "cloudflare/campaign_ioc_investigation",
+      "name": "cf_campaign_issue_queue",
+      "host": "fda4335b8777e27411d1e5d00f1cdfbfe4ba9362f111f7b623f7c1667ea6eb7a",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "67780943bacec67b0d88ef66976468c35d80840d26869b8176a05ede0202ca31",
+      "example": "6ac5c19d5eb9308ca1b1b4857ef36bc207690878c13295c649c662daf4dfef81"
+    },
+    {
+      "id": "cloudflare/dlp_violation_triage",
+      "name": "cf_profile_requirement_review",
+      "host": "f2718faeba38b4781c1a1d405cd7a8538d297a74822c36033ab2fd6e94754034",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "a1b7aca517a07c7021e7e45f51920358036c82e0a627d893d799700f04277090",
+      "example": "66f545863bb290c8aaaa130a0184e505e1ccd660e86654e263954e5f2092a582"
+    },
+    {
+      "id": "cloudflare/emergency_network_triage",
+      "name": "cf_route_reference_changes",
+      "host": "eef8f3d9cc8fe4090b1cdcd8b528400a63ed3c2716f1280c544b54d81f86dffa",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "652816f192b45c0694cfa905164ef1de3d2d9d094d97707896f8755d1683f6cf",
+      "example": "a07ac3662e38401193ca11fc8928b08a129e7c48fc916968c0528ada49375a50"
+    },
+    {
+      "id": "cloudflare/identity_incident_triage",
+      "name": "cf_missing_identity_references",
+      "host": "4e759a7862fd6ae0a1c82dc14229f50e3675f4582ce8cf83db39d91b80ce4b64",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "57ef35a914006a1342e48d6c034d3dd11e446c630077ee71e7dc4cb1796360fe",
+      "example": "7d1449073a21c023ab7e24f385c7a0a7ab4398a6275665dff63c085be99aa21a"
+    },
+    {
+      "id": "cloudflare/incident_triage",
+      "name": "cf_observed_interruption_time",
+      "host": "350cf36d18539723c236ae88cf30a7934e6903611882d1f255ee8b4da56349b5",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "4f17e127cfb8b0c3fc23d3d5fa6eb6e526f81d0f4f59dc0eb2ac223fa7e27403",
+      "example": "36d921ab1d97aa7cc0f577faff6bfba2483670cf191a6e663003a476013dbb34"
+    },
+    {
+      "id": "cloudflare/platform_incident_triage",
+      "name": "cf_queue_balance",
+      "host": "1e724c9603491fbe916424b017197af27996b424a89b03d373eaefdd470fa411",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "527de3856e03e0f87eb0a36b7710fa4fc66d90d0159a99a3e163284308ba44bd",
+      "example": "8d2dac787d2ef73540327f10ee15f3079bcc8eed38d0a50a622acacc7a1a03d2"
+    },
+    {
+      "id": "cloudflare/threat_triage",
+      "name": "cf_message_review_queue",
+      "host": "c039c92e83a5fb67069470b4309f5466570656789b02c6e9c1945c833c38c6b0",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "624a834a3b11f952430c878fab09934447df78daf0bbd03fbbb5e76778d92f84",
+      "example": "1e90da6df663949798d34640eca38e4e465cc51044a120f04e0c3dec58096b13"
+    },
+    {
+      "id": "cloudflare/waf_incident_triage",
+      "name": "cf_custom_rule_changes",
+      "host": "5edfeccfb5d729fc854d773bcac2a35806a4f3c263877d4fd3678f5dbca684a7",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "aa59e67fc93009fbe9a2a97da6035715e3eccc636047db4d1c1b23a6418b3362",
+      "example": "eb48fa41a929aa5ff1e40980043ac4e06ef3a6a9d47f2034afab355294c7bd78"
+    },
+    {
+      "id": "cloudflare/waf_rule_investigation",
+      "name": "cf_package_mode_changes",
+      "host": "04934bb03d995fed13643c30452bf7cb2092c3a87796d82d0b93b378258913e8",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "dcc1372fae5026f4156cd6facff1ba54d1269be12341dab58f16ff95f811663f",
+      "example": "c2b40ceb7d3048241a08a0d1e8f7da9c531b5e008573816210d6edfce635dfda"
+    },
+    {
+      "id": "cloudflare/weekly_threat_landscape",
+      "name": "cf_category_share_and_volume",
+      "host": "bc780775fd14e5babdcdf5f81ba75ef989a7aee756e3738cc655a129584e4253",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "1fdbd1ab7f1e8c33b34e1a13f17307cc50d4df2d856638d32606699ff6716e2c",
+      "example": "9aa4e1857165e0587bcb446d537711538c38f3ac78d7cf91fa39aef6a63f5d3e"
+    },
+    {
+      "id": "pagerduty/deployment_rca",
+      "name": "pd_incident_deployment_candidates",
+      "host": "6f020514d6fd300726e90947dc0b8f73497f29d55864e11b20758073728ea454",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "db8c8540401b354069d04ea296fa73371804c16e85285631ee63efb3528f5cd2",
+      "example": "3260e5f75f3594efc461a9e9d5096b660f6fefc9cea07c69a4a2f4242e89ac2f"
+    },
+    {
+      "id": "pagerduty/escalation_resolver",
+      "name": "pd_shift_ack_deadlines",
+      "host": "45b9a88c32e59636d966d352b856783648bc0a093dd1936dfe99e9928b4483d4",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "b95635954e47e23d55cf62b9986d809e0803b6780a68e42a27ddd0a9d189f6f5",
+      "example": "1e2ac7e17e08e6ef246f159f00fb91fc589c3e80a7f34a1e39e5c479dd281b42"
+    },
+    {
+      "id": "pagerduty/incident_automation_triage",
+      "name": "pd_incident_action_records",
+      "host": "bb926709c5a1b45b90fd5d836cc6a9f11e6df56f4506a421343ef43dc772f13d",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "e230a0b342e2b84e9907fa4670e53f0d8e8b4bc20b4aab15fb3b93cc2433ceba",
+      "example": "e1c933bf0019c992bddf5b6389f2bd329a4a9a4792deaf7729e9aab003954fff"
+    },
+    {
+      "id": "pagerduty/related_incident_audit",
+      "name": "pd_incident_pair_review_queue",
+      "host": "58ba9a1aba58e67507786a2dc1a2f91585b9513d3403b1a19836f23c7ed44cd8",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "c00750aed4eb91cd6e7443f31e3b07889ebbed243bfcf993fe70bd5dfd1eb28c",
+      "example": "d74b2cb3059d7fa30ae90955dd82d837cfdaac6977c0a58239edb8f6a6aa8288"
+    },
+    {
+      "id": "pagerduty/required_field_audit",
+      "name": "pd_team_field_backlog",
+      "host": "cbdaf1d6a86c1474fe28cd788a8caadf006de1b6ce577f9a377b6bad582d447e",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "06796047ce626287858e5ffdefcf33aa9d068fbb3f76aef71b8df72b7e05be6d",
+      "example": "3c494f9aaf796e300264f53722e719e4bb7f41e084dbce19278438fc0daa60c0"
+    },
+    {
+      "id": "pagerduty/service_topology_snapshot",
+      "name": "pd_dependency_paths",
+      "host": "5f19a579dd4066047977d3e67efd01787130b308d68cd80d2035899ed562074a",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "9c5538a98f6c4361d28c76cb2d394ef1bf899cb92c9038489ca6dced165fea73",
+      "example": "cc015352af030b801d301132f02e1ae18a334d101ad94588e7c7b434e3efb9cf"
+    },
+    {
+      "id": "pagerduty/status_post_ready",
+      "name": "pd_incident_update_deadlines",
+      "host": "54dd5b747ec8e66b421067d57f2ccf58a5396a59da997651d32bfd1da579f09b",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "a8eb70e8c713ce4af59aa9677b975c990d153166bc1b4f50430971fc17a71f79",
+      "example": "853bf3c3ad17f1d2a683b74e4ebb4a56c469497b4a537c2d49dedbaf10e387c7"
+    },
+    {
+      "id": "pagerduty/workflow_finder",
+      "name": "pd_rehearsal_regressions",
+      "host": "875c6f5796cb4db9235ae8304da8e2ec1527f4711ee23ebbcf47dbb2104094eb",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "24d10388a3eb00037bb6a480382aeebe557625f651d1b916337d1df04a8427f8",
+      "example": "b44cf694f49c56155e4c1307c1de1a2370f6711f7206fdb7d81eedd09e7a312b"
+    },
+    {
+      "id": "sentry/error_backlog_overview",
+      "name": "sentry_backlog_assignment_review",
+      "host": "5aba90175d7fa779ce22584549d50ba40a4941d37c4dbea0541c7708cb973563",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "9c0b4cd84e70e5fcebf419d70939f544d00277a669a62694b8231a6d046c1f15",
+      "example": "dfffbbea995ddab760c253c8e15e63768b7674dfc50281792a17ac12012cc0c2"
+    },
+    {
+      "id": "sentry/incident_triage",
+      "name": "sentry_rule_rechecks",
+      "host": "30b4fc03e5069e68620afef674b59e14149480bf721fcf9c166fed301cacc57c",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "2f298189384dd0241b9a74570c4b9f1241df579b6743b77ef2919c0bb5e5cdfc",
+      "example": "acc646094ea15ef6b884519b83b9324adf18e23698c73897b8e5a1f0b2f6b95e"
+    },
+    {
+      "id": "sentry/issue_triage_and_forensics",
+      "name": "sentry_latest_verified_event",
+      "host": "0b18f8e852cad445fa8f495fa46385ef2c491121f08830310a623f88f28d0dd2",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "64a858d85a739e4a9245b1d2b9accb5e99e91b90e12f7fb2cecb7726f8109c6a",
+      "example": "b3454839edc702b39dd38f6ba18170bacea0dd86c0e75b9ebc6caf6ab3ffebd9"
+    },
+    {
+      "id": "sentry/postmortem_builder",
+      "name": "sentry_incident_phase_review",
+      "host": "43207aa9bce7f524b69fab65b47fe139aa0d5b067c264006ff91754be69f59e2",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "238dab72106ad10605fca81a8d38cafbbd8332b5aee5551044980333115954ca",
+      "example": "16de414f2b1d0cd72159338ac7f2525d35476ba74ff8273e53bddc0ad8b4712c"
+    },
+    {
+      "id": "sentry/pre_deploy_baseline_snapshot",
+      "name": "sentry_release_manifest_coverage",
+      "host": "fe4a933528d0c8792e7861ffb2a34f777ab56fc8359ac7460a540f934d5ffeea",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "04fc35cebe61f60fa9236cc9b02c469c10d3cdbe6d1786b95a8061f1d0ee58b1",
+      "example": "bfb102c7cddf7f3c57603f610f6c25820a7004b02b6218253d159457baa70b99"
+    },
+    {
+      "id": "sentry/prevent_security_context",
+      "name": "sentry_prevent_batch_scope",
+      "host": "d7d867bc75542488f78a062694306b7e912ead29e8020d4bc13ea0ccb91980c4",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "206c90c01cdf15d6e5437e39be7523493364847f7ed01e3fc7dd7582f244b70e",
+      "example": "4decb20dc14a9ad1dee87ac7d0ecf94afb72b7e371702ea61f62b0eaba6d92c3"
+    },
+    {
+      "id": "sentry/replay_evidence_harvest",
+      "name": "sentry_synthetic_replay_check",
+      "host": "2136af9d3713212daf11e78ee3fe0ffdf7c83318d82db38c0ac0512581c4f500",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "8e35e57b0a6142dc3b022cb56bbbecd68f04116a912ce2da230f67b8a51cc40c",
+      "example": "5ffd84fa280907402c71517ae877ba71d877810c664961db64c3a8a65c93d91b"
+    },
+    {
+      "id": "stripe/authorization_pattern_analysis",
+      "name": "stripe_card_decline_mix",
+      "host": "8f253968f83076ea878c817237d9c7c8acf1bad0fca215e65917bc848c61dcfb",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "90038d331221e1a9d255fee02886a87ebe7a7094086fe511e11bca1eb09f1125",
+      "example": "012a9dbd4c8a76436c4821ffb852657fe19d587ec26c29ac5da42109397b4dad"
+    },
+    {
+      "id": "stripe/balance_fund_flow_reconciliation",
+      "name": "stripe_balance_first_difference",
+      "host": "da35c5cb7f076f16fec6feacd8e4426f229cf170160d31febfd4ec3502aaade9",
+      "input": "ca6985fd891a0bc805d22180e42d388ce0675a099330a60b7c3c4f6d1b5da570",
+      "output": "ccdc745302b2acc1b5a8e6ec57fdf8380f98f5a273e59ec69ef30c83c86e53ee",
+      "example": "b00d68ce5d606bd61db4bae3c130d35a34ba33267ce1c5af86463af6e8b2edf8"
+    },
+    {
+      "id": "stripe/card_cancellation_verifier",
+      "name": "stripe_canceled_card_holds",
+      "host": "af65fceed71dc5e7645d12c21abe653d55f421500fc83cdba7c7656fc1262b7b",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "2c7eac171a1569f8a790f69e31cfbecd04e31573cd2507f150959077f3ad83ac",
+      "example": "3a954dfbf64b8340e3cfc1c1b47f90b6f128d19ff36450f16c45907fe6f7bc02"
+    },
+    {
+      "id": "stripe/dispute_portfolio_review",
+      "name": "stripe_dispute_loss_share",
+      "host": "74cca2a9c678fa31d48e57ebbd07f55b0d21027762461000d0b0f493c49ad9e6",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "239bc46852c22a2e8046a05bffdfe73a8ebd3c051dd4db0dd33c36e593a2743c",
+      "example": "a1f8ef445926165ef23927eb260fe9a69a93db5c84b54225d5b20b31e0e427ef"
+    },
+    {
+      "id": "stripe/fraud_coverage_gap_analysis",
+      "name": "stripe_dispute_prior_warnings",
+      "host": "89a2bf1b46ffcb8fbb29139b05a65a8120333d6d737ec22e4ec8a799c437f38c",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "55f606ba4d7b2d207240a53c7e53bbbcb724847234e7ea5a016ef3966a419d2e",
+      "example": "7a419a782a966a04fe7b64a7d8dbba20a5ac3631950434a401f36e45f33ee992"
+    },
+    {
+      "id": "stripe/payment_3ds_diagnosis",
+      "name": "stripe_payment_action_progress",
+      "host": "28fa01f0843f31ba0d9e51a886916bcbed86fd250edcae5f43de84c7da7f1790",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "f93a8c74b65294c1eed08ba1bd518757889ead569163c65408e5a178938968c0",
+      "example": "f427ba14e66cef97499db5c3e3152016258f57e7dc5bcd02db289f4997eb43c2"
+    },
+    {
+      "id": "stripe/price_migration_verifier",
+      "name": "stripe_first_regular_price",
+      "host": "797243a888169e271bbece9a4c26b4130be134ee968c441230f62b5a80987d6d",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "3ecd0515d2d5223e676159df9b5a7b0c9ef3896d664841dfebd315d9641ba70f",
+      "example": "bf56d496e33d8d6c4be754da9e7222c7a3db18dace2f4167bef7af5b2ac9dd6e"
+    },
+    {
+      "id": "stripe/terminal_fleet_audit",
+      "name": "stripe_reader_assignments",
+      "host": "b46c4e70863bf0bc54e42a767b7bf27df83a1e1464fc84a4865bc83a6db3b236",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "92059e5371076fec55d30bae32e7938498031cebc5448aee030c591fc6051204",
+      "example": "5456c439d91f2e70cc802073e0808592ba89f361dc950cea53d415e3da7e6d67"
+    },
+    {
+      "id": "stripe/transaction_dispute_evidence_chain",
+      "name": "stripe_issuing_blocked_references",
+      "host": "bbc9c205bcd1edd575c66dab0180b785527dae804bf2f55336d110a8e62ca718",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "5ac13c417e8881df99552ad60831b98f010ad9868378be4fecafdebed6efb7f8",
+      "example": "f94f2abe33eb08084f6c8dfc172535564c1206fe54bef557bc04c3dc460c6998"
+    },
+    {
+      "id": "stripe/webhook_delivery_lag_vs_edge",
+      "name": "stripe_destination_delivery_trend",
+      "host": "42a21ba54eab020ecfc892f581f943f21e8d3cf73c77033020a3c7c42b5dc1ba",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "ce74af1d7fcb5ff4602a63162c9bd1857b9f42dc0e9e9d7f58ea6241ea2cbbaa",
+      "example": "53fbc575e60f4a2e74e320af25a94538a462d8d6d35e9569188cf88f7222dc4d"
+    },
+    {
+      "id": "supabase/edge_deploy_readiness",
+      "name": "supabase_compare_edge_builds",
+      "host": "83281b52e10f4767d2556f2e3a40334c59ba4af87973a9e5c9d525e14241e64f",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "8093f40149973076b78bab4ae05d90d842e67f92ecdcce7694a481ca7f998190",
+      "example": "3579f36d8664f6ecc0fadb6221e0dcfd23c07bbee4829ce3181d0144c5c1990f"
+    },
+    {
+      "id": "supabase/jwt_rotation_scope",
+      "name": "supabase_compare_function_jwt_policy",
+      "host": "7f4bfab636ceb11126580d6911f0fdf49bf225bf457a82cea9aaa73696131818",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "6f2f5bebce6223376256940f18e6a4296b8f845cf2431c86ed38ea1d09450e19",
+      "example": "dffa730b86a8b098ea7d043c5e402fc0575b6d0a2e04e81dca16c375d617a30c"
+    },
+    {
+      "id": "supabase/network_threat_view",
+      "name": "supabase_compare_ipv4_membership",
+      "host": "ee057394adacf7cf82166601b79a1f16c4b3aa882b0f9ebc91f5041de55f5887",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "82e376ea7c9862a33502072d343d38812f5685e8bbcd96da8ac3e8c6dc4473af",
+      "example": "480a70fb5c9a949412844c37a923dc5707fa2ac93ba001d3296c45dd38a0322f"
+    },
+    {
+      "id": "supabase/replica_scale_readiness",
+      "name": "supabase_replica_connection_limits",
+      "host": "747b13d64f2c38a11a59545f0f44da2dae3c2858a53f146688e774e9841dcc9d",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "042341772f5d7d78b399c532edfccad50f45ba262d26b7fce3ec6eef519d3b1c",
+      "example": "069f012504edbe3eb311b58ded0ceaacec3a76c5d5e9e83446f049e15da77664"
+    },
+    {
+      "id": "supabase/session_compromise_assessment",
+      "name": "supabase_reconcile_login_times",
+      "host": "376cebe43d030d491f4da1037b7bbacb3b4b8f4f05c7da495879371b7b124133",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "14e462d7e519c0a4faf2b983b3b23a04e1e8cec17808d935fde8d906be0d234c",
+      "example": "37a01d072eef201760edaeac3433356ce230fc7424b064c07c09a67ed741c201"
+    },
+    {
+      "id": "supabase/storage_compliance_snapshot",
+      "name": "supabase_reconcile_storage_partitions",
+      "host": "6cbf33daa7dd1eb1953ed72e504986aaeea0124d3ac878e07aac669aabd4d69c",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "80cc45ab2d04dacc3d94f9a7933ccd03a8e60eb2d7945c94824e76ed00bdf655",
+      "example": "f1a3d7530f45784b9be19f0f7a43d5735ba5832dda1e9fab8d0f3885343b2ae9"
+    },
+    {
+      "id": "vercel/access_group_restructure_audit",
+      "name": "vercel_group_assignment_plan",
+      "host": "5fef65806f512885e43f22b88af01c89aa2d04a7ed61e414bd33e7cf44a7cf38",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "a08055a8ecbdb99eeccec188316b99b9389a549f691312c0e25d63a8fec416d5",
+      "example": "8afe4e6d8522c8ff321e9fc9a692683a9bd5d63908f7305e1fd92c754afbddbc"
+    },
+    {
+      "id": "vercel/artifact_storage_audit",
+      "name": "vercel_artifact_growth_by_label",
+      "host": "fbdffd3a42ef2e3365e508524aa4d6908ad3e817b25983a384bf4a297a277893",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "075cbbb8c6b02457f2d8ac0ccdc93c9c573de3085a7930bdbae6ec2e98aaebac",
+      "example": "85a5772f927b6d2d3f9cceec77db85351e9f8ffd8d4a8fe1a6c097790bde73f7"
+    },
+    {
+      "id": "vercel/build_cache_health",
+      "name": "vercel_build_stage_regression",
+      "host": "2d2a9c63bcce807e0bdd4f8c4a283c75560846b8b582d3b344fa4ea851211987",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "9ef098415717c6f5b9df26200cbea082c603b45bff9ebafcc7248a6ac341c55b",
+      "example": "674720c628fb3175cca5625fb487b06932775e70ad0926cf701edbfa5aa59756"
+    },
+    {
+      "id": "vercel/canary_rollback_context",
+      "name": "vercel_canary_stable_references",
+      "host": "c4ff474a18637fafe0a9120796e40652b21b6a05392b5c36ef376fafce0fad7b",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "967cfc8bea731caa12002b11082bf4aee821428ca408012454c588d5d0bb9bea",
+      "example": "0c3fc9b87509fe81fffa08c063144659034a748d55d2722754bfbd4953b7b289"
+    },
+    {
+      "id": "vercel/check_gated_promotion",
+      "name": "vercel_required_check_attempts",
+      "host": "35aa8c251aea471130511c35e177a79c30f91026836aacab77b76a9b07ff434b",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "bb86b131f581a92599e454e59bbbd8011ab382edcd1d7d8b6fc48025339cab17",
+      "example": "378ca5e293e3e8b281394d601dd3592108ec62652b7ec9033347c2b2175affe0"
+    },
+    {
+      "id": "vercel/edge_config_investigation",
+      "name": "vercel_edge_config_release_diff",
+      "host": "8cfdbb9bfdae45608f042bd05266ca5492a081dd843949b971001422284932b6",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "90d23fcfd044f660994a4e7e73cea74e2d440b9d1501e51cf04dee8e7321a54b",
+      "example": "7cace0ae82ee42d83fdfa0d9ae2c350e5592b5aa06f24af13dd081426f5ce0c8"
+    },
+    {
+      "id": "vercel/feature_flag_deployment_state",
+      "name": "vercel_release_flag_plan",
+      "host": "a72f4a1c326eaaf2b5f3b7f831e97a8e7ac91065836b9b54d0ed19f5fe628c7d",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "c0c3394143383b9557c1fe2e219996ac0ca6baa2bdc4d7b49ad47a32ee663ba8",
+      "example": "bb7a1ac597113d1fb2d89a4379b18615a2618017a2cda7290aabd233635d4157"
+    },
+    {
+      "id": "vercel/firewall_bypass_audit",
+      "name": "vercel_exception_approval_review",
+      "host": "cea982d3d0ce66acaa43100e40210e7166b30ceea41dd0f53035a3a2496e6a8b",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "36be5af34ee4a93635eb6f9309c7f1c0b23f8e588410f29d30521642b5b81a6a",
+      "example": "4aa25b339c7aafbaf5549175b3e3cd18b4b1fd3e1c217bde8ac95d4d033c3289"
+    },
+    {
+      "id": "vercel/firewall_incident_state",
+      "name": "vercel_control_policy_history",
+      "host": "69dde06d3d4b1701702f12bc9230ad9844990971d489f3b96dd0341a4afe7ebe",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "fba2c3b3bb9a7ae78441f365b67d612dd29aea06ed13e8392c5d5a25326677f8",
+      "example": "167fd81ab33b013f259f7b4c4ee2a71d840da5447da2e053ebb2851e9bb93a0f"
+    },
+    {
+      "id": "vercel/route_exposure_audit",
+      "name": "vercel_route_manifest_history",
+      "host": "83083d1c8ef0cd30f698be1e434e70b5b252e0056aec53b9968f149ef0f33b6a",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "5836ff0ffa4d361022c2d89431ed9746bfc343d74492f7cc093aa868098bdabc",
+      "example": "38ccc776206d3684e040735dac5766ada82a01c159819e628b87a878d08ce9b0"
+    },
+    {
+      "id": "vercel/ssl_cert_health",
+      "name": "vercel_service_certificate_review",
+      "host": "91350d21be8aa411c7f93e5975efebb5138b664cfec875feb9c04adafd97ced0",
+      "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
+      "output": "5bfdb5f2bf8ebfe365530d4960b5efe6a3b93dd7e241ee9bb9faa7bfe3791c88",
+      "example": "542bba01ad1a9b99734290c1226763c0463f3dd770fbb916501a9553913f1d68"
+    },
+    {
+      "id": "vercel/webhook_registration_check",
+      "name": "vercel_project_webhook_events",
+      "host": "2e0ea2f45bd9bf83bd9bda3144ed039fb10a62dc3f069592398d409a925aa01b",
+      "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
+      "output": "91122acbc527d6cbae1d095145e2504dd43099dbac701d9d4aa0f4704c9a793f",
+      "example": "a9400cb5b1e37d54779a6eb97403962f2055475dbb60c163f858dcb3bca3cecd"
+    }
+  ],
+  "plan": "099add8a8212a01cdce9abfac9fdc318435c31c15304a431047a460a29f4fb0a",
+  "investigations": [
+    {
+      "id": "investigations/investigate_revenue_drop",
+      "name": "investigate_revenue_drop",
+      "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
+      "output": "c8902c7c3ad525dc2552f6dfc682b1b58ca8d293398e0f09ba132bac4fad7394",
+      "example": "5fc6c80879d597e062d03cdd9d565756766c3e23d54147c9609b6de67dec293c"
+    },
+    {
+      "id": "investigations/investigate_deployment_regression",
+      "name": "investigate_deployment_regression",
+      "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
+      "output": "c8902c7c3ad525dc2552f6dfc682b1b58ca8d293398e0f09ba132bac4fad7394",
+      "example": "5734633dd5baca974046c0c513c444fc7fe1595cc4c1c6a48d67911d63f6ac59"
+    },
+    {
+      "id": "investigations/investigate_latency_spike",
+      "name": "investigate_latency_spike",
+      "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
+      "output": "c8902c7c3ad525dc2552f6dfc682b1b58ca8d293398e0f09ba132bac4fad7394",
+      "example": "f9dbe2e1300db75442b261b0e3c99318816b42327b20ba59dfa90c1b55426151"
+    },
+    {
+      "id": "investigations/investigate_incident_blast_radius",
+      "name": "investigate_incident_blast_radius",
+      "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
+      "output": "c8902c7c3ad525dc2552f6dfc682b1b58ca8d293398e0f09ba132bac4fad7394",
+      "example": "ac677e1b01030ea2d6594be65e9817f65abd84217a132244e97973755e91e6cb"
+    },
+    {
+      "id": "investigations/investigate_cost_anomaly",
+      "name": "investigate_cost_anomaly",
+      "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
+      "output": "c8902c7c3ad525dc2552f6dfc682b1b58ca8d293398e0f09ba132bac4fad7394",
+      "example": "25a0c1dec02f6dc391d7ae90b2fda48001b8797bf9d5e20906ae80b0ff876b0c"
+    },
+    {
+      "id": "investigations/investigate_payment_failure",
+      "name": "investigate_payment_failure",
+      "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
+      "output": "c8902c7c3ad525dc2552f6dfc682b1b58ca8d293398e0f09ba132bac4fad7394",
+      "example": "b686d791d03f683e805a690ed7ff12173112f8e190a90d3d3a2c0f7a8dc37a1e"
+    }
+  ]
+}

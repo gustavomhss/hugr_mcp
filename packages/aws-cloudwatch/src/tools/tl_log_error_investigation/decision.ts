@@ -29,6 +29,7 @@ export const source = z.strictObject({
 const count = z.int().min(0).max(40);
 const group = z.strictObject({
   code, operation: alias, before: count, after: count, examples: z.array(alias).max(2),
+  distinctAfterAliases: count.nullable().describe("Distinct order aliases in a complete second window, null if coverage or an alias is missing"),
   recurrence: z.enum(["new", "became_repeated", "already_repeated", "not_repeated", "unknown"]),
 });
 const rate = z.strictObject({
@@ -65,6 +66,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   result.beforeComplete = covered(start, changeAt);
   result.afterComplete = covered(changeAt, end);
   const groups = new Map<string, z.infer<typeof group>>();
+  const afterAliases = new Map<string, Set<string | null>>();
   for (const id of [...new Set(host.events.map(e => e.id))].sort()) {
     const rows = host.events.filter(e => e.id === id);
     const relevant = rows.filter(e => e.at === null || (e.at >= start && e.at < end));
@@ -82,11 +84,14 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     const operation = row.operation.toLowerCase();
     const key = operation + "/" + row.code;
     const current: z.infer<typeof group> = groups.get(key) ?? {
-      code: row.code, operation, before: 0, after: 0, examples: [], recurrence: "unknown",
+      code: row.code, operation, before: 0, after: 0, distinctAfterAliases: null, examples: [], recurrence: "unknown",
     };
     if (row.at < changeAt) current.before++;
     else {
       current.after++;
+      const aliases = afterAliases.get(key) ?? new Set<string | null>();
+      aliases.add(row.orderAlias);
+      afterAliases.set(key, aliases);
       if (current.examples.length < 2) current.examples.push(id);
     }
     groups.set(key, current);
@@ -95,6 +100,8 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     result.beforeComplete && result.afterComplete ? "complete" : "partial";
   for (const key of [...groups.keys()].sort()) {
     const row = groups.get(key)!;
+    const aliases = afterAliases.get(key);
+    if (result.afterComplete && !aliases?.has(null)) row.distinctAfterAliases = aliases?.size ?? 0;
     if (result.status === "complete") {
       row.recurrence = row.after < 2 ? "not_repeated" : row.before === 0 ? "new"
         : row.before === 1 ? "became_repeated" : "already_repeated";

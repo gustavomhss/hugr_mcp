@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Bootstrap, canonical, inspectHistory, settings, withHistory } from "./history.mjs";
+import { Bootstrap, canonical, createUpgradeSelection, inspectHistory, settings, withHistory } from "./history.mjs";
 import { evidenceConfig, mergeOptions, migrationConfig, template } from "./evidence.mjs";
 import { artifactConfig } from "./artifacts.mjs";
 import { z } from "zod";
@@ -193,31 +193,58 @@ export async function preflight(raw, dependencies = {}) {
 
 // Recreate the original fixed arguments and typed tools without running a
 // collector, reopening independent files or loading any provider credentials.
-export async function replayBatch(raw, dependencies = {}) {
-  const config = parseSelection(raw);
+async function checkSnapshot(config, dependencies, planning = false) {
   if (!config.history?.snapshotTtlSeconds) throw new CollectionFailure("snapshot_disabled");
   const snapshot = await inspectHistory(config.history, dependencies);
   if (snapshot.selection !== digest(config)) throw new CollectionFailure("snapshot_mismatch");
   const { records, expiresAt, seeded } = snapshot;
   const clock = () => Math.floor((dependencies.clock ?? Date.now)() / 1000);
   const now = clock();
-  if (now >= expiresAt) throw new CollectionFailure("snapshot_expired");
+  const expired = now >= expiresAt;
+  if (expired && !planning) throw new CollectionFailure("snapshot_expired");
   if (records.some(r => r.at > now)) throw new CollectionFailure("history_clock");
   const expected = new Set(config.sources.map(s => s.id));
   for (const id of [...seeded, ...records.map(r => r.id)]) {
     if (!catalog.has(id) || !expected.delete(id)) throw new CollectionFailure("snapshot_mismatch");
   }
   if (expected.size) throw new CollectionFailure("snapshot_mismatch");
-  if (!records.length) throw new CollectionFailure("snapshot_unseeded");
-  try {
-    const registry = new Map();
+  const registry = new Map(), incompatible = [];
+  if (!expired) {
     for (const { id, data, scope, at } of records) {
-      const tool = bindObservation(id, data);
-      registry.set(tool.descriptor.name, restrict(tool, scope, at, { sourceKind: data.kind, bindScope: config.bindScope, replay: { clock, expiresAt } }));
+      try {
+        const tool = bindObservation(id, data);
+        if (registry.has(tool.descriptor.name)) throw new CollectionFailure("snapshot_invalid");
+        registry.set(tool.descriptor.name, restrict(tool, scope, at, {
+          sourceKind: data.kind, bindScope: config.bindScope, replay: { clock, expiresAt },
+        }));
+      } catch {
+        if (!planning) throw new CollectionFailure("snapshot_invalid");
+        incompatible.push(id);
+      }
     }
-    if (registry.size !== records.length) throw new CollectionFailure("snapshot_invalid");
-    return { registry, seeded };
-  } catch { throw new CollectionFailure("snapshot_invalid"); }
+  }
+  const reason = expired ? "snapshot_expired" : !records.length ? "snapshot_unseeded"
+    : incompatible.length ? "snapshot_invalid" : null;
+  return { registry, seeded, expiresAt, incompatible, reason };
+}
+
+export async function replayBatch(raw, dependencies = {}) {
+  const { registry, seeded, reason } = await checkSnapshot(parseSelection(raw), dependencies);
+  if (reason) throw new CollectionFailure(reason);
+  return { registry, seeded };
+}
+
+// Older batches have no writer-version marker. Test the saved records against
+// the actual replay contract and never expose a partially bound registry.
+export async function upgradePlan(raw, destination, dependencies = {}) {
+  const config = parseSelection(raw);
+  const { registry, seeded, expiresAt, incompatible, reason } = await checkSnapshot(config, dependencies, true);
+  if (destination !== undefined) await createUpgradeSelection(raw, destination);
+  return {
+    status: reason ? "recollect_required" : "replay_ready", reason,
+    ready: [...registry.values()].map(tool => tool.id).sort(),
+    incompatible: incompatible.sort(), seeded, expiresAt, selectionCreated: destination !== undefined,
+  };
 }
 
 export async function collectBatch(raw, dependencies = {}) {

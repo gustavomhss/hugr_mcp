@@ -25,6 +25,8 @@ Optionally set `laterId` or `laterHost` to read one more production build. The t
 
 ## vercel/deployment_failure_triage – direct
 
+For local records, `successfulPreviewRevisions` lists observed preview successes in the selected window. A successful preview cannot resolve a production failure or identify which revision served traffic. The direct collector requests production only, so its empty list provides no evidence about preview deployments.
+
 Read `GET /v7/deployments` (getDeployments) and getDeployment for errors. Set `from` to the inclusive outcome cutoff start. End is collection start. The scan walks up to eight pages of 48 production deployments and uses the remaining calls from a 32-read budget for failure details. Name resolution consumes one read. Up to 48 attempts with outcomes in the interval are retained, including deployments created earlier. An unvisited page, an unfetched error detail or additional relevant attempts make history partial and withhold recovery and persistence. Cancellation is ignored. ERROR uses `buildErrorAt`, READY uses `ready`, and pending attempts use observation time. A deleted deployment, missing outcome time or missing in-window Git SHA makes history partial. Only use this for projects with one Git repository and retained history covering the requested period. Deleted history cannot be recovered. Revision aliases start with `r_` and deployment aliases with `d_`.
 
 ## vercel/canary_health_snapshot – partial

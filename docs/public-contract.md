@@ -1,0 +1,65 @@
+# Operational interface for 1.x
+
+**1.0.0-rc.1 is a prerelease.** Pin the archive and verify its checksum before deployment. The [review baseline](../catalog/rc-contract.json) maps each of the 108 operational IDs to its exact MCP name and lists the six opt-in investigations separately. The [inventory](../catalog/inventory.json) remains authoritative for lifecycle status. The separate offline `hugr-mcp` command, its names and the `hugr/1` protocol keep their own release history.
+
+## Which version matters?
+
+- The package and executable are `hugr-mcp-experimental`. `--version` prints the release version, also returned in MCP `serverInfo.version`. The GitHub tag prefixes it with `v`. MCP transport protocol negotiation is independent.
+- Host source files, provider selections and investigation cases use numeric `version: 1`. Use [setup](setup.md) and [provider-specific guides](../packages/runtime/providers/README.md) for configuration. The host owns connections, credentials, files and account scope.
+- Successful observations use `protocol: "hugr/observation/1"`. Read the selected tool's actual `inputSchema` and `outputSchema` through MCP `tools/list` after connecting. Repo modules, generated bundle internals and encrypted file encodings are private. See [upgrade and replay](upgrade.md) before switching releases.
+
+## Command line
+
+Invoke one form per process. Use absolute paths. Stdio servers reserve stdout for MCP. Other commands exit after producing their output. Check the exit status before parsing output. A failed startup exits nonzero with a diagnostic on stderr. Human-readable messages and wizard prompts may change.
+
+| Arguments | Behavior |
+| --- | --- |
+| `--help`, `--version` | Print usage or the installed version |
+| `--init SELECTION` | Interactively create a private selection or investigation case and print setup instructions |
+| `--schemas`, `--provider-schemas` | Print JSON arrays of local data schemas or provider connection and option schemas |
+| `--preflight SELECTION`, `--evidence-templates SELECTION` | Print local validation status or JSON templates for selected evidence. Preflight reports `providerAccess: "not_checked"` |
+| `--collect-once SELECTION` | Collect once and print JSON with `ready` and `seeded` ID lists. Seeded baselines need a later collection |
+| `--upgrade-plan SELECTION [NEW_ABSOLUTE_DIR]` | Inspect saved answers offline. Supplying a destination requests a separate selection |
+| `--investigation-plan CASE` | Print eligible questions, planned collection and unchecked provider access as JSON |
+| `--demo`, `SOURCES`, `--migrations DIR REVISION HISTORY_PATH` | Serve synthetic refunds, supplied local data or a local Supabase migration comparison |
+| `--providers SELECTION`, `--replay SELECTION` | Serve selected snapshots from collection or from matching unexpired encrypted history |
+| `--investigate CASE` | Serve only eligible [investigations](investigations.md) |
+
+## Discovery and results
+
+A provider selection contains 1–38 distinct sources. The 38 local analyzers can expose query fields. The other 70 questions take `{}` once configured. A host can fix fields to constants. With `bindScope: true`, omit those fields entirely. Even an identical override fails. Discovery depends on selection, source mode and startup availability. Reconnect to change scope. Calls normally reuse startup data. Opt-in refresh can recollect within the same scope. Replay never falls back to provider reads.
+
+For example, call `stripe_refund_reconciliation` in `--demo` with `{"chargeId":"demo_charge","asOf":1700000100}`. Read `structuredContent.tool`, `protocol` and `findings`. Operational findings include the effective `query`, `sourceSha256` and tool-specific `answer`. Fixed questions report `kind` as `direct` (provider records), `hybrid` (provider records and independent evidence) or `local` (host evidence only). The digest identifies input evidence and cannot establish authenticity or completeness. Interpret monetary units, denominators, gaps and time boundaries using the individual answer contract. Missing evidence cannot establish a zero.
+
+For investigations, pass `{}` for summary or `{"detail":"evidence"}` for the expanded timeline. Check `outcome` (observed, not_observed or inconclusive) alongside `coverage` (complete or partial), `gaps`, omitted counts and `evidence`. UTC windows are half-open. Overlap can suggest a check. Causality stays `not_established`. No tool executes remediation.
+
+Tool errors set `isError: true` with a text item containing JSON such as `{"error":"invalid_arguments"}`. Handle unknown codes as failures. A successful report with partial coverage is still an observation.
+
+| Codes | Meaning |
+| --- | --- |
+| `unknown_tool`, `invalid_arguments`, `arguments_too_large` | Check discovery, scope and the 16,384-byte JSON argument limit |
+| `busy`, `cancelled`, `timeout` | Admission or interrupted execution. Defaults allow four active calls and 30 seconds per call |
+| `snapshot_expired`, `snapshot_refresh_failed`, `not_configured` | The host must supply a usable source or snapshot |
+| `tool_failed`, `invalid_configuration`, `invalid_envelope`, `wrong_tool`, `non_json_result`, `payload_too_large` | No usable answer. The canonical observation limit is 20,000 UTF-8 bytes |
+
+## Compatibility and review
+
+From stable 1.0.0 onward, patches may fix defects within documented semantics. Minor releases may add opt-in commands, tools or optional fields that preserve existing valid calls, meanings and defaults. Consumers should tolerate additional output fields. Removing or renaming an interface, narrowing accepted input, changing required output, units, enum meanings, default access or evidence interpretation requires a new major version and migration instructions. Deprecations must identify a replacement and remain usable through 1.x. Document security corrections and provider-imposed limitations explicitly. Never silently widen account access.
+
+This RC establishes the baseline after [scope and timing corrections](https://github.com/gustavomhss/hugr_mcp/pull/74) and [diagnostic and investigation revisions](https://github.com/gustavomhss/hugr_mcp/pull/75) since beta 2. Recheck old assumptions about missing data, retries and time windows. Two additions in this candidate change operational answers.
+
+- `cloudwatch_error_recurrence` returns `groups[].distinctAfterAliases` for the second window. Missing aliases or incomplete window coverage leave the count unknown (`null`).
+- `vercel_deployment_retries` returns `successfulPreviewRevisions`. A successful preview does not establish production recovery.
+
+The launcher adds `--version` and `--upgrade-plan`. Saved beta answers may need fresh collection. See the [release notes](releases/v1.0.0-rc.1.md).
+
+Run from the checkout with frozen dependencies installed.
+
+```sh
+cd packages/runtime
+node --import tsx --test ../../scripts/rc-contract.test.mjs
+```
+
+The gate compares SHA-256 over compact JSON with recursively sorted object keys and preserved array order. Each question pins host schemas, MCP inputs (including host-bound scope), outputs and a full synthetic findings example. Local schemas and alternate fixed-mode descriptors are included where supported. Investigations pin discovery schemas, the synthetic plan and both detail levels. The fixture clock is fixed at case end because the Cloudflare collector includes collection time in its evidence digest. Additional tests exercise selected errors and CLI usage. These fixtures sample behavior. They cannot prove equivalence for every input, upstream API or live account.
+
+For an intentional change, generate a candidate with `node --import tsx ../../scripts/rc-contract.mjs > candidate.json` from the same directory. Compare it against the baseline, inspect the underlying schemas and examples, and record affected names, compatibility classification and migration steps in release notes. Add regression cases before replacing the reviewed baseline in the same PR. Never refresh fingerprints just to clear CI.

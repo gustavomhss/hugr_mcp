@@ -28,6 +28,7 @@ export const answer = z.strictObject({
   history: z.enum(["complete", "partial", "wrong_project", "conflict"]),
   observedFailures: z.int().min(0).max(48), conflictingIds: z.array(alias).max(48),
   persistentProduction: z.array(alias).max(48), groups: z.array(finding).max(48),
+  successfulPreviewRevisions: z.array(alias).max(48).describe("Revisions with an observed successful preview. Does not establish production recovery or traffic."),
 });
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
@@ -35,7 +36,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const d = source.parse(data);
   const result: z.infer<typeof answer> = {
     history: d.coverage === "complete" && d.from <= q.start && d.through >= q.end ? "complete" : "partial",
-    observedFailures: 0, conflictingIds: [], persistentProduction: [], groups: [],
+    observedFailures: 0, conflictingIds: [], persistentProduction: [], successfulPreviewRevisions: [], groups: [],
   };
   if (q.project !== d.project) return { ...result, history: "wrong_project" };
   const rows: typeof d.attempts = [];
@@ -52,6 +53,8 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     const attempts = rows.filter(r => r.target === target);
     for (const revision of [...new Set(attempts.map(r => r.revision))].sort()) {
       const group = attempts.filter(r => r.revision === revision).sort((a, b) => a.at - b.at);
+      if (target === "preview" && group.some(r => r.outcome === "succeeded"))
+        result.successfulPreviewRevisions.push(revision);
       const failedAttempts = group.filter(r => r.outcome === "failed").map(r => r.id);
       if (!failedAttempts.length) continue;
       result.observedFailures += failedAttempts.length;

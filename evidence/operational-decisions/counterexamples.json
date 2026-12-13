@@ -12,8 +12,8 @@
       "conflicts": [],
       "unresolved": [],
       "groups": [
-        {"code": "E7", "operation": "save", "before": 0, "after": 2, "examples": ["a", "b"], "recurrence": "unknown"},
-        {"code": "E8", "operation": "save", "before": 0, "after": 1, "examples": ["c"], "recurrence": "unknown"}
+        {"code": "E7", "operation": "save", "distinctAfterAliases": 2, "before": 0, "after": 2, "examples": ["a", "b"], "recurrence": "unknown"},
+        {"code": "E8", "operation": "save", "distinctAfterAliases": 1, "before": 0, "after": 1, "examples": ["c"], "recurrence": "unknown"}
       ]
     }
   },
@@ -472,6 +472,7 @@
       "history": "partial",
       "observedFailures": 1,
       "conflictingIds": [],
+      "successfulPreviewRevisions": [],
       "persistentProduction": [],
       "groups": [
         {

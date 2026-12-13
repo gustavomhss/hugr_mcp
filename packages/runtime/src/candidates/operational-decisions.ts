@@ -59,7 +59,7 @@ export function candidate<Q extends z.ZodType, D extends z.ZodType, A extends z.
 ) {
   const { source, answer, analyze } = diagnostic;
   return {
-    id, name,
+    id, name, description: diagnostic.description,
     schema: () => z.toJSONSchema(source, { io: "input" }),
     bind(raw: unknown): LocalTool {
       const data = source.parse(raw);
@@ -135,6 +135,10 @@ const config = z.strictObject({
 
 export function sourceSchemas() {
   return candidates.map(c => ({ id: c.id, name: c.name, data: c.schema() }));
+}
+
+export function sourceDescriptions(): Map<string, string> {
+  return new Map(candidates.map(c => [c.id, c.description]));
 }
 
 export function bindDecisions(raw: unknown): ReadonlyMap<string, LocalTool> {

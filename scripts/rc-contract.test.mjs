@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { contract, fingerprint } from "./rc-contract.mjs";
+import { version } from "../packages/runtime/bin/release.mjs";
+import { createLocalServer } from "../packages/runtime/src/server.ts";
+
+const runtime = createRequire(new URL("../packages/runtime/package.json", import.meta.url));
+const { Client } = runtime("@modelcontextprotocol/sdk/client/index.js");
+const { InMemoryTransport } = runtime("@modelcontextprotocol/sdk/inMemory.js");
+
+test("public discovery, host inputs and representative answers match the reviewed 108 + 6", async () => {
+  const baseline = JSON.parse(readFileSync(new URL("../catalog/rc-contract.json", import.meta.url)));
+  const actual = await contract();
+  for (const group of ["questions", "investigations"]) {
+    assert.equal(actual[group].length, baseline[group].length);
+    for (const [i, row] of actual[group].entries()) {
+      assert.deepEqual(row, baseline[group][i], row.id + " changed. Review docs/public-contract.md");
+    }
+  }
+  assert.deepEqual(actual, baseline);
+});
+
+test("field order is immaterial but nested constraints, enums and answer values are frozen", () => {
+  const value = { type: "object", properties: { detail: { enum: ["summary", "evidence"] } } };
+  assert.equal(fingerprint(value), fingerprint({ properties: value.properties, type: "object" }));
+  for (const change of [
+    { ...value, required: ["detail"] },
+    { ...value, properties: { detail: { enum: ["summary"] } } },
+    { ...value, properties: { detail: { enum: ["summary", "evidence"], default: "summary" } } },
+  ]) assert.notEqual(fingerprint(value), fingerprint(change));
+  assert.notEqual(fingerprint({ answer: { amount: 0 } }), fingerprint({ answer: { amount: null } }));
+});
+
+test("server returns bounded, redacted tool errors over MCP", async () => {
+  const client = new Client({ name: "contract", version: "1" });
+  const server = createLocalServer(new Map([["broken", {
+    descriptor: { name: "broken", inputSchema: { type: "object" } },
+    invoke() { throw Error("private failure"); },
+  }]]));
+  const [left, right] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(right);
+    await client.connect(left);
+    for (const [name, args, error] of [
+      ["missing", {}, "unknown_tool"],
+      ["broken", { text: "x".repeat(16384) }, "arguments_too_large"],
+      ["broken", {}, "tool_failed"],
+    ]) {
+      assert.deepEqual(await client.callTool({ name, arguments: args }), {
+        isError: true, content: [{ type: "text", text: JSON.stringify({ error }) }],
+      });
+    }
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+test("the documented CLI still exposes its command forms and release version", () => {
+  const launcher = fileURLToPath(new URL("../packages/runtime/bin/local-decisions.mjs", import.meta.url));
+  const run = flag => execFileSync(process.execPath, [launcher, flag], { encoding: "utf8", env: {} });
+  assert.equal(run("--version"), version + "\n");
+  const help = run("--help").split("\n").map(line => line.trim().split(/\s{2,}/)[0]);
+  for (const form of [
+    "--version", "--investigation-plan /path/case.json", "--investigate /path/case.json",
+    "--demo", "--migrations DIR REVISION HISTORY_PATH", "--init /path/selection.json", "--provider-schemas", "--preflight /path/selection.json",
+    "--providers /path/selection.json", "--schemas", "/path/sources.json",
+    "--evidence-templates /path/selection.json", "--collect-once /path/selection.json",
+    "--replay /path/selection.json", "--upgrade-plan /path/selection.json [NEW_ABSOLUTE_DIR]",
+  ]) assert(help.includes(form), form);
+});

@@ -11,12 +11,23 @@ describe("operation and error code recurrence", () => {
   it("ignores order aliases but preserves codes and the change boundary", () => {
     const result = analyze(query, data);
     expect(result.groups).toEqual([
-      { code: "E7", operation: "save", before: 0, after: 2, examples: ["a", "b"], recurrence: "new" },
-      { code: "E8", operation: "save", before: 0, after: 1, examples: ["c"], recurrence: "not_repeated" },
+      { code: "E7", operation: "save", before: 0, after: 2, distinctAfterAliases: 2, examples: ["a", "b"], recurrence: "new" },
+      { code: "E8", operation: "save", before: 0, after: 1, distinctAfterAliases: 1, examples: ["c"], recurrence: "not_repeated" },
     ]);
     expect(analyze(query, { ...data, events: [a, b, c, a, { ...a, id: "d", at: 150 }] })).toEqual(result);
     expect(analyze(query, { ...data, events: [a, b, { ...a, id: "d", at: 50 }] }).groups[0]?.recurrence)
       .toBe("became_repeated");
+  });
+  it("counts aliases once within a signature and withholds incomplete totals", () => {
+    const repeated = { ...b, orderAlias: a.orderAlias };
+    const rows = [a, repeated, { ...a, id: "old", at: 99, orderAlias: "prior" }];
+    const result = analyze(query, { ...data, events: rows });
+    expect(result.groups[0]).toMatchObject({ after: 2, distinctAfterAliases: 1 });
+    expect(JSON.stringify(result)).not.toContain('"one"');
+    expect(analyze(query, { ...data, events: [a, { ...b, orderAlias: null }] })
+      .groups[0]?.distinctAfterAliases).toBeNull();
+    expect(analyze(query, { ...data, gaps: [{ start: 120, end: 130 }] })
+      .groups[0]?.distinctAfterAliases).toBeNull();
   });
   it("does not infer novelty through truncation or conflicts", () => {
     const partial = analyze(query, { ...data, gaps: [{ start: 60, end: 100 }] });

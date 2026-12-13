@@ -1,5 +1,6 @@
 // Shared execution path for the checkout launcher and the experimental bundle.
 import { loadFile, migrationManifest } from "../providers/files.mjs";
+import { packageName, version } from "./release.mjs";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 async function migrations(dir, revision, historyPath) {
@@ -32,14 +33,20 @@ async function demo(bindDecisions) {
 export async function runLocalDecisions(loadRuntime = async () => {}) {
   const args = process.argv.slice(2);
   const investigation = ["--investigation-plan", "--investigate"].includes(args[0]);
-  const provider = investigation || ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
+  const upgrade = args[0] === "--upgrade-plan";
+  const provider = upgrade || investigation || ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
   let providerError;
   try {
     const fromSql = args[0] === "--migrations";
     const needsPath = args[0] === "--init" || (provider && args[0] !== "--provider-schemas");
-    if (args.length !== (fromSql ? 4 : needsPath ? 2 : 1)) throw Error();
+    if (args.length !== (fromSql ? 4 : needsPath ? 2 : 1) && !(upgrade && args.length === 3)) throw Error();
+    if (args[0] === "--version") {
+      process.stdout.write(version + "\n");
+      return;
+    }
     if (args[0] === "--help") {
       process.stdout.write(`HuGR MCP operational diagnostics
+  --version                      Print the installed release version
   --investigation-plan /path/case.json  Preview scoped questions without API calls
   --investigate /path/case.json         Serve only cross-provider investigations
   --demo                         Serve a synthetic Stripe refund example over stdio
@@ -48,10 +55,13 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
   --preflight /path/selection.json  Validate configuration without API calls
   --providers /path/selection.json  Serve the selected diagnostics over stdio
   --schemas                      Print local input schemas
+  --migrations DIR REVISION HISTORY_PATH    Compare Supabase migrations with local history
   /path/sources.json             Analyze your own local records over stdio
   --evidence-templates /path/selection.json  Print evidence templates
   --collect-once /path/selection.json        Run one collection
   --replay /path/selection.json              Serve a saved encrypted batch
+  --upgrade-plan /path/selection.json [NEW_ABSOLUTE_DIR]
+       Inspect saved answers offline and optionally prepare a separate selection
 `);
       return;
     }
@@ -65,7 +75,10 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
     const remote = provider ? await import("../providers/session.mjs") : null;
     if (provider) providerError = (await import("../providers/transport.mjs")).CollectionFailure;
     const cases = investigation ? await import("../providers/investigations.mjs") : null;
-    if (args[0] === "--investigation-plan") {
+    if (upgrade) {
+      const plan = await remote.upgradePlan(await loadFile(args[1]), args[2]);
+      process.stdout.write(JSON.stringify(plan) + "\n");
+    } else if (args[0] === "--investigation-plan") {
       const plan = await cases.investigationPlan(await loadFile(args[1]));
       process.stdout.write(JSON.stringify(plan, null, 2) + "\n");
     } else if (args[0] === "--schemas" || args[0] === "--provider-schemas") {
@@ -93,7 +106,7 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
       const tools = batch?.registry ?? (args[0] === "--demo" ? await demo(bindDecisions)
         : bindDecisions(fromSql ? await migrations(args[1], args[2], args[3]) : await loadFile(args[0])));
       const server = createLocalServer(tools, {
-        serverInfo: { name: "hugr-mcp-experimental", version: "0.2.0-beta.2" },
+        serverInfo: { name: packageName, version },
         textMode: readResultTextMode(process.env.HUGR_MCP_TEXT_MODE),
       });
       await server.connect(new StdioServerTransport());
@@ -102,7 +115,12 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
     if (provider) {
       const reason = providerError && error instanceof providerError
         ? [error.id, error.code].filter(Boolean).join(" ") : "invalid_setup";
-      process.stderr.write("Provider decisions failed to start (" + reason + "). See --provider-schemas.\n");
+      let hint = "See --provider-schemas.";
+      if (args[0] === "--replay" && ["snapshot_invalid", "snapshot_expired", "snapshot_unseeded"].includes(error?.code))
+        hint = "Use --upgrade-plan with the original selection.";
+      if (upgrade && error?.code === "upgrade_destination")
+        hint = "Choose a new absolute directory under an existing private directory.";
+      process.stderr.write("Provider decisions failed to start (" + reason + "). " + hint + "\n");
     } else process.stderr.write("Local decisions failed to start. Check the runtime installation and the version 1 source file (maximum 1 MiB). Use --schemas for data formats.\n");
     process.exitCode = 1;
   }

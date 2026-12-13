@@ -1,4 +1,4 @@
-// Consumer check. Use an extracted launcher in CI or the public npx URL after publication.
+// Consumer check. Only --published may fetch a release.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -7,23 +7,24 @@ import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { archive, packageName as name, version } from "../bin/release.mjs";
 
-const version = "0.2.0-beta.2";
-const name = "hugr-mcp-experimental";
-const archive = `https://github.com/gustavomhss/hugr_mcp/releases/download/v${version}/${name}-${version}.tgz`;
-const npx = ["--yes", "--ignore-scripts", "--package=" + archive, name];
+const npx = source => ["--yes", "--ignore-scripts", "--package=" + source, name];
 const launcher = process.argv[2] ?? fileURLToPath(new URL("../bin/local-decisions.mjs", import.meta.url));
 const published = launcher === "--published";
-assert(published || isAbsolute(launcher));
-const command = published ? "npx" : process.execPath;
-const prefix = published ? npx : [launcher];
-const cwd = await mkdtemp(join(tmpdir(), "hugr beta "));
-const env = { HOME: cwd, PATH: published ? process.env.PATH : "", npm_config_cache: join(cwd, "cache"),
-  npm_config_update_notifier: "false" };
+const offline = launcher === "--archive";
+assert(offline ? process.argv.length === 4 && isAbsolute(process.argv[3])
+  : process.argv.length <= 3 && (published || isAbsolute(launcher)));
+const command = published || offline ? "npx" : process.execPath;
+const prefix = offline ? ["--offline", ...npx(process.argv[3])] : published ? npx(archive) : [launcher];
+const cwd = await mkdtemp(join(tmpdir(), "hugr consumer "));
+const env = { HOME: cwd, PATH: published || offline ? process.env.PATH : "", npm_config_cache: join(cwd, "cache"),
+  npm_config_update_notifier: "false", npm_config_audit: "false", npm_config_fund: "false" };
 const file = join(cwd, "selection.json");
 
 function run(flag, input, expected = 0) {
-  const child = spawnSync(command, [...prefix, flag, file], { input, cwd, env, encoding: "utf8", timeout: 60000 });
+  const args = flag === "--version" ? [flag] : [flag, file];
+  const child = spawnSync(command, [...prefix, ...args], { input, cwd, env, encoding: "utf8", timeout: 60000 });
   assert.equal(child.status, expected, child.error?.message ?? child.stderr);
   return child;
 }
@@ -47,11 +48,12 @@ async function call(args, tool, query, warning) {
 }
 
 try {
+  assert.equal(run("--version").stdout, version + "\n");
   const demo = await call(["--demo"], "stripe_refund_reconciliation", { chargeId: "demo_charge", asOf: 1700000100 });
   assert.equal(demo.confirmedMinor, 350);
   assert.equal(demo.pendingMinor, 200);
   const snippet = JSON.parse(run("--init", "demo\n\n").stdout);
-  assert.deepEqual(snippet.mcpServers.hugr, { command: "npx", args: [...npx, "--providers", file] });
+  assert.deepEqual(snippet.mcpServers.hugr, { command: "npx", args: [...npx(archive), "--providers", file] });
   assert.equal((await stat(file)).mode & 0o777, 0o600);
   const selection = { ...JSON.parse(await readFile(file, "utf8")), isolateProviders: true, refreshSeconds: 60 };
   const save = config => writeFile(file, JSON.stringify(config));
@@ -68,7 +70,7 @@ try {
   const queue = await call(["--providers", file], "cf_queue_balance", {}, true);
   assert.equal(queue.growth, 60);
   assert.equal(queue.assessment, "accumulation");
-  console.log(JSON.stringify({ version, published, demo: true, wizard: true, isolation: true, refreshPolicy: true }));
+  console.log(JSON.stringify({ version, published, offline, demo: true, wizard: true, isolation: true, refreshPolicy: true }));
 } finally {
   await rm(cwd, { recursive: true, force: true });
 }
