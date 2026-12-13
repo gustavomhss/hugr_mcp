@@ -128,6 +128,32 @@ jobs:
             dist/standalone/build-receipt.json
             dist/standalone/distribution-receipt.json
           if-no-files-found: error
+  experimental:
+    name: Experimental decision artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node --test scripts/check-experimental.test.mjs
+      - run: pnpm build:experimental
+      - run: pnpm check:experimental
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hugr-mcp-experimental-${{ github.sha }}
+          path: |
+            dist/experimental/*.tgz
+            dist/experimental/SHA256SUMS
+            dist/experimental/build-receipt.json
+            dist/experimental/acceptance-receipt.json
+          if-no-files-found: error
   utility48:
     name: Historical operational utility evidence
     runs-on: ubuntu-latest
@@ -152,7 +178,7 @@ jobs:
   acceptance:
     name: Foundation gates
     runs-on: ubuntu-latest
-    needs: [plan, core, workspace, standalone, distribution, utility48]
+    needs: [plan, core, workspace, standalone, distribution, experimental, utility48]
     if: ${{ always() }}
     timeout-minutes: 5
     env:
@@ -161,6 +187,7 @@ jobs:
       WORKSPACE_RESULT: ${{ needs.workspace.result }}
       STANDALONE_RESULT: ${{ needs.standalone.result }}
       DISTRIBUTION_RESULT: ${{ needs.distribution.result }}
+      EXPERIMENTAL_RESULT: ${{ needs.experimental.result }}
       UTILITY48_RESULT: ${{ needs.utility48.result }}
     steps:
       - run: |
@@ -169,4 +196,5 @@ jobs:
           test "$WORKSPACE_RESULT" = success
           test "$STANDALONE_RESULT" = success
           test "$DISTRIBUTION_RESULT" = success
+          test "$EXPERIMENTAL_RESULT" = success
           test "$UTILITY48_RESULT" = success

@@ -18,6 +18,8 @@ The isolated [PagerDuty grouping candidate](pagerduty-grouping-session.md) reuse
 
 The [operational decision candidates](../packages/runtime/providers/README.md) also use the existing server and observation adapter, through the separate checkout launcher `packages/runtime/bin/local-decisions.mjs`. The host selects from 38 existing inventory IDs and binds validated local records or bounded provider observations before MCP discovery. Clients cannot select credentials, files, destinations or a wider collection scope. Optional host-bound query fields preserve the same invocation constraints. [Encrypted history and replay](../packages/runtime/providers/history.md) use an explicit private directory and local key; replay enforces the original selection and expiration without provider credentials or fallback reads. Comparison checkpoints and imported evidence remain source-specific. This path is experimental and excluded from the default registry and public archive. Its synthetic checks establish no live compatibility or operator-utility claim.
 
+The [experimental archive](experimental-distribution.md) bundles this same 38-candidate path into a separately named package. Its entrypoint shares the checkout execution module and existing server; packaging adds no provider runtime or catalog promotion. A separate required Linux lane checks the extracted archive with the retained local cases and simulated provider/replay scenarios. The qualified offline archive builder and release publisher retain their own source and acceptance boundaries.
+
 Historical batch receipts below describe their original candidate and registration counts; they are not the current inventory.
 
 ## Target boundaries

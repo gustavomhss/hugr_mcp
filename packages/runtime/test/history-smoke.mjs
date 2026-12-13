@@ -1,18 +1,25 @@
 // Disk-backed, two-session checks with synthetic HTTP and AWS responses.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { isBuiltin } from "node:module";
+import { build } from "esbuild";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createLocalServer } from "../src/server.ts";
 import { collectBatch, evidenceTemplates, providerSchemas, replayBatch } from "../providers/session.mjs";
 
+const args = process.argv.slice(2);
+assert(args.length === 0 || (args.length === 3 && args[0] === "--launcher"
+  && isAbsolute(args[1]) && args[2] === "--commands-only"),
+  "Usage: history-smoke.mjs [--launcher ABSOLUTE_PATH --commands-only]");
+const commandOnly = args.length > 0;
 const schemas = providerSchemas();
 const groups = ["aws-records", "stripe", "vercel", "supabase", "sentry", "pagerduty", "cloudflare"];
 const histories = {}, examples = {};
@@ -137,13 +144,29 @@ async function verifyCommands(temp) {
   const { first, second } = histories[id];
   const directory = join(temp, "cli");
   const file = join(temp, "client.json");
-  const program = fileURLToPath(new URL("../bin/local-decisions.mjs", import.meta.url));
-  const prefix = ["--import", new URL("./history-preload.mjs", import.meta.url).href, program];
+  const program = args[1] ?? fileURLToPath(new URL("../bin/local-decisions.mjs", import.meta.url));
+  // The child receives only a plain-JavaScript simulation file outside the checkout.
+  // No TypeScript loader or workspace dependency is available to the packaged host.
+  const preload = join(temp, "history-preload.mjs");
+  const simulation = await build({
+    entryPoints: [fileURLToPath(new URL("./history-preload.mjs", import.meta.url))],
+    outfile: preload, bundle: true, platform: "node", target: "node22.12", format: "esm", metafile: true,
+    logLevel: "silent",
+  });
+  assert.equal(simulation.warnings.length, 0);
+  for (const output of Object.values(simulation.metafile.outputs)) {
+    assert(output.imports.every(item => item.external && isBuiltin(item.path)));
+  }
+  const prefix = ["--import", pathToFileURL(preload).href, program];
   const config = { version: 1, history: { directory, snapshotTtlSeconds: 300 }, sources: [{ id, options: first.options }] };
   await writeFile(file, JSON.stringify(config));
   const launch = promisify(execFile);
-  const options = { cwd: temp, env: { ...env, TEST_PHASE: "first" } };
-  const check = await launch(process.execPath, [...prefix, "--preflight", file], options);
+  const commandEnv = { PATH: "", HOME: temp, STRIPE_SECRET_KEY: env.STRIPE_SECRET_KEY,
+    HUGR_MCP_HISTORY_KEY: env.HUGR_MCP_HISTORY_KEY };
+  const options = { cwd: temp, env: { ...commandEnv, TEST_PHASE: "first" } };
+  const check = await launch(process.execPath, [...prefix, "--preflight", file],
+    { cwd: temp, env: { ...commandEnv, TEST_PHASE: "offline" } });
+  assert.equal(check.stderr, "");
   assert.equal(JSON.parse(check.stdout).providerAccess, "not_checked");
   assert(!check.stdout.includes(first.options.id));
   const { stdout, stderr } = await launch(process.execPath, [...prefix, "--collect-once", file], options);
@@ -152,13 +175,15 @@ async function verifyCommands(temp) {
   const client = new Client({ name: "history-command", version: "1" });
   const transport = new StdioClientTransport({
     cwd: temp, command: process.execPath, args: [...prefix, "--providers", file],
-    env: { ...env, TEST_PHASE: "second" }, stderr: "pipe",
+    env: { ...commandEnv, TEST_PHASE: "second" }, stderr: "pipe",
   });
   let diagnostics = "";
+  let observed;
   transport.stderr.on("data", data => { diagnostics += data; });
   try {
     await client.connect(transport);
     const result = await client.callTool({ name: "stripe_requirement_deadlines", arguments: second.query });
+    observed = result;
     checks[id](result.structuredContent.findings.answer);
     assert.equal(result.structuredContent.findings.answer.baselineAt, first.now);
   } finally { await client.close(); }
@@ -169,18 +194,19 @@ async function verifyCommands(temp) {
   const collect = [...prefix, "--collect-once", file];
   const seed = await launch(process.execPath, collect, options);
   assert.deepEqual(JSON.parse(seed.stdout), { ready: [], seeded: [id] });
-  const ready = await launch(process.execPath, collect, { cwd: temp, env: { ...env, TEST_PHASE: "second" } });
+  const ready = await launch(process.execPath, collect, { cwd: temp, env: { ...commandEnv, TEST_PHASE: "second" } });
   assert.deepEqual(JSON.parse(ready.stdout), { ready: [id], seeded: [] });
   const reader = new Client({ name: "saved-command", version: "1" });
   const local = new StdioClientTransport({
     cwd: temp, command: process.execPath, args: [...prefix, "--replay", file],
-    env: { HUGR_MCP_HISTORY_KEY: env.HUGR_MCP_HISTORY_KEY, TEST_PHASE: "offline" },
+    env: { PATH: "", HOME: temp, HUGR_MCP_HISTORY_KEY: env.HUGR_MCP_HISTORY_KEY, TEST_PHASE: "offline" },
   });
   try {
     await reader.connect(local);
     const [tool] = (await reader.listTools()).tools;
     assert.match(tool.description, /Saved copy, expires/);
     const saved = await reader.callTool({ name: tool.name, arguments: second.query });
+    assert.deepEqual(saved, observed, "Replay preserves the complete collected MCP result");
     checks[id](saved.structuredContent.findings.answer);
     assert.equal(saved.structuredContent.findings.answer.baselineAt, first.now);
   } finally { await reader.close(); }
@@ -197,7 +223,7 @@ async function verifyCommands(temp) {
 
 const temp = await mkdtemp(join(tmpdir(), "hugr-history-"));
 try {
-  for (const { id, evidenceFields } of schemas) {
+  for (const { id, evidenceFields } of commandOnly ? [] : schemas) {
     if (!evidenceFields.length) continue;
     const sample = splitExample(id);
     const fields = evidenceFields.filter(key => Object.hasOwn(sample.options, key));
@@ -206,7 +232,7 @@ try {
     assert(result, id);
     console.log(JSON.stringify({ imported: id, fields }));
   }
-  for (const [id, { first, second, bootstrap }] of Object.entries(histories)) {
+  for (const [id, { first, second, bootstrap }] of commandOnly ? [] : Object.entries(histories)) {
     const directory = join(temp, id.replace("/", "_"));
     const initial = await exercise(id, first, directory);
     assert.equal(initial === null, Boolean(bootstrap), id);
@@ -216,7 +242,9 @@ try {
     console.log(JSON.stringify({ history: id, initial, subsequent }));
   }
   await verifyCommands(temp);
-  console.log(JSON.stringify({ imports: 21, histories: 13, crossProcess: true }));
+  console.log(JSON.stringify(commandOnly
+    ? { commandHistory: 1, preflight: true, collectOnce: true, replay: true, evidenceTemplates: true, crossProcess: true }
+    : { imports: 21, histories: 13, crossProcess: true }));
 } finally {
   await rm(temp, { recursive: true, force: true });
 }
