@@ -48,6 +48,7 @@ interface Diagnostic<Q extends z.ZodType, D extends z.ZodType, A extends z.ZodTy
   input: Q;
   source: D;
   answer: A;
+  queryIssue?(query: z.output<Q> | z.output<S>, data: z.output<D>): { field: string; hint: string } | undefined;
   snapshotFor?(data: z.output<D>): { input: S; description: string } | undefined;
   analyze(query: z.output<Q> | z.output<S>, data: z.output<D>): z.output<A>;
 }
@@ -75,6 +76,7 @@ export function candidate<Q extends z.ZodType, D extends z.ZodType, A extends z.
         && isDeepStrictEqual(report.answer, analyze(report.query, data)));
       const tool = defineObservationTool({
         id, name, input, findings,
+        queryIssue: query => diagnostic.queryIssue?.(query, data),
         description: "Local export only. " + description,
         async run(query) {
           return { query, sourceSha256, answer: analyze(query, data) };

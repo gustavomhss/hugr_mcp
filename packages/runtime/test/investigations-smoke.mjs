@@ -134,15 +134,19 @@ try {
     try {
       await client.connect(transport);
       const { tools } = await client.listTools();
+      assert.match(client.getInstructions(), /^Synthetic demo/);
       assert.deepEqual(tools.map(t => t.name).sort(), names);
       for (const name of names) {
         const tool = tools.find(t => t.name === name);
         assert(tool.annotations.readOnlyHint);
+        assert.match(tool.description, /^Synthetic demo/);
         assert.deepEqual(Object.keys(tool.inputSchema.properties), ["detail"]);
         for (const args of [{}, { detail: "evidence" }]) {
           const reply = await client.callTool({ name, arguments: args });
           assert(!reply.isError);
           assert(Buffer.byteLength(JSON.stringify(reply.structuredContent)) <= 20000);
+          assert.equal(reply.structuredContent.findings.synthetic, true);
+          assert.match(reply.structuredContent.findings.explanation, /^Synthetic demo/);
           const key = name + ":" + (args.detail ?? "summary");
           assert.equal(reply.content.length, 1);
           assert.equal(reply.content[0].type, "text");

@@ -135,6 +135,7 @@
             "ratePercent": 1
           },
           "unknownVersionRequests": 100,
+          "unknownVersionWithError": 5,
           "otherVersionRequests": 0,
           "deltaPercentagePoints": 1,
           "assignedRate": "higher"

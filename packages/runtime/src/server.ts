@@ -8,6 +8,7 @@ export const DEFAULT_MAX_ACTIVE = 4;
 export const MAX_ARGUMENT_BYTES = 16_384;
 
 export interface RuntimeOptions {
+  instructions?: string;
   serverInfo?: { name: string; version: string };
   timeoutMs?: number;
   maxActive?: number;
@@ -29,7 +30,9 @@ export function createLocalServer(registry: ReadonlyMap<string, LocalTool>, opti
     throw new Error("invalid runtime limits");
   }
   const tools = new Map(registry);
-  const server = new Server(options.serverInfo ?? { name: "hugr-mcp", version: "0.1.0" }, { capabilities: { tools: {} } });
+  const server = new Server(options.serverInfo ?? { name: "hugr-mcp", version: "0.1.0" }, {
+    capabilities: { tools: {} }, ...(options.instructions && { instructions: options.instructions }),
+  });
   let active = 0;
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: [...tools.values()].map(t => t.descriptor).sort((a,b) => a.name.localeCompare(b.name)),

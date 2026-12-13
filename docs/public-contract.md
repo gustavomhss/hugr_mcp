@@ -44,6 +44,8 @@ Tool errors set `isError: true` with a text item containing JSON such as `{"erro
 
 ## Compatibility and review
 
+The [1.0.1 patch](releases/v1.0.1.md) corrects coverage and surfaces optional evidence, synthetic demo markers and field hints on local refund scope errors. Existing tool names, request fields and error codes are preserved.
+
 From stable 1.0.0 onward, patches may fix defects within documented semantics. Minor releases may add opt-in commands, tools or optional fields that preserve existing valid calls, meanings and defaults. Consumers should tolerate additional output fields. Removing or renaming an interface, narrowing accepted input, changing required output, units, enum meanings, default access or evidence interpretation requires a new major version and migration instructions. Deprecations must identify a replacement and remain usable through 1.x. Document security corrections and provider-imposed limitations explicitly. Never silently widen account access.
 
 RC1 established the baseline after [scope and timing corrections](https://github.com/gustavomhss/hugr_mcp/pull/74) and [diagnostic and investigation revisions](https://github.com/gustavomhss/hugr_mcp/pull/75) since beta 2. Recheck old assumptions about missing data, retries and time windows. Two additions in RC1 changed operational answers.

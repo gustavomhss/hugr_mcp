@@ -152,8 +152,15 @@ const currentAnswer = z.strictObject({
   rows: currentRows,
 });
 
+function currentIssue(query: z.infer<typeof input>, data: z.infer<typeof currentSource>) {
+  if (query.chargeId !== data.chargeId) return { field: "chargeId",
+    hint: "Use the charge alias in this refunds_only export. A different charge requires its own authorized export." };
+  if (query.asOf !== data.observedAt) return { field: "asOf",
+    hint: "Set asOf to the exact observedAt Unix second in this refunds_only export." };
+}
+
 function summarizeCurrent(query: z.infer<typeof input>, data: z.infer<typeof currentSource>) {
-  if (query.chargeId !== data.chargeId || query.asOf !== data.observedAt) {
+  if (currentIssue(query, data)) {
     throw Error("outside_observation");
   }
   const rows = [...data.rows].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -177,6 +184,9 @@ const supportedSource = z.union([source, currentSource]);
 export const diagnostic = {
   description: "Report confirmed and pending refunds for one charge in minor units. In refunds_only mode, check coverage before using totals. Observed subtotals include only the listed states. With an approval ledger, compare against approved requests. No settlement or execution.",
   input, source: supportedSource, answer: z.union([answer, currentAnswer]),
+  queryIssue(query: z.infer<typeof input>, data: z.infer<typeof supportedSource>) {
+    return "mode" in data ? currentIssue(query, data) : undefined;
+  },
   analyze(query: z.infer<typeof input>, data: z.infer<typeof supportedSource>) {
     return "mode" in data ? summarizeCurrent(query, data) : analyze(query, data);
   },

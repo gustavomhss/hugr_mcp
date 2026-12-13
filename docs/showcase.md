@@ -8,13 +8,13 @@ Use Node.js 22.12+ and `npx`. Choose a new filename in a private directory.
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.1/hugr-mcp-1.0.1.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
 ```
 
 Choose `investigate`, then `demo`, then `all`. Copy the printed configuration into a stdio MCP client and reconnect. For a terminal check before connecting, preview the six questions locally.
 
 ```sh
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz hugr-mcp --investigation-plan "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.1/hugr-mcp-1.0.1.tgz hugr-mcp --investigation-plan "$HOME/.hugr-mcp/shop.json"
 ```
 
 Expect six entries in `questions` and `providerAccess` set to `not_checked`. The plan lists available questions. Ask your agent for the answers.
@@ -23,9 +23,9 @@ Expect six entries in `questions` and `providerAccess` set to `not_checked`. The
 
 ## Did checkout actually slow down?
 
-In the first two minutes, 98 of 100 requests hit the fast route. In the next two minutes, 90 did. Even on the fast route, 25 of those 90 requests moved into the slower histogram bucket. Holding the route mix constant still gives an estimated **p95 of 900 ms, up from 100 ms**.
+In the first two minutes, 98 of 100 requests hit the fast route. In the next two minutes, 90 did. Even on the fast route, 25 of those 90 requests moved into the slower histogram bucket. At the original route mix, p95 moved from **at most 100 ms** to **over 100 ms and at most 900 ms**. The histogram cannot tell a 1 ms increase from a much larger one.
 
-Check the Sentry row in `findings.evidence` for `baselineP95Ms`, `reweightedP95Ms` and `p95Method`. The histogram provides bucket boundaries. Individual request times are unavailable.
+Check the Sentry row in `findings.evidence` for `baselineP95Ms`, `reweightedP95Ms` `p95Method` and `histogramRanges`. The histogram provides bucket boundaries. Individual request times are unavailable.
 
 | Signal | Overlap with the slower two minutes | Next check |
 | --- | ---: | --- |
@@ -40,7 +40,7 @@ Call each tool with `{}` for a summary or `{"detail":"evidence"}` for the underl
 
 | Ask | What the synthetic records show | Decision |
 | --- | --- | --- |
-| Which release warrants review? `investigate_deployment_regression` | Checkout errors rose from 10 per 1,000 on v1 to 20 per 1,000 on v2. One Vercel production revision recovered and R2 still showed failure. | Inspect v2. Verify the revision mapping before linking R2 to that release. |
+| Which release warrants review? `investigate_deployment_regression` | Checkout errors rose from 10 per 1,000 on v1 to 20 per 1,000 on v2. Another 100 requests including 5 errors have no known version. One Vercel production revision recovered and R2 still showed failure. | Inspect v2. Verify the revision mapping before linking R2 to that release. |
 | Which services showed impact? `investigate_incident_blast_radius` | PagerDuty listed `api` and `cart` at 1700000180. | Report both at that instant. Request history to establish duration or recovery. |
 | Which payments need review? `investigate_payment_failure` | Order A failed during the monitor interruption and had no recorded recovery by the cutoff. B succeeded. | Check A’s current status before contacting the shopper. Timing alone cannot explain the failure. |
 | How large was the decline? `investigate_revenue_drop` | Stripe statement totals fell from USD 300 to USD 180 across adjacent ten-minute windows. | Report a USD 120 drop. The statement does not attribute that amount to order A. |

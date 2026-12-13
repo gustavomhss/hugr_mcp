@@ -18,17 +18,45 @@ export function diagnostics() {
 }
 
 const words = s => s.toLowerCase().match(/[a-z0-9]+/g) ?? [];
-const stop = new Set(words("a an the do did does are is for to how what when which of and in was were my i can about"));
+const stop = new Set(words("a an the do did does are is for to how what when which of and in was were my i can about "
+  + "or on at by through from with would could should why where has have had this that our we still need same get s"));
+const aliases = new Map([
+  ...words("slow slower slowed slowing slowdown slowness").map(w => [w, "latency"]),
+  ...words("depend depends dependent dependencies").map(w => [w, "dependency"]),
+  ...words("refunded refunding").map(w => [w, "refund"]),
+]);
+function keywords(text) {
+  return words(text.replace(/\bresponse times?\b/gi, "latency")).filter(w => !stop.has(w)).map(w => {
+    if (aliases.has(w)) return aliases.get(w);
+    // Fold simple plurals while preserving short identifiers and words like status or alias.
+    return w.length > 4 && /[^siua]s$/.test(w) ? w.slice(0, -1) : w;
+  });
+}
+
+function phrases(tokens) {
+  return tokens.slice(1).map((word, i) => tokens[i] + " " + word);
+}
+
 export function matches(query) {
   const exact = query.trim().toLowerCase();
   const found = diagnostics().find(s => s.name === exact || s.id === exact);
   if (found) return [found];
-  const terms = [...new Set(words(query).filter(w => !stop.has(w)))];
+  const tokens = keywords(query);
+  const terms = [...new Set(tokens)];
   if (!terms.length || terms.length > 24) return [];
+  const pairs = new Set(phrases(tokens));
+  // Prefer catalog identifiers and adjacent keywords over incidental mentions in the description.
   return diagnostics().map(entry => {
     const { name, id, question } = entry;
-    const tokens = words(name + " " + id + " " + question);
-    const score = terms.filter(t => tokens.some(w => w === t || (t.length > 3 && (w.startsWith(t) || w + "s" === t)))).length;
+    const fields = [name, id, question].map(keywords);
+    const [title, identifier, description] = fields;
+    let score = 0;
+    for (const term of terms) {
+      if (title.includes(term) || identifier.includes(term)) score += description.includes(term) ? 4 : 3;
+      else if (description.includes(term)) score += 2;
+      else if (term.length > 3 && fields.some(field => field.some(w => w.startsWith(term)))) score++;
+    }
+    for (const pair of new Set(fields.flatMap(phrases))) if (pairs.has(pair)) score += 2;
     return { entry, score };
   }).filter(row => row.score).sort((a, b) => b.score - a.score).map(row => row.entry);
 }
@@ -119,6 +147,8 @@ export async function search(ask, print) {
   const rows = matches(await ask("Question or keywords (e.g. Stripe refunds)"));
   if (!rows.length) throw new SetupHint("No matching diagnostic. Choose search again with fewer keywords or use catalog to browse a provider.");
   for (const [i, s] of rows.entries()) print(`${i + 1}. ${s.name}  ${s.id}\n   ${s.question}\n`);
+  if (["sentry_latency_mix", "aws_cloudwatch_window_latency"].includes(rows[0].name))
+    print("For investigate_latency_spike across providers, start a separate --init and choose investigate, then demo or api, then latency.\n");
   const choice = await ask("Tool number, name or ID");
   const entry = rows.find((s, i) => choice === String(i + 1) || choice === s.id || choice === s.name);
   if (!entry) throw new SetupHint("Choose search again and use a listed number, tool name or ID.");

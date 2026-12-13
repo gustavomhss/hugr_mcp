@@ -54,8 +54,16 @@ export const project = {
     // A partial comparison can mean missing peers OR incomplete collection.
     // Only the former preserves measured directions.
     const coverage = source.data?.traffic.coverage ?? source.options?.coverage;
-    if (!["observed", "partial", "no_pair"].includes(a.state) || coverage !== "complete") return gap(a.state);
+    if (!["observed", "partial", "no_pair"].includes(a.state)) return gap(a.state);
     if (a.windows.some(w => w.start < c.start || w.end > c.end)) return gap("outside_window");
+    const attribution = {
+      releaseRequests: sum(a.windows, w => w.release?.requests ?? 0),
+      previousRequests: sum(a.windows, w => w.previous?.requests ?? 0),
+      otherVersionRequests: sum(a.windows, w => w.otherVersionRequests),
+      unknownVersionRequests: sum(a.windows, w => w.unknownVersionRequests),
+      unknownVersionWithError: sum(a.windows, w => w.unknownVersionWithError ?? 0),
+    };
+    if (coverage !== "complete") return { ...gap(a.state), attribution };
     const counts = row => row && { requests: row.requests, withError: row.withError };
     const compared = a.windows.filter(w => Number.isFinite(w.deltaPercentagePoints) && w.assignedRate !== "inconclusive");
     const unmatched = a.windows.filter(w => !compared.includes(w));
@@ -66,9 +74,12 @@ export const project = {
           higher: higher.length, compared: compared.length, unmatched: unmatched.length,
           maxDeltaPoints: compared.length ? Math.max(...compared.map(w => w.deltaPercentagePoints)) : null,
         }, (higher.length ? higher : compared).map(w => span(w.start, w.end)), higher.map(w => w.route)),
+      attribution,
       routeWindows: a.windows.map(w => ({
         route: w.route, start: w.start, end: w.end, deltaPercentagePoints: w.deltaPercentagePoints,
         release: counts(w.release), previous: counts(w.previous),
+        ...(w.unknownVersionRequests && { unknownVersionRequests: w.unknownVersionRequests, unknownVersionWithError: w.unknownVersionWithError }),
+        ...(w.otherVersionRequests && { otherVersionRequests: w.otherVersionRequests }),
         ...(w.minimumRequests === undefined ? {} : { minimumRequests: w.minimumRequests, sufficientVolume: w.sufficientVolume }),
       })),
       unmatchedLabels: [...new Set(unmatched.map(w => w.route))],
@@ -88,17 +99,33 @@ export const project = {
   errors(a, q) {
     if (a.status !== "complete") return gap(a.status);
     const before = sum(a.groups, g => g.before), after = sum(a.groups, g => g.after);
-    return comparison(after > before, "matched_duration_error_counts", {
+    const counts = comparison(after > before, "matched_duration_error_counts", {
       before, after, delta: after - before, secondsPerWindow: a.secondsPerWindow,
     }, [span(q.changeAt, q.changeAt + a.secondsPerWindow)]);
+    if (!a.rates?.length) return counts;
+    // Opposite directions require at least three events per operation. The
+    // 40-event limit guarantees all such rows fit in the first 13 slots.
+    const rates = a.rates.map(r => ({ ...r, diverges: r.status === "complete"
+      ? (r.after - r.before) * r.deltaPoints < 0 : null }))
+      .sort((a, b) => Number(b.diverges) - Number(a.diverges)
+        || Number(b.status === "complete") - Number(a.status === "complete"));
+    return { ...counts, rates: rates.slice(0, 13), omittedRates: Math.max(0, rates.length - 13),
+      metrics: { ...counts.metrics, incompleteRates: rates.filter(r => r.status !== "complete").length } };
   },
   latency(a, q) {
     const { baselineP95Ms, recentP95Ms, reweightedP95Ms, worsenedRoutes } = a.exact ?? a;
     if (a.state !== "compared" || ![baselineP95Ms, recentP95Ms, reweightedP95Ms].every(Number.isFinite)) return gap(a.state);
-    return comparison(reweightedP95Ms > baselineP95Ms, "p95_at_baseline_route_mix",
+    const mix = comparison(reweightedP95Ms > baselineP95Ms, "p95_at_baseline_route_mix",
       { baselineP95Ms, recentP95Ms, reweightedP95Ms, deltaMs: reweightedP95Ms - baselineP95Ms,
         p95Method: a.exact ? "samples" : "histogram" },
       [span(q.split, q.end)], worsenedRoutes);
+    if (!a.exact) mix.histogramRanges = a.histogramRanges;
+    if (a.addedRoutes?.length) {
+      mix.addedRoutes = a.addedRoutes;
+      mix.metrics.addedRouteSamples = sum(a.addedRoutes, r => r.recentSamples);
+      mix.metrics.recentSamples = sum(a.routes, r => r.recentSamples ?? 0);
+    }
+    return mix;
   },
   metric(a, q, source) {
     const { start, period, periods } = source.options;
@@ -143,6 +170,13 @@ export const project = {
     const unknownCutoffLabels = a.services.filter(s => s.decision === "inconclusive"
       && (!historyComplete || s.observedOperationalSince === null)).map(s => s.serviceId);
     const complete = a.coverage === "complete" && cutoff === c.end;
+    // Keep the point read separate. It cannot extend an interval, establish a
+    // relapse time or support a historical overlap after the exclusive cutoff.
+    const observedAt = a.services[0]?.currentImpact?.observedAt;
+    const currentImpact = observedAt >= cutoff && observedAt < c.end && {
+      observedAt, services: a.services.map(({ serviceId, currentImpact: { status, diverges } }) =>
+        ({ serviceId, status, diverges })),
+    };
     return {
       ...signal(affected.length ? "observed" : complete ? "not_observed" : "unknown",
         "historical_impacts", { impacted: cutoffLabels.length, impactedAtCutoff: cutoffLabels.length,
@@ -150,6 +184,7 @@ export const project = {
           uncertainIntervals: sum(a.services, s => s.uncertainIntervals.filter(r => r.end > c.start).length) },
         ranges, affected),
       cutoffLabels, unknownCutoffLabels,
+      ...(currentImpact && { currentImpact }),
     };
   },
   dependencies(a) {

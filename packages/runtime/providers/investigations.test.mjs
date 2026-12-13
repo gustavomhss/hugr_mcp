@@ -508,3 +508,166 @@ test("historical impact distinguishes unknown cutoff status from earlier gaps", 
   assert.deepEqual(row(known, "impacts").unknownCutoffLabels, []);
   assert.doesNotMatch(known.explanation, /cutoff is unknown/);
 });
+
+test("unknown serving versions limit the release comparison even on a complete capture", async () => {
+  const c = structuredClone(example);
+  const release = source(c, "release").data;
+  const [next, previous, unknown] = release.traffic.counters;
+  for (const r of [next, previous]) Object.assign(r, { requests: 10, withError: 0 });
+  Object.assign(unknown, { requests: 19980, withError: 9000 });
+  release.traffic.counters.push({ ...unknown });
+  source(c, "errors").data.events = [];
+  const registry = await investigate(c, offline);
+  for (const detail of ["summary", "evidence"]) {
+    const f = await ask(registry, "deployment_regression", { detail });
+    assert.equal(f.outcome, "not_observed");
+    assert.equal(f.coverage, "partial");
+    assert.deepEqual(f.gaps, [{ source: id.release, reason: "unknown_version" }]);
+    assert.match(f.explanation, /10 on the release, 10 on its predecessor.*19980 with unknown version \(9000 with errors\)/);
+    assert.match(f.explanation, /assigned pairs only/);
+    const r = row(f, "release");
+    assert.deepEqual(r.attribution, { releaseRequests: 10, previousRequests: 10, otherVersionRequests: 0,
+      unknownVersionRequests: 19980, unknownVersionWithError: 9000 });
+    assert.equal(r.routeWindows[0].unknownVersionRequests, 19980);
+    assert.equal(r.routeWindows[0].unknownVersionWithError, 9000);
+    assert.equal(r.routeWindows[0].deltaPercentagePoints, 0);
+  }
+  next.withError = 1;
+  release.minimumRequests = 20;
+  release.traffic.counters.push({ ...next, version: "v0" });
+  const observed = await ask(await investigate(c, offline), "deployment_regression");
+  assert.equal(observed.outcome, "observed");
+  assert.equal(row(observed, "release").attribution.otherVersionRequests, 10);
+  assert.deepEqual(observed.gaps.map(g => g.reason), ["unknown_version", "insufficient_volume"]);
+  release.traffic.coverage = "partial";
+  const partial = await ask(await investigate(c, offline), "deployment_regression");
+  assert.equal(partial.outcome, "inconclusive");
+  assert.equal(row(partial, "release").attribution.unknownVersionRequests, 19980);
+  assert.deepEqual(partial.overlaps, []);
+});
+
+test("opposing operation rates qualify the CloudWatch count signal in both directions", async () => {
+  const c = structuredClone(example);
+  const traffic = source(c, "release").data.traffic;
+  traffic.counters.pop();
+  traffic.counters[0].withError = 0;
+  const { data, query: { changeAt } } = source(c, "errors");
+  const operation = { operation: "SAVE", before: 1000, after: 10, complete: true };
+  data.traffic = { start: data.start, end: data.end, changeAt, rows: [operation] };
+  data.events[0].at = data.events[1].at = changeAt - 1;
+  const check = async () => ask(await investigate(c, offline), "deployment_regression");
+  const rise = await check();
+  assert.equal(rise.outcome, "not_observed");
+  assert.equal(rise.coverage, "partial");
+  assert.deepEqual(rise.gaps, [{ source: id.errors, reason: "count_rate_divergence" }]);
+  assert.match(rise.explanation, /opposite directions.*save.*2\/1000 \(0.2%\).*1\/10 \(10%\).*Small samples/);
+  assert.deepEqual(row(rise, "errors").rates, [{ operation: "save", before: 2, after: 1, beforeVolume: 1000,
+    afterVolume: 10, beforePercent: 0.2, afterPercent: 10, deltaPoints: 9.8, status: "complete", diverges: true }]);
+  assert.deepEqual(rise.overlaps, []);
+  data.events[1].at = changeAt;
+  Object.assign(operation, { before: 10, after: 1000 });
+  const fall = await check();
+  assert.equal(fall.outcome, "observed");
+  assert.equal(fall.coverage, "partial");
+  assert.match(fall.explanation, /1\/10 \(10%\).*2\/1000 \(0.2%\)/);
+  operation.after = 10;
+  assert.equal((await check()).coverage, "complete");
+  for (const [after, status] of [[null, "incomplete_traffic"], [1, "volume_conflict"]]) {
+    operation.after = after;
+    const missing = await check();
+    assert.equal(missing.outcome, "observed");
+    assert.deepEqual(missing.gaps, [{ source: id.errors, reason: "incomplete_rates" }]);
+    const [rate] = row(missing, "errors").rates;
+    assert.deepEqual([rate.status, rate.diverges, rate.afterPercent], [status, null, null]);
+    assert.doesNotMatch(missing.explanation, /opposite directions/);
+  }
+});
+
+test("a later PagerDuty snapshot names divergence without extending history or overlaps", async () => {
+  const c = historyCase();
+  const history = source(c, "impacts").data;
+  c.end += 120;
+  const askIncident = async () => ask(await investigate(c, offline), "incident_blast_radius");
+  const before = await askIncident();
+  const observedAt = history.cutoff + 60;
+  history.current = { observedAt, rows: [{ serviceId: "A", status: "impacted" }] };
+  const later = await askIncident();
+  const impact = row(later, "impacts");
+  assert.deepEqual(impact.currentImpact, { observedAt, services: [
+    { serviceId: "A", status: "impacted", diverges: true },
+    { serviceId: "B", status: "unobserved", diverges: null },
+  ] });
+  assert.deepEqual(impact.cutoffLabels, ["B"]);
+  assert.deepEqual(impact.metrics, row(before, "impacts").metrics);
+  assert.equal(later.coverage, "partial");
+  assert.match(later.explanation, /cutoff .*service \(B\).*A impacted \(differs from cutoff\), B unobserved/);
+  for (const key of ["timeline", "overlaps", "hypotheses"]) assert.deepEqual(later[key], before[key]);
+  history.current.observedAt = c.end;
+  const outside = await askIncident();
+  assert.equal(row(outside, "impacts").currentImpact, undefined);
+  assert.equal(outside.explanation, before.explanation);
+});
+
+test("histogram bounds and zero-weight routes remain visible alongside fixed-mix p95", async () => {
+  const c = structuredClone(example);
+  const { histograms } = source(c, "latency").data;
+  const check = async () => ask(await investigate(c, offline), "latency_spike");
+  const original = await check();
+  assert.deepEqual(row(original, "latency").histogramRanges, {
+    baseline: { aboveMs: null, throughMs: 100 },
+    recent: { aboveMs: 100, throughMs: 900 }, reweighted: { aboveMs: 100, throughMs: 900 },
+  });
+  assert.match(original.explanation, /\[0, 100\], \(100, 900\], \(100, 900\] ms.*bucket ceilings.*exact change is unknown/);
+  histograms.push({ ...histograms[2], route: "new", counts: [1, 0] });
+  const added = await check();
+  assert.equal(added.outcome, "observed");
+  assert.deepEqual(added.overlaps, original.overlaps);
+  assert(added.gaps.some(g => g.reason === "added_routes"));
+  assert.match(added.explanation, /1 of 101 recent samples/);
+  assert.deepEqual(row(added, "latency").addedRoutes, [{ route: "new", recentSamples: 1 }]);
+  assert.equal(row(added, "latency").metrics.deltaMs, 800);
+  for (const h of histograms) h.durationsMs = [...Array(h.counts[0]).fill(100), ...Array(h.counts[1]).fill(101)];
+  const exact = await check();
+  assert.equal(row(exact, "latency").histogramRanges, undefined);
+  assert.match(exact.explanation, /exact samples.*100, 101, 101/);
+  assert.equal(row(exact, "latency").metrics.deltaMs, 1);
+  histograms.splice(2, 1);
+  const missing = await check();
+  assert.equal(missing.outcome, "inconclusive");
+  assert(missing.gaps.some(g => g.reason === "missing_pair"));
+});
+
+test("bounded evidence prioritizes every opposing rate at maximum event and route counts", async () => {
+  const c = structuredClone(example);
+  const release = source(c, "release").data;
+  const [next, prior, unknown] = release.traffic.counters;
+  const sequence = (n, make) => Array.from({ length: n }, (_, i) => make(i));
+  release.minimumRequests = 1_000_000;
+  release.traffic.counters = [next, prior, ...sequence(22, i => ({
+    ...unknown, route: String(i).padStart(24, "r"), requests: 1_000_000, withError: 500_000,
+  }))];
+  const { data, query: { changeAt } } = source(c, "errors");
+  const operation = i => String(i).padStart(32, "o");
+  // A single event on the alphabetically first operation, then thirteen
+  // opposing pairs of counts (1 to 2) and volumes (10 to 1000).
+  data.events = sequence(40, i => ({ ...data.events[0], id: String(i), operation: operation(Math.ceil(i / 3)),
+    at: i % 3 === 1 ? changeAt - 1 : changeAt }));
+  data.traffic = { start: data.start, end: data.end, changeAt,
+    rows: sequence(14, i => ({ operation: operation(i), before: 10, after: 1000, complete: true })) };
+  const deployment = source(c, "deployment").data;
+  deployment.attempts = sequence(48, i => ({ ...deployment.attempts[0], id: String(i),
+    revision: String(i).padStart(32, "v"), at: changeAt }));
+  const registry = await investigate(c, offline);
+  for (const detail of ["summary", "evidence"]) {
+    const result = await registry.get("investigate_deployment_regression").invoke({ detail }, signal);
+    assert(!result.isError, JSON.stringify(result.content));
+    assert(Buffer.byteLength(result.content[0].text) <= 20_000);
+    const findings = result.structuredContent.findings;
+    const { rates, omittedRates } = row(findings, "errors");
+    assert.equal(rates.length, 13);
+    assert(rates.every(r => r.diverges));
+    assert.equal(omittedRates, 1);
+    assert.equal(row(findings, "release").routeWindows.length, 23);
+    assert.match(findings.explanation, /opposite directions for 13 operations/);
+  }
+});

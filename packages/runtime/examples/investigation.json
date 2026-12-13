@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "synthetic": true,
   "service": "shop",
   "environment": "prod",
   "start": 1700000040,

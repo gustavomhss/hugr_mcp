@@ -38,7 +38,7 @@ test("checkout --init emits only MCP JSON on stdout and creates a runnable priva
   const { hugr } = JSON.parse(child.stdout).mcpServers;
   assert.equal(hugr.command, "npx");
   assert.deepEqual(hugr.args, ["--yes", "--ignore-scripts",
-    "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz",
+    "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.1/hugr-mcp-1.0.1.tgz",
     "hugr-mcp", "--providers", path]);
   assert.match(child.stderr, /Synthetic local/);
   assert.match(child.stderr, /Added cf_queue_balance .*Local inputs only/);
@@ -196,6 +196,10 @@ test("each guided demo and the combined case run locally without credentials", a
     assert.doesNotMatch(stderr, /SECRET|_TOKEN/);
     const c = JSON.parse(await readFile(path, "utf8"));
     const expectedLocal = ["all", "latency", "payment"].includes(topic) ? ["cloudflare/incident_triage"] : [];
+    assert.equal(c.synthetic, true);
+    const { synthetic, ...legacy } = c;
+    assert.equal((await investigationPlan(legacy)).synthetic, true, topic);
+    assert.equal((await investigationPlan(c)).synthetic, true);
     assert.deepEqual((await investigationPlan(c)).collection, expectedLocal);
     if (expectedLocal.length) {
       const { sources } = await preflight({ version: 1, sources: c.sources.filter(s => s.options) }, { env: {} });
@@ -206,6 +210,9 @@ test("each guided demo and the combined case run locally without credentials", a
     for (const tool of registry.values()) {
       const response = await tool.invoke({}, new AbortController().signal);
       assert.ok(response.structuredContent?.findings, topic);
+      assert.match(tool.descriptor.description, /^Synthetic demo/);
+      assert.equal(response.structuredContent.findings.synthetic, true);
+      assert.match(response.structuredContent.findings.explanation, /^Synthetic demo/);
     }
   }
 });
@@ -231,7 +238,7 @@ test("guided API cases validate one scoped plan per question without providers o
     cost: [1741478400, 1741564800, "aws,vercel,supabase", ...aws, "yes", "team_demo", "abcdefghijklmnopqrst"],
     payment: [start, end + 3600, ...sentry, "77", "pi_A", "test"],
     deployment: [start, end, "production", ...aws, "/demo/shop", "team_demo", "id", "prj_demo"],
-    incident: [start, end, ...sentry, "77", "eu", "PINC1"],
+    incident: [start, end + 3600, ...sentry, "77", "eu", "PINC1"],
     latency: [start, end, ...sentry, ...aws, "Demo/Checkout", "Latency", "Stage", "test", ""],
   };
   for (const [topic, answers] of Object.entries(cases)) {

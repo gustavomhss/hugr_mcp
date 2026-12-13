@@ -44,6 +44,7 @@ export const answer = z.strictObject({
     route: alias, ...interval,
     release: rate.nullable(), previous: rate.nullable(),
     unknownVersionRequests: volume,
+    unknownVersionWithError: volume.optional(),
     otherVersionRequests: z.int().min(0).max(24_000_000),
     deltaPercentagePoints: z.number().min(-100).max(100).nullable(),
     minimumRequests: volume.min(1).optional(), sufficientVolume: z.boolean().nullable().optional(),
@@ -105,9 +106,11 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       const difference = release.withError * previous.requests - previous.withError * release.requests;
       deltaPercentagePoints = 100 * difference / (release.requests * previous.requests);
     }
+    const unknown = group.get(null);
     windows.push({
       route, start, end, release, previous, otherVersionRequests,
-      unknownVersionRequests: group.get(null)?.requests ?? 0,
+      unknownVersionRequests: unknown?.requests ?? 0,
+      ...(unknown && { unknownVersionWithError: unknown.withError }),
       deltaPercentagePoints,
       ...(data.minimumRequests === undefined ? {} : {
         minimumRequests: data.minimumRequests,

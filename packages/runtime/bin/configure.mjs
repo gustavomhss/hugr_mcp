@@ -1,6 +1,6 @@
 // Local setup only. No provider credential, transport or MCP server is opened.
-import { writeFile } from "node:fs/promises";
-import { isAbsolute } from "node:path";
+import { access, constants, lstat, realpath, writeFile } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { preflight } from "../providers/session.mjs";
 import { providerFor } from "../providers/transport.mjs";
@@ -103,10 +103,52 @@ async function preset(key, ask, print) {
   }
 }
 
+const occupied = "The selection file already exists. Choose another path.\n";
+const inaccessible = "Could not create the selection file. Check the parent directory and permissions.\n";
+
+// A checkout also contains bin/hugr-mcp.mjs, but that launches the offline registry.
+// Only reuse the actual release entry point paired with the running bundle.
+export async function clientCommand(launch, path, bundle = import.meta.filename, entry = process.argv[1]) {
+  if (bundle.endsWith(sep + join("lib", "local-decisions.mjs")) && entry) {
+    const launcher = await realpath(entry).catch(() => null);
+    const temporary = file => file.split(sep).some(part => ["_npx", "dlx"].includes(part));
+    if (launcher === join(dirname(bundle), "..", "bin", packageName + ".mjs")
+        && !temporary(launcher) && !temporary(process.execPath)) {
+      return { command: process.execPath, args: [launcher, launch, path] };
+    }
+  }
+  return { command: "npx", args: ["--yes", "--ignore-scripts", "--package=" + archive, packageName, launch, path] };
+}
+
+function duplicateHint(id, path) {
+  const refund = id === "stripe/ops_charge_refund_resolver";
+  const example = refund ? "charge-2.json" : "selection-2.json";
+  const next = basename(path) === example ? "another.json" : example;
+  return "That diagnostic is already selected. Only the first scope will be saved. Each file allows up to 38 distinct diagnostic IDs.\n"
+    + "Save this selection, then run setup with a new private path, for example --init /absolute/private/" + next + ".\n"
+    + (refund ? "For a second charge, choose search, type Stripe refunds and select stripe_refund_reconciliation. Enter the other charge ID, mode and authorized account.\n" : "")
+    + "To use both, add the second client entry under a different server name such as hugr-2 and reconnect.\n";
+}
+
 export async function configure(path, { input = process.stdin, output = process.stdout, diagnostics = process.stderr } = {}) {
   const print = text => diagnostics.write(text);
-  if (!isAbsolute(path) || /[\x00-\x1f]/.test(path)) {
+  if (!isAbsolute(path) || path.endsWith(sep) || /[\x00-\x1f]/.test(path)) {
     print("Use --init with an absolute file path in a trusted directory.\n");
+    return false;
+  }
+  // Catch occupied paths (including dangling symlinks) before consuming stdin.
+  // The exclusive write below still guards against a race during setup.
+  try {
+    const existing = await lstat(path).catch(err => {
+      if (err.code !== "ENOENT") throw err;
+    });
+    if (existing) {
+      print(occupied);
+      return false;
+    }
+    await access(dirname(path), constants.W_OK | constants.X_OK);
+  } catch {
+    print(inaccessible);
     return false;
   }
   const rl = createInterface({ input, terminal: false, crlfDelay: Infinity });
@@ -144,7 +186,7 @@ export async function configure(path, { input = process.stdin, output = process.
         }
         const source = await preset(key, ask, print);
         if (selection.sources.some(s => s.id === source.id)) {
-          print("That diagnostic is already selected.\n");
+          print(duplicateHint(source.id, path));
           continue;
         }
         const { sources: [status] } = await preflight({ ...selection, sources: [source] }, offline);
@@ -173,9 +215,7 @@ export async function configure(path, { input = process.stdin, output = process.
     }
     await writeFile(path, bytes, { flag: "wx", mode: 0o600 });
   } catch (err) {
-    print(err === cancelled ? "Setup cancelled.\n" : err.code === "EEXIST"
-      ? "The selection file already exists. Choose another path.\n"
-      : "Could not create the selection file. Check the parent directory and permissions.\n");
+    print(err === cancelled ? "Setup cancelled.\n" : err.code === "EEXIST" ? occupied : inaccessible);
     return false;
   } finally {
     rl.close();
@@ -188,7 +228,10 @@ export async function configure(path, { input = process.stdin, output = process.
   const check = launch === "--investigate" ? "--investigation-plan" : "--preflight";
   print("Saved. Review the file with " + check + " and its absolute path. This does not test provider access.\n"
     + "Merge the hugr entry into your MCP client configuration and reconnect.\n");
-  const args = ["--yes", "--ignore-scripts", "--package=" + archive, packageName, launch, path];
-  output.write(JSON.stringify({ mcpServers: { hugr: { command: "npx", args } } }, null, 2) + "\n");
+  const hugr = await clientCommand(launch, path);
+  print(hugr.command === "npx"
+    ? "This client uses npx and may download the pinned release. For offline setup, rerun --init with the installed or extracted launcher and a new path.\n"
+    : "This client uses the local Node executable and launcher. Keep both at the printed paths.\n");
+  output.write(JSON.stringify({ mcpServers: { hugr } }, null, 2) + "\n");
   return true;
 }

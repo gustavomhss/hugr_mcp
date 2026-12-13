@@ -21,7 +21,7 @@ it("compares simultaneous served versions without assigning unknown requests by 
       route: "checkout", start: 100, end: 200,
       release: { requests: 1000, withError: 20, ratePercent: 2 },
       previous: { requests: 1000, withError: 10, ratePercent: 1 },
-      unknownVersionRequests: 100, otherVersionRequests: 0,
+      unknownVersionRequests: 100, unknownVersionWithError: 5, otherVersionRequests: 0,
       deltaPercentagePoints: 1, assignedRate: "higher",
     }],
   });

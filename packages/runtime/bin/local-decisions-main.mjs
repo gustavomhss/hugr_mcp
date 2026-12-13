@@ -130,7 +130,8 @@ Supply read-only credentials through the host environment. API reads may incur c
     } else {
       const { createLocalServer } = await import("../src/server.ts");
       const { readResultTextMode } = await import("../src/result-text.ts");
-      const batch = cases ? { registry: await cases.investigate(await loadFile(args[1])) }
+      const caseFile = cases ? await loadFile(args[1]) : null;
+      const batch = cases ? { registry: await cases.investigate(caseFile) }
         : args[0] === "--replay" ? await remote.replayBatch(await loadFile(args[1]))
         : provider ? await providerSession(remote, args[1]) : null;
       if (batch?.seeded?.length) {
@@ -140,6 +141,7 @@ Supply read-only credentials through the host environment. API reads may incur c
         : bindDecisions(fromSql ? await migrations(args[1], args[2], args[3]) : await loadFile(args[0])));
       const server = createLocalServer(tools, {
         serverInfo: { name: packageName, version },
+        ...(cases?.syntheticCase(caseFile) && { instructions: cases.demoWarning }),
         textMode: readResultTextMode(process.env.HUGR_MCP_TEXT_MODE),
       });
       await server.connect(new StdioServerTransport());

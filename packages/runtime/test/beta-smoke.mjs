@@ -1,7 +1,7 @@
 // Consumer check. Only --published may fetch a release.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +40,17 @@ async function call(args, tool, query, warning) {
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map(item => item.name), [tool]);
     assert.match(tools[0].description, warning ? /Refresh on demand/i : /Synthetic demo/);
+    if (!warning) {
+      for (const [field, value, hint] of [["chargeId", "other_charge", /alias/], ["asOf", query.asOf - 1, /observedAt/]]) {
+        const failed = await client.callTool({ name: tool, arguments: { ...query, [field]: value } });
+        assert.equal(failed.isError, true);
+        const issue = JSON.parse(failed.content[0].text);
+        assert.equal(issue.error, "tool_failed");
+        assert.equal(issue.field, field);
+        assert.match(issue.hint, hint);
+        assert.doesNotMatch(failed.content[0].text, /demo_charge|other_charge|1700000/);
+      }
+    }
     const reply = await client.callTool({ name: tool, arguments: query });
     assert(!reply.isError);
     if (warning) assert.match(logs, /stripe unavailable/);
@@ -53,7 +64,10 @@ try {
   assert.equal(demo.confirmedMinor, 350);
   assert.equal(demo.pendingMinor, 200);
   const snippet = JSON.parse(run("--init", "demo\n\n").stdout);
-  assert.deepEqual(snippet.mcpServers.hugr, { command: "npx", args: [...npx(archive), "--providers", file] });
+  const installed = !published && !offline && launcher.endsWith(join("bin", name + ".mjs"));
+  assert.deepEqual(snippet.mcpServers.hugr, installed
+    ? { command: process.execPath, args: [await realpath(launcher), "--providers", file] }
+    : { command: "npx", args: [...npx(archive), "--providers", file] });
   assert.equal((await stat(file)).mode & 0o777, 0o600);
   const selection = { ...JSON.parse(await readFile(file, "utf8")), isolateProviders: true, refreshSeconds: 60 };
   const save = config => writeFile(file, JSON.stringify(config));

@@ -19,11 +19,11 @@ Time is UTC Unix seconds. A case covers `[start,end)`. Never count a touching bo
 
 ## Try the six questions without credentials
 
-With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
+With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.1/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
 
 ```sh
-curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/investigation.json -o investigation.json
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz hugr-mcp --investigation-plan "$PWD/investigation.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.1/investigation.json -o investigation.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.1/hugr-mcp-1.0.1.tgz hugr-mcp --investigation-plan "$PWD/investigation.json"
 ```
 
 Add a server to your MCP client. Replace the case path with the absolute path to your download.
@@ -36,7 +36,7 @@ Add a server to your MCP client. Replace the case path with the absolute path to
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.1/hugr-mcp-1.0.1.tgz",
         "hugr-mcp",
         "--investigate",
         "/absolute/path/to/investigation.json"
@@ -48,7 +48,15 @@ Add a server to your MCP client. Replace the case path with the absolute path to
 
 From a [source checkout](../README.md#local-installation-source-checkout), use `node packages/runtime/bin/local-decisions.mjs` as the launcher and the cases in `packages/runtime/examples/`. For an extracted archive, use `node /absolute/path/to/package/bin/hugr-mcp.mjs`. The two case files are separate release downloads.
 
-Try asking the agent to run `investigate_latency_spike` with `{}`. Ask for `{"detail":"evidence"}` to inspect the queries, aliases and event windows. In this example the adjusted p95 rose from 100 ms to 900 ms, with queued connections during the measurement and 35 seconds of overlapping monitor interruption. The data cannot establish which requests waited for the pool.
+Try asking the agent to run `investigate_latency_spike` with `{}`. Ask for `{"detail":"evidence"}` to inspect the queries, aliases and event windows. At the original route mix, p95 moved from **at most 100 ms** to **over 100 ms and at most 900 ms**. The histogram cannot tell a 1 ms increase from a much larger one. The measurement overlaps queued connections and 35 seconds of monitor interruption. The data cannot establish which requests waited for the pool.
+
+The demo case, plan and findings carry `synthetic: true`. The MCP instructions and tool descriptions warn about simulated data. Unchanged 1.0.0 wizard demos are recognized too. Keep the marker on edited examples that still contain synthetic inputs. Start a fresh case for real observations.
+
+### Reading partial evidence
+
+- In a deployment check, compare assigned requests with `unknownVersionRequests` and `unknownVersionWithError`. A negative match only covers attributable traffic. The CloudWatch signal compares counts. Check `rates` for opposite movement, small denominators and omitted operations. A rate reversal makes coverage partial.
+- In a latency check, `histogramRanges` bounds the quantiles. A difference between bucket ceilings is not the exact slowdown. A route added after the baseline appears separately and has zero baseline weight. Losing a positively weighted route still prevents a fixed-mix comparison.
+- For current PagerDuty API reads, choose a case end after collection. The wizard closes Sentry at setup. If the case expires, use a fresh case or a historical export. When history stops early, `currentImpact` shows a later in-window reading separately. It cannot fill the intervening timeline.
 
 ### One case, one authorized selection
 
@@ -92,8 +100,8 @@ The server collects once at startup and reuses the results across all questions.
 **Statements are optional.** Start with the [API-only example](../packages/runtime/examples/investigation-apis.json). Keep just the providers you authorize. The host sets `billing` on the case alongside any operational `sources`. No other selection implicitly enables billing reads. These four optional selectors run once during `--investigate`. Review them locally with
 
 ```sh
-curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/investigation-apis.json -o investigation-apis.json
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz hugr-mcp --investigation-plan "$PWD/investigation-apis.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.1/investigation-apis.json -o investigation-apis.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.1/hugr-mcp-1.0.1.tgz hugr-mcp --investigation-plan "$PWD/investigation-apis.json"
 ```
 
 Replace the sample identifiers and dates before collection. Use the [existing provider environment variables](../packages/runtime/providers/README.md#select-sources) and read-only permissions. The sample dates intentionally span the US spring clock change. For AWS and Vercel, select closed dates with UTC midnight boundaries spanning up to 182 days. The launcher derives an equally long preceding baseline. Choose dates available under your provider's retention policy.
