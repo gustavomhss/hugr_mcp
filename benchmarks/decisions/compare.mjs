@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import { wording, structured } from "./wording.mjs";
 import { cases, initialCount } from "./cases.mjs";
 
 const require = createRequire(new URL("../../packages/runtime/package.json",import.meta.url));
@@ -13,8 +14,12 @@ const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const { StdioClientTransport } = require("@modelcontextprotocol/sdk/client/stdio.js");
 const instruction = 'Use the supplied tool once with {}. Return only one valid JSON object matching the keys requested, with numbers in the specified units. All windows are half-open unless marked as an inclusive cutoff. When the task requires abstention return only {"abstain":true}.';
 const batch = process.argv[3];
-const model = ["--model","--scale"].includes(batch) ? await import("../latency/model.mjs") : null;
-if (process.argv.length !== (model ? 4 : 3)) throw Error("Expected launcher and optional --model or --scale");
+const paired = batch === "--wording";
+const followUp = batch === "--structured";
+const online = paired || followUp || batch === "--model" || batch === "--scale";
+if (process.argv.length !== (paired ? 5 : online ? 4 : 3))
+  throw Error("Expected launcher and optional --model, --scale, --structured or --wording previous-launcher");
+const model = online ? await import("../latency/model.mjs") : null;
 const launcher = resolve(process.argv[2]);
 const raw = fileURLToPath(new URL("./raw.mjs",import.meta.url));
 const cwd = await mkdtemp(join(tmpdir(),"decisions-")), file = join(cwd,"selection.json");
@@ -35,7 +40,7 @@ function extract(r) {
 async function trial({id,config,name,answer,task},arm) {
   const start = performance.now();
   const client = new Client({name:"decision-study",version:"1"});
-  const args = arm==="raw" ? [raw,file] : [launcher,"--investigate",file];
+  const args = arm==="raw" ? [raw,file] : [arm==="before" ? resolve(process.argv[4]) : launcher,"--investigate",file];
   try {
     await client.connect(new StdioClientTransport({command:process.execPath,args,cwd,env:{PATH:"",HOME:cwd}}));
     const {tools} = await client.listTools();
@@ -58,10 +63,12 @@ async function trial({id,config,name,answer,task},arm) {
   } finally { await client.close(); }
 }
 try {
-  for (const [i,c] of cases.entries()) {
-    if (model && (i >= initialCount) !== (batch === "--scale")) continue;
+  const tasks = paired ? wording : followUp ? structured : model ? cases : [...cases,...wording,...structured];
+  const arms = paired ? ["before","after"] : followUp ? ["structured"] : ["raw","hugr"];
+  for (const [i,c] of tasks.entries()) {
+    if (model && tasks === cases && (i >= initialCount) !== (batch === "--scale")) continue;
     await writeFile(file,JSON.stringify(c.config),{mode:0o600});
-    for (const arm of i%2 ? ["hugr","raw"] : ["raw","hugr"]) await trial(c,arm);
+    for (const arm of i%2 ? arms.toReversed() : arms) await trial(c,arm);
   }
-  if (!model) console.log("Verified %d decisions and %d raw inputs over stdio",cases.length,cases.length);
+  if (!model) console.log("Verified %d decisions and %d raw inputs over stdio",tasks.length,tasks.length);
 } finally { await rm(cwd,{recursive:true,force:true}); }

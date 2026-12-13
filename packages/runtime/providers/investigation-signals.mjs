@@ -155,7 +155,10 @@ export const project = {
   },
   impacts(a, q, source, c) {
     const current = a.currentImpacts;
-    if (current) return comparison(current.count > 0, "current_impacts_only", { impacted: current.count, complete: false },
+    if (current) return comparison(current.count > 0, "current_impacts_only", {
+      impacted: current.count, observedAt: current.observedAt, complete: false,
+      confirmedSeconds: null, serviceSeconds: null, peakServices: null, simultaneousSeconds: null,
+    },
       [point(current.observedAt)], current.serviceIds);
     if (a.coverage === "scope_mismatch") return gap(a.coverage);
     const cutoff = a.cutoff ?? source.data?.cutoff ?? source.options?.cutoff;

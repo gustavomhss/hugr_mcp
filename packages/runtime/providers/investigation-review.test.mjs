@@ -106,6 +106,13 @@ test("point readings and complete selected bills explicitly state what can be in
     const f=r.structuredContent.findings;
     if (id==="point") {
       assert.equal(f.review,undefined);
+      const snapshot = f.evidence.find(row=>row.reason==="current_impacts_only");
+      assert.deepEqual(snapshot.metrics,{
+        impacted:3,observedAt:1710000213,complete:false,confirmedSeconds:null,
+        serviceSeconds:null,peakServices:null,simultaneousSeconds:null,
+      });
+      assert.match(f.explanation,/snapshot falls inside another observation window/);
+      assert.match(tool.descriptor.description,/use only the impact_duration review/);
       assert.match(f.explanation,/Duration, service-seconds, peak concurrency and simultaneous duration are unknown/);
       assert.match(f.explanation,/log window measures impact duration/);
     } else {

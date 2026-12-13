@@ -894,7 +894,7 @@
       "name": "investigate_incident_blast_radius",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
       "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
-      "example": "c87c279cf9726dee01f1a96b1214279622851935600ab49429e43106cac24053"
+      "example": "adab46f01bb5ef13eac51a2c1f9c519117927a677d08ac546fc38b1e6f614fdc"
     },
     {
       "id": "investigations/investigate_cost_anomaly",

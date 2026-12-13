@@ -358,7 +358,7 @@ function describe(name, usable) {
       + (impacts.unknownAtCutoff && !impacts.impactedAtCutoff ? ""
         : " Confirmed impact at the incident cutoff " + impacts.cutoff + " affected " + services(cutoffLabels) + ".");
   }
-  if (impacts) return impacts.impacted + " services reported impacted at the observation point."
+  if (impacts) return impacts.impacted + (impacts.impacted === 1 ? " service" : " services") + " reported impacted at the observation point."
     + " Duration, service-seconds, peak concurrency and simultaneous duration are unknown."
     + " A one-second timeline marker locates a snapshot. Neither that marker nor a log window measures impact duration.";
   const rates = metrics("release"), counts = metrics("errors");
@@ -474,7 +474,11 @@ function summarize(name, c, records, detail, origin) {
     explanation += " Compare calendar dates only. Vercel bills on Pacific days and AWS uses UTC.";
   }
   if (warnings.length) explanation += " " + warnings.join(" ");
-  if (overlaps.length && outcome === "observed") explanation += " Positive measurement windows overlap across providers.";
+  if (overlaps.length && outcome === "observed") {
+    explanation += usable.get("impacts")?.reason === "current_impacts_only"
+      ? " The snapshot falls inside another observation window."
+      : " Positive measurement windows overlap across providers.";
+  }
   if (name === "investigate_latency_spike" && present.length) {
     explanation += " Measurement windows do not establish spike onset.";
   }
@@ -545,7 +549,10 @@ export async function investigate(raw, dependencies = {}) {
     const tool = defineObservationTool({
       id: "investigations/" + name, name,
       description: (c.synthetic ? demoWarning + " " : "") + question + " Host selection " + c.service + " (" + c.environment + "), UTC [" + c.start + ", " + c.end
-        + "). Evidence view expands the timeline. Overlap is not causation.",
+        + "). Evidence view expands the timeline. Overlap is not causation."
+        + (name === "investigate_incident_blast_radius"
+          ? " For historical duration or concurrency, use only the impact_duration review. If absent, abstain from those estimates."
+          : ""),
       input: obj({ detail: z.enum(["summary", "evidence"]).default("summary") }), findings,
       async run({ detail }) {
         const result = summarize(name, c, records, detail, origin);

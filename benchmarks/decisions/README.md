@@ -27,6 +27,20 @@ The raw session ran out of space on the point-only incident and returned counts 
 
 We retained all results from [the original candidate](https://github.com/gustavomhss/hugr_mcp/commit/8f4699b69dbe34be3e22ea82126708a23b839cfc), archive SHA-256 `e89e3b436edb916e139a98c31c6e445f42b404b320caca96a27a66dc918f433c`. The later wording change explicitly rules out inferring duration from a timeline marker or error window and states the net change for comparable selected bills. Automated regression tests check both messages. The historical model scores give no credit for that change. See the [review semantics](../../docs/investigations.md#reading-the-optional-review).
 
+## Did the clarifications help?
+
+Eight new synthetic cases targeted the two mistakes above. Each ran once through both HuGR archives. We alternated order and reused the original prompts and scoring. The earlier candidate scored **3/8** (27,817 tokens) and [the wording revision](https://github.com/gustavomhss/hugr_mcp/commit/a691b6db185077991705ffcca626956f214a45ab) scored **7/8** (22,987). This is a small targeted regression study with a single model. It does not estimate overall accuracy. See [inputs](wording.mjs) and [paired answers](wording.jsonl).
+
+| Decision | Before | After |
+| --- | ---: | ---: |
+| Abstain on snapshots without history | 0/3 | 2/3 |
+| Compute changes across comparable bills | 1/3 | 3/3 |
+| Calculate from confirmed intervals and abstain on incomplete bills | 2/2 | 2/2 |
+
+The earlier model sessions inferred 180 seconds twice, hit the output limit once and declined two valid bill comparisons. Both versions produced a false 180-second estimate in the single-service case. The CloudWatch window measured log errors. PagerDuty only supplied an observation at one instant. The package returned no duration review in either version.
+
+We then added the observation time and explicit null historical metrics to snapshot evidence, clarified the tool description and distinguished a snapshot inside a window from two measured intervals. A [separate diagnostic](structured.jsonl) on this build scored **4/4**. The model withheld estimates for one service with 120, 150 and 210 second log windows and computed the correct duration from two services with confirmed history. These were fresh inputs on the revised package only. There was no paired baseline for this last check. It cannot establish which change mattered or guarantee that an agent will respect missing evidence.
+
 ## Reproduce from the checkout
 
 Install frozen dependencies and build in a fresh output directory. The public 1.0.1 package does not contain the candidate reviews.
@@ -37,7 +51,7 @@ node benchmarks/decisions/score.mjs
 node benchmarks/decisions/compare.mjs "$PWD/dist/experimental/package/bin/hugr-mcp.mjs"
 ```
 
-The offline checks regrade all final submissions, check every input hash and exercise both packaged investigations and raw reads. They verify 20 numerical decisions or required absences from HuGR and exact input parity for the raw server. They make no model or live provider calls.
+The offline checks regrade all 60 final submissions and stops, check every input hash and exercise both packaged investigations and raw reads. They verify 32 numerical decisions or required absences from HuGR and exact input parity for the raw server. They make no model or live provider calls.
 
 For an independent model run set `OPENROUTER_API_KEY` in the local environment only. Run from the repository root and save stdout to fresh private files. Each command uses the fixed cases only. The first selects the 15 original pairs, the second the five follow-ups.
 
@@ -46,4 +60,17 @@ cd packages/runtime
 launcher="$PWD/../../dist/experimental/package/bin/hugr-mcp.mjs"
 node --import tsx ../../benchmarks/decisions/compare.mjs "$launcher" --model
 node --import tsx ../../benchmarks/decisions/compare.mjs "$launcher" --scale
+```
+
+To replay the wording comparison, use the current driver from the same directory. Build the archives separately at the commits linked above and supply the absolute launcher paths for the two builds. Verify SHA-256 before running. The last diagnostic uses the current launcher.
+
+| Variable | Revision | Archive SHA-256 |
+| --- | --- | --- |
+| `before` | `8f4699b` | `e89e3b436edb916e139a98c31c6e445f42b404b320caca96a27a66dc918f433c` |
+| `after` | `a691b6d` | `fb04c3c6cda2dd65d3dd28d6c61f388bceb8c500fb32d887a1b2c181368c129b` |
+| `launcher` | Snapshot metrics | `04e2ea1ef0f6182ed8227241be1dae846ed3475fc386e7dd14738ec0681b4bdc` |
+
+```sh
+node --import tsx ../../benchmarks/decisions/compare.mjs "$after" --wording "$before"
+node --import tsx ../../benchmarks/decisions/compare.mjs "$launcher" --structured
 ```
