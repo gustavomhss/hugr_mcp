@@ -16,6 +16,13 @@ const input = join(directory, "case.json");
 const names = ["cost_anomaly", "deployment_regression", "incident_blast_radius",
   "latency_spike", "payment_failure", "revenue_drop"].map(key => "investigate_" + key);
 try {
+  const apiCase = join(directory, "billing.json");
+  await copyFile(new URL("../examples/investigation-apis.json", import.meta.url), apiCase);
+  const preview = JSON.parse(execFileSync(process.execPath, [launcher, "--investigation-plan", apiCase], { cwd: directory, env }));
+  assert.equal(preview.providerAccess, "not_checked");
+  assert.deepEqual(preview.collection, ["stripe/charges", "aws-ce/get_cost_and_usage",
+    "vercel/billing_charges", "supabase/project_addons"]);
+  assert.deepEqual(preview.questions.map(q => q.name), ["investigate_revenue_drop", "investigate_cost_anomaly"]);
   await copyFile(new URL("../examples/investigation.json", import.meta.url), input);
   const plan = JSON.parse(execFileSync(process.execPath, [launcher, "--investigation-plan", input], { cwd: directory, env }));
   assert.deepEqual(plan.questions.map(q => q.name).sort(), names);

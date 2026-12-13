@@ -6,11 +6,11 @@ These six opt-in questions run against one host-selected service and environment
 
 | Question | Primary evidence | Independent checks and limits |
 | --- | --- | --- |
-| `investigate_revenue_drop` | Compare complete Stripe revenue statements in adjacent equal windows, in one currency | Check failed-only Stripe orders, higher Sentry release error rates and persistent Vercel deployment failures. Failed orders alone cannot establish lost money. |
+| `investigate_revenue_drop` | Compare gross captures from Stripe or optional revenue statements for two adjacent windows in one currency | Check failed-only Stripe orders, higher Sentry release error rates and persistent Vercel deployment failures. Failed orders alone cannot establish lost money. |
 | `investigate_deployment_regression` | Higher Sentry release error rates in matched route windows or more CloudWatch errors after a change | Compare persistent Vercel failures for the selected deployment target. A recovered retry is distinct from a persistent failure. No cross-system revision identity is inferred. |
 | `investigate_latency_spike` | Rising Sentry p95 at baseline route mix or a rising sample-weighted CloudWatch mean | Check queued Supabase pool pressure and observed Cloudflare monitoring interruptions. Distinguish route mix changes from a slower service. |
 | `investigate_incident_blast_radius` | PagerDuty impacted service aliases at the observation time | Look for contemporaneous CloudWatch errors or a verified Sentry event. Selected PagerDuty dependency paths are possible exposure only. Never count reachable services as affected. |
-| `investigate_cost_anomaly` | Compare complete AWS, Supabase and Vercel cost statements per provider, retaining signed deltas | Rank increases within one currency. Compare with attributed RDS and Supabase project costs. Never add a component to its parent bill or infer a bill from build time. An increase is a review signal, not a statistical outlier test. |
+| `investigate_cost_anomaly` | Read AWS and Vercel costs, current Supabase add-ons or optional historical statements | Rank increases within one currency. Compare with attributed RDS and Supabase project costs. Never add a component to its parent bill or infer a bill from build time. An increase is a review signal, not a statistical outlier test. |
 | `investigate_payment_failure` | Stripe failed-only orders as of the selected cutoff, with recoveries and unresolved attempts separate | Check a verified Sentry event and Cloudflare interruption intervals. Join by observation window only. A cohort is not an exact failure timestamp. A cutoff after the case end makes this signal inconclusive; cutoff equal to the end is supported. |
 
 Time is UTC Unix seconds. A case covers `[start,end)`. Never count a touching boundary as overlap. Startup binds a bounded source set once. A report retains unavailable, incomplete and out-of-window evidence explicitly. Cross-provider overlap supports a hypothesis to check, never a causal verdict. Unsupported scopes, duplicate identities or malformed inputs are rejected. No remediation is executed.
@@ -77,11 +77,32 @@ For example, the following case uses automatic Stripe and Sentry collection. Rep
 }
 ```
 
-Omit `questions` for automatic discovery. A question needs a primary source and at least two different providers selected. Payment evidence can expose the revenue question and RDS plus project costs can expose the cost question even without statements. These return an inconclusive financial result until comparable statements are supplied. To narrow discovery, specify the exact names and remove unused sources. Invalid, duplicate or unused selections fail before network access.
+Omit `questions` for automatic discovery. Cross-provider questions need a primary source and two providers. A billing selector also enables its own investigation independently. Payment and infrastructure observations remain available even when monetary data is missing. To narrow discovery, specify the exact names and remove unused sources. Invalid, duplicate or unused selections fail before network access.
 
 The server collects once at startup and reuses the results across all questions. Clients can only change the level of detail. Restart to take a new snapshot. The default is strict startup. Optional `isolateProviders: true` keeps healthy groups when another provider fails. A failed group is reported as unavailable and a completely failed collector batch stops startup. Expired evidence blocks affected calls. Use a separate session for refresh or encrypted history. Keep trusted files private and within the 1 MiB file limit. The existing [collection budgets](../packages/runtime/providers/README.md#coverage-and-boundaries) apply.
 
-### Financial evidence
+### Direct billing reads
+
+**Statements are optional.** Start with the [API-only example](../packages/runtime/examples/investigation-apis.json). Keep just the providers you authorize. The host sets `billing` on the case alongside any operational `sources`. No other selection implicitly enables billing reads. These four optional selectors run once during `--investigate`. Review them locally with
+
+```sh
+node packages/runtime/bin/local-decisions.mjs --investigation-plan "$PWD/packages/runtime/examples/investigation-apis.json"
+```
+
+Replace the sample identifiers and dates before collection. Use the [existing provider environment variables](../packages/runtime/providers/README.md#select-sources) and read-only permissions. The sample dates intentionally span the US spring clock change. For AWS and Vercel, select closed dates with UTC midnight boundaries spanning up to 182 days. The launcher derives an equally long preceding baseline. Choose dates available under your provider's retention policy.
+
+| Selector | Authorization and measurement |
+| --- | --- |
+| `billing.stripe` | Supply `currency` (lowercase), `live`, and a `customer` ID or explicit `accountWide: true`. Optionally supply `connectedAccount`. Read [charges](https://docs.stripe.com/api/charges/list) by creation time through both windows using cursor pagination. Sum successful `amount_captured` in the selected currency, report pending and excluded counts. This is gross captured volume grouped by charge creation time. Later captures can change a historical cohort. Refunds, fees, settlement and recognized revenue are outside this measure. |
+| `billing.aws` | Supply `accountId`, `region`, optional cost allocation `tag` with key and value, and `acceptCostExplorerCharges: true` because requests can incur charges. AWS CLI v2 verifies STS identity before [GetCostAndUsage](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_GetCostAndUsage.html). The linked account and selected region constrain daily USD UnblendedCost. Missing, repeated or estimated days prevent a total. |
+| `billing.vercel` | Supply `teamId` with access to [FOCUS charges](https://vercel.com/docs/rest-api/billing/list-focus-billing-charges). Sum BilledCost for that team's SubAccountId, including signed adjustments. A team may span multiple projects. Match the requested calendar dates in America/Los_Angeles, with actual boundaries in evidence. The day may be 23 or 25 hours. Compare provider changes by calendar dates only. Do not infer simultaneous events from different accounting calendars. |
+| `billing.supabase` | Supply project `ref` to [list project add-ons](https://supabase.com/docs/reference/api/v1-list-project-addons). Current variant prices and their pricing intervals are context only. Historical spend remains unknown unless supplied independently. |
+
+Provider costs use each API's accounting basis. USD amounts round to cents once per window. An individual API can show a change on its own. Ranking requires at least two comparable amounts in the same currency. No provider totals are added together. Missing credentials, denied requests, incomplete pages or invalid data leave explicit gaps. An optional billing failure does not erase the operational results. A full Stripe read with matching charges in one window can establish zero in the other. Two empty windows or an empty Vercel period are inconclusive. Standard request, timeout and response size limits apply. Vercel accepts at most 10,000 JSONL rows within 2 MiB.
+
+### Optional financial imports
+
+A statement can supply a provider's monetary series instead of direct collection. Selecting both for the same amount fails before collection. Supabase prices can accompany a separate Supabase statement because they are context only.
 
 Use `finance` inline or `"finance":{"file":"/absolute/private/statement.json"}` to import a normalized JSON export. Match `service`, `environment`, `start` and `end` exactly to the case. Each provider has one statement. Stripe represents revenue on a consistent operator-selected accounting basis. AWS, Supabase and Vercel represent separate costs. No billing credential or extra billing request is inferred from a statement.
 
@@ -95,4 +116,4 @@ Each statement supplies `provider`, uppercase `currency`, `baselineStart`, `comp
 
 ### Verification
 
-Run `node packages/runtime/test/investigations-smoke.mjs` for the official SDK stdio check. In `packages/runtime`, run `node --import tsx --test providers/investigations.test.mjs` for synthetic collector and decision tests. Foundation also checks the extracted Linux package. The tests cover every profile and all 13 projections, with scope errors, partial observations, disjoint intervals, denial, recovery, cost attribution and mixed currencies. They establish no live-account compatibility or comparative performance claim.
+Run `node packages/runtime/test/investigations-smoke.mjs` for the official SDK stdio check. In `packages/runtime`, run `node --import tsx --test providers/investigations.test.mjs providers/investigation-billing.test.mjs` for synthetic collector and decision tests. Foundation also checks the extracted Linux package. The tests cover every profile and all 13 projections, with scope errors, partial observations, disjoint intervals, denial, recovery, cost attribution and mixed currencies. They establish no live-account compatibility or comparative performance claim.

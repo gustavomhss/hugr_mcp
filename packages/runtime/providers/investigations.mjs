@@ -8,11 +8,12 @@ import { loadFile } from "./files.mjs";
 import { collectBatch, interactiveSelection, evidenceTemplates } from "./session.mjs";
 import { collectIsolated } from "./isolation.mjs";
 import { providerFor, CollectionFailure } from "./transport.mjs";
+import { billingSchema, billingPlan, billingObservation } from "./investigation-billing.mjs";
 import { identifiers, project } from "./investigation-signals.mjs";
 
 const profile = (question, primary, context, check) => ({ question, primary, context, check });
 const profiles = {
-  investigate_revenue_drop: profile("Did comparable Stripe revenue fall?", ["revenue"], ["payments", "release", "deployment"],
+  investigate_revenue_drop: profile("Did Stripe gross captures or reported revenue fall?", ["revenue"], ["payments", "release", "deployment"],
     "Check order cohorts and matched release errors before attributing a revenue decline. Reconcile refunds separately."),
   investigate_deployment_regression: profile("Did error rates or counts rise around a deployment?", ["release", "errors"], ["deployment"],
     "Compare revision and rollout times. A failed build may never have served traffic."),
@@ -20,7 +21,7 @@ const profiles = {
     ["pool", "interruptions"], "Compare the slower routes with queued pool pressure and monitoring gaps. Means and percentiles differ."),
   investigate_incident_blast_radius: profile("Which services were observed impacted?", ["impacts"], ["dependencies", "errors", "event"],
     "Check each dependent service separately. A path is not evidence of impact and aliases across providers are not joined."),
-  investigate_cost_anomaly: profile("Which comparable bills increased most?", ["awsCost", "supabaseCost", "vercelCost"], ["rds", "projects"],
+  investigate_cost_anomaly: profile("Which selected provider costs increased?", ["awsCost", "supabaseCost", "vercelCost"], ["rds", "projects", "addons"],
     "Reconcile line items with the same account scope. Components are not additive to provider totals."),
   investigate_payment_failure: profile("Were failed orders still unrecovered at cutoff?", ["payments"], ["event", "interruptions"],
     "Compare attempt timestamps with specific errors and interruptions. Cohort membership alone cannot link one payment to an event."),
@@ -42,15 +43,17 @@ const config = obj({
   target: z.enum(["production", "preview"]).default("production"),
   questions: z.array(z.enum(Object.keys(profiles))).min(1).max(6).optional(),
   sources: z.array(z.record(z.string(), z.unknown())).max(Object.keys(identifiers).length).default([]),
+  billing: billingSchema.optional(),
   finance: z.union([finance, obj({ file: z.string().refine(isAbsolute) })]).optional(),
   isolateProviders: z.boolean().default(false),
 });
 const digest = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const check = valid => { if (!valid) throw new CollectionFailure("invalid_config"); };
 const roles = Object.fromEntries(Object.entries(identifiers).map(([role, id]) => [id, role]));
-const provider = role => identifiers[role] ? providerFor(identifiers[role])
+const provider = role => role === "addons" ? "supabase" : identifiers[role] ? providerFor(identifiers[role])
   : Object.keys(financial).find(p => financial[p] === role);
-const origin = role => identifiers[role] ?? provider(role) + "/statement";
+const origins = billing => role => billing.find(entry => entry.role === role)?.id
+  ?? identifiers[role] ?? (role === "addons" ? "supabase/project_addons" : provider(role) + "/statement");
 const inputs = p => [...p.primary, ...p.context];
 
 function amount(row, c) {
@@ -111,26 +114,30 @@ async function prepare(raw) {
       records.set(role, amount(row, c));
     }
   }
-  const available = role => selected.has(role) || records.has(role);
+  const billing = billingPlan(c);
+  const origin = origins(billing);
+  for (const { role } of billing) check(!records.has(role));
+  const direct = role => billing.some(entry => entry.role === role);
+  const available = role => selected.has(role) || records.has(role) || direct(role);
   const plan = [];
   for (const [name, p] of Object.entries(profiles)) {
     if (c.questions && !c.questions.includes(name)) continue;
     const present = inputs(p).filter(available);
     const anchor = p.primary.some(available)
       || (name === "investigate_revenue_drop" && available("payments"))
-      || (name === "investigate_cost_anomaly" && available("rds") && available("projects"));
-    if (new Set(present.map(provider)).size < 2 || !anchor) continue;
-    plan.push({ name, question: p.question, sources: present.map(origin), missing: inputs(p).filter(r => !available(r)).map(origin) });
+      || (name === "investigate_cost_anomaly" && ((available("rds") && available("projects")) || direct("addons")));
+    if (!anchor || (new Set(present.map(provider)).size < 2 && !present.some(direct))) continue;
+    plan.push({ name, question: p.question, sources: present.map(origin), missing: inputs(p).filter(r => r !== "addons" && !available(r)).map(origin) });
   }
   check(plan.length && (!c.questions || plan.length === c.questions.length));
   // An unused selector must never cause a hidden API call.
-  for (const role of [...selected.keys(), ...records.keys()]) check(plan.some(p => p.sources.includes(origin(role))));
-  return { c, plan, records, selected, exports, batch };
+  for (const role of [...selected.keys(), ...records.keys(), ...billing.map(b => b.role)]) check(plan.some(p => p.sources.includes(origin(role))));
+  return { c, plan, records, selected, exports, batch, billing };
 }
 
 export async function investigationPlan(raw) {
-  const { plan, batch } = await prepare(raw);
-  return { questions: plan, collection: batch.sources.map(s => s.id), providerAccess: "not_checked" };
+  const { plan, batch, billing } = await prepare(raw);
+  return { questions: plan, collection: [...batch.sources, ...billing].map(s => s.id), providerAccess: "not_checked" };
 }
 
 const scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
@@ -160,7 +167,7 @@ const intersect = (a,b) => {
 
 // A proposed explanation requires two independently sourced measurements.
 // The first actual intersection is retained in overlaps for each pair.
-function hypothesis(pair) {
+function hypothesis(pair, origin) {
   const matches = role => [pair.primary, pair.related].includes(origin(role));
   if (matches("payments")) return matches("event")
     ? "Verify issue environment and match a failed attempt to the event."
@@ -182,6 +189,14 @@ function hypothesis(pair) {
 function describe(name, usable) {
   const metrics = role => usable.get(role)?.metrics;
   const payments = metrics("payments"), revenue = metrics("revenue"), impacts = metrics("impacts");
+  if (name === "investigate_revenue_drop" && usable.get("revenue")?.reason === "gross_captured") {
+    return "Gross captures by charge creation time changed by " + revenue.deltaMinor + " minor units of " + revenue.currency
+      + ". Refunds, fees and settlement are excluded.";
+  }
+  if (name === "investigate_revenue_drop" && !revenue) {
+    return "No comparable monetary observations." + (payments
+      ? " The order cohort had " + payments.failedOnly + " failed-only orders and " + payments.recovered + " recoveries." : "");
+  }
   if (name === "investigate_revenue_drop") return revenue &&
     "Reported revenue changed by " + revenue.deltaMinor + " minor units of " + revenue.currency + " across equal periods.";
   if (name === "investigate_payment_failure") return payments &&
@@ -200,10 +215,11 @@ function describe(name, usable) {
   ].filter(Boolean).join(" ");
 }
 
-function summarize(name, c, records, detail) {
+function summarize(name, c, records, detail, origin) {
   const p = profiles[name], gaps = [], timeline = [], usable = new Map(), rows = [];
   for (const role of inputs(p)) {
     const item = records.get(role), source = origin(role);
+    if (role === "addons" && !item) continue;
     if (!item || item.failure) {
       gaps.push({ source, reason: item?.failure ?? "not_selected" });
       continue;
@@ -217,7 +233,7 @@ function summarize(name, c, records, detail) {
     }
     if (item.state === "unknown") gaps.push({ source, reason: item.reason });
     else usable.set(role, { ...item, ranges: inside });
-    if (item.metrics.gaps || item.metrics.unmatched || item.metrics.unresolved || item.metrics.unresolvedOrders
+    if (item.metrics.pending || item.metrics.gaps || item.metrics.unmatched || item.metrics.unresolved || item.metrics.unresolvedOrders
         || item.metrics.pendingAttempts || item.metrics.moreEvents || item.metrics.partialPaths || item.metrics.environmentVerified === false || item.metrics.complete === false) {
       if (item.state !== "unknown") gaps.push({ source, reason: "incomplete_coverage" });
     }
@@ -242,15 +258,28 @@ function summarize(name, c, records, detail) {
     ? "Insufficient comparable primary observations." : "No primary signal in the measured selection.");
   if (name === "investigate_cost_anomaly") {
     const currencies = new Set(present.map(r => usable.get(r).metrics.currency));
-    if (currencies.size > 1 || present.length < 2) {
+    if (present.length === 1 && usable.get(present[0]).mode === "direct") {
+      const { deltaMinor, currency } = usable.get(present[0]).metrics;
+      outcome = deltaMinor > 0 ? "observed" : "not_observed";
+      explanation = provider(present[0]) + " cost changed by " + deltaMinor + " minor units of " + currency + ". No cross-provider ranking.";
+    } else if (currencies.size > 1 || present.length < 2) {
       outcome = "inconclusive";
       overlaps.length = 0;
       explanation = currencies.size > 1 ? "Currencies differ. No cross-provider ranking." : "Two comparable bills are required.";
-    } else if (up.length) {
+    } else if (!up.length) {
+      outcome = "not_observed";
+      explanation = "None of the comparable provider amounts increased.";
+    } else {
       const max = Math.max(...up.map(r => usable.get(r).metrics.deltaMinor));
       const leaders = up.filter(r => usable.get(r).metrics.deltaMinor === max).map(provider);
       explanation = "Largest observed increase in minor units of " + [...currencies][0] + " is " + max + " for " + leaders.join(", ") + ".";
     }
+  }
+  if (usable.has("addons") && !usable.has("supabaseCost")) {
+    explanation += " Supabase reports current add-on prices only. Historical spend is unknown.";
+  }
+  if (usable.get("vercelCost")?.mode === "direct") {
+    explanation += " Compare calendar dates only. Vercel bills on Pacific days and AWS uses UTC.";
   }
   if (overlaps.length && outcome === "observed") explanation += " Positive measurement windows overlap across providers.";
   const limit = detail === "evidence" ? 24 : 6;
@@ -258,18 +287,21 @@ function summarize(name, c, records, detail) {
     service: c.service, environment: c.environment, target: c.target, start: c.start, end: c.end,
     question: p.question, outcome, coverage: gaps.length || outcome === "inconclusive" ? "partial" : "complete", explanation, nextCheck: p.check,
     timeline: timeline.sort(compare).slice(0, limit), omittedIntervals: Math.max(0, timeline.length - limit),
-    hypotheses: overlaps.map(pair => ({ check: hypothesis(pair), basis: [pair.primary, pair.related] })),
+    hypotheses: overlaps.map(pair => ({ check: hypothesis(pair, origin), basis: [pair.primary, pair.related] })),
     evidence: rows, gaps, overlaps, causality: "not_established",
   };
 }
 
 export async function investigate(raw, dependencies = {}) {
-  const { c, plan, records, selected, exports, batch } = await prepare(raw);
+  const { c, plan, records, selected, exports, batch, billing } = await prepare(raw);
+  const origin = origins(billing);
+  const limit = AbortSignal.timeout(180000);
+  const signal = dependencies.signal ? AbortSignal.any([dependencies.signal, limit]) : limit;
   const collect = c.isolateProviders ? collectIsolated : collectBatch;
-  const external = batch.sources.length ? (await collect(batch, dependencies)).registry : new Map();
+  const external = batch.sources.length ? (await collect(batch, { ...dependencies, signal })).registry : new Map();
   const byId = new Map([...exports.values(), ...external.values()].map(t => [t.id, t]));
   const clock = () => Math.floor((dependencies.clock ?? Date.now)() / 1000);
-  const signal = dependencies.signal ?? new AbortController().signal;
+
   const deadlines = new Map();
   for (const [role, source] of selected) {
     const tool = byId.get(source.id);
@@ -297,6 +329,13 @@ export async function investigate(raw, dependencies = {}) {
       row.querySha256 = digest(row.query);
     }
   }
+  // Optional billing evidence gets the remaining batch deadline. A denied or
+  // incomplete bill cannot erase operational evidence or become a zero total.
+  for (let i = 0; i < billing.length; i += 3) {
+    await Promise.all(billing.slice(i, i + 3).map(async entry => {
+      records.set(entry.role, await billingObservation(entry, dependencies, signal));
+    }));
+  }
   const registry = new Map();
   for (const { name, question } of plan) {
     const tool = defineObservationTool({
@@ -304,7 +343,7 @@ export async function investigate(raw, dependencies = {}) {
       description: question + " Host selection " + c.service + " (" + c.environment + "), UTC [" + c.start + ", " + c.end
         + "). Evidence view expands the timeline. Overlap is not causation.",
       input: obj({ detail: z.enum(["summary", "evidence"]).default("summary") }), findings,
-      async run({ detail }) { return summarize(name, c, records, detail); },
+      async run({ detail }) { return summarize(name, c, records, detail, origin); },
     });
     registry.set(name, { ...tool, async invoke(args, signal) {
       const now = clock();

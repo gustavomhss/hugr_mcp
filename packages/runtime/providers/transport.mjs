@@ -87,7 +87,7 @@ function requestUrl(origin, path, query) {
   return url;
 }
 
-async function jsonBody(response) {
+async function jsonBody(response, jsonLines = false) {
   if (!response.ok || Number(response.headers.get("content-length")) > byteLimit) {
     await response.body?.cancel();
     if (response.ok) fail("response_too_large");
@@ -105,8 +105,15 @@ async function jsonBody(response) {
     chunks.push(chunk);
   }
   try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
-  } catch { fail("invalid_response"); }
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+    if (!jsonLines) return JSON.parse(text);
+    const lines = text.trim().split(/\r?\n/);
+    if (lines.length > 10000) fail("read_limit");
+    return text.trim() ? lines.map(line => JSON.parse(line)) : [];
+  } catch (error) {
+    if (error instanceof CollectionFailure) throw error;
+    fail("invalid_response");
+  }
 }
 
 function awsEnvironment(env) {
@@ -183,10 +190,12 @@ export function prepareConnection(id, raw, { env = process.env, fetchImpl = fetc
       now,
       get: (path, query = {}) => request(async signal => {
         const url = requestUrl(credentials.origin, path, query);
+        const jsonLines = provider === "vercel" && path === "/v1/billing/charges";
         const response = await fetchImpl(url, {
-          method: "GET", headers: credentials.headers, redirect: "error", signal, credentials: "omit",
+          method: "GET", headers: jsonLines ? { ...credentials.headers, accept: "application/jsonl" } : credentials.headers,
+          redirect: "error", signal, credentials: "omit",
         });
-        return { body: await jsonBody(response), headers: response.headers };
+        return { body: await jsonBody(response, jsonLines), headers: response.headers };
       }),
     };
   };

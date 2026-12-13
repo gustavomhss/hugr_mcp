@@ -35,7 +35,7 @@ Of the **$10.00 captured**, **$3.50** was refunded, **$2.00** is pending and a *
 
 ## In development
 
-[Try six investigations across providers](docs/investigations.md) from this checkout. Explore a synthetic incident involving payments, deployment failures, latency, service impact and costs. These opt-in commands are separate from the public beta 1 download.
+[Try six investigations across providers](docs/investigations.md) from this checkout. Explore a synthetic incident involving payments, deployment failures, latency, service impact and costs. Use [direct billing reads](docs/investigations.md#direct-billing-reads) to compare Stripe captures and provider costs without preparing statements. These opt-in commands are separate from the public beta 1 download.
 
 ## Connect your own data
 
