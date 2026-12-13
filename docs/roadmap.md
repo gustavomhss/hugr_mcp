@@ -1,6 +1,6 @@
 # Roadmap — foundation before expansion
 
-For present acceptance decisions, use the [foundation gate map](foundation-gates.md). The imported-ID campaign is complete at 108/108 offline snapshots, F3-P1 standalone packaging was accepted in [PR #56](https://github.com/gustavomhss/hugr_mcp/pull/56), and [F3-U1 representative utility measurement](../benchmarks/utility48/RESULTS.md) is complete. The comparison found equal correctness and higher HuGR costs in its small sample; it does not establish general utility of all 108 tools. No expansion batch has been selected. Batch sections below are historical receipts and do not reopen earlier candidate counts.
+For present acceptance decisions, use the [foundation gate map](foundation-gates.md). The imported-ID campaign is complete at 108/108 offline snapshots, F3-P1 standalone packaging was accepted in [PR #56](https://github.com/gustavomhss/hugr_mcp/pull/56), and [F3-U1 representative utility measurement](../benchmarks/utility48/RESULTS.md) is complete. The comparison found equal correctness and higher HuGR costs in its small sample; it does not establish general utility of all 108 tools. These completed main blocks did not select a new historical design. Existing unmerged read pilots and integration work are tracked in the [project inventory reconciliation](inventory-status.md) and must be reviewed before starting overlapping work. Batch sections below are historical receipts and do not reopen earlier candidate counts.
 
 ## F0 — inventory and product contract (green baseline)
 
@@ -36,13 +36,13 @@ For present acceptance decisions, use the [foundation gate map](foundation-gates
 
 - Expand only after F1–F3 gates are green.
 - The bounded offline prerequisites have evidence in the gate map. Select a new design separately and justify the user work it removes, including source collection and input preparation; do not treat a larger tool count or a valid snapshot contract as proof of operational value.
-- Reconstruct specifications for the 128 unique pending designs; prioritize usefulness, supported sources and dependency reuse.
-- Keep the 23 unresolved historical REFACTOR names separate pending review. They are not automatic implementation commitments.
+- Reconstruct specifications for the 128 unique historical design ideas; their saved names and provider mixes are not complete specifications. Prioritize usefulness, supported sources, dependency reuse and existing unmerged implementations.
+- Keep the 22 unresolved historical REFACTOR names separate pending review. The webhook rename is [resolved as identity provenance](../evidence/inventory/webhook-health-rename.md), without qualifying its broader live scope. Historical names are not automatic implementation commitments.
 - Each new tool must pass the same qualification standard before registry exposure. No raw endpoint inflation.
 
 ## Runtime49 — explicit tool selection
 
-The selected bounded runtime improvement is optional exact-name startup selection through repeatable `--tool` arguments. It addresses the discovery cost observed in Utility48 while retaining all 108 complete contracts by default. The full registry must validate before selection; discovery and invocation use the same selected set. The catalog, legacy handlers and historical Utility48 evidence retain their existing lifecycle and scope.
+Optional exact-name startup selection through repeatable `--tool` arguments was delivered in [PR #58](https://github.com/gustavomhss/hugr_mcp/pull/58), with [Foundation 49038984073](https://github.com/gustavomhss/hugr_mcp/actions/runs/49038984073) passing 20 jobs and 214 steps. It addresses the discovery cost observed in Utility48 while retaining all 108 complete contracts by default. The full registry validates before selection; discovery and invocation use the same selected set. The [inventory reconciliation](inventory-status.md) records overlap with the independently developed selection work in PR #44; reconcile the existing implementations before adding another selection interface.
 
 Completion requires selected and default subprocess compatibility, complete scored/unscored findings in both text modes, invalid-configuration rejection, matching checkout/archive behavior and the required Linux Foundation gates. The [selection contract](tool-selection.md) defines these checks and records discovery JSON measurements. This block does not claim improved task accuracy, token use, latency or input preparation, and does not select a new design.
 

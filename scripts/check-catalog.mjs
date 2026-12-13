@@ -61,6 +61,28 @@ export function validateInventory(inv, actual, exists) {
     if (!designId.test(id) || seenUnresolved.has(id)) errors.push("invalid/duplicate unresolved refactor: " + id);
     seenUnresolved.add(id);
   }
+  // Optional for older catalog fixtures. A resolved historical identity does
+  // not imply qualification of the successor's original operational scope.
+  if (inv.resolvedRefactorNames !== undefined) {
+    if (!Array.isArray(inv.resolvedRefactorNames)) errors.push("resolved refactors must be an array");
+    else {
+      const seenResolved = new Set();
+      for (const record of inv.resolvedRefactorNames) {
+        if (!record || typeof record !== "object" || Array.isArray(record)) {
+          errors.push("invalid resolved refactor record");
+          continue;
+        }
+        if (typeof record.name !== "string" || !designId.test(record.name)) errors.push("invalid resolved refactor name");
+        if (seenResolved.has(record.name)) errors.push("duplicate resolved refactor name: " + record.name);
+        if (seenUnresolved.has(record.name)) errors.push("resolved refactor remains unresolved: " + record.name);
+        seenResolved.add(record.name);
+        if (record.resolution !== "renamed") errors.push("invalid refactor resolution: " + record.name);
+        if (typeof record.toolId !== "string" || !tools.has(record.toolId)) errors.push("unknown resolved refactor target: " + record.name);
+        if (typeof record.evidence !== "string" || !/^evidence\/[a-zA-Z0-9_.\/-]+\.md$/.test(record.evidence)
+          || record.evidence.split("/").includes("..") || !exists(record.evidence)) errors.push("missing/invalid refactor resolution evidence: " + record.name);
+      }
+    }
+  }
   return errors;
 }
 
