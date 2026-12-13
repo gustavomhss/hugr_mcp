@@ -50,6 +50,15 @@ and associate [WARP change events](https://developers.cloudflare.com/api/zero-tr
 by device and time. A toggle must identify this account. Both `from.account_tag` and `to.account_tag`
 must match for configuration changes. Ambiguous or cross-account events abort the collection.
 Only connected/disconnected values count. Missing or unsupported values yield partial samples.
+The decision includes both endpoint losses and drops seen between consecutive minutes.
+For whole-minute intervals, each site's `minutes` counts drops and recoveries for matching device aliases.
+`transientDrops` counts drops followed by recovery of the same device with uninterrupted samples.
+`transientSites` counts sites with at least one such episode. Two sites with a connected, disconnected,
+connected sequence yield two transient sites and zero endpoint `netDisconnected` at each site.
+That net counts endpoint disconnections minus reconnections among matched devices only.
+An absent or empty minute counts as missing. A nonempty partial minute can support observed transitions
+for its known devices. Conflicts and missing device states break continuity. The device breakdown covers
+observed aliases and is null for local exports exceeding 24 distinct site/device pairs.
 Event aliases identify rows within this snapshot. Up to eight pages of 50 account events and 32 selected events.
 Results describe the configured cohort and aggregate buckets. They do not prove continuous connectivity.
 

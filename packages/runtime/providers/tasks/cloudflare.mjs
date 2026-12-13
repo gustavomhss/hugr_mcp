@@ -284,11 +284,12 @@ function queueLedger(o, io) {
   return result;
 }
 const throughput = local("cf_queue_balance",
-  "Was work accumulating during the target period, or was available demand served? Requires independent queue totals.",
+  "Did work accumulate, get discarded or fall short of target? Joint signals require reconciled queue totals.",
   obj({ queue: alias, window: z.union([period, obj({ seconds: time.positive() })]),
     target: count.positive(), ledger: z.union([ledger, counters]) })
     .refine(o => ("seconds" in o.window) === ("epoch" in o.ledger)),
   { ledger, target: count, shortfall: count.nullable(), growth: z.int().nullable(), residual: z.int().nullable(),
+    signals: obj({ growth: count, discarded: count, shortfall: count }).nullable(),
     assessment: z.enum(["unknown", "inconsistent", "accumulation", "discards", "low_demand", "target_met", "backlog"]) },
   ["ledger"], async (o, io) => {
     const { queue, target } = o;
@@ -304,7 +305,8 @@ const throughput = local("cf_queue_balance",
     const assessment = residual === null ? "unknown" : residual !== 0 ? "inconsistent" :
       growth > 0 ? "accumulation" : discarded > 0 ? "discards" :
       shortfall === 0 ? "target_met" : closing === 0 ? "low_demand" : "backlog";
-    return { ledger, target, shortfall, growth, residual, assessment };
+    const signals = residual === 0 ? { growth: Math.max(0, growth), discarded, shortfall } : null;
+    return { ledger, target, shortfall, growth, residual, assessment, signals };
   }, o => o.window.seconds ? { queue: o.queue, epoch: o.ledger.epoch, seconds: o.window.seconds } : null);
 
 const verdict = z.enum(["malicious", "clean", "inconclusive"]);
@@ -464,25 +466,34 @@ async function inventory(io, path, schema) {
 
 const identity = {
   name: "cf_missing_identity_references", kind: "direct",
-  description: "Which applications explicitly list only the absent provider? Authentication success is unknown.",
+  description: "Which applications list the absent provider and have no registered alternative? Authentication success is unknown.",
   config: obj({ accountId: tag, providerId: uuid }),
   answer: obj({ provider: alias, present: bool, applicationCount: count, referencedBy: list(alias, 100),
     onlyReferenceMissing: list(alias, 100), referencesUnavailable: list(alias, 100),
+    noListedProviderPresent: list(alias, 100),
+    registeredAlternatives: list(obj({ application: alias, provider: alias, count: count.positive() }), 100),
     authentication: z.literal("unknown") }),
   async collect({ accountId, providerId }, io) {
     const path = "/client/v4/accounts/" + accountId + "/access/";
     const providers = await inventory(io, path + "identity_providers", z.object({ id: uuid }));
     const apps = await inventory(io, path + "apps", z.object({ id: uuid, allowed_idps: list(uuid, 100).optional() }));
     const present = providers.has(providerId), referencedBy = [], onlyReferenceMissing = [], referencesUnavailable = [];
+    const noListedProviderPresent = [], registeredAlternatives = [];
     for (const { id, allowed_idps } of apps.values()) {
       if (allowed_idps === undefined) referencesUnavailable.push(token(id));
       else if (allowed_idps.includes(providerId)) {
-        referencedBy.push(token(id));
-        if (!present && new Set(allowed_idps).size === 1) onlyReferenceMissing.push(token(id));
+        const application = token(id);
+        referencedBy.push(application);
+        if (present) continue;
+        const listed = new Set(allowed_idps);
+        if (listed.size === 1) onlyReferenceMissing.push(application);
+        const matches = [...listed].filter(candidate => providers.has(candidate)).sort();
+        if (!matches.length) noListedProviderPresent.push(application);
+        else registeredAlternatives.push({ application, provider: token(matches[0]), count: matches.length });
       }
     }
     return { provider: token(providerId), present, applicationCount: apps.size, referencedBy,
-      onlyReferenceMissing, referencesUnavailable, authentication: "unknown" };
+      onlyReferenceMissing, referencesUnavailable, noListedProviderPresent, registeredAlternatives, authentication: "unknown" };
   },
 };
 
@@ -491,6 +502,7 @@ const dlp = {
   name: "cf_profile_requirement_review", kind: "hybrid",
   description: "Which approved enabled-entry, validation and rule-reference requirements lack evidence? Configuration only.",
   config: obj({ accountId: tag, profileId: uuid, version: alias,
+    referenceMaxAgeSeconds: time.positive().optional(),
     approved: obj({ accountId: tag, profileId: uuid, version: alias,
       entries: list(obj({ id: uuid, requireValidation: bool }), 24), rules: list(uuid, 24) }),
     references: rows(z.union([obj({ id: uuid, referencesProfile: bool.nullable() }),
@@ -498,20 +510,24 @@ const dlp = {
       .extend({ accountId: tag, profileId: uuid, at: time }) }),
   evidenceFields: ["approved", "references"],
   answer: obj({ version: alias, profile: alias, referenceTime: time, referencesComplete: bool,
+    referenceMaxAgeSeconds: time.positive(), referenceAgeSeconds: time, referencesExpired: bool,
     entries: list(obj({ entry: alias, enabled: bool.nullable(), validationRequired: bool,
       luhnReported: bool.nullable(), status: requirement })), rules: list(obj({ rule: alias, status: requirement })) }),
-  async collect({ accountId, profileId, version, approved, references }, io) {
+  async collect({ accountId, profileId, version, approved, references, referenceMaxAgeSeconds = 3600 }, io) {
     for (const s of [approved, references]) check(s.accountId === accountId && s.profileId === profileId);
     check(approved.version === version && approved.entries.length + approved.rules.length > 0 && references.at <= io.now);
     index(approved.entries);
     index(approved.rules, id => id);
     const rules = index(references.rows);
+    const referenceAgeSeconds = io.now - references.at;
+    const referencesExpired = referenceAgeSeconds >= referenceMaxAgeSeconds;
     const profile = await detail(io, "/client/v4/accounts/" + accountId + "/dlp/profiles/" + profileId);
     check(profile.id === profileId);
     const actual = index(list(z.object({ id: uuid, enabled: bool.optional(), profile_id: uuid.nullish(),
       pattern: z.object({ validation: z.string().nullish() }).optional() }), 256).parse(profile.entries));
     for (const row of actual.values()) check(row.profile_id == null || row.profile_id === profileId);
     return { profile: token(profileId), version, referenceTime: references.at, referencesComplete: references.complete,
+      referenceAgeSeconds, referenceMaxAgeSeconds, referencesExpired,
       entries: approved.entries.map(({ id, requireValidation }) => {
         const row = actual.get(id);
         const enabled = row?.enabled ?? null;
@@ -524,7 +540,7 @@ const dlp = {
         const row = rules.get(id);
         const value = !row ? (references.complete ? false : null) : "profileIds" in row ?
           (row.profileIds?.includes(profileId) ?? null) : row.referencesProfile;
-        return { rule: token(id), status: value === null ? "pending" : value ? "met" : "deviation" };
+        return { rule: token(id), status: referencesExpired || value === null ? "pending" : value ? "met" : "deviation" };
       }) };
   },
 };

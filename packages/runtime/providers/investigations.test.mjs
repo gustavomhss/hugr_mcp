@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadFile } from "./files.mjs";
 import { investigate, investigationPlan } from "./investigations.mjs";
-import { identifiers as id } from "./investigation-signals.mjs";
+import { identifiers as id, project } from "./investigation-signals.mjs";
 import { tasks as stripe } from "./stripe.tasks.mjs";
 import { tasks as sentry } from "./tasks/sentry.examples.mjs";
 
@@ -204,4 +204,160 @@ test("does not classify an in-window payment as recovered using a later cutoff",
   assert.equal(bounded.outcome, "observed");
   assert.equal(row(bounded, "payments").metrics.failedOnly, 1);
   assert.equal(row(bounded, "payments").metrics.recovered, 0);
+});
+
+function historyCase() {
+  const c = structuredClone(example);
+  c.end = start + 3600;
+  delete c.finance;
+  c.sources = [source(c, "impacts"), source(c, "errors")];
+  Object.assign(source(c, "impacts"), {
+    query: { incidentId: "I1", minimumStableMinutes: 5 },
+    data: {
+      incidentId: "I1", openedAt: start, cutoff: c.end, servicesComplete: true, historyComplete: true,
+      services: [{ serviceId: "A" }, { serviceId: "B" }],
+      intervals: [
+        { serviceId: "A", start, end: start + 600, state: "impacted" },
+        { serviceId: "A", start: start + 600, end: c.end, state: "operational" },
+        { serviceId: "B", start, end: c.end, state: "impacted" },
+      ],
+    },
+  });
+  return c;
+}
+
+test("historical impact includes recoveries and names the service supporting each overlap", async () => {
+  const c = historyCase();
+  const history = source(c, "impacts").data;
+  history.intervals.push({ ...history.intervals[0] });
+  const result = await ask(await investigate(c, offline), "incident_blast_radius");
+  const impact = row(result, "impacts");
+  assert.deepEqual(impact.labels, ["A", "B"]);
+  assert.deepEqual(impact.cutoffLabels, ["B"]);
+  assert.equal(impact.metrics.impactedInWindow, 2);
+  assert.equal(impact.metrics.impactedAtCutoff, 1);
+  assert.equal(impact.metrics.impacted, 1);
+  assert.equal(impact.metrics.complete, true);
+  assert.equal(result.timeline.filter(t => t.serviceId === "A").length, 1);
+  assert.deepEqual(result.overlaps, [
+    { primary: id.impacts, related: id.errors, serviceId: "A", start: start + 120, end: start + 240 },
+  ]);
+  history.services.pop();
+  history.intervals = history.intervals.filter(r => r.serviceId === "A");
+  const recovered = await ask(await investigate(c, offline), "incident_blast_radius");
+  assert.equal(recovered.outcome, "observed");
+  assert.equal(row(recovered, "impacts").metrics.impactedAtCutoff, 0);
+  assert.deepEqual(recovered.overlaps, result.overlaps);
+});
+
+test("conflicting and unknown intervals cannot bridge errors, and point reads never fill the window", async () => {
+  const c = historyCase();
+  const history = source(c, "impacts").data;
+  history.intervals.push(
+    { serviceId: "A", start: start + 120, end: start + 240, state: "operational" },
+    { serviceId: "B", start: start + 120, end: start + 240, state: "unknown" },
+  );
+  const result = await ask(await investigate(c, offline), "incident_blast_radius");
+  assert.equal(row(result, "impacts").metrics.uncertainIntervals, 2);
+  assert.equal(row(result, "impacts").metrics.complete, false);
+  assert.equal(result.outcome, "observed");
+  assert.deepEqual(result.overlaps, []);
+  history.cutoff++;
+  const outside = await ask(await investigate(c, offline), "incident_blast_radius");
+  assert.equal(outside.outcome, "inconclusive");
+  assert.deepEqual(outside.hypotheses, []);
+  const point = await ask(await investigate(example, offline), "incident_blast_radius");
+  assert.equal(row(point, "impacts").metrics.impactedInWindow, undefined);
+  assert.equal(row(point, "impacts").reason, "current_impacts_only");
+  assert.equal(point.overlaps[0].end - point.overlaps[0].start, 1);
+});
+
+test("a route without a peer preserves measured increases only with complete traffic", async () => {
+  const c = structuredClone(example);
+  delete c.finance;
+  c.sources = [source(c, "release"), source(c, "errors")];
+  source(c, "errors").data.events = [];
+  const traffic = source(c, "release").data.traffic;
+  const [next, prior] = traffic.counters;
+  traffic.counters = [
+    { ...next, requests: 100, withError: 8 }, { ...prior, requests: 100, withError: 1 },
+    { ...next, route: "search" },
+  ];
+  const result = await ask(await investigate(c, offline), "deployment_regression");
+  assert.equal(result.outcome, "observed");
+  assert.equal(result.coverage, "partial");
+  assert.deepEqual(row(result, "release").metrics, { higher: 1, compared: 1, unmatched: 1, maxDeltaPoints: 7 });
+  assert.deepEqual(row(result, "release").labels, ["checkout"]);
+  assert.deepEqual(row(result, "release").unmatchedLabels, ["search"]);
+  assert.deepEqual(row(result, "release").routeWindows.map(w => [w.route, w.deltaPercentagePoints]),
+    [["checkout", 7], ["search", null]]);
+  assert.match(result.explanation, /7 percentage points/);
+  traffic.coverage = "partial";
+  const partial = await ask(await investigate(c, offline), "deployment_regression");
+  assert.equal(partial.outcome, "inconclusive");
+  assert.equal(row(partial, "release").state, "unknown");
+  assert.equal(row(partial, "release").metrics.maxDeltaPoints, undefined);
+  assert.deepEqual(partial.overlaps, []);
+  traffic.coverage = "complete";
+  traffic.counters[0].withError = 0;
+  const lower = await ask(await investigate(c, offline), "deployment_regression");
+  assert.equal(lower.outcome, "inconclusive");
+  assert.equal(row(lower, "release").metrics.maxDeltaPoints, -1);
+});
+
+test("only unrecovered failure seconds overlap outages, even after the creation window", async () => {
+  const c = structuredClone(example);
+  delete c.finance;
+  c.sources = [source(c, "payments"), source(c, "interruptions")];
+  const payments = source(c, "payments");
+  payments.query.windowEnd = start + 300;
+  payments.data.orders[0].createdAt = start + 180;
+  const [failure, success] = payments.data.events;
+  failure.at = start + 540;
+  payments.data.orders[1].createdAt = start + 60;
+  payments.data.events.push({ ...failure, event: "E3", order: "B", attempt: "b0", at: start + 90 });
+  assert(success.at > start + 90);
+  const monitor = source(c, "interruptions").options.observations;
+  monitor.interruptions = [{ start: start + 60, end: start + 120 }, { start: start + 480, end }];
+  const result = await ask(await investigate(c, offline), "payment_failure");
+  assert.equal(row(result, "payments").metrics.recovered, 1);
+  assert.equal(row(result, "payments").metrics.timedFailures, 1);
+  assert.deepEqual(result.overlaps, [
+    { primary: id.payments, related: id.interruptions, start: failure.at, end: failure.at + 1 },
+  ]);
+  assert(result.timeline.some(t => t.reason === "order_creation_window" && t.end === start + 300));
+  monitor.interruptions[1].end = failure.at;
+  const touching = await ask(await investigate(c, offline), "payment_failure");
+  assert.deepEqual(touching.hypotheses, []);
+  failure.at = end;
+  const boundary = await ask(await investigate(c, offline), "payment_failure");
+  assert.equal(row(boundary, "payments").metrics.timedFailures, 0);
+  assert.equal(boundary.outcome, "observed");
+  assert.deepEqual(boundary.overlaps, []);
+});
+
+test("missing attempt times retain cohort context without contributing any range", () => {
+  const q = source(example, "payments").query;
+  const item = project.payments({
+    coverage: "complete", failedOnly: 1, recovered: 0, inconclusive: 0, pendingAttempts: 0, failedAttempts: 1,
+    orders: [{ outcome: "failedOnly", order: "A", failed: 1 }],
+  }, q, source(example, "payments"), example);
+  assert.equal(item.state, "observed");
+  assert.equal(item.metrics.complete, false);
+  assert.equal(item.metrics.timedFailures, 0);
+  assert.deepEqual(item.contextWindow, { start, end });
+  assert.deepEqual(item.ranges, []);
+});
+
+test("a commercial recovery on a second intent removes the first intent's overlap", async () => {
+  const c = structuredClone(example);
+  const data = source(c, "payments").data;
+  for (const order of data.orders) order.commercialOrder = "sameOrder";
+  const result = await ask(await investigate(c, offline), "payment_failure");
+  const { metrics } = row(result, "payments");
+  assert.equal(metrics.unit, "commercial_order");
+  assert.equal(metrics.recovered, 1);
+  assert.equal(metrics.failedOnly, 0);
+  assert.equal(result.outcome, "not_observed");
+  assert.deepEqual(result.overlaps, []);
 });

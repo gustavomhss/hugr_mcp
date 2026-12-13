@@ -23,11 +23,13 @@ Read two full production deployment details with `GET /v13/deployments/{id}` (ge
 
 ## vercel/deployment_failure_triage – direct
 
-Read `GET /v7/deployments` (getDeployments) and getDeployment for errors. Set `from` to the inclusive outcome cutoff start. End is collection start. The cohort includes up to 48 retained production deployments across pages, even those created before the interval. Cancellation is ignored. ERROR uses `buildErrorAt`, READY uses `ready`, and pending attempts use observation time. A deleted deployment, missing outcome time or missing Git SHA makes history partial. Only use this for projects with one Git repository and retained history covering the requested period. Deleted history cannot be recovered. Revision aliases start with `r_` and deployment aliases with `d_`.
+Read `GET /v7/deployments` (getDeployments) and getDeployment for errors. Set `from` to the inclusive outcome cutoff start. End is collection start. The scan walks up to eight pages of 48 production deployments and uses the remaining calls from a 32-read budget for failure details. Name resolution consumes one read. Up to 48 attempts with outcomes in the interval are retained, including deployments created earlier. An unvisited page, an unfetched error detail or additional relevant attempts make history partial and withhold recovery and persistence. Cancellation is ignored. ERROR uses `buildErrorAt`, READY uses `ready`, and pending attempts use observation time. A deleted deployment, missing outcome time or missing in-window Git SHA makes history partial. Only use this for projects with one Git repository and retained history covering the requested period. Deleted history cannot be recovered. Revision aliases start with `r_` and deployment aliases with `d_`.
 
 ## vercel/canary_health_snapshot – partial
 
 Read `GET /v1/projects/{projectId}/rolling-release` (getRollingRelease) and `GET /v2/deployments/{canaryId}/check-runs` (listDeploymentCheckRuns, up to 40 runs). The current ACTIVE stage index and both deployment IDs must match. Supply the stage alias, independently verified interval [start, end), matching canary and stable traffic counts, common error definition and coverage. The API verifies the current assignment only. Checks reflect the deployment at collection time and may predate the stage.
+
+`differencePoints` compares pooled request error rates. Each `windows` entry gives the aligned time bounds, request counts and canary minus stable percentage points. `adjustedDifferencePoints` averages those differences by elapsed duration, applying the same time weights to both deployments. `reversal` flags opposite signs between the pooled and adjusted comparisons. The adjustment requires complete aligned coverage, the minimum total volume on both sides and traffic on both sides in every window. An unavailable adjustment leaves the adjusted comparison inconclusive and the reversal flag null.
 
 ## vercel/log_drain_health_check – partial
 

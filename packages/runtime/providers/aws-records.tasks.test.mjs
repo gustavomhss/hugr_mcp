@@ -63,14 +63,23 @@ test("a rolling stability declaration cannot repair missing measurements",async(
   assert.equal(answer.volumes[0].secondsToThreshold,null);
 });
 
-test("one shared deadline requires one explicit assurance and verified metadata for every target",async()=>{
+test("one shared deadline needs explicit assurance and scores each verified target independently",async()=>{
   invalid(rotation,o=>delete o.singleRotationPerCycle);
   invalid(rotation,o=>Object.assign(o.secrets[0],o.commonCycle));
   invalid(rotation,o=>o.calendar=o.secrets.map(({item})=>({item,...o.commonCycle})));
   invalid(rotation,o=>o.commonCycle.dueAt=o.commonCycle.startsAt-1);
   const {answer,calls} = await read(rotation,r=>{if (r.Name==="secondary") delete r.LastRotatedDate;});
   assert.deepEqual(calls,["describe-secret","describe-secret"]);
-  assert.deepEqual(answer.cycles.map(c=>c.state),["insufficient","insufficient"]);
+  assert.equal(answer.history,"partial");
+  assert.deepEqual(answer.cycles.map(c=>[c.item,c.state,c.history,c.firstCompletionAt]),[
+    ["backup","insufficient","partial",null],["primary","late","complete",1699834200],
+  ]);
+  assert.equal(answer.cycles[1].firstCompletionAt-answer.cycles[1].dueAt,600);
+  const disabled = await read(rotation,r=>{if (r.Name==="sample") r.RotationEnabled=false;});
+  assert.deepEqual(disabled.answer.cycles.map(c=>c.state),["on_time","insufficient"]);
+  const tool = await import("@hugr/aws-security/decision/secrets_rotation_compliance");
+  disabled.data.history.coverage="complete";
+  assert.equal(tool.source.safeParse(disabled.data).success,false);
   await assert.rejects(read(rotation,r=>{if(r.Name==="secondary")r.Name="sample";}));
 });
 

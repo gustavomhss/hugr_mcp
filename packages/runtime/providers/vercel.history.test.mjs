@@ -93,3 +93,27 @@ test("sandbox observations match only fixed attempt aliases", async () => {
   options.observations[0] = { id, attempt, createdAt, state };
   await assert.rejects(run(sandbox, e, null, options));
 });
+
+test("common temporal weights expose a pooled reversal and require both populations in every window", async () => {
+  const { first, second } = histories[canary];
+  const cold = await run(canary, first, null, {
+    canary: { requests: 900, errors: 18 }, stable: { requests: 100, errors: 1 },
+  });
+  const next = { canary: { requests: 100, errors: 11 }, stable: { requests: 900, errors: 90 } };
+  const { result } = await run(canary, second, cold.saved, next);
+  assert.deepEqual(result.windows.map(w => w.differencePoints), [1, 1]);
+  assert.equal(result.differencePoints, -6.2);
+  assert.equal(result.adjustedDifferencePoints, 1);
+  assert.equal(result.comparison, "canary_lower");
+  assert.equal(result.adjustedComparison, "canary_higher");
+  assert.equal(result.reversal, true);
+  const weighted = await run(canary, second, cold.saved, { ...next, canary: { requests: 100, errors: 10 } });
+  assert.equal(weighted.result.adjustedDifferencePoints, 290 / 350);
+  for (const patch of [{ stable: { requests: 0, errors: 0 } }, { trafficComplete: false }, { start: second.options.start + 1 }]) {
+    const { result: r } = await run(canary, second, cold.saved, { ...next, ...patch });
+    assert.equal(r.adjustedComparison, "inconclusive");
+    assert.equal(r.adjustedDifferencePoints, null);
+    assert.equal(r.reversal, null);
+    if (patch.stable) assert.equal(r.windows[1].differencePoints, null);
+  }
+});

@@ -103,3 +103,61 @@ test("propagates provider errors without returning earlier observations", async 
     await assert.rejects(run(grouping, {}, b => { if (b.alerts) throw Error(failure); }), { message: failure });
   }
 });
+
+test("an incident straddling a revision is classified once from both periods' valid reviews", async () => {
+  const { versions, reviews } = examples[grouping].options;
+  const collect = patch => run(grouping, { cohortComplete: true, ...patch }, b => {
+    if (b.incidents) b.incidents.length = 1;
+    if (b.alerts) b.alerts[1].created_at = new Date(versions[1].start * 1000).toISOString();
+  });
+  const result = await collect({});
+  assert.equal(result.status, "compared");
+  for (const period of [result.before, result.after]) {
+    assert.equal(period.alertCount, 1);
+    assert.equal(period.groupCount, 0);
+    assert.deepEqual(period.homogeneous, []);
+  }
+  assert.deepEqual(result.crossPeriod, { groupCount: 1, mixed: ["group1"], homogeneous: [], unresolved: [] });
+  const same = { alertId: "PA2", problem: "db" };
+  assert.deepEqual((await collect({ reviews: [reviews[0], same] })).crossPeriod.homogeneous, ["group1"]);
+  const conflict = await collect({ reviews: [...reviews, same] });
+  assert.equal(conflict.status, "partial");
+  assert.deepEqual(conflict.crossPeriod.unresolved, ["group1"]);
+  assert.deepEqual(conflict.after.conflictingReviews, ["alert2"]);
+  assert.deepEqual((await collect({ reviews: [reviews[0]] })).crossPeriod.unresolved, ["group1"]);
+});
+
+test("recovery at the cutoff survives a later observed impact without inventing relapse time", async () => {
+  const { now, options } = examples[health];
+  const cutoff = now - 600;
+  const intervals = options.intervals.slice(0, 2).map(r => ({ ...r, end: Math.min(r.end, cutoff) }));
+  // The example opens one hour before collection. Move opening and intervals five minutes forward.
+  for (const r of intervals) { r.start += 300; r.end += 300; }
+  const observe = (status, historyComplete = true) => run(health, { cutoff: now - 300, intervals, historyComplete }, b => {
+    if (b.incident) b.incident.created_at = new Date(intervals[0].start * 1000).toISOString();
+    if (b.services) b.services = status ? [{ id: "PBIZ1", type: "business_service", status }] : [];
+  });
+  const result = await observe("impacted");
+  assert.equal(result.cutoff, now - 300);
+  const [row] = result.services;
+  assert.equal(row.decision, "stable");
+  assert.equal(row.continuousSeconds, 2400);
+  assert.deepEqual(row.relapseTimes, []);
+  assert.deepEqual(row.impactIntervals, [{ start: now - 3300, end: now - 2700 }]);
+  assert.deepEqual(row.currentImpact, { observedAt: now, status: "impacted", diverges: true, relapseAt: null });
+  assert.equal((await observe("not_impacted")).services[0].currentImpact.diverges, false);
+  assert.equal((await observe("impacted", false)).services[0].currentImpact.diverges, null);
+  assert.deepEqual((await observe(null)).services[0].currentImpact,
+    { observedAt: now, status: "unobserved", diverges: null, relapseAt: null });
+});
+
+test("impact intervals merge adjacent observations and exclude conflicts, unknown spans and gaps", async () => {
+  const { now } = examples[health];
+  const row = (start, end, state = "impacted") => ({ serviceId: "PBIZ1", start: now + start, end: now + end, state });
+  const result = await run(health, { intervals: [
+    row(-100, -60), row(-60, -20), row(-50, -40, "operational"), row(-40, -30, "unknown"), row(-10, 0),
+  ] });
+  assert.deepEqual(result.services[0].impactIntervals, [
+    { start: now - 100, end: now - 50 }, { start: now - 30, end: now - 20 }, { start: now - 10, end: now },
+  ]);
+});

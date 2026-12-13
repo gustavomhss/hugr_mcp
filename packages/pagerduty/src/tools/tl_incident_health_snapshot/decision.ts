@@ -12,6 +12,7 @@ export const input = z.strictObject({
   minimumStableMinutes: z.number().int().min(1).max(43200).describe("Required uninterrupted operational minutes"),
 });
 
+const impactStatus = z.enum(["impacted", "not_impacted"]);
 const history = z.strictObject({
   incidentId: id,
   openedAt: time,
@@ -19,12 +20,21 @@ const history = z.strictObject({
   servicesComplete: z.boolean().describe("All affected services listed"),
   historyComplete: z.boolean().describe("History export was not truncated. Missing intervals still count as gaps."),
   services: z.array(z.strictObject({ serviceId: id })).max(8).describe("Affected services for this incident"),
+  current: z.strictObject({
+    observedAt: time,
+    rows: z.array(z.strictObject({ serviceId: id, status: impactStatus })).max(8),
+  }).optional(),
   intervals: z.array(range.extend({ serviceId: id, state })).max(32)
     .describe("Service status valid throughout [start, end) in Unix seconds, not isolated samples"),
 }).superRefine((s, ctx) => {
   const members = new Set(s.services.map(r => r.serviceId));
   if (members.size !== s.services.length || s.openedAt >= s.cutoff)
     ctx.addIssue({ code: "custom", message: "Expected unique services and a positive observation window" });
+  if (s.current) {
+    const ids = s.current.rows.map(r => r.serviceId);
+    if (s.current.observedAt < s.cutoff || new Set(ids).size !== ids.length || ids.some(key => !members.has(key)))
+      ctx.addIssue({ code: "custom", message: "Invalid current impact observation" });
+  }
   for (const r of s.intervals) {
     if (!members.has(r.serviceId) || r.start >= r.end)
       ctx.addIssue({ code: "custom", message: "Invalid service reference or interval" });
@@ -43,11 +53,17 @@ const result = z.strictObject({
   decision: z.enum(["stable", "too_short", "impacted", "inconclusive"]),
   observedOperationalSince: time.nullable(),
   continuousSeconds: z.number().int().min(0).max(253402300799).nullable(),
+  currentImpact: z.strictObject({
+    observedAt: time, status: impactStatus.or(z.literal("unobserved")),
+    diverges: z.boolean().nullable(), relapseAt: z.null(),
+  }).optional(),
+  impactIntervals: z.array(range).max(32),
   relapseTimes: z.array(time).max(32),
   uncertainIntervals: z.array(uncertainty).max(65),
 });
 export const answer = z.strictObject({
   coverage: z.enum(["scope_mismatch", "partial", "complete"]),
+  cutoff: time.optional(),
   services: z.array(result).max(8),
   currentImpacts: z.strictObject({
     observedAt: time, openedAt: time, serviceIds: z.array(id).max(8), count: z.int().min(0).max(8),
@@ -67,6 +83,7 @@ function reconstruct(serviceId: string, data: Data, required: number): Result {
   }
   const points = [...bounds].sort((a, b) => a - b);
   const uncertainIntervals: Result["uncertainIntervals"] = [];
+  const impactIntervals: Result["impactIntervals"] = [];
   const relapseTimes: number[] = [];
   let previous: z.infer<typeof state> = "unknown";
   let since: number | null = null;
@@ -88,6 +105,9 @@ function reconstruct(serviceId: string, data: Data, required: number): Result {
       previous = "unknown";
       since = null;
     } else if (states.has("impacted")) {
+      const last = impactIntervals.at(-1);
+      if (last?.end === start) last.end = end;
+      else impactIntervals.push({ start, end });
       if (impactSeen && previous === "operational") relapseTimes.push(start);
       impactSeen = true;
       previous = "impacted";
@@ -110,7 +130,14 @@ function reconstruct(serviceId: string, data: Data, required: number): Result {
       else if (recoveryStartKnown) decision = "too_short";
     }
   }
-  return { serviceId, decision, observedOperationalSince: since, continuousSeconds: seconds, relapseTimes, uncertainIntervals };
+  const result: Result = { serviceId, decision, observedOperationalSince: since, continuousSeconds: seconds, impactIntervals, relapseTimes, uncertainIntervals };
+  if (data.current) {
+    const status = data.current.rows.find(r => r.serviceId === serviceId)?.status ?? "unobserved";
+    const diverges = status === "unobserved" || decision === "inconclusive" ? null
+      : (status === "impacted") !== (decision === "impacted");
+    result.currentImpact = { observedAt: data.current.observedAt, status, diverges, relapseAt: null };
+  }
+  return result;
 }
 
 const snapshotInput = input.omit({ minimumStableMinutes: true });
@@ -134,5 +161,5 @@ export function analyze(query: z.infer<typeof input> | z.infer<typeof snapshotIn
     .map(id => reconstruct(id, data, minimumStableMinutes * 60));
   const complete = data.servicesComplete && data.historyComplete && services.length > 0
     && services.every(r => !r.uncertainIntervals.length && r.decision !== "inconclusive");
-  return { coverage: complete ? "complete" : "partial", services };
+  return { coverage: complete ? "complete" : "partial", services, ...(data.current && { cutoff: data.cutoff }) };
 }

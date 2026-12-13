@@ -339,8 +339,84 @@ test("host-approved literal catalog unions both versions, folds case and never e
   );
   await assert.rejects(run(policy, { reviewVersionLiterals: true }));
   await assert.rejects(run(policy, { catalog: undefined }));
-  await assert.rejects(run(policy, options, mock({ v1: "*", v2: "s3:Get*" })));
+  const wildcard = await run(policy, options, mock({ v1: "*", v2: "s3:Get*" }));
+  assert.equal(wildcard.catalogRequired, true);
+  assert.deepEqual(wildcard.matches, []);
+  assert.deepEqual(wildcard.patternChanges[0], {
+    effect: "Allow", added: { count: 1, examples: ["s3:Get*"] }, removed: { count: 1, examples: ["*"] },
+  });
+  await assert.rejects(run(policy, options, mock({ v1: "invalid", v2: "invalid" })));
   await assert.rejects(
     run(policy, options, mock({ v1: "*", v2: Array.from({ length: 25 }, (_, i) => "demo:A" + i) })),
   );
+});
+
+test("rollout compares the pair with an independent unversioned Count on exactly the same grid", async () => {
+  const { start, metric, period } = tasks[share].options;
+  const options = { reconcileTotal: true, periods: 5, tolerancePoints: 0 };
+  const mock = ({ input }) => {
+    assert.deepEqual(input.MetricDataQueries.map((r) => r.Id), ["a", "b", "total"]);
+    assert.deepEqual(input.MetricDataQueries[2].MetricStat, { Metric: metric, Stat: "Sum", Unit: "Count", Period: period });
+    return { MetricDataResults: Object.entries({
+      total: [100, 125, 80, 0], a: [90, 90, 90, 0, 90], b: [10, 10, 10, 0, 10],
+    }).map(([Id, Values]) => ({
+      Id, Values, StatusCode: "Complete",
+      Timestamps: Values.map((_, i) => new Date((start + i * period) * 1000).toISOString()),
+    })) };
+  };
+  const { periods } = await run(share, options, mock);
+  assert.deepEqual(periods.map((p) => p.shareB), [10, 10, 10, null, 10]);
+  assert.deepEqual(periods.map((p) => p.reconciliation), [
+    { total: 100, unaccounted: 0, globalStatus: "within" },
+    { total: 125, unaccounted: 25, globalStatus: "inconclusive" },
+    { total: 80, unaccounted: -20, globalStatus: "inconclusive" },
+    { total: 0, unaccounted: 0, globalStatus: "no_traffic" },
+    { total: null, unaccounted: null, globalStatus: "inconclusive" },
+  ]);
+  await assert.rejects(run(share, options, (request) => {
+    const page = mock(request);
+    page.MetricDataResults[0].Timestamps[0] = new Date((start - period) * 1000).toISOString();
+    return page;
+  }));
+});
+
+test("wildcard-only versions show distinct changes per effect without inventing concrete actions", async () => {
+  const mock = ({ input: { VersionId } }) => ({
+    PolicyVersion: { VersionId, Document: { Statement: [
+      { Effect: "Allow", Action: VersionId === "v1" ? ["s3:Get*", "S3:get*"] : "s3:*" },
+      { Effect: "Deny", Action: VersionId === "v1" ? "s3:*" : "s3:Get*" },
+    ] } },
+  });
+  const result = await run(policy, { catalog: undefined, reviewVersionLiterals: true }, mock);
+  assert.equal(result.concreteActions, 0);
+  assert.equal(result.catalogRequired, true);
+  assert.deepEqual(result.matches, []);
+  const get = { count: 1, examples: ["s3:Get*"] }, all = { count: 1, examples: ["s3:*"] };
+  assert.deepEqual(result.patternChanges, [
+    { effect: "Allow", added: all, removed: get }, { effect: "Deny", added: get, removed: all },
+  ]);
+  const scoped = await run(policy, { catalog: ["s3:ListBucket"] }, mock);
+  assert.equal(scoped.concreteActions, 1);
+  assert.equal(scoped.catalogRequired, false);
+  assert.deepEqual(scoped.matches.map((m) => m.change), ["added", "removed"]);
+});
+
+test("large wildcard reviews retain exact counts and bounded examples inside the observation budget", async () => {
+  const prefix = "a".repeat(48) + ":";
+  const catalog = Array.from({ length: 24 }, (_, i) => prefix + String(i).padStart(100, "a"));
+  const result = await run(policy, { catalog }, ({ input: { VersionId } }) => ({
+    PolicyVersion: { VersionId, Document: { Statement: Array.from({ length: 32 }, (_, i) => ({
+      Effect: i % 2 ? "Deny" : "Allow",
+      Action: ["*", ...Array.from({ length: 63 }, (_, j) =>
+        prefix + (VersionId + "X" + i + "Y" + j).padStart(99, "a") + "*")],
+      Condition: {},
+    })) } },
+  }));
+  assert.ok(Buffer.byteLength(JSON.stringify(result)) < 19500);
+  for (const { added, removed } of result.patternChanges) {
+    assert.equal(added.count, 16 * 63);
+    assert.equal(removed.count, 16 * 63);
+    assert.equal(added.examples.length, 4);
+    assert.equal(removed.examples.length, 4);
+  }
 });

@@ -1,7 +1,7 @@
 // Verify discovery and calls through the extracted launcher, without provider credentials.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, copyFile, rm } from "node:fs/promises";
+import { mkdtemp, copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import { join, isAbsolute } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,66 @@ const env = { PATH: "", HOME: directory };
 const input = join(directory, "case.json");
 const names = ["cost_anomaly", "deployment_regression", "incident_blast_radius",
   "latency_spike", "payment_failure", "revenue_drop"].map(key => "investigate_" + key);
+
+// Exercise the composed results through the packaged stdio boundary. A second
+// capture intentionally disagrees with the happy path on coverage and timing.
+async function checkPartialEvidence() {
+  const scenario = JSON.parse(await readFile(input, "utf8"));
+  const { start, end } = scenario;
+  const source = id => scenario.sources.find(s => s.id === id);
+  const counters = source("sentry/deploy_regression_report").data.traffic.counters;
+  counters.push({ ...counters[0], route: "search" }); // only v2 has traffic on search
+  source("cloudflare/incident_triage").options.observations.interruptions =
+    [{ start: start + 1, end: start + 11 }]; // ends before the failed attempt
+  const incident = source("pagerduty/incident_health_snapshot");
+  incident.query.minimumStableMinutes = 1;
+  incident.data = {
+    incidentId: incident.query.incidentId, openedAt: start, cutoff: end,
+    servicesComplete: true, historyComplete: true,
+    services: [{ serviceId: "api" }, { serviceId: "cart" }],
+    intervals: [
+      { serviceId: "api", start, end: start + 180, state: "impacted" },
+      { serviceId: "api", start: start + 180, end, state: "operational" },
+      { serviceId: "cart", start, end, state: "impacted" },
+    ],
+  };
+  const path = join(directory, "partial.json");
+  await writeFile(path, JSON.stringify(scenario), { flag: "wx", mode: 0o600 });
+  const client = new Client({ name: "investigation-boundaries", version: "1" });
+  const transport = new StdioClientTransport({
+    command: process.execPath, args: [launcher, "--investigate", path], cwd: directory, env, stderr: "pipe",
+  });
+  let logs = "";
+  transport.stderr.on("data", chunk => { logs += chunk; });
+  async function ask(question) {
+    const result = await client.callTool({ name: "investigate_" + question, arguments: { detail: "evidence" } });
+    assert(!result.isError, question);
+    assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
+    assert.equal(result.structuredContent.findings.causality, "not_established");
+    return result.structuredContent.findings;
+  }
+  try {
+    await client.connect(transport);
+    const deploy = await ask("deployment_regression");
+    const release = deploy.evidence.find(r => r.source === "sentry/deploy_regression_report");
+    assert.equal(deploy.coverage, "partial");
+    assert.deepEqual(release.labels, ["checkout"]);
+    assert.equal(release.metrics.compared, 1);
+    assert.equal(release.metrics.unmatched, 1);
+    assert.equal(release.metrics.maxDeltaPoints, 1);
+    const failure = await ask("payment_failure");
+    assert.equal(failure.outcome, "observed");
+    assert.deepEqual(failure.overlaps, []);
+    assert.deepEqual(failure.hypotheses, []);
+    const impact = await ask("incident_blast_radius");
+    const reported = impact.evidence.find(r => r.source === incident.id);
+    assert.equal(reported.metrics.impactedInWindow, 2);
+    assert.equal(reported.metrics.impactedAtCutoff, 1);
+    assert.deepEqual(reported.cutoffLabels, ["cart"]);
+    assert.equal(logs, "");
+  } finally { await client.close(); }
+}
+
 try {
   const apiCase = join(directory, "billing.json");
   await copyFile(new URL("../examples/investigation-apis.json", import.meta.url), apiCase);
@@ -84,7 +144,8 @@ try {
       assert.equal(logs, "");
     } finally { await client.close(); }
   }
-  console.log("PASS: 6 investigations, 2 output modes, 24 calls, full wire parity and cross-capture semantic parity and scoped rejection checks.");
+  await checkPartialEvidence();
+  console.log("PASS: 6 investigations, 2 output modes, 24 parity calls and 3 boundary cases, scoped rejection checks.");
 } finally {
   await rm(directory, { recursive: true, force: true });
 }

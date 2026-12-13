@@ -9,7 +9,7 @@ export const input = z.strictObject({
   asOf: time.describe("Inclusive history cutoff in Unix seconds. A deadline passes strictly after its timestamp."),
 });
 const link = { item: alias, cycle: alias };
-const cycle = z.strictObject({ ...link, startsAt: time, dueAt: time })
+const cycle = z.strictObject({ ...link, startsAt: time, dueAt: time, history: coverage.optional() })
   .refine(r => r.startsAt <= r.dueAt, "Reversed cycle");
 const completion = z.strictObject({ ...link, id: alias, completedAt: time });
 export const source = z.strictObject({
@@ -19,9 +19,13 @@ export const source = z.strictObject({
     coverage, from: time, through: time, records: z.array(completion).max(96),
   }).refine(h => h.from <= h.through && h.records.every(r => r.completedAt >= h.from && r.completedAt <= h.through),
     "Completion history outside coverage"),
-});
+}).refine(({ cycles, history }) => cycles.every(c => c.history === undefined) ||
+  (cycles.every(c => c.history !== undefined) &&
+    history.coverage === (cycles.every(c => c.history === "complete") ? "complete" :
+      cycles.every(c => c.history === "unavailable") ? "unavailable" : "partial")),
+  "Cycle coverage inconsistent with batch");
 const result = z.strictObject({
-  ...link, dueAt: time.nullable(), firstCompletionAt: time.nullable(),
+  ...link, history: coverage.optional(), dueAt: time.nullable(), firstCompletionAt: time.nullable(),
   state: z.enum(["on_time", "late", "overdue_missing", "open", "insufficient", "conflict"]),
 });
 export const answer = z.strictObject({
@@ -47,13 +51,15 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const cycles = [...keys].sort().map<z.infer<typeof result>>(id => {
     const versions = data.cycles.filter(c => key(c) === id);
     const { item, cycle, startsAt, dueAt } = versions[0]!;
-    const row = { item, cycle, dueAt, firstCompletionAt: null };
-    if (versions.some(c => c.startsAt !== startsAt || c.dueAt !== dueAt))
+    const cycleHistory = versions[0]!.history;
+    const row = { item, cycle, dueAt, firstCompletionAt: null,
+      ...(cycleHistory ? { history: cycleHistory } : {}) };
+    if (versions.some(c => c.startsAt !== startsAt || c.dueAt !== dueAt || c.history !== cycleHistory))
       return { ...row, dueAt: null, state: "conflict" };
     const matches = records.filter(r => key(r) === id);
     if (matches.some(r => conflicts.has(r.id) || r.completedAt < startsAt))
       return { ...row, state: "conflict" };
-    if (calendar !== "complete" || history.coverage !== "complete" ||
+    if (calendar !== "complete" || (cycleHistory ?? history.coverage) !== "complete" ||
         history.from > startsAt || history.through < asOf)
       return { ...row, state: "insufficient" };
     if (!matches.length) return { ...row, state: dueAt < asOf ? "overdue_missing" : "open" };

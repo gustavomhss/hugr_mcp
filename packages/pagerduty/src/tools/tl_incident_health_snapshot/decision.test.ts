@@ -19,6 +19,7 @@ it("counts only 15 minutes after the 10:20 relapse and 10:25 recovery at 10:40",
   const result = run(rows);
   expect(result).toEqual({ coverage: "complete", services: [{
     serviceId: "web", decision: "too_short", observedOperationalSince: 37500,
+    impactIntervals: [{ start: 35400, end: 36000 }, { start: 37200, end: 37500 }],
     continuousSeconds: 900, relapseTimes: [37200], uncertainIntervals: [],
   }] });
   expect(run([...rows].reverse().concat(rows))).toEqual(result);

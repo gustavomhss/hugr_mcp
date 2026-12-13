@@ -77,7 +77,12 @@ test("Complete approved group states derive exact role changes and require match
   const { plan, ...scope } = o;
   const state = role => ({ complete: true, members: [], projects: [{ id: "prj_a", role }] });
   const data = { ...scope, approvedGroups: { ...scope, before: state("PROJECT_VIEWER"), after: state("ADMIN") } };
-  assert.deepEqual(await run(data), await run(o));
+  const transitions = await run(o);
+  assert.deepEqual(await run(data), { ...transitions, stateDifferences: [
+    { group: "source", type: "projects", subject: transitions.rows[1].subject, expected: null, observed: "PROJECT_VIEWER" },
+    { group: "source", type: "projects", subject: transitions.rows[2].subject, expected: null, observed: "PROJECT_VIEWER" },
+    { group: "destination", type: "projects", subject: transitions.rows[1].subject, expected: null, observed: "ADMIN" },
+  ] });
   assert.throws(() => parse({ ...data, plan }));
   data.approvedGroups.teamId = "team_other";
   assert.throws(() => parse(data));
@@ -106,7 +111,11 @@ test("Only complete approved manifests support flag additions and removals", asy
   const state = defaultValue => ({ complete: true, defaults: [{ slug: "old_ui", defaultValue }] });
   const data = structuredClone(o);
   data.plan.changes = { before: state(true), after: state(false) };
-  assert.deepEqual(await run(data), await run(o));
+  const transitions = await run(o);
+  assert.deepEqual(await run(data), { ...transitions, stateDifferences: [
+    { flag: transitions.rows[0].flag, expectedBefore: "absent", expectedAfter: "absent",
+      before: "absent", after: "on", state: "new" },
+  ] });
   data.plan.changes.after.defaults.push({ slug: "extra_ui", defaultValue: true });
   assert.deepEqual((await run(data)).unexpected, []);
   data.plan.changes.before.complete = false;
@@ -172,4 +181,33 @@ test("Separate local sessions compare encrypted checkpoints without a Vercel cre
     assert.equal(result.registry.size, 4);
     assert.deepEqual(result.seeded, []);
   } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("Unchanged approvals affect the private evidence digest and oversized differences fail atomically", async () => {
+  const { collectTask, bindTask } = await import("./bind.mjs");
+  const id = "vercel/feature_flag_deployment_state";
+  const { o, entry, now, parse } = setup("feature_flag_deployment_state");
+  const { mock } = tasks[id];
+  const definitions = prefix => Array.from({ length: 48 }, (_, i) => ({ slug: prefix + i, defaultValue: true }));
+  async function collect(slug, wide = false) {
+    const state = { complete: true, defaults: wide ? definitions(slug) : [{ slug, defaultValue: true }] };
+    o.plan.changes = { before: state, after: state };
+    return collectTask({ id, entry, kind: entry.kind, connection: {}, options: parse(o) }, {
+      now, get: async (path, query) => {
+        const response = await mock({ path, query });
+        if (wide && response.body.flags) {
+          response.body.flags = definitions(response.body.status.deploymentId);
+          response.body.status.flagCount = 48;
+        }
+        return response;
+      },
+    });
+  }
+  const data = await collect("PRIVATE");
+  assert.notEqual(data.sourceSha256, (await collect("other")).sourceSha256);
+  assert.doesNotMatch(JSON.stringify(data), /PRIVATE/);
+  bindTask(id, entry, JSON.parse(JSON.stringify(data)));
+  const oversized = await collect("PRIVATE", true);
+  assert.ok(Buffer.byteLength(JSON.stringify(oversized)) > 20000);
+  assert.throws(() => bindTask(id, entry, oversized), { code: "invalid_observation" });
 });

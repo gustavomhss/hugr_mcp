@@ -165,3 +165,74 @@ test("reported share changes survive inconsistent or unavailable counts without 
   assert.equal(inconsistent.changeOccurrences, null);
   await assert.rejects(run(id, o => { o.current.series = "other"; }));
 });
+
+test("DLP reference validity is independent of the live enabled Luhn entry", async () => {
+  const id = "dlp_violation_triage";
+  const review = (age, maxAge = 3600, include = true) => run(id, o => {
+    o.references.at = tasks["cloudflare/" + id].now - age;
+    o.referenceMaxAgeSeconds = maxAge;
+    o.references.complete = true;
+    if (include) o.references.rows.push({ id: o.approved.rules[0], profileIds: [o.profileId] });
+  }, b => { b.result.entries[0].enabled = true; });
+  for (const [age, status] of [[7200, "pending"], [600, "met"], [3600, "pending"], [3599, "met"]]) {
+    const a = await review(age);
+    assert.equal(a.referenceAgeSeconds, age);
+    assert.equal(a.referencesExpired, age >= 3600);
+    assert.equal(a.entries[0].status, "met");
+    assert.equal(a.rules[0].status, status);
+  }
+  assert.equal((await review(600, 300, false)).rules[0].status, "pending");
+  assert.equal((await review(600, 900, false)).rules[0].status, "deviation");
+  assert.equal((await run(id)).referenceMaxAgeSeconds, 3600);
+  await assert.rejects(review(-1));
+  await assert.rejects(review(0, 0));
+});
+
+test("Access distinguishes multiple absent IdPs from an explicit registered alternative", async () => {
+  const id = "identity_incident_triage";
+  const A = tasks["cloudflare/" + id].options.providerId, B = A.slice(0, -1) + "2", C = A.slice(0, -1) + "9";
+  const joined = await run(id, undefined, (b, path) => {
+    if (path.endsWith("/identity_providers")) {
+      b.result = [{ id: C }];
+      b.result_info.count = b.result_info.total_count = 1;
+      b.result_info.total_pages = 1;
+    } else {
+      b.result[0].allowed_idps = [A, B];
+      b.result[1].allowed_idps = [A, C, C];
+      b.result[2].allowed_idps = [B];
+    }
+  });
+  const registered = await run(id, o => { o.providerId = C; });
+  assert.equal(joined.referencedBy.length, 2);
+  assert.deepEqual(joined.onlyReferenceMissing, []);
+  assert.deepEqual(joined.noListedProviderPresent, [joined.referencedBy[0]]);
+  assert.deepEqual(joined.registeredAlternatives, [
+    { application: joined.referencedBy[1], provider: registered.provider, count: 1 },
+  ]);
+  assert.equal(joined.authentication, "unknown");
+  assert.doesNotMatch(JSON.stringify(joined), /00000000-/);
+  const present = await run(id, undefined, (b, path) => {
+    if (path.endsWith("/identity_providers")) {
+      b.result = [{ id: A }];
+      b.result_info.count = b.result_info.total_count = b.result_info.total_pages = 1;
+    }
+  });
+  assert.deepEqual(present.noListedProviderPresent, []);
+  assert.deepEqual(present.registeredAlternatives, []);
+});
+
+test("joint queue signals require complete and reconciled counts", async () => {
+  const review = change => run("platform_incident_triage", o =>
+    Object.assign(o.ledger, { discarded: 10, closing: 50 }, change));
+  const ok = await review({});
+  assert.deepEqual(ok.signals, { growth: 50, discarded: 10, shortfall: 40 });
+  assert.equal(ok.assessment, "accumulation");
+  const inconsistent = await review({ closing: 51 });
+  assert.equal(inconsistent.assessment, "inconsistent");
+  assert.equal(inconsistent.residual, 1);
+  assert.equal(inconsistent.signals, null);
+  assert.equal((await review({ arrivals: null })).signals, null);
+  const draining = await review({ opening: 10, arrivals: 100, completions: 100, closing: 0 });
+  assert.equal(draining.growth, -10);
+  assert.deepEqual(draining.signals, { growth: 0, discarded: 10, shortfall: 0 });
+});

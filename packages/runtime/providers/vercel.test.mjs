@@ -115,3 +115,56 @@ test("reject injected paths, extra host keys, upstream failures", async () => {
     } }), /out of scope/);
   }
 });
+
+test("deployment scan separates page and in-window attempt budgets and never dates a retry by creation", async () => {
+  const ms = age => (examples[retries].now - age) * 1000;
+  const scan = async ({ more = false, recent = false, ready = ms(400) } = {}) => {
+    let pages = 0;
+    const result = await analyze(retries, b => {
+      if (!b.deployments) return;
+      pages++;
+      const [failure] = b.deployments;
+      const retry = { ...failure, id: "dpl_retry", readyState: "READY", createdAt: ms(900), ready };
+      if (pages === 1) {
+        for (let i = 0; i < 47; i++) b.deployments.push({ ...retry, id: "dpl_past" + i, ready: recent ? ms(550) : ms(700) });
+      } else b.deployments = [{ ...retry, id: "dpl_retry" + pages }];
+      b.pagination = { count: b.deployments.length, next: pages === 1 || more ? ms(800 + pages) : null };
+    });
+    assert.equal(pages, more ? 8 : 2);
+    return result;
+  };
+  const ok = await scan();
+  assert.equal(ok.history, "complete");
+  assert.equal(ok.observedFailures, 1);
+  assert.equal(ok.groups.length, 1);
+  assert.equal(ok.groups[0].status, "recovered");
+  assert.equal(ok.groups[0].latestAt, ms(400) / 1000);
+  for (const options of [{ more: true }, { recent: true }, { ready: null }]) {
+    const limited = await scan(options);
+    assert.equal(limited.history, "partial");
+    assert.equal(limited.groups[0].status, "unknown");
+    assert.deepEqual(limited.persistentProduction, []);
+  }
+});
+
+test("failure detail reads stop before transport exhaustion, including project name resolution", async () => {
+  const e = examples[retries], c = collectors[retries];
+  const { projectId, ...options } = e.options;
+  const { body: { deployments: [row] } } = await e.mock({ path: "/v7/deployments" });
+  const { body: detail } = await e.mock({ path: "/v13/deployments/dpl_first" });
+  let calls = 0;
+  const data = await c.collect(c.config.parse({ ...options, projectName: "store" }), {
+    now: e.now, async get(path) {
+      calls++;
+      if (path === "/v9/projects/store") return { body: { accountId: options.teamId, name: "store", id: projectId } };
+      if (path === "/v7/deployments") return { body: {
+        deployments: Array.from({ length: 31 }, (_, i) => ({ ...row, id: "dpl_failure" + i })),
+        pagination: { count: 31, next: null },
+      } };
+      return { body: { ...detail, id: path.split("/").at(-1) } };
+    },
+  });
+  assert.equal(calls, 32);
+  assert.equal(data.attempts.length, 30);
+  assert.equal(data.coverage, "partial");
+});

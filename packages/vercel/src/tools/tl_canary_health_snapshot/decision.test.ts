@@ -23,6 +23,8 @@ describe("stage request errors", () => {
       comparison: "inconclusive", reasons: ["canary_below_minimum"], alignedWindows: 1,
       canary: { deployment: "new", requests: 5, errors: 1, errorPercent: 20 },
       stable: { deployment: "old", requests: 1000, errors: 10, errorPercent: 1 },
+      windows: [{ ...window, canaryRequests: 5, stableRequests: 1000, differencePoints: 19 }],
+      adjustedDifferencePoints: null, adjustedComparison: "inconclusive", reversal: null,
       differencePoints: 19, canaryChecks: { passed: 2, failed: 0, unresolved: 0, complete: true },
     });
   });

@@ -25,7 +25,7 @@ const discover = (history, data, has_more = false) => collect(capability, automa
   },
 });
 
-test("requested capabilities seed, compare only matching sets and reseed on membership change", async () => {
+test("requested capabilities seed, compare matching sets and retain both sides of a complete replacement", async () => {
   let saved;
   const history = {
     previous: null, save(value) { saved = value; }, bootstrap() { throw Error("bootstrap"); },
@@ -40,10 +40,38 @@ test("requested capabilities seed, compare only matching sets and reseed on memb
   assert.deepEqual(data, await collect(capability, options));
   assert.equal(analyze(examples[capability].query, data).requirements[0].links[0].change, "earlier");
   assert.doesNotMatch(JSON.stringify(data), /card_payments|acct_A|company|tax_id/);
-  await assert.rejects(discover(history, [{ ...cards, id: "transfers" }]), /bootstrap/);
+  const changed = analyze(examples[capability].query, await discover(history, [{ ...cards, id: "transfers" }]));
+  assert.equal(changed.status, "partial");
+  assert.deepEqual(changed.missingCurrent, [options.capabilities[0].alias]);
+  assert.deepEqual(changed.missingBaseline, [saved[0].capability]);
+  assert.deepEqual(changed.requirements[0].links.map(r => r.change), ["unconfirmed", "unconfirmed"]);
   assert.notEqual(saved[0].capability, options.capabilities[0].alias);
   const { historyKey } = collectors[capability];
   assert.notDeepEqual(historyKey(automatic), historyKey({ ...automatic, capabilities: options.capabilities }));
+});
+
+test("requested capability churn preserves an earlier deadline and rolls the new set forward", async () => {
+  let saved;
+  const history = { previous: null, save(value) { saved = value; }, bootstrap() { throw Error("bootstrap"); } };
+  const due = (id, day) => ({ ...cards, id, requirements: { ...cards.requirements, current_deadline: now + day * 86400 } });
+  await assert.rejects(discover(history, [due("a", 20), due("b", 7)]), /bootstrap/);
+  history.previous = { at: now - 1, value: saved };
+  const data = await discover(history, [due("c", 15), due("a", 12)]);
+  const result = analyze(examples[capability].query, data);
+  const [group] = result.requirements;
+  assert.equal(group.earliestObservedDeadline, now + 12 * 86400);
+  const earlier = group.links.find(r => r.change === "earlier");
+  assert.equal(earlier.previousDeadline, now + 20 * 86400);
+  assert.equal(earlier.currentDeadline, group.earliestObservedDeadline);
+  const missing = group.links.find(r => r.currentDeadline === null);
+  const added = group.links.find(r => r.previousDeadline === null);
+  assert.equal(missing.change, "unconfirmed");
+  assert.equal(added.change, "unconfirmed");
+  assert.equal(added.currentDeadline, now + 15 * 86400);
+  assert.deepEqual(result.missingBaseline, [added.capability]);
+  assert.deepEqual(result.missingCurrent, [missing.capability]);
+  assert.deepEqual(saved, data.captures[1].rows);
+  assert.equal(result.status, "partial");
 });
 
 test("incomplete, unscoped, duplicate or out-of-bounds capability lists never seed", async () => {

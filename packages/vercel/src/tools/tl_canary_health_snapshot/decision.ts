@@ -44,8 +44,16 @@ const reason = z.enum([
   "window_mismatch", "overlapping_windows", "coverage_gap", "canary_below_minimum", "stable_below_minimum",
 ]);
 const checkCount = z.int().min(0).max(40);
+const comparison = z.enum(["canary_higher", "canary_lower", "equal", "inconclusive"]);
+const points = z.number().min(-100).max(100).nullable();
 export const answer = z.strictObject({
-  comparison: z.enum(["canary_higher", "canary_lower", "equal", "inconclusive"]),
+  comparison,
+  windows: z.array(z.strictObject({
+    ...interval, canaryRequests: count, stableRequests: count, differencePoints: points,
+  })).max(16),
+  adjustedDifferencePoints: points.describe("Mean canary minus stable difference weighted by window duration"),
+  adjustedComparison: comparison,
+  reversal: z.boolean().nullable(),
   reasons: z.array(reason).max(reason.options.length),
   canary: rate.nullable(), stable: rate.nullable(),
   differencePoints: z.number().min(-100).max(100).nullable().describe("Canary minus stable in percentage points"),
@@ -89,6 +97,7 @@ export function analyze(query: z.infer<typeof input> | z.infer<typeof snapshotIn
   const result: Result = {
     comparison: "inconclusive", reasons, canary: null, stable: null,
     differencePoints: null, alignedWindows: 0, canaryChecks: null,
+    windows: [], adjustedDifferencePoints: null, adjustedComparison: "inconclusive", reversal: null,
   };
   const matches = (r: z.infer<typeof checksOnly> | z.infer<typeof release> | z.infer<typeof check>) =>
     r.project === query.project && r.stage === query.stage;
@@ -145,10 +154,33 @@ export function analyze(query: z.infer<typeof input> | z.infer<typeof snapshotIn
   const b = result.stable = summarize(s.deployment, right);
   if (a.requests < minimumRequests) reasons.push("canary_below_minimum");
   if (b.requests < minimumRequests) reasons.push("stable_below_minimum");
+  // Accumulate the duration-weighted rate difference exactly. At most 16
+  // denominators of 10^12 keep the final conversion within Number's range.
+  let numerator = 0n, denominator = 1n;
+  result.windows = left.map(({ start, end, requests, errors }, i) => {
+    const stable = right[i]!;
+    const product = requests * stable.requests;
+    const diff = errors * stable.requests - stable.errors * requests;
+    if (product) {
+      numerator = numerator * BigInt(product) + BigInt(end - start) * BigInt(diff) * denominator;
+      denominator *= BigInt(product);
+    }
+    return { start, end, canaryRequests: requests, stableRequests: stable.requests,
+      differencePoints: product ? diff * 100 / product : null };
+  });
   if (!a.requests || !b.requests) return result;
   // Each product is at most (16 * 1,000,000)^2 and exactly representable.
   const delta = a.errors * b.requests - b.errors * a.requests;
   result.differencePoints = (delta / (a.requests * b.requests)) * 100;
-  if (!reasons.length) result.comparison = delta > 0 ? "canary_higher" : delta < 0 ? "canary_lower" : "equal";
+  if (reasons.length) return result;
+  result.comparison = delta > 0 ? "canary_higher" : delta < 0 ? "canary_lower" : "equal";
+  if (result.windows.every(w => w.differencePoints !== null)) {
+    const duration = BigInt(c.end - c.start);
+    // Scale before conversion. Guard the exact ±100 bounds against floating-point rounding.
+    const adjusted = Number(numerator * 100n) / Number(denominator * duration);
+    result.adjustedDifferencePoints = Math.max(-100, Math.min(100, adjusted));
+    result.adjustedComparison = numerator > 0n ? "canary_higher" : numerator < 0n ? "canary_lower" : "equal";
+    result.reversal = BigInt(delta) * numerator < 0n;
+  }
   return result;
 }

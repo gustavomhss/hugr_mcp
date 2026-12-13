@@ -197,3 +197,72 @@ test("ticket selection resolves known exclusions and distinguishes an incomplete
   await assert.rejects(run(tickets,o => { o.roster.rows.push(o.roster.rows[0]); }));
   await assert.rejects(run(tickets,o => { o.roster.scope = "other"; }));
 });
+
+test("terminal identity is independent of internally balanced counts and boundary agreement",async()=>{
+  const review = async (job,changes={}) => (await run(work,o=>{
+    o.sources = [{id:"queue",unit:"jobs",partition:"first",
+      before:{opening:2,closing:1,start:10,end:20,complete:true,events:[{job:"A",kind:"completed",at:15}]},
+      after:{opening:1,closing:0,start:20,end:30,complete:true,events:[{job,kind:"completed",at:25}],...changes},
+    }];
+  })).rows[0];
+  const duplicate = await review("A");
+  assert.equal(duplicate.beforeResidual,0);
+  assert.equal(duplicate.afterResidual,0);
+  assert.equal(duplicate.boundaryDifference,0);
+  assert.equal(duplicate.identityCheck,"checked");
+  assert.equal(duplicate.duplicateTerminalCount,1);
+  assert.deepEqual(duplicate.duplicateTerminalExamples,["A"]);
+  assert.equal((await review("B")).duplicateTerminalCount,0);
+  const partial = await review("A",{complete:false,events:[{job:"A",kind:"otherTerminal",at:20}]});
+  assert.equal(partial.identityCheck,"partial");
+  assert.equal(partial.duplicateTerminalCount,1);
+  for (const start of [19,21]) {
+    const skipped = await review("A",{start});
+    assert.equal(skipped.identityCheck,"non_contiguous");
+    assert.equal(skipped.duplicateTerminalCount,null);
+  }
+  const [totals] = (await run(work)).rows;
+  assert.equal(totals.identityCheck,"totals_only");
+  assert.equal(totals.duplicateTerminalCount,null);
+});
+
+test("URL review distinguishes historical declarations from current configuration",async()=>{
+  const now = tasks[urls].now;
+  const review = async (age,modified,limit=300) => (await run(urls,o=>{
+    o.maxPolicyAgeSeconds = limit;
+    o.policies.at = now-age;
+    o.policies.functions[0].statements.push({id:"fn",action:"function",effect:"Allow",applicability:"broad"});
+  },r=>{r.LastModifiedTime=modified;})).rows[0];
+  const old = new Date((now-7200)*1000).toISOString();
+  const stale = await review(3600,old);
+  assert.equal(stale.state,"inconclusive");
+  assert.equal(stale.policyState,"pair");
+  assert.deepEqual(stale.freshnessGaps,["stale_policy"]);
+  assert.deepEqual(stale.functionAllows,["fn"]);
+  assert.equal((await review(60,old)).state,"pair");
+  assert.equal((await review(300,old)).state,"pair");
+  assert.equal((await review(60,old,59)).state,"inconclusive");
+  const changed = await review(60,new Date((now-60)*1000+1).toISOString());
+  assert.equal(changed.state,"inconclusive");
+  assert.deepEqual(changed.freshnessGaps,["configuration_changed"]);
+  assert.equal((await review(60)).configurationModifiedAtMs,null);
+  await assert.rejects(review(60,"malformed"));
+  await assert.rejects(review(60,old,-1));
+});
+
+test("GuardDuty retains both severities when a changed value predates the review",async()=>{
+  const at = tasks[guard].options.previous.at;
+  const review = async (offset,severity) => (await run(guard,null,r=>{
+    r.Findings[0].Severity = severity;
+    r.Findings[0].UpdatedAt = new Date((at+offset)*1000).toISOString();
+  })).rows[0];
+  const conflict = await review(-60,8);
+  assert.equal(conflict.state,"temporal_conflict");
+  assert.equal(conflict.before,6);
+  assert.equal(conflict.after,8);
+  assert.equal(conflict.updatedAtMs,(at-60)*1000);
+  assert.equal(conflict.updatedSinceReview,false);
+  assert.equal((await review(60,8)).state,"crossed_up");
+  assert.equal((await review(-60,6)).state,"still_below");
+  assert.equal((await review(-60,5)).state,"temporal_conflict");
+});

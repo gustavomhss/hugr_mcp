@@ -184,3 +184,27 @@ test("operational results survive billing denial with no file or live account", 
   assert(report.gaps.some(g => g.reason === "not_configured"));
   assert(report.evidence.some(e => e.source === "stripe/payment_failure_triage"));
 });
+
+test("Vercel requires every Pacific date, including the short DST day, or independent zero evidence", async () => {
+  const config = { ...only("vercel"), end: start + 7 * 86400 };
+  const midnight = i => new Date((start + i * 86400 + (i <= 0 ? 8 : 7) * 3600) * 1000).toISOString();
+  const rows = Array.from({ length: 14 }, (_, i) => focus(midnight(i - 7), midnight(i - 6), 1, "sku"));
+  rows.splice(2, 1);
+  const run = async confirmedZeroDays => {
+    config.billing.vercel = { ...billing.vercel, confirmedZeroDays };
+    return ask(await investigate(config, {
+      env, clock: () => (config.end + 86400) * 1000, fetchImpl: () => lines(...rows),
+    }), cost);
+  };
+  const gap = await run(undefined);
+  assert.equal(gap.outcome, "inconclusive");
+  assert.equal(gap.evidence.length, 0);
+  assert(gap.gaps.some(g => g.reason === "incomplete_period"));
+  const ok = await run(["2025-03-04"]);
+  assert.equal(ok.outcome, "observed");
+  const m = ok.evidence[0].metrics;
+  assert.deepEqual([m.beforeMinor, m.afterMinor, m.deltaMinor, m.daysWithRows, m.confirmedZeroDays], [600, 700, 100, 13, 1]);
+  assert((await run(["2025-03-09"])).gaps.some(g => g.reason === "conflicting_zero_day"));
+  for (const dates of [["2025-03-04", "2025-03-04"], ["2025-03-16"], ["2025-02-30"]])
+    await assert.rejects(run(dates));
+});

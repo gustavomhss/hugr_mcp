@@ -23,14 +23,18 @@ const observed = z.strictObject({
 export const source = z.union([history, observed]);
 const ids = z.array(id).max(48);
 const count = z.number().int().min(0).max(48);
-const period = z.strictObject({
-  version: id, ...window, alertCount: count, groupCount: count,
+const classification = z.strictObject({
+  groupCount: count,
   mixed: ids, homogeneous: ids, unresolved: ids,
+});
+const period = classification.extend({
+  version: id, ...window, alertCount: count,
   unreviewedAlerts: ids, conflictingReviews: ids, ungroupedAlerts: ids,
 });
 export const answer = z.strictObject({
   status: z.enum(["scope_mismatch", "window_uncovered", "configuration_unresolved", "alert_conflict", "empty", "partial", "compared"]),
   before: period.nullable(), after: period.nullable(),
+  crossPeriod: classification.optional(),
   observed: z.strictObject({
     incidentsSince: time, alertCount: count, groupCount: count, mixing: z.literal("unknown"),
     groups: z.array(z.strictObject({ group: id, alertCount: count, firstAt: time, lastAt: time })).max(48),
@@ -38,31 +42,36 @@ export const answer = z.strictObject({
 });
 type Data = z.infer<typeof history>;
 type Alert = Data["alerts"][number];
-function summarize(d: Data, alerts: Alert[], version: string, start: number, end: number): z.infer<typeof period> {
+type Groups = Map<string, Set<string | null>>;
+
+function classify(groups: Groups, complete: boolean): z.infer<typeof classification> {
+  const result: z.infer<typeof classification> = { groupCount: groups.size, mixed: [], homogeneous: [], unresolved: [] };
+  for (const group of [...groups.keys()].sort()) {
+    const labels = groups.get(group)!;
+    const missing = labels.has(null);
+    if (labels.size - Number(missing) > 1) result.mixed.push(group);
+    else if (missing || !complete) result.unresolved.push(group);
+    else result.homogeneous.push(group);
+  }
+  return result;
+}
+
+function summarize(d: Data, alerts: Alert[], version: string, start: number, end: number) {
   const rows = alerts.filter(r => start <= r.at && r.at < end);
-  const result: z.infer<typeof period> = {
-    version, start, end, alertCount: rows.length, groupCount: 0, mixed: [], homogeneous: [], unresolved: [],
-    unreviewedAlerts: [], conflictingReviews: [], ungroupedAlerts: [],
-  };
-  const groups = new Map<string, Set<string | null>>();
+  const unreviewedAlerts: string[] = [], conflictingReviews: string[] = [], ungroupedAlerts: string[] = [];
+  const groups: Groups = new Map();
   for (const row of rows) {
     const labels = new Set(d.reviews.filter(r => r.alert === row.alert).map(r => r.problem));
-    if (!labels.size) result.unreviewedAlerts.push(row.alert);
-    if (labels.size > 1) result.conflictingReviews.push(row.alert);
-    if (row.group === null) { result.ungroupedAlerts.push(row.alert); continue; }
+    if (!labels.size) unreviewedAlerts.push(row.alert);
+    if (labels.size > 1) conflictingReviews.push(row.alert);
+    if (row.group === null) { ungroupedAlerts.push(row.alert); continue; }
     const problems = groups.get(row.group) ?? new Set<string | null>();
     problems.add(labels.size === 1 ? [...labels][0]! : null);
     groups.set(row.group, problems);
   }
-  result.groupCount = groups.size;
-  for (const group of [...groups.keys()].sort()) {
-    const labels = groups.get(group)!;
-    const incomplete = labels.delete(null);
-    if (labels.size > 1) result.mixed.push(group);
-    else if (incomplete || !d.alertsComplete || !d.reviewsComplete || result.ungroupedAlerts.length) result.unresolved.push(group);
-    else result.homogeneous.push(group);
-  }
-  return result;
+  const evidence = { version, start, end, alertCount: rows.length, unreviewedAlerts, conflictingReviews, ungroupedAlerts };
+  const complete = d.alertsComplete && d.reviewsComplete && !ungroupedAlerts.length;
+  return { groups, evidence, complete };
 }
 
 export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.infer<typeof answer> {
@@ -92,9 +101,21 @@ export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.
     unique.set(row.alert, row);
   }
   const alerts = [...unique.keys()].sort().map(k => unique.get(k)!);
-  const before = summarize(d, alerts, a.version, q.start, b.start);
-  const after = summarize(d, alerts, b.version, b.start, q.end);
+  const left = summarize(d, alerts, a.version, q.start, b.start);
+  const right = summarize(d, alerts, b.version, b.start, q.end);
+  // Keep alert evidence in its original window, but classify each parent exactly once.
+  const shared: Groups = new Map();
+  for (const [group, labels] of left.groups) {
+    const later = right.groups.get(group);
+    if (!later) continue;
+    shared.set(group, new Set([...labels, ...later]));
+    left.groups.delete(group);
+    right.groups.delete(group);
+  }
+  const before = { ...left.evidence, ...classify(left.groups, left.complete) };
+  const after = { ...right.evidence, ...classify(right.groups, right.complete) };
+  const crossPeriod = classify(shared, left.complete && right.complete);
   const partial = !d.alertsComplete || !d.reviewsComplete || [before, after].some(p =>
     p.unreviewedAlerts.length || p.conflictingReviews.length || p.ungroupedAlerts.length);
-  return { before, after, status: partial ? "partial" : !before.alertCount || !after.alertCount ? "empty" : "compared" };
+  return { before, after, crossPeriod, status: partial ? "partial" : !before.alertCount || !after.alertCount ? "empty" : "compared" };
 }

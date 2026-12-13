@@ -137,8 +137,11 @@ const recovery = {
       check(all.includes(r.serviceId) && r.start < r.end && r.end <= o.cutoff);
       return { ...r, serviceId: service(r.serviceId) };
     });
+    const rows = page.services.filter(s => all.includes(s.id))
+      .map(s => ({ serviceId: service(s.id), status: s.status }))
+      .sort((a, b) => a.serviceId.localeCompare(b.serviceId));
     if (o.rememberImpacts) history.save({ openedAt, services: all });
-    return { incidentId: o.incidentId, openedAt, cutoff: o.cutoff, services, intervals,
+    return { incidentId: o.incidentId, openedAt, cutoff: o.cutoff, services, intervals, current: { observedAt: io.now, rows },
       servicesComplete: o.servicesComplete, historyComplete: o.historyComplete };
   },
 };

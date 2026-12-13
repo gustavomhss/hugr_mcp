@@ -139,3 +139,70 @@ test("Notification history joins exact compact schema IDs and hyphenated example
   assert.equal(data.decision, "all_confirmed");
   assert.equal((await collect(alerts, response)).decision, "inconclusive");
 });
+
+test("DEX detects two transient site drops despite unchanged endpoints and unordered minutes", async () => {
+  const id = "cloudflare/" + fleet, { options, query, now, mock } = examples[id];
+  const { start, end } = query;
+  const second = options.devices[0].id.slice(0, -1) + "2";
+  const host = collectors[id].config.parse({ ...options, devices: [...options.devices, { id: second, site: "other" }] });
+  const source = await collectors[id].collect(host, { now, async get(path, query) {
+    const response = await mock({ path: path.replace(second, options.devices[0].id), query });
+    if (response.body.result.over_time) {
+      response.body.result.over_time.status = [end, start, start + 60].map(at =>
+        ({ timestamp: new Date(at * 1000).toISOString(), value: at === start + 60 ? "disconnected" : "connected" }));
+    }
+    return response;
+  } });
+  const d = await import("@hugr/cloudflare/decision/" + fleet);
+  const answer = d.answer.parse(d.analyze(query, source));
+  assert.equal(answer.decision, "multiple_sites_observed");
+  assert.equal(answer.transientSites, 2);
+  for (const [i, site] of answer.sites.entries()) {
+    assert.equal(site.disconnected, 0);
+    assert.deepEqual(site.minutes, { drops: 1, recoveries: 1, transientDrops: 1, netDisconnected: 0,
+      missingMinutes: 0, partialMinutes: 0, conflictMinutes: 0,
+      devices: [{ device: "device" + (i + 1), drops: 1, recoveries: 1, transientDrops: 1, missingMinutes: 0 }] });
+  }
+  assert.deepEqual(answer.sites[1].eventIds, []);
+});
+
+test("DEX does not bridge gaps, conflicting samples or different device aliases", async () => {
+  const d = await import("@hugr/cloudflare/decision/" + fleet);
+  const row = (at, connected, disconnected) => ({ site: "a", at, connected, disconnected, coverage: "complete" });
+  const run = rows => d.answer.parse(d.analyze({ fleet: "f", start: 0, end: 180 }, {
+    fleet: "f", sites: ["a"], events: { coverage: "complete", rows: [] },
+    samples: [row(0, ["x"], []), row(60, [], ["x"]), ...rows, row(180, ["x"], [])],
+  })).sites[0].minutes;
+  const gap = run([]);
+  assert.equal(gap.missingMinutes, 1);
+  assert.equal(gap.recoveries, 0);
+  assert.equal(gap.transientDrops, 0);
+  const conflict = run([row(120, [], ["x"]), row(120, ["x"], [])]);
+  assert.equal(conflict.conflictMinutes, 1);
+  assert.equal(conflict.transientDrops, 0);
+  assert.equal(run([row(120, ["y"], [])]).recoveries, 0);
+  assert.equal(run([row(120, [], ["x"])]).transientDrops, 1);
+  const sparse = await collect(fleet, b => {
+    if (b.result.over_time) b.result.over_time.status[1].value = "connected";
+  });
+  assert.equal(sparse.decision, "inconclusive");
+  assert.equal(sparse.sites[0].minutes.missingMinutes, 1);
+});
+
+test("a full DEX day retains all 1,441 minutes at the site and device limits", async () => {
+  const d = await import("@hugr/cloudflare/decision/" + fleet);
+  const sites = Array.from({ length: 8 }, (_, i) => "site" + i);
+  const samples = sites.flatMap(site => Array.from({ length: 1441 }, (_, i) => ({
+    site, at: 60 * i, coverage: "complete", connected: i % 2 ? [] : ["a", "b", "c"],
+    disconnected: i % 2 ? ["a", "b", "c"] : [],
+  })));
+  const source = { fleet: "f", sites, samples, events: { coverage: "complete", rows: [] } };
+  const result = d.answer.parse(d.analyze({ fleet: "f", start: 0, end: 86400 }, source));
+  assert.equal(result.transientSites, 8);
+  for (const site of result.sites) {
+    assert.equal(site.minutes.transientDrops, 2160);
+    assert.equal(site.minutes.devices[0].recoveries, 720);
+    assert.equal(site.minutes.missingMinutes, 0);
+  }
+  assert.ok(Buffer.byteLength(JSON.stringify(result)) < 19000);
+});

@@ -31,22 +31,44 @@ export const project = {
     // A later cutoff must not turn an in-window failure into an apparent recovery.
     if (q.cutoff > c.end) return signal("unknown", "cutoff_outside_case", { cutoff: q.cutoff });
     if (a.coverage !== "complete") return gap(a.coverage);
-    const state = a.failedOnly ? "observed" : a.inconclusive || a.pendingAttempts || !a.orders.length
+    const cohort = a.commercial ?? a;
+    const unit = a.commercial ? "commercial_order" : a.intentCount !== undefined || source.options ? "payment_intent" : "order";
+    const state = cohort.failedOnly ? "observed" : cohort.inconclusive || a.pendingAttempts || !cohort.orders.length
       ? "unknown" : "not_observed";
-    return signal(state, "order_cohort_at_cutoff", {
-      failedOnly: a.failedOnly, recovered: a.recovered, pendingAttempts: a.pendingAttempts,
-      failedAttempts: a.failedAttempts, unresolvedOrders: a.inconclusive, cutoff: q.cutoff,
-    }, [span(q.windowStart, q.windowEnd)]);
+    // Only linked terminal failures can support a temporal hypothesis. The
+    // inclusive event cutoff may coincide with the exclusive end of this case.
+    const failed = cohort.orders.filter(o => o.outcome === "failedOnly");
+    const times = failed.flatMap(o => o.failureTimes ?? [])
+      .filter(at => Number.isSafeInteger(at) && at >= q.windowStart && at <= q.cutoff && at < c.end);
+    return {
+      ...signal(state, "order_cohort_at_cutoff", {
+        failedOnly: cohort.failedOnly, recovered: cohort.recovered, pendingAttempts: a.pendingAttempts,
+        failedAttempts: a.failedAttempts, unresolvedOrders: cohort.inconclusive, cutoff: q.cutoff,
+        windowStart: q.windowStart, windowEnd: q.windowEnd, timedFailures: times.length,
+        unit, complete: times.length === sum(failed, o => o.failed),
+      }, times.map(point)),
+      contextWindow: span(q.windowStart, q.windowEnd),
+    };
   },
-  release(a) {
-    if (a.state !== "observed") return gap(a.state);
-    const compared = a.windows.filter(w => w.assignedRate !== "inconclusive");
-    if (!compared.length) return gap("no_matched_routes");
+  release(a, q, source, c) {
+    // A partial comparison can mean missing peers OR incomplete collection.
+    // Only the former preserves measured directions.
+    const coverage = source.data?.traffic.coverage ?? source.options?.coverage;
+    if (!["observed", "partial", "no_pair"].includes(a.state) || coverage !== "complete") return gap(a.state);
+    if (a.windows.some(w => w.start < c.start || w.end > c.end)) return gap("outside_window");
+    const compared = a.windows.filter(w => Number.isFinite(w.deltaPercentagePoints) && w.assignedRate !== "inconclusive");
+    const unmatched = a.windows.filter(w => !compared.includes(w));
     const higher = compared.filter(w => w.assignedRate === "higher");
-    return signal(higher.length ? "observed" : compared.length < a.windows.length ? "unknown" : "not_observed",
-      "release_route_error_rates", { higher: higher.length, compared: compared.length,
-        unmatched: a.windows.length - compared.length, maxDeltaPoints: Math.max(...compared.map(w => w.deltaPercentagePoints)) },
-      (higher.length ? higher : compared).map(w => span(w.start, w.end)), higher.map(w => w.route));
+    return {
+      ...signal(higher.length ? "observed" : unmatched.length ? "unknown" : "not_observed",
+        compared.length ? "release_route_error_rates" : "no_matched_routes", {
+          higher: higher.length, compared: compared.length, unmatched: unmatched.length,
+          maxDeltaPoints: compared.length ? Math.max(...compared.map(w => w.deltaPercentagePoints)) : null,
+        }, (higher.length ? higher : compared).map(w => span(w.start, w.end)), higher.map(w => w.route)),
+      routeWindows: a.windows.map(({ route, start, end, deltaPercentagePoints }) =>
+        ({ route, start, end, deltaPercentagePoints })),
+      unmatchedLabels: [...new Set(unmatched.map(w => w.route))],
+    };
   },
   deployment(a, q, source, c) {
     if (a.history !== "complete") return gap(a.history);
@@ -96,16 +118,29 @@ export const project = {
       "monitor_interruptions", { interruptedMinutes: a.interruptedMinutes, coveredMinutes: a.coveredMinutes,
         gaps: a.gaps.length, complete: a.interruptionsComplete }, positive ? a.observedInterruptions : [a.window]);
   },
-  impacts(a, q, source, c, at) {
+  impacts(a, q, source, c) {
     const current = a.currentImpacts;
-    if (current) return comparison(current.count > 0, "current_impacts_only", { impacted: current.count },
+    if (current) return comparison(current.count > 0, "current_impacts_only", { impacted: current.count, complete: false },
       [point(current.observedAt)], current.serviceIds);
-    const affected = a.services.filter(s => s.decision === "impacted").map(s => s.serviceId);
-    const cutoff = source.data?.cutoff ?? source.options?.cutoff ?? at;
-    const unknown = a.coverage !== "complete" || !a.services.length || a.services.some(s => s.decision === "inconclusive");
-    return signal(affected.length ? "observed" : unknown ? "unknown" : "not_observed",
-      "status_at_incident_cutoff", { impacted: affected.length, services: a.services.length, complete: !unknown },
-      [point(cutoff - 1)], affected);
+    if (a.coverage === "scope_mismatch") return gap(a.coverage);
+    const cutoff = a.cutoff ?? source.data?.cutoff ?? source.options?.cutoff;
+    if (!(c.start < cutoff && cutoff <= c.end)) return gap("cutoff_outside_case");
+    // Unlike aggregate counters, a confirmed continuous status remains true
+    // over its intersection with the case. Never bridge uncertain intervals.
+    const ranges = a.services.flatMap(s => s.impactIntervals
+      .filter(r => r.end > c.start)
+      .map(r => ({ serviceId: s.serviceId, start: Math.max(c.start, r.start), end: r.end })));
+    const affected = [...new Set(ranges.map(r => r.serviceId))];
+    const cutoffLabels = a.services.filter(s => s.decision === "impacted").map(s => s.serviceId);
+    const complete = a.coverage === "complete" && cutoff === c.end;
+    return {
+      ...signal(affected.length ? "observed" : complete ? "not_observed" : "unknown",
+        "historical_impacts", { impacted: cutoffLabels.length, impactedAtCutoff: cutoffLabels.length,
+          impactedInWindow: affected.length, cutoff, services: a.services.length, complete,
+          uncertainIntervals: sum(a.services, s => s.uncertainIntervals.filter(r => r.end > c.start).length) },
+        ranges, affected),
+      cutoffLabels,
+    };
   },
   dependencies(a) {
     return signal("context", "reachable_not_confirmed_impact", { reachable: a.paths.length,

@@ -226,6 +226,7 @@ const rollout = {
     ...windowFields,
     start: comparisonStart,
     versionDimension: label,
+    reconcileTotal: z.literal(true).optional(),
     a: label,
     b: label,
     tolerancePoints: basisPoints,
@@ -248,6 +249,11 @@ const rollout = {
         b: count.nullable(),
         targetB: percent.nullable(),
         shareB: percent.nullable(),
+        reconciliation: obj({
+          total: count.nullable(),
+          unaccounted: z.int().min(-2e12).max(1e12).nullable(),
+          globalStatus: z.enum(["within", "outside", "inconclusive", "no_target", "no_traffic"]),
+        }).optional(),
         deltaPoints: z.number().nullable(),
         status: z.enum(["missing_pair", "no_traffic", "no_target", "outside", "within"]),
       }),
@@ -259,8 +265,9 @@ const rollout = {
       { metric, versionDimension, period, schedule, tolerancePoints } = o;
     check(o.a !== o.b && !metric.Dimensions.some((d) => d.Name === versionDimension));
     const targets = rolloutTargets(schedule, times, period);
-    const values = { a: new Map(), b: new Map() };
-    const total = await pages(
+    const ids = o.reconcileTotal ? ["a", "b", "total"] : ["a", "b"];
+    const values = Object.fromEntries(ids.map((id) => [id, new Map()]));
+    const pageCount = await pages(
       io,
       "cloudwatch",
       "get-metric-data",
@@ -268,10 +275,10 @@ const rollout = {
         StartTime: iso(o.start),
         EndTime: iso(o.start + o.periods * period),
         ScanBy: "TimestampAscending",
-        MetricDataQueries: ["a", "b"].map((Id) => ({
+        MetricDataQueries: ids.map((Id) => ({
           Id,
           MetricStat: {
-            Metric: {
+            Metric: Id === "total" ? metric : {
               ...metric,
               Dimensions: [...metric.Dimensions, { Name: versionDimension, Value: o[Id] }],
             },
@@ -284,13 +291,13 @@ const rollout = {
       (page) => {
         check(
           Array.isArray(page.MetricDataResults) &&
-            page.MetricDataResults.length === 2 &&
+            page.MetricDataResults.length === ids.length &&
             distinct(page.MetricDataResults.map((r) => r.Id)) &&
             (page.Messages === undefined || (Array.isArray(page.Messages) && !page.Messages.length)),
         );
         for (const { Id, StatusCode, Timestamps, Values, Messages } of page.MetricDataResults) {
           check(
-            ["a", "b"].includes(Id) &&
+            ids.includes(Id) &&
               (StatusCode === "Complete" || (StatusCode === "PartialData" && page.NextToken)) &&
               (Messages === undefined || (Array.isArray(Messages) && !Messages.length)) &&
               Array.isArray(Timestamps) &&
@@ -322,10 +329,16 @@ const rollout = {
             : exceeds(a, b, targetB, tolerancePoints)
               ? "outside"
               : "within";
-      return { at, a, b, targetB, shareB, deltaPoints, status };
+      const pair = { at, a, b, targetB, shareB, deltaPoints, status };
+      if (!o.reconcileTotal) return pair;
+      const total = values.total.get(at) ?? null;
+      const unaccounted = missing || total === null ? null : total - a - b;
+      return { ...pair, reconciliation: {
+        total, unaccounted, globalStatus: unaccounted === 0 ? status : "inconclusive",
+      } };
     });
     return {
-      pages: total,
+      pages: pageCount,
       tolerancePoints,
       periods,
       deviations: periods.filter((r) => r.status === "outside").length,
@@ -959,6 +972,7 @@ const ingress = {
 const version = z.string().regex(/^v[1-9][0-9]{0,7}$/);
 const action = z.string().regex(/^[a-zA-Z0-9-]{1,48}:[a-zA-Z0-9]{1,100}$/);
 const effect = z.enum(["Allow", "Deny"]);
+const actionPattern = z.string().regex(/^(?:\*|[a-zA-Z0-9-]{1,48}:[a-zA-Z0-9*?]{1,100})$/);
 // Linear-space glob matching without compiling provider text into regular expressions.
 function matches(pattern, action) {
   let i = 0,
@@ -999,7 +1013,7 @@ async function clauses(io, PolicyArn, VersionId) {
       "NotAction" in s ||
       !patterns.length ||
       patterns.length > 64 ||
-      !patterns.every((p) => typeof p === "string" && /^(?:\*|[a-z0-9-]{1,48}:[a-z0-9*?]{1,100})$/i.test(p))
+      !patterns.every((p) => actionPattern.safeParse(p).success)
     ) {
       skipped.push(i + 1);
       return;
@@ -1026,8 +1040,31 @@ function versionLiterals(a, b) {
       }
     }
   }
-  return actionCatalog.parse([...literals.values()]);
+  return literals.size ? actionCatalog.parse([...literals.values()]) : [];
 }
+
+// Count all distinct wildcard changes, with bounded examples even for large policies.
+function wildcardChanges(before, after) {
+  return ["Allow", "Deny"].map((effect) => {
+    const [left, right] = [before, after].map(({ supported }) => {
+      const patterns = new Map();
+      for (const row of supported) {
+        if (row.effect !== effect) continue;
+        for (const pattern of row.patterns) {
+          const key = pattern.toLowerCase();
+          if (/[?*]/.test(pattern) && !patterns.has(key)) patterns.set(key, pattern);
+        }
+      }
+      return patterns;
+    });
+    function difference(a, b) {
+      const keys = [...a.keys()].filter((k) => !b.has(k)).sort();
+      return { count: keys.length, examples: keys.slice(0, 4).map((k) => a.get(k)) };
+    }
+    return { effect, added: difference(right, left), removed: difference(left, right) };
+  });
+}
+const patternDifference = obj({ count, examples: z.array(actionPattern).max(4) });
 const policies = {
   name: "aws_iam_compare_action_clauses",
   kind: "hybrid",
@@ -1046,6 +1083,9 @@ const policies = {
   answer: obj({
     before: review,
     after: review,
+    concreteActions: count.optional(),
+    catalogRequired: z.boolean().optional(),
+    patternChanges: z.array(obj({ effect, added: patternDifference, removed: patternDifference })).length(2).optional(),
     matches: z.array(
       obj({
         action,
@@ -1062,7 +1102,9 @@ const policies = {
       b = await clauses(io, policyArn, after);
     const summary = (version, v) => ({ version, skipped: v.skipped, ignoredContext: v.conditions });
     const rows = [];
-    for (const action of reviewVersionLiterals ? versionLiterals(a, b) : catalog)
+    const actions = reviewVersionLiterals ? versionLiterals(a, b) : catalog;
+    check(actions.length || a.supported.length || b.supported.length);
+    for (const action of actions)
       for (const effect of ["Allow", "Deny"]) {
         const [left, right] = [a, b].map((v) =>
           v.supported
@@ -1077,7 +1119,11 @@ const policies = {
           change: left.length ? (right.length ? "preserved" : "removed") : right.length ? "added" : "none",
         });
       }
-    return { before: summary(before, a), after: summary(after, b), matches: rows };
+    return {
+      before: summary(before, a), after: summary(after, b), matches: rows,
+      concreteActions: actions.length, catalogRequired: !actions.length,
+      patternChanges: wildcardChanges(a, b),
+    };
   },
 };
 

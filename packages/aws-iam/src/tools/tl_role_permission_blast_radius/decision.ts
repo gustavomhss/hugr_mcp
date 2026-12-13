@@ -15,7 +15,9 @@ const clause = z.strictObject({
 const collection = z.strictObject({
   coverage: z.enum(["complete", "partial", "unavailable"]),
   rows: z.array(clause).max(12),
-});
+  completePolicy: alias.optional(),
+}).refine(c => c.completePolicy === undefined || (c.coverage === "partial" &&
+  c.rows.length > 0 && c.rows.every(r => r.policy === c.completePolicy)));
 export const source = z.strictObject({
   scopeAlias: alias, roleAlias: alias, currentRevision: alias,
   revisions: z.array(z.strictObject({
@@ -23,7 +25,9 @@ export const source = z.strictObject({
     permissions: collection, trust: collection,
   })).max(4),
 });
+const statementNumber = z.int().min(1).max(12).nullable();
 const change = z.strictObject({
+  beforeStatement: statementNumber.optional(), afterStatement: statementNumber.optional(),
   policy: alias, clause: alias,
   fields: z.array(z.enum(["added", "removed", "effect", "actions", "scope",
     "condition_added", "condition_removed", "condition_changed"])).min(1).max(4),
@@ -31,6 +35,7 @@ const change = z.strictObject({
 const axis = z.strictObject({
   state: z.enum(["changed", "unchanged", "incomplete", "conflict", "unknown"]),
   changes: z.array(change).max(24),
+  completePolicy: alias.optional(),
 });
 export const answer = z.strictObject({
   currentRevision: alias.nullable(),
@@ -59,6 +64,7 @@ function compare(before: Collection, after: Collection): Axis {
   if (!left || !right) return { state: "conflict", changes: [] };
   if (before.coverage === "unavailable" || after.coverage === "unavailable")
     return { state: "incomplete", changes: [] };
+  const completePolicy = before.completePolicy === after.completePolicy ? before.completePolicy : undefined;
   const changes: Axis["changes"] = [];
   for (const key of [...new Set([...left.keys(), ...right.keys()])].sort()) {
     const a = left.get(key), b = right.get(key);
@@ -68,13 +74,20 @@ function compare(before: Collection, after: Collection): Axis {
         if (a[field] !== b[field]) fields.push(field);
       if (a.condition !== b.condition)
         fields.push(a.condition === null ? "condition_added" : b.condition === null ? "condition_removed" : "condition_changed");
-    } else if (!a && before.coverage === "complete") fields.push("added");
-    else if (!b && after.coverage === "complete") fields.push("removed");
+    } else if (!a && (before.coverage === "complete" || completePolicy)) fields.push("added");
+    else if (!b && (after.coverage === "complete" || completePolicy)) fields.push("removed");
     const row = a ?? b!;
-    if (fields.length) changes.push({ policy: row.policy, clause: row.clause, fields });
+    if (fields.length) changes.push({
+      policy: row.policy, clause: row.clause, fields,
+      ...(completePolicy ? {
+        beforeStatement: a ? before.rows.indexOf(a) + 1 : null,
+        afterStatement: b ? after.rows.indexOf(b) + 1 : null,
+      } : {}),
+    });
   }
   const partial = before.coverage !== "complete" || after.coverage !== "complete";
-  return { state: partial ? "incomplete" : changes.length ? "changed" : "unchanged", changes };
+  return { state: partial ? "incomplete" : changes.length ? "changed" : "unchanged", changes,
+    ...(completePolicy ? { completePolicy } : {}) };
 }
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): Result {
