@@ -25,7 +25,8 @@
     "./correlator/temporal": "./src/correlator/temporal.ts",
     "./correlator/hintFilter": "./src/correlator/hintFilter.ts",
     "./protocol/snapshot": "./src/protocol/snapshot.ts",
-    "./protocol/rate-comparison": "./src/protocol/rate-comparison.ts"
+    "./protocol/rate-comparison": "./src/protocol/rate-comparison.ts",
+    "./protocol/observation": "./src/protocol/observation.ts"
   },
   "dependencies": {
     "zod": "4.4.3",
