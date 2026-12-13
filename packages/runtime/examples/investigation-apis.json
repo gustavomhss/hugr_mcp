@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "service": "shop",
+  "environment": "test",
+  "start": 1741478400,
+  "end": 1741564800,
+  "billing": {
+    "stripe": { "live": false, "currency": "usd", "customer": "cus_example" },
+    "aws": {
+      "accountId": "123456789012",
+      "region": "us-west-2",
+      "tag": { "key": "Service", "value": "shop" },
+      "acceptCostExplorerCharges": true
+    },
+    "vercel": { "teamId": "team_example" },
+    "supabase": { "ref": "abcdefghijklmnopqrst" }
+  }
+}

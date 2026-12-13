@@ -14,7 +14,7 @@ const exec = promisify(execFile);
 const root = fileURLToPath(new URL("..", import.meta.url));
 const packageName = "hugr-mcp-experimental";
 // The workspace version belongs to the independent standalone release.
-const version = "0.2.0-beta.1";
+const version = "0.2.0-beta.2";
 const bundlePath = "lib/local-decisions.mjs";
 const entryPoint = "packages/runtime/bin/local-decisions-bundle.mjs";
 const readmePath = "docs/experimental-package-readme.md";
@@ -102,6 +102,7 @@ const taskFiles = new Set([
 const allowedRuntime = new Set([
   "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs", "bin/configure.mjs",
   "providers/refresh.mjs", "providers/isolation.mjs",
+  "providers/investigations.mjs", "providers/investigation-signals.mjs", "providers/investigation-billing.mjs",
   "src/candidates/operational-decisions.ts", "src/observation-tool.ts", "src/server.ts",
   "src/registry.ts", "src/result-text.ts", "src/output-schema.ts", "src/unscored-evidence.ts",
   "src/summary-observations.ts",

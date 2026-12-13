@@ -6,6 +6,10 @@ Use `--preflight /absolute/private/selection.json` to check local configuration 
 
 See the [mock review by catalog ID](contracts/README.md) for the official API references, changes to the simulated records, and boundaries of local evidence.
 
+## Investigate across providers
+
+The [investigation guide](../../../docs/investigations.md) covers six opt-in questions, automatic collection for selected sources and a credential-free case. Use the beta 2 launcher or the source checkout.
+
 ## Try an operator question
 
 With the [runtime dependencies installed](../../../README.md#local-installation-source-checkout), run these commands from the repository root. No credentials are needed.

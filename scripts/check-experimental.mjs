@@ -13,7 +13,7 @@ import { promisify } from "node:util";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const exec = promisify(execFile);
-const version = "0.2.0-beta.1";
+const version = "0.2.0-beta.2";
 const archiveName = `hugr-mcp-experimental-${version}.tgz`;
 const bundlePath = "lib/local-decisions.mjs";
 const launcherPath = "bin/hugr-mcp-experimental.mjs";
@@ -35,7 +35,7 @@ const runtimeSources = new Set([
 const providerSources = new Set([
   "aws-metrics", "aws-records", "cloudflare", "stripe", "vercel", "pagerduty",
   "sentry", "sentry.pagination", "supabase", "session", "transport", "files", "history", "evidence", "artifacts",
-  "refresh", "isolation",
+  "refresh", "isolation", "investigations", "investigation-signals", "investigation-billing",
   "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records", "tasks/cloudflare",
   "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel",
 ].map(name => "packages/runtime/providers/" + name + ".mjs"));

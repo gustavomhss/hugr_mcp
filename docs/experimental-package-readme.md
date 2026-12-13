@@ -1,8 +1,8 @@
-# HuGR MCP v0.2.0-beta.1
+# HuGR MCP v0.2.0-beta.2
 
 Run 108 read-only diagnostics from an MCP client with **Node.js 22.12+**. Use `npx` to fetch the release from GitHub or run the extracted package with Node alone. AWS collection also requires AWS CLI v2 on a trusted `PATH`.
 
-The beta covers 38 parameterized analyses and 70 questions configured by the host. Across both groups, 82 have an API mode and 26 use local records only. Some API modes need independent records too. Linux is the validation platform. Tests use simulated responses [reviewed against provider documentation](https://github.com/gustavomhss/hugr_mcp/tree/v0.2.0-beta.1/packages/runtime/providers/contracts). Live account compatibility and comparative operator effort remain unverified.
+The beta covers 38 parameterized analyses and 70 questions configured by the host. Across both groups, 82 have an API mode and 26 use local records only. Some API modes need independent records too. Linux is the validation platform. Tests use simulated responses [reviewed against provider documentation](https://github.com/gustavomhss/hugr_mcp/tree/v0.2.0-beta.2/packages/runtime/providers/contracts). Live account compatibility and comparative operator effort remain unverified.
 
 This standalone MIT package uses no HuGR account, paid tier, hosted gateway or mandatory telemetry. Keep your provider credentials local and limit permissions to authorized read access. Provider charges may apply. The [v0.1.0 offline preview](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0) remains separate and unchanged.
 
@@ -18,7 +18,7 @@ Add this server to an MCP client that supports stdio, then reconnect. Provide an
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.1/hugr-mcp-experimental-0.2.0-beta.1.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz",
         "hugr-mcp-experimental",
         "--demo"
       ]
@@ -52,21 +52,31 @@ Run the setup wizard in a terminal. Choose an unused path inside an existing pri
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.1/hugr-mcp-experimental-0.2.0-beta.1.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/selection.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/selection.json"
 ```
 
 Choose a preset and supply the requested resource identifiers. For example, choose `stripe`, enter an authorized charge ID and keep test mode for a test charge. Press Enter at the next preset prompt to finish. Choose `demo` to configure a separate local queue example without credentials. Choose `catalog` for advanced inline options. The wizard writes a private selection file without overwriting an existing file. It prints a client configuration for `--providers` and lists the required environment variable names. It never needs the secret values.
 
-Set the listed variables in your host's secret manager and replace the demo server configuration with the printed configuration. Restart the client to collect data. Use [the provider guides](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/packages/runtime/providers/README.md) to check resource scope, permissions and data requirements. For manual setup, use the examples below.
+Set the listed variables in your host's secret manager and replace the demo server configuration with the printed configuration. Restart the client to collect data. Use [the provider guides](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/packages/runtime/providers/README.md) to check resource scope, permissions and data requirements. For manual setup, use the examples below.
+
+## Investigate across providers
+
+Download the [synthetic incident](https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation.json) into your current directory. Preview the six questions without credentials.
+
+```sh
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation.json"
+```
+
+Follow the [investigation guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md) to start a fixed snapshot with `--investigate` or select direct API reads. Billing data is opt-in. Statements are optional.
 
 ## Obtain and verify the package
 
-To verify the bytes before running the package, download `hugr-mcp-experimental-0.2.0-beta.1.tgz`, `SHA256SUMS`, `build-receipt.json` and `acceptance-receipt.json` from [the same release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.2.0-beta.1). On Linux, run these steps in the download directory, replacing the destination with a new absolute path.
+To verify the bytes before running the package, download `hugr-mcp-experimental-0.2.0-beta.2.tgz`, `SHA256SUMS`, `build-receipt.json` and `acceptance-receipt.json` from [the same release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.2.0-beta.2). On Linux, run these steps in the download directory, replacing the destination with a new absolute path.
 
 ```sh
 sha256sum --check SHA256SUMS &&
   mkdir /absolute/path/to/hugr-experimental &&
-  tar -xzf hugr-mcp-experimental-0.2.0-beta.1.tgz -C /absolute/path/to/hugr-experimental &&
+  tar -xzf hugr-mcp-experimental-0.2.0-beta.2.tgz -C /absolute/path/to/hugr-experimental &&
   node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs --provider-schemas
 ```
 
@@ -91,11 +101,11 @@ node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs \
   --migrations /absolute/path/to/sql revision-alias /absolute/private/history.json
 ```
 
-It hashes the current files and compares them with independently supplied migration history. Current file hashes cannot establish which bytes were previously applied. See the [migration input rules](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/evidence/operational-decisions/README.md#compare-a-real-migration-directory).
+It hashes the current files and compares them with independently supplied migration history. Current file hashes cannot establish which bytes were previously applied. See the [migration input rules](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/evidence/operational-decisions/README.md#compare-a-real-migration-directory).
 
 ## Collect authorized provider observations
 
-Use `--provider-schemas` to inspect the 108 host-configured questions without contacting providers. Select up to 38 sources per process. Prepare a private selection file outside the installation, follow the [provider guides](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/packages/runtime/providers/README.md), and supply any required credentials through the host environment. The 70 fixed questions take `{}` after the host selects their scope and evidence. Some collect only local records. Do not put tokens in JSON or MCP arguments.
+Use `--provider-schemas` to inspect the 108 host-configured questions without contacting providers. Select up to 38 sources per process. Prepare a private selection file outside the installation, follow the [provider guides](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/packages/runtime/providers/README.md), and supply any required credentials through the host environment. The 70 fixed questions take `{}` after the host selects their scope and evidence. Some collect only local records. Do not put tokens in JSON or MCP arguments.
 
 For example, replace the placeholder in this selection with your authorized Stripe test-mode charge ID.
 
@@ -147,7 +157,7 @@ Use these options with `--providers` and check the file with `--preflight`. Omit
 
 ## Retain and replay a batch
 
-Retention is optional. Follow the [history and replay guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/packages/runtime/providers/history.md) to select a private directory and a locally generated 32-byte key, supplied as `HUGR_MCP_HISTORY_KEY`. Add `snapshotTtlSeconds` to the history configuration to retain a batch, then run these commands.
+Retention is optional. Follow the [history and replay guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/packages/runtime/providers/history.md) to select a private directory and a locally generated 32-byte key, supplied as `HUGR_MCP_HISTORY_KEY`. Add `snapshotTtlSeconds` to the history configuration to retain a batch, then run these commands.
 
 ```sh
 node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs \
@@ -158,7 +168,7 @@ node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs \
 
 Collection needs the selected provider credentials. Replay uses the same selection, private store and key, without provider credentials or fallback requests. It checks selection identity and expiry, and does not advance history. A replay key grants access to retained observations even if provider credentials later change. Separate stores and keys by audience. Expiration prevents use but does not erase the file. No scheduler or background service is installed.
 
-The same launcher preserves `--evidence-templates`. Within the original 38 analyses, 21 support independent evidence imports and 13 support comparison histories. The 70 fixed questions add their own source requirements and automation options, including [mapped JSON and JSON Lines exports](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/packages/runtime/providers/artifacts.md) for the 60 examples that need independent evidence. These sets overlap. They are not additional tools. The package accepts the resulting records and mapped exports. Optional producer scripts mentioned in source guides remain separate repository utilities.
+The same launcher preserves `--evidence-templates`. Within the original 38 analyses, 21 support independent evidence imports and 13 support comparison histories. The 70 fixed questions add their own source requirements and automation options, including [mapped JSON and JSON Lines exports](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/packages/runtime/providers/artifacts.md) for the 60 examples that need independent evidence. These sets overlap. They are not additional tools. The package accepts the resulting records and mapped exports. Optional producer scripts mentioned in source guides remain separate repository utilities.
 
 Provider guide commands that name `packages/runtime/bin/local-decisions.mjs` can use the absolute packaged launcher path instead. Follow each question's guide for evidence fields, checkpoint behavior and provider-only modes. An available mode may answer a narrower question and does not establish missing business records.
 
@@ -176,4 +186,4 @@ Provider guide commands that name `packages/runtime/bin/local-decisions.mjs` can
 
 To upgrade, stop the MCP client and update the pinned release URL in the client configuration. For an extracted installation, verify the archive, extract to a new directory and update the absolute launcher path. Retain the previous directory until you accept the replacement. There is no automatic updater. Reuse or migration of optional history follows the history format contract. Keep an appropriate backup before changing the launcher used with an existing store.
 
-See the [distribution guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/docs/experimental-distribution.md) for build steps and acceptance criteria.
+See the [distribution guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/experimental-distribution.md) for build steps and acceptance criteria.

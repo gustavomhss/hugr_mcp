@@ -1,0 +1,124 @@
+# Investigations across providers
+
+These six opt-in questions run against one host-selected service and environment. Each case is a fixed snapshot. No new entry enters the qualified offline catalog. All six reuse the observation protocol, validated analyzers and the existing stdio server.
+
+## Decision rules
+
+| Question | Primary evidence | Independent checks and limits |
+| --- | --- | --- |
+| `investigate_revenue_drop` | Compare gross captures from Stripe or optional revenue statements for two adjacent windows in one currency | Check failed-only Stripe orders, higher Sentry release error rates and persistent Vercel deployment failures. Failed orders alone cannot establish lost money. |
+| `investigate_deployment_regression` | Higher Sentry release error rates in matched route windows or more CloudWatch errors after a change | Compare persistent Vercel failures for the selected deployment target. A recovered retry is distinct from a persistent failure. No cross-system revision identity is inferred. |
+| `investigate_latency_spike` | Rising Sentry p95 at baseline route mix or a rising sample-weighted CloudWatch mean | Check queued Supabase pool pressure and observed Cloudflare monitoring interruptions. Distinguish route mix changes from a slower service. |
+| `investigate_incident_blast_radius` | PagerDuty impacted service aliases at the observation time | Look for contemporaneous CloudWatch errors or a verified Sentry event. Selected PagerDuty dependency paths are possible exposure only. Never count reachable services as affected. |
+| `investigate_cost_anomaly` | Read AWS and Vercel costs, current Supabase add-ons or optional historical statements | Rank increases within one currency. Compare with attributed RDS and Supabase project costs. Never add a component to its parent bill or infer a bill from build time. An increase is a review signal, not a statistical outlier test. |
+| `investigate_payment_failure` | Stripe failed-only orders as of the selected cutoff, with recoveries and unresolved attempts separate | Check a verified Sentry event and Cloudflare interruption intervals. Join by observation window only. A cohort is not an exact failure timestamp. A cutoff after the case end makes this signal inconclusive; cutoff equal to the end is supported. |
+
+Time is UTC Unix seconds. A case covers `[start,end)`. Never count a touching boundary as overlap. Startup binds a bounded source set once. A report retains unavailable, incomplete and out-of-window evidence explicitly. Cross-provider overlap supports a hypothesis to check, never a causal verdict. Unsupported scopes, duplicate identities or malformed inputs are rejected. No remediation is executed.
+
+## Try the six questions without credentials
+
+With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
+
+```sh
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation.json -o investigation.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation.json"
+```
+
+Add a server to your MCP client. Replace the case path with the absolute path to your download.
+
+```json
+{
+  "mcpServers": {
+    "investigations": {
+      "command": "npx",
+      "args": [
+        "--yes",
+        "--ignore-scripts",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz",
+        "hugr-mcp-experimental",
+        "--investigate",
+        "/absolute/path/to/investigation.json"
+      ]
+    }
+  }
+}
+```
+
+From a [source checkout](../README.md#local-installation-source-checkout), use `node packages/runtime/bin/local-decisions.mjs` as the launcher and the cases in `packages/runtime/examples/`. For an extracted archive, use `node /absolute/path/to/package/bin/hugr-mcp-experimental.mjs`. The two case files are separate release downloads.
+
+Try asking the agent to run `investigate_latency_spike` with `{}`. Ask for `{"detail":"evidence"}` to inspect the queries, aliases and event windows. In this example the adjusted p95 rose from 100 ms to 900 ms, with queued connections during the measurement and 35 seconds of overlapping monitor interruption. The data cannot establish which requests waited for the pool.
+
+### One case, one authorized selection
+
+Use `version: 1` and choose one non-sensitive `service` alias, `environment`, `start` and `end`. Choose the Vercel `target` independently (default `production`, also accepts `preview`). Bind the same service, environment, account set and time basis across inputs. You own this mapping. The launcher checks explicit service and environment fields and rejects Stripe test mode for prod/production. It cannot verify aliases against organizations, join customers to errors or infer which revision received traffic. Sentry issue events may span environments and are marked incomplete.
+
+Use either or both source formats below. Each of the 13 [supported source IDs](../packages/runtime/providers/investigation-signals.mjs) can occur once.
+
+- For automatic collection, use an existing [provider selection](../packages/runtime/providers/README.md#select-sources) row with `id`, `options`, optional `connection` and supported evidence bindings. Supply `query` only for arguments the underlying analyzer still needs after host binding. Use `--provider-schemas` to inspect the options. Provider permissions, expenses and limits apply unchanged.
+- For an offline analysis, use `id`, `data` and `query` with an existing local analyzer. Use `--schemas` to inspect its record format. The server recomputes the result from the records. Precomputed MCP responses are not accepted as data.
+
+For example, the following case uses automatic Stripe and Sentry collection. Replace the synthetic IDs and times with an authorized test PaymentIntent, organization, project and issue. Pick a recent closed period for Sentry and a case window containing the creation of the PaymentIntent through collection. Only run `--investigate` after selecting the resources and providing the scoped credentials via the host environment.
+
+```json
+{
+  "version": 1,
+  "service": "shop",
+  "environment": "test",
+  "start": 1699999700,
+  "end": 1700000000,
+  "questions": ["investigate_payment_failure"],
+  "sources": [
+    {
+      "id": "stripe/payment_failure_triage",
+      "options": { "live": false, "paymentIntent": "pi_A" }
+    },
+    {
+      "id": "sentry/issue_triage_and_forensics",
+      "connection": { "region": "global" },
+      "options": { "organization": "acme", "projectId": "123", "issueId": "77", "start": 1699999700, "end": 1700000000, "toleranceSeconds": 5 }
+    }
+  ]
+}
+```
+
+Omit `questions` for automatic discovery. Cross-provider questions need a primary source and two providers. A billing selector also enables its own investigation independently. Payment and infrastructure observations remain available even when monetary data is missing. To narrow discovery, specify the exact names and remove unused sources. Invalid, duplicate or unused selections fail before network access.
+
+The server collects once at startup and reuses the results across all questions. Clients can only change the level of detail. Restart to take a new snapshot. The default is strict startup. Optional `isolateProviders: true` keeps healthy groups when another provider fails. A failed group is reported as unavailable and a completely failed collector batch stops startup. Expired evidence blocks affected calls. Use a separate session for refresh or encrypted history. Keep trusted files private and within the 1 MiB file limit. The existing [collection budgets](../packages/runtime/providers/README.md#coverage-and-boundaries) apply.
+
+### Direct billing reads
+
+**Statements are optional.** Start with the [API-only example](../packages/runtime/examples/investigation-apis.json). Keep just the providers you authorize. The host sets `billing` on the case alongside any operational `sources`. No other selection implicitly enables billing reads. These four optional selectors run once during `--investigate`. Review them locally with
+
+```sh
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation-apis.json -o investigation-apis.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation-apis.json"
+```
+
+Replace the sample identifiers and dates before collection. Use the [existing provider environment variables](../packages/runtime/providers/README.md#select-sources) and read-only permissions. The sample dates intentionally span the US spring clock change. For AWS and Vercel, select closed dates with UTC midnight boundaries spanning up to 182 days. The launcher derives an equally long preceding baseline. Choose dates available under your provider's retention policy.
+
+| Selector | Authorization and measurement |
+| --- | --- |
+| `billing.stripe` | Supply `currency` (lowercase), `live`, and a `customer` ID or explicit `accountWide: true`. Optionally supply `connectedAccount`. Read [charges](https://docs.stripe.com/api/charges/list) by creation time through both windows using cursor pagination. Sum successful `amount_captured` in the selected currency, report pending and excluded counts. This is gross captured volume grouped by charge creation time. Later captures can change a historical cohort. Refunds, fees, settlement and recognized revenue are outside this measure. |
+| `billing.aws` | Supply `accountId`, `region`, optional cost allocation `tag` with key and value, and `acceptCostExplorerCharges: true` because requests can incur charges. AWS CLI v2 verifies STS identity before [GetCostAndUsage](https://docs.aws.amazon.com/aws-cost-management/latest/APIReference/API_GetCostAndUsage.html). The linked account and selected region constrain daily USD UnblendedCost. Missing, repeated or estimated days prevent a total. |
+| `billing.vercel` | Supply `teamId` with access to [FOCUS charges](https://vercel.com/docs/rest-api/billing/list-focus-billing-charges). Sum BilledCost for that team's SubAccountId, including signed adjustments. A team may span multiple projects. Match the requested calendar dates in America/Los_Angeles, with actual boundaries in evidence. The day may be 23 or 25 hours. Compare provider changes by calendar dates only. Do not infer simultaneous events from different accounting calendars. |
+| `billing.supabase` | Supply project `ref` to [list project add-ons](https://supabase.com/docs/reference/api/v1-list-project-addons). Current variant prices and their pricing intervals are context only. Historical spend remains unknown unless supplied independently. |
+
+Provider costs use each API's accounting basis. USD amounts round to cents once per window. An individual API can show a change on its own. Ranking requires at least two comparable amounts in the same currency. No provider totals are added together. Missing credentials, denied requests, incomplete pages or invalid data leave explicit gaps. An optional billing failure does not erase the operational results. A full Stripe read with matching charges in one window can establish zero in the other. Two empty windows or an empty Vercel period are inconclusive. Standard request, timeout and response size limits apply. Vercel accepts at most 10,000 JSONL rows within 2 MiB.
+
+### Optional financial imports
+
+A statement can supply a provider's monetary series instead of direct collection. Selecting both for the same amount fails before collection. Supabase prices can accompany a separate Supabase statement because they are context only.
+
+Use `finance` inline or `"finance":{"file":"/absolute/private/statement.json"}` to import a normalized JSON export. Match `service`, `environment`, `start` and `end` exactly to the case. Each provider has one statement. Stripe represents revenue on a consistent operator-selected accounting basis. AWS, Supabase and Vercel represent separate costs. No billing credential or extra billing request is inferred from a statement.
+
+Each statement supplies `provider`, uppercase `currency`, `baselineStart`, `complete` and up to 1,000 lines with unique non-sensitive `id`, UTC `at` and signed integer `minor` amounts. The prior period ends at case start and has the same duration. Explicit zero lines can document a known zero period. Empty periods and incomplete statements are unknown. Different currencies prevent ranking. Do not include the same cost twice or compare inconsistent accounting bases. See the example file for all four statements.
+
+### Reading results
+
+- `outcome` concerns the primary observation. `coverage` and `gaps` describe the remaining evidence. A partial result can contain a directly observed signal. The case excludes aggregates crossing a boundary rather than prorating them.
+- `timeline` orders measurement intervals and one-second event buckets. The first actual overlapping interval per positive cross-provider pair appears in `overlaps`. `hypotheses` gives follow-up checks and names the two sources behind each. The full tool never asserts causality.
+- `evidence` includes mode, metrics and source/query SHA-256 digests. They identify inputs, not authenticity. Summary shows up to six intervals and three labels per source. Evidence mode adds normalized queries and expands these caps to 24 and 12. Omitted counts remain explicit. The validated envelope retains the 20,000-byte limit.
+
+### Verification
+
+Run `node packages/runtime/test/investigations-smoke.mjs` for the official SDK stdio check. In `packages/runtime`, run `node --import tsx --test providers/investigations.test.mjs providers/investigation-billing.test.mjs` for synthetic collector and decision tests. Foundation also checks the extracted Linux package. The tests cover every profile and all 13 projections, with scope errors, partial observations, disjoint intervals, denial, recovery, cost attribution and mixed currencies. They establish no live-account compatibility or comparative performance claim.

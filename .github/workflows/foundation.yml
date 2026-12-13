@@ -148,8 +148,9 @@ jobs:
       - name: Exercise beta setup, demo and degraded startup outside the checkout
         run: |
           mkdir "$RUNNER_TEMP/beta"
-          tar -xzf dist/experimental/hugr-mcp-experimental-0.2.0-beta.1.tgz -C "$RUNNER_TEMP/beta"
+          tar -xzf dist/experimental/hugr-mcp-experimental-0.2.0-beta.2.tgz -C "$RUNNER_TEMP/beta"
           node packages/runtime/test/beta-smoke.mjs "$RUNNER_TEMP/beta/package/bin/hugr-mcp-experimental.mjs"
+          node packages/runtime/test/investigations-smoke.mjs "$RUNNER_TEMP/beta/package/bin/hugr-mcp-experimental.mjs"
       - run: pnpm check:experimental
       - uses: actions/upload-artifact@v4
         with:

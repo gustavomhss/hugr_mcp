@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-const version = "0.2.0-beta.1";
+const version = "0.2.0-beta.2";
 const name = "hugr-mcp-experimental";
 const archive = `https://github.com/gustavomhss/hugr_mcp/releases/download/v${version}/${name}-${version}.tgz`;
 const npx = ["--yes", "--ignore-scripts", "--package=" + archive, name];
