@@ -82,6 +82,8 @@ jobs:
           node-version: '22'
           cache: pnpm
       - run: pnpm --filter @hugr/mcp-runtime... install --prod --frozen-lockfile
+      - name: Verify local decision candidates through stdio
+        run: node packages/runtime/test/local-decisions-smoke.mjs
       - name: Verify the isolated PagerDuty observation candidate
         run: node packages/runtime/test/pagerduty-grouping-install-smoke.mjs
       - name: Verify the source launcher

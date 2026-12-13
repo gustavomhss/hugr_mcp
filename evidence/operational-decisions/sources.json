@@ -1,0 +1,428 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "stripe/ops_charge_refund_resolver",
+      "data": {
+        "account": "shop",
+        "through": 110,
+        "charges": {
+          "coverage": "complete",
+          "rows": [
+            {
+              "chargeId": "ch1",
+              "currency": "usd",
+              "at": 10,
+              "capturedMinor": 150
+            }
+          ]
+        },
+        "requests": {
+          "coverage": "complete",
+          "rows": [
+            {
+              "id": "ask1",
+              "chargeId": "ch1",
+              "currency": "usd",
+              "at": 20,
+              "amountMinor": 100,
+              "state": "approved"
+            }
+          ]
+        },
+        "refunds": {
+          "coverage": "complete",
+          "rows": [
+            {
+              "id": "r1",
+              "chargeId": "ch1",
+              "currency": "usd",
+              "at": 30,
+              "amountMinor": 60,
+              "state": "confirmed"
+            },
+            {
+              "id": "r2",
+              "chargeId": "ch1",
+              "currency": "usd",
+              "at": 50,
+              "amountMinor": 25,
+              "state": "pending"
+            },
+            {
+              "id": "r2",
+              "chargeId": "ch1",
+              "currency": "usd",
+              "at": 110,
+              "amountMinor": 25,
+              "state": "confirmed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "stripe/payment_failure_triage",
+      "data": {
+        "coveredFrom": 100,
+        "coveredThrough": 250,
+        "ordersComplete": true,
+        "eventsComplete": true,
+        "orders": [
+          {
+            "order": "A",
+            "createdAt": 101
+          },
+          {
+            "order": "B",
+            "createdAt": 105
+          }
+        ],
+        "events": [
+          {
+            "event": "e1",
+            "attempt": "a1",
+            "order": "A",
+            "at": 110,
+            "state": "failed"
+          },
+          {
+            "event": "e2",
+            "attempt": "a2",
+            "order": "A",
+            "at": 120,
+            "state": "failed"
+          },
+          {
+            "event": "e2",
+            "attempt": "a2",
+            "order": "A",
+            "at": 120,
+            "state": "failed"
+          },
+          {
+            "event": "e3",
+            "attempt": "a3",
+            "order": "A",
+            "at": 230,
+            "state": "succeeded"
+          },
+          {
+            "event": "e4",
+            "attempt": "b1",
+            "order": "B",
+            "at": 130,
+            "state": "failed"
+          },
+          {
+            "event": "e5",
+            "attempt": "b2",
+            "order": "B",
+            "at": 140,
+            "state": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "id": "supabase/schema_deploy_gate",
+      "data": {
+        "manifest": {
+          "revision": "v9",
+          "coverage": "complete",
+          "files": [
+            {
+              "id": "A",
+              "hash": {
+                "basis": "bytes",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            },
+            {
+              "id": "B",
+              "hash": {
+                "basis": "bytes",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            },
+            {
+              "id": "C",
+              "hash": {
+                "basis": "bytes",
+                "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              }
+            }
+          ]
+        },
+        "history": {
+          "environment": "stage",
+          "capturedAt": 1700000000,
+          "coverage": "complete",
+          "records": [
+            {
+              "id": "C",
+              "state": "applied",
+              "hash": null
+            },
+            {
+              "id": "A",
+              "state": "applied",
+              "hash": {
+                "basis": "bytes",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            },
+            {
+              "id": "B",
+              "state": "applied",
+              "hash": {
+                "basis": "bytes",
+                "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sentry/deploy_regression_report",
+      "data": {
+        "deployment": {
+          "environment": "prod",
+          "release": "v2",
+          "previous": "v1",
+          "start": 100,
+          "end": 200
+        },
+        "traffic": {
+          "environment": "prod",
+          "coverage": "complete",
+          "counters": [
+            {
+              "route": "checkout",
+              "start": 100,
+              "end": 200,
+              "version": "v2",
+              "requests": 1000,
+              "withError": 20
+            },
+            {
+              "route": "checkout",
+              "start": 100,
+              "end": 200,
+              "version": "v1",
+              "requests": 1000,
+              "withError": 10
+            },
+            {
+              "route": "checkout",
+              "start": 100,
+              "end": 200,
+              "version": null,
+              "requests": 100,
+              "withError": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vercel/canary_health_snapshot",
+      "data": {
+        "releasesComplete": true,
+        "trafficComplete": true,
+        "checksComplete": true,
+        "releases": [
+          {
+            "project": "shop",
+            "stage": "trial",
+            "role": "canary",
+            "deployment": "new",
+            "start": 100,
+            "end": 160
+          },
+          {
+            "project": "shop",
+            "stage": "trial",
+            "role": "stable",
+            "deployment": "old",
+            "start": 100,
+            "end": 160
+          }
+        ],
+        "traffic": [
+          {
+            "project": "shop",
+            "deployment": "old",
+            "start": 100,
+            "end": 160,
+            "requests": 1000,
+            "errors": 10
+          },
+          {
+            "project": "shop",
+            "deployment": "new",
+            "start": 100,
+            "end": 160,
+            "requests": 5,
+            "errors": 1
+          }
+        ],
+        "checks": [
+          {
+            "project": "shop",
+            "stage": "trial",
+            "deployment": "new",
+            "check": "unit",
+            "state": "passed"
+          },
+          {
+            "project": "shop",
+            "stage": "trial",
+            "deployment": "new",
+            "check": "smoke",
+            "state": "passed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pagerduty/incident_health_snapshot",
+      "data": {
+        "incidentId": "I7",
+        "openedAt": 35400,
+        "cutoff": 38400,
+        "servicesComplete": true,
+        "historyComplete": true,
+        "services": [
+          {
+            "serviceId": "api"
+          }
+        ],
+        "intervals": [
+          {
+            "serviceId": "api",
+            "start": 37500,
+            "end": 38400,
+            "state": "operational"
+          },
+          {
+            "serviceId": "api",
+            "start": 35400,
+            "end": 36000,
+            "state": "impacted"
+          },
+          {
+            "serviceId": "api",
+            "start": 36000,
+            "end": 37200,
+            "state": "operational"
+          },
+          {
+            "serviceId": "api",
+            "start": 37200,
+            "end": 37500,
+            "state": "impacted"
+          }
+        ]
+      }
+    },
+    {
+      "id": "supabase/connection_pool_diagnostics",
+      "data": {
+        "project": "demo",
+        "series": [
+          {
+            "pool": "primary",
+            "side": "client"
+          }
+        ],
+        "utilization": {
+          "coverage": "complete",
+          "rows": [
+            {
+              "pool": "primary",
+              "side": "client",
+              "minute": 720,
+              "connections": 96,
+              "capacity": 100
+            },
+            {
+              "pool": "primary",
+              "side": "client",
+              "minute": 600,
+              "connections": 95,
+              "capacity": 100
+            }
+          ]
+        },
+        "queues": {
+          "coverage": "complete",
+          "rows": [
+            {
+              "pool": "primary",
+              "side": "client",
+              "minute": 600,
+              "waiting": 2
+            },
+            {
+              "pool": "primary",
+              "side": "client",
+              "minute": 720,
+              "waiting": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "aws-cloudwatch/alarm_triage",
+      "data": {
+        "scopeAlias": "west",
+        "alarmAlias": "latency",
+        "historyCoverage": "complete",
+        "configurationCoverage": "complete",
+        "pointCoverage": "complete",
+        "history": [
+          {
+            "at": 1700000105,
+            "from": "OK",
+            "to": "ALARM",
+            "evaluationEnd": 1700000100
+          }
+        ],
+        "configurations": [
+          {
+            "revision": "r1",
+            "effectiveFrom": 1699999000,
+            "effectiveUntil": 1700000200,
+            "seriesAlias": "p95",
+            "unit": "ms",
+            "periodSeconds": 60,
+            "periods": 3,
+            "required": 2,
+            "comparison": "gt",
+            "threshold": 100,
+            "missingPolicy": null
+          }
+        ],
+        "points": [
+          {
+            "seriesAlias": "p95",
+            "unit": "ms",
+            "periodSeconds": 60,
+            "end": 1699999980,
+            "value": 120
+          },
+          {
+            "seriesAlias": "p95",
+            "unit": "ms",
+            "periodSeconds": 60,
+            "end": 1700000040,
+            "value": 90
+          }
+        ]
+      }
+    }
+  ]
+}

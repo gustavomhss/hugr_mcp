@@ -1,0 +1,90 @@
+import { z } from "zod";
+
+export const description = "Which selected pool sides show high utilization and a positive queue in at least two consecutive minute buckets? Local project readings only, not individual wait durations or causation.";
+const alias = z.string().min(1).max(24).regex(/^[a-zA-Z0-9_-]+$/);
+const minute = z.int().min(0).max(4_102_444_740).multipleOf(60);
+const minutes = z.int().min(1).max(10);
+const count = z.int().min(0).max(1_000_000_000);
+const series = z.strictObject({ pool: alias, side: z.enum(["client", "server"]) });
+const sample = series.extend({ minute });
+const coverage = z.enum(["complete", "partial"]);
+const key = (row: z.infer<typeof series>) => row.pool + "/" + row.side;
+
+export const input = z.strictObject({
+  project: alias.describe("Authorized project alias"),
+  start: minute.max(4_102_444_200).describe("First minute start in Unix seconds, divisible by 60"),
+  minutes: minutes.describe("Number of consecutive one-minute buckets to review"),
+  reviewAtPercent: z.int().min(1).max(100).describe("Inclusive connection utilization threshold in percent"),
+});
+
+export const source = z.strictObject({
+  project: alias,
+  series: z.array(series).min(1).max(4),
+  utilization: z.strictObject({
+    coverage, rows: z.array(sample.extend({ connections: count, capacity: count })).max(40),
+  }),
+  queues: z.strictObject({
+    coverage, rows: z.array(sample.extend({ waiting: count })).max(40),
+  }),
+}).refine(data => {
+  const selected = new Set(data.series.map(key));
+  return selected.size === data.series.length &&
+    [...data.utilization.rows, ...data.queues.rows].every(row => selected.has(key(row)));
+}, "Readings must belong to a unique selected pool side");
+
+const episode = z.strictObject({ start: minute, minutes });
+const gap = z.strictObject({
+  minute,
+  utilization: z.enum(["known", "missing", "conflict", "zero_capacity"]),
+  queue: z.enum(["known", "missing", "conflict"]),
+});
+export const answer = z.strictObject({
+  decision: z.enum(["persistent_observed", "no_persistence_observed", "inconclusive"]),
+  series: z.array(series.extend({
+    highUtilization: z.array(episode).max(5),
+    highWithQueue: z.array(episode).max(5),
+    gaps: z.array(gap).max(10),
+  })).max(4),
+});
+
+function append(runs: z.infer<typeof episode>[], at: number) {
+  const previous = runs.at(-1);
+  if (previous && previous.start + previous.minutes * 60 === at) previous.minutes++;
+  else runs.push({ start: at, minutes: 1 });
+}
+
+type Result = z.infer<typeof answer>;
+export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): Result {
+  if (query.project !== data.project) throw new Error("Project outside host scope");
+  const results = [...data.series].sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)
+    .map<Result["series"][number]>(item => {
+      const highUtilization: z.infer<typeof episode>[] = [];
+      const highWithQueue: z.infer<typeof episode>[] = [];
+      const gaps: z.infer<typeof gap>[] = [];
+      for (let i = 0; i < query.minutes; i++) {
+        const at = query.start + i * 60;
+        const matches = (row: z.infer<typeof sample>) => row.minute === at && key(row) === key(item);
+        const usage = data.utilization.rows.filter(matches);
+        const waits = data.queues.rows.filter(matches);
+        const u = usage[0], w = waits[0];
+        // Identical retransmissions describe one bucket. Never choose between conflicting readings.
+        const utilization = !u ? "missing"
+          : usage.some(r => r.connections !== u.connections || r.capacity !== u.capacity) ? "conflict"
+          : u.capacity === 0 ? "zero_capacity" : "known";
+        const queue = !w ? "missing" : waits.some(r => r.waiting !== w.waiting) ? "conflict" : "known";
+        if (utilization !== "known" || queue !== "known") gaps.push({ minute: at, utilization, queue });
+        if (u && utilization === "known" && u.connections * 100 >= u.capacity * query.reviewAtPercent) {
+          append(highUtilization, at);
+          if (w && queue === "known" && w.waiting > 0) append(highWithQueue, at);
+        }
+      }
+      return { ...item, highUtilization, highWithQueue, gaps };
+    });
+  const persistent = results.some(r => r.highWithQueue.some(e => e.minutes >= 2));
+  const incomplete = data.utilization.coverage === "partial" || data.queues.coverage === "partial"
+    || results.some(r => r.gaps.length > 0);
+  return {
+    decision: persistent ? "persistent_observed" : incomplete ? "inconclusive" : "no_persistence_observed",
+    series: results,
+  };
+}

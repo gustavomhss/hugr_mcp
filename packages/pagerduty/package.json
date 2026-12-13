@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./decision/incident_health_snapshot": "./src/tools/tl_incident_health_snapshot/decision.ts",
     "./grouping-observation-pilot": "./src/tools/tl_alert_grouping_diagnosis/observation.ts",
     "./grouping-session-pilot": "./src/tools/tl_alert_grouping_diagnosis/session.ts",
     "./pilot/related_incident_audit": "./src/tools/tl_related_incident_audit/collection-pilot.ts",

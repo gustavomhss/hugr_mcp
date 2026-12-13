@@ -18,6 +18,8 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./decision/connection_pool_diagnostics": "./src/tools/tl_connection_pool_diagnostics/decision.ts",
+    "./decision/schema_deploy_gate": "./src/tools/tl_schema_deploy_gate/decision.ts",
     "./pilot/pitr_restore_readiness": "./src/tools/tl_pitr_restore_readiness/collection-pilot.ts",
     "./pilot/schema_deploy_gate": "./src/tools/tl_schema_deploy_gate/collection-pilot.ts",
     "./pilot/storage_compliance_snapshot": "./src/tools/tl_storage_compliance_snapshot/collection-pilot.ts",

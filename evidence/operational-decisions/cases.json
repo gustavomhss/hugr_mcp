@@ -1,0 +1,283 @@
+[
+  {
+    "id": "stripe/ops_charge_refund_resolver",
+    "name": "stripe_refund_reconciliation",
+    "query": {
+      "chargeId": "ch1",
+      "asOf": 100
+    },
+    "expected": {
+      "decision": "below",
+      "currency": "usd",
+      "capturedMinor": 150,
+      "approvedMinor": 100,
+      "confirmedMinor": 60,
+      "pendingMinor": 25,
+      "confirmedMinusApprovedMinor": -40,
+      "uncoveredMinor": 15,
+      "approvedIds": [
+        "ask1"
+      ],
+      "confirmedIds": [
+        "r1"
+      ],
+      "pendingIds": [
+        "r2"
+      ],
+      "issues": []
+    }
+  },
+  {
+    "id": "stripe/payment_failure_triage",
+    "name": "stripe_order_recovery",
+    "query": {
+      "windowStart": 100,
+      "windowEnd": 200,
+      "cutoff": 250
+    },
+    "expected": {
+      "coverage": "complete",
+      "duplicateEvents": 1,
+      "unlinkedAttempts": 0,
+      "conflictingAttempts": 0,
+      "failedAttempts": 3,
+      "resolvedAttempts": 4,
+      "pendingAttempts": 1,
+      "recovered": 1,
+      "failedOnly": 0,
+      "succeededWithoutPriorFailure": 0,
+      "inconclusive": 1,
+      "orders": [
+        {
+          "order": "A",
+          "outcome": "recovered",
+          "failed": 2,
+          "succeeded": 1,
+          "pending": 0
+        },
+        {
+          "order": "B",
+          "outcome": "pending",
+          "failed": 1,
+          "succeeded": 0,
+          "pending": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "supabase/schema_deploy_gate",
+    "name": "supabase_migration_integrity",
+    "query": {
+      "revision": "v9",
+      "environment": "stage"
+    },
+    "expected": {
+      "result": "divergence",
+      "coverage": "partial",
+      "applied": 3,
+      "matching": 1,
+      "appliedPrefix": 3,
+      "verifiedPrefix": 1,
+      "firstObservedMismatch": "B",
+      "extras": [],
+      "unresolvedExtras": [],
+      "conflicts": [],
+      "plan": [
+        {
+          "id": "A",
+          "application": "applied",
+          "content": "match",
+          "afterGap": false,
+          "afterUnknown": false
+        },
+        {
+          "id": "B",
+          "application": "applied",
+          "content": "mismatch",
+          "afterGap": false,
+          "afterUnknown": false
+        },
+        {
+          "id": "C",
+          "application": "applied",
+          "content": "missing_history_hash",
+          "afterGap": false,
+          "afterUnknown": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "sentry/deploy_regression_report",
+    "name": "sentry_release_comparison",
+    "query": {
+      "release": "v2",
+      "environment": "prod"
+    },
+    "expected": {
+      "state": "observed",
+      "outsideWindow": 0,
+      "duplicates": 0,
+      "windows": [
+        {
+          "route": "checkout",
+          "start": 100,
+          "end": 200,
+          "release": {
+            "requests": 1000,
+            "withError": 20,
+            "ratePercent": 2
+          },
+          "previous": {
+            "requests": 1000,
+            "withError": 10,
+            "ratePercent": 1
+          },
+          "unknownVersionRequests": 100,
+          "otherVersionRequests": 0,
+          "deltaPercentagePoints": 1,
+          "assignedRate": "higher"
+        }
+      ]
+    }
+  },
+  {
+    "id": "vercel/canary_health_snapshot",
+    "name": "vercel_canary_comparison",
+    "query": {
+      "project": "shop",
+      "stage": "trial",
+      "minimumRequests": 100
+    },
+    "expected": {
+      "comparison": "inconclusive",
+      "reasons": [
+        "canary_below_minimum"
+      ],
+      "canary": {
+        "deployment": "new",
+        "requests": 5,
+        "errors": 1,
+        "errorPercent": 20
+      },
+      "stable": {
+        "deployment": "old",
+        "requests": 1000,
+        "errors": 10,
+        "errorPercent": 1
+      },
+      "differencePoints": 19,
+      "alignedWindows": 1,
+      "canaryChecks": {
+        "passed": 2,
+        "failed": 0,
+        "unresolved": 0,
+        "complete": true
+      }
+    }
+  },
+  {
+    "id": "pagerduty/incident_health_snapshot",
+    "name": "pagerduty_recovery_stability",
+    "query": {
+      "incidentId": "I7",
+      "minimumStableMinutes": 30
+    },
+    "expected": {
+      "coverage": "complete",
+      "services": [
+        {
+          "serviceId": "api",
+          "decision": "too_short",
+          "observedOperationalSince": 37500,
+          "continuousSeconds": 900,
+          "relapseTimes": [
+            37200
+          ],
+          "uncertainIntervals": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "supabase/connection_pool_diagnostics",
+    "name": "supabase_pool_pressure",
+    "query": {
+      "project": "demo",
+      "start": 600,
+      "minutes": 3,
+      "reviewAtPercent": 90
+    },
+    "expected": {
+      "decision": "inconclusive",
+      "series": [
+        {
+          "pool": "primary",
+          "side": "client",
+          "highUtilization": [
+            {
+              "start": 600,
+              "minutes": 1
+            },
+            {
+              "start": 720,
+              "minutes": 1
+            }
+          ],
+          "highWithQueue": [
+            {
+              "start": 600,
+              "minutes": 1
+            },
+            {
+              "start": 720,
+              "minutes": 1
+            }
+          ],
+          "gaps": [
+            {
+              "minute": 660,
+              "utilization": "missing",
+              "queue": "missing"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "aws-cloudwatch/alarm_triage",
+    "name": "cloudwatch_alarm_explanation",
+    "query": {
+      "alarmAlias": "latency",
+      "transitionAt": 1700000105
+    },
+    "expected": {
+      "revision": "r1",
+      "reportedState": "ALARM",
+      "condition": "unknown",
+      "agreement": "unknown",
+      "reason": "missing_policy_unknown",
+      "observedBreaches": 1,
+      "observedWithin": 1,
+      "missing": 1,
+      "unresolved": 0,
+      "conflicts": 0,
+      "slots": [
+        {
+          "end": 1699999980,
+          "status": "breach"
+        },
+        {
+          "end": 1700000040,
+          "status": "within"
+        },
+        {
+          "end": 1700000100,
+          "status": "missing"
+        }
+      ]
+    }
+  }
+]

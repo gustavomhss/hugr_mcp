@@ -18,6 +18,8 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./decision/payment_failure_triage": "./src/tools/tl_payment_failure_triage/decision.ts",
+    "./decision/ops_charge_refund_resolver": "./src/tools/tl_ops_charge_refund_resolver/decision.ts",
     "./pilot/cancellation_spike_analysis": "./src/tools/tl_cancellation_spike_analysis/collection-pilot.ts",
     "./pilot/card_cancellation_verifier": "./src/tools/tl_card_cancellation_verifier/collection-pilot.ts",
     "./pilot/dispute_portfolio_review": "./src/tools/tl_dispute_portfolio_review/collection-pilot.ts",

@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./decision/canary_health_snapshot": "./src/tools/tl_canary_health_snapshot/decision.ts",
     "./pilot/canary_rollback_context": "./src/tools/tl_canary_rollback_context/collection-pilot.ts",
     "./pilot/edge_config_investigation": "./src/tools/tl_edge_config_investigation/collection-pilot.ts",
     "./pilot/feature_flag_deployment_state": "./src/tools/tl_feature_flag_deployment_state/collection-pilot.ts",

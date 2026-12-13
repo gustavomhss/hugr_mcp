@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./decision/deploy_regression_report": "./src/tools/tl_deploy_regression_report/decision.ts",
     "./pilot/postmortem_builder": "./src/tools/tl_postmortem_builder/collection-pilot.ts",
     "./pilot/pre_deploy_baseline_snapshot": "./src/tools/tl_pre_deploy_baseline_snapshot/collection-pilot.ts",
     "./pilot/replay_evidence_harvest": "./src/tools/tl_replay_evidence_harvest/collection-pilot.ts",
