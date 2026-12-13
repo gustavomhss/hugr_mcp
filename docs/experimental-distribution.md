@@ -13,13 +13,13 @@ The package includes [six opt-in investigations](investigations.md) that combine
 Use Node.js 22.12+ with `npx`. This command downloads the versioned GitHub release and lists the input schemas without provider credentials.
 
 ```sh
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0/hugr-mcp-1.0.0.tgz hugr-mcp --provider-schemas
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.1/hugr-mcp-1.0.1.tgz hugr-mcp --provider-schemas
 ```
 
 To verify the archive before running it, download it with the matching build receipt and checksums, run `sha256sum --check SHA256SUMS` in the download directory and use that local copy.
 
 ```sh
-npx --offline --yes --ignore-scripts --package="$PWD/hugr-mcp-1.0.0.tgz" hugr-mcp --provider-schemas
+npx --offline --yes --ignore-scripts --package="$PWD/hugr-mcp-1.0.1.tgz" hugr-mcp --provider-schemas
 ```
 
 All 108 IDs already exist in `catalog/inventory.json`. Version 1.0 covers the operational interface. The separate offline qualification and inventory lifecycle remain unchanged. Local `--schemas` describes the 38 source analyzers, while `--provider-schemas` describes all 108 host-configured questions. A provider selection remains limited to 38 sources per process. The archive acceptance gate verifies installation and parity against the retained synthetic cases. Live account compatibility, operational utility and production adoption need their own evidence.
@@ -57,7 +57,7 @@ The `Experimental decision artifact` lane must establish:
 To repeat the consumer check from a prepared checkout before publication, run the following command.
 
 ```sh
-node packages/runtime/test/beta-smoke.mjs --archive "$PWD/dist/experimental/hugr-mcp-1.0.0.tgz"
+node packages/runtime/test/beta-smoke.mjs --archive "$PWD/dist/experimental/hugr-mcp-1.0.1.tgz"
 ```
 
 After publication, `node packages/runtime/test/beta-smoke.mjs --published` uses an empty cache and fetches the tagged archive through the public GitHub URL. This separate check needs network access to GitHub. No provider credentials are required.

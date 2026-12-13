@@ -2,7 +2,8 @@
 
 ## Choose the right launcher
 
-- **RC2, RC1 or beta 2.** Update both the archive URL and the executable name. Replace `hugr-mcp-experimental` with `hugr-mcp`. Preserve the original mode and absolute path. Use [client examples](clients.md) for the new prefix. Check `--version` for `1.0.0` before connecting.
+- **1.0.0.** Pin 1.0.1 and restart. Recreate guided incident cases with an exclusive end after launch for a current PagerDuty reading. Keep historical cases for replay. See the [patch notes](releases/v1.0.1.md) for synthetic markers and new coverage gaps.
+- **RC2, RC1 or beta 2.** Update both the archive URL and the executable name. Replace `hugr-mcp-experimental` with `hugr-mcp`. Preserve the original mode and absolute path. Use [client examples](clients.md) for the new prefix. Check `--version` for `1.0.1` before connecting.
 - **Offline v0.1.0.** Keep that archive pinned or use its extracted launcher. A global install can shadow the command. Its tool names and observation format differ from 1.0. Use a new server entry for operational questions.
 - **Investigation cases.** Recheck existing cases with `--investigation-plan`. The plan now rejects invalid local query fields before contacting any remote provider.
 

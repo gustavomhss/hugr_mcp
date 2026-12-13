@@ -53,6 +53,7 @@ export const answer = z.strictObject({
     route: alias, baselineSamples: samples.nullable(), recentSamples: samples.nullable(),
     baselineP95Ms: bound.nullable(), recentP95Ms: bound.nullable(),
   })).max(32),
+  addedRoutes: z.array(z.strictObject({route:alias, recentSamples:samples.positive()})).min(1).max(32).optional(),
   worsenedRoutes: z.array(alias).max(32), duplicates: z.int().min(0).max(32),
 });
 type Result = z.infer<typeof answer>;
@@ -120,14 +121,23 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   }
   if (!complete) return {...result,state:"partial"};
   if (!routes.length) return {...result,state:"no_data"};
-  if (result.routes.some(r => !r.baselineSamples || !r.recentSamples)) return {...result,state:"missing_pair"};
-  const a = routes.map(r => before.get(r)!), b = routes.map(r => after.get(r)!);
-  const compare=(bounds:number[] | null)=>({baselineP95Ms:p95(bounds,a,a.map(sum)),
-    recentP95Ms:p95(bounds,b,b.map(sum)),reweightedP95Ms:p95(bounds,b,a.map(sum))});
+  // A complete sampled table can omit routes with no traffic. Every positive
+  // baseline weight needs a recent distribution, even for a very small route.
+  const baseline = result.routes.filter(r => r.baselineSamples);
+  if (!baseline.length || baseline.some(r => !r.recentSamples)) return {...result,state:"missing_pair"};
+  const recent = result.routes.filter(r => r.recentSamples);
+  const added = recent.filter(r => !r.baselineSamples);
+  if (added.length) result.addedRoutes = added.map(r => ({route:r.route, recentSamples:r.recentSamples!}));
+  const original = baseline.map(r => before.get(r.route)!);
+  const paired = baseline.map(r => after.get(r.route)!);
+  const allRecent = recent.map(r => after.get(r.route)!);
+  const weights = original.map(sum);
+  const compare=(bounds:number[] | null)=>({baselineP95Ms:p95(bounds,original,weights),
+    recentP95Ms:p95(bounds,allRecent,allRecent.map(sum)),reweightedP95Ms:p95(bounds,paired,weights)});
   if (raw) {
     const exact=compare(null);
     result.exact={...exact,deltaMs:exact.reweightedP95Ms-exact.baselineP95Ms,
-      worsenedRoutes:result.routes.filter(r=>r.exact!.recentP95Ms!>r.exact!.baselineP95Ms!).map(r=>r.route)};
+      worsenedRoutes:baseline.filter(r=>r.exact!.recentP95Ms!>r.exact!.baselineP95Ms!).map(r=>r.route)};
   }
   const histogram=compare(data.upperMs);
   return {...result,state:"compared",...histogram,histogramRanges:{baseline:interval(histogram.baselineP95Ms),

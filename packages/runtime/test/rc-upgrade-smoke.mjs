@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -13,6 +13,10 @@ import { archive, packageName, version } from "../bin/release.mjs";
 
 const [current, previous] = process.argv.slice(2);
 assert(current && process.argv.length <= 4 && isAbsolute(current) && (!previous || isAbsolute(previous)));
+const launcher = await realpath(current);
+const expected = (flag, path) => launcher.endsWith(join("bin", packageName + ".mjs"))
+  ? { command: process.execPath, args: [launcher, flag, path] }
+  : { command: "npx", args: ["--yes", "--ignore-scripts", "--package=" + archive, packageName, flag, path] };
 const directory = await mkdtemp(join(tmpdir(), "hugr upgrade "));
 const env = { HOME: directory, PATH: "", HUGR_MCP_HISTORY_KEY: randomBytes(32).toString("hex") };
 const root = join(directory, "old");
@@ -43,8 +47,7 @@ try {
       rows: [{ subscription: "sub_A", price: "price_A", from: 1699999900, until: 1699999999 }] } };
   const answers = ["catalog", "stripe", "stripe/cancellation_spike_analysis", JSON.stringify(options), "", "", ""];
   const configText = run(current, ["--init", price], undefined, answers.join("\n"));
-  assert.deepEqual(JSON.parse(configText).mcpServers.hugr.args,
-    ["--yes", "--ignore-scripts", "--package=" + archive, packageName, "--providers", price]);
+  assert.deepEqual(JSON.parse(configText).mcpServers.hugr, expected("--providers", price));
   const inert = { ...env, STRIPE_SECRET_KEY: "synthetic" };
   const preflight = JSON.parse(run(current, ["--preflight", price], undefined, "", inert));
   assert.equal(preflight.status, "configuration_valid");
@@ -52,8 +55,7 @@ try {
   if (previous) run(previous, ["--preflight", price], /invalid_config/, "", inert);
   const shop = join(directory, "shop.json");
   const wizard = run(current, ["--init", shop], undefined, "investigate\ndemo\nall\n");
-  assert.deepEqual(JSON.parse(wizard).mcpServers.hugr.args,
-    ["--yes", "--ignore-scripts", "--package=" + archive, packageName, "--investigate", shop]);
+  assert.deepEqual(JSON.parse(wizard).mcpServers.hugr, expected("--investigate", shop));
   assert.equal(json(current, "--investigation-plan", shop).questions.length, 6);
   const sources = [];
   for (const group of ["aws-metrics", "aws-records", "cloudflare", "pagerduty", "sentry", "stripe", "supabase", "vercel"]) {

@@ -87,7 +87,7 @@ jobs:
       - name: Verify scoped provider reads with simulated APIs and production dependencies
         working-directory: packages/runtime
         run: |
-          node --import tsx --test bin/configure.test.mjs providers/*.test.mjs providers/tasks/*.test.mjs
+          node --import tsx --test bin/configure*.test.mjs providers/*.test.mjs providers/tasks/*.test.mjs
           node bin/local-decisions.mjs --provider-schemas > "$RUNNER_TEMP/provider-schemas.json"
           node --import tsx test/provider-decisions-smoke.mjs
           node test/provider-tasks.mjs --all
@@ -157,7 +157,7 @@ jobs:
           mkdir "$target"
           npm install --prefix "$target" --offline --ignore-scripts --no-fund --no-audit "$PWD/dist/experimental/$archive"
           launcher="$target/node_modules/hugr-mcp/bin/hugr-mcp.mjs"
-          test "$("$target/node_modules/.bin/hugr-mcp" --version)" = "1.0.0"
+          test "$("$target/node_modules/.bin/hugr-mcp" --version)" = "1.0.1"
           node packages/runtime/test/stable-incident.mjs "$launcher"
           node packages/runtime/test/stable-diagnostics.mjs "$launcher"
           node packages/runtime/test/beta-smoke.mjs "$launcher"

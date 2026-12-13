@@ -19,6 +19,7 @@ export function defineObservationTool<I extends z.ZodType, F extends z.ZodType>(
   description: string;
   input: I;
   findings: F;
+  queryIssue?: (input: z.output<I>) => { field: string; hint: string } | undefined;
   run: (input: z.output<I>, signal: AbortSignal) => Promise<unknown>;
 }): LocalTool {
   if (!qualifiedId.test(config.id) || !localName.test(config.name) || !config.description.trim()) {
@@ -47,6 +48,10 @@ export function defineObservationTool<I extends z.ZodType, F extends z.ZodType>(
       }
       if (!parsed.success) return errorResult("invalid_arguments");
       try {
+        // Only reviewed, static instructions may accompany an out-of-scope query.
+        const issue = config.queryIssue?.(parsed.data);
+        if (issue) return { isError: true, content: [{ type: "text",
+          text: JSON.stringify({ error: "tool_failed", field: issue.field, hint: issue.hint }) }] };
         const findings = await config.run(parsed.data, signal);
         if (signal.aborted) return errorResult("cancelled");
         const result = prepareObservationEnvelope(config.name, {
