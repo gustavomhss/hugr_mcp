@@ -4,6 +4,10 @@ A payment can fail twice and still succeed. An incident can look healthy at a si
 
 These are 38 isolated variants of existing inventory IDs. They use the existing runtime and [observation protocol](../../docs/observation-result.md). The qualified 108-tool CLI, catalog and standalone release stay unchanged. No provider sessions, credentials, write operations or automatic remediation are involved.
 
+## Optional provider reads
+
+The [provider guide](../../packages/runtime/providers/README.md) describes a separate opt-in startup mode for these 38 decisions. It reads selected APIs with host credentials and combines responses with independent records where required. The examples below use local files only.
+
 ## Try the 38 examples
 
 From the repository root with Node 22.12+ and the frozen workspace dependencies installed, run the official-client check. It starts the stdio host in a separate process and prints each query and answer.

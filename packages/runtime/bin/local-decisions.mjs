@@ -52,22 +52,32 @@ async function migrations(dir, revision, historyPath) {
   return { version: 1, sources: [{ id: "supabase/schema_deploy_gate", data: { manifest, history } }] };
 }
 
+const args = process.argv.slice(2);
+const provider = args[0] === "--providers" || args[0] === "--provider-schemas";
+let providerError;
 try {
-  const args = process.argv.slice(2);
   const fromSql = args[0] === "--migrations";
-  if (args.length !== (fromSql ? 4 : 1)) throw Error();
+  if (args.length !== (fromSql ? 4 : args[0] === "--providers" ? 2 : 1)) throw Error();
   await import("tsx");
   const { bindDecisions, sourceSchemas } = await import("../src/candidates/operational-decisions.ts");
-  if (args[0] === "--schemas") {
-    process.stdout.write(JSON.stringify(sourceSchemas(), null, 2) + "\n");
+  const remote = provider ? await import("../providers/session.mjs") : null;
+  if (provider) providerError = (await import("../providers/transport.mjs")).CollectionFailure;
+  if (args[0] === "--schemas" || args[0] === "--provider-schemas") {
+    process.stdout.write(JSON.stringify(provider ? remote.providerSchemas() : sourceSchemas(), null, 2) + "\n");
   } else {
     const { createLocalServer } = await import("../src/server.ts");
     const { readResultTextMode } = await import("../src/result-text.ts");
-    const tools = bindDecisions(fromSql ? await migrations(args[1], args[2], args[3]) : await loadFile(args[0]));
+    const tools = provider
+      ? await remote.collectDecisions(await loadFile(args[1]))
+      : bindDecisions(fromSql ? await migrations(args[1], args[2], args[3]) : await loadFile(args[0]));
     const server = createLocalServer(tools, { textMode: readResultTextMode(process.env.HUGR_MCP_TEXT_MODE) });
     await server.connect(new StdioServerTransport());
   }
-} catch {
-  process.stderr.write("Local decisions failed to start. Check workspace dependencies and the version 1 source file (maximum 1 MiB). Use --schemas for data formats.\n");
+} catch (error) {
+  if (provider) {
+    const reason = providerError && error instanceof providerError
+      ? [error.id, error.code].filter(Boolean).join(" ") : "invalid_setup";
+    process.stderr.write("Provider decisions failed to start (" + reason + "). See --provider-schemas.\n");
+  } else process.stderr.write("Local decisions failed to start. Check workspace dependencies and the version 1 source file (maximum 1 MiB). Use --schemas for data formats.\n");
   process.exitCode = 1;
 }

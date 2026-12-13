@@ -1,0 +1,218 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+
+const alias = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,15}$/);
+const time = z.int().min(0).max(4102444799);
+const amount = z.int().min(0).max(1e12);
+const currency = z.string().regex(/^[a-z]{3}$/);
+const native = prefix => z.string().regex(new RegExp("^" + prefix + "_[A-Za-z0-9_]{1,128}$"));
+const unique = (rows, key) => new Set(rows.map(r => r[key])).size === rows.length;
+const selected = (schema, max) => z.array(schema).min(1).max(max)
+  .refine(rows => unique(rows, "id") && unique(rows, "alias"));
+const complete = rows => ({ coverage: "complete", rows });
+function check(valid) {
+  if (!valid) throw Error("stripe_inconsistent_observation");
+}
+function label(prefix, id) {
+  return prefix + createHash("sha256").update(id).digest("hex").slice(0, 15);
+}
+
+async function read(io, path, schema) {
+  return z.object(schema).parse((await io.get(path)).body);
+}
+
+async function list(io, path, query, fields, max) {
+  const size = Math.min(50, max);
+  const page = z.object({
+    object: z.literal("list"), url: z.literal(path), has_more: z.boolean(),
+    data: z.array(z.object(fields)).max(size),
+  });
+  const rows = [];
+  for (;;) {
+    const cursor = rows.length ? { starting_after: rows.at(-1).id } : {};
+    const { body } = await io.get(path, { ...query, limit: String(size), ...cursor });
+    const { data, has_more } = page.parse(body);
+    check(data.length || (!has_more && !rows.length));
+    rows.push(...data);
+    check(rows.length <= max && unique(rows, "id"));
+    if (!has_more) return rows;
+    check(rows.length < max);
+  }
+}
+
+const refunds = {
+  config: z.strictObject({
+    account: alias, charge: alias, id: native("ch"), live: z.boolean(), capturedAt: time,
+    requests: z.array(z.strictObject({
+      id: alias, at: time, currency, amountMinor: amount.nullable(),
+      state: z.enum(["approved", "submitted", "declined", "withdrawn", "unknown"]),
+    })).max(16),
+  }),
+  scope: (o, now) => ({ chargeId: o.charge, asOf: now }),
+  async collect(o, io) {
+    const charge = await read(io, "/v1/charges/" + o.id, {
+      object: z.literal("charge"), id: z.literal(o.id), livemode: z.literal(o.live),
+      captured: z.literal(true), amount_captured: amount, created: time, currency,
+    });
+    check(charge.created <= o.capturedAt && o.capturedAt <= io.now && o.requests.every(r => r.at <= io.now));
+    const rows = await list(io, "/v1/refunds", { charge: o.id }, {
+      object: z.literal("refund"), id: native("re"), charge: z.literal(o.id),
+      currency: z.literal(charge.currency), amount, created: time, status: z.string().min(1),
+    }, 32);
+    const identity = { chargeId: o.charge, currency: charge.currency };
+    return {
+      account: o.account, through: io.now,
+      charges: complete([{ ...identity, at: o.capturedAt, capturedMinor: charge.amount_captured }]),
+      requests: complete(o.requests.map(r => ({ ...r, chargeId: o.charge }))),
+      refunds: complete(rows.map(r => {
+        check(o.capturedAt <= r.created && r.created <= io.now);
+        const state = r.status === "succeeded" ? "confirmed"
+          : ["pending", "failed", "canceled"].includes(r.status) ? r.status : "unknown";
+        return { ...identity, id: label("r", r.id), at: io.now, amountMinor: r.amount, state };
+      })),
+    };
+  },
+};
+
+const payments = {
+  config: z.strictObject({
+    live: z.boolean(),
+    orders: selected(z.strictObject({ id: native("pi"), alias }), 15),
+  }),
+  scope: (_, now) => ({ cutoff: now }),
+  async collect(o, io) {
+    const orders = [], events = [];
+    for (const { id, alias: order } of o.orders) {
+      const intent = await read(io, "/v1/payment_intents/" + id, {
+        id: z.literal(id), object: z.literal("payment_intent"), created: time, livemode: z.literal(o.live),
+      });
+      check(intent.created <= io.now);
+      orders.push({ order, createdAt: intent.created });
+      const charges = await list(io, "/v1/charges", { payment_intent: id }, {
+        object: z.literal("charge"), id: native("ch"), payment_intent: z.literal(id),
+        created: time, status: z.enum(["failed", "pending", "succeeded"]), livemode: z.literal(o.live),
+      }, 64);
+      for (const c of charges) {
+        check(c.created >= intent.created && c.created <= io.now && events.length < 64);
+        events.push({ order, attempt: label("a", c.id), event: label("e", c.id), at: c.created, state: c.status });
+      }
+    }
+    check(unique(events, "attempt"));
+    return { coveredFrom: 0, coveredThrough: io.now, ordersComplete: true, eventsComplete: true, orders, events };
+  },
+};
+
+const capabilities = {
+  config: z.strictObject({
+    account: alias, id: native("acct"), baselineAt: time,
+    capabilities: selected(z.strictObject({
+      id: z.string().regex(/^[a-z][a-z0-9_]{0,100}$/), alias,
+      previousDue: z.array(z.string().min(1).max(255)).max(5), previousDeadline: time.nullable(),
+    }), 6),
+  }),
+  scope: o => ({ account: o.account }),
+  async collect(o, io) {
+    check(o.baselineAt < io.now);
+    const previous = [], current = [];
+    const row = (capability, due, deadline) => ({
+      capability, coverage: "complete", requirements: due.map(d => label("q", d)), deadline,
+    });
+    for (const c of o.capabilities) {
+      const { requirements } = await read(io, "/v1/accounts/" + o.id + "/capabilities/" + c.id, {
+        object: z.literal("capability"), id: z.literal(c.id), account: z.literal(o.id),
+        requirements: z.object({
+          currently_due: z.array(z.string().min(1).max(255)).max(5), current_deadline: time.nullable(),
+        }),
+      });
+      previous.push(row(c.alias, c.previousDue, c.previousDeadline));
+      current.push(row(c.alias, requirements.currently_due, requirements.current_deadline));
+    }
+    return { captures: [
+      { account: o.account, at: o.baselineAt, ...complete(previous) },
+      { account: o.account, at: io.now, ...complete(current) },
+    ] };
+  },
+};
+
+const planScope = { account: alias, live: z.boolean(), price: native("price"), plan: alias };
+async function subscriptions(o, io, filter, max) {
+  const rows = await list(io, "/v1/subscriptions", { price: o.price, ...filter }, {
+    object: z.literal("subscription"), id: native("sub"), livemode: z.literal(o.live),
+    start_date: time, ended_at: time.nullable(),
+    status: z.enum(["canceled", "incomplete_expired", "active", "trialing", "incomplete", "past_due", "paused", "unpaid"]),
+    items: z.object({
+      object: z.literal("list"), has_more: z.literal(false),
+      data: z.array(z.object({ price: z.object({ id: z.literal(o.price), product: native("prod") }) })).length(1),
+    }),
+    ...(filter.customer ? { customer: z.literal(filter.customer) } : {}),
+  }, max);
+  for (const r of rows) {
+    check(r.start_date <= io.now && (r.ended_at !== null) === ["canceled", "incomplete_expired"].includes(r.status));
+    check(r.ended_at === null || (r.start_date <= r.ended_at && r.ended_at <= io.now));
+  }
+  return rows;
+}
+
+const cancellations = {
+  config: z.strictObject({ ...planScope, fixedLifetimePrice: z.literal(true) }),
+  scope: o => ({ plan: o.plan }),
+  async collect(o, io) {
+    const rows = await subscriptions(o, io, { status: "all" }, 128);
+    const starts = rows.map(r => ({ id: label("s", r.id), plan: o.plan, startedAt: r.start_date }));
+    check(unique(starts, "id"));
+    return {
+      account: o.account, through: io.now, subscriptions: complete(starts),
+      terminations: complete(rows.filter(r => r.ended_at !== null).map(r => ({
+        event: label("e", r.id), subscription: label("s", r.id), at: r.ended_at,
+        reason: r.status === "canceled" ? "cancelled" : "expired",
+      }))),
+    };
+  },
+};
+
+const entitlements = {
+  config: z.strictObject({
+    ...planScope, product: native("prod"), feature: alias, featureId: native("feat"),
+    customers: selected(z.strictObject({ id: native("cus"), alias }), 14),
+  }),
+  scope: (o, now) => ({ feature: o.feature, asOf: now }),
+  async collect(o, io) {
+    const mode = z.literal(o.live);
+    await read(io, "/v1/prices/" + o.price, {
+      object: z.literal("price"), id: z.literal(o.price), product: z.literal(o.product), livemode: mode,
+    });
+    const grants = await list(io, "/v1/products/" + o.product + "/features", {}, {
+      object: z.literal("product_feature"), id: native("prodft"), livemode: mode,
+      entitlement_feature: z.object({ object: z.literal("entitlements.feature"), id: native("feat"), livemode: mode }),
+    }, 100);
+    check(grants.filter(g => g.entitlement_feature.id === o.featureId).length === 1);
+    const interval = { start: io.now, end: null, plan: o.plan };
+    const rows = [], observations = [];
+    for (const { id: customer, alias: recipient } of o.customers) {
+      const active = await subscriptions(o, io, { customer, status: "active" }, 64);
+      if (!active.length) continue;
+      for (const s of active) {
+        check(s.status === "active" && s.items.data[0].price.product === o.product && rows.length < 64);
+        rows.push({ id: label("s", s.id), recipient, ...interval });
+      }
+      const entries = await list(io, "/v1/entitlements/active_entitlements", { customer }, {
+        object: z.literal("entitlements.active_entitlement"), id: native("ent"), feature: native("feat"), livemode: mode,
+      }, 100);
+      observations.push({ at: io.now, recipient, feature: o.feature,
+        result: entries.some(e => e.feature === o.featureId) ? "present" : "confirmed_absent" });
+    }
+    check(unique(rows, "id"));
+    return {
+      account: o.account, through: io.now, grants: complete([{ ...interval, id: "grant", feature: o.feature }]),
+      subscriptions: complete(rows), observations: complete(observations),
+    };
+  },
+};
+
+export const collectors = {
+  "stripe/account_capability_inspector": capabilities,
+  "stripe/cancellation_spike_analysis": cancellations,
+  "stripe/entitlement_rollout_verifier": entitlements,
+  "stripe/ops_charge_refund_resolver": refunds,
+  "stripe/payment_failure_triage": payments,
+};

@@ -1,0 +1,206 @@
+import { z } from "zod";
+
+const alias = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,23}$/);
+const timestamp = z.int().min(0).max(253402300799);
+const minute = timestamp.multipleOf(60);
+const iso = seconds => new Date(seconds * 1000).toISOString();
+const epoch = value => Date.parse(z.iso.datetime({ offset: true }).parse(value)) / 1000;
+const units = z.int().min(0).max(1_000_000_000);
+const distinct = values => new Set(values).size === values.length;
+const resources = (name, max) => z.array(z.strictObject({ alias, name })).min(1).max(max)
+  .refine(rows => distinct(rows.map(r => r.alias)) && distinct(rows.map(r => r.name)));
+
+function check(condition) {
+  if (!condition) throw new Error("Invalid or incomplete AWS observation");
+}
+
+async function pages(io, service, operation, input, key, limit, token, requestKey = token) {
+  const rows = [], seen = new Set();
+  let args = input;
+  for (let page = 0; page < 12; page++) {
+    const result = await io.aws(service, operation, args);
+    check(Array.isArray(result[key]) && result[key].length + rows.length <= limit);
+    rows.push(...result[key]);
+    if (result[token] === undefined) return rows;
+    const next = z.string().min(1).max(8192).parse(result[token]);
+    check(!seen.has(next));
+    seen.add(next);
+    args = { ...input, [requestKey]: next };
+  }
+  throw new Error("AWS page budget exceeded");
+}
+
+async function statistics(io, metric, start, end) {
+  check(start >= io.now - 14 * 86400 && end <= io.now);
+  const { Label, Datapoints } = await io.aws("cloudwatch", "get-metric-statistics", {
+    ...metric, StartTime: iso(start), EndTime: iso(end),
+  });
+  check(Label === metric.MetricName && Array.isArray(Datapoints) && Datapoints.length <= 12);
+  const points = new Map();
+  for (const point of Datapoints) {
+    const at = epoch(point.Timestamp);
+    check(at >= start && at < end && (at - start) % metric.Period === 0 &&
+      !points.has(at) && point.Unit === metric.Unit);
+    points.set(at, z.number().min(-1e15).max(1e15).parse(point[metric.Statistics[0]]));
+  }
+  return points;
+}
+
+const names = { system: "System", guest: "Instance", storage: "AttachedEBS" };
+const health = {
+  scope: ({ group }) => ({ group }),
+  config: z.strictObject({
+    scopeAlias: alias, group: alias, start: minute, periods: z.int().min(1).max(12),
+    instances: resources(z.string().regex(/^i-(?:[0-9a-f]{8}|[0-9a-f]{17})$/), 6),
+    checks: z.array(z.enum(Object.keys(names))).min(1).max(3).refine(distinct),
+  }),
+  async collect({ scopeAlias, group, instances, checks, start, periods }, io) {
+    const gridEnd = start + periods * 60, readings = [];
+    for (const { name, alias: instance } of instances) {
+      const grid = new Map();
+      for (const kind of checks) {
+        const points = await statistics(io, {
+          Namespace: "AWS/EC2", MetricName: "StatusCheckFailed_" + names[kind],
+          Dimensions: [{ Name: "InstanceId", Value: name }],
+          Period: 60, Statistics: ["Maximum"], Unit: "Count",
+        }, start, gridEnd);
+        for (const [at, value] of points) {
+          check(value === 0 || value === 1);
+          // EC2 performs these status checks on running instances only.
+          const row = grid.get(at) ?? { at, instance, state: "running", system: null, guest: null, storage: null };
+          row[kind] = value ? "failed" : "ok";
+          grid.set(at, row);
+        }
+      }
+      readings.push(...[...grid.values()].sort((a, b) => a.at - b.at));
+    }
+    const complete = readings.length === instances.length * periods &&
+      readings.every(row => checks.every(kind => row[kind] !== null));
+    return { scopeAlias, group, coverage: complete ? "complete" : "partial", periodSeconds: 60,
+      gridStart: start, gridEnd, instances: instances.map(r => r.alias), checks, readings };
+  },
+};
+
+const lambda = {
+  config: z.strictObject({
+    scopeAlias: alias, functions: resources(z.string().regex(/^[A-Za-z0-9_-]{1,64}$/), 26),
+  }),
+  async collect({ scopeAlias, functions }, io) {
+    const { AccountLimit, AccountUsage } = await io.aws("lambda", "get-account-settings", {});
+    const quota = units.parse(AccountLimit.ConcurrentExecutions);
+    const unreserved = units.parse(AccountLimit.UnreservedConcurrentExecutions);
+    const inventory = await pages(io, "lambda", "list-functions", {}, "Functions", 64, "NextMarker", "Marker");
+    const discovered = inventory.map(r => r.FunctionName);
+    check(distinct(discovered) && discovered.every(n => typeof n === "string" && n.length > 0));
+    const complete = discovered.length === AccountUsage.FunctionCount && discovered.length === functions.length &&
+      functions.every(f => discovered.includes(f.name));
+    const rows = [];
+    for (const { alias: id, name } of functions) {
+      if (!discovered.includes(name)) continue;
+      const data = await io.aws("lambda", "get-function-concurrency", { FunctionName: name });
+      const { ReservedConcurrentExecutions } = z.strictObject({ ReservedConcurrentExecutions: units.optional() }).parse(data);
+      rows.push({ id, reserved: ReservedConcurrentExecutions ?? "unconfigured" });
+    }
+    return { scopeAlias, capturedAt: io.now, coverage: complete ? "complete" : "partial",
+      quota, unreserved, functions: rows };
+  },
+};
+
+const logs = {
+  scope: ({ service }) => ({ service }),
+  config: z.strictObject({
+    scopeAlias: alias, service: alias, start: timestamp, end: timestamp,
+    logGroupName: z.string().regex(/^[.\-_/#A-Za-z0-9]{1,512}$/),
+    codes: z.array(z.string().regex(/^[A-Za-z0-9_-]{1,16}$/)).min(1).max(40).refine(distinct),
+    operations: z.array(alias).min(1).max(40).refine(distinct),
+  }).refine(o => o.end > o.start && o.end - o.start <= 86400),
+  async collect({ scopeAlias, service, start, end, logGroupName, codes, operations }, io) {
+    check(end <= io.now);
+    const rows = await pages(io, "logs", "filter-log-events", {
+      logGroupName, startTime: start * 1000, endTime: end * 1000 - 1,
+      filterPattern: '{ $.level = "ERROR" }', unmask: false, limit: 41,
+    }, "events", 40, "nextToken");
+    const ids = new Set();
+    const events = rows.map(({ eventId, timestamp, message }, index) => {
+      check(typeof eventId === "string" && eventId.length && !ids.has(eventId) &&
+        Number.isSafeInteger(timestamp) && timestamp >= start * 1000 && timestamp < end * 1000);
+      ids.add(eventId);
+      let record;
+      try { record = JSON.parse(message); } catch { throw new Error("Malformed AWS log event"); }
+      check(record?.level === "ERROR");
+      return { id: "event" + (index + 1), at: Math.floor(timestamp / 1000), orderAlias: null,
+        code: codes.includes(record.code) ? record.code : null,
+        operation: operations.includes(record.operation) ? record.operation : null };
+    });
+    return { scopeAlias, service, start, end, coverage: "complete", gaps: [], events };
+  },
+};
+
+const comparisons = { GreaterThanThreshold: "gt", GreaterThanOrEqualToThreshold: "gte",
+  LessThanThreshold: "lt", LessThanOrEqualToThreshold: "lte" };
+const state = z.enum(["OK", "ALARM", "INSUFFICIENT_DATA"]);
+const alarm = {
+  scope: ({ alarmAlias, transitionAt }) => ({ alarmAlias, transitionAt }),
+  config: z.strictObject({
+    scopeAlias: alias, alarmAlias: alias, alarmName: z.string().regex(/^[A-Za-z0-9 _./-]{1,255}$/),
+    transitionAt: timestamp, evaluationEnd: minute,
+  }).refine(o => o.evaluationEnd <= o.transitionAt),
+  async collect({ scopeAlias, alarmAlias, alarmName, transitionAt, evaluationEnd }, io) {
+    check(transitionAt < io.now && evaluationEnd >= io.now - 14 * 86400);
+    const [rule] = await pages(io, "cloudwatch", "describe-alarms", {
+      AlarmNames: [alarmName], AlarmTypes: ["MetricAlarm"],
+    }, "MetricAlarms", 1, "NextToken");
+    check(rule?.AlarmName === alarmName);
+    const items = await pages(io, "cloudwatch", "describe-alarm-history", {
+      AlarmName: alarmName, AlarmTypes: ["MetricAlarm"], HistoryItemType: "StateUpdate",
+      StartDate: iso(transitionAt - 1), EndDate: iso(transitionAt + 1),
+    }, "AlarmHistoryItems", 12, "NextToken");
+    const history = [];
+    for (const item of items) {
+      check(item.AlarmName === alarmName && item.HistoryItemType === "StateUpdate" &&
+        (item.AlarmType === undefined || item.AlarmType === "MetricAlarm"));
+      const at = Math.floor(epoch(item.Timestamp));
+      if (at !== transitionAt) continue;
+      let data;
+      try { data = JSON.parse(item.HistoryData); } catch { throw new Error("Malformed alarm history"); }
+      const from = state.parse(data.oldState.stateValue), to = state.parse(data.newState.stateValue);
+      check(from !== to);
+      history.push({ at, from, to, evaluationEnd });
+    }
+    const source = { scopeAlias, alarmAlias, historyCoverage: "complete", history,
+      configurationCoverage: "partial", configurations: [], pointCoverage: "partial", points: [] };
+    const updated = epoch(rule.AlarmConfigurationUpdatedTimestamp);
+    if (history.length !== 1 || updated >= transitionAt || rule.Metrics || rule.ExtendedStatistic ||
+        !rule.Unit || !Object.hasOwn(comparisons, rule.ComparisonOperator) ||
+        rule.EvaluationPeriods > 12 || rule.Period % 60 !== 0) return source;
+    const periodSeconds = z.int().min(60).max(86400).parse(rule.Period);
+    const periods = z.int().min(1).max(12).parse(rule.EvaluationPeriods);
+    const series = { seriesAlias: "metric", unit: alias.parse(rule.Unit), periodSeconds };
+    const dimensions = z.array(z.object({
+      Name: z.string().min(1).max(255), Value: z.string().min(1).max(1024),
+    })).max(30).parse(rule.Dimensions);
+    check(distinct(dimensions.map(d => d.Name)));
+    const points = await statistics(io, {
+      Namespace: z.string().min(1).max(255).parse(rule.Namespace),
+      MetricName: z.string().min(1).max(255).parse(rule.MetricName),
+      Dimensions: dimensions, Unit: series.unit, Period: periodSeconds,
+      Statistics: [z.enum(["Average", "Minimum", "Maximum", "Sum", "SampleCount"]).parse(rule.Statistic)],
+    }, evaluationEnd - periods * periodSeconds, evaluationEnd);
+    source.configurations.push({ revision: "current", effectiveFrom: Math.ceil(updated), effectiveUntil: null,
+      ...series, periods, required: rule.DatapointsToAlarm ?? periods, threshold: rule.Threshold,
+      comparison: comparisons[rule.ComparisonOperator], missingPolicy: rule.TreatMissingData === "breaching"
+        ? "breach" : rule.TreatMissingData === "notBreaching" ? "within" : null });
+    source.configurationCoverage = "complete";
+    for (const [at, value] of points) source.points.push({ ...series, end: at + periodSeconds, value });
+    source.points.sort((a, b) => a.end - b.end);
+    if (points.size === periods) source.pointCoverage = "complete";
+    return source;
+  },
+};
+
+export const collectors = {
+  "aws-cloudwatch/alarm_triage": alarm,
+  "aws-cloudwatch/log_error_investigation": logs,
+  "aws-ec2/instance_health_triage": health,
+  "aws-lambda/concurrency_capacity_planner": lambda,
+};

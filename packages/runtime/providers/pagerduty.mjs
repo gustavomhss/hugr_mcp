@@ -1,0 +1,212 @@
+import { z } from "zod";
+
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const alias = id.max(24);
+const time = z.int().min(0).max(4102444799);
+const minute = z.int().min(0).max(100000000);
+const ref = z.object({ id });
+const distinct = rows => new Set(rows).size === rows.length;
+const ids = n => z.array(id).max(n).refine(distinct);
+const iso = seconds => new Date(seconds * 1000).toISOString();
+function check(ok) {
+  if (!ok) throw Error("pagerduty_inconsistent_or_incomplete");
+}
+function seconds(value) {
+  const t = Date.parse(z.iso.datetime({ offset: true }).parse(value)) / 1000;
+  return time.parse(t);
+}
+function aliases(prefix) {
+  const names = new Map();
+  return key => {
+    if (!names.has(key)) names.set(key, prefix + (names.size + 1));
+    return names.get(key);
+  };
+}
+
+// Require contiguous offsets and terminal more=false, including on empty lists.
+async function list(io, path, query, field, row, max) {
+  const page = z.object({
+    offset: z.int().nonnegative(), limit: z.int().positive().max(100), more: z.boolean(),
+    total: z.int().nonnegative().nullish(), [field]: z.array(row).max(100),
+  });
+  const rows = [];
+  let total;
+  for (;;) {
+    const offset = rows.length;
+    const p = page.parse((await io.get(path, { ...query, offset: String(offset), limit: "25" })).body);
+    const values = p[field];
+    check(p.offset === offset && values.length <= p.limit && (!offset || values.length > 0));
+    total ??= p.total;
+    check(p.total == null || total === p.total);
+    rows.push(...values);
+    check(rows.length <= max && distinct(rows.map(r => r.id)));
+    if (!p.more) {
+      check(total == null || rows.length === total);
+      return rows;
+    }
+    check(values.length === p.limit && rows.length < max && (total == null || rows.length < total));
+  }
+}
+
+const incidentOptions = { incidentId: alias, incident: id, serviceId: id };
+const incidentScope = ({ incidentId }) => ({ incidentId });
+async function opening(o, io) {
+  const { body } = await io.get('/incidents/' + o.incident);
+  const incident = z.object({
+    id: z.literal(o.incident), service: z.object({ id: z.literal(o.serviceId) }), created_at: z.string(),
+  }).parse(body.incident);
+  const openedAt = seconds(incident.created_at);
+  check(openedAt <= io.now);
+  return openedAt;
+}
+
+const recovery = {
+  config: z.strictObject({
+    ...incidentOptions, cutoff: time, servicesComplete: z.boolean(), historyComplete: z.boolean(),
+    historicalServiceIds: ids(8),
+    intervals: z.array(z.strictObject({
+      serviceId: id, start: time, end: time, state: z.enum(["operational", "impacted", "unknown"]),
+    })).max(32),
+  }),
+  scope: incidentScope,
+  async collect(o, io) {
+    const openedAt = await opening(o, io);
+    check(openedAt < o.cutoff && o.cutoff <= io.now);
+    const { body } = await io.get('/incidents/' + o.incident + '/business_services/impacts');
+    // This endpoint documents no continuation parameter. Never accept a truncated list.
+    const page = z.object({
+      next_cursor: z.null(), more: z.literal(false).optional(),
+      services: z.array(z.object({ id, type: z.literal("business_service"), status: z.literal("impacted") })).max(8),
+    }).parse(body);
+    const current = page.services.map(s => s.id);
+    check(distinct(current));
+    const all = [...new Set([...o.historicalServiceIds, ...current])].sort();
+    check(all.length <= 8);
+    const service = aliases("business");
+    const services = all.map(key => ({ serviceId: service(key) }));
+    const intervals = o.intervals.map(r => {
+      check(all.includes(r.serviceId) && r.start < r.end && r.end <= o.cutoff);
+      return { ...r, serviceId: service(r.serviceId) };
+    });
+    return { incidentId: o.incidentId, openedAt, cutoff: o.cutoff, services, intervals,
+      servicesComplete: o.servicesComplete, historyComplete: o.historyComplete };
+  },
+};
+
+const context = { policy: id.nullable(), teams: ids(8).nullable() };
+const policyHistory = {
+  config: z.strictObject({
+    ...incidentOptions, account: alias, opening: z.strictObject(context), historyComplete: z.boolean(),
+    current: z.strictObject({ start: time, policy: id, teams: ids(8) }).nullable(),
+    previous: z.array(z.strictObject({ start: time, end: time, ...context })).max(31),
+  }),
+  scope: incidentScope,
+  async collect(o, io) {
+    const openedAt = await opening(o, io);
+    const { body } = await io.get('/services/' + o.serviceId);
+    const service = z.object({
+      id: z.literal(o.serviceId), escalation_policy: ref, teams: z.array(ref).max(8),
+    }).parse(body.service);
+    const teams = service.teams.map(t => t.id);
+    check(distinct(teams));
+    if (o.current) {
+      check(o.current.start <= io.now && o.current.policy === service.escalation_policy.id &&
+        o.current.teams.length === teams.length && teams.every(t => o.current.teams.includes(t)));
+    }
+    const team = aliases("team"), policy = aliases("policy");
+    const project = r => ({ serviceId: "service", policy: r.policy && policy(r.policy), teams: r.teams?.map(team) ?? null });
+    const incident = { incidentId: o.incidentId, openedAt, ...project(o.opening) };
+    const versions = o.previous.map((r, i) => {
+      check(r.start < r.end && r.end <= io.now);
+      return { versionId: "v" + i, start: r.start, end: r.end, ...project(r) };
+    });
+    versions.push({ versionId: "current", start: o.current?.start ?? io.now, end: null,
+      ...project({ policy: service.escalation_policy.id, teams }) });
+    return { account: o.account, capturedAt: io.now, incident, versions,
+      historyComplete: o.historyComplete && o.current !== null };
+  },
+};
+
+const grouping = {
+  config: z.strictObject({
+    account: alias, service: alias, serviceId: id, since: time, start: time, end: time,
+    versionsComplete: z.boolean(), reviewsComplete: z.boolean(), cohortComplete: z.boolean(),
+    versions: z.array(z.strictObject({ version: alias, start: time, end: time })).max(12),
+    reviews: z.array(z.strictObject({ alertId: id, problem: alias })).max(64),
+  }).refine(o => o.since <= o.start && o.start < o.end && o.end - o.since <= 90 * 86400),
+  scope: ({ service, start, end }) => ({ service, start, end }),
+  async collect(o, io) {
+    check(o.end <= io.now);
+    const service = z.object({ id: z.literal(o.serviceId) });
+    const incidents = await list(io, "/incidents", {
+      "service_ids[]": [o.serviceId], since: iso(o.since), until: iso(o.end),
+    }, "incidents", z.object({ id, service, created_at: z.string() }), 26);
+    const alerts = [], reviews = [], seen = new Set();
+    const group = aliases("group"), alert = aliases("alert");
+    for (const incident of incidents) {
+      const opened = seconds(incident.created_at);
+      check(opened >= o.since && opened <= o.end);
+      const rows = await list(io, '/incidents/' + incident.id + '/alerts', {}, "alerts", z.object({
+        id, service, created_at: z.string(), incident: z.object({ id: z.literal(incident.id) }),
+      }), 100);
+      for (const row of rows) {
+        const at = seconds(row.created_at);
+        check(!seen.has(row.id));
+        seen.add(row.id);
+        if (at < o.start || at >= o.end) continue;
+        check(alerts.length < 48);
+        alerts.push({ alert: alert(row.id), at, group: group(incident.id) });
+        for (const review of o.reviews.filter(r => r.alertId === row.id))
+          reviews.push({ alert: alert(row.id), problem: review.problem });
+      }
+    }
+    return { account: o.account, service: o.service, start: o.start, end: o.end,
+      versions: o.versions, versionsComplete: o.versionsComplete, reviewsComplete: o.reviewsComplete,
+      alertsComplete: o.cohortComplete, alerts, reviews };
+  },
+};
+
+const oncall = {
+  config: z.strictObject({
+    team: alias, teamId: id, scheduleIds: ids(12).refine(rows => rows.length > 0),
+    start: minute, end: minute,
+  }).refine(o => o.start < o.end && o.end - o.start <= 31 * 1440),
+  scope: ({ team, start, end }) => ({ team, start, end }),
+  async collect(o, io) {
+    const users = await list(io, '/teams/' + o.teamId + '/members', {}, "members",
+      z.object({ user: ref }).transform(r => r.user), 32);
+    const member = aliases("member");
+    const members = users.map(r => r.id).sort().map(key => ({ member: member(key), shiftsComplete: true }));
+    const shifts = [];
+    for (const scheduleId of o.scheduleIds) {
+      const { body } = await io.get('/schedules/' + scheduleId, {
+        since: iso(o.start * 60), until: iso(o.end * 60), overflow: "false",
+      });
+      const schedule = z.object({
+        id: z.literal(scheduleId), teams: z.array(ref).max(100),
+        final_schedule: z.object({ rendered_schedule_entries: z.array(z.object({
+          start: z.string(), end: z.string(), user: ref,
+        })).max(96) }),
+      }).parse(body.schedule);
+      check(schedule.teams.some(t => t.id === o.teamId));
+      let last = o.start;
+      for (const entry of schedule.final_schedule.rendered_schedule_entries) {
+        const start = minute.parse(seconds(entry.start) / 60), end = minute.parse(seconds(entry.end) / 60);
+        check(start >= last && start < end && end <= o.end && shifts.length < 96);
+        check(users.some(u => u.id === entry.user.id));
+        shifts.push({ shift: "shift" + shifts.length, member: member(entry.user.id), start, end });
+        last = end;
+      }
+    }
+    // Rendered final entries already incorporate overrides.
+    return { team: o.team, start: o.start, end: o.end, rosterComplete: true, substitutionsComplete: true,
+      members, shifts, substitutions: [] };
+  },
+};
+
+export const collectors = {
+  "pagerduty/incident_health_snapshot": recovery,
+  "pagerduty/incident_context": policyHistory,
+  "pagerduty/alert_grouping_diagnosis": grouping,
+  "pagerduty/oncall_program_health_audit": oncall,
+};
