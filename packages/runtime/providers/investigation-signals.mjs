@@ -38,8 +38,9 @@ export const project = {
     // Only linked terminal failures can support a temporal hypothesis. The
     // inclusive event cutoff may coincide with the exclusive end of this case.
     const failed = cohort.orders.filter(o => o.outcome === "failedOnly");
-    const times = failed.flatMap(o => o.failureTimes ?? [])
-      .filter(at => Number.isSafeInteger(at) && at >= q.windowStart && at <= q.cutoff && at < c.end);
+    const support = failed.map(o => ({ expected:o.failed, times:(o.failureTimes ?? [])
+      .filter(at => Number.isSafeInteger(at) && at >= q.windowStart && at <= q.cutoff && at < c.end) }));
+    const times = support.flatMap(o => o.times);
     return {
       ...signal(state, "order_cohort_at_cutoff", {
         failedOnly: cohort.failedOnly, recovered: cohort.recovered, pendingAttempts: a.pendingAttempts,
@@ -47,7 +48,7 @@ export const project = {
         windowStart: q.windowStart, windowEnd: q.windowEnd, timedFailures: times.length,
         unit, complete: times.length === sum(failed, o => o.failed),
       }, times.map(point)),
-      contextWindow: span(q.windowStart, q.windowEnd),
+      support, contextWindow: span(q.windowStart, q.windowEnd),
     };
   },
   release(a, q, source, c) {
@@ -147,9 +148,10 @@ export const project = {
   },
   interruptions(a) {
     const positive = a.observedInterruptions.length > 0;
-    return signal(positive ? "observed" : a.gaps.length || !a.interruptionsComplete ? "unknown" : "not_observed",
+    return { ...signal(positive ? "observed" : a.gaps.length || !a.interruptionsComplete ? "unknown" : "not_observed",
       "monitor_interruptions", { interruptedMinutes: a.interruptedMinutes, coveredMinutes: a.coveredMinutes,
-        gaps: a.gaps.length, complete: a.interruptionsComplete }, positive ? a.observedInterruptions : [a.window]);
+        gaps: a.gaps.length, complete: a.interruptionsComplete }, positive ? a.observedInterruptions : [a.window]),
+      support: { window:a.window, gaps:a.gaps, interruptions:a.observedInterruptions } };
   },
   impacts(a, q, source, c) {
     const current = a.currentImpacts;

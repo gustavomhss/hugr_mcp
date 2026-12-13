@@ -89,6 +89,9 @@ test("all four APIs without statements, exact read scopes, DST, sub-cent totals 
   const map = await investigate(example, host);
   assert.equal(reads.length, 7);
   const a = await ask(map, revenue), b = await ask(map, cost);
+  assert.equal(b.review, undefined, "Pacific and UTC day totals do not share an interval");
+  assert.deepEqual(a.review, {kind:"capture_mix",currency:"USD",atBaselineAverageMinor:1000,
+    volumeDeltaMinor:0,averageDeltaMinor:-300,pending:0});
   assert.equal(a.outcome, "observed");
   assert.match(a.explanation, /Gross captures/);
   assert.equal(a.evidence[0].metrics.deltaMinor, -300);
@@ -225,6 +228,9 @@ test("Stripe separates capture count from mean value in the selected currency an
     const m = f.evidence[0].metrics;
     assert.equal(f.coverage, "partial");
     assert.equal(m.deltaMinor, -500);
+    assert.equal(f.review.volumeDeltaMinor, n === 5 ? -500 : 0);
+    assert.equal(f.review.averageDeltaMinor, n === 5 ? 0 : -500);
+    assert.equal(f.review.pending, 1);
     assert.equal(m.deltaDisplay, "USD -5.00");
     assert.match(f.explanation, /USD -5\.00/);
     assert.deepEqual([m.beforeCaptures, m.afterCaptures], [10, n]);
@@ -236,4 +242,18 @@ test("Stripe separates capture count from mean value in the selected currency an
   assert.equal(noCaptures.afterCaptures, 0);
   assert.equal(noCaptures.afterAverageMinor, null);
   assert.equal(noCaptures.deltaDisplay, "JPY -1000");
+});
+
+test("direct captures attribute change to count first and leave rounding in the residual", async () => {
+  const read = async (prior, current) => {
+    const rows = (values, at) => values.map((v,i) => charge("ch_" + at + "x" + i,at,v));
+    const data = [...rows(current,start),...rows(prior,baseline)];
+    return (await ask(await investigate(only("stripe"),{env,clock,fetchImpl:async()=>page(data)}),revenue)).review;
+  };
+  assert.deepEqual(await read([100,101],[90]),{kind:"capture_mix",currency:"USD",
+    atBaselineAverageMinor:101,volumeDeltaMinor:-100,averageDeltaMinor:-11,pending:0});
+  assert.deepEqual(await read([100,101],[]),{kind:"capture_mix",currency:"USD",
+    atBaselineAverageMinor:0,volumeDeltaMinor:-201,averageDeltaMinor:0,pending:0});
+  assert.equal(await read([],[90]),undefined);
+  assert.equal(await read([1000000000000000],Array(10).fill(1)),undefined);
 });

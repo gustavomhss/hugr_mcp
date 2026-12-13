@@ -34,7 +34,7 @@ const runtimeSources = new Set([
 const providerSources = new Set([
   "aws-metrics", "aws-records", "cloudflare", "stripe", "vercel", "pagerduty",
   "sentry", "sentry.pagination", "supabase", "session", "transport", "files", "history", "evidence", "artifacts",
-  "refresh", "isolation", "investigations", "investigation-signals", "investigation-billing",
+  "refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "investigation-review",
   "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records", "tasks/cloudflare",
   "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel",
 ].map(name => "packages/runtime/providers/" + name + ".mjs"));

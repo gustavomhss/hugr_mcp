@@ -872,43 +872,43 @@
       "id": "investigations/investigate_revenue_drop",
       "name": "investigate_revenue_drop",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "127ced6abfd91c844fb3ca2b60ff1eca8ec73743649f01c0b8fd0847c3381f2e",
-      "example": "60fabb17238bdfce0a6a5b7f15814992be51e10abb3f7705c80dcc8fdeac6868"
+      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
+      "example": "9a69950d6f317a07c5126cf10ad0a3426192c5f60c7344e1fbbfeac62f4eb7e6"
     },
     {
       "id": "investigations/investigate_deployment_regression",
       "name": "investigate_deployment_regression",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "127ced6abfd91c844fb3ca2b60ff1eca8ec73743649f01c0b8fd0847c3381f2e",
-      "example": "726de197723c0d2977701d4a4bb88ddbb0266d1bd20f0ece851e914d37893fff"
+      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
+      "example": "7102e9392ffbb0a796a002e66b7b86059858b30433745ed78baa61a59bb082b7"
     },
     {
       "id": "investigations/investigate_latency_spike",
       "name": "investigate_latency_spike",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "127ced6abfd91c844fb3ca2b60ff1eca8ec73743649f01c0b8fd0847c3381f2e",
+      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
       "example": "5a925a1c2c7dc27fe1cf6545f8cd5b92a4c7affbfb3a08a9d0a0efa62024bbf6"
     },
     {
       "id": "investigations/investigate_incident_blast_radius",
       "name": "investigate_incident_blast_radius",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "127ced6abfd91c844fb3ca2b60ff1eca8ec73743649f01c0b8fd0847c3381f2e",
+      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
       "example": "0b124c9dedcfc4b99b4410b80e4087ee908727f6963847ec344cdf4d8e25be43"
     },
     {
       "id": "investigations/investigate_cost_anomaly",
       "name": "investigate_cost_anomaly",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "127ced6abfd91c844fb3ca2b60ff1eca8ec73743649f01c0b8fd0847c3381f2e",
-      "example": "6ee181acc4d55cd92f8da66f8f5973cff6d501cbad03998f93a41031a076f37a"
+      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
+      "example": "47e258158417aeefa75fc44303c5dab648781faa66e456b7a5ced25edbd3d43b"
     },
     {
       "id": "investigations/investigate_payment_failure",
       "name": "investigate_payment_failure",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "127ced6abfd91c844fb3ca2b60ff1eca8ec73743649f01c0b8fd0847c3381f2e",
-      "example": "8b0119e6973ad88671005ed605da043d2ef51ca4ae9294748c6d929c2c5976aa"
+      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
+      "example": "72a7d35535c743acbf0d8ab1277a3a769fe0d3b3f2e7542531a820a20b415d39"
     }
   ]
 }
