@@ -13,7 +13,7 @@ const metadata = entries.map(path =>
   (path === "package/bin/hugr-mcp-experimental.mjs" ? "-rwxr-xr-x" : "-rw-r--r--")
   + " 0/0 1 1985-10-26 08:15 " + path);
 const manifest = {
-  name: "hugr-mcp-experimental", version: "0.1.0", private: true, license: "MIT", type: "module",
+  name: "hugr-mcp-experimental", version: "0.2.0-beta.1", private: true, license: "MIT", type: "module",
   engines: { node: ">=22.12.0" }, bin: { "hugr-mcp-experimental": "bin/hugr-mcp-experimental.mjs" },
   files: expectedFiles.filter(path => path !== "package.json"),
 };
@@ -52,13 +52,17 @@ test("rejects package installation hooks, dependencies and a production bin iden
     assert.throws(() => checkManifest({ ...manifest, [key]: {} }));
   }
   assert.throws(() => checkManifest({ ...manifest, bin: { "hugr-mcp": "bin/hugr-mcp.mjs" } }));
+  assert.throws(() => checkManifest({ ...manifest, version: "0.1.0" }));
+  assert.throws(() => checkManifest({ ...manifest, private: false }));
+  assert.throws(() => checkManifest({ ...manifest, bin: { ...manifest.bin, extra: "bin/hugr-mcp-experimental.mjs" } }));
 });
 
 test("rejects source loaders, production registry, legacy handlers and fixture inputs", () => {
   const decisions = new Set(["packages/stripe/src/tools/tl_ops_charge_refund_resolver/decision.ts"]);
   checkProjectInput([...decisions][0], decisions);
   checkProjectInput("packages/runtime/bin/local-decisions-bundle.mjs", decisions);
-  for (const name of ["artifacts", "sentry.pagination", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",
+  checkProjectInput("packages/runtime/bin/configure.mjs", decisions);
+  for (const name of ["refresh", "isolation", "artifacts", "sentry.pagination", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",
     "tasks/cloudflare", "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel"]) {
     checkProjectInput("packages/runtime/providers/" + name + ".mjs", decisions);
   }

@@ -62,7 +62,7 @@ export function providerSchemas() {
   }));
 }
 
-function restrict(tool, scope, now, { bindScope, replay, sourceKind }) {
+function restrict(tool, scope, now, { bindScope, replay, sourceKind, validUntil = Infinity }) {
   const descriptor = structuredClone(tool.descriptor);
   const kind = tasks.has(tool.id) ? sourceKind : undefined;
   descriptor.description = (kind === "local" ? "Local snapshot started " : "Provider snapshot started ") + new Date(now * 1000).toISOString()
@@ -89,6 +89,7 @@ function restrict(tool, scope, now, { bindScope, replay, sourceKind }) {
   }
   return {
     id: tool.id, descriptor,
+    snapshot: { startedAt: now, scope, validUntil, description: tool.descriptor.description, kind },
     async invoke(raw, signal) {
       if (replay) {
         const time = replay.clock();
@@ -112,6 +113,23 @@ function parseSelection(raw) {
     throw new CollectionFailure("invalid_config");
   }
   return parsed.data;
+}
+
+// Runtime policy is host-only. Do not include it in a saved selection digest
+// or quietly apply a scheduled refresh to historical evidence.
+const interactive = selection.extend({
+  isolateProviders: z.boolean().optional(),
+  refreshSeconds: z.number().int().min(30).max(86400).optional(),
+});
+
+export function interactiveSelection(raw) {
+  const parsed = interactive.safeParse(raw);
+  if (!parsed.success) throw new CollectionFailure("invalid_config");
+  const { isolateProviders = false, refreshSeconds, ...config } = parsed.data;
+  if ((refreshSeconds && !config.bindScope) || ((isolateProviders || refreshSeconds) && config.history)) {
+    throw new CollectionFailure("invalid_config");
+  }
+  return { isolateProviders, refreshSeconds, config: parseSelection(config) };
 }
 
 export function evidenceTemplates(raw) {
@@ -208,7 +226,11 @@ export async function collectBatch(raw, dependencies = {}) {
   const { plan, clock } = await prepare(config, dependencies);
   return withHistory(history, dependencies, async scoped => {
     const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]);
+    const signals = [controller.signal, AbortSignal.timeout(180000)];
+    if (dependencies.signal) signals.push(dependencies.signal);
+    const signal = AbortSignal.any(signals);
+    const workers = dependencies.maxWorkers ?? 3;
+    if (!Number.isInteger(workers) || workers < 1 || workers > 3) throw new CollectionFailure("invalid_config");
     const registry = new Map(), seeded = [];
     const capture = history?.snapshotTtlSeconds ? {
       selection: digest(config), records: [], seeded,
@@ -228,7 +250,9 @@ export async function collectBatch(raw, dependencies = {}) {
           const data = tasks.has(id) ? await collectTask(item, io) : await entry.collect(options, io);
           const scope = entry.scope?.(options, now, data) ?? {};
           const tool = bindObservation(id, data);
-          registry.set(tool.descriptor.name, restrict(tool, scope, now, { sourceKind: data.kind, bindScope: config.bindScope }));
+          registry.set(tool.descriptor.name, restrict(tool, scope, now, {
+            sourceKind: data.kind, bindScope: config.bindScope, validUntil: item.validUntil,
+          }));
           capture?.records.push({ id, at: now, scope, data });
         } catch (err) {
           if (err instanceof Bootstrap) {
@@ -242,7 +266,7 @@ export async function collectBatch(raw, dependencies = {}) {
       }
     }
     try {
-      await Promise.all(Array.from({ length: Math.min(3, plan.length) }, worker));
+      await Promise.all(Array.from({ length: Math.min(workers, plan.length) }, worker));
       if (signal.aborted || registry.size + seeded.length !== plan.length) throw new CollectionFailure("timeout");
       if (capture && clock() >= capture.expiresAt) throw new CollectionFailure("snapshot_expired");
       if (!capture && plan.some(item => Number.isFinite(item.validUntil) && clock() >= item.validUntil)) {
