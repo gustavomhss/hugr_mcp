@@ -48,7 +48,9 @@ async function compare(reviewed: [string, string], selected: [string, string], m
     const result = await client.callTool({ name: PLAN_DIFF_NAME, arguments: {} });
     assert(!result.isError, "candidate returned an error");
     const wrapper = result.structuredContent;
-    assert(wrapper && wrapper.protocol === "hugr/observation/1" && wrapper.tool === PLAN_DIFF_NAME);
+    assert(wrapper && typeof wrapper === "object" && "protocol" in wrapper && "tool" in wrapper && "findings" in wrapper);
+    assert(wrapper.protocol === "hugr/observation/1" && wrapper.tool === PLAN_DIFF_NAME);
+    assert(wrapper.findings && typeof wrapper.findings === "object" && !Array.isArray(wrapper.findings));
     const raw = JSON.stringify(result);
     for (const forbidden of [secret, "terraform_data.one", "terraform_data.two", workspace, key.toString("hex")])
       assert(!raw.includes(forbidden), "private fixture field leaked");
