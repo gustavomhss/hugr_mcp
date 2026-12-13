@@ -1,12 +1,10 @@
-import { constants } from "node:fs";
-import { open, type FileHandle } from "node:fs/promises";
+import { readBounded } from "./bounded-local-evidence.js";
 import { createHash, createHmac } from "node:crypto";
 import { isAbsolute } from "node:path";
 import { z } from "zod";
 import { defineObservationTool } from "../observation-tool.js";
 
 export const PLAN_DIFF_NAME = "terraform_reviewed_plan_evidence_diff";
-const MAX_FILE_BYTES = 16 * 1024 * 1024;
 const MAX_ROWS = 4096;
 const hex = z.string().regex(/^[0-9a-f]{64}$/);
 const scopeSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
@@ -40,7 +38,6 @@ type Row = z.infer<typeof rowSchema>;
 type Flags = z.infer<typeof flagsSchema>;
 type Side = z.infer<typeof sideSchema>;
 type Findings = z.infer<typeof findings>;
-type FileRead = { state: "observed"; bytes: Buffer } | { state: Exclude<z.infer<typeof fileState>, "observed"> };
 type Projection = { state: z.infer<typeof projectionState>; flags: Flags; rows: Map<string, Row> | null };
 const blankFlags = (): Flags => ({ formatVersion: null, complete: null, errored: null, applyable: null });
 const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
@@ -49,35 +46,6 @@ const safeAddress = (value: unknown): value is string => typeof value === "strin
 const refKey = (key: Buffer, scope: string, address: string, deposed: string | null) =>
   createHmac("sha256", key).update(JSON.stringify([scope, address, deposed])).digest("hex");
 
-async function readBounded(path: string, signal: AbortSignal): Promise<FileRead> {
-  signal.throwIfAborted();
-  let handle: FileHandle | undefined;
-  try {
-    handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-    const before = await handle.stat();
-    if (!before.isFile() || before.size === 0) return { state: "invalid" };
-    if (before.size > MAX_FILE_BYTES) return { state: "too_large" };
-    const bytes = Buffer.alloc(before.size);
-    let offset = 0;
-    while (offset < bytes.length) {
-      signal.throwIfAborted();
-      const { bytesRead } = await handle.read(bytes, offset, Math.min(64 * 1024, bytes.length - offset), offset);
-      if (!bytesRead) return { state: "invalid" };
-      offset += bytesRead;
-    }
-    const probe = await handle.read(Buffer.alloc(1), 0, 1, offset);
-    const after = await handle.stat();
-    signal.throwIfAborted();
-    if (probe.bytesRead || after.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs)
-      return { state: "invalid" };
-    return { state: "observed", bytes };
-  } catch {
-    signal.throwIfAborted();
-    return { state: "unavailable" };
-  } finally {
-    await handle?.close();
-  }
-}
 
 function project(bytes: Buffer, scope: string, key: Buffer): Projection {
   const flags = blankFlags();

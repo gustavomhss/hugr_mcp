@@ -20,6 +20,7 @@ try {
   const plan = JSON.parse(execFileSync(process.execPath, [launcher, "--investigation-plan", input], { cwd: directory, env }));
   assert.deepEqual(plan.questions.map(q => q.name).sort(), names);
   assert.equal(plan.providerAccess, "not_checked");
+  const jsonReplies = new Map();
   for (const mode of ["json", "summary"]) {
     const client = new Client({ name: "investigation-smoke", version: "1" });
     const transport = new StdioClientTransport({
@@ -40,6 +41,9 @@ try {
           const reply = await client.callTool({ name, arguments: args });
           assert(!reply.isError);
           assert(Buffer.byteLength(JSON.stringify(reply.structuredContent)) <= 20000);
+          const key = name + ":" + (args.detail ?? "summary");
+          if (mode === "json") jsonReplies.set(key, reply.structuredContent);
+          else assert.deepEqual(reply.structuredContent, jsonReplies.get(key));
           const f = reply.structuredContent.findings;
           assert.equal(f.outcome, "observed");
           assert.equal(f.causality, "not_established");
@@ -54,7 +58,7 @@ try {
       assert.equal(logs, "");
     } finally { await client.close(); }
   }
-  console.log("PASS: 6 investigations, 2 output modes, 24 calls and scoped rejection checks.");
+  console.log("PASS: 6 investigations, 2 output modes, 24 calls, complete structured-result parity and scoped rejection checks.");
 } finally {
   await rm(directory, { recursive: true, force: true });
 }

@@ -184,3 +184,24 @@ test("selected dependencies never add unobserved services to incident impact", a
   assert.equal(row(f, "impacts").metrics.impacted, 2);
   assert(f.overlaps.every(pair => pair.related !== id.dependencies));
 });
+
+test("does not classify an in-window payment as recovered using a later cutoff", async () => {
+  const c = structuredClone(example);
+  const payments = source(c, "payments");
+  // The source contains an actual later recovery, outside the case.
+  payments.data.coveredThrough = end + 60;
+  payments.data.events.push({ event: "E3", order: "A", attempt: "a2", at: end + 30, state: "succeeded" });
+  payments.query.cutoff = end + 60;
+  const late = await ask(await investigate(c, offline), "payment_failure");
+  assert.equal(late.outcome, "inconclusive");
+  assert.equal(row(late, "payments").state, "unknown");
+  assert.deepEqual(row(late, "payments").metrics, { cutoff: end + 60 });
+  assert(late.gaps.some(g => g.source === id.payments && g.reason === "cutoff_outside_case"));
+  assert(!late.overlaps.some(o => o.primary === id.payments || o.related === id.payments));
+  // The same source, evaluated at the boundary, still observes the failure.
+  payments.query.cutoff = end;
+  const bounded = await ask(await investigate(c, offline), "payment_failure");
+  assert.equal(bounded.outcome, "observed");
+  assert.equal(row(bounded, "payments").metrics.failedOnly, 1);
+  assert.equal(row(bounded, "payments").metrics.recovered, 0);
+});

@@ -1,0 +1,78 @@
+{
+  "provenance": {
+    "run": "https://github.com/gustavomhss/hugr_mcp/actions/runs/49139372655",
+    "artifact": "https://github.com/gustavomhss/hugr_mcp/actions/runs/49139372655/artifacts/16687505248",
+    "note": "Minimized public REST response fields read after completed run; not an archive or deployment receipt."
+  },
+  "receipt": {
+    "version": 1,
+    "repositoryId": 1489383282,
+    "workflowId": 446469641,
+    "runId": 49139372655,
+    "runAttempt": 1,
+    "headSha": "5b5179a1c548c6a25803199b1c4e3b560ee8623e",
+    "branch": "main",
+    "artifactId": 16687505248,
+    "archiveDigest": "sha256:1dfbac177897d9a139d47abb5598ecd216889cbc923130bedb68786a666ec3f7"
+  },
+  "run": {
+    "id": 49139372655,
+    "workflow_id": 446469641,
+    "run_attempt": 1,
+    "head_sha": "5b5179a1c548c6a25803199b1c4e3b560ee8623e",
+    "head_branch": "main",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "repository": {
+      "id": 1489383282
+    },
+    "head_repository": {
+      "id": 1489383282
+    }
+  },
+  "list": {
+    "total_count": 3,
+    "artifacts": [
+      {
+        "id": 16687505248,
+        "size_in_bytes": 397958,
+        "expired": false,
+        "digest": "sha256:1dfbac177897d9a139d47abb5598ecd216889cbc923130bedb68786a666ec3f7",
+        "workflow_run": {
+          "id": 49139372655,
+          "repository_id": 1489383282,
+          "head_repository_id": 1489383282,
+          "head_branch": "main",
+          "head_sha": "5b5179a1c548c6a25803199b1c4e3b560ee8623e"
+        }
+      },
+      {
+        "id": 16686841644,
+        "size_in_bytes": 434716,
+        "expired": false,
+        "digest": "sha256:f197db57be8c7facc73de043f9991bab52d78f33dbb7089f90960bcc0549b5e0",
+        "workflow_run": {
+          "id": 49139372655,
+          "repository_id": 1489383282,
+          "head_repository_id": 1489383282,
+          "head_branch": "main",
+          "head_sha": "5b5179a1c548c6a25803199b1c4e3b560ee8623e"
+        }
+      },
+      {
+        "id": 16685879648,
+        "size_in_bytes": 7857,
+        "expired": false,
+        "digest": "sha256:2f3b7e28c974ff7ec64e4884e4a3456c80fd8daf2452c226953c5711fbca7942",
+        "workflow_run": {
+          "id": 49139372655,
+          "repository_id": 1489383282,
+          "head_repository_id": 1489383282,
+          "head_branch": "main",
+          "head_sha": "5b5179a1c548c6a25803199b1c4e3b560ee8623e"
+        }
+      }
+    ]
+  }
+}
