@@ -1,0 +1,36 @@
+name: Publish standalone preview
+on:
+  workflow_run:
+    workflows: [Foundation]
+    types: [completed]
+    branches: [main]
+permissions: {}
+concurrency:
+  group: standalone-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    name: Publish verified standalone archive
+    if: >-
+      github.repository == 'gustavomhss/hugr_mcp' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify and publish accepted bytes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/publish-standalone.mjs

@@ -6,7 +6,7 @@ Free, open-source, self-hosted MCP tools for operational diagnosis, correlation 
 
 ## Project status
 
-This is an extraction and qualification project, not a production-ready MCP server yet. Main contains 108 imported tool implementations, all with individually qualified offline snapshot variants. Their original live handlers remain unqualified. The historical design list contains 128 name/provider ideas without an identified implementation on main and one broader implemented-but-unqualified design linked to an existing imported ID; it is not a 109th tool. There are 22 unresolved historical REFACTOR names and one explicitly resolved rename. These categories must not be added as a claim of shipped tools. There is no public runtime release at this stage.
+The [v0.1.0 offline preview](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0) provides the standalone runtime and 108 individually qualified offline snapshots. Callers supply the observations; original live handlers remain unqualified. The historical design list contains 128 name/provider ideas without an identified implementation on main and one broader implemented-but-unqualified design linked to an existing imported ID; it is not a 109th tool. There are 22 unresolved historical REFACTOR names and one explicitly resolved rename. These categories must not be added as a claim of shipped tools. This preview does not establish production readiness for live provider integrations.
 
 The [reconciled project inventory](docs/inventory-status.md) also records the development consolidated in [PR #52](https://github.com/gustavomhss/hugr_mcp/pull/52): scoped discovery, schema factoring, optional compiled checkout startup and the existing read-pilot campaign. The campaign covers the same 108 imported IDs through 76 partial pilots and 32 documentary reviews. Those pilots remain outside the production registry and archive. Their inclusion in the repository does not qualify live collection or add shipped tools.
 
@@ -30,6 +30,8 @@ The final Cloudflare batch adds [account actor reference](evidence/cloudflare/ac
 
 ## Start here
 
+- [Download the offline preview](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0) — public archive, checksums and build/acceptance receipts; Node.js 22.12+ required.
+- [Install and try v0.1.0](docs/releases/v0.1.0.md) — client configuration and a complete synthetic payment example.
 - [Current foundation gates](docs/foundation-gates.md) — accepted offline baseline and concrete remaining gates.
 - [Standalone archive distribution](docs/distribution.md) — packaging contract and acceptance status; no public release is implied.
 - [Select tools for a session](docs/tool-selection.md) — optional exact-name startup selection; all 108 remain available by default.
