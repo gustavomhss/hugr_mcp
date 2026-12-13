@@ -8,21 +8,64 @@ async function migrations(dir, revision, historyPath) {
   return { version: 1, sources: [{ id: "supabase/schema_deploy_gate", data: { manifest, history } }] };
 }
 
+async function providerSession(remote, path) {
+  const { config, isolateProviders, refreshSeconds } = remote.interactiveSelection(await loadFile(path));
+  const collect = isolateProviders ? (await import("../providers/isolation.mjs")).collectIsolated : remote.collectBatch;
+  const batch = await collect(config);
+  if (refreshSeconds) {
+    const { refreshingRegistry } = await import("../providers/refresh.mjs");
+    // Keep the original selection even if the operator subsequently edits the file.
+    const reload = async () => (await collect(config)).registry;
+    batch.registry = refreshingRegistry(batch.registry, reload, refreshSeconds);
+  }
+  return batch;
+}
+
+async function demo(bindDecisions) {
+  const registry = bindDecisions(await loadFile(new URL("../examples/refunds.source.json", import.meta.url)));
+  for (const tool of registry.values()) {
+    tool.descriptor.description = "Synthetic demo. No Stripe access. " + tool.descriptor.description;
+  }
+  return registry;
+}
+
 export async function runLocalDecisions(loadRuntime = async () => {}) {
   const args = process.argv.slice(2);
   const provider = ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
   let providerError;
   try {
     const fromSql = args[0] === "--migrations";
-    if (args.length !== (fromSql ? 4 : provider && args[0] !== "--provider-schemas" ? 2 : 1)) throw Error();
+    const needsPath = args[0] === "--init" || (provider && args[0] !== "--provider-schemas");
+    if (args.length !== (fromSql ? 4 : needsPath ? 2 : 1)) throw Error();
+    if (args[0] === "--help") {
+      process.stdout.write(`HuGR MCP operational diagnostics
+  --demo                         Serve a synthetic Stripe refund example over stdio
+  --init /path/selection.json    Create a private selection with the setup wizard
+  --provider-schemas             Print provider input schemas
+  --preflight /path/selection.json  Validate configuration without API calls
+  --providers /path/selection.json  Serve the selected diagnostics over stdio
+  --schemas                      Print local input schemas
+  /path/sources.json             Analyze your own local records over stdio
+  --evidence-templates /path/selection.json  Print evidence templates
+  --collect-once /path/selection.json        Run one collection
+  --replay /path/selection.json              Serve a saved encrypted batch
+`);
+      return;
+    }
     await loadRuntime();
+    if (args[0] === "--init") {
+      const { configure } = await import("./configure.mjs");
+      if (!await configure(args[1])) process.exitCode = 1;
+      return;
+    }
     const { bindDecisions, sourceSchemas } = await import("../src/candidates/operational-decisions.ts");
     const remote = provider ? await import("../providers/session.mjs") : null;
     if (provider) providerError = (await import("../providers/transport.mjs")).CollectionFailure;
     if (args[0] === "--schemas" || args[0] === "--provider-schemas") {
       process.stdout.write(JSON.stringify(provider ? remote.providerSchemas() : sourceSchemas(), null, 2) + "\n");
     } else if (args[0] === "--preflight") {
-      const status = await remote.preflight(await loadFile(args[1]));
+      const { config } = remote.interactiveSelection(await loadFile(args[1]));
+      const status = await remote.preflight(config);
       process.stdout.write(JSON.stringify(status) + "\n");
     } else if (args[0] === "--evidence-templates") {
       const templates = remote.evidenceTemplates(await loadFile(args[1]));
@@ -35,12 +78,16 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
       const { createLocalServer } = await import("../src/server.ts");
       const { readResultTextMode } = await import("../src/result-text.ts");
       const batch = args[0] === "--replay" ? await remote.replayBatch(await loadFile(args[1]))
-        : provider ? await remote.collectBatch(await loadFile(args[1])) : null;
+        : provider ? await providerSession(remote, args[1]) : null;
       if (batch?.seeded.length) {
         process.stderr.write("Baseline only. Collect again later for " + batch.seeded.join(", ") + ".\n");
       }
-      const tools = batch?.registry ?? bindDecisions(fromSql ? await migrations(args[1], args[2], args[3]) : await loadFile(args[0]));
-      const server = createLocalServer(tools, { textMode: readResultTextMode(process.env.HUGR_MCP_TEXT_MODE) });
+      const tools = batch?.registry ?? (args[0] === "--demo" ? await demo(bindDecisions)
+        : bindDecisions(fromSql ? await migrations(args[1], args[2], args[3]) : await loadFile(args[0])));
+      const server = createLocalServer(tools, {
+        serverInfo: { name: "hugr-mcp-experimental", version: "0.2.0-beta.1" },
+        textMode: readResultTextMode(process.env.HUGR_MCP_TEXT_MODE),
+      });
       await server.connect(new StdioServerTransport());
     }
   } catch (error) {

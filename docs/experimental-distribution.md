@@ -4,7 +4,21 @@
 
 The experimental archive makes the existing decision launcher usable without cloning and installing the development workspace. It covers the 108 existing inventory IDs: 38 original analyzers and 70 fixed, host-configured questions integrated in [PR #67](https://github.com/gustavomhss/hugr_mcp/pull/67). It bundles the same provider modules, analyzers, server and observation adapter used by the checkout. It does not add a second runtime or expose candidates in the qualified registry.
 
-The package name is `hugr-mcp-experimental`, and its CI artifact is `hugr-mcp-experimental-<commit>`. It is separate from `hugr-mcp`, the accepted 108-tool offline archive and the `v0.1.0` release publisher. This block distributes a reviewable CI artifact; it does not create an npm package or a public experimental release. The [packaged instructions](experimental-package-readme.md) describe download, verification, client setup, a synthetic local example, provider selection and replay.
+The beta uses its own version, `0.2.0-beta.1`, independent of the `hugr-mcp` offline preview and its `v0.1.0` publisher. The `hugr-mcp-experimental-<commit>` CI artifact contains the release archive and supporting receipts. Publishing the beta on GitHub Releases makes the tested tarball available to `npx` without publishing a package to the npm registry. The [packaged instructions](experimental-package-readme.md) cover verification, client setup, synthetic examples, provider selection and replay.
+
+## Run the beta
+
+Use Node.js 22.12+ with `npx`. This command downloads the versioned GitHub release and lists the input schemas without provider credentials.
+
+```sh
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.1/hugr-mcp-experimental-0.2.0-beta.1.tgz hugr-mcp-experimental --provider-schemas
+```
+
+To verify the archive before running it, download it with the matching build receipt and checksums, run `sha256sum --check SHA256SUMS` in the download directory and use that local copy.
+
+```sh
+npx --offline --yes --ignore-scripts --package="$PWD/hugr-mcp-experimental-0.2.0-beta.1.tgz" hugr-mcp-experimental --provider-schemas
+```
 
 All 108 IDs already exist in `catalog/inventory.json`. Their experimental contracts remain unqualified; inventory lifecycle categories and the 108-tool offline product do not change. Local `--schemas` describes the 38 source analyzers, while `--provider-schemas` describes all 108 host-configured questions. A provider selection remains limited to 38 sources per process. The archive acceptance gate verifies installation and parity against the retained synthetic cases. Live account compatibility, operational utility and production adoption need their own evidence.
 
@@ -20,7 +34,7 @@ node scripts/check-experimental.mjs
 
 The default output is `dist/experimental`; the builder accepts `--out-dir /absolute/path/to/output`. It produces the archive, a package directory, `build-receipt.json` and `SHA256SUMS`. The checker accepts `--dir /absolute/path/to/output` and adds `acceptance-receipt.json` only after its assertions pass. The build receipt records source and dependency identities, included files, complete license notices, toolchain and builtin external imports.
 
-The archive's package manifest is private and MIT, with no runtime installation dependencies or lifecycle scripts. The extracted program needs Node.js; AWS sources additionally require AWS CLI v2. npm, pnpm, esbuild and tsx are build or test tools, not consumer prerequisites. The existing offline packager keeps its own source allowlist and acceptance rules.
+The MIT package has a single executable, no installation dependencies or lifecycle scripts and a private manifest to prevent accidental registry publication. Direct execution from an extracted archive requires only Node.js. AWS sources additionally require AWS CLI v2. The existing offline packager keeps its own source allowlist and acceptance rules.
 
 The builder requires a fresh output directory and refuses an existing path, including a previous build or symlink. Choose a new `--out-dir` for another build; it never removes an existing destination. The checker also refuses an existing `acceptance-receipt.json` rather than replacing it. Rebuild into a new directory when repeating acceptance. Source hashes and archive checksums identify content; they are not signatures or proof that third-party observations are authentic.
 
@@ -33,6 +47,7 @@ The `Experimental decision artifact` lane must establish:
 3. The existing 38 primary local cases and 30 counterexamples retain complete expected findings in JSON and Summary modes, including invalid argument rejection and the canonical 20,000-byte boundary. These are reused installation cases, not a new qualification campaign.
 4. The packaged synthetic refund example works without credentials. The 108 existing operator examples exercise the extracted launcher with simulated provider responses, retained literal field expectations, scoped inputs and complete-result encrypted replay parity. The existing independent-evidence cases retain their inline, producer-file and mapped-export routes. Representative command checks also cover preflight, collection and evidence templates. Replay makes no additional provider reads. These retained field expectations are not an independent oracle for every answer field.
 5. The changed entrypoint preserves the checkout path. The standard Foundation lanes continue to guard the default 108-tool registry, accepted archive and retained historical evidence.
+6. In a fresh directory with an empty cache, `npx --offline` installs the exact local tarball, reproduces all 108 provider schemas, runs the setup wizard with synthetic inputs and validates the resulting selection. The wizard must emit a client configuration targeting the correct GitHub release URL. This check runs before publication and does not fetch a public release.
 
 The lane uploads the tested archive and both receipts, and is required by the aggregate Foundation gate. The implementing PR records the actual source/tree, CI execution and review. A failed or missing check cannot be replaced by an asserted passing receipt.
 

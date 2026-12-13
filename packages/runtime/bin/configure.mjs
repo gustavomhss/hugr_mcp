@@ -1,0 +1,162 @@
+// Local setup only. No provider credential, transport or MCP server is opened.
+import { writeFile } from "node:fs/promises";
+import { isAbsolute } from "node:path";
+import { createInterface } from "node:readline";
+import { preflight, providerSchemas } from "../providers/session.mjs";
+import { providerFor } from "../providers/transport.mjs";
+import { sourceSchemas } from "../src/candidates/operational-decisions.ts";
+
+const archive = "https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.1/hugr-mcp-experimental-0.2.0-beta.1.tgz";
+const variables = {
+  aws: ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"],
+  stripe: ["STRIPE_SECRET_KEY"], sentry: ["SENTRY_AUTH_TOKEN"],
+  cloudflare: ["CLOUDFLARE_API_TOKEN"], pagerduty: ["PAGERDUTY_API_TOKEN"],
+  supabase: ["SUPABASE_ACCESS_TOKEN"], vercel: ["VERCEL_TOKEN"],
+};
+
+// Validate through the same selection and adapter contracts as --preflight.
+// Supply only inert placeholders to the credential presence checks.
+const blocked = () => { throw Error(); };
+const offline = {
+  env: Object.fromEntries(Object.values(variables).flat().map(key => [key, "configuration-only"])),
+  run: blocked, fetchImpl: blocked,
+};
+const menu = `
+  demo        Synthetic local queue balance (cf_queue_balance), no credentials
+  stripe      Refund reconciliation for a charge
+  supabase    Recovery point for a project
+  pagerduty   Dependency paths between selected services
+  vercel      Deployment retries in the last hour
+  sentry      Latency by route over a fixed time window
+  cloudflare  Audit records over the last ten minutes
+  aws         Lambda reservation headroom (reads regional inventory)
+  catalog     Choose a diagnostic by provider and supply inline JSON
+`;
+
+async function catalog(ask, print) {
+  const provider = await ask("Provider (" + Object.keys(variables).join("/") + ")");
+  const names = new Map(sourceSchemas().map(s => [s.id, s.name]));
+  const entries = providerSchemas().filter(s => providerFor(s.id) === provider);
+  if (!entries.length) throw Error();
+  for (const [i, s] of entries.entries()) {
+    print(`${i + 1}. ${s.name ?? names.get(s.id)}  ${s.id}\n`);
+  }
+  const choice = await ask("Tool number, name or ID");
+  const entry = entries.find((s, i) => choice === String(i + 1) || choice === s.id || choice === (s.name ?? names.get(s.id)));
+  if (!entry) throw Error();
+  print("Inline configuration schema (use manual configuration for external files or history)\n"
+    + JSON.stringify({ options: entry.options, connection: entry.connection }, null, 2) + "\n");
+  const options = JSON.parse(await ask("Options JSON (one line)"));
+  const connection = JSON.parse(await ask("Connection JSON (scope only) [{}]", "{}"));
+  return { id: entry.id, options, connection };
+}
+
+async function preset(key, ask, print) {
+  switch (key) {
+    case "demo": {
+      const queue = "demo", window = { start: 1699999940, end: 1700000000 };
+      return { id: "cloudflare/platform_incident_triage", options: { queue, window, target: 100,
+        ledger: { queue, window, opening: 0, arrivals: 120, completions: 60, discarded: 0, closing: 60 } } };
+    }
+    case "stripe": {
+      const id = await ask("Charge ID (ch_… or py_…)");
+      const mode = await ask("Stripe mode (test/live) [test]", "test");
+      if (!["test", "live"].includes(mode)) throw Error();
+      return { id: "stripe/ops_charge_refund_resolver", options: { mode: "refunds_only", id, live: mode === "live" } };
+    }
+    case "supabase":
+      return { id: "supabase/pitr_restore_readiness", options: { ref: await ask("Project reference (20 lowercase letters)") } };
+    case "pagerduty": {
+      const region = await ask("Region (us/eu)");
+      const services = (await ask("Authorized technical service IDs (up to 12, comma separated)")).split(",").map(s => s.trim());
+      const focus = [await ask("Focus service ID from that list")];
+      return { id: "pagerduty/service_topology_snapshot", options: { services, focus }, connection: { region } };
+    }
+    case "vercel":
+      return { id: "vercel/deployment_failure_triage", options: {
+        teamId: await ask("Team ID (team_…)"), projectId: await ask("Project ID (prj_…)"),
+        project: await ask("Project alias [app]", "app"), lookbackSeconds: 3600,
+      } };
+    case "sentry":
+      return { id: "sentry/latency_spike_investigation", connection: { region: await ask("Region (global/us/de)") },
+        options: { organization: await ask("Organization slug"), projectId: await ask("Numeric project ID"),
+          environment: await ask("Environment"), service: await ask("Service alias [api]", "api"),
+          start: Number(await ask("Start (Unix seconds)")), end: Number(await ask("End (Unix seconds, within 14 days)")),
+          split: "midpoint", routes: "observed", upperMs: "observed" } };
+    case "cloudflare":
+      return { id: "cloudflare/account_security_investigation", options: {
+        accountId: await ask("Account ID (32 hex digits)"), account: await ask("Account alias [main]", "main"),
+        lastSeconds: 600, history: "unavailable",
+      } };
+    case "aws":
+      return { id: "aws-lambda/concurrency_capacity_planner",
+        connection: { accountId: await ask("AWS account ID (12 digits)"), region: await ask("Region (e.g. us-east-1)") },
+        options: { scopeAlias: await ask("Scope alias [region]", "region"),
+          regionalTarget: { name: await ask("Target function name") } } };
+    case "catalog": return catalog(ask, print);
+    default: throw Error();
+  }
+}
+
+export async function configure(path, { input = process.stdin, output = process.stdout, diagnostics = process.stderr } = {}) {
+  const print = text => diagnostics.write(text);
+  if (!isAbsolute(path) || /[\x00-\x1f]/.test(path)) {
+    print("Use --init with an absolute file path in a trusted directory.\n");
+    return false;
+  }
+  const rl = createInterface({ input, terminal: false, crlfDelay: Infinity });
+  const lines = rl[Symbol.asyncIterator]();
+  const cancelled = Error();
+  async function ask(label, fallback) {
+    print(label + "> ");
+    const { value, done } = await lines.next();
+    if (done) throw cancelled;
+    if (!value.trim() && fallback === undefined) throw Error();
+    return value.trim() || fallback;
+  }
+  const selection = { version: 1, bindScope: true, sources: [] };
+  const providers = new Set();
+  try {
+    print("Use only authorized resources. Never enter credentials. Setup makes no provider requests.\n" + menu);
+    while (selection.sources.length < 38) {
+      const key = (await ask(selection.sources.length ? "Add another preset or press Enter to save" : "Preset", "")).toLowerCase();
+      if (!key && selection.sources.length) break;
+      try {
+        const source = await preset(key, ask, print);
+        if (selection.sources.some(s => s.id === source.id)) {
+          print("That diagnostic is already selected.\n");
+          continue;
+        }
+        const { sources: [status] } = await preflight({ ...selection, sources: [source] }, offline);
+        if (status.kind !== "local") providers.add(providerFor(source.id));
+        selection.sources.push(source);
+        print("Added " + source.id + "\n");
+      } catch (err) {
+        if (err === cancelled) throw err;
+        print("Invalid preset, options or scope. Choose a preset again or use catalog for the schema.\n");
+      }
+    }
+    const bytes = JSON.stringify(selection, null, 2) + "\n";
+    if (Buffer.byteLength(bytes) > 1024 * 1024) {
+      print("Selection exceeds 1 MiB. Split it into smaller files.\n");
+      return false;
+    }
+    await writeFile(path, bytes, { flag: "wx", mode: 0o600 });
+  } catch (err) {
+    print(err === cancelled ? "Setup cancelled.\n" : err.code === "EEXIST"
+      ? "The selection file already exists. Choose another path.\n"
+      : "Could not create the selection file. Check the parent directory and permissions.\n");
+    return false;
+  } finally {
+    rl.close();
+  }
+  if (providers.size) {
+    print("Set read-only credentials through the MCP host environment before launch. Provider charges may apply.\n"
+      + [...providers].flatMap(provider => variables[provider]).join(", ") + "\n");
+    if (providers.has("aws")) print("Use AWS CLI v2 and include AWS_SESSION_TOKEN for temporary credentials.\n");
+  }
+  print("Selection saved. Add this entry to your MCP client configuration.\n");
+  const args = ["--yes", "--ignore-scripts", "--package=" + archive, "hugr-mcp-experimental", "--providers", path];
+  output.write(JSON.stringify({ mcpServers: { hugr: { command: "npx", args } } }, null, 2) + "\n");
+  return true;
+}
