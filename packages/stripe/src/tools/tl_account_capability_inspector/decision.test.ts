@@ -35,3 +35,15 @@ it("requires distinct captures in one account and a complete list for removal", 
   expect(compare({ ...now, rows: [a, { ...b, requirements: [] }] }).requirements[1]?.links[0]?.change).toBe("no_longer_listed");
   expect(source.safeParse({ captures: [before] }).success).toBe(false);
 });
+
+it("accepts one capture only for current_due and withholds historical claims", () => {
+  const single = { mode: "current_due", captures: [before] };
+  expect(source.safeParse({ ...single, captures: [before, now] }).success).toBe(false);
+  const data = source.parse(single);
+  const result = analyze(query, data);
+  expect(result).toMatchObject({ mode: "current_due", baselineAt: null, currentAt: 10, status: "complete" });
+  expect(result.requirements[0]?.links.map(l => l.change)).toEqual(["unconfirmed", "unconfirmed"]);
+  expect(analyze({ account: "other" }, data)).toMatchObject({
+    status: "scope_mismatch", requirements: [], currentAt: null,
+  });
+});

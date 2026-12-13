@@ -12,6 +12,15 @@ For both Logs collectors, supply the project slug, a custom attribute name in `m
 
 **sentry/release_regression_analysis** uses `event:read` to [verify each issue](https://docs.sentry.io/api/events/retrieve-an-issue/) and [list its events](https://docs.sentry.io/api/events/list-an-issues-events/) in the configured environment. Supply up to 16 issue IDs with aliases and state immediately before deployment, plus independently recorded status transitions and coverage. Use `unknown` for uncertain history, `unseen` only after a negative lifetime lookup, and `unavailable` with empty rows for absent transition records. Current status cannot reconstruct historical state. The release alias labels the host start time. Results cover only those issues after deployment, across serving versions, up to 48 occurrences and 48 transitions.
 
+### Start with observed data
+
+The [four simulated tasks](./sentry.tasks.mjs) show host options, synthetic provider responses and expected answers. With `bindScope: true`, each MCP call takes `{}`. All options below preserve the selected organization, project, environment and interval.
+
+- For latency, combine `"split":"midpoint"`, `"routes":"observed"` and `"upperMs":"observed"`. The midpoint rounds down to a whole second and must leave two nonempty windows. Shared bounds use the distinct sample durations rounded up to whole milliseconds. Beyond 32 values the collector keeps 30 evenly spaced ranks of those distinct values plus each window’s p95. Route and reweighted p95s can then be coarser upper bounds. The example’s p95 falls from 100 to 50 ms overall but reaches 200 ms under the earlier route weights.
+- For either Logs diagnostic, `"fields":"semantic"` reads exact string attributes named `request, route, version, withError` or `send, incident, opened, rule, channel, stage`. This convention is optional and specific to the application. Keep explicit mappings for other names. Both examples use partial capture, so repeated sends remain candidates and the release comparison returns observed counts with an inconclusive rate verdict.
+- For request logs, `"versions":"aliases"` accepts exactly the configured `release` and `previous` values as logged. Use an explicit version map if additional versions serve traffic.
+- For issue discovery without an independent history, set `"issues":"occurrences_only"` and omit `baseline`, `transitions` and `carryBaseline`. This performs the same bounded issue, detail and event reads as `in_window`. The result lists issues with verified events under `insufficientHistory`, stays partial and leaves the net count unknown. A current resolution status cannot date a resolution relative to deployment.
+
 ### Carry issue history between deployments
 
 For `sentry/release_regression_analysis`, enable the host history store and set `carryBaseline: true`. Keep only `id` and `alias` in each selected issue. The [two-deployment example](./sentry.history.examples.mjs) records a resolution in one interval and identifies a recurrence in the next. Legacy per-issue states remain supported without this option.
@@ -27,12 +36,12 @@ History follows the same organization, project, environment and issue ID/alias s
 
 The host can replace an explicit mapping with the string `"observed"` for any of the following fields. This accepts all distinct values in the selected [Explore rows](https://docs.sentry.io/api/explore/query-explore-events-in-table-format/) within the stated cap. It requires no extra API calls. Keep explicit mappings wherever a named allowlist is required.
 
-- For latency, set `"routes":"observed"` for up to 16 distinct transaction names across both windows combined. Keep the histogram bounds and split.
-- For release comparison, set `"routes":"observed"` for up to 12 distinct logged routes. Version mappings, release and predecessor remain explicit.
+- For latency, set `"routes":"observed"` for up to 16 distinct transaction names across both windows combined. The split and bounds can also be derived as described above.
+- For release comparison, set `"routes":"observed"` for up to 12 distinct logged routes. The release and predecessor remain explicit.
 - For notification noise, set `"rules":"observed","channels":"observed"` together or choose just one, up to 48 values each. Keep the receipt attributes, marker and coverage.
 
 The host emits stable pseudonyms using a one-letter prefix followed by the first 22 lowercase hex characters of SHA-256 over the exact UTF-8 field value. Prefixes are `r` for routes, `a` for rules, `c` for channels and `g` for issue IDs. Values are case-sensitive. Blank, oversized or colliding labels fail closed. Predictable values may be guessable from a hash. Use explicit unrelated aliases for sensitive labels.
 
 For release recurrence, `"issues":"in_window"` selects the [organization issue list](https://docs.sentry.io/api/events/list-an-organizations-issues/) with the host project, environment, start and end. An empty search includes all statuses and short-ID lookup is disabled. The list requests 16 rows to detect overflow and accepts at most 15 distinct issues, leaving room for a list call and two reads per issue within the 32-call budget. Additional pages count toward that same budget. Oversized, duplicate and foreign-project rows abort collection. Each selected issue still requires detail and event checks. Results concern the returned cohort only. Use explicit IDs to track issues outside that list or to carry history between deployments.
 
-With dynamic selection, omit `carryBaseline`. Independent transitions remain required and use the generated `g` aliases. Supply `"transitions":{"coverage":"unavailable","rows":[]}` if none are available. An optional independent `baseline` at `start` must match the returned alias set exactly. Without a baseline, states are unknown and the result is partial. Neither present-day status nor list membership establishes earlier state.
+With `in_window`, omit `carryBaseline`. Independent transitions remain required and use the generated `g` aliases. Supply `"transitions":{"coverage":"unavailable","rows":[]}` if none are available. An optional independent `baseline` at `start` must match the returned alias set exactly. Without a baseline, states are unknown and the result is partial. Neither present-day status nor list membership establishes earlier state.

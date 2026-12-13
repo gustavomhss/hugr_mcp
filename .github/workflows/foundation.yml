@@ -90,6 +90,7 @@ jobs:
           node --import tsx --test providers/*.test.mjs
           node bin/local-decisions.mjs --provider-schemas > "$RUNNER_TEMP/provider-schemas.json"
           node --import tsx test/provider-decisions-smoke.mjs
+          node test/provider-tasks.mjs --all
           node --import tsx test/history-smoke.mjs
       - name: Verify the isolated PagerDuty observation candidate
         run: node packages/runtime/test/pagerduty-grouping-install-smoke.mjs

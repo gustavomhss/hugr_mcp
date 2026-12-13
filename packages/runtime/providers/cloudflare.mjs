@@ -54,10 +54,13 @@ function canonical(type, value) {
 }
 const dnsRow = z.strictObject({ name: host, type: z.enum(["A", "AAAA", "CNAME"]),
   value: z.string().min(1).max(254) });
+const relativeRow = dnsRow.extend({ name: z.union([z.literal("@"),
+  z.string().refine(s => !s.endsWith(".")).pipe(host)]) });
 const dns = {
   config: z.strictObject({ ...account, zoneId: z.union([tag, z.strictObject({ name: host })]), zone: alias, plan: alias,
     desired: z.union([z.array(dnsRow.extend({ owner: alias, target: alias })).min(1).max(24),
-      z.strictObject({ generateAliases: z.literal(true), rows: z.array(dnsRow).min(1).max(24) })]) }),
+      z.strictObject({ generateAliases: z.literal(true), rows: z.array(dnsRow).min(1).max(24) }),
+      z.strictObject({ relative: z.array(relativeRow).min(1).max(24) })]) }),
   scope: ({ zone, plan }) => ({ zone, plan }),
   async collect(o, io) {
     let zoneId = o.zoneId;
@@ -73,7 +76,9 @@ const dns = {
     if (typeof o.zoneId !== "string") check(zoneName === o.zoneId.name);
     const desired = [], rows = [], owners = new Map(), targets = new Map(), ids = new Set();
     const keys = new Map();
-    for (const d of o.desired.rows ?? o.desired) {
+    const plan = o.desired.relative?.map(d => ({ ...d,
+      name: d.name === "@" ? zoneName : host.parse(d.name + "." + zoneName) })) ?? o.desired.rows ?? o.desired;
+    for (const d of plan) {
       check(d.name === zoneName || d.name.endsWith("." + zoneName));
       const value = d.type + "/" + canonical(d.type, d.value);
       const owner = d.owner?.toLowerCase() ?? owners.get(d.name) ?? "owner" + (owners.size + 1);
@@ -101,10 +106,14 @@ const dns = {
 const target = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("kv"), id: tag }), z.strictObject({ kind: z.literal("d1"), id: uuid }),
 ]);
+const workerScope = z.strictObject({ ...account, account: alias, script: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,62}$/),
+  worker: alias, versionId: z.union([uuid, z.literal("latest")]), version: alias, environment: alias });
 const worker = {
-  config: z.strictObject({ ...account, account: alias, script: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,62}$/),
-    worker: alias, versionId: z.union([uuid, z.literal("latest")]), version: alias, environment: alias, approvalsComplete: z.boolean(),
-    approvals: z.array(z.strictObject({ name: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/), target })).max(16) }),
+  config: z.union([
+    workerScope.extend({ approvalsComplete: z.boolean(),
+      approvals: z.array(z.strictObject({ name: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/), target })).max(16) }),
+    workerScope.extend({ approvals: z.literal("unavailable") }),
+  ]),
   scope: ({ worker, version, environment }) => ({ worker, version, environment }),
   async collect(o, io) {
     const versions = base(o) + "/workers/scripts/" + o.script + "/versions";
@@ -123,7 +132,7 @@ const worker = {
       if (!targets.has(id)) targets.set(id, "target" + (targets.size + 1));
       return { name: names.get(name), target: { kind, id: targets.get(id) } };
     }
-    const approvals = o.approvals.map(b => project(b.name, b.target));
+    const approvals = o.approvals === "unavailable" ? [] : o.approvals.map(b => project(b.name, b.target));
     for (const b of result.resources.bindings) {
       check(typeof b.type === "string" && !!b.type);
       if (!["d1", "kv_namespace"].includes(b.type)) continue;
@@ -141,19 +150,25 @@ const worker = {
       lookups.push({ requested: binding.target, outcome: "found", returned: binding.target });
     }
     return { worker: o.worker, version: o.version, environment: o.environment, account: o.account, manifest, approvals, lookups,
-      manifestComplete: true, approvalsComplete: o.approvalsComplete, lookupsComplete: true };
+      manifestComplete: true, approvalsComplete: o.approvalsComplete ?? false, lookupsComplete: true };
   },
 };
 
+function auditWindow(o, now) {
+  return o.lastSeconds === undefined ? { start: o.start, end: o.end }
+    : { start: time.parse(now - o.lastSeconds), end: time.parse(now) };
+}
 const audit = {
   evidenceFields: ["history"],
-  config: z.strictObject({ ...account, account: alias, start: time, end: time,
+  config: z.union([z.strictObject({ ...account, account: alias, start: time, end: time,
     history: z.union([z.literal("unavailable"), z.strictObject({ coverage, start: time, end: time,
       links: z.array(z.strictObject({ id: alias, actorId: ref, kind: z.enum(["token", "member"]),
         start: time, end: time.nullable() })).max(72) })]) }),
-  scope: ({ account, start, end }) => ({ account, start, end }),
+    z.strictObject({ ...account, account: alias, lastSeconds: z.int().min(1).max(86400),
+      history: z.literal("unavailable") })]),
+  scope: (o, now) => ({ account: o.account, ...auditWindow(o, now) }),
   async collect(o, io) {
-    const { start, end } = o;
+    const { start, end } = auditWindow(o, io.now);
     check(start < end && end <= io.now);
     const events = [], actors = new Map(), ids = new Set(), cursors = new Set();
     function actor(id) {
@@ -206,17 +221,24 @@ async function fleetDevices(o, io) {
     rows.every(r => !ids.has(r.deviceId) || ids.get(r.deviceId) === r.deviceName));
   return o.devices.byName.map(d => ({ id: names.get(d.name), site: d.site }));
 }
+const fleetScope = z.strictObject({ ...account, fleet: alias,
+  devices: z.union([z.array(z.strictObject({ id: uuid, site: alias })).min(1).max(24),
+    z.strictObject({ byName: z.array(z.strictObject({ name: z.string().min(1).max(255), site: alias })).min(1).max(20) })]) });
+function fleetWindow(o, now) {
+  if (o.minutesApart === undefined) return { start: o.start, end: o.end };
+  const end = time.parse(Math.floor(now / 60) * 60 - 60);
+  return { start: time.parse(end - 60 * o.minutesApart), end };
+}
 const fleet = {
-  config: z.strictObject({ ...account, fleet: alias, start: time, end: time,
-    devices: z.union([z.array(z.strictObject({ id: uuid, site: alias })).min(1).max(24),
-      z.strictObject({ byName: z.array(z.strictObject({ name: z.string().min(1).max(255), site: alias })).min(1).max(20) })]) })
+  config: z.union([fleetScope.extend({ start: time, end: time }),
+    fleetScope.extend({ minutesApart: z.int().min(1).max(1440) })])
     .refine(o => unique(o.devices.byName ?? o.devices, o.devices.byName ? "name" : "id") &&
       new Set((o.devices.byName ?? o.devices).map(d => d.site)).size <= 8),
-  scope: ({ fleet, start, end }) => ({ fleet, start, end }),
+  scope: (o, now) => ({ fleet: o.fleet, ...fleetWindow(o, now) }),
   async collect(o, io) {
-    const { start, end } = o;
+    const { start, end } = fleetWindow(o, io.now);
     check(start < end && end + 60 <= io.now && !(start % 60 || end % 60) && end - start <= 86400);
-    const devices = await fleetDevices(o, io);
+    const devices = await fleetDevices({ ...o, start, end }, io);
     const sites = [...new Set(devices.map(d => d.site))];
     const samples = sites.flatMap(site => [start, end].map(at =>
       ({ site, at, coverage: "complete", connected: [], disconnected: [] })));
@@ -256,6 +278,9 @@ const fleet = {
 const reading = z.strictObject({ version: alias, passed: z.boolean().nullable(), at: time });
 const batch = z.strictObject({ ruleId: uuid, coverage,
   rows: z.array(reading.extend({ deviceId: uuid })).max(256) });
+// Only the independent evaluation producer can attest one version across the batch.
+const snapshotBatch = z.union([batch, batch.extend({ sharedVersion: alias,
+  rows: z.array(reading.omit({ version: true }).extend({ deviceId: uuid })).max(256) })]);
 const rosterConfig = z.strictObject({ ...account, group: alias, rule: alias, ruleId: uuid, through: time,
   rosterCoverage: coverage, devices: z.array(z.strictObject({ deviceId: uuid, device: alias })).min(1).max(31) });
 const storedPosture = z.strictObject({ through: time, coverage,
@@ -304,8 +329,8 @@ const posture = {
     devices: [...o.devices].sort((a, b) => a.deviceId < b.deviceId ? -1 : 1),
   } : null,
   config: z.union([
-    rosterConfig.extend({ evaluations: batch }),
-    rosterConfig.extend({ devices: z.literal("account_physical_devices"), evaluations: batch }),
+    rosterConfig.extend({ evaluations: snapshotBatch }),
+    rosterConfig.extend({ devices: z.literal("account_physical_devices"), evaluations: snapshotBatch }),
     rosterConfig.extend({ evaluationHistory: z.literal("incremental"),
       evaluations: batch.extend({ after: time }) }),
   ]).refine(o => o.evaluations.ruleId === o.ruleId &&
@@ -331,7 +356,7 @@ const posture = {
     }
     const rows = o.evaluations.rows.map(({ deviceId, ...row }) => {
       check(roster.has(deviceId) && row.at <= o.through);
-      return { device: roster.get(deviceId), ...row };
+      return { device: roster.get(deviceId), ...row, version: row.version ?? o.evaluations.sharedVersion };
     });
     const observations = o.evaluationHistory ? accumulatePosture(o, io.history, rows)
       : { coverage: o.evaluations.coverage, rows };
@@ -344,10 +369,10 @@ const posture = {
 
 const receipt = z.strictObject({ id: alias, destination: alias, at: time });
 const link = z.strictObject({ historyId: ref, trigger: alias });
+const trigger = z.strictObject({ id: alias, at: time, destinations: z.array(alias).min(1).max(4) });
 const alertConfig = z.strictObject({ ...account, account: alias, policy: alias, policyId: ref,
   start: time, end: time, through: time,
-  triggers: z.strictObject({ coverage, rows: z.array(z.strictObject({
-    id: alias, at: time, destinations: z.array(alias).min(1).max(4) })).max(8) }),
+  triggers: z.strictObject({ coverage, rows: z.array(trigger).max(8) }),
   destinations: z.array(z.strictObject({ alias, mechanism: z.string().min(1).max(512),
     type: z.string().regex(/^[a-z_]{1,32}$/) })).min(1).max(32),
 });
@@ -358,7 +383,15 @@ const alerts = {
       receipts: z.strictObject({ coverage, rows: z.array(receipt.extend({ attempt: alias })).max(48) }) }),
     alertConfig.extend({ useHistoryIds: z.literal(true), links: z.array(link).max(32),
       receipts: z.strictObject({ coverage, rows: z.array(receipt.extend({ historyId: ref })).max(48) }) }),
-  ]).refine(o => unique(o.destinations, "alias") && unique(o.links, "historyId") &&
+    alertConfig.extend({ triggers: z.strictObject({ coverage,
+      rows: z.array(trigger.extend({ historyIds: z.array(ref).max(32) })).max(8) }),
+      receipts: z.literal("unavailable") }).transform(o => ({
+        ...o, useHistoryIds: true,
+        triggers: { coverage: o.triggers.coverage, rows: o.triggers.rows.map(({ id, at, destinations }) => ({ id, at, destinations })) },
+        links: o.triggers.rows.flatMap(t => t.historyIds.map(historyId => ({ historyId, trigger: t.id }))),
+        receipts: { coverage: "partial", rows: [] },
+      })),
+  ]).refine(o => unique(o.destinations, "alias") && o.links.length <= 32 && unique(o.links, "historyId") &&
     (o.useHistoryIds || unique(o.links, "attempt"))),
   scope: ({ policy, start, end }) => ({ policy, start, end }),
   async collect(o, io) {

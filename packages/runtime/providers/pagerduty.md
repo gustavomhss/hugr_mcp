@@ -4,6 +4,19 @@ Use a read-only REST API token for the authorized account in `PAGERDUTY_API_TOKE
 
 [Worked options, mock responses and queries](./pagerduty.examples.mjs) use synthetic data. Windows are half-open Unix seconds except for the on-call audit. All completeness flags are host attestations and should be false when uncertain. Keep independent evidence from the same account, incident and service. Use opaque aliases for all host labels. Generated aliases are per snapshot, starting at 1 for members and business services sorted by ID, and in observation order for alerts, groups, teams and policies. Account names, summaries and responder IDs stay outside the decision. Individual reads can race with updates. Restart for a new snapshot.
 
+## Start without historical exports
+
+[Four executable tasks](./pagerduty.tasks.mjs) pair these host options with synthetic reads and expected answers. Use the same credentials, region and permissions as below. The first three modes exclude historical fields and history switches. Omit `mode` to use the full comparisons instead.
+
+| Decision | Example host options | What the read establishes |
+| --- | --- | --- |
+| `incident_health_snapshot` | `{"mode":"current_impacts","incidentId":"case1","incident":"PINC1","serviceId":{"fromIncident":true}}` | `currentImpacts` lists visible impacted business services and their count. Even zero leaves recovery unknown for any threshold. The historical `services` array is empty. |
+| `incident_context` | `{"mode":"current_context","incidentId":"case1","incident":"PINC1","serviceId":{"fromIncident":true}}` | `current` compares the policy and team references on the incident and service at collection. Missing incident references stay unknown. No opening record or change timeline is inferred. |
+| `alert_grouping_diagnosis` | `{"mode":"observed_groups","service":"api","serviceId":"PSERVICE","start":1699996400,"end":1700000000}` | `observed.groups` ranks parent incidents by visible alert count with first and last alert times. Incident discovery starts at `start` unless the host explicitly supplies an earlier `since`. Earlier incidents or suppressed alerts can be missed. Mixing stays unknown. |
+| `oncall_program_health_audit` | `{"team":"ops","teamId":"PTEAM","scheduleIds":"for_team","trailingMinutes":240}` | The host fixes a window ending at the last whole minute boundary before or at collection. Choose 1–44,640 minutes in place of both `start` and `end`. Use explicit schedule IDs for a subset. |
+
+With `bindScope: true` send `{}` for the first three modes and `{"multiplier":2}` for on-call load. The first three answers remain partial. Restart for a new observation or rolling window.
+
 ## pagerduty/incident_health_snapshot
 
 Hybrid. `GET /incidents/{id}` and `GET /incidents/{id}/business_services/impacts` require incident read access (`incidents.read`). Set the real `incident` ID, expected technical `serviceId`, and public `incidentId` alias. The API supplies the opening time and currently impacted business services. Add previously impacted business service IDs in `historicalServiceIds` and supply independent status `intervals` by business service ID through `cutoff`. Maximum eight services and 32 intervals. A non-null impact cursor fails collection.

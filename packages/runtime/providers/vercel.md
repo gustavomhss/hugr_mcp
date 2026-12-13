@@ -4,6 +4,19 @@ Use a team-scoped Vercel token with read access only to the resources listed bel
 
 Every request includes the configured `teamId`. Project collectors normally require `projectId` and a non-sensitive `project` alias. Supply host times in Unix seconds and only aliases for evidence IDs. Native timestamps are floored from milliseconds. Generated aliases use the first 24 hex characters of SHA-256 of the native ID or lowercase Git SHA. Keep raw provider responses private. Collection fails on unexpected scope, denied reads or exceeded limits, including the shared 32-request budget.
 
+## First checks without independent records
+
+The [six executable tasks](./vercel.tasks.mjs) show the full options, queries and expected answers with simulated data. Choose one shortcut in place of the corresponding manual fields below. These modes reject mixed evidence and rolling history.
+
+| Question | Host choice | Interpretation |
+| --- | --- | --- |
+| Did a required key disappear? | Give two builds and `"requiredAtBoth":["API_HOST"]` instead of dates and rules. | You declare 1–24 distinct names required at both builds. Build times set the bounds. `key1`, `key2`, … follow input order. Values stay private. |
+| Did a production retry recover? | Replace `from` with `"lookbackSeconds":600`. | The inclusive interval starts 600 seconds before collection. The retained history and single-repository limits still apply. |
+| Which canary checks failed? | Set `"mode":"checks_only"` with the project, stage alias and expected index. | The active release supplies the deployment. Read `canaryChecks`. With no traffic counters, the rate comparison stays inconclusive. |
+| Is delivery health failing? | Set `"mode":"probe_only"` with project and drain selectors. | Read `probe` for 24-hour health. The host binds the event query to the snapshot second with zero grace. Both event streams are unavailable, so delivery remains inconclusive. |
+| Which commands have recorded exits? | Set `"mode":"starts_only"` with team ID, sandbox alias and session ID. | The session list supplies up to 32 starts. An exit code indicates completion, including a nonzero exit. A null exit leaves state unknown. Queue time, execution duration and limit breaches remain unresolved. |
+| Is there a recorded SSO event? | Set `"mode":"events_only"` with team, member and exact second. | Only a unique visible event yields `recorded`. Outcome and effective membership remain unknown. |
+
 ## vercel/broken_env_recovery_check – direct with host policy
 
 Read two full production deployment details with `GET /v13/deployments/{id}` (getDeployment). Configure `baselineId`, `revisedId`, inclusive policy `from` and `through`, plus 1–24 rules mapping native variable names to aliases and required/forbidden presence. The comparison covers only exact names in each deployment's `build.env` list at `buildingAt`. Skipped builds and redacted responses are unsupported. No decryption, runtime environment or later capture.

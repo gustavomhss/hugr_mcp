@@ -4,6 +4,31 @@ This optional checkout launcher collects records **when the MCP process starts**
 
 Use `--preflight /absolute/private/selection.json` to check local configuration before collection. To share the latest batch with an MCP process that has no provider credentials, [enable encrypted replay](history.md#query-a-scheduled-collection). The [history guide](history.md) also covers optional cross-session comparisons and importing refreshed evidence. Without these options, the selection remains stateless.
 
+## Try an operator question
+
+With the [runtime dependencies installed](../../../README.md#local-installation-source-checkout), run these commands from the repository root. No credentials are needed.
+
+```sh
+node packages/runtime/test/provider-tasks.mjs --list
+node packages/runtime/test/provider-tasks.mjs sentry_latency_mix
+```
+
+The Sentry example asks whether latency worsened after accounting for a change in traffic. Across the sampled requests, p95 fell from 100 ms to 50 ms. Holding the earlier route mix fixed gives **200 ms** for the later window. The result includes the slower route's alias. The example derives the histogram bounds from the samples and splits the time range at its midpoint.
+
+Choose any exact tool name from the list. The [runner](../test/provider-tasks.mjs) prints one simulated case with these fields.
+
+| Field | How to use it |
+| --- | --- |
+| `question`, `requires` | Check the question and what must be known or collected independently. |
+| `selection` | Review the host configuration. Replace synthetic identifiers, times and evidence before using the scoped launcher. Check permissions and costs in the provider guide. |
+| `arguments` | See the exact client request after the host binds fixed fields. An empty object still requires the host selection. |
+| `readsPerCollection` | Count simulated data requests and AWS identity checks separately. |
+| `findings` | Inspect the effective query, normalized source digest and answer, including gaps. |
+
+Run `node packages/runtime/test/provider-tasks.mjs --all` for one JSON line per task. Each case exercises two collections, one with explicit arguments and one with host binding, and checks encrypted replay of both. The official MCP client runs in memory with simulated HTTP and AWS CLI replies. The [refund example](stripe.md#current-refund-status) also runs through stdio.
+
+Some questions need less evidence than a full investigation. For example, [RDS usage](aws-records.md) can show CPU and configuration flags without billing access. It cannot rank costs. [PagerDuty](pagerduty.md) can report impacted services now. Historical stability still needs dated observations. Use the full modes when the decision depends on those records.
+
 ## Run a scoped session
 
 Use Node 22.12+ with the repository's frozen workspace dependencies. Choose a provider below and prepare a private JSON file outside the checkout. Use a dedicated, read-only credential for the selected resources in the process environment. A sample for the Supabase recovery decision follows. Replace the synthetic project reference with an authorized project reference.

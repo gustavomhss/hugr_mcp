@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Which shared account requirements are due first, and which links changed? Compares two dated lists of open requirements. Deadlines belong to capabilities. Missing observations cannot prove resolution.";
+export const description = "Which shared account requirements are due first? In current_due mode changes are unconfirmed. Two dated observations enable comparison. Deadlines belong to capabilities. Missing observations cannot prove resolution.";
 
 const id = z.string().min(1).max(20).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.number().int().min(0).max(4_102_444_799);
@@ -13,7 +13,10 @@ const capability = z.strictObject({
 const capture = z.strictObject({
   account: id, at: time, coverage, rows: z.array(capability).max(6),
 });
-export const source = z.strictObject({ captures: z.array(capture).length(2) });
+export const source = z.union([
+  z.strictObject({ captures: z.array(capture).length(2) }),
+  z.strictObject({ mode: z.literal("current_due"), captures: z.array(capture).length(1) }),
+]);
 const link = z.strictObject({
   capability: id, previousDeadline: time.nullable(), currentDeadline: time.nullable(),
   change: z.enum(["new", "no_longer_listed", "earlier", "later", "unchanged", "unconfirmed"]),
@@ -22,6 +25,7 @@ const group = z.strictObject({
   requirement: id, earliestObservedDeadline: time.nullable(), links: z.array(link).max(12),
 });
 export const answer = z.strictObject({
+  mode: z.literal("current_due").optional(),
   status: z.enum(["complete", "partial", "scope_mismatch", "same_time"]),
   baselineAt: time.nullable(), currentAt: time.nullable(),
   conflicts: z.array(id).max(12), requirements: z.array(group).max(60),
@@ -52,21 +56,23 @@ function index(snapshot: Capture, conflicts: Set<string>) {
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
   const { account } = input.parse(query);
   const ordered = source.parse(data).captures.sort((a, b) => a.at - b.at);
-  const before = ordered[0]!, now = ordered[1]!;
+  const before = ordered.length === 2 ? ordered[0] : undefined, now = ordered.at(-1)!;
+  const mode = before ? {} : { mode: "current_due" };
   const wrongScope = ordered.some(c => c.account !== account);
-  if (wrongScope || before.at === now.at) return answer.parse({
+  if (wrongScope || before?.at === now.at) return answer.parse({
+    ...mode,
     status: wrongScope ? "scope_mismatch" : "same_time", baselineAt: null, currentAt: null,
     conflicts: [], requirements: [],
   });
   const conflicts = new Set<string>();
-  const baseline = index(before, conflicts), current = index(now, conflicts);
+  const baseline = before && index(before, conflicts), current = index(now, conflicts);
   let partial = conflicts.size > 0 || ordered.some(c => c.coverage !== "complete" ||
     c.rows.some(r => r.coverage !== "complete" || (r.requirements.length && r.deadline === null)));
   const groups = new Map<string, Group>();
   const keys = ordered.flatMap(c => c.rows.map(r => r.capability));
   for (const key of [...new Set(keys)].sort()) {
-    const a = baseline(key), b = current(key);
-    if (!a || !b) partial = true;
+    const a = baseline?.(key), b = current(key);
+    if ((before && !a) || !b) partial = true;
     for (const requirement of new Set([...(a?.requirements ?? []), ...(b?.requirements ?? [])])) {
       const had = a?.requirements.includes(requirement), has = b?.requirements.includes(requirement);
       const previousDeadline = had ? a!.deadline : null, currentDeadline = has ? b!.deadline : null;
@@ -82,7 +88,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     }
   }
   return answer.parse({
-    status: partial ? "partial" : "complete", baselineAt: before.at, currentAt: now.at,
+    ...mode, status: partial ? "partial" : "complete", baselineAt: before?.at ?? null, currentAt: now.at,
     conflicts: [...conflicts].sort(),
     requirements: [...groups.values()].sort((a, b) =>
       (a.earliestObservedDeadline ?? Infinity) - (b.earliestObservedDeadline ?? Infinity) ||
