@@ -22,7 +22,7 @@ jobs:
           node-version: '22'
       - run: node scripts/check-catalog.mjs
       - run: node --test scripts/check-catalog.test.mjs
-      - run: node --test scripts/publish-standalone.test.mjs
+      - run: node --test scripts/publish-standalone.test.mjs scripts/publish-stable.test.mjs
       - id: plan
         run: node scripts/ci-workspaces.mjs >> "$GITHUB_OUTPUT"
   core:
@@ -153,9 +153,13 @@ jobs:
       - name: Exercise release setup, demo and degraded startup outside the checkout
         run: |
           archive=$(node --input-type=module -e 'import {archiveName} from "./packages/runtime/bin/release.mjs"; console.log(archiveName)')
-          mkdir "$RUNNER_TEMP/rc"
-          tar -xzf "dist/experimental/$archive" -C "$RUNNER_TEMP/rc"
-          launcher="$RUNNER_TEMP/rc/package/bin/hugr-mcp-experimental.mjs"
+          target="$RUNNER_TEMP/consumer"
+          mkdir "$target"
+          npm install --prefix "$target" --offline --ignore-scripts --no-fund --no-audit "$PWD/dist/experimental/$archive"
+          launcher="$target/node_modules/hugr-mcp/bin/hugr-mcp.mjs"
+          test "$("$target/node_modules/.bin/hugr-mcp" --version)" = "1.0.0"
+          node packages/runtime/test/stable-incident.mjs "$launcher"
+          node packages/runtime/test/stable-diagnostics.mjs "$launcher"
           node packages/runtime/test/beta-smoke.mjs "$launcher"
           node packages/runtime/test/investigations-smoke.mjs "$launcher"
           node packages/runtime/test/rc-upgrade-smoke.mjs "$launcher"

@@ -1,6 +1,6 @@
 # Read provider data for a decision
 
-This optional launcher collects records **when the MCP process starts**. The client lists and calls only the selected decisions. Each call works from that snapshot. Only parameters listed by the selected tool can change between calls. Restart to refresh by default. In the [operational beta](../../../docs/experimental-package-readme.md), the host can also set `refreshSeconds` with `bindScope: true` to recollect on demand after expiry. Use the [experimental archive](../../../docs/experimental-package-readme.md) to run it without a checkout or workspace dependencies; replace the source launcher path in this guide with the absolute packaged `bin/hugr-mcp-experimental.mjs` path. The 108-tool offline command and its standalone archive stay unchanged.
+This optional launcher collects records **when the MCP process starts**. The client lists and calls only the selected decisions. Each call works from that snapshot. Only parameters listed by the selected tool can change between calls. Restart to refresh by default. In the [operational beta](../../../docs/experimental-package-readme.md), the host can also set `refreshSeconds` with `bindScope: true` to recollect on demand after expiry. Use the [experimental archive](../../../docs/experimental-package-readme.md) to run it without a checkout or workspace dependencies; replace the source launcher path in this guide with the absolute packaged `bin/hugr-mcp.mjs` path. The 108-tool offline command and its standalone archive stay unchanged.
 
 Use `--preflight /absolute/private/selection.json` to check local configuration before collection. To share the latest batch with an MCP process that has no provider credentials, [enable encrypted replay](history.md#query-a-scheduled-collection). The [history guide](history.md) also covers optional cross-session comparisons and importing refreshed evidence. Without these options, the selection remains stateless.
 
@@ -8,7 +8,7 @@ See the [mock review by catalog ID](contracts/README.md) for the official API re
 
 ## Investigate across providers
 
-The [investigation guide](../../../docs/investigations.md) covers six opt-in questions, automatic collection for selected sources and a credential-free case. Use the [1.0 release candidate](../../../docs/releases/v1.0.0-rc.2.md) launcher or the source checkout.
+The [investigation guide](../../../docs/investigations.md) covers six opt-in questions, automatic collection for selected sources and a credential-free case. Use the [1.0 release](../../../docs/releases/v1.0.0.md) launcher or the source checkout.
 
 ## Try an operator question
 

@@ -1,10 +1,10 @@
 # Operational interface for 1.x
 
-**1.0.0-rc.2 is a prerelease.** Pin the archive and verify its checksum before deployment. The [review baseline](../catalog/rc-contract.json) maps each of the 108 operational IDs to its exact MCP name and lists the six opt-in investigations separately. The [inventory](../catalog/inventory.json) remains authoritative for lifecycle status. The separate offline `hugr-mcp` command, its names and the `hugr/1` protocol keep their own release history.
+**1.0.0 is the first stable operational release.** Pin the archive and verify its checksum before deployment. The [review baseline](../catalog/rc-contract.json) maps each of the 108 operational IDs to its exact MCP name and lists the six opt-in investigations separately. The [inventory](../catalog/inventory.json) remains authoritative for lifecycle status. The separately pinned v0.1.0 offline command, its names and the `hugr/1` protocol keep their own release history.
 
 ## Which version matters?
 
-- The package and executable are `hugr-mcp-experimental`. `--version` prints the release version, also returned in MCP `serverInfo.version`. The GitHub tag prefixes it with `v`. MCP transport protocol negotiation is independent.
+- The package and executable are `hugr-mcp`. `--version` prints the release version, also returned in MCP `serverInfo.version`. The GitHub tag prefixes it with `v`. MCP transport protocol negotiation is independent.
 - Host source files, provider selections and investigation cases use numeric `version: 1`. Use [setup](setup.md) and [provider-specific guides](../packages/runtime/providers/README.md) for configuration. The host owns connections, credentials, files and account scope.
 - Successful observations use `protocol: "hugr/observation/1"`. Read the selected tool's actual `inputSchema` and `outputSchema` through MCP `tools/list` after connecting. Repo modules, generated bundle internals and encrypted file encodings are private. See [upgrade and replay](upgrade.md) before switching releases.
 
@@ -51,7 +51,7 @@ RC1 established the baseline after [scope and timing corrections](https://github
 - `cloudwatch_error_recurrence` returns `groups[].distinctAfterAliases` for the second window. Missing aliases or incomplete window coverage leave the count unknown (`null`).
 - `vercel_deployment_retries` returns `successfulPreviewRevisions`. A successful preview does not establish production recovery.
 
-RC1 added `--version` and `--upgrade-plan`. RC2 tightens input checks, corrects provider results and adds coverage details. Review the [affected tools and migration steps](releases/v1.0.0-rc.2.md) before switching. A readable snapshot can still contain an old calculation.
+RC1 added `--version` and `--upgrade-plan`. RC2 tightened input checks, corrected provider results and added coverage details. Review the [RC2 changes](releases/v1.0.0-rc.2.md) and [1.0 migration steps](upgrade.md) before switching. A readable snapshot can still contain an old calculation.
 
 Run from the checkout with frozen dependencies installed.
 

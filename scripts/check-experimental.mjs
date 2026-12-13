@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Accept only the separately packaged experimental candidates. All observations
+// Accept only the separately packaged operational tools. All observations
 // below reuse local fixtures; this gate makes no live-account or utility claim.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
@@ -127,7 +127,9 @@ export function checkArchiveListing(listing, metadata) {
 export function checkManifest(manifest) {
   assert.equal(manifest.name, packageName);
   assert.equal(manifest.version, version);
-  assert.equal(manifest.private, true);
+  assert.equal(manifest.private, false);
+  assert.deepEqual(manifest.repository, { type: "git", url: "git+https://github.com/gustavomhss/hugr_mcp.git" });
+  assert.equal(manifest.homepage, "https://github.com/gustavomhss/hugr_mcp");
   assert.equal(manifest.license, "MIT");
   assert.equal(manifest.type, "module");
   assert.deepEqual(manifest.engines, { node: ">=22.12.0" });
@@ -172,7 +174,7 @@ async function checkProvenance(receipt, packageRoot, cases) {
   assert.equal(receipt.schemaVersion, 1);
   assert.equal(receipt.packageName, packageName);
   assert.equal(receipt.version, version);
-  assert.equal(receipt.qualificationScope, "experimental_candidates");
+  assert.equal(receipt.qualificationScope, "operational_decisions");
   assert.equal(receipt.candidateTools, 108);
   assert.equal(receipt.candidateAnalyzers, 38);
   for (const key of ["node", "npm", "esbuild"]) assert.equal(typeof receipt.toolchain?.[key], "string");
@@ -327,7 +329,7 @@ async function checkNpx(temp, archive, schemas) {
 // Check runnable examples independently of the packaged README byte comparison.
 export function checkReleaseDocs(markdown, { demo = false } = {}) {
   assert(markdown.includes("--package=" + releaseUrl), "Missing release URL");
-  for (const [file] of markdown.matchAll(/hugr-mcp-experimental-[\w.+-]+\.tgz/g))
+  for (const [file] of markdown.matchAll(/hugr-mcp-[\w.+-]+\.tgz/g))
     assert.equal(file, archiveName, "Stale archive filename");
   for (const [, url] of markdown.matchAll(/--package=(https?:\/\/[^\s"'`]+)/g))
     assert.equal(url, releaseUrl, "Stale npx package URL");
@@ -476,9 +478,9 @@ export async function checkExperimental(directory) {
       return { path, sha256: sha256(bytes), bytes: bytes.length };
     }));
     const result = {
-      schemaVersion: 1, experimentalDistribution: "PASS", packageName: receipt.packageName, version,
+      schemaVersion: 1, operationalDistribution: "PASS", packageName: receipt.packageName, version,
       npxOffline: true, npxConsumer: consumer, releaseUrl, tag,
-      qualificationScope: "experimental_candidates", candidateTools: 108, candidateAnalyzers: 38,
+      qualificationScope: "operational_decisions", candidateTools: 108, candidateAnalyzers: 38,
       buildReceiptSha256: sha256(receiptBytes), archive: receipt.archive, archiveFiles: expectedFiles.length,
       reproducibleArchive: true, reproducibleBuildReceipt: true, licensesVerified: true, provenance,
       schemaParity: { local: 38, provider: 108 },

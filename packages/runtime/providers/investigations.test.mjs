@@ -227,6 +227,20 @@ function historyCase() {
   return c;
 }
 
+test("planning validates the query selected by the local incident history before collection", async () => {
+  const c = historyCase();
+  const q = source(c, "impacts").query;
+  assert.ok((await investigationPlan(c)).questions.some(p => p.name === "investigate_incident_blast_radius"));
+  delete q.minimumStableMinutes;
+  const invalid = error => error.code === "invalid_config";
+  await assert.rejects(investigationPlan(c), invalid);
+  await assert.rejects(investigate(c, offline), invalid);
+  q.minimumStableMinutes = 0;
+  await assert.rejects(investigationPlan(c), invalid);
+  q.minimumStableMinutes = 2;
+  assert.equal((await investigationPlan(c)).providerAccess, "not_checked");
+});
+
 test("historical impact includes recoveries and names the service supporting each overlap", async () => {
   const c = historyCase();
   const history = source(c, "impacts").data;

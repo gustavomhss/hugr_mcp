@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// GitHub release archive for the existing experimental decision launcher.
+// GitHub release archive for the existing operational decision launcher.
 // The qualified 108-tool packager and its source policy remain independent.
 import { build, version as esbuildVersion } from "esbuild";
 import { createHash } from "node:crypto";
@@ -174,7 +174,7 @@ async function collectLicenses(metafile, includedInputs) {
     if (includedInputs.has(path)) packages.set(owner.manifest.name + "@" + owner.manifest.version, owner);
   }
   const bundledPackages = [], sourceFiles = [];
-  let notices = "# Third-party licenses\n\nThese complete license notices cover the third-party packages included in the experimental bundle. HuGR source is covered by LICENSE.\n";
+  let notices = "# Third-party licenses\n\nThese complete license notices cover the third-party packages included in the operational bundle. HuGR source is covered by LICENSE.\n";
   for (const [identity, { directory, manifest }] of [...packages].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
     if (typeof manifest.license !== "string" || !manifest.license) throw Error("Missing license declaration: " + identity);
     const licensePaths = (await readdir(directory, { withFileTypes: true }))
@@ -242,12 +242,14 @@ async function main() {
     if (!includedInputs.has("packages/runtime/bin/release.mjs")) throw Error("Missing bundled release metadata");
     const licenses = await collectLicenses(result.metafile, includedInputs);
     const generatedManifest = {
-      name: packageName, version, private: true, license: "MIT", type: "module",
-      description: "Experimental scoped MCP decisions; no production qualification or live acceptance implied",
+      name: packageName, version, private: false, license: "MIT", type: "module",
+      description: "Read-only MCP diagnostics and cross-provider investigations for self-hosted use",
+      repository: { type: "git", url: "git+https://github.com/gustavomhss/hugr_mcp.git" },
+      homepage: "https://github.com/gustavomhss/hugr_mcp",
       engines: { node: ">=22.12.0" }, bin: { [packageName]: launcherPath },
       files: [launcherPath, bundlePath, "examples/refunds.source.json", "LICENSE", "THIRD_PARTY_LICENSES.md", "README.md"],
     };
-    const launcher = '#!/usr/bin/env node\ntry {\n  const [major, minor] = process.versions.node.split(".").map(Number);\n  if (major < 22 || (major === 22 && minor < 12)) throw Error("unsupported_node");\n  await import("../lib/local-decisions.mjs");\n} catch {\n  process.stderr.write("HuGR experimental startup failed. Use Node.js 22.12+ and an intact experimental package.\\n");\n  process.exitCode = 1;\n}\n';
+    const launcher = '#!/usr/bin/env node\ntry {\n  const [major, minor] = process.versions.node.split(".").map(Number);\n  if (major < 22 || (major === 22 && minor < 12)) throw Error("unsupported_node");\n  await import("../lib/local-decisions.mjs");\n} catch {\n  process.stderr.write("HuGR MCP startup failed. Check Node.js 22.12+ and verify the release archive.\\n");\n  process.exitCode = 1;\n}\n';
     const generatedFiles = {
       "package.json": json(generatedManifest), [launcherPath]: launcher,
       [bundlePath]: result.outputFiles[0].contents, "THIRD_PARTY_LICENSES.md": licenses.notices,
@@ -283,7 +285,7 @@ async function main() {
     const sourceInputs = await Promise.all(sourcePaths.map(path => fileRecord(root, sourcePath(path))));
     const receipt = {
       schemaVersion: 1, packageName, version,
-      qualificationScope: "experimental_candidates", candidateTools: candidateIds.length, candidateAnalyzers: decisionFiles.size,
+      qualificationScope: "operational_decisions", candidateTools: candidateIds.length, candidateAnalyzers: decisionFiles.size,
       archive: { file: archiveName, sha256: sha256(archiveBytes), bytes: archiveBytes.length }, files,
       toolchain: { node: process.versions.node, npm: npmVersion.trim(), esbuild: esbuildVersion },
       externalImports, bundledPackages: licenses.bundledPackages, metafile: result.metafile, sourceInputs,

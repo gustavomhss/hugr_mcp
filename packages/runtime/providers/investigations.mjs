@@ -105,6 +105,8 @@ async function prepare(raw) {
     selected.set(role, { ...source, query });
   }
   const exports = local.length ? bindDecisions({ version: 1, sources: local }) : new Map();
+  // A local export selects its exact input contract before any remote collection.
+  for (const tool of exports.values()) check(tool.acceptsQuery(selected.get(roles[tool.id]).query));
   const batch = { version: 1, bindScope: true, sources: remote };
   if (remote.length) evidenceTemplates(interactiveSelection(batch).config);
   if (c.finance) {

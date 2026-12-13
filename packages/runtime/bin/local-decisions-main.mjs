@@ -1,4 +1,4 @@
-// Shared execution path for the checkout launcher and the experimental bundle.
+// Shared execution path for the checkout launcher and the release bundle.
 import { loadFile, migrationManifest } from "../providers/files.mjs";
 import { packageName, version } from "./release.mjs";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -30,6 +30,26 @@ async function demo(bindDecisions) {
   return registry;
 }
 
+function recoveryHint(flag, code) {
+  if (flag === "--replay" && ["snapshot_invalid", "snapshot_expired", "snapshot_unseeded"].includes(code))
+    return "Use --upgrade-plan with the original selection.";
+  if (flag === "--upgrade-plan" && code === "upgrade_destination")
+    return "Choose a new absolute directory under an existing private directory.";
+  if (code === "not_configured")
+    return "Check the read-only credentials in the MCP host environment. AWS also needs AWS CLI v2 on PATH.";
+  if (code === "access_denied" || code === "scope_mismatch")
+    return "Verify the authorized account, region and read permissions before reconnecting.";
+  if ((flag === "--investigate" || flag === "--investigation-plan") && ["invalid_setup", "invalid_config"].includes(code))
+    return "Check the case file path, questions, sources and Unix time window. Use --init and choose investigate to create a new case.";
+  if (code === "invalid_setup")
+    return "Check the absolute path and use a readable JSON file up to 1 MiB. See --help for command forms.";
+  if (code === "invalid_config")
+    return "Check 1–38 distinct source IDs, options and connections against --provider-schemas. For cases use --investigation-plan.";
+  if (code === "history_required")
+    return "Configure private history for this source or select a mode that needs no history.";
+  return "See --provider-schemas.";
+}
+
 export async function runLocalDecisions(loadRuntime = async () => {}) {
   const args = process.argv.slice(2);
   const investigation = ["--investigation-plan", "--investigate"].includes(args[0]);
@@ -46,22 +66,35 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
     }
     if (args[0] === "--help") {
       process.stdout.write(`HuGR MCP operational diagnostics
-  --version                      Print the installed release version
-  --investigation-plan /path/case.json  Preview scoped questions without API calls
-  --investigate /path/case.json         Serve only cross-provider investigations
-  --demo                         Serve a synthetic Stripe refund example over stdio
-  --init /path/selection.json    Create a private selection with the setup wizard
-  --provider-schemas             Print provider input schemas
-  --preflight /path/selection.json  Validate configuration without API calls
-  --providers /path/selection.json  Serve the selected diagnostics over stdio
-  --schemas                      Print local input schemas
-  --migrations DIR REVISION HISTORY_PATH    Compare Supabase migrations with local history
-  /path/sources.json             Analyze your own local records over stdio
+Run ${packageName} with one command below. Use absolute paths.
+
+Start in a terminal
+  --version  Print the installed release version
+  --init /path/selection.json  Create a new private file and print MCP client JSON
+       Choose search for a diagnostic or investigate for a case.
+       Try investigate, demo, all for a synthetic incident without credentials.
+
+Review locally before launch. These checks do not test provider access.
+  --preflight /path/selection.json  Validate a selection and its host configuration
+  --investigation-plan /path/case.json  Preview questions and planned reads
+  --provider-schemas  Print provider options and connection schemas
+  --schemas  Print local input schemas
   --evidence-templates /path/selection.json  Print evidence templates
-  --collect-once /path/selection.json        Run one collection
-  --replay /path/selection.json              Serve a saved encrypted batch
+
+Launch through an MCP client. Stdio servers wait for requests.
+  --demo  Serve a synthetic Stripe refund without credentials
+  --providers /path/selection.json  Collect and serve selected diagnostics
+  --investigate /path/case.json  Serve only the selected investigations
+  /path/sources.json  Analyze local records
+  --migrations DIR REVISION HISTORY_PATH  Compare Supabase migrations with local history
+  --replay /path/selection.json  Serve a saved encrypted batch
+
+Manage snapshots in a terminal
+  --collect-once /path/selection.json  Run one collection and print ready and seeded IDs
   --upgrade-plan /path/selection.json [NEW_ABSOLUTE_DIR]
        Inspect saved answers offline and optionally prepare a separate selection
+
+Supply read-only credentials through the host environment. API reads may incur charges.
 `);
       return;
     }
@@ -113,14 +146,12 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
     }
   } catch (error) {
     if (provider) {
-      const reason = providerError && error instanceof providerError
-        ? [error.id, error.code].filter(Boolean).join(" ") : "invalid_setup";
-      let hint = "See --provider-schemas.";
-      if (args[0] === "--replay" && ["snapshot_invalid", "snapshot_expired", "snapshot_unseeded"].includes(error?.code))
-        hint = "Use --upgrade-plan with the original selection.";
-      if (upgrade && error?.code === "upgrade_destination")
-        hint = "Choose a new absolute directory under an existing private directory.";
+      const failure = providerError && error instanceof providerError ? error : { code: "invalid_setup" };
+      const reason = [failure.id, failure.code].filter(Boolean).join(" ");
+      const hint = recoveryHint(args[0], failure.code);
       process.stderr.write("Provider decisions failed to start (" + reason + "). " + hint + "\n");
+    } else if (args[0] !== "--migrations" && (args.length !== 1 || args[0].startsWith("-"))) {
+      process.stderr.write("Local decisions failed to start. Use --help for command forms or --init with a new absolute file path for guided setup.\n");
     } else process.stderr.write("Local decisions failed to start. Check the runtime installation and the version 1 source file (maximum 1 MiB). Use --schemas for data formats.\n");
     process.exitCode = 1;
   }
