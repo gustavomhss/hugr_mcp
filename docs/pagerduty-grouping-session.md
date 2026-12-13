@@ -49,6 +49,8 @@ Official-client tests check discovery before calls, rediscovery, full JSON/Summa
 
 ## Validation boundary
 
+The checkout provides a [one-execution capture command](pagerduty-live-capture.md) for a future authorized account check. Preflight makes no provider calls; live execution is explicit, uses the official client and saves the complete returned MCP result with a local receipt. The command was delivered without an available live account, so real-account acceptance remains `NOT_RUN`. Its synthetic installation proof does not change that status.
+
 The session tests use controlled HTTP requests and responses to verify actual URL, method and header construction, scope and identity checks, page/detail linkage, bounded bodies, malformed data, typed failures, timeout, cancellation, closure and evidence retention. They are transport and integration fixtures, not calls to a real PagerDuty account.
 
 An authorized live validation still requires a selected account, region, service and read credential. It must observe the real feature availability, response fields and pagination for that account. A separate utility assessment must apply to the selected REST/host contract before claiming task-level gains. The old synthetic token result is retained as prioritization evidence, not transferred to this implementation.

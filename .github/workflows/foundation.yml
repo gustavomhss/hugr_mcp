@@ -84,6 +84,8 @@ jobs:
       - run: pnpm --filter @hugr/mcp-runtime... install --prod --frozen-lockfile
       - name: Verify the isolated PagerDuty observation candidate
         run: node packages/runtime/test/pagerduty-grouping-install-smoke.mjs
+      - name: Verify the PagerDuty capture command without live access
+        run: node packages/runtime/test/pagerduty-grouping-acceptance-install-smoke.mjs
       - name: Verify the source launcher
         shell: bash
         run: node packages/runtime/test/install-smoke.mjs | tee "$RUNNER_TEMP/source.json"

@@ -4,6 +4,8 @@ Each catalog ID can have several distinct questions. Track the operator's input,
 
 The next selected source path is the [PagerDuty grouping session](pagerduty-grouping-session.md): one explicitly configured service, bounded HTTP reads and retained source observations. It remains a connected candidate. Its observation-result contract and installed/live acceptance gates are explicit; earlier normalized model results are not silently applied to the REST implementation.
 
+The [current-contract applicability review](../evidence/agent-utility/pagerduty-current-contract-review.md) identifies the changed starting scope, source representation and full-evidence delivery. Utility for that REST/report contract remains `NOT_MEASURED`. The [one-execution capture command](pagerduty-live-capture.md) prepares local account evidence, but its synthetic proof is neither a consumer comparison nor live acceptance.
+
 ## Pilot contracts
 
 | Catalog ID | Starting input and operator question | Reads and checks to move out of the agent | Existing offline boundary |
