@@ -12,7 +12,7 @@ The [reconciled project inventory](docs/inventory-status.md) also records the de
 
 The offline foundation now includes an accepted [standalone archive](docs/distribution.md) and a [representative operational comparison](benchmarks/utility48/RESULTS.md). In seven paired synthetic tasks, both paths produced fully correct answers; the HuGR-available path incurred more recorded cost. This is measured evidence with a negative utility result for that sample, not a superiority claim for the 108 tools. See the [current foundation gates](docs/foundation-gates.md) for accepted scope and the separate publication, live-collection and design-expansion decisions.
 
-The [PagerDuty grouping candidate](docs/pagerduty-grouping-session.md) now connects a host-bound HTTP session to an isolated MCP adapter using a [successful observation contract](docs/observation-result.md), without inventing a score. Its candidate installation and evidence checks are separate from authorized live acceptance and production registration; it does not add a 109th shipped tool.
+The [PagerDuty grouping candidate](docs/pagerduty-grouping-session.md) now connects a host-bound HTTP session to an isolated MCP adapter using a [successful observation contract](docs/observation-result.md), without inventing a score. A [local capture command](docs/pagerduty-live-capture.md) prepares one explicitly authorized execution and preserves the returned result with a receipt. Its implementation and installation are verified synthetically; live acceptance remains unexecuted without an account, and production registration remains separate. It does not add a 109th shipped tool.
 
 ### Historical qualification receipts
 
