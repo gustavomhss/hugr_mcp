@@ -2,6 +2,8 @@
 
 Each catalog ID can have several distinct questions. Track the operator's input, the reads and transformations the agent would otherwise perform, and the evidence needed for the answer. An offline contract qualifies only its declared question. Keep the integrated workflow isolated until it has its own proof.
 
+The next selected source path is the [PagerDuty grouping session](pagerduty-grouping-session.md): one explicitly configured service, bounded HTTP reads and retained source observations. It remains a connected candidate. Its observation-result contract and installed/live acceptance gates are explicit; earlier normalized model results are not silently applied to the REST implementation.
+
 ## Pilot contracts
 
 | Catalog ID | Starting input and operator question | Reads and checks to move out of the agent | Existing offline boundary |

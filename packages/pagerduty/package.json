@@ -18,6 +18,7 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./grouping-session-pilot": "./src/tools/tl_alert_grouping_diagnosis/session.ts",
     "./pilot/related_incident_audit": "./src/tools/tl_related_incident_audit/collection-pilot.ts",
     "./pilot/required_field_audit": "./src/tools/tl_required_field_audit/collection-pilot.ts",
     "./pilot/service_topology_snapshot": "./src/tools/tl_service_topology_snapshot/collection-pilot.ts",
