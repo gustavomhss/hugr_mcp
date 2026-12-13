@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "repository": "gustavomhss/hugr_mcp",
+  "repositoryId": 1489383282,
+  "foundationWorkflowId": 446469641,
+  "version": "0.1.0",
+  "tag": "v0.1.0",
+  "name": "HuGR MCP 0.1.0 — offline preview",
+  "prerelease": true,
+  "notes": "docs/releases/v0.1.0.md",
+  "assets": [
+    {
+      "name": "hugr-mcp-0.1.0.tgz",
+      "bytes": 390422,
+      "sha256": "7b9816bb18f50b3f34d1e1b6a2f3f42f24b131a1a86770b87a0faf1c7c4ce0fd"
+    },
+    {
+      "name": "build-receipt.json",
+      "bytes": 410825,
+      "sha256": "47733c7f47c7f50d0be30eff48360af3bd6ba9c8b6d9ee41a6ff7901b5302ce2"
+    },
+    {
+      "name": "distribution-receipt.json",
+      "bytes": 3533,
+      "sha256": "3c9900e2c8f49317a866807cb26c3902cbe8880285e4b5f68c1b874f156977ea"
+    },
+    {
+      "name": "SHA256SUMS",
+      "bytes": 170,
+      "sha256": "2b560efaa70d34763fbb41d4ae726f1af8c2510f0c9f96be04aa3bce5b59fb0d"
+    }
+  ]
+}

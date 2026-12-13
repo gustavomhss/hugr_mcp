@@ -22,6 +22,7 @@ jobs:
           node-version: '22'
       - run: node scripts/check-catalog.mjs
       - run: node --test scripts/check-catalog.test.mjs
+      - run: node --test scripts/publish-standalone.test.mjs
       - id: plan
         run: node scripts/ci-workspaces.mjs >> "$GITHUB_OUTPUT"
   core:
