@@ -21,6 +21,7 @@
     "@aws-sdk/client-cloudwatch-logs": "3.1055.0"
   },
   "exports": {
+    "./decision/log_error_investigation": "./src/tools/tl_log_error_investigation/decision.ts",
     "./decision/alarm_triage": "./src/tools/tl_alarm_triage/decision.ts",
     "./pilot/metric_anomaly_check": "./src/tools/tl_metric_anomaly_check/collection-pilot.ts",
     "./acquisition-read-pilot": "./src/tools/tl_log_error_investigation/acquisition.ts",

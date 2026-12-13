@@ -18,6 +18,9 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./decision/alert_grouping_diagnosis": "./src/tools/tl_alert_grouping_diagnosis/decision.ts",
+    "./decision/incident_context": "./src/tools/tl_incident_context/decision.ts",
+    "./decision/oncall_program_health_audit": "./src/tools/tl_oncall_program_health_audit/decision.ts",
     "./decision/incident_health_snapshot": "./src/tools/tl_incident_health_snapshot/decision.ts",
     "./grouping-observation-pilot": "./src/tools/tl_alert_grouping_diagnosis/observation.ts",
     "./grouping-session-pilot": "./src/tools/tl_alert_grouping_diagnosis/session.ts",

@@ -12,6 +12,36 @@ import * as canary from "@hugr/vercel/decision/canary_health_snapshot";
 import * as recovery from "@hugr/pagerduty/decision/incident_health_snapshot";
 import * as pressure from "@hugr/supabase/decision/connection_pool_diagnostics";
 import * as alarm from "@hugr/aws-cloudwatch/decision/alarm_triage";
+import * as cloudwatchErrorRecurrence from "@hugr/aws-cloudwatch/decision/log_error_investigation";
+import * as ec2CheckHistory from "@hugr/aws-ec2/decision/instance_health_triage";
+import * as iamRoleRevisionReview from "@hugr/aws-iam/decision/role_permission_blast_radius";
+import * as lambdaReservationHeadroom from "@hugr/aws-lambda/decision/concurrency_capacity_planner";
+import * as rdsAttributedCostReview from "@hugr/aws-rds/decision/db_cost_optimizer";
+import * as rdsStorageTrend from "@hugr/aws-rds/decision/db_instance_health";
+import * as secretsRotationDeadlines from "@hugr/aws-security/decision/secrets_rotation_compliance";
+import * as cloudflareActorHistory from "@hugr/cloudflare/decision/account_security_investigation";
+import * as cloudflareFleetTransitions from "@hugr/cloudflare/decision/connectivity_investigation";
+import * as cloudflareDeviceRegressions from "@hugr/cloudflare/decision/device_posture_triage";
+import * as cloudflareDnsPlanDiff from "@hugr/cloudflare/decision/dns_incident_triage";
+import * as cloudflareNotificationReceipts from "@hugr/cloudflare/decision/sre_alert_investigation";
+import * as cloudflareWorkerTargetReview from "@hugr/cloudflare/decision/worker_dependency_diagnosis";
+import * as pagerdutyGroupMixing from "@hugr/pagerduty/decision/alert_grouping_diagnosis";
+import * as pagerdutyPolicyHistory from "@hugr/pagerduty/decision/incident_context";
+import * as pagerdutyOncallLoad from "@hugr/pagerduty/decision/oncall_program_health_audit";
+import * as sentryRepeatedNotifications from "@hugr/sentry/decision/alert_noise_audit";
+import * as sentryLatencyMix from "@hugr/sentry/decision/latency_spike_investigation";
+import * as sentryIssueRecurrence from "@hugr/sentry/decision/release_regression_analysis";
+import * as stripeRequirementDeadlines from "@hugr/stripe/decision/account_capability_inspector";
+import * as stripeCancellationCohorts from "@hugr/stripe/decision/cancellation_spike_analysis";
+import * as stripeEntitlementGaps from "@hugr/stripe/decision/entitlement_rollout_verifier";
+import * as supabaseProjectCostChange from "@hugr/supabase/decision/fleet_cost_audit";
+import * as supabaseFunctionErrorChange from "@hugr/supabase/decision/incident_triage";
+import * as supabaseRecoveryPoint from "@hugr/supabase/decision/pitr_restore_readiness";
+import * as vercelBuildEnvHistory from "@hugr/vercel/decision/broken_env_recovery_check";
+import * as vercelDeploymentRetries from "@hugr/vercel/decision/deployment_failure_triage";
+import * as vercelLogReceipts from "@hugr/vercel/decision/log_drain_health_check";
+import * as vercelCommandTiming from "@hugr/vercel/decision/sandbox_incident_inspector";
+import * as vercelSsoMembershipHistory from "@hugr/vercel/decision/sso_lockout_diagnosis";
 
 interface Diagnostic<Q extends z.ZodType, D extends z.ZodType, A extends z.ZodType> {
   description: string;
@@ -63,6 +93,36 @@ const candidates = [
   candidate("pagerduty/incident_health_snapshot", "pagerduty_recovery_stability", recovery),
   candidate("supabase/connection_pool_diagnostics", "supabase_pool_pressure", pressure),
   candidate("aws-cloudwatch/alarm_triage", "cloudwatch_alarm_explanation", alarm),
+  candidate("aws-cloudwatch/log_error_investigation", "cloudwatch_error_recurrence", cloudwatchErrorRecurrence),
+  candidate("aws-ec2/instance_health_triage", "ec2_check_history", ec2CheckHistory),
+  candidate("aws-iam/role_permission_blast_radius", "iam_role_revision_review", iamRoleRevisionReview),
+  candidate("aws-lambda/concurrency_capacity_planner", "lambda_reservation_headroom", lambdaReservationHeadroom),
+  candidate("aws-rds/db_cost_optimizer", "rds_attributed_cost_review", rdsAttributedCostReview),
+  candidate("aws-rds/db_instance_health", "rds_storage_trend", rdsStorageTrend),
+  candidate("aws-security/secrets_rotation_compliance", "secrets_rotation_deadlines", secretsRotationDeadlines),
+  candidate("cloudflare/account_security_investigation", "cloudflare_actor_history", cloudflareActorHistory),
+  candidate("cloudflare/connectivity_investigation", "cloudflare_fleet_transitions", cloudflareFleetTransitions),
+  candidate("cloudflare/device_posture_triage", "cloudflare_device_regressions", cloudflareDeviceRegressions),
+  candidate("cloudflare/dns_incident_triage", "cloudflare_dns_plan_diff", cloudflareDnsPlanDiff),
+  candidate("cloudflare/sre_alert_investigation", "cloudflare_notification_receipts", cloudflareNotificationReceipts),
+  candidate("cloudflare/worker_dependency_diagnosis", "cloudflare_worker_target_review", cloudflareWorkerTargetReview),
+  candidate("pagerduty/alert_grouping_diagnosis", "pagerduty_group_mixing", pagerdutyGroupMixing),
+  candidate("pagerduty/incident_context", "pagerduty_policy_history", pagerdutyPolicyHistory),
+  candidate("pagerduty/oncall_program_health_audit", "pagerduty_oncall_load", pagerdutyOncallLoad),
+  candidate("sentry/alert_noise_audit", "sentry_repeated_notifications", sentryRepeatedNotifications),
+  candidate("sentry/latency_spike_investigation", "sentry_latency_mix", sentryLatencyMix),
+  candidate("sentry/release_regression_analysis", "sentry_issue_recurrence", sentryIssueRecurrence),
+  candidate("stripe/account_capability_inspector", "stripe_requirement_deadlines", stripeRequirementDeadlines),
+  candidate("stripe/cancellation_spike_analysis", "stripe_cancellation_cohorts", stripeCancellationCohorts),
+  candidate("stripe/entitlement_rollout_verifier", "stripe_entitlement_gaps", stripeEntitlementGaps),
+  candidate("supabase/fleet_cost_audit", "supabase_project_cost_change", supabaseProjectCostChange),
+  candidate("supabase/incident_triage", "supabase_function_error_change", supabaseFunctionErrorChange),
+  candidate("supabase/pitr_restore_readiness", "supabase_recovery_point", supabaseRecoveryPoint),
+  candidate("vercel/broken_env_recovery_check", "vercel_build_env_history", vercelBuildEnvHistory),
+  candidate("vercel/deployment_failure_triage", "vercel_deployment_retries", vercelDeploymentRetries),
+  candidate("vercel/log_drain_health_check", "vercel_log_receipts", vercelLogReceipts),
+  candidate("vercel/sandbox_incident_inspector", "vercel_command_timing", vercelCommandTiming),
+  candidate("vercel/sso_lockout_diagnosis", "vercel_sso_membership_history", vercelSsoMembershipHistory),
 ];
 
 const config = z.strictObject({

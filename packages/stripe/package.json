@@ -18,6 +18,9 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./decision/account_capability_inspector": "./src/tools/tl_account_capability_inspector/decision.ts",
+    "./decision/cancellation_spike_analysis": "./src/tools/tl_cancellation_spike_analysis/decision.ts",
+    "./decision/entitlement_rollout_verifier": "./src/tools/tl_entitlement_rollout_verifier/decision.ts",
     "./decision/payment_failure_triage": "./src/tools/tl_payment_failure_triage/decision.ts",
     "./decision/ops_charge_refund_resolver": "./src/tools/tl_ops_charge_refund_resolver/decision.ts",
     "./pilot/cancellation_spike_analysis": "./src/tools/tl_cancellation_spike_analysis/collection-pilot.ts",

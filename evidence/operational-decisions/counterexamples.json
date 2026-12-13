@@ -1,0 +1,536 @@
+[
+  {
+    "id": "aws-cloudwatch/log_error_investigation",
+    "name": "cloudwatch_error_recurrence",
+    "query": {"service": "shop", "changeAt": 100},
+    "expected": {
+      "status": "partial",
+      "normalization": "operation_code_v1",
+      "secondsPerWindow": 50,
+      "beforeComplete": false,
+      "afterComplete": true,
+      "conflicts": [],
+      "unresolved": [],
+      "groups": [
+        {"code": "E7", "operation": "save", "before": 0, "after": 2, "examples": ["a", "b"], "recurrence": "unknown"},
+        {"code": "E8", "operation": "save", "before": 0, "after": 1, "examples": ["c"], "recurrence": "unknown"}
+      ]
+    }
+  },
+  {
+    "id": "aws-ec2/instance_health_triage",
+    "name": "ec2_check_history",
+    "query": {"group": "api", "start": 100, "end": 140},
+    "expected": {
+      "status": "conflict",
+      "periodSeconds": 10,
+      "lines": [
+        {
+          "instance": "node1",
+          "check": "system",
+          "latest": "conflict",
+          "lastFailure": 120,
+          "runs": [{"first": 100, "last": 100, "samples": 1}, {"first": 120, "last": 120, "samples": 1}],
+          "recoveries": [],
+          "timeline": ["failed", "missing", "failed", "conflict"]
+        }
+      ]
+    }
+  },
+  {
+    "id": "aws-iam/role_permission_blast_radius",
+    "name": "iam_role_revision_review",
+    "query": {"roleAlias": "staff", "approvedRevision": "r1"},
+    "expected": {
+      "comparison": "matched",
+      "currentRevision": "r2",
+      "permissions": {"state": "unchanged", "changes": []},
+      "trust": {"state": "unchanged", "changes": []}
+    }
+  },
+  {
+    "id": "aws-lambda/concurrency_capacity_planner",
+    "name": "lambda_reservation_headroom",
+    "query": {"functionAlias": "orders", "proposed": 70, "floor": 100},
+    "expected": {
+      "decision": "unknown",
+      "reason": "balance_mismatch",
+      "current": 40,
+      "totalReserved": 380,
+      "change": null,
+      "projectedUnreserved": null,
+      "margin": null
+    }
+  },
+  {
+    "id": "aws-rds/db_cost_optimizer",
+    "name": "rds_attributed_cost_review",
+    "query": {"start": 100, "end": 200},
+    "expected": {
+      "account": "acct",
+      "currency": "USD",
+      "inventory": "complete",
+      "billing": "complete",
+      "periodMatches": true,
+      "sharedMinor": 0,
+      "unattributedMinor": 0,
+      "sharedIds": [],
+      "conflictIds": [],
+      "instances": [
+        {
+          "id": "A",
+          "flags": ["gp2"],
+          "directMinor": 30000,
+          "meanCpuBps": 2000,
+          "cpuState": "observed",
+          "state": "ranked",
+          "rank": 2
+        },
+        {
+          "id": "B",
+          "flags": ["older_family"],
+          "directMinor": 60000,
+          "meanCpuBps": 3500,
+          "cpuState": "observed",
+          "state": "ranked",
+          "rank": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "aws-rds/db_instance_health",
+    "name": "rds_storage_trend",
+    "query": {"asOf": 7200, "thresholdPercent": 10, "horizonSeconds": 7200},
+    "expected": {
+      "account": "acct",
+      "coverage": "complete",
+      "intervalSeconds": 3600,
+      "volumes": [
+        {
+          "volume": "V",
+          "samples": 1,
+          "capacityMiB": 1200,
+          "freeMiB": 140,
+          "declineMiBPerInterval": null,
+          "secondsToThreshold": null,
+          "state": "resized"
+        }
+      ]
+    }
+  },
+  {
+    "id": "aws-security/secrets_rotation_compliance",
+    "name": "secrets_rotation_deadlines",
+    "query": {"asOf": 950400},
+    "expected": {
+      "account": "acct",
+      "calendar": "complete",
+      "history": "complete",
+      "unmatchedIds": [],
+      "conflictingIds": [],
+      "cycles": [
+        {"item": "Key", "cycle": "A", "dueAt": 864000, "firstCompletionAt": null, "state": "insufficient"},
+        {"item": "Key", "cycle": "B", "dueAt": 1036800, "firstCompletionAt": 950400, "state": "on_time"}
+      ]
+    }
+  },
+  {
+    "id": "cloudflare/account_security_investigation",
+    "name": "cloudflare_actor_history",
+    "query": {"account": "acct", "start": 28800, "end": 43200},
+    "expected": {
+      "scopeMatches": true,
+      "auditComplete": true,
+      "historyComplete": false,
+      "events": [
+        {"event": "E1", "at": 32400, "link": "L", "state": "supported"},
+        {"event": "E2", "at": 39600, "link": null, "state": "incomplete"}
+      ]
+    }
+  },
+  {
+    "id": "cloudflare/connectivity_investigation",
+    "name": "cloudflare_fleet_transitions",
+    "query": {"fleet": "f", "start": 1, "end": 2},
+    "expected": {
+      "decision": "inconclusive",
+      "sites": [
+        {
+          "site": "A",
+          "first": "complete",
+          "last": "missing",
+          "connectedBefore": 100,
+          "connectedAfter": null,
+          "compared": null,
+          "disconnected": null,
+          "reconnected": null,
+          "enteredSample": null,
+          "leftSample": null,
+          "eventIds": []
+        }
+      ],
+      "eventsCoverage": "partial",
+      "conflictingEvents": []
+    }
+  },
+  {
+    "id": "cloudflare/device_posture_triage",
+    "name": "cloudflare_device_regressions",
+    "query": {"group": "g", "rule": "r", "maxAgeSeconds": 86400},
+    "expected": {
+      "decision": "inconclusive",
+      "through": 108000,
+      "rosterCoverage": "complete",
+      "historyCoverage": "complete",
+      "devices": [
+        {
+          "device": "A",
+          "status": "version_changed",
+          "latest": {"at": 108000, "version": "v2", "passed": false},
+          "previous": {"at": 64800, "version": "v", "passed": true},
+          "conflictTimes": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "cloudflare/dns_incident_triage",
+    "name": "cloudflare_dns_plan_diff",
+    "query": {"zone": "z", "plan": "p"},
+    "expected": {
+      "decision": "difference",
+      "coverage": "partial",
+      "sets": [
+        {
+          "owner": "web",
+          "type": "A",
+          "matched": ["b"],
+          "missing": [],
+          "extra": ["c"],
+          "uncertain": ["a"],
+          "unresolvedRecords": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "cloudflare/sre_alert_investigation",
+    "name": "cloudflare_notification_receipts",
+    "query": {"policy": "p", "start": 1, "end": 5},
+    "expected": {
+      "decision": "inconclusive",
+      "through": 15,
+      "confirmedDestinations": 0,
+      "traces": [{"trigger": "t", "destination": "A", "stage": "attempted", "attempts": ["a2"], "confirmations": []}],
+      "issues": ["invalid_receipt"]
+    }
+  },
+  {
+    "id": "cloudflare/worker_dependency_diagnosis",
+    "name": "cloudflare_worker_target_review",
+    "query": {"worker": "api", "version": "v3", "environment": "prod"},
+    "expected": {
+      "decision": "inconclusive",
+      "complete": false,
+      "bindings": [
+        {
+          "name": "db",
+          "expected": {"kind": "d1", "id": "live"},
+          "declared": {"kind": "d1", "id": "live"},
+          "observed": null,
+          "mapping": "matches",
+          "identity": "unknown"
+        }
+      ]
+    }
+  },
+  {
+    "id": "pagerduty/alert_grouping_diagnosis",
+    "name": "pagerduty_group_mixing",
+    "query": {"service": "s", "start": 0, "end": 8},
+    "expected": {
+      "status": "partial",
+      "before": {
+        "version": "old",
+        "start": 0,
+        "end": 4,
+        "alertCount": 1,
+        "groupCount": 1,
+        "mixed": [],
+        "homogeneous": ["1"],
+        "unresolved": [],
+        "unreviewedAlerts": [],
+        "conflictingReviews": [],
+        "ungroupedAlerts": []
+      },
+      "after": {
+        "version": "new",
+        "start": 4,
+        "end": 8,
+        "alertCount": 2,
+        "groupCount": 1,
+        "mixed": [],
+        "homogeneous": [],
+        "unresolved": ["3"],
+        "unreviewedAlerts": ["5"],
+        "conflictingReviews": [],
+        "ungroupedAlerts": []
+      }
+    }
+  },
+  {
+    "id": "pagerduty/incident_context",
+    "name": "pagerduty_policy_history",
+    "query": {"incidentId": "I"},
+    "expected": {
+      "coverage": "partial",
+      "opening": {
+        "at": 32400,
+        "state": "ambiguous",
+        "version": null,
+        "policy": null,
+        "teams": null,
+        "policyVsIncident": "unknown",
+        "teamsVsIncident": "unknown",
+        "policyVsPrevious": "unknown",
+        "teamsVsPrevious": "unknown"
+      },
+      "subsequent": []
+    }
+  },
+  {
+    "id": "pagerduty/oncall_program_health_audit",
+    "name": "pagerduty_oncall_load",
+    "query": {"team": "s", "start": 540, "end": 720, "multiplier": 2},
+    "expected": {
+      "status": "compared",
+      "medianMinutes": 60,
+      "members": [
+        {"member": "a", "uniqueMinutes": 30, "overlapMinutes": 0, "above": false},
+        {"member": "b", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
+        {"member": "c", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
+        {"member": "d", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
+        {"member": "e", "uniqueMinutes": 150, "overlapMinutes": 0, "above": true}
+      ]
+    }
+  },
+  {
+    "id": "sentry/alert_noise_audit",
+    "name": "sentry_repeated_notifications",
+    "query": {"project": "app", "start": 100, "end": 200},
+    "expected": {
+      "state": "observed",
+      "duplicateSends": 0,
+      "unmatchedSendIds": [],
+      "rules": [{"rule": "r", "linkedSends": 10, "candidateRepeats": 0}],
+      "repetitions": []
+    }
+  },
+  {
+    "id": "sentry/latency_spike_investigation",
+    "name": "sentry_latency_mix",
+    "query": {"service": "api", "start": 100, "split": 200, "end": 300},
+    "expected": {
+      "state": "compared",
+      "baselineP95Ms": 100,
+      "recentP95Ms": 900,
+      "reweightedP95Ms": 900,
+      "routes": [{"route": "fast", "baselineSamples": 98, "recentSamples": 90, "baselineP95Ms": 100, "recentP95Ms": 900}],
+      "worsenedRoutes": ["fast"],
+      "duplicates": 0
+    }
+  },
+  {
+    "id": "sentry/release_regression_analysis",
+    "name": "sentry_issue_recurrence",
+    "query": {"environment": "prod", "release": "v2"},
+    "expected": {
+      "state": "partial",
+      "newIssues": ["A"],
+      "resolvedInWindow": ["A"],
+      "transient": ["A"],
+      "recurring": [],
+      "reopened": [],
+      "continuing": [],
+      "insufficientHistory": ["B"],
+      "conflictingIssues": [],
+      "netNewMinusResolved": null
+    }
+  },
+  {
+    "id": "stripe/account_capability_inspector",
+    "name": "stripe_requirement_deadlines",
+    "query": {"account": "shop"},
+    "expected": {"status": "scope_mismatch", "baselineAt": null, "currentAt": null, "conflicts": [], "requirements": []}
+  },
+  {
+    "id": "stripe/cancellation_spike_analysis",
+    "name": "stripe_cancellation_cohorts",
+    "query": {
+      "plan": "p",
+      "baselineStart": 10,
+      "recentStart": 20,
+      "duration": 10,
+      "minimumPopulation": 1,
+      "thresholdBps": 100
+    },
+    "expected": {"decision": "unknown", "baseline": null, "recent": null, "issues": ["incomplete"], "deltaBps": null}
+  },
+  {
+    "id": "stripe/entitlement_rollout_verifier",
+    "name": "stripe_entitlement_gaps",
+    "query": {"feature": "f", "asOf": 100},
+    "expected": {
+      "status": "eligibility_unknown",
+      "issues": ["incomplete_eligibility"],
+      "eligible": null,
+      "comparable": 0,
+      "confirmedAbsent": [],
+      "unknown": [],
+      "absentPercentOfComparable": null,
+      "recipients": []
+    }
+  },
+  {
+    "id": "supabase/fleet_cost_audit",
+    "name": "supabase_project_cost_change",
+    "query": {"account": "org"},
+    "expected": {
+      "decision": "unknown",
+      "issue": "line_conflict",
+      "currency": null,
+      "duplicateLines": 0,
+      "unassignedBeforeMinor": null,
+      "unassignedAfterMinor": null,
+      "projects": [],
+      "categories": []
+    }
+  },
+  {
+    "id": "supabase/incident_triage",
+    "name": "supabase_function_error_change",
+    "query": {"project": "p", "release": "r"},
+    "expected": {
+      "decision": "unknown",
+      "issue": "incomplete",
+      "leaders": [],
+      "rows": [
+        {
+          "fn": "A",
+          "before": null,
+          "after": null,
+          "volumeChange": null,
+          "rateChangePoints": null,
+          "excessErrors": null,
+          "issue": "overlap"
+        }
+      ]
+    }
+  },
+  {
+    "id": "supabase/pitr_restore_readiness",
+    "name": "supabase_recovery_point",
+    "query": {"project": "p", "incidentAt": 37080, "toleranceSeconds": 300},
+    "expected": {
+      "decision": "unknown",
+      "candidateAt": 36600,
+      "distanceSeconds": 480,
+      "merged": [{"start": 36000, "end": 36600}, {"start": 37200, "end": 37800}],
+      "issues": ["partial"]
+    }
+  },
+  {
+    "id": "vercel/broken_env_recovery_check",
+    "name": "vercel_build_env_history",
+    "query": {"project": "p", "baseline": "d1", "revised": "d2"},
+    "expected": {
+      "decision": "unknown",
+      "target": "prod",
+      "rows": [
+        {
+          "key": "A",
+          "required": true,
+          "baseline": "absent",
+          "revised": "unknown",
+          "later": "present",
+          "transition": "unknown"
+        }
+      ],
+      "issues": ["revised_manifest"]
+    }
+  },
+  {
+    "id": "vercel/deployment_failure_triage",
+    "name": "vercel_deployment_retries",
+    "query": {"project": "shop", "start": 1, "end": 60},
+    "expected": {
+      "history": "partial",
+      "observedFailures": 1,
+      "conflictingIds": [],
+      "persistentProduction": [],
+      "groups": [
+        {
+          "revision": "R1",
+          "target": "production",
+          "failedAttempts": ["a"],
+          "latestAt": 10,
+          "latestAttempts": ["a"],
+          "status": "unknown"
+        }
+      ]
+    }
+  },
+  {
+    "id": "vercel/log_drain_health_check",
+    "name": "vercel_log_receipts",
+    "query": {"project": "shop", "drain": "logs", "start": 0, "end": 30, "graceSeconds": 5},
+    "expected": {
+      "decision": "inconclusive",
+      "originComplete": true,
+      "destinationComplete": false,
+      "probe": "positive",
+      "firstGapAt": null,
+      "conflicts": [],
+      "events": [{"event": "B", "emittedAt": 20, "firstReceiptAt": null, "extraReceipts": 0, "status": "unknown"}]
+    }
+  },
+  {
+    "id": "vercel/sandbox_incident_inspector",
+    "name": "vercel_command_timing",
+    "query": {"sandbox": "box", "limitSeconds": 60},
+    "expected": {
+      "selection": "complete",
+      "capturedAt": 700,
+      "aboveLimit": [],
+      "unmatchedStarts": [],
+      "attempts": [
+        {
+          "attempt": "a",
+          "command": "job",
+          "createdAt": 100,
+          "startedAt": null,
+          "queueSeconds": null,
+          "executionSeconds": null,
+          "status": "missing_start"
+        }
+      ]
+    }
+  },
+  {
+    "id": "vercel/sso_lockout_diagnosis",
+    "name": "vercel_sso_membership_history",
+    "query": {"team": "team", "user": "u1", "at": 36000},
+    "expected": {
+      "attempt": "recorded",
+      "attemptIds": ["a"],
+      "outcome": "failure",
+      "membershipAtAttempt": "absent",
+      "basis": "effective_record",
+      "effectiveAt": 35999,
+      "firstLaterConfirmation": 36300,
+      "timeline": [{"id": "p", "at": 35999, "state": "absent"}, {"id": "m", "at": 36300, "state": "confirmed"}],
+      "conflictingChanges": []
+    }
+  }
+]

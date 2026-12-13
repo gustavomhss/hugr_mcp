@@ -12,59 +12,80 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 const file = path => fileURLToPath(new URL(path, import.meta.url));
 const launcher = file("../bin/local-decisions.mjs");
-const sources = file("../../../evidence/operational-decisions/sources.json");
-const cases = JSON.parse(await readFile(file("../../../evidence/operational-decisions/cases.json"), "utf8"));
-const catalog = JSON.parse(await readFile(file("../../../catalog/inventory.json"), "utf8"));
-const records = JSON.parse(await readFile(sources, "utf8")).sources;
-assert.equal(cases.length, 8);
-assert.equal(new Set(cases.map(c => c.id)).size, 8);
-assert.deepEqual(records.map(r => r.id), cases.map(c => c.id));
-const first = new Map();
-for (const mode of ["json", "summary"]) {
-  const client = new Client({ name: "decision-review", version: "1" });
-  const transport = new StdioClientTransport({
-    command: process.execPath, args: [launcher, sources], cwd: tmpdir(), stderr: "pipe",
-    env: { HUGR_MCP_TEXT_MODE: mode },
-  });
-  let diagnostics = "";
-  transport.stderr?.on("data", chunk => { diagnostics += chunk; });
-  try {
-    await client.connect(transport);
-    const { tools } = await client.listTools();
-    assert.deepEqual(tools.map(t => t.name).sort(), cases.map(c => c.name).sort());
-    for (const { name, id, query, expected } of cases) {
-      assert(catalog.tools.some(t => t.id === id && t.qualificationScope === "offline_snapshot"));
-      assert(!catalog.tools.some(t => t.mcpName === name));
-      const tool = tools.find(t => t.name === name);
-      assert.deepEqual(tool.annotations, { readOnlyHint: true, destructiveHint: false, openWorldHint: false });
-      assert.equal(tool.inputSchema.additionalProperties, false);
-      assert(Object.values(tool.inputSchema.properties).every(p => ["integer", "string", "number"].includes(p.type)));
-      const raw = records.find(r => r.id === id).data;
-      const sourceSha256 = createHash("sha256").update(JSON.stringify(raw)).digest("hex");
-      const result = await client.callTool({ name, arguments: query });
-      assert.notEqual(result.isError, true, name);
-      assert.deepEqual(result.structuredContent, {
-        protocol: "hugr/observation/1", tool: name, findings: { query, sourceSha256, answer: expected },
-      });
-      assert.equal(result.content.length, 1);
-      assert.equal(result.content[0].type, "text");
-      assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
-      assert(Buffer.byteLength(result.content[0].text) <= 20000);
-      if (mode === "json") {
-        first.set(name, result);
-        console.log(JSON.stringify({ name, query, answer: result.structuredContent.findings.answer }));
-      } else assert.deepEqual(result, first.get(name));
-      const invalid = await client.callTool({ name, arguments: { ...query, path: "never_echo_this" } });
-      assert.equal(invalid.isError, true);
-      assert.deepEqual(invalid.content, [{ type: "text", text: '{"error":"invalid_arguments"}' }]);
-    }
-    assert.deepEqual((await client.listTools()).tools, tools);
-  } finally {
-    await client.close();
-  }
-  assert.equal(diagnostics, "");
+const evidence = path => file("../../../evidence/operational-decisions/" + path + ".json");
+const json = async path => JSON.parse(await readFile(path, "utf8"));
+const catalog = await json(file("../../../catalog/inventory.json"));
+const cases = await json(evidence("cases"));
+const alternatives = await json(evidence("counterexamples"));
+assert.equal(cases.length, 38);
+assert.equal(new Set(cases.map(c => c.id)).size, 38);
+assert.equal(new Set(cases.map(c => c.name)).size, 38);
+assert.equal(alternatives.length, 30);
+assert.deepEqual(alternatives.map(c => c.id), cases.slice(8).map(c => c.id));
+for (const [index, other] of alternatives.entries()) {
+  const original = cases[index + 8];
+  assert.equal(other.name, original.name);
+  assert.notDeepEqual(other.expected, original.expected, "Counterexample must change the answer for " + original.name);
 }
-console.log(JSON.stringify({ tools: cases.length, modes: 2, passed: first.size, invalidArguments: 16 }));
+
+async function verifyExamples(label, sources, examples) {
+  const records = (await json(sources)).sources;
+  assert.deepEqual(records.map(r => r.id), examples.map(c => c.id));
+  const first = new Map();
+  let invalidArguments = 0;
+  for (const mode of ["json", "summary"]) {
+    const client = new Client({ name: "decision-review", version: "1" });
+    const transport = new StdioClientTransport({
+      command: process.execPath, args: [launcher, sources], cwd: tmpdir(), stderr: "pipe",
+      env: { HUGR_MCP_TEXT_MODE: mode },
+    });
+    let diagnostics = "";
+    transport.stderr?.on("data", chunk => { diagnostics += chunk; });
+    try {
+      await client.connect(transport);
+      const { tools } = await client.listTools();
+      assert.deepEqual(tools.map(t => t.name).sort(), examples.map(c => c.name).sort());
+      for (const { name, id, query, expected } of examples) {
+        assert(catalog.tools.some(t => t.id === id && t.qualificationScope === "offline_snapshot"));
+        assert(!catalog.tools.some(t => t.mcpName === name));
+        const tool = tools.find(t => t.name === name);
+        assert.deepEqual(tool.annotations, { readOnlyHint: true, destructiveHint: false, openWorldHint: false });
+        assert.equal(tool.inputSchema.additionalProperties, false);
+        assert(Object.keys(tool.inputSchema.properties).length > 0);
+        assert(Object.values(tool.inputSchema.properties).every(p => ["integer", "string", "number"].includes(p.type)));
+        const raw = records.find(r => r.id === id).data;
+        const sourceSha256 = createHash("sha256").update(JSON.stringify(raw)).digest("hex");
+        const result = await client.callTool({ name, arguments: query });
+        assert.notEqual(result.isError, true, name);
+        assert.deepEqual(result.structuredContent, {
+          protocol: "hugr/observation/1", tool: name, findings: { query, sourceSha256, answer: expected },
+        });
+        assert.equal(result.content.length, 1);
+        assert.equal(result.content[0].type, "text");
+        assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
+        assert(Buffer.byteLength(result.content[0].text) <= 20000);
+        if (mode === "json") {
+          first.set(name, result);
+          console.log(JSON.stringify({ label, name, query, answer: result.structuredContent.findings.answer }));
+        } else assert.deepEqual(result, first.get(name));
+        const invalid = await client.callTool({ name, arguments: { ...query, path: "never_echo_this" } });
+        assert.equal(invalid.isError, true);
+        invalidArguments++;
+        assert.deepEqual(invalid.content, [{ type: "text", text: '{"error":"invalid_arguments"}' }]);
+      }
+      assert.deepEqual((await client.listTools()).tools, tools);
+    } finally {
+      await client.close();
+    }
+    assert.equal(diagnostics, "");
+  }
+  assert.equal(first.size, examples.length);
+  assert.equal(invalidArguments, examples.length * 2);
+  console.log(JSON.stringify({ label, tools: examples.length, modes: 2, passed: first.size, invalidArguments }));
+}
+
+await verifyExamples("primary", evidence("sources"), cases);
+await verifyExamples("counterexample", evidence("alternate-sources"), alternatives);
 
 // Exercise real local binary inputs in an unrelated directory. The history
 // comes from a different source and one stored digest deliberately differs.

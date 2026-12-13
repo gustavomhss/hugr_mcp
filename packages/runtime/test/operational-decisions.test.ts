@@ -53,3 +53,39 @@ describe("host-selected local decisions", () => {
     expect(calls).toBe(2);
   });
 });
+
+// These additional cases use keyed observations. Reversing the records
+// must not change which attempt, revision, interval or owner wins a join.
+// Scalar arrays (including histogram bins) retain their intrinsic order.
+function reverseRecords(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    const rows = value.map(reverseRecords);
+    if (rows.every(row => row !== null && typeof row === "object" && !Array.isArray(row))) rows.reverse();
+    return rows;
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, reverseRecords(v)]));
+  }
+  return value;
+}
+
+it.each([
+  ["sources", "cases"],
+  ["alternate-sources", "counterexamples"],
+])("keeps answers independent of record order in %s", async (sources, cases) => {
+  function read(name: string) {
+    return JSON.parse(readFileSync(new URL("../../../evidence/operational-decisions/" + name + ".json", import.meta.url), "utf8"));
+  }
+  const data: { id: string; data: unknown }[] = read(sources).sources;
+  const examples: { id: string; name: string; query: unknown; expected: unknown }[] = read(cases);
+  const selection = data.slice(-30).map(({ id, data }) => ({ id, data: reverseRecords(data) }));
+  const tools = bindDecisions({ version: 1, sources: selection });
+  expect(tools.size).toBe(30);
+  for (const { name, id, query, expected } of examples.slice(-30)) {
+    const tool = tools.get(name)!;
+    expect(tool.id).toBe(id);
+    const result = await tool.invoke(query, signal());
+    expect(result.isError, name).not.toBe(true);
+    expect(result.structuredContent?.findings, name).toEqual({ query, answer: expected, sourceSha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
+  }
+});

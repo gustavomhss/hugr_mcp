@@ -18,6 +18,9 @@
     "@types/node": "22.20.0"
   },
   "exports": {
+    "./decision/alert_noise_audit": "./src/tools/tl_alert_noise_audit/decision.ts",
+    "./decision/latency_spike_investigation": "./src/tools/tl_latency_spike_investigation/decision.ts",
+    "./decision/release_regression_analysis": "./src/tools/tl_release_regression_analysis/decision.ts",
     "./decision/deploy_regression_report": "./src/tools/tl_deploy_regression_report/decision.ts",
     "./pilot/postmortem_builder": "./src/tools/tl_postmortem_builder/collection-pilot.ts",
     "./pilot/pre_deploy_baseline_snapshot": "./src/tools/tl_pre_deploy_baseline_snapshot/collection-pilot.ts",
