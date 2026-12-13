@@ -242,8 +242,8 @@ const fleet = {
     check(start < end && end + 60 <= io.now && !(start % 60 || end % 60) && end - start <= 86400);
     const devices = await fleetDevices({ ...o, start, end }, io);
     const sites = [...new Set(devices.map(d => d.site))];
-    const samples = sites.flatMap(site => [start, end].map(at =>
-      ({ site, at, coverage: "complete", connected: [], disconnected: [] })));
+    const samples = sites.flatMap(site => Array.from({ length: (end - start) / 60 + 1 }, (_, i) =>
+      ({ site, at: start + i * 60, coverage: "complete", connected: [], disconnected: [] })));
     for (const [i, d] of devices.entries()) {
       const { result } = await read(io, base(o) + "/dex/devices/" + d.id + "/fleet-status/over-time",
         { from: iso(start), to: iso(end + 60), interval: "minute" });

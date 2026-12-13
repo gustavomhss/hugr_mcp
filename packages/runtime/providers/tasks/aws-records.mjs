@@ -37,6 +37,7 @@ const workLog = obj({
 });
 const loggedPair = obj({id:alias,partition:alias,unit:alias,before:workLog,after:workLog});
 function countWork({id,partition,unit,before,after}) {
+  const terminals = new Set(), duplicates = [];
   function summarize({events,...interval}) {
     const totals = {admitted:0,completed:0,otherTerminal:0};
     const jobs = new Map();
@@ -47,12 +48,17 @@ function countWork({id,partition,unit,before,after}) {
       check(seen[transition] === undefined);
       seen[transition] = at;
       check(seen.arrival === undefined || seen.terminal === undefined || seen.arrival <= seen.terminal);
+      if (transition === "terminal") {
+        if (terminals.has(job)) duplicates.push(job);
+        terminals.add(job);
+      }
       jobs.set(job,seen);
       totals[kind]++;
     }
     return window.parse({...interval,partition,unit,...totals});
   }
-  return {id,before:summarize(before),after:summarize(after)};
+  const first = summarize(before), second = summarize(after);
+  return {id,before:first,after:second,duplicates:duplicates.sort()};
 }
 const residual = w => w.complete ? w.opening + w.admitted - w.completed - w.otherTerminal - w.closing : null;
 const balances = {
@@ -62,16 +68,23 @@ const balances = {
   answer:obj({ scope:alias, rows:z.array(pair.extend({
     beforeResidual:z.int().nullable(), afterResidual:z.int().nullable(),
     boundaryDifference:z.int().nullable(),
+    identityCheck:z.enum(["checked","partial","totals_only","non_contiguous"]),
+    duplicateTerminalCount:count.max(500).nullable(),duplicateTerminalExamples:z.array(alias).max(4),
     gaps:z.array(z.enum(["partition","unit","gap","overlap","incomplete"])),
   })).max(20) }),
   async collect({scope,sources},io) {
     const rows = sources.map(source => {
-      const {id,before,after} = source.partition ? countWork(source) : source;
+      const {id,before,after,duplicates} = source.partition ? countWork(source) : source;
       check(before.end <= io.now && after.end <= io.now);
       const gaps = ["partition","unit"].filter(k => before[k] !== after[k]);
       if (before.end !== after.start) gaps.push(before.end < after.start ? "gap" : "overlap");
       if (!before.complete || !after.complete) gaps.push("incomplete");
-      return { id,before,after,gaps,beforeResidual:residual(before),afterResidual:residual(after),
+      const matches = before.end === after.start ? duplicates : undefined;
+      const identityCheck = !duplicates ? "totals_only" : !matches ? "non_contiguous"
+        : gaps.length ? "partial" : "checked";
+      return { id,before,after,gaps,identityCheck,
+        duplicateTerminalCount:matches?.length ?? null,duplicateTerminalExamples:matches?.slice(0,4) ?? [],
+        beforeResidual:residual(before),afterResidual:residual(after),
         boundaryDifference:gaps.length ? null : before.closing - after.opening };
     }).sort(byId);
     return {scope,rows};
@@ -92,8 +105,8 @@ const provisioned = {
   historyKey:o => o.trackAllocation ? {id:o.id,functionName:o.functionName,version:o.version,completedAt:o.deployment.completedAt} : null,
   answer:obj({ id:alias, version, requested:positive, completedAt:epoch, deadline:epoch,
     sampledAt:epoch, priorAllocated:count, observedAt:epoch, allocated:count, deficit:count,
-    status:allocationStatus,
-    state:z.enum(["ready","failed","pending","within_grace","persistent_deficit","new_deficit","above_request"]),
+    status:allocationStatus,previousRequested:positive.optional(),
+    state:z.enum(["ready","failed","pending","within_grace","persistent_deficit","new_deficit","above_request","request_changed"]),
   }),
   async collect({id,functionName,version,graceSeconds,deployment:d,trackAllocation},io) {
     checkScope(d,io);
@@ -112,19 +125,23 @@ const provisioned = {
     const allocated = count.parse(r.AllocatedProvisionedConcurrentExecutions);
     const status = allocationStatus.parse(r.Status);
     const deadline = epoch.parse(d.completedAt + graceSeconds);
-    if (d.sampledAt !== undefined) check(requested === d.requested);
+    if (!trackAllocation) check(requested === d.requested);
     if (trackAllocation) {
       io.history.save({requested,allocated});
       if (d.sampledAt === undefined) return io.history.bootstrap();
     }
-    const deficit = Math.max(0,d.requested - allocated);
+    const deficit = Math.max(0,requested - allocated);
+    const observation = {id,version,requested,completedAt:d.completedAt,deadline,
+      sampledAt:d.sampledAt,priorAllocated:d.allocated,observedAt:io.now,allocated,deficit,status};
+    if (requested !== d.requested) {
+      return {...observation,previousRequested:d.requested,state:"request_changed"};
+    }
     const state = status === "FAILED" ? "failed"
       : allocated > d.requested ? "above_request"
       : !deficit ? (status === "READY" ? "ready" : "pending")
       : io.now < deadline ? "within_grace"
       : d.allocated < d.requested ? "persistent_deficit" : "new_deficit";
-    return {id,version:d.version,requested:d.requested,completedAt:d.completedAt,deadline,
-      sampledAt:d.sampledAt,priorAllocated:d.allocated,observedAt:io.now,allocated,deficit,status,state};
+    return {...observation,state};
   },
 };
 
@@ -164,20 +181,26 @@ async function readDeclarations({name,id},io) {
   });
   return {id,name,complete:true,statements};
 }
+const policyAgeLimit = count.max(86400);
+const policyStates = ["incomplete","deny_present","pair","url_only","function_only","absent"];
 const declarations = {
   name:"aws_lambda_url_declaration_review", kind:"hybrid", evidenceFields:["policies"],
   kinds:["hybrid","direct"],kindFor:o => o.readPolicies ? "direct" : "hybrid",
   description:"Which selected function URL auth modes and documented statements merit policy review? No effective access check.",
   config:z.union([obj({
     functions:z.array(functionName).min(1).max(8).refine(names => new Set(names).size === names.length),
+    maxPolicyAgeSeconds:policyAgeLimit.optional(),
     policies:obj({...scope,at:epoch,functions:list(declaredPolicy,8,1,["id","name"])}),
   }),obj({readPolicies:z.literal(true),functions:list(obj({id:alias,name:functionName}),4,1,["id","name"])})]),
-  answer:obj({ policyAt:epoch, observedAt:epoch, rows:z.array(obj({
+  answer:obj({ policyAt:epoch, observedAt:epoch, maxPolicyAgeSeconds:policyAgeLimit, rows:z.array(obj({
     id:alias,auth:z.enum(["AWS_IAM","NONE"]),complete:z.boolean(),urlAllows:refs,functionAllows:refs,
     denies:refs,unknown:refs,restricted:refs,
-    state:z.enum(["iam_auth","incomplete","deny_present","pair","url_only","function_only","absent"]),
+    policyState:z.enum(policyStates),configurationModifiedAtMs:z.int().nullable(),
+    freshnessGaps:z.array(z.enum(["stale_policy","configuration_changed"])).max(2),
+    state:z.enum(["iam_auth","inconclusive",...policyStates]),
   })).max(8) }),
-  async collect({functions,policies:p,readPolicies},io) {
+  async collect({functions,policies:p,readPolicies,maxPolicyAgeSeconds=300},io) {
+    const policyAt = readPolicies ? io.now : p.at;
     if (!readPolicies) {
       checkScope(p,io);
       check(functions.length === p.functions.length && p.functions.every(f => functions.includes(f.name)));
@@ -194,13 +217,22 @@ const declarations = {
       const denies = ids(broad.filter(s => s.effect === "Deny"));
       const unknown = ids(f.statements.filter(s => s.applicability === "unknown"));
       const restricted = ids(f.statements.filter(s => s.applicability === "restricted"));
-      const state = r.AuthType === "AWS_IAM" ? "iam_auth"
-        : !f.complete || unknown.length ? "incomplete" : denies.length ? "deny_present"
+      const policyState = !f.complete || unknown.length ? "incomplete" : denies.length ? "deny_present"
         : urlAllows.length ? (functionAllows.length ? "pair" : "url_only")
         : functionAllows.length ? "function_only" : "absent";
-      rows.push({id:f.id,auth:r.AuthType,complete:f.complete,urlAllows,functionAllows,denies,unknown,restricted,state});
+      // Lambda also returns basic UTC offsets such as +0000.
+      const configurationModifiedAtMs = r.LastModifiedTime === undefined ? null
+        : timestamp(z.string().parse(r.LastModifiedTime).replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
+      const freshnessGaps = [];
+      if (io.now - policyAt > maxPolicyAgeSeconds) freshnessGaps.push("stale_policy");
+      if (configurationModifiedAtMs !== null && configurationModifiedAtMs > policyAt*1000) {
+        freshnessGaps.push("configuration_changed");
+      }
+      const state = r.AuthType === "AWS_IAM" ? "iam_auth" : freshnessGaps.length ? "inconclusive" : policyState;
+      rows.push({id:f.id,auth:r.AuthType,complete:f.complete,urlAllows,functionAllows,denies,unknown,restricted,
+        policyState,configurationModifiedAtMs,freshnessGaps,state});
     }
-    return {policyAt:readPolicies ? io.now : p.at,observedAt:io.now,rows:rows.sort(byId)};
+    return {policyAt,observedAt:io.now,maxPolicyAgeSeconds,rows:rows.sort(byId)};
   },
 };
 
@@ -444,8 +476,8 @@ const handoff = {
   historyKey:o => o.trackReview ? {detectorId:o.detectorId,selected:structuredClone(o.selected).sort(byId)} : null,
   answer:obj({ previousAt:epoch,observedAt:epoch,priorComplete:z.boolean(),cutoff:severity,
     rows:z.array(obj({id:alias,priorPresent:z.boolean(),before:severity.nullable(),after:severity.nullable(),
-      updatedSinceReview:z.boolean().nullable(),state:z.enum(["missing_current","unknown_history","new_above","new_below",
-        "crossed_up","crossed_down","still_above","still_below"]),
+      updatedAtMs:z.int().nullable(),updatedSinceReview:z.boolean().nullable(),state:z.enum(["missing_current","unknown_history","new_above","new_below",
+        "temporal_conflict","crossed_up","crossed_down","still_above","still_below"]),
     })).max(24),
   }),
   async collect({cutoff,previous:p,selected,detectorId,trackReview},io) {
@@ -483,13 +515,15 @@ const handoff = {
     const rows = joined.map(({id,findingId,row}) => {
       const old = p.findings.find(e => e.findingId === findingId);
       const before = old?.severity ?? null, after = row?.Severity ?? null;
-      const updatedSinceReview = row ? timestamp(row.UpdatedAt) > p.at*1000 : null;
+      const updatedAtMs = row ? timestamp(row.UpdatedAt) : null;
+      const updatedSinceReview = row ? updatedAtMs > p.at*1000 : null;
       const state = after === null ? "missing_current"
         : !old && p.complete ? (after >= cutoff ? "new_above" : "new_below")
         : before === null ? "unknown_history"
+        : before !== after && updatedAtMs < p.at*1000 ? "temporal_conflict"
         : after >= cutoff ? (before < cutoff ? "crossed_up" : "still_above")
         : before >= cutoff ? "crossed_down" : "still_below";
-      return {id,priorPresent:!!old,before,after,updatedSinceReview,state};
+      return {id,priorPresent:!!old,before,after,updatedAtMs,updatedSinceReview,state};
     });
     return {previousAt:p.at,observedAt:io.now,priorComplete:p.complete,cutoff,rows};
   },

@@ -250,7 +250,7 @@ const savedCycle = z.strictObject({...cycleFields,last:time.nullable()}).refine(
 const savedRotation = z.strictObject({
   item:alias,identity,current:savedCycle,prior:savedCycle.nullable(),
 }).refine(r=>!r.prior || (r.prior.cycle!==r.current.cycle && r.prior.startsAt<r.current.startsAt &&
-  r.prior.dueAt<r.current.startsAt && r.prior.last!==null && r.prior.last<r.current.startsAt));
+  r.prior.dueAt<r.current.startsAt && (r.prior.last===null || r.prior.last<r.current.startsAt)));
 function advance(old,current,at) {
   if (!old) return {current,prior:null};
   const prev = old.current;
@@ -265,14 +265,13 @@ function advance(old,current,at) {
   }
   check(current.startsAt>at && current.cycle!==prev.cycle && current.cycle!==old.prior?.cycle &&
     prev.dueAt<current.startsAt);
-  // An earlier cycle is publishable only when a completion was witnessed
-  // or LastRotatedDate still covers that cycle across the boundary.
+  // Keep adjacent schedules even when a newer rotation obscures the earlier cycle.
   let prior = null;
   if (prev.dueAt+1===current.startsAt) {
     if (current.last!==null && current.last<current.startsAt) {
       if (prev.last!==null && prev.last>=prev.startsAt) check(prev.last===current.last);
       prior = {...prev,last:current.last};
-    } else if (prev.last!==null && prev.last>=prev.startsAt) prior = prev;
+    } else prior = prev.last!==null && prev.last>=prev.startsAt ? prev : {...prev,last:null};
   }
   // Preserve the last known lower bound across unavailable rollover reads.
   current.last ??= prev.last;
@@ -300,7 +299,6 @@ const rotation = {
   scope:(_,now)=>({asOf:now}),
   async collect({account,secrets,calendar,commonCycle,trackRotations},io) {
     const records = [], cycles = [], next = [];
-    let coverage = "complete";
     if (trackRotations) check(io.history);
     const prev = trackRotations && io.history.previous;
     const prior = prev ? z.array(savedRotation).max(24).parse(prev.value) : [];
@@ -315,8 +313,7 @@ const rotation = {
         r.ARN.slice(0,-7)===prefix+name && /^-[A-Za-z0-9]{6}$/.test(r.ARN.slice(-7)));
       check(!r.DeletedDate && seconds(r.CreatedDate)<=cycle.startsAt);
       let last = null;
-      if (r.RotationEnabled!==true || r.LastRotatedDate==null) coverage="partial";
-      else {
+      if (r.RotationEnabled===true && r.LastRotatedDate!=null) {
         last = Math.floor(seconds(r.LastRotatedDate));
         check(last<=io.now && last>=Math.floor(seconds(r.CreatedDate)));
       }
@@ -324,22 +321,15 @@ const rotation = {
       const binding = name && trackRotations ? {identity:pin(r.ARN,old)} : {};
       const state = advance(old,{...cycle,last},prev?.at);
       next.push({item,...state,...binding});
-      function add({last,...window},id) {
-        cycles.push({item,...window});
+      function add({last,...window},id,known) {
+        cycles.push({item,...window,history:known?"complete":"partial"});
         if (last!==null && last>=window.startsAt) records.push({id,item,cycle:window.cycle,completedAt:last});
       }
-      add(state.current,trackRotations?"current"+next.length:item);
+      add(state.current,trackRotations?"current"+next.length:item,last!==null);
+      if (state.prior) add(state.prior,"prior"+next.length,state.prior.last!==null);
     }
-    // Keep a common coverage interval for every selected item.
-    if (trackRotations) {
-      if (next.every(s=>s.prior) && sameStart(next.map(s=>s.prior))) {
-        for (const [index,{item,prior:{last,...window}}] of next.entries()) {
-          cycles.push({item,...window});
-          if (last>=window.startsAt) records.push({id:"prior"+(index+1),item,cycle:window.cycle,completedAt:last});
-        }
-      }
-      io.history.save(next);
-    }
+    if (trackRotations) io.history.save(next);
+    const coverage = cycles.every(c=>c.history==="complete") ? "complete" : "partial";
     return {account,calendar:"complete",cycles,history:{
       from:Math.min(...cycles.map(c=>c.startsAt)),through:io.now,coverage,records,
     }};
@@ -427,7 +417,7 @@ const roleReview = {
     }
     function revision({id,at,permissions,trust}) {
       return {id,at,permissions:mode==="trust_only" ? {coverage:"unavailable",rows:[]}
-        : axis(permissions,"inline","partial"),trust:axis(trust,"trust","complete")};
+        : {...axis(permissions,"inline","partial"),completePolicy:"inline"},trust:axis(trust,"trust","complete")};
     }
     return {scopeAlias,roleAlias,currentRevision:"current",revisions:[revision(approved),
       revision({id:"current",at:io.now,permissions:currentPermissions,trust:before})]};

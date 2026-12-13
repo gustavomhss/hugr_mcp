@@ -251,6 +251,7 @@
     "query": {"service": "s", "start": 0, "end": 8},
     "expected": {
       "status": "partial",
+      "crossPeriod": {"groupCount": 0, "mixed": [], "homogeneous": [], "unresolved": []},
       "before": {
         "version": "old",
         "start": 0,

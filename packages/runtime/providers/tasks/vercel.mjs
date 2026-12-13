@@ -294,17 +294,19 @@ const controls = {
 const method = z.enum(["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"]);
 const methods = list(method, 7).refine(distinct);
 const route = object({ route: alias, methods, destination: alias, type: alias });
-const report = object({ project: alias, manifest: alias, at: time, rows: keyed(object({
+const report = object({ project: alias, manifest: alias, at: time, complete: boolean.optional(), rows: keyed(object({
   route: alias, methods: methods.nullable(), destination: alias.nullable(), type: alias.nullable(),
 }), "route") });
 const comparison = z.enum(["new", "persistent", "without_history", "resolved", "aligned", "unknown"]);
 const routes = {
   name: "vercel_route_manifest_history", kind: "local",
-  description: "Which approved routes have new or persistent method, destination or type differences? Offline only.",
+  description: "Which route fields diverge and which routes fall outside the manifest? Offline configuration only.",
   config: object({ project: alias, manifest: alias, approved: keyed(route, "route", 24, 1),
     baseline: report, revised: report }),
   evidenceFields: ["approved", "baseline", "revised"],
   answer: object({ project: alias, manifest: alias, from: time, through: time,
+    baselineComplete: boolean.optional(), revisedComplete: boolean.optional(),
+    outsideManifest: list(object({ route: alias, state: comparison.exclude(["aligned"]) }), 48).optional(),
     rows: list(object({ route: alias, methods: comparison, destination: comparison, type: comparison,
       missing: methods.nullable(), extra: methods.nullable() })) }),
   async collect(o, io) {
@@ -324,7 +326,15 @@ const routes = {
         missing: b?.methods ? expected.methods.filter(m => !b.methods.includes(m)) : null,
         extra: b?.methods?.filter(m => !expected.methods.includes(m)) ?? null };
     });
-    return { project: o.project, manifest: o.manifest, from: o.baseline.at, through: o.revised.at, rows };
+    // A report without a coverage statement establishes presence only.
+    const baselineComplete = o.baseline.complete === true, revisedComplete = o.revised.complete === true;
+    const approved = index(o.approved, "route");
+    const left = index(o.baseline.rows, "route"), right = index(o.revised.rows, "route");
+    const outsideManifest = union([...left.keys()], [...right.keys()]).filter(key => !approved.has(key))
+      .map(route => ({ route, state: !left.has(route) ? baselineComplete ? "new" : "without_history"
+        : right.has(route) ? "persistent" : revisedComplete ? "resolved" : "unknown" }));
+    return { project: o.project, manifest: o.manifest, from: o.baseline.at, through: o.revised.at,
+      baselineComplete, revisedComplete, outsideManifest, rows };
   },
 };
 
@@ -387,23 +397,36 @@ const groupPlan = list(planItem, 32);
 const approvedGroups = object({ teamId, sourceId: id, destinationId: id, before: groupState, after: groupState });
 const groups = {
   name: "vercel_group_assignment_plan", kind: "hybrid", evidenceFields: ["plan", "approvedGroups"],
-  description: "Which member team roles or project roles differ between two groups, optionally against an approved plan?",
+  description: "Which assignments differ between groups or from each complete approved inventory?",
   config: object({ teamId, sourceId: id, destinationId: id, plan: groupPlan.optional(), approvedGroups: approvedGroups.optional() })
     .refine(o => !o.approvedGroups || (!o.plan && ["teamId", "sourceId", "destinationId"].every(k => o[k] === o.approvedGroups[k])))
-    .transform(({ approvedGroups: approved, ...o }) => !approved ? o : ({ ...o,
+    .transform(({ approvedGroups: approved, ...o }) => !approved ? o : ({ ...o, approvedGroups: approved,
       plan: ["members", "projects"].flatMap(type => transitions(approved.before[type], approved.after[type],
         "id", r => r.role, null).map(row => ({ type, ...row }))),
-    })).pipe(object({ teamId, sourceId: id, destinationId: id, plan: groupPlan.optional() }))
+    })).pipe(object({ teamId, sourceId: id, destinationId: id, plan: groupPlan.optional(), approvedGroups: approvedGroups.optional() }))
     .refine(o => o.sourceId !== o.destinationId && distinct((o.plan ?? []).map(r => r.type + ":" + r.id))),
   answer: object({ coverage: list(object({ type: category, sourceComplete: boolean, destinationComplete: boolean }), 2),
+    stateDifferences: list(object({ group: z.enum(["source", "destination"]), type: category, subject: alias,
+      expected: role.nullable(), observed: role.nullable().or(z.literal("unknown")) }), 240).optional(),
     rows: list(object({ type: category, subject: alias, from: role.nullable(), to: role.nullable(),
       state: z.enum(["planned", "unexpected", "unverified", "not_applied", "difference"]) }), 88) }),
   async collect(o, io) {
     const a = await assignments(io, o, o.sourceId), b = await assignments(io, o, o.destinationId);
-    const coverage = [], rows = [];
+    const coverage = [], rows = [], stateDifferences = [];
     for (const type of ["members", "projects"]) {
       const left = a[type], right = b[type], plan = index((o.plan ?? []).filter(r => r.type === type), "id");
       coverage.push({ type, sourceComplete: left.complete, destinationComplete: right.complete });
+      if (o.approvedGroups) {
+        for (const [group, snapshot, actual] of [["source", o.approvedGroups.before, left],
+          ["destination", o.approvedGroups.after, right]]) {
+          const approved = index(snapshot[type], "id");
+          for (const key of union([...approved.keys()], [...actual.items.keys()])) {
+            const expected = approved.get(key)?.role ?? null;
+            const observed = actual.items.get(key) ?? (actual.complete ? null : "unknown");
+            if (expected !== observed) stateDifferences.push({ group, type, subject: hash(key), expected, observed });
+          }
+        }
+      }
       for (const key of union([...left.items.keys()], [...right.items.keys()], [...plan.keys()])) {
         const from = left.items.get(key) ?? null, to = right.items.get(key) ?? null, change = plan.get(key);
         if (from === to && !change) continue;
@@ -414,7 +437,7 @@ const groups = {
       }
     }
     requireEvidence(rows.length <= 88);
-    return { coverage, rows };
+    return { coverage, rows, ...(o.approvedGroups && { stateDifferences }) };
   },
 };
 
@@ -468,7 +491,8 @@ const checks = {
   answer: object({ unresolved: list(alias), late: list(alias),
     rows: list(object({ check: alias, attempts: count, latest: alias.nullable(),
       result: z.union([conclusion, z.enum(["queued", "running", "ambiguous", "missing", "unknown"])]),
-      budgetSeconds: count, elapsedMs: count.nullable(), overBudget: boolean.nullable() })) }),
+      budgetSeconds: count, elapsedMs: count.nullable(), overBudget: boolean.nullable(),
+      minimumQueueMs: count.optional(), minimumElapsedMs: count.optional(), minimumOverrunMs: count.optional() })) }),
   async collect(o, io) {
     const d = await deployment(o, io, o.deploymentId);
     requireEvidence(d.gitSource?.sha && (!o.revision || d.gitSource.sha === o.revision));
@@ -489,8 +513,18 @@ const checks = {
       const r = tied ? null : matches[0];
       const result = tied ? "ambiguous" : !r ? "missing" : r.status === "completed" ? r.conclusion ?? "unknown" : r.status;
       const elapsedMs = r?.startedAt && r.completedAt ? r.completedAt - r.startedAt : null;
-      return { check, attempts: matches.length, latest: r ? hash(r.id) : null, result, budgetSeconds, elapsedMs,
-        overBudget: elapsedMs === null ? null : elapsedMs > budgetSeconds * 1000 };
+      const budgetMs = budgetSeconds * 1000;
+      const row = { check, attempts: matches.length, latest: r ? hash(r.id) : null, result, budgetSeconds, elapsedMs,
+        overBudget: elapsedMs === null ? null : elapsedMs > budgetMs };
+      // The host clock has second precision. Never round up to infer a breach.
+      const age = at => Math.max(0, io.now * 1000 - at);
+      if (result === "queued") row.minimumQueueMs = age(r.createdAt);
+      if (result === "running" && r.startedAt !== undefined) {
+        row.minimumElapsedMs = age(r.startedAt);
+        row.minimumOverrunMs = Math.max(0, row.minimumElapsedMs - budgetMs);
+        if (row.minimumOverrunMs > 0) row.overBudget = true;
+      }
+      return row;
     });
     return { rows, unresolved: rows.filter(r => r.result !== "succeeded").map(r => r.check),
       late: rows.filter(r => r.overBudget).map(r => r.check) };
@@ -518,11 +552,14 @@ async function manifest(o, io, key) {
 }
 const flagState = object({ complete: z.literal(true), defaults: keyed(object({ slug, defaultValue: boolean }), "slug", 48) });
 const changesPlan = keyed(object({ slug, from: setting, to: setting }).refine(r => r.from !== r.to), "slug");
-const approvedDefaults = object({ before: flagState, after: flagState }).transform(({ before, after }) =>
-  transitions(before.defaults, after.defaults, "slug", row => row.defaultValue ? "on" : "off", "absent")).pipe(changesPlan);
+const defaultSetting = row => row.defaultValue ? "on" : "off";
+const approvedDefaults = object({ before: flagState, after: flagState }).transform(({ before, after }) => ({
+  before, after, changes: transitions(before.defaults, after.defaults, "slug", defaultSetting, "absent"),
+})).pipe(object({ before: flagState, after: flagState, changes: changesPlan }));
+const observedSetting = setting.or(z.literal("unknown"));
 const flags = {
   name: "vercel_release_flag_plan", kind: "hybrid",
-  description: "Which discovered boolean defaults changed outside the environment's release plan? No runtime evaluation.",
+  description: "Which boolean defaults changed unexpectedly or diverged from approved release snapshots? No runtime evaluation.",
   config: object({ ...scope, environment: z.enum(["production", "staging"]), baselineId: deploymentId,
     revisedId: deploymentId, plan: object({ projectId, environment: z.enum(["production", "staging"]),
       baselineId: deploymentId, revisedId: deploymentId,
@@ -531,14 +568,27 @@ const flags = {
       ["projectId", "environment", "baselineId", "revisedId"].every(k => o[k] === o.plan[k])),
   evidenceFields: ["plan"],
   answer: object({ environment: alias, baselineComplete: boolean, revisedComplete: boolean,
+    stateDifferences: list(object({ flag: alias, expectedBefore: setting, expectedAfter: setting,
+      before: observedSetting, after: observedSetting, state: z.enum(["persistent", "new", "resolved", "unverified"]) }), 192).optional(),
     unexpected: list(alias, 96), rows: list(object({ flag: alias,
-      before: setting.or(z.literal("unknown")), after: setting.or(z.literal("unknown")),
+      before: observedSetting, after: observedSetting,
       state: z.enum(["planned", "unexpected", "unverified", "not_applied"]) }), 96) }),
   async collect(o, io) {
     const a = await manifest(o, io, o.baselineId), b = await manifest(o, io, o.revisedId);
-    const plan = index(o.plan.changes, "slug"), rows = [];
-    for (const key of union([...a.flags.keys()], [...b.flags.keys()], [...plan.keys()])) {
+    const approved = Array.isArray(o.plan.changes) ? null : o.plan.changes;
+    const plan = index(approved?.changes ?? o.plan.changes, "slug"), rows = [], stateDifferences = [];
+    const left = index(approved?.before.defaults ?? [], "slug"), right = index(approved?.after.defaults ?? [], "slug");
+    const expected = (map, key) => map.has(key) ? defaultSetting(map.get(key)) : "absent";
+    for (const key of union([...a.flags.keys()], [...b.flags.keys()], [...plan.keys()], [...left.keys()], [...right.keys()])) {
       const before = a.lookup(key), after = b.lookup(key), change = plan.get(key);
+      if (approved) {
+        const expectedBefore = expected(left, key), expectedAfter = expected(right, key);
+        if (before !== expectedBefore || after !== expectedAfter) {
+          const state = before === "unknown" || after === "unknown" ? "unverified"
+            : before === expectedBefore ? "new" : after === expectedAfter ? "resolved" : "persistent";
+          stateDifferences.push({ flag: hash(key), expectedBefore, expectedAfter, before, after, state });
+        }
+      }
       if (before === after && before !== "unknown" && !change) continue;
       const state = before === "unknown" || after === "unknown" ? "unverified" : before === after ? "not_applied"
         : before === change?.from && after === change?.to ? "planned" : "unexpected";
@@ -546,6 +596,7 @@ const flags = {
     }
     requireEvidence(rows.length <= 96);
     return { environment: o.environment, baselineComplete: a.complete, revisedComplete: b.complete, rows,
+      ...(approved && { stateDifferences }),
       unexpected: rows.filter(r => r.state === "unexpected").map(r => r.flag) };
   },
 };

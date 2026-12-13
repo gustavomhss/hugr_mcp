@@ -169,6 +169,12 @@
       },
       "differencePoints": 19,
       "alignedWindows": 1,
+      "windows": [
+        {"start": 100, "end": 160, "canaryRequests": 5, "stableRequests": 1000, "differencePoints": 19}
+      ],
+      "adjustedDifferencePoints": null,
+      "adjustedComparison": "inconclusive",
+      "reversal": null,
       "canaryChecks": {
         "passed": 2,
         "failed": 0,
@@ -192,6 +198,10 @@
           "decision": "too_short",
           "observedOperationalSince": 37500,
           "continuousSeconds": 900,
+          "impactIntervals": [
+            {"start": 35400, "end": 36000},
+            {"start": 37200, "end": 37500}
+          ],
           "relapseTimes": [
             37200
           ],
@@ -561,6 +571,7 @@
     "query": {"service": "s", "start": 0, "end": 8},
     "expected": {
       "status": "compared",
+      "crossPeriod": {"groupCount": 0, "mixed": [], "homogeneous": [], "unresolved": []},
       "before": {
         "version": "old",
         "start": 0,

@@ -101,7 +101,13 @@ test("rotation never fills a schedule gap or treats missing metadata as evidence
   assert.deepEqual(gap.answer.cycles.map(c=>c.cycle),["B"]);
   const missing = await observe(rotation,second,a.saved,r=>delete r.LastRotatedDate);
   assert.equal(missing.answer.history,"partial");
-  assert.ok(missing.answer.cycles.every(c=>c.state==="insufficient"));
+  assert.deepEqual(missing.answer.cycles.map(c=>[c.cycle,c.state,c.history]),[
+    ["A","on_time","complete"],["B","insufficient","partial"],
+  ]);
+  const unseen = await observe(rotation,first,null,r=>delete r.LastRotatedDate);
+  const recovered = await observe(rotation,second,unseen.saved);
+  assert.equal(recovered.answer.history,"partial");
+  assert.deepEqual(recovered.answer.cycles.map(c=>[c.cycle,c.state]),[["A","insufficient"],["B","on_time"]]);
   await assert.rejects(observe(rotation,{...first,now:first.now+1,query:{asOf:first.now+1}},a.saved,
     r=>r.LastRotatedDate=new Date((first.now-2)*1000).toISOString()));
   await assert.rejects(observe(rotation,second,a.saved,r=>r.LastRotatedDate=new Date((first.now-300000)*1000).toISOString()));

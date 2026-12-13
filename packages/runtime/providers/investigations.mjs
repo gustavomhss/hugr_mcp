@@ -24,7 +24,7 @@ const profiles = {
   investigate_cost_anomaly: profile("Which selected provider costs increased?", ["awsCost", "supabaseCost", "vercelCost"], ["rds", "projects", "addons"],
     "Reconcile line items with the same account scope. Components are not additive to provider totals."),
   investigate_payment_failure: profile("Were failed orders still unrecovered at cutoff?", ["payments"], ["event", "interruptions"],
-    "Compare attempt timestamps with specific errors and interruptions. Cohort membership alone cannot link one payment to an event."),
+    "Verify individual failures against request logs. Events in the same second may concern different payments."),
 };
 const financial = { stripe: "revenue", aws: "awsCost", supabase: "supabaseCost", vercel: "vercelCost" };
 const alias = z.string().regex(/^[a-zA-Z0-9_.-]{1,64}$/);
@@ -141,28 +141,31 @@ export async function investigationPlan(raw) {
 }
 
 const scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+const measurement = period.extend({ serviceId: alias.optional() });
 const evidence = obj({
   source: z.string(), provider: alias, mode: z.enum(["export", "collector", "statement", "local", "direct", "hybrid"]),
   state: z.enum(["unknown", "observed", "not_observed", "context"]), reason: alias,
   sourceSha256: z.string().regex(/^[a-f0-9]{64}$/), querySha256: z.string().regex(/^[a-f0-9]{64}$/),
   query: z.record(z.string(), scalar).optional(),
+  routeWindows: z.array(period.extend({ route: alias, deltaPercentagePoints: z.number().min(-100).max(100).nullable() })).max(24).optional(),
+  cutoffLabels: z.array(alias).max(8).optional(), unmatchedLabels: z.array(alias).max(24).optional(),
   metrics: z.record(z.string(), scalar), labels: z.array(z.string()).max(12), omittedLabels: z.int().nonnegative(),
 });
 const findings = obj({
   ...scope, target: z.enum(["production", "preview"]), question: z.string(),
   outcome: z.enum(["observed", "not_observed", "inconclusive"]),
   coverage: z.enum(["partial", "complete"]), explanation: z.string(), nextCheck: z.string(),
-  timeline: z.array(period.extend({ source: z.string(), reason: alias })).max(24),
+  timeline: z.array(measurement.extend({ source: z.string(), reason: alias })).max(24),
   omittedIntervals: z.int().nonnegative(), evidence: z.array(evidence).max(6),
   gaps: z.array(obj({ source: z.string(), reason: alias })).max(6),
-  overlaps: z.array(period.extend({ primary: z.string(), related: z.string() })).max(15),
+  overlaps: z.array(measurement.extend({ primary: z.string(), related: z.string() })).max(15),
   hypotheses: z.array(obj({ check: z.string(), basis: z.array(z.string()).length(2) })).max(15),
   causality: z.literal("not_established"),
 });
 const compare = (a,b) => a.start - b.start || a.end - b.end;
 const intersect = (a,b) => {
   const start = Math.max(a.start,b.start), end = Math.min(a.end,b.end);
-  return start < end ? { start, end } : null;
+  return start < end ? { start, end, ...(a.serviceId ? { serviceId: a.serviceId } : {}) } : null;
 };
 
 // A proposed explanation requires two independently sourced measurements.
@@ -171,7 +174,7 @@ function hypothesis(pair, origin) {
   const matches = role => [pair.primary, pair.related].includes(origin(role));
   if (matches("payments")) return matches("event")
     ? "Verify issue environment and match a failed attempt to the event."
-    : "Compare individual attempt timestamps with the interruption before inferring a checkout outage.";
+    : "Check whether the failed attempt used the interrupted checkout path.";
   if (matches("revenue")) return matches("release")
     ? "Check whether the higher-error routes served checkout during the revenue decline."
     : "Verify whether a failed deployment blocked a planned checkout change.";
@@ -189,22 +192,29 @@ function hypothesis(pair, origin) {
 function describe(name, usable) {
   const metrics = role => usable.get(role)?.metrics;
   const payments = metrics("payments"), revenue = metrics("revenue"), impacts = metrics("impacts");
+  const paymentUnit = payments?.unit === "payment_intent" ? "payment intents"
+    : payments?.unit === "commercial_order" ? "commercial orders" : "orders";
   if (name === "investigate_revenue_drop" && usable.get("revenue")?.reason === "gross_captured") {
     return "Gross captures by charge creation time changed by " + revenue.deltaMinor + " minor units of " + revenue.currency
       + ". Refunds, fees and settlement are excluded.";
   }
   if (name === "investigate_revenue_drop" && !revenue) {
     return "No comparable monetary observations." + (payments
-      ? " The order cohort had " + payments.failedOnly + " failed-only orders and " + payments.recovered + " recoveries." : "");
+      ? " The cohort had " + payments.failedOnly + " failed-only " + paymentUnit + " and " + payments.recovered + " recoveries." : "");
   }
   if (name === "investigate_revenue_drop") return revenue &&
     "Reported revenue changed by " + revenue.deltaMinor + " minor units of " + revenue.currency + " across equal periods.";
   if (name === "investigate_payment_failure") return payments &&
-    payments.failedOnly + " orders had only failed attempts and " + payments.recovered + " recovered by cutoff.";
+    payments.failedOnly + " " + paymentUnit + " had only failed attempts and " + payments.recovered + " recovered by cutoff."
+      + (payments.failedOnly && !payments.timedFailures ? " No failure timestamps in the case support an overlap." : "");
+  if (impacts?.impactedInWindow !== undefined) return "Confirmed impact affected "
+    + impacts.impactedInWindow + " services during the window and " + impacts.impactedAtCutoff + " at the incident cutoff.";
   if (impacts) return impacts.impacted + " services reported impacted at the observation point.";
   const rates = metrics("release"), counts = metrics("errors");
   if (name === "investigate_deployment_regression") return [
-    rates && rates.higher + " of " + rates.compared + " matched route windows had higher error rates.",
+    rates && rates.higher + " of " + rates.compared + " matched route windows had higher error rates."
+      + (rates.higher ? " The largest increase was " + rates.maxDeltaPoints + " percentage points." : "")
+      + (rates.unmatched ? " Missing peers affected " + rates.unmatched + " route windows." : ""),
     counts && "Error counts changed from " + counts.before + " to " + counts.after + " in equal windows.",
   ].filter(Boolean).join(" ");
   const mix = metrics("latency"), mean = metrics("metric");
@@ -224,10 +234,10 @@ function summarize(name, c, records, detail, origin) {
       gaps.push({ source, reason: item?.failure ?? "not_selected" });
       continue;
     }
-    const { ranges, labels, query, ...rest } = item;
+    const { ranges, contextWindow, labels, query, ...rest } = item;
     // An aggregate that straddles the boundary cannot be prorated into this case.
     const inside = ranges.filter(r => r.start >= c.start && r.end <= c.end && r.start < r.end).sort(compare);
-    if (ranges.length !== inside.length) {
+    if (ranges.length !== inside.length || (contextWindow && (contextWindow.start < c.start || contextWindow.end > c.end))) {
       gaps.push({ source, reason: inside.length ? "partly_outside_window" : "outside_window" });
       continue;
     }
@@ -237,7 +247,8 @@ function summarize(name, c, records, detail, origin) {
         || item.metrics.pendingAttempts || item.metrics.moreEvents || item.metrics.partialPaths || item.metrics.environmentVerified === false || item.metrics.complete === false) {
       if (item.state !== "unknown") gaps.push({ source, reason: "incomplete_coverage" });
     }
-    for (const r of inside) timeline.push({ ...r, source, reason: item.reason });
+    if (contextWindow) timeline.push({ ...contextWindow, source, reason: "order_creation_window" });
+    for (const r of inside) timeline.push({ ...r, source, reason: role === "payments" ? "failed_attempt" : item.reason });
     const visible = labels.slice(0, detail === "evidence" ? 12 : 3);
     rows.push({ ...rest, ...(detail === "evidence" && query ? { query } : {}),
       source, provider: provider(role), labels: visible, omittedLabels: labels.length - visible.length });

@@ -96,3 +96,30 @@ test("exact route aggregate compares 5xx shares in adjacent windows", async () =
   o.functions[0].slug = "' or 1=1";
   assert.equal(collectors[incident].config.safeParse(o).success, false);
 });
+
+test("one function's invalid window withholds global leaders but preserves valid peers", async () => {
+  const opts = { ...examples[incident].options, functions: [{ fn: "A", slug: "my-worker" }, { fn: "B", slug: "second" }] };
+  const mutate = patch => (r, q) => {
+    if (q.sql.includes("/second'") && q.iso_timestamp_start === new Date(opts.at * 1000).toISOString())
+      Object.assign(r.body.result[0], patch);
+  };
+  for (const [patch, issue] of [
+    [{ executions: 0, errors: 0, versions: 0, observed: "" }, "no_traffic"],
+    [{ versions: 2 }, "mixed_versions"], [{ invalid: 1 }, "invalid_status"], [{ observed: "" }, "invalid_version"],
+  ]) {
+    const a = await run(incident, mutate(patch), opts);
+    assert.equal(a.decision, "unknown");
+    assert.deepEqual(a.leaders, []);
+    assert.equal(a.rows[0].excessErrors, 3);
+    assert.equal(a.rows[1].afterIssue, issue);
+    assert.equal(a.rows[1].before.executions, 50);
+    assert.equal(a.rows[1].excessErrors, null);
+    assert.equal(a.rows[1].after, null);
+  }
+  const both = await run(incident, r => { r.body.result[0].versions = 2; }, opts);
+  assert.deepEqual(both.rows.map(r => [r.fn, r.beforeIssue, r.afterIssue]), [
+    ["A", "mixed_versions", "mixed_versions"], ["B", "mixed_versions", "mixed_versions"],
+  ]);
+  const partial = await run(incident, mutate({ versions: 2 }), { ...opts, logCoverage: "partial" });
+  assert.equal(partial.rows[0].excessErrors, null);
+});

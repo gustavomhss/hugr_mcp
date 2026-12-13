@@ -28,6 +28,7 @@ export const answer = z.strictObject({
   mode: z.literal("current_due").optional(),
   status: z.enum(["complete", "partial", "scope_mismatch", "same_time"]),
   baselineAt: time.nullable(), currentAt: time.nullable(),
+  missingBaseline: z.array(id).max(6).optional(), missingCurrent: z.array(id).max(6).optional(),
   conflicts: z.array(id).max(12), requirements: z.array(group).max(60),
 });
 
@@ -69,10 +70,13 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   let partial = conflicts.size > 0 || ordered.some(c => c.coverage !== "complete" ||
     c.rows.some(r => r.coverage !== "complete" || (r.requirements.length && r.deadline === null)));
   const groups = new Map<string, Group>();
+  const missingBaseline: string[] = [], missingCurrent: string[] = [];
   const keys = ordered.flatMap(c => c.rows.map(r => r.capability));
   for (const key of [...new Set(keys)].sort()) {
     const a = baseline?.(key), b = current(key);
     if ((before && !a) || !b) partial = true;
+    if (before && !before.rows.some(r => r.capability === key)) missingBaseline.push(key);
+    if (!now.rows.some(r => r.capability === key)) missingCurrent.push(key);
     for (const requirement of new Set([...(a?.requirements ?? []), ...(b?.requirements ?? [])])) {
       const had = a?.requirements.includes(requirement), has = b?.requirements.includes(requirement);
       const previousDeadline = had ? a!.deadline : null, currentDeadline = has ? b!.deadline : null;
@@ -89,6 +93,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   }
   return answer.parse({
     ...mode, status: partial ? "partial" : "complete", baselineAt: before?.at ?? null, currentAt: now.at,
+    ...(missingBaseline.length || missingCurrent.length ? { missingBaseline, missingCurrent } : {}),
     conflicts: [...conflicts].sort(),
     requirements: [...groups.values()].sort((a, b) =>
       (a.earliestObservedDeadline ?? Infinity) - (b.earliestObservedDeadline ?? Infinity) ||

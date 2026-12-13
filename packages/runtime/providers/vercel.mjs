@@ -99,19 +99,26 @@ const retries = {
       pagination: z.object({ count: z.int(), next: millis.nullable() }),
     });
     // Creation windows cannot prove outcome windows. Walk the retained production history.
-    let until;
-    const rows = [], attempts = [];
+    // Keep room for detail reads within the transport's 32-call ceiling.
+    let remaining = o.projectName ? 31 : 32;
+    let until, pages = 0;
+    const rows = [], attempts = [], seen = new Set();
     do {
       const page = await read(io, o, "/v7/deployments", schema, {
         projectId: o.projectId, target: "production", limit: "48", ...(until ? { until: String(until) } : {}),
       });
       const { count, next } = page.pagination;
       requireEvidence(count === page.deployments.length && (!next || (count && (!until || next < until))));
-      rows.push(...page.deployments);
-      requireEvidence(rows.length <= 48 && unique(rows, "id"));
+      for (const d of page.deployments) {
+        requireEvidence(!seen.has(d.id));
+        seen.add(d.id);
+        rows.push(d);
+      }
+      pages++;
+      remaining--;
       until = next;
-    } while (until);
-    let complete = true;
+    } while (until && pages < 8);
+    let complete = !until;
     for (const d of rows) {
       const created = seconds(d.createdAt);
       requireEvidence(created <= io.now);
@@ -121,6 +128,8 @@ const retries = {
         : d.readyState === "BLOCKED" ? "unknown" : "pending";
       let failure;
       if (outcome === "failed") {
+        if (!remaining) { complete = false; continue; }
+        remaining--;
         const detail = await read(io, o, `/v13/deployments/${d.id}`, z.object({
           ...identity(o), ...production, id: z.literal(d.id), readyState: z.literal("ERROR"),
           buildErrorAt: millis.nullish(),
@@ -129,9 +138,11 @@ const retries = {
       }
       const at = outcome === "failed" ? failure
         : outcome === "succeeded" ? (d.ready ? seconds(d.ready) : undefined) : io.now;
-      if (at === undefined || !d.gitSource?.sha) { complete = false; continue; }
+      if (at === undefined) { complete = false; continue; }
       requireEvidence(at >= created && at <= io.now);
-      if (at >= from) attempts.push({ at, outcome, target: "production",
+      if (at < from) continue;
+      if (!d.gitSource?.sha || attempts.length === 48) { complete = false; continue; }
+      attempts.push({ at, outcome, target: "production",
         id: mask("d_", d.id), revision: mask("r_", d.gitSource.sha.toLowerCase()) });
     }
     return { project: o.project, from, through: io.now, coverage: complete ? "complete" : "partial", attempts };

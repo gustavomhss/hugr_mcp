@@ -23,6 +23,8 @@ Hybrid. `GET /incidents/{id}` and `GET /incidents/{id}/business_services/impacts
 
 `servicesComplete` covers the entire historical membership and `historyComplete` covers the interval export. Only `impacted` rows on a complete cursor page identify current impacts. A `not_impacted` row supplies no historical duration. Missing history leaves gaps. Neither incident resolution nor a point observation proves sustained recovery.
 
+Historical reports retain each service's decision through the exclusive `cutoff`. The `impactIntervals` list merges adjacent periods of consistent impact and excludes gaps, unknown states and conflicts. When collected, `currentImpact` shows the separate observation at `observedAt`. A missing service row means `unobserved`. The `diverges` flag compares the two impact states and is null when either is uncertain. A stable service observed impacted later keeps its historical duration. The sample leaves `relapseAt` null and adds nothing to `relapseTimes`.
+
 ## pagerduty/incident_context
 
 Hybrid. Supply the same incident and service selectors plus `account`. Read the opening timestamp and check service identity via `GET /incidents/{id}` (`incidents.read`). `GET /services/{id}` (`services.read`) supplies current policy and team IDs. Supply independently recorded `opening` policy and teams (null when unknown), up to 31 `previous` service intervals, `historyComplete`, and a `current` version with independently known start and matching policy/team IDs. A null current record limits the current observation to capture time and makes coverage partial. Use up to eight teams per record. The incident's present policy cannot establish its opening policy.
@@ -31,7 +33,7 @@ Hybrid. Supply the same incident and service selectors plus `account`. Read the 
 
 Hybrid. Set `account`, `service` alias, real `serviceId`, and `since <= start < end`. `GET /incidents` filters by service and incident creation from since through end (maximum 90 days, 26 incidents). `GET /incidents/{id}/alerts` supplies alert times and parent incident groups (100 alerts per incident, 48 in the comparison window). Both use `incidents.read`. Supply historical `versions` (up to 12), independent `reviews` (up to 64 by alert ID), `versionsComplete` and `reviewsComplete`.
 
-The decision compares two adjacent versions. Groups reflect current parentage and may include manual merges. Earlier incidents and suppressed alerts without incidents can escape discovery. Leave `cohortComplete` false unless independent records establish coverage of the whole alert cohort. Partial results can identify observed mixing.
+The decision compares two adjacent versions. Each period retains its alert count and review gaps. Its group count and classifications include only parents observed exclusively in that period. Parents present on both sides appear once in `crossPeriod`. Two different unambiguous labels across the group prove mixing. With incomplete coverage or ambiguous labels, agreement remains unresolved. Groups reflect current parentage and may include manual merges. Earlier incidents and suppressed alerts without incidents can escape discovery. Leave `cohortComplete` false unless independent records establish coverage of the whole alert cohort. Partial results can identify observed mixing.
 
 ## pagerduty/oncall_program_health_audit
 

@@ -21,7 +21,10 @@ Each selection needs only the relevant read permissions. The four tasks accept a
   Grant Access Apps and Policies Read and Access Organizations, Identity Providers, and Groups Read.
   Supply a provider UUID. Require stable, complete pagination within eight pages of 50 per list.
   Absence means missing from that account inventory at collection. Only explicit `allowed_idps` entries
-  count. An omitted list cannot establish a sole reference. Authentication remains unknown.
+  count. When the selected provider is absent, `noListedProviderPresent` includes referring applications
+  whose entire list is absent, even with multiple IDs. `registeredAlternatives` gives the distinct
+  match count and one provider token per other referring application, chosen by lowest UUID.
+  An omitted list cannot establish a sole reference. Authentication remains unknown.
 - **waf_incident_triage** directly checks [zone ownership](https://developers.cloudflare.com/api/zones/methods/get/)
   and reads the [approved ruleset version](https://developers.cloudflare.com/api/rulesets/versions/methods/get/)
   and [latest ruleset](https://developers.cloudflare.com/api/rulesets/methods/get/).
@@ -34,7 +37,10 @@ Each selection needs only the relevant read permissions. The four tasks accept a
   The collector uses the deprecated embedded `entries`, `enabled` and `pattern.validation` fields.
   It requires the embedded list. A disabled entry fails even with validation. Only explicit Luhn configuration confirms validation here.
   Missing validation metadata stays pending. Only complete reference evidence supports a negative by omission.
-  Compare capture times separately. The review cannot establish detection effectiveness.
+  Set `referenceMaxAgeSeconds` on the selection options (default 3600). At collection, a capture aged
+  at least that many seconds leaves every rule pending, including explicit links and complete omissions.
+  Future captures are rejected. Entry checks remain independent. Replay preserves the collection-time
+  review. The review cannot establish detection effectiveness.
 - **emergency_network_triage** uses Magic WAN Read or Magic Transit Read for
   [routes](https://developers.cloudflare.com/api/magic-transit/routes/methods/list/),
   [GRE](https://developers.cloudflare.com/api/magic-transit/gre-tunnels/methods/list/) and
@@ -59,7 +65,10 @@ The backticked fields below can be imported via the host evidence file.
   is null. Incomplete interruption evidence bounds the observed time from below.
 - **platform_incident_triage** uses a single queue `ledger` and a completion target for the full period.
   Closing minus opening must equal arrivals minus completions and discards. A mismatch or unknown count
-  prevents attribution. Growth can coexist with a met target. Inspect shortfall separately.
+  sets `signals` to null. Otherwise `signals` reports positive growth (zero when draining), discarded
+  work and target shortfall together. The signed `growth` and primary `assessment` remain available.
+  For example, 120 arrivals, 60 completions and 10 discards from an empty queue leave 50 queued
+  and a shortfall of 40 against a target of 100. A closing balance of 51 leaves a residual of 1.
 - **threat_triage** uses `findings` (48) and existing `history` (96). Supply opaque reference aliases only.
   Group by exact alias, retain all latest ties, and expire at age greater than or equal to the TTL.
   Conflicting verdicts remain inconclusive. No message content or URL is used.

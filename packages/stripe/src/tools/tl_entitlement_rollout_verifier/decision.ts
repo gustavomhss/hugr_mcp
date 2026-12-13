@@ -20,7 +20,7 @@ export const source = z.strictObject({
   observations: z.strictObject({
     coverage, rows: z.array(z.strictObject({
       recipient: alias, feature: alias, at: time,
-      result: z.enum(["present", "confirmed_absent", "timeout", "access_denied", "unknown"]),
+      result: z.enum(["present", "confirmed_absent", "timeout", "rate_limited", "upstream_failed", "access_denied", "unknown"]),
     })).max(96),
   }).describe("Individual recipient and feature lookups. Only explicit complete negatives are confirmed absent"),
 });

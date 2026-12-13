@@ -2,6 +2,8 @@
 
 These six opt-in questions run against one host-selected service and environment. Each case is a fixed snapshot. No new entry enters the qualified offline catalog. All six reuse the observation protocol, validated analyzers and the existing stdio server.
 
+**Version note.** The evidence refinements below apply to this checkout and its experimental build. The pinned beta 2 commands still run the [original release](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md). For the current behavior, use the [source launcher](../README.md#local-installation-source-checkout) or an archive built from this revision.
+
 ## Decision rules
 
 | Question | Primary evidence | Independent checks and limits |
@@ -9,9 +11,9 @@ These six opt-in questions run against one host-selected service and environment
 | `investigate_revenue_drop` | Compare gross captures from Stripe or optional revenue statements for two adjacent windows in one currency | Check failed-only Stripe orders, higher Sentry release error rates and persistent Vercel deployment failures. Failed orders alone cannot establish lost money. |
 | `investigate_deployment_regression` | Higher Sentry release error rates in matched route windows or more CloudWatch errors after a change | Compare persistent Vercel failures for the selected deployment target. A recovered retry is distinct from a persistent failure. No cross-system revision identity is inferred. |
 | `investigate_latency_spike` | Rising Sentry p95 at baseline route mix or a rising sample-weighted CloudWatch mean | Check queued Supabase pool pressure and observed Cloudflare monitoring interruptions. Distinguish route mix changes from a slower service. |
-| `investigate_incident_blast_radius` | PagerDuty impacted service aliases at the observation time | Look for contemporaneous CloudWatch errors or a verified Sentry event. Selected PagerDuty dependency paths are possible exposure only. Never count reachable services as affected. |
+| `investigate_incident_blast_radius` | PagerDuty service impact during the case and at the cutoff when history exists, or at the observation time for a point sample | Look for contemporaneous CloudWatch errors or a verified Sentry event. Selected PagerDuty dependency paths are possible exposure only. Never count reachable services as affected. |
 | `investigate_cost_anomaly` | Read AWS and Vercel costs, current Supabase add-ons or optional historical statements | Rank increases within one currency. Compare with attributed RDS and Supabase project costs. Never add a component to its parent bill or infer a bill from build time. An increase is a review signal, not a statistical outlier test. |
-| `investigate_payment_failure` | Stripe failed-only orders as of the selected cutoff, with recoveries and unresolved attempts separate | Check a verified Sentry event and Cloudflare interruption intervals. Join by observation window only. A cohort is not an exact failure timestamp. A cutoff after the case end makes this signal inconclusive; cutoff equal to the end is supported. |
+| `investigate_payment_failure` | Stripe failures still unrecovered at the selected cutoff, with recoveries and unresolved attempts separate | Check a verified Sentry event and Cloudflare interruption intervals against recorded failed attempts. A cutoff after the case end makes this signal inconclusive. A cutoff equal to the end is supported. |
 
 Time is UTC Unix seconds. A case covers `[start,end)`. Never count a touching boundary as overlap. Startup binds a bounded source set once. A report retains unavailable, incomplete and out-of-window evidence explicitly. Cross-provider overlap supports a hypothesis to check, never a causal verdict. Unsupported scopes, duplicate identities or malformed inputs are rejected. No remediation is executed.
 
@@ -114,6 +116,14 @@ Use `finance` inline or `"finance":{"file":"/absolute/private/statement.json"}` 
 Each statement supplies `provider`, uppercase `currency`, `baselineStart`, `complete` and up to 1,000 lines with unique non-sensitive `id`, UTC `at` and signed integer `minor` amounts. The prior period ends at case start and has the same duration. Explicit zero lines can document a known zero period. Empty periods and incomplete statements are unknown. Different currencies prevent ranking. Do not include the same cost twice or compare inconsistent accounting bases. See the example file for all four statements.
 
 ### Reading results
+
+**Deployments.** With complete traffic data, a new route lacking a baseline no longer hides a regression on another route. For example, if checkout errors rise from 10 to 20 per 1,000 requests and search only has the new version, the report retains the one percentage point rise and marks search as unmatched. Incomplete traffic data cannot establish a rate change.
+
+**Incident impact.** Historical evidence separates `impactedInWindow` from `impactedAtCutoff`. A service that recovered before the cutoff can still have overlapped a measured error window. Only confirmed portions of impact intervals support these comparisons. An isolated current reading cannot establish history.
+
+**Payments.** A payment intent is not necessarily a commercial order. Use the [Stripe guide](../packages/runtime/providers/stripe.md) to supply explicit order links. The creation window provides context. Only timed failures of unrecovered orders can support an overlap with another provider. Missing timestamps do not justify substituting the whole window.
+
+**Daily costs.** Each Pacific billing date in both Vercel periods needs charge rows or independent confirmation of zero cost. If you have verified a zero for the selected team, list that date in `billing.vercel.confirmedZeroDays`, for example `["2025-03-08"]`. Dates must be unique and inside the comparison. A date with both a confirmation and charge rows is a conflict. An unconfirmed gap excludes the incomplete comparison from the ranking. This option requires no statement file.
 
 - `outcome` concerns the primary observation. `coverage` and `gaps` describe the remaining evidence. A partial result can contain a directly observed signal. The case excludes aggregates crossing a boundary rather than prorating them.
 - `timeline` orders measurement intervals and one-second event buckets. The first actual overlapping interval per positive cross-provider pair appears in `overlaps`. `hypotheses` gives follow-up checks and names the two sources behind each. The full tool never asserts causality.

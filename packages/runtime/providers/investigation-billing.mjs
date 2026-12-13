@@ -23,7 +23,10 @@ export const billingSchema = z.strictObject({
     acceptCostExplorerCharges: z.literal(true),
     tag: z.strictObject({ key: z.string().min(1).max(128), value: z.string().min(1).max(256) }).optional(),
   }).optional(),
-  vercel: z.strictObject({ teamId: z.string().regex(/^team_[a-zA-Z0-9]{1,90}$/) }).optional(),
+  vercel: z.strictObject({
+    teamId: z.string().regex(/^team_[a-zA-Z0-9]{1,90}$/),
+    confirmedZeroDays: z.array(z.iso.date()).max(364).optional(),
+  }).optional(),
   supabase: z.strictObject({ ref: z.string().regex(/^[a-z]{20}$/) }).optional(),
 });
 
@@ -47,6 +50,11 @@ export function billingPlan(c) {
     }
     if (name === "aws" || name === "vercel") {
       requireThat(start % day === 0 && end % day === 0 && end - baseline <= 364 * day, "invalid_config");
+    }
+    if (name === "vercel" && options.confirmedZeroDays) {
+      const dates = options.confirmedZeroDays;
+      requireThat(new Set(dates).size === dates.length &&
+        dates.every(d => d >= date(baseline) && d < date(end)), "invalid_config");
     }
     plan.push({ name, id, role, options, baseline, start, end });
   }
@@ -167,24 +175,31 @@ async function vercelCosts(io, { options, baseline, start, end }) {
   const from = midnight(baseline), split = midnight(start), to = midnight(end);
   requireThat(to <= io.now, "open_period");
   const { body } = await io.get("/v1/billing/charges", { teamId: options.teamId, from: iso(from), to: iso(to) });
-  requireThat(Array.isArray(body) && body.length, "no_data");
+  requireThat(Array.isArray(body));
+  const confirmed = new Set(options.confirmedZeroDays);
+  requireThat(body.length || confirmed.size, "no_data");
   const days = new Map();
-  for (let t = baseline; t < end; t += day) days.set(midnight(t), midnight(t + day));
-  let before = 0n, after = 0n, prior = false, recent = false;
+  for (let t = baseline; t < end; t += day) days.set(midnight(t), { end: midnight(t + day), date: date(t) });
+  const covered = new Set();
+  let before = 0n, after = 0n;
   const seen = new Set();
   for (const raw of body) {
     const row = focus.parse(raw);
     requireThat(row.SubAccountId === options.teamId, "scope_mismatch");
     const at = Date.parse(row.ChargePeriodStart) / 1000;
-    requireThat(days.get(at) === Date.parse(row.ChargePeriodEnd) / 1000);
+    const period = days.get(at);
+    requireThat(period && period.end === Date.parse(row.ChargePeriodEnd) / 1000);
+    requireThat(!confirmed.has(period.date), "conflicting_zero_day");
+    covered.add(at);
     const key = hash(raw);
     requireThat(!seen.has(key), "duplicate_charge");
     seen.add(key);
-    if (at < split) { before += dollars(row.BilledCost); prior = true; }
-    else { after += dollars(row.BilledCost); recent = true; }
+    if (at < split) before += dollars(row.BilledCost);
+    else after += dollars(row.BilledCost);
   }
-  requireThat(prior && recent, "incomplete_period");
+  requireThat(covered.size + confirmed.size === days.size, "incomplete_period");
   return comparison("billed_cost", "USD", cents(before), cents(after), {
+    daysWithRows: covered.size, confirmedZeroDays: confirmed.size,
     calendar: "America/Los_Angeles", baselineStart: from, currentStart: split, currentEnd: to, scope: "team",
   });
 }

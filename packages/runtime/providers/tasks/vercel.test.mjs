@@ -193,3 +193,117 @@ test("A supplied event snapshot needs no token and resolves only explicit eviden
   input.snapshot.projectId = "prj_other";
   assert.equal(entry.config.safeParse(input).success, false);
 });
+
+test("Complete group inventories find two unchanged role deviations without inventing a transition", async () => {
+  const key = "access_group_restructure_audit";
+  const state = { complete: true, members: [], projects: [{ id: "prj_a", role: "PROJECT_VIEWER" }] };
+  function approved(o) {
+    delete o.plan;
+    o.approvedGroups = { ...o, before: state, after: state };
+  }
+  function sameRole(body) {
+    if (body.accessGroupId) body.projectsCount = 1;
+    if (body.projects) {
+      body.projects = [{ projectId: "prj_a", role: "ADMIN" }];
+      body.pagination.count = 1;
+    }
+  }
+  const answer = await run(key, approved, sameRole);
+  assert.deepEqual(answer.rows, []);
+  const subject = answer.stateDifferences[0].subject;
+  assert.match(subject, /^ref_[a-f0-9]{24}$/);
+  assert.deepEqual(answer.stateDifferences, ["source", "destination"].map(group =>
+    ({ group, type: "projects", subject, expected: "PROJECT_VIEWER", observed: "ADMIN" })));
+  const partial = await run(key, o => { o.plan = []; }, sameRole);
+  assert.deepEqual(partial.rows, []);
+  assert.equal(partial.stateDifferences, undefined);
+  const omissions = await run(key, approved, (body, path) => {
+    if (body.projects) { body.projects = []; body.pagination.count = 0; }
+    if (path.endsWith("ag_source")) body.projectsCount = 0;
+  });
+  assert.deepEqual(omissions.stateDifferences.map(r => r.observed), [null, "unknown"]);
+});
+
+test("Active attempts use a lower bound from start, queue waits never spend execution budget", async () => {
+  const key = "check_gated_promotion", nowMs = tasks["vercel/" + key].now * 1000;
+  const attempts = elapsed => body => {
+    if (!body.runs) return;
+    for (const r of body.runs) {
+      delete r.completedAt;
+      delete r.conclusion;
+      delete r.startedAt;
+      r.status = "queued";
+      r.createdAt = nowMs - 120000;
+    }
+    body.runs[0].status = "running";
+    if (elapsed !== null) body.runs[0].startedAt = nowMs - elapsed;
+  };
+  const answer = await run(key, undefined, attempts(90000));
+  assert.deepEqual(answer.unresolved, ["A", "B"]);
+  assert.deepEqual(answer.late, ["A"]);
+  const [a, b] = answer.rows;
+  assert.deepEqual([a.result, a.elapsedMs, a.minimumElapsedMs, a.minimumOverrunMs, a.overBudget],
+    ["running", null, 90000, 30000, true]);
+  assert.deepEqual([b.result, b.minimumQueueMs, b.minimumElapsedMs, b.overBudget], ["queued", 120000, undefined, null]);
+  for (const elapsed of [60000, null, -999]) {
+    const result = await run(key, undefined, attempts(elapsed));
+    assert.deepEqual(result.late, []);
+    assert.equal(result.rows[0].overBudget, null);
+    assert.equal(result.rows[0].minimumElapsedMs, elapsed === null ? undefined : Math.max(0, elapsed));
+  }
+  const tied = await run(key, undefined, body => {
+    attempts(90000)(body);
+    if (body.runs) body.runs.push({ ...body.runs[0], id: "second" });
+  });
+  assert.equal(tied.rows[0].result, "ambiguous");
+  assert.deepEqual(tied.late, []);
+});
+
+test("Full manifests distinguish persistent default drift from changes and incomplete evidence", async () => {
+  const key = "feature_flag_deployment_state";
+  const state = { complete: true, defaults: [{ slug: "checkout", defaultValue: false }] };
+  const approved = o => { o.plan.changes = { before: state, after: state }; };
+  function enabled(body) {
+    if (!body.flags) return;
+    body.flags = [{ slug: "checkout", defaultValue: true }];
+    body.status.flagCount = 1;
+  }
+  const answer = await run(key, approved, enabled);
+  assert.deepEqual(answer.rows, []);
+  assert.deepEqual(answer.unexpected, []);
+  const flag = answer.stateDifferences[0].flag;
+  assert.match(flag, /^ref_[a-f0-9]{24}$/);
+  assert.deepEqual(answer.stateDifferences, [{ flag, expectedBefore: "off", expectedAfter: "off",
+    before: "on", after: "on", state: "persistent" }]);
+  const partial = await run(key, o => { o.plan.changes = []; }, enabled);
+  assert.deepEqual(partial.rows, []);
+  assert.equal(partial.stateDifferences, undefined);
+  const omitted = await run(key, approved, body => {
+    if (!body.flags) return;
+    body.flags = [];
+    body.status.flagCount = body.status.deploymentId === "dpl_a" ? 1 : 0;
+  });
+  assert.deepEqual(omitted.stateDifferences, [{ flag, expectedBefore: "off", expectedAfter: "off",
+    before: "unknown", after: "absent", state: "unverified" }]);
+});
+
+test("Outside-manifest routes require explicit coverage to infer additions or removals", async () => {
+  const key = "route_exposure_audit";
+  const support = { route: "support", methods: null, destination: null, type: null };
+  for (const complete of [true, false, undefined]) {
+    const result = await run(key, o => {
+      if (complete !== undefined) o.baseline.complete = o.revised.complete = complete;
+      o.revised.rows = [...o.approved, support];
+      o.baseline.rows.push({ ...support, route: "past" });
+      for (const report of [o.baseline, o.revised]) report.rows.push({ ...support, route: "both" });
+    });
+    assert.equal(result.baselineComplete, complete === true);
+    assert.equal(result.revisedComplete, complete === true);
+    assert.deepEqual(result.rows, [{ route: "orders", methods: "aligned", type: "aligned", destination: "aligned",
+      missing: [], extra: [] }]);
+    assert.deepEqual(result.outsideManifest, [{ route: "both", state: "persistent" },
+      { route: "past", state: complete ? "resolved" : "unknown" },
+      { route: "support", state: complete ? "new" : "without_history" }]);
+  }
+  await assert.rejects(run(key, o => { o.baseline.complete = "true"; }));
+});

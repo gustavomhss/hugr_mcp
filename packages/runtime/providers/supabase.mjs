@@ -267,8 +267,7 @@ const incident = {
     const { at, project } = o;
     const start = at - o.minutesPerSide * 60, end = at + o.minutesPerSide * 60;
     requireEvidence(start >= 0 && end <= io.now);
-    const buckets = [];
-    let complete = o.logCoverage === "complete";
+    const buckets = [], gaps = [];
     const functions = o.functions === "project" ? await projectFunctions(io, o.ref)
       : Array.isArray(o.functions) ? o.functions : [{ slug: o.functions.slug, fn: masked("fn", o.functions.slug) }];
     for (const { fn, slug } of functions) {
@@ -283,14 +282,18 @@ FROM logs WHERE source = 'function_edge_logs'
         const { result: [row] } = await read(io, o.ref, '/analytics/endpoints/logs', aggregate,
           { sql, iso_timestamp_start: iso(a), iso_timestamp_end: iso(b) });
         requireEvidence(row.errors + row.invalid <= row.executions && row.versions <= row.executions);
-        if (!row.executions || row.invalid || row.versions !== 1 || !/^[0-9]{1,32}$/.test(row.observed)) {
-          complete = false;
+        const issue = !row.executions ? "no_traffic" : row.invalid ? "invalid_status"
+          : row.versions > 1 ? "mixed_versions" : !row.versions || !/^[0-9]{1,32}$/.test(row.observed) ? "invalid_version" : null;
+        if (issue) {
+          gaps.push({ fn, start: a, end: b, issue });
           continue;
         }
         buckets.push({ fn, start: a, end: b, version: row.observed, executions: row.executions, errors: row.errors });
       }
     }
-    return { project, releases: [{ id: o.release, at }], start, end, coverage: complete ? "complete" : "partial", buckets };
+    // Host retention coverage is independent of function-specific quality gaps.
+    return { project, releases: [{ id: o.release, at }], start, end,
+      coverage: o.logCoverage === "complete" ? "complete" : "partial", buckets, ...(gaps.length && { gaps }) };
   },
 };
 

@@ -11,12 +11,23 @@ export const input = z.strictObject({
 });
 const n = z.number().int().min(0).max(1_000_000);
 const bucket = z.strictObject({ fn: alias, version: alias, start: time, end: time, executions: n, errors: n });
+const windowIssue = z.enum(["no_traffic", "invalid_status", "mixed_versions", "invalid_version"]);
+const gap = z.strictObject({ fn: alias, start: time, end: time, issue: windowIssue });
 export const source = z.strictObject({
   project: alias, releases: z.array(z.strictObject({ id: alias, at: time })).max(12),
   start: time, end: time, coverage,
+  gaps: z.array(gap).max(24).optional(),
   buckets: z.array(bucket).max(48).describe("Disjoint per-function count intervals [start,end) in Unix seconds. Include explicit zeroes."),
-}).refine(s => s.start < s.end && s.buckets.every(r => s.start <= r.start && r.start < r.end &&
-  r.end <= s.end && r.errors <= r.executions) && (s.coverage !== "unavailable" || !s.buckets.length), "Invalid function export");
+}).refine(({ start, end, buckets, coverage, gaps = [] }) => {
+  if (start >= end || buckets.length + gaps.length > 48) return false;
+  if (coverage === "unavailable" && (buckets.length || gaps.length)) return false;
+  if (!buckets.every(r => start <= r.start && r.start < r.end && r.end <= end && r.errors <= r.executions)) return false;
+  const at = (start + end) / 2;
+  return gaps.every((g, i) =>
+    ((g.start === start && g.end === at) || (g.start === at && g.end === end)) &&
+    !gaps.slice(0, i).some(r => r.fn === g.fn && r.start === g.start) &&
+    !buckets.some(r => r.fn === g.fn && r.end > g.start && r.start < g.end));
+}, "Invalid function export");
 
 const count = z.number().int().min(0).max(48_000_000);
 const side = z.strictObject({
@@ -28,7 +39,8 @@ const row = z.strictObject({
   fn: alias, before: side.nullable(), after: side.nullable(),
   volumeChange: signed, rateChangePoints: z.number().min(-100).max(100).nullable(),
   excessErrors: signed.describe("Observed minus expected at prior rate, rounded to six decimal places"),
-  issue: z.enum(["overlap", "gap", "no_baseline", "no_traffic", "incomplete"]).nullable(),
+  issue: z.enum(["overlap", "gap", "no_baseline", "incomplete", ...windowIssue.options]).nullable(),
+  beforeIssue: windowIssue.optional(), afterIssue: windowIssue.optional(),
 });
 export const answer = z.strictObject({
   decision: z.enum(["increase", "no_increase", "unknown"]),
@@ -53,12 +65,23 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const at = selected[0]?.at;
   if (selected.length !== 1 || at === undefined) return stop("release");
   if (at - s.start !== s.end - at) return stop("windows");
-  if (!s.buckets.length) return stop(s.coverage === "complete" ? "empty" : "incomplete");
+  if (!s.buckets.length && !s.gaps?.length) return stop(s.coverage === "complete" ? "empty" : "incomplete");
 
   let best = 0n, denominator = 1n;
   const leaders: string[] = [];
-  const rows = [...new Set(s.buckets.map(r => r.fn))].sort().map<z.infer<typeof row>>(fn => {
+  const functions = new Set([...s.buckets, ...(s.gaps ?? [])].map(r => r.fn));
+  const rows = [...functions].sort().map<z.infer<typeof row>>(fn => {
     const parts = s.buckets.filter(r => r.fn === fn).sort((a, b) => a.start - b.start || a.end - b.end);
+    const beforeIssue = s.gaps?.find(g => g.fn === fn && g.end === at)?.issue;
+    const afterIssue = s.gaps?.find(g => g.fn === fn && g.start === at)?.issue;
+    if (beforeIssue || afterIssue) {
+      const only = parts.length === 1 ? parts[0] : undefined;
+      return { fn, before: only?.start === s.start && only.end === at ? totals(parts) : null,
+        after: only?.start === at && only.end === s.end ? totals(parts) : null,
+        volumeChange: null, rateChangePoints: null, excessErrors: null,
+        issue: beforeIssue === "no_traffic" ? "no_baseline" : beforeIssue ?? afterIssue!,
+        ...(beforeIssue && { beforeIssue }), ...(afterIssue && { afterIssue }) };
+    }
     const overlap = parts.some((r, i) => i > 0 && parts[i - 1]!.end > r.start);
     const gap = parts[0]!.start !== s.start || parts.at(-1)!.end !== s.end ||
       parts.some((r, i) => (i > 0 && parts[i - 1]!.end !== r.start) || (r.start < at && r.end > at));

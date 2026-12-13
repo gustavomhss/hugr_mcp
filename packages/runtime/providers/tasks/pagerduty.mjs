@@ -599,6 +599,26 @@ const schedule = z.union([
     return keys.length <= 40 && distinct(keys);
   }),
 ]);
+const deadlineReport = obj({
+  ...incidentFields,
+  cutoff: epoch,
+  nextDue: epoch.nullable(),
+  uncovered: list(alias, 40),
+  unusedRecords: z.int().nonnegative(),
+  updates: list(
+    commitment.extend({
+      firstPublished: epoch.nullable(),
+      state: z.enum(["on_time", "late", "overdue", "upcoming", "unknown"]),
+    }),
+    40,
+  ),
+});
+function nextDeadline(updates, cutoff, state) {
+  const candidates = updates.filter(u => u.due >= cutoff && u.firstPublished === null && u.state === state);
+  const due = candidates[0]?.due ?? null;
+  const channels = [...new Set(candidates.filter(u => u.due === due).map(u => u.channel))].sort();
+  return { due, channels };
+}
 const communication = {
   name: "pd_incident_update_deadlines",
   kind: "hybrid",
@@ -615,20 +635,12 @@ const communication = {
       records: list(obj({ incident: id, commitment: alias, channel: alias, at: epoch }), 120),
     }),
   }).refine((o) => (o.schedule.offsets || o.incident === o.schedule.incident) && o.incident === o.publications.incident),
-  answer: obj({
-    ...incidentFields,
-    cutoff: epoch,
-    nextDue: epoch.nullable(),
-    uncovered: list(alias, 40),
-    unusedRecords: z.int().nonnegative(),
-    updates: list(
-      commitment.extend({
-        firstPublished: epoch.nullable(),
-        state: z.enum(["on_time", "late", "overdue", "upcoming", "unknown"]),
-      }),
-      40,
-    ),
-  }),
+  // Legacy fixed reports retain their original nextDue on replay.
+  answer: z.union([deadlineReport.extend({
+    nextDueChannels: list(alias, 40),
+    nextVerificationDue: epoch.nullable(),
+    nextVerificationChannels: list(alias, 40),
+  }), deadlineReport]),
   async collect(o, io) {
     const incident = await readIncident(o.incident, io);
     const { cutoff, channels, records } = o.publications;
@@ -666,11 +678,15 @@ const communication = {
                   : "upcoming";
         return { ...row, firstPublished, state };
       });
-    const nextDue = updates.find((u) => u.due >= cutoff && u.firstPublished === null)?.due ?? null;
+    const pending = nextDeadline(updates, cutoff, "upcoming");
+    const verify = nextDeadline(updates, cutoff, "unknown");
     return {
       ...incident,
       cutoff,
-      nextDue,
+      nextDue: pending.due,
+      nextDueChannels: pending.channels,
+      nextVerificationDue: verify.due,
+      nextVerificationChannels: verify.channels,
       uncovered: [...uncovered].sort(),
       unusedRecords: records.length - used,
       updates,

@@ -15,7 +15,7 @@ export const input = z.strictObject({
 const identity = { chargeId: alias, currency, at: time };
 const event = { ...identity, id: alias, amountMinor: minor.nullable() };
 const request = z.strictObject({ ...event, state: z.enum(["approved", "submitted", "declined", "withdrawn", "unknown"]) });
-const refund = z.strictObject({ ...event, state: z.enum(["pending", "confirmed", "failed", "canceled", "unknown"]) });
+const refund = z.strictObject({ ...event, state: z.enum(["pending", "confirmed", "failed", "canceled", "requires_action", "unknown"]) });
 export const source = z.strictObject({
   account: alias.describe("Single host-authorized account for all three collections"),
   through: time.describe("Common history cutoff in Unix seconds"),
@@ -31,7 +31,7 @@ export const source = z.strictObject({
 const issue = z.enum([
   "cutoff_not_covered", "capture_incomplete", "capture_missing", "capture_conflict",
   "requests_incomplete", "request_conflict", "approval_unknown", "no_approved_request",
-  "refunds_incomplete", "refund_conflict", "refund_unknown", "exceeds_capture",
+  "refunds_incomplete", "refund_conflict", "refund_unknown", "requires_action", "exceeds_capture",
 ]);
 type Issue = z.infer<typeof issue>;
 const total = z.number().int().min(0).max(32_000_000_000_000).nullable();
@@ -39,6 +39,8 @@ export const answer = z.strictObject({
   decision: z.enum(["below", "matched", "above", "unknown"]),
   currency: currency.nullable(), capturedMinor: minor.nullable(),
   approvedMinor: total, confirmedMinor: total, pendingMinor: total,
+  requiresActionMinor: total.optional(), requiresActionIds: z.array(alias).max(32).optional(),
+  requiresActionRows: z.array(z.strictObject({ id: alias, amountMinor: minor.nullable() })).max(32).optional(),
   confirmedMinusApprovedMinor: z.number().int().min(-16_000_000_000_000).max(32_000_000_000_000).nullable(),
   uncoveredMinor: total,
   approvedIds: z.array(alias).max(16), confirmedIds: z.array(alias).max(32), pendingIds: z.array(alias).max(32),
@@ -89,6 +91,8 @@ export function analyze(query: z.infer<typeof input>, data: Data): z.infer<typeo
   const approved = commitments.filter(r => r.state === "approved");
   const confirmed = states.filter(r => r.state === "confirmed");
   const pending = states.filter(r => r.state === "pending");
+  const action = states.filter(r => r.state === "requires_action");
+  if (action.length) issues.add("requires_action");
   if (commitments.some(r => r.state === "unknown") || approved.some(r => r.amountMinor === null))
     issues.add("approval_unknown");
   if (states.some(r => r.state === "unknown") || [...confirmed, ...pending].some(r => r.amountMinor === null))
@@ -104,8 +108,9 @@ export function analyze(query: z.infer<typeof input>, data: Data): z.infer<typeo
   const approvedMinor = requestsKnown && approved.length ? sum(approved) : null;
   const confirmedMinor = refundsKnown ? sum(confirmed) : null;
   const pendingMinor = refundsKnown ? sum(pending) : null;
+  const requiresActionMinor = refundsKnown && action.every(r => r.amountMinor !== null) ? sum(action) : null;
   if (capture && ((approvedMinor !== null && approvedMinor > capture.capturedMinor) ||
-    (confirmedMinor !== null && pendingMinor !== null && confirmedMinor + pendingMinor > capture.capturedMinor)))
+    (confirmedMinor !== null && pendingMinor !== null && confirmedMinor + pendingMinor + (requiresActionMinor ?? 0) > capture.capturedMinor)))
     issues.add("exceeds_capture");
 
   const delta = issues.size === 0 && approvedMinor !== null && confirmedMinor !== null
@@ -114,6 +119,10 @@ export function analyze(query: z.infer<typeof input>, data: Data): z.infer<typeo
     decision: delta === null ? "unknown" : delta < 0 ? "below" : delta > 0 ? "above" : "matched",
     currency: capture?.currency ?? null, capturedMinor: capture?.capturedMinor ?? null,
     approvedMinor, confirmedMinor, pendingMinor, confirmedMinusApprovedMinor: delta,
+    ...(action.length ? {
+      requiresActionMinor, requiresActionIds: action.map(r => r.id),
+      requiresActionRows: action.map(({ id, amountMinor }) => ({ id, amountMinor })),
+    } : {}),
     uncoveredMinor: delta === null || pendingMinor === null ? null : Math.max(0, -delta - pendingMinor),
     approvedIds: approved.map(r => r.id), confirmedIds: confirmed.map(r => r.id), pendingIds: pending.map(r => r.id),
     issues: [...issues],

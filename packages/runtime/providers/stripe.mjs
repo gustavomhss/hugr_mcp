@@ -70,6 +70,11 @@ async function capturedCharge(o, io) {
   return successful[0];
 }
 
+function refundState(status) {
+  if (status === "succeeded") return "confirmed";
+  return ["pending", "failed", "canceled", "requires_action"].includes(status) ? status : "unknown";
+}
+
 const refundPage = z.object({
   object: z.literal("list"), url: z.literal("/v1/refunds"), has_more: z.boolean(),
   data: z.array(z.object({
@@ -106,8 +111,7 @@ async function currentRefunds(charge, io) {
       check(!seen.has(r.id) && r.charge === charge.id && r.currency === charge.currency &&
         r.created >= charge.created && r.created <= io.now);
       seen.add(r.id);
-      const state = r.status === "succeeded" ? "confirmed"
-        : ["pending", "failed", "canceled", "requires_action"].includes(r.status) ? r.status : "unknown";
+      const state = refundState(r.status);
       rows.push({ id: label("r", r.id), state, amountMinor: r.amount });
     }
     if (!page.has_more) return observation(null);
@@ -141,8 +145,7 @@ const refunds = {
       requests: complete(o.requests.map(r => ({ ...r, chargeId: o.charge }))),
       refunds: complete(rows.map(r => {
         check(o.capturedAt <= r.created && r.created <= io.now);
-        const state = r.status === "succeeded" ? "confirmed"
-          : ["pending", "failed", "canceled"].includes(r.status) ? r.status : "unknown";
+        const state = refundState(r.status);
         return { ...identity, id: label("r", r.id), at: io.now, amountMinor: r.amount, state };
       })),
     };
@@ -176,15 +179,20 @@ async function orderIntents(o, io) {
   return intents.map(i => ({ ...i, alias: label("o", i.id) }));
 }
 
+// Independent order ledger. Never use its IDs to select resources.
+const orderLinks = z.array(z.strictObject({
+  paymentIntent: native("pi"), commercialOrder: alias,
+})).min(1).max(15).refine(rows => unique(rows, "paymentIntent")).optional();
+
 const payments = {
   config: z.union([
-    z.strictObject({ live: z.boolean(), paymentIntent: native("pi") }),
+    z.strictObject({ live: z.boolean(), paymentIntent: native("pi"), orderLinks }),
     z.strictObject({
       live: z.boolean(),
-      orders: selected(z.strictObject({ id: native("pi"), alias }), 15),
+      orders: selected(z.strictObject({ id: native("pi"), alias }), 15), orderLinks,
     }),
     z.strictObject({
-      live: z.boolean(), customer: native("cus"),
+      live: z.boolean(), customer: native("cus"), orderLinks,
       windowStart: time.describe("Inclusive creation time in Unix seconds for one customer's PaymentIntents"),
       windowEnd: time.describe("Exclusive creation time, no later than collection"),
     }).refine(o => o.windowStart < o.windowEnd),
@@ -197,9 +205,11 @@ const payments = {
     const orders = [], events = [];
     const intents = await orderIntents(o, io);
     check(unique(intents, "alias"));
+    const links = new Map(o.orderLinks?.map(r => [r.paymentIntent, r.commercialOrder]));
+    for (const id of links.keys()) check(intents.some(i => i.id === id));
     for (const intent of intents) {
       const { id, alias: order } = intent;
-      orders.push({ order, createdAt: intent.created });
+      orders.push({ order, createdAt: intent.created, commercialOrder: links.get(id) ?? null });
       const charges = await list(io, "/v1/charges", { payment_intent: id }, {
         object: z.literal("charge"), id: native("ch"), payment_intent: z.literal(id),
         ...(o.customer ? { customer: z.literal(o.customer) } : {}),
@@ -297,11 +307,6 @@ const capabilities = {
       if (discover) {
         check(unique(previous.rows, "capability") &&
           previous.rows.every(r => /^c[a-f0-9]{15}$/.test(r.capability)));
-        if (previous.rows.length !== current.length ||
-          !current.every(c => previous.rows.some(r => r.capability === c.capability))) {
-          io.history.save(current);
-          return io.history.bootstrap();
-        }
       } else {
         check(previous.rows.length === o.capabilities.length &&
           o.capabilities.every(c => previous.rows.some(r => r.capability === c.alias)));
@@ -452,22 +457,32 @@ const entitlements = {
     check(grants.filter(g => g.entitlement_feature.id === o.featureId).length === 1);
     const interval = { start: io.now, end: null, plan: o.plan };
     const rows = [], observations = [];
+    let coverage = "complete";
     for (const { id: customer, alias: recipient, active } of await eligibleCustomers(o, io)) {
       for (const s of active) {
         check(rows.length < 64);
         rows.push({ id: label("s", s.id), recipient, ...interval });
       }
-      const entries = await list(io, "/v1/entitlements/active_entitlements", { customer }, {
-        object: z.literal("entitlements.active_entitlement"), id: native("ent"), feature: native("feat"), livemode: mode,
-        customer: z.literal(customer).optional(),
-      }, 100);
-      observations.push({ at: io.now, recipient, feature: o.feature,
-        result: entries.some(e => e.feature === o.featureId) ? "present" : "confirmed_absent" });
+      let result;
+      try {
+        const entries = await list(io, "/v1/entitlements/active_entitlements", { customer }, {
+          object: z.literal("entitlements.active_entitlement"), id: native("ent"), feature: native("feat"), livemode: mode,
+          customer: z.literal(customer).optional(),
+        }, 100);
+        result = entries.some(e => e.feature === o.featureId) ? "present" : "confirmed_absent";
+      } catch (error) {
+        // A failed page invalidates this recipient's entire lookup, including any prefix.
+        if (!(error instanceof CollectionFailure) ||
+          !["timeout", "rate_limited", "upstream_failed"].includes(error.code)) throw error;
+        coverage = "partial";
+        result = error.code;
+      }
+      observations.push({ at: io.now, recipient, feature: o.feature, result });
     }
     check(unique(rows, "id"));
     return {
       account: o.account, through: io.now, grants: complete([{ ...interval, id: "grant", feature: o.feature }]),
-      subscriptions: complete(rows), observations: complete(observations),
+      subscriptions: complete(rows), observations: { coverage, rows: observations },
     };
   },
 };

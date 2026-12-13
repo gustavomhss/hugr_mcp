@@ -79,7 +79,15 @@ for (const id of [allocation,cases,guard]) {
     assert.equal(saved,undefined);
     io.now++;
     if (id === cases) options.after = structuredClone(tasks[id].options.after);
-    if (id === guard) options.selected.reverse();
+    if (id === guard) {
+      options.selected.reverse();
+      assert.deepEqual((await run()).rows.map(r=>r.state),["temporal_conflict","unknown_history"]);
+      io.aws = async (...args) => {
+        const r = await aws(...args);
+        r.Findings.forEach(f => { f.UpdatedAt = new Date(io.now*1000).toISOString(); });
+        return r;
+      };
+    }
     assert.deepEqual(c.historyKey(options),key);
     const answer = await run();
     assert.ok(saved);
@@ -87,7 +95,10 @@ for (const id of [allocation,cases,guard]) {
       assert.equal(answer.priorAllocated,12);
       assert.equal(answer.sampledAt,now);
       io.history.previous.value.requested++;
-      await assert.rejects(run());
+      const reset = await run();
+      assert.equal(reset.state,"request_changed");
+      assert.equal(reset.previousRequested,21);
+      assert.deepEqual(saved.value,{requested:20,allocated:20});
       options.deployment.completedAt++;
     } else if (id === cases) {
       assert.equal(answer.shared[0].state,"first_seen_history_uncertain");
@@ -188,31 +199,40 @@ test("latest complete ticket snapshots overwrite assignments, reject ambiguous t
   await assert.rejects(run());
 });
 
-test("host persists only a selected GuardDuty review and replays its comparison without new reads",async t=>{
-  const {collectBatch,replayBatch} = await import("../session.mjs");
+async function trackedHost(t,id,options,clock,observe) {
   const {mkdtemp,rm} = await import("node:fs/promises");
   const {tmpdir} = await import("node:os");
   const {join} = await import("node:path");
   const directory = await mkdtemp(join(tmpdir(),"records-history-"));
   t.after(()=>rm(directory,{recursive:true,force:true}));
-  const {previous,...options} = tasks[guard].options;
   const config = {version:1,history:{directory,snapshotTtlSeconds:300},sources:[
-    {id:guard,connection:scope,options:{...options,trackReview:true}},
+    {id,connection:scope,options},
   ]};
-  let at = now, reads = 0;
+
   const deps = {
     env:{AWS_ACCESS_KEY_ID:"synthetic",AWS_SECRET_ACCESS_KEY:"fixture",HUGR_MCP_HISTORY_KEY:"a".repeat(64)},
-    clock:()=>at*1000,
+    clock:()=>clock()*1000,
     async run(_,args) {
       const [service,operation] = args;
       if (service === "sts") return {stdout:JSON.stringify({
         Account: scope.accountId, UserId: "AIDAEXAMPLE1234567890", Arn: "arn:aws:iam::123456789012:user/example",
       })};
-      const result = await tasks[guard].mock({service,operation,input:JSON.parse(args.at(-1))});
-      if (!reads++) result.Findings[0].Severity = 6;
+      const result = await tasks[id].mock({service,operation,input:JSON.parse(args.at(-1))});
+      observe(result);
       return {stdout:JSON.stringify(result)};
     },
   };
+  return {config,deps};
+}
+
+test("host persists only a selected GuardDuty review and replays its comparison without new reads",async t=>{
+  const {collectBatch,replayBatch} = await import("../session.mjs");
+  const {previous,...options} = tasks[guard].options;
+  let at = now, reads = 0;
+  const {config,deps} = await trackedHost(t,guard,{...options,trackReview:true},()=>at,result=>{
+    if (!reads++) result.Findings[0].Severity = 6;
+    else result.Findings[0].UpdatedAt = new Date(at*1000).toISOString();
+  });
   assert.deepEqual((await collectBatch(config,deps)).seeded,[guard]);
   at++;
   const live = await collectBatch(config,deps);
@@ -227,4 +247,40 @@ test("host persists only a selected GuardDuty review and replays its comparison 
   at++;
   config.sources[0].options.detectorId = "another";
   assert.deepEqual((await collectBatch(config,deps)).seeded,[guard]);
+});
+
+test("tracked allocation replays a request reset and compares the next sample to the new baseline",async t=>{
+  const {collectBatch,replayBatch} = await import("../session.mjs");
+  const options = structuredClone(tasks[allocation].options);
+  options.trackAllocation = true;
+  for (const key of ["sampledAt","requested","allocated"]) delete options.deployment[key];
+  const samples = [[20,15],[30,25],[30,28],[30,30]];
+  let at = now;
+  const {config,deps} = await trackedHost(t,allocation,options,()=>at,result=>{
+    [result.RequestedProvisionedConcurrentExecutions,result.AllocatedProvisionedConcurrentExecutions] = samples.shift();
+    if (samples.length) result.Status = "IN_PROGRESS";
+  });
+  async function answer({registry}) {
+    const tool = registry.get(collectors[allocation].name);
+    return (await tool.invoke({},new AbortController().signal)).structuredContent.findings.answer;
+  }
+  assert.deepEqual((await collectBatch(config,deps)).seeded,[allocation]);
+  at++;
+  const reset = await answer(await collectBatch(config,deps));
+  assert.equal(reset.state,"request_changed");
+  assert.equal(reset.previousRequested,20);
+  assert.equal(reset.requested,30);
+  assert.equal(reset.deficit,5);
+  assert.deepEqual(await answer(await replayBatch(config,{
+    env:{HUGR_MCP_HISTORY_KEY:deps.env.HUGR_MCP_HISTORY_KEY},clock:deps.clock,
+  })),reset);
+  at++;
+  const next = await answer(await collectBatch(config,deps));
+  assert.equal(next.state,"persistent_deficit");
+  assert.equal(next.priorAllocated,25);
+  assert.equal(next.sampledAt,now+1);
+  assert.equal(next.deficit,2);
+  at++;
+  assert.equal((await answer(await collectBatch(config,deps))).state,"ready");
+  assert.equal(samples.length,0);
 });

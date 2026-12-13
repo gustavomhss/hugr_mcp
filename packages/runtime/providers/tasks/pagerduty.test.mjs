@@ -219,3 +219,36 @@ test("full invocation window signals incomplete evidence and rejects inconsisten
     }),
   );
 });
+
+test("upcoming publication checks cannot outrank confirmed pending channels", async () => {
+  const result = await execute("status_post_ready", (o, now) => {
+    o.schedule.commitments = [
+      { commitment: "first", channel: "A", due: now + 600 },
+      { commitment: "first", channel: "B", due: now + 300 },
+    ];
+    o.publications.records = [];
+  });
+  assert.equal(result.nextDue, result.cutoff + 600);
+  assert.deepEqual(result.nextDueChannels, ["A"]);
+  assert.equal(result.nextVerificationDue, result.cutoff + 300);
+  assert.deepEqual(result.nextVerificationChannels, ["B"]);
+});
+
+test("deadlines include cutoff ties once per channel and skip timely receipts and overdue promises", async () => {
+  const result = await execute("status_post_ready", (o, now) => {
+    o.schedule.commitments = [
+      { commitment: "first", channel: "A", due: now },
+      { commitment: "first", channel: "C", due: now - 1 },
+      { commitment: "first", channel: "D", due: now },
+      { commitment: "first", channel: "B", due: now },
+      { commitment: "second", channel: "B", due: now },
+    ];
+  });
+  assert.equal(result.nextDue, null);
+  assert.deepEqual(result.nextDueChannels, []);
+  assert.equal(result.nextVerificationDue, result.cutoff);
+  assert.deepEqual(result.nextVerificationChannels, ["B", "D"]);
+  const original = await execute("status_post_ready");
+  assert.equal(original.nextVerificationDue, null);
+  assert.deepEqual(original.nextVerificationChannels, []);
+});

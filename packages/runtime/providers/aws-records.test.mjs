@@ -85,3 +85,24 @@ test("selected inline drift survives partial permission coverage without raw pol
   await assert.rejects(analyze(role,r=>{if(r.Role) r.Role.RoleId+="Q";}));
   await assert.rejects(analyze(role,r=>{if(r.PolicyDocument) delete r.PolicyDocument.Statement[0].Sid;}));
 });
+
+test("complete inline documents establish additions and removals only within the selected policy",async()=>{
+  const report = examples[role].options.approved.permissions.Statement[0];
+  const archive = {...report,Sid:"Archive"};
+  const withStatements = rows=>analyze(role,r=>{
+    if (r.PolicyDocument) r.PolicyDocument.Statement=rows;
+  });
+  const added = await withStatements([report,archive]);
+  assert.equal(added.permissions.state,"incomplete");
+  assert.equal(added.permissions.completePolicy,"inline");
+  assert.equal(added.permissions.changes.length,1);
+  const [change] = added.permissions.changes;
+  assert.deepEqual(change,{policy:"inline",clause:change.clause,fields:["added"],
+    beforeStatement:null,afterStatement:2});
+  assert.doesNotMatch(JSON.stringify(added),/Report|Archive|s3:/);
+  const replacement = await withStatements([archive]);
+  assert.deepEqual(replacement.permissions.changes.map(c=>[c.beforeStatement,c.afterStatement,c.fields]),
+    [[1,null,["removed"]],[null,1,["added"]]]);
+  assert.deepEqual((await withStatements([report])).permissions.changes,[]);
+  await assert.rejects(withStatements([report,report]));
+});
