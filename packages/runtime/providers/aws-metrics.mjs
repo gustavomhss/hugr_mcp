@@ -46,6 +46,8 @@ async function statistics(io, metric, start, end) {
   return points;
 }
 
+const scope = { accountId: z.string().regex(/^\d{12}$/), region: z.string().regex(/^[a-z]{2}-[a-z]+-\d$/) };
+const scoped = (a, b) => a.accountId === b.accountId && a.region === b.region;
 const names = { system: "System", guest: "Instance", storage: "AttachedEBS" };
 const instanceId = z.string().regex(/^i-(?:[0-9a-f]{8}|[0-9a-f]{17})$/);
 const healthOptions = {
@@ -73,60 +75,113 @@ async function taggedInstances(io, { key, value }) {
   return [...ids].sort().map((name, i) => ({ name, alias: "node" + (i + 1) }));
 }
 
+const membership = z.strictObject({
+  ...scope, group: alias, selectedAt: timestamp, start: minute, end: minute, complete: z.literal(true),
+  members: z.array(z.strictObject({
+    name: instanceId, alias,
+    intervals: z.array(z.strictObject({ start: minute, end: minute })).min(1).max(6),
+  })).max(6),
+}).refine(({ start, end, selectedAt, members }) => start < end && end <= selectedAt &&
+  distinct(members.map(m => m.alias)) && distinct(members.map(m => m.name)) &&
+  members.every(m => m.intervals.every((r, i) => start <= r.start && r.start < r.end && r.end <= end &&
+    (!i || r.start >= m.intervals[i - 1].end))));
+
 const health = {
   scope: ({ group, start }, now, data) => start === "latest"
     ? { group, start: data.gridStart, end: data.gridEnd } : { group },
   config: z.union([
+    z.strictObject({ ...healthOptions, inventory: membership }),
     z.strictObject({ ...healthOptions, instances: resources(instanceId, 6) }),
     z.strictObject({ ...healthOptions, instanceTag: z.strictObject({
       key: z.string().regex(/^[a-zA-Z0-9_.:/+-]{1,127}$/),
       value: z.string().regex(/^[a-zA-Z0-9_.:/+-]{1,256}$/),
     }).describe("Select up to six instances currently matching this exact tag") }),
   ]),
-  async collect({ scopeAlias, group, instances, instanceTag, checks, start, periods }, io) {
+  async collect({ scopeAlias, group, instances, instanceTag, inventory, checks, start, periods }, io) {
     if (start === "latest") start = (Math.floor(io.now / 60) - periods) * 60;
     const gridEnd = start + periods * 60, readings = [];
     check(start >= Math.max(0, io.now - 14 * 86400) && gridEnd <= io.now);
     if (instanceTag) {
       instances = await taggedInstances(io, instanceTag);
     }
-    for (const { name, alias: instance } of instances) {
+    if (inventory) {
+      check(scoped(inventory, io) && inventory.group === group && inventory.selectedAt <= io.now &&
+        inventory.start === start && inventory.end === gridEnd &&
+        inventory.members.reduce((n, m) => n + m.intervals.length, 0) * checks.length <= 30);
+      instances = inventory.members;
+    }
+    let expected = 0;
+    const intervals = [];
+    for (const { name, alias: instance, intervals: windows } of instances) {
       const grid = new Map();
-      for (const kind of checks) {
-        const points = await statistics(io, {
-          Namespace: "AWS/EC2", MetricName: "StatusCheckFailed_" + names[kind],
-          Dimensions: [{ Name: "InstanceId", Value: name }],
-          Period: 60, Statistics: ["Maximum"], Unit: "Count",
-        }, start, gridEnd);
-        for (const [at, value] of points) {
-          check(value === 0 || value === 1);
-          // EC2 performs these status checks on running instances only.
-          const row = grid.get(at) ?? { at, instance, state: "running", system: null, guest: null, storage: null };
-          row[kind] = value ? "failed" : "ok";
-          grid.set(at, row);
+      for (const interval of windows ?? [{ start, end: gridEnd }]) {
+        intervals.push({ instance, ...interval });
+        expected += (interval.end - interval.start) / 60;
+        for (const kind of checks) {
+          const points = await statistics(io, {
+            Namespace: "AWS/EC2", MetricName: "StatusCheckFailed_" + names[kind],
+            Dimensions: [{ Name: "InstanceId", Value: name }],
+            Period: 60, Statistics: ["Maximum"], Unit: "Count",
+          }, interval.start, interval.end);
+          for (const [at, value] of points) {
+            check(value === 0 || value === 1);
+            // EC2 performs these status checks on running instances only.
+            const row = grid.get(at) ?? { at, instance, state: "running", system: null, guest: null, storage: null };
+            row[kind] = value ? "failed" : "ok";
+            grid.set(at, row);
+          }
         }
       }
       readings.push(...[...grid.values()].sort((a, b) => a.at - b.at));
     }
-    const complete = readings.length === instances.length * periods &&
+    const complete = readings.length === expected &&
       readings.every(row => checks.every(kind => row[kind] !== null));
     return { scopeAlias, group, coverage: complete ? "complete" : "partial", periodSeconds: 60,
+      selectedAt: inventory?.selectedAt ?? io.now, ...(inventory && { intervals }),
       gridStart: start, gridEnd, instances: instances.map(r => r.alias), checks, readings };
   },
 };
 
 const functionName = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+// Host batches come from one regional collection. Recheck the function set and account
+// balance with AWS at both ends before accepting the host's individual reservations.
+const batchSettings = { quota: units, unreserved: units, functionCount: z.int().min(0).max(64) };
+const reservationBatches = z.strictObject({
+  ...scope, capturedAt: timestamp, ...batchSettings,
+  batches: z.array(z.strictObject({
+    capturedAt: timestamp,
+    rows: z.array(z.strictObject({
+      name: functionName, reserved: z.union([units, z.literal("unconfigured")]),
+    })).min(1).max(26),
+  })).max(8),
+}).refine(o => o.batches.reduce((n, b) => n + b.rows.length, 0) <= 64);
+
+function verifiedNames(inventory, io, max) {
+  const names = z.array(functionName).max(max).refine(distinct).parse(inventory.map(r => r.FunctionName)).sort();
+  for (const row of inventory)
+    check(row.FunctionArn === `arn:aws:lambda:${io.region}:${io.accountId}:function:${row.FunctionName}`);
+  return names;
+}
+
+async function readReservation(io, name) {
+  const data = await io.aws("lambda", "get-function-concurrency", { FunctionName: name });
+  const reservation = z.strictObject({ ReservedConcurrentExecutions: units.optional() }).parse(data);
+  return reservation.ReservedConcurrentExecutions ?? "unconfigured";
+}
+
 const lambda = {
   config: z.union([
     z.strictObject({ scopeAlias: alias, functions: resources(functionName, 26) }),
     z.strictObject({
       scopeAlias: alias,
+      reservationBatches: reservationBatches.optional(),
       regionalTarget: z.strictObject({ name: functionName, alias: alias.default("target") })
         .describe("Read reservations for all functions in this region and allow proposals only for this target"),
     }),
   ]),
   scope: o => o.regionalTarget ? { functionAlias: o.regionalTarget.alias } : {},
-  async collect({ scopeAlias, functions, regionalTarget }, io) {
+  async collect({ scopeAlias, functions, regionalTarget, reservationBatches: packet }, io) {
+    if (packet) check(scoped(packet, io) && packet.capturedAt <= io.now && io.now - packet.capturedAt <= 300);
     const { AccountLimit, AccountUsage } = await io.aws("lambda", "get-account-settings", {});
     const quota = units.parse(AccountLimit.ConcurrentExecutions);
     const unreserved = units.parse(AccountLimit.UnreservedConcurrentExecutions);
@@ -136,16 +191,32 @@ const lambda = {
     if (regionalTarget) {
       // The underscore prefix cannot collide with a user alias. Never send
       // discovered names back to AWS before validating the entire inventory.
-      const names = z.array(functionName).max(26).parse(discovered).sort();
-      for (const row of inventory) {
-        check(row.FunctionArn === `arn:aws:lambda:${io.region}:${io.accountId}:function:${row.FunctionName}`);
-      }
+      const names = verifiedNames(inventory, io, packet ? 64 : 26);
       functions = names.map((name, i) => ({
         name, alias: name === regionalTarget.name ? regionalTarget.alias : "_peer" + i,
       }));
     }
     const complete = discovered.length === AccountUsage.FunctionCount && discovered.length === functions.length &&
       functions.every(f => discovered.includes(f.name));
+    if (packet) {
+      const rows = packet.batches.flatMap(b => b.rows);
+      const target = regionalTarget.name;
+      const current = discovered.includes(target) ? await readReservation(io, target) : undefined;
+      const finalNames = verifiedNames(await pages(io, "lambda", "list-functions", {},
+        "Functions", 64, "NextMarker", "Marker"), io, 64);
+      const final = await io.aws("lambda", "get-account-settings", {});
+      const stable = complete && current === rows.find(r => r.name === target)?.reserved &&
+        packet.batches.every(b => b.capturedAt === packet.capturedAt) &&
+        packet.quota === quota && packet.unreserved === unreserved && packet.functionCount === discovered.length &&
+        final.AccountLimit.ConcurrentExecutions === quota && final.AccountLimit.UnreservedConcurrentExecutions === unreserved &&
+        final.AccountUsage.FunctionCount === discovered.length && finalNames.length === discovered.length &&
+        finalNames.every(n => discovered.includes(n)) && rows.length === discovered.length &&
+        distinct(rows.map(r => r.name)) && rows.every(r => discovered.includes(r.name));
+      return { scopeAlias, capturedAt: packet.capturedAt, quota, unreserved, coverage: stable ? "complete" : "partial",
+        functions: functions.map(({ name, alias: id }) => ({
+          id, reserved: stable ? rows.find(r => r.name === name).reserved : null,
+        })) };
+    }
     const rows = [];
     const missingTarget = regionalTarget && !discovered.includes(regionalTarget.name);
     for (const { alias: id, name } of functions) {
@@ -156,9 +227,7 @@ const lambda = {
         rows.push({ id, reserved: null });
         continue;
       }
-      const data = await io.aws("lambda", "get-function-concurrency", { FunctionName: name });
-      const { ReservedConcurrentExecutions } = z.strictObject({ ReservedConcurrentExecutions: units.optional() }).parse(data);
-      rows.push({ id, reserved: ReservedConcurrentExecutions ?? "unconfigured" });
+      rows.push({ id, reserved: await readReservation(io, name) });
     }
     return { scopeAlias, capturedAt: io.now, coverage: complete ? "complete" : "partial",
       quota, unreserved, functions: rows };
@@ -182,6 +251,12 @@ function classifier(selection, schema, prefix, normalize) {
   };
 }
 
+const traffic = z.strictObject({
+  ...scope, service: alias, start: timestamp, changeAt: timestamp, end: timestamp,
+  rows: z.array(z.strictObject({
+    operation: alias, before: units.nullable(), after: units.nullable(), complete: z.boolean(),
+  })).max(40),
+}).refine(o => distinct(o.rows.map(r => r.operation.toLowerCase())));
 const logOptions = {
   scopeAlias: alias, service: alias,
   logGroupName: z.string().regex(/^[.\-_/#A-Za-z0-9]{1,512}$/),
@@ -193,16 +268,18 @@ const logs = {
       ...logOptions, start: timestamp, end: timestamp, codes: labels(code), operations: labels(alias),
     }).refine(o => o.end > o.start && o.end - o.start <= 86400),
     z.strictObject({
-      ...logOptions, changeAt: timestamp, secondsPerWindow: z.int().min(1).max(43200),
+      ...logOptions, traffic: traffic.optional(), changeAt: timestamp, secondsPerWindow: z.int().min(1).max(43200),
       codes: labels(code).default("aliases"), operations: labels(alias).default("aliases"),
     }).refine(o => o.changeAt >= o.secondsPerWindow && o.changeAt + o.secondsPerWindow <= 253402300799),
   ]),
-  async collect({ scopeAlias, service, start, end, changeAt, secondsPerWindow, logGroupName, codes, operations }, io) {
+  async collect({ scopeAlias, service, start, end, changeAt, secondsPerWindow, logGroupName, codes, operations, traffic }, io) {
     if (changeAt !== undefined) {
       start = changeAt - secondsPerWindow;
       end = changeAt + secondsPerWindow;
     }
     check(end <= io.now);
+    if (traffic) check(scoped(traffic, io) && traffic.service === service && traffic.start === start &&
+      traffic.changeAt === changeAt && traffic.end === end);
     const rows = await pages(io, "logs", "filter-log-events", {
       logGroupName, startTime: start * 1000, endTime: end * 1000 - 1,
       filterPattern: '{ $.level = "ERROR" }', unmask: false, limit: 41,
@@ -221,7 +298,12 @@ const logs = {
         code: classifyCode(record.code),
         operation: classifyOperation(record.operation) };
     });
-    return { scopeAlias, service, start, end, coverage: "complete", gaps: [], events };
+    const volumes = traffic?.rows.flatMap(({ operation, ...row }) => {
+      const name = classifyOperation(operation);
+      return name === null ? [] : [{ ...row, operation: name.toLowerCase() }];
+    });
+    return { scopeAlias, service, start, end, coverage: "complete", gaps: [], events,
+      ...(traffic && { traffic: { start, changeAt, end, rows: volumes } }) };
   },
 };
 
@@ -249,6 +331,26 @@ function evaluatedWindow(reason, rule, updated, transition) {
   return { end, entries };
 }
 
+// Only previous rules for the same metric and alarm incarnation may contribute.
+// Keep metric identity and dimensions pinned to the verified AWS alarm.
+const revisionHistory = z.strictObject({
+  ...scope, alarmName: z.string().min(1).max(255), alarmAlias: alias,
+  createdAt: timestamp, currentUpdatedAt: timestamp, complete: z.boolean(),
+  revisions: z.array(z.strictObject({
+    revision: alias.refine(r => r !== "current"), effectiveFrom: timestamp, effectiveUntil: timestamp,
+    Namespace: z.string().min(1).max(255), MetricName: z.string().min(1).max(255),
+    Dimensions: z.array(z.strictObject({
+      Name: z.string().min(1).max(255), Value: z.string().min(1).max(1024),
+    })).max(30).refine(ds => distinct(ds.map(d => d.Name))),
+    Unit: alias, Statistic: z.enum(["Average", "Maximum", "Minimum", "Sum", "SampleCount"]),
+    Period: z.int().min(60).max(86400).multipleOf(60),
+    EvaluationPeriods: z.int().min(1).max(12), DatapointsToAlarm: z.int().min(1).max(12),
+    ComparisonOperator: z.enum(Object.keys(comparisons)), Threshold: z.number().min(-1e15).max(1e15),
+    TreatMissingData: z.enum(["missing", "ignore", "breaching", "notBreaching"]),
+  }).refine(r => r.effectiveFrom < r.effectiveUntil && r.DatapointsToAlarm <= r.EvaluationPeriods)).max(8),
+}).refine(h => h.createdAt <= h.currentUpdatedAt &&
+  h.revisions.every(r => r.effectiveFrom >= h.createdAt && r.effectiveUntil <= h.currentUpdatedAt));
+
 const alarm = {
   evidenceFields: ["evaluationEnd"],
   scope: ({ alarmAlias, transitionAt }, now, data) => ({
@@ -256,15 +358,16 @@ const alarm = {
   }),
   config: z.strictObject({
     scopeAlias: alias, alarmAlias: alias, alarmName: z.string().regex(/^[A-Za-z0-9 _./-]{1,255}$/),
+    revisionHistory: revisionHistory.optional(),
     transitionAt: z.union([timestamp, z.literal("latest")]),
     evaluationEnd: z.union([minute, z.literal("from_history")]).default("from_history"),
   }).refine(o => o.evaluationEnd === "from_history" || (o.transitionAt !== "latest" && o.evaluationEnd <= o.transitionAt)),
-  async collect({ scopeAlias, alarmAlias, alarmName, transitionAt, evaluationEnd }, io) {
+  async collect({ scopeAlias, alarmAlias, alarmName, transitionAt, evaluationEnd, revisionHistory: versions }, io) {
     const automatic = evaluationEnd === "from_history";
     const latest = transitionAt === "latest";
     const cutoff = io.now - 14 * 86400;
     if (!latest) check(transitionAt < io.now && (automatic ? transitionAt : evaluationEnd) >= cutoff);
-    const [rule] = await pages(io, "cloudwatch", "describe-alarms", {
+    let [rule] = await pages(io, "cloudwatch", "describe-alarms", {
       AlarmNames: [alarmName], AlarmTypes: ["MetricAlarm"],
     }, "MetricAlarms", 1, "NextToken");
     check(rule?.AlarmName === alarmName);
@@ -297,8 +400,31 @@ const alarm = {
     if (latest) check(history.length === 1 && history[0].to === rule.StateValue);
     const source = { scopeAlias, alarmAlias, historyCoverage: "complete", history,
       configurationCoverage: "partial", configurations: [], pointCoverage: "partial", points: [] };
-    const updated = epoch(rule.AlarmConfigurationUpdatedTimestamp);
-    if (history.length !== 1 || updated >= transitionAt || rule.Metrics || rule.ExtendedStatistic ||
+    let updated = epoch(rule.AlarmConfigurationUpdatedTimestamp);
+    let revision = "current", effectiveUntil = null;
+    if (versions) {
+      check(scoped(versions, io) && versions.alarmName === alarmName && versions.alarmAlias === alarmAlias &&
+        rule.AlarmArn && versions.currentUpdatedAt === Math.floor(updated) && updated <= io.now &&
+        versions.createdAt <= transitionAt);
+      if (updated >= transitionAt && history.length === 1) {
+        const active = versions.revisions.filter(r => r.effectiveFrom <= transitionAt && transitionAt < r.effectiveUntil);
+        const old = active[0];
+        if (active.length > 1 || (old && versions.revisions.filter(r => r.revision === old.revision).length !== 1))
+          return { ...source, revisionIssue: "configuration_conflict" };
+        if (!versions.complete) return { ...source, revisionIssue: "configuration_partial" };
+        if (!old) return { ...source, revisionIssue: "configuration_missing" };
+        check(!rule.Metrics && old.Namespace === rule.Namespace && old.MetricName === rule.MetricName &&
+          Array.isArray(rule.Dimensions) && old.Dimensions.length === rule.Dimensions.length &&
+          old.Dimensions.every(d => rule.Dimensions.some(t => d.Name === t.Name && d.Value === t.Value)));
+        revision = old.revision;
+        updated = old.effectiveFrom;
+        effectiveUntil = old.effectiveUntil;
+        rule = old;
+      }
+    }
+    if (revision === "current" && updated >= transitionAt)
+      return { ...source, revisionIssue: "configuration_partial" };
+    if (history.length !== 1 || rule.Metrics || rule.ExtendedStatistic ||
         !rule.Unit || !Object.hasOwn(comparisons, rule.ComparisonOperator) ||
         rule.EvaluationPeriods > 12 || rule.Period % 60 !== 0) return source;
     const periodSeconds = z.int().min(60).max(86400).parse(rule.Period);
@@ -321,7 +447,7 @@ const alarm = {
     }, evaluationEnd - periods * periodSeconds, evaluationEnd);
     if (window && window.entries.some(([at, value]) => points.has(at) && points.get(at) !== value))
       throw new Error("AWS evaluation and metric aggregates disagree");
-    source.configurations.push({ revision: "current", effectiveFrom: Math.ceil(updated), effectiveUntil: null,
+    source.configurations.push({ revision, effectiveFrom: Math.ceil(updated), effectiveUntil,
       ...series, periods, required: rule.DatapointsToAlarm ?? periods, threshold: rule.Threshold,
       comparison: comparisons[rule.ComparisonOperator], missingPolicy: rule.TreatMissingData === "breaching"
         ? "breach" : rule.TreatMissingData === "notBreaching" ? "within" : null });

@@ -13,16 +13,29 @@ const event = z.strictObject({
   id: alias, at: time.nullable(), code: code.nullable(), operation: alias.nullable(),
   orderAlias: alias.nullable().describe("Variable pseudonymous order reference excluded from signatures"),
 });
+const volume = z.int().min(0).max(1_000_000_000).nullable();
+const traffic = z.strictObject({
+  ...interval, changeAt: time,
+  rows: z.array(z.strictObject({ operation: alias, before: volume, after: volume, complete: z.boolean() })).max(40),
+}).refine(t => t.changeAt > t.start && t.changeAt - t.start === t.end - t.changeAt &&
+  new Set(t.rows.map(r => r.operation.toLowerCase())).size === t.rows.length);
 export const source = z.strictObject({
   scopeAlias: alias, service: alias, ...interval,
   coverage: z.enum(["complete", "partial", "unavailable"]).describe("Coverage outside explicitly listed gaps"),
   gaps: z.array(z.strictObject(interval).refine(g => g.start < g.end)).max(8),
   events: z.array(event).max(40),
-}).refine(d => d.start < d.end && d.gaps.every(g => g.start >= d.start && g.end <= d.end));
+  traffic: traffic.optional(),
+}).refine(d => d.start < d.end && (!d.traffic || (d.traffic.start === d.start && d.traffic.end === d.end)) && d.gaps.every(g => g.start >= d.start && g.end <= d.end));
 const count = z.int().min(0).max(40);
 const group = z.strictObject({
   code, operation: alias, before: count, after: count, examples: z.array(alias).max(2),
   recurrence: z.enum(["new", "became_repeated", "already_repeated", "not_repeated", "unknown"]),
+});
+const rate = z.strictObject({
+  operation: alias, before: count, after: count,
+  beforeVolume: volume, afterVolume: volume,
+  beforePercent: z.number().nullable(), afterPercent: z.number().nullable(), deltaPoints: z.number().nullable(),
+  status: z.enum(["complete", "incomplete_errors", "incomplete_traffic", "volume_conflict"]),
 });
 export const answer = z.strictObject({
   status: z.enum(["service_mismatch", "outside_export", "complete", "partial", "conflict"]),
@@ -30,6 +43,7 @@ export const answer = z.strictObject({
   secondsPerWindow: time, beforeComplete: z.boolean(), afterComplete: z.boolean(),
   conflicts: z.array(alias).max(40), unresolved: z.array(alias).max(40),
   groups: z.array(group).max(40),
+  rates: z.array(rate).max(40).optional(),
 });
 type Result = z.infer<typeof answer>;
 type Event = z.infer<typeof event>;
@@ -86,6 +100,23 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
         : row.before === 1 ? "became_repeated" : "already_repeated";
     }
     result.groups.push(row);
+  }
+  if (host.traffic) {
+    const volumes = host.traffic.changeAt === changeAt ? host.traffic.rows : [];
+    result.rates = [...new Set(result.groups.map(g => g.operation))].sort().map(operation => {
+      const rows = result.groups.filter(g => g.operation === operation);
+      const before = rows.reduce((n, g) => n + g.before, 0);
+      const after = rows.reduce((n, g) => n + g.after, 0);
+      const record = volumes.find(r => r.operation.toLowerCase() === operation);
+      const beforeVolume = record?.before ?? null, afterVolume = record?.after ?? null;
+      const base = { operation, before, after, beforeVolume, afterVolume,
+        beforePercent: null, afterPercent: null, deltaPoints: null };
+      if (result.status !== "complete") return { ...base, status: "incomplete_errors" };
+      if (!record?.complete || !beforeVolume || !afterVolume) return { ...base, status: "incomplete_traffic" };
+      if (before > beforeVolume || after > afterVolume) return { ...base, status: "volume_conflict" };
+      const beforePercent = 100 * before / beforeVolume, afterPercent = 100 * after / afterVolume;
+      return { ...base, status: "complete", beforePercent, afterPercent, deltaPoints: afterPercent - beforePercent };
+    });
   }
   return result;
 }

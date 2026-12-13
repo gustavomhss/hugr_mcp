@@ -222,7 +222,7 @@
       "decision": "inconclusive",
       "through": 15,
       "confirmedDestinations": 0,
-      "traces": [{"trigger": "t", "destination": "A", "stage": "attempted", "attempts": ["a2"], "confirmations": []}],
+      "traces": [{"firstSendSeconds": 5, "firstReceiptSeconds": null, "trigger": "t", "destination": "A", "stage": "attempted", "attempts": ["a2"], "confirmations": []}],
       "issues": ["invalid_receipt"]
     }
   },
@@ -285,6 +285,7 @@
     "name": "pagerduty_policy_history",
     "query": {"incidentId": "I"},
     "expected": {
+      "summary": {"policy": {"differentSeconds": 0, "unknownSeconds": 600, "atCapture": "unknown"}, "teams": {"differentSeconds": 0, "unknownSeconds": 600, "atCapture": "unknown"}},
       "coverage": "partial",
       "opening": {
         "at": 32400,
@@ -308,11 +309,11 @@
       "status": "compared",
       "medianMinutes": 60,
       "members": [
-        {"member": "a", "uniqueMinutes": 30, "overlapMinutes": 0, "above": false},
-        {"member": "b", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
-        {"member": "c", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
-        {"member": "d", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
-        {"member": "e", "uniqueMinutes": 150, "overlapMinutes": 0, "above": true}
+        {"sharePercent": 8.33, "member": "a", "uniqueMinutes": 30, "overlapMinutes": 0, "above": false},
+        {"sharePercent": 16.67, "member": "b", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
+        {"sharePercent": 16.67, "member": "c", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
+        {"sharePercent": 16.67, "member": "d", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
+        {"sharePercent": 41.67, "member": "e", "uniqueMinutes": 150, "overlapMinutes": 0, "above": true}
       ]
     }
   },
@@ -333,11 +334,12 @@
     "name": "sentry_latency_mix",
     "query": {"service": "api", "start": 100, "split": 200, "end": 300},
     "expected": {
+      "histogramRanges": {"baseline": {"aboveMs": null, "throughMs": 100}, "recent": {"aboveMs": 100, "throughMs": 900}, "reweighted": {"aboveMs": 100, "throughMs": 900}},
       "state": "compared",
       "baselineP95Ms": 100,
       "recentP95Ms": 900,
       "reweightedP95Ms": 900,
-      "routes": [{"route": "fast", "baselineSamples": 98, "recentSamples": 90, "baselineP95Ms": 100, "recentP95Ms": 900}],
+      "routes": [{"baselineRange": {"aboveMs": null, "throughMs": 100}, "recentRange": {"aboveMs": 100, "throughMs": 900}, "route": "fast", "baselineSamples": 98, "recentSamples": 90, "baselineP95Ms": 100, "recentP95Ms": 900}],
       "worsenedRoutes": ["fast"],
       "duplicates": 0
     }
@@ -398,6 +400,7 @@
     "name": "supabase_project_cost_change",
     "query": {"account": "org"},
     "expected": {
+      "reconciliation": null,
       "decision": "unknown",
       "issue": "line_conflict",
       "currency": null,
@@ -487,6 +490,8 @@
     "name": "vercel_log_receipts",
     "query": {"project": "shop", "drain": "logs", "start": 0, "end": 30, "graceSeconds": 5},
     "expected": {
+      "deliveredCount": 0,
+      "deadline": {"status": "inconclusive", "lateCount": 0, "firstLateEvent": null, "maxExcessSeconds": null},
       "decision": "inconclusive",
       "originComplete": true,
       "destinationComplete": false,

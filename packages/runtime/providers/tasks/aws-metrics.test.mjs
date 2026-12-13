@@ -420,3 +420,121 @@ test("large wildcard reviews retain exact counts and bounded examples inside the
     assert.equal(removed.examples.length, 4);
   }
 });
+
+test("summary deduplicates a burst and marks event and page budget lower bounds", async () => {
+  const [sample] = (await tasks[logs].mock({ input: {} })).events;
+  const events = Array.from({ length: 65 }, (_, i) => ({ ...sample, eventId: "id" + i }));
+  const mock = ({ input }) => input.nextToken ? { events: events.slice(63) }
+    : { events: events.slice(0, 64), nextToken: "more" };
+  const summary = { maxPages: 2, maxUnique: 100 };
+  const result = await run(logs, { summary }, mock);
+  assert.deepEqual(result.summary, { budget: summary, coverage: "complete", counts: "exact", unique: 65,
+    groups: [{ group: 1, occurrences: 65 }] });
+  assert.equal(result.duplicates, 1);
+  assert.equal(result.selected, 65);
+  assert.deepEqual(result.events, []);
+  assert.doesNotMatch(JSON.stringify(result), /checkout|retry|stream|id64/);
+  for (const change of [{ maxUnique: 64 }, { maxPages: 1 }]) {
+    const partial = await run(logs, { summary: { ...summary, ...change } }, mock);
+    assert.equal(partial.summary.coverage, "partial");
+    assert.equal(partial.summary.counts, "lower_bounds");
+    assert.equal(partial.summary.groups[0].occurrences, 64);
+  }
+  await assert.rejects(run(logs, { summary: { ...summary, maxPages: 9 } }, mock));
+  await assert.rejects(run(logs, { summary }, () => ({ events: [sample, { ...sample, message: "{}" }] })));
+  await assert.rejects(run(logs, {}, mock));
+});
+
+test("latency peaks preserve weighted volume and break strict runs at gaps", async () => {
+  const { start } = tasks[latency].options;
+  const result = await run(latency, { limitMs: 50 });
+  assert.equal(result.weightedMs, 19);
+  assert.equal(result.missingSeconds, 60);
+  assert.deepEqual(result.peaks, { limitMs: 50, worst: { row: 2, at: start, average: 100, samples: 1 },
+    runs: [{ start, end: start + 60 }] });
+  const extended = await run(latency, { limitMs: 10, periods: 5 }, async () => {
+    const data = await tasks[latency].mock();
+    for (const offset of [60, 180, 240]) {
+      if (offset === 60) data.Datapoints[0].Average = 11;
+      else data.Datapoints.push({ ...data.Datapoints[0], Timestamp: new Date((start + offset) * 1000).toISOString() });
+    }
+    return data;
+  });
+  assert.deepEqual(extended.peaks.runs, [{ start, end: start + 120 }, { start: start + 180, end: start + 300 }]);
+  assert.deepEqual((await run(latency, { limitMs: 100 })).peaks.runs, []);
+  await assert.rejects(run(latency, { limitMs: -1 }));
+});
+
+test("calendar median exposes an outlier inside the range and withholds incomplete ranks", async () => {
+  const { start } = tasks[bands].options;
+  const equivalentStarts = [5, 4, 3, 2, 1].map(d => start - 86400 * d);
+  const result = await run(bands, { equivalentStarts }, ({ input }) => {
+    const at = Date.parse(input.StartTime) / 1000;
+    const i = equivalentStarts.indexOf(at);
+    const values = i === -1 ? [40, 40] : [[9, 10, 10, 11, 100][i], 40];
+    if (i === 0) values.pop();
+    return { Label: "Latency", Datapoints: values.map((Average, j) => ({
+      Timestamp: new Date((at + j * 60) * 1000).toISOString(), Average, Unit: "Milliseconds",
+    })) };
+  });
+  assert.equal(result.points[0].outsideCalendar, false);
+  assert.deepEqual(result.points[0].calendarPosition, { median: 10, below: 4, above: 1 });
+  assert.deepEqual(result.points[0].previousPosition, { median: 40, below: 0, above: 0 });
+  assert.equal(result.points[1].calendarPosition, null);
+  assert.equal(result.points[1].outsideCalendar, null);
+});
+
+test("migration distinguishes a private address mismatch from an unobserved address", async () => {
+  const plan = structuredClone(tasks[eip].options.plan);
+  const target = plan.targets[0];
+  target.expectedPrivateIp = "10.0.0.10";
+  const observed = { AllocationId: target.allocation, NetworkInterfaceId: target.expected };
+  const compare = async (PrivateIpAddress) => (await run(eip, { plan }, () => ({
+    Addresses: [{ ...observed, PrivateIpAddress }],
+  }))).bindings[0];
+  const result = await compare("10.0.0.11");
+  assert.deepEqual([result.status, result.interfaceMatches, result.addressMatches], ["different", true, false]);
+  assert.equal((await compare("10.0.0.10")).status, "consistent");
+  assert.equal((await compare()).status, "unconfirmed");
+  await assert.rejects(compare("not-an-ip"));
+  const manifest = structuredClone(deployment);
+  manifest.nodes[0].allocations = [{ allocation: target.allocation, expectedPrivateIp: target.expectedPrivateIp }];
+  assert.deepEqual((await run(eip, { plan: manifest }, () => ({
+    Addresses: [{ ...observed, PrivateIpAddress: "10.0.0.11" }],
+  }))).bindings[0], result);
+});
+
+test("placement groups missing and malformed evidence by interface and field", async () => {
+  const id = tasks[network].options.plan.rules[0].interfaces[2];
+  for (const [extra, reason] of [[{}, "missing"], [{ SubnetId: "bad" }, "invalid"]]) {
+    const result = await run(network, {}, async () => {
+      const response = await tasks[network].mock();
+      response.NetworkInterfaces.push({ OwnerId: scope.accountId, NetworkInterfaceId: id, ...extra });
+      return response;
+    });
+    assert.equal(result.divergent, 1);
+    assert.equal(result.inconclusive, 2);
+    assert.deepEqual(result.pending, [{ interface: id, field: "SubnetId", reason, pairs: [2, 3] }]);
+  }
+  assert.equal((await run(network)).pending[0].reason, "absent");
+});
+
+test("ingress flags wider matching IPv4 rules only for complete approved limits", async () => {
+  const c = tasks[ingress].options.cases[0];
+  const limits = { complete: true, cidr: c.ip + "/32", from: 443, to: 443 };
+  const compare = async change => (await run(ingress, { cases: [{ ...c, limits: { ...limits, ...change } }] },
+    async call => {
+      const data = await tasks[ingress].mock(call);
+      if (data.SecurityGroups) {
+        const permissions = data.SecurityGroups[0].IpPermissions;
+        const exact = { ...permissions[0], IpRanges: [{ CidrIp: limits.cidr }] };
+        permissions.unshift(exact);
+        permissions.push({ ...exact, ToPort: 444 });
+      }
+      return data;
+    })).cases[0].matches[0];
+  assert.deepEqual(await compare({}), { group: "sg-11111111", rules: [1, 2, 3], excess: [2, 3] });
+  assert.deepEqual((await compare({ to: 444 })).excess, [2]);
+  assert.equal((await compare({ complete: false })).excess, null);
+  await assert.rejects(compare({ cidr: "198.51.100.0/24" }));
+});

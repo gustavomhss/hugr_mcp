@@ -161,3 +161,51 @@ test("impact intervals merge adjacent observations and exclude conflicts, unknow
     { start: now - 100, end: now - 50 }, { start: now - 30, end: now - 20 }, { start: now - 10, end: now },
   ]);
 });
+
+test("policy and team divergence durations count gaps and capture boundaries separately", async () => {
+  const a = await import("@hugr/pagerduty/decision/incident_context");
+  const incident = { incidentId: "I", openedAt: 0, serviceId: "S", policy: "P", teams: ["T"] };
+  const versions = [
+    { serviceId: "S", versionId: "v1", start: 0, end: 1200, policy: "X", teams: ["T"] },
+    { serviceId: "S", versionId: "v2", start: 1800, end: null, policy: "P", teams: null },
+  ];
+  const read = () => a.answer.parse(a.analyze({ incidentId: "I" }, a.source.parse({
+    account: "a", incident, capturedAt: 3600, historyComplete: false, versions,
+  })));
+  assert.deepEqual(read().summary, {
+    policy: { differentSeconds: 1200, unknownSeconds: 600, atCapture: "match" },
+    teams: { differentSeconds: 0, unknownSeconds: 2400, atCapture: "unknown" },
+  });
+  versions[1].end = 3600;
+  assert.deepEqual(read().summary.policy, { differentSeconds: 1200, unknownSeconds: 600, atCapture: "unknown" });
+  versions.push({ ...versions[0], versionId: "v3", start: 600, end: 1200 });
+  assert.equal(read().summary.policy.unknownSeconds, 1200);
+  const current = { policy: "X", teams: ["T"] };
+  const point = a.source.parse({ mode: "current_context", incidentId: "I", openedAt: 0, capturedAt: 3600,
+    incident: current, service: { ...current, policy: "P" } });
+  assert.deepEqual(a.analyze({ incidentId: "I" }, point).summary.policy,
+    { differentSeconds: 0, unknownSeconds: 3600, atCapture: "different" });
+});
+
+test("complete on-call shares survive a zero median while partial and empty totals stay unknown", async () => {
+  const a = await import("@hugr/pagerduty/decision/oncall_program_health_audit");
+  const window = { team: "s", start: 0, end: 600 };
+  const members = [..."abcde"].map(member => ({ member, shiftsComplete: true }));
+  const shifts = [
+    { shift: "x", member: "d", start: 0, end: 60 },
+    { shift: "y", member: "e", start: 0, end: 540 },
+    { shift: "z", member: "e", start: 10, end: 300 },
+  ];
+  const read = patch => a.answer.parse(a.analyze({ ...window, multiplier: 2 }, a.source.parse({
+    ...window, members, shifts, substitutions: [], rosterComplete: true, substitutionsComplete: true, ...patch,
+  })));
+  const result = read();
+  assert.equal(result.status, "zero_median");
+  assert.deepEqual(result.members.map(r => r.sharePercent), [0, 0, 0, 10, 90]);
+  assert(result.members.every(r => r.above === null));
+  for (const patch of [{ shifts: [] }, { rosterComplete: false }, { substitutionsComplete: false }]) {
+    assert(read(patch).members.every(r => r.sharePercent === null));
+  }
+  members[0].shiftsComplete = false;
+  assert(read().members.every(r => r.sharePercent === null));
+});

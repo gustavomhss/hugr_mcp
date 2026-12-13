@@ -30,7 +30,7 @@ for (const group of [...groups, "aws-metrics"]) {
   Object.assign(examples, (await import("../providers/" + group + ".examples.mjs")).examples);
   if (groups.includes(group)) Object.assign(histories, (await import("../providers/" + group + ".history.examples.mjs")).histories);
 }
-assert.equal(schemas.filter(s => s.evidenceFields.length).length, 21);
+assert.equal(schemas.filter(s => s.evidenceFields.length).length, 22);
 assert.equal(Object.keys(histories).length, 13);
 assert.deepEqual(new Set(schemas.filter(s => s.supportsHistory).map(s => s.id)), new Set(Object.keys(histories)));
 
@@ -114,6 +114,14 @@ async function exercise(id, sample, directory, fields = []) {
 
 function splitExample(id) {
   const e = examples[id];
+  if (id === "stripe/cancellation_spike_analysis") {
+    const { fixedLifetimePrice, ...options } = e.options;
+    return { ...e, options: { ...options, additionalPrices: [], priceHistory: {
+      through: e.now, coverage: "complete", rows: [
+        { subscription: "sub_A", price: options.price, from: e.now - 100, until: e.now - 1 },
+      ],
+    } } };
+  }
   if (id.startsWith("aws-rds/") || id.startsWith("aws-security/")) {
     const first = histories[id].first;
     const { trackConfiguration, trackRotations, ...options } = first.options;
@@ -235,6 +243,11 @@ try {
     assert(fields.length, id);
     const result = await exercise(id, sample, temp, fields);
     assert(result, id);
+    if (id === "stripe/cancellation_spike_analysis") {
+      assert.equal(result.decision, "threshold_met");
+      assert.deepEqual(result.migrations, { intoPlan: 0, outOfPlan: 0 });
+      assert.equal(result.recent.cancellations, 1);
+    }
     console.log(JSON.stringify({ imported: id, fields }));
   }
   for (const [id, { first, second, bootstrap }] of commandOnly ? [] : Object.entries(histories)) {
@@ -249,7 +262,7 @@ try {
   await verifyCommands(temp);
   console.log(JSON.stringify(commandOnly
     ? { commandHistory: 1, preflight: true, collectOnce: true, replay: true, evidenceTemplates: true, crossProcess: true }
-    : { imports: 21, histories: 13, crossProcess: true }));
+    : { imports: 22, histories: 13, crossProcess: true }));
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { advancePosture, posturePrefix } from "@hugr/cloudflare/decision/device_posture_triage";
 import { isIP } from "node:net";
 
 const tag = z.string().regex(/^[a-f0-9]{32}$/);
@@ -53,7 +54,7 @@ function canonical(type, value) {
   return type === "AAAA" ? new URL("http://[" + value + "]/").hostname : value;
 }
 const dnsRow = z.strictObject({ name: host, type: z.enum(["A", "AAAA", "CNAME"]),
-  value: z.string().min(1).max(254) });
+  value: z.string().min(1).max(254), proxied: z.boolean().optional() });
 const relativeRow = dnsRow.extend({ name: z.union([z.literal("@"),
   z.string().refine(s => !s.endsWith(".")).pipe(host)]) });
 const dns = {
@@ -88,7 +89,7 @@ const dns = {
         map.set(raw, label);
       }
       keys.set(d.name + "/" + d.type, { name: d.name, type: d.type, owner });
-      desired.push({ owner, type: d.type, target });
+      desired.push({ owner, type: d.type, target, ...(d.proxied === undefined ? {} : { proxied: d.proxied }) });
     }
     for (const { name, type, owner } of keys.values()) {
       for (const r of await pages(io, path + "/dns_records", { "name.exact": name, type }, 1)) {
@@ -96,7 +97,10 @@ const dns = {
         ids.add(r.id);
         const key = type + "/" + canonical(type, r.content);
         if (!targets.has(key)) targets.set(key, "_extra" + (targets.size + 1));
-        rows.push({ owner, type, id: "record" + ids.size, target: targets.get(key) });
+        const target = targets.get(key);
+        const compare = desired.some(d => d.owner === owner && d.type === type && d.target === target && d.proxied !== undefined);
+        rows.push({ owner, type, id: "record" + ids.size, target,
+          ...(compare ? { proxied: z.boolean().nullish().parse(r.proxied) ?? null } : {}) });
       }
     }
     return { zone: o.zone, plan: o.plan, desired, records: { coverage: "complete", rows } };
@@ -126,7 +130,7 @@ const worker = {
     }
     const { result } = await read(io, versions + "/" + versionId);
     check(result.id === versionId && Array.isArray(result.resources?.bindings));
-    const names = new Map(), targets = new Map(), manifest = [], lookups = [], checked = new Set();
+    const names = new Map(), targets = new Map(), manifest = [], lookups = [], pending = new Map();
     function project(name, { kind, id }) {
       if (!names.has(name)) names.set(name, "binding" + (names.size + 1));
       if (!targets.has(id)) targets.set(id, "target" + (targets.size + 1));
@@ -142,15 +146,25 @@ const worker = {
       const t = target.parse(d1 ? { kind: "d1", id: b.database_id ?? b.id } : { kind: "kv", id: b.namespace_id });
       const binding = project(b.name, t);
       manifest.push(binding);
-      if (checked.has(t.id)) continue;
-      checked.add(t.id);
+      pending.set(t.id, binding.target);
+    }
+    for (const [id, requested] of pending) {
+      const d1 = requested.kind === "d1";
       const path = d1 ? "/d1/database/" : "/storage/kv/namespaces/";
-      const lookup = await read(io, base(o) + path + t.id);
-      check((d1 ? lookup.result.uuid : lookup.result.id) === t.id);
-      lookups.push({ requested: binding.target, outcome: "found", returned: binding.target });
+      let lookup;
+      try {
+        lookup = await read(io, base(o) + path + id);
+      } catch (error) {
+        if (io.signal?.aborted || error?.name === "AbortError") throw error;
+        lookups.push({ requested, outcome: "unknown", returned: null });
+        continue;
+      }
+      // A successful response with another identity still violates scope.
+      check((d1 ? lookup.result.uuid : lookup.result.id) === id);
+      lookups.push({ requested, outcome: "found", returned: requested });
     }
     return { worker: o.worker, version: o.version, environment: o.environment, account: o.account, manifest, approvals, lookups,
-      manifestComplete: true, approvalsComplete: o.approvalsComplete ?? false, lookupsComplete: true };
+      manifestComplete: true, approvalsComplete: o.approvalsComplete ?? false, lookupsComplete: lookups.every(l => l.outcome === "found") };
   },
 };
 
@@ -291,6 +305,7 @@ const snapshotBatch = z.union([batch, batch.extend({ sharedVersion: alias,
 const rosterConfig = z.strictObject({ ...account, group: alias, rule: alias, ruleId: uuid, through: time,
   rosterCoverage: coverage, devices: z.array(z.strictObject({ deviceId: uuid, device: alias })).min(1).max(31) });
 const storedPosture = z.strictObject({ through: time, coverage,
+  prefixes: z.array(posturePrefix).max(31).optional(),
   rows: z.array(reading.extend({ device: alias })).max(124) });
 
 // Keep the two newest distinct evaluation times per device and two witnesses
@@ -299,24 +314,35 @@ function accumulatePosture(o, history, current) {
   const { after, coverage } = o.evaluations;
   const previous = history.previous && storedPosture.parse(history.previous.value);
   const devices = o.devices.map(d => d.device);
-  let candidates = current;
+  let candidates = current, priorPrefixes = [];
   if (previous) {
     check(previous.through <= history.previous.at && previous.through <= o.through &&
       previous.rows.every(r => devices.includes(r.device) && r.at <= previous.through));
+    if (previous.prefixes) check(unique(previous.prefixes, "device") && previous.prefixes.every(p =>
+      p.rule === o.rule && previous.coverage === "complete" &&
+      previous.rows.some(r => r.device === p.device) &&
+      previous.rows.every(r => r.device !== p.device || r.at > p.at)));
     // A complete overlapping batch cannot silently retract a known evaluation.
     if (coverage === "complete") check(previous.rows.every(r =>
       r.at <= after || current.some(c => c.device === r.device && c.at === r.at)));
     // A gap or partial batch breaks the chain. Retain overlapping witnesses
     // even after an incomplete read so a later disagreement remains visible.
     const contiguous = coverage === "complete" && previous.coverage === "complete" && after <= previous.through;
+    // A complete overlap reaching into the compacted prefix rebuilds from that batch.
+    if (contiguous) priorPrefixes = (previous.prefixes ?? []).filter(p => p.at <= after);
     candidates = previous.rows.filter(r => contiguous || r.at > after).concat(current);
   }
-  const rows = [];
+  const rows = [], prefixes = [];
   let complete = coverage === "complete";
   for (const device of devices) {
     const observations = candidates.filter(r => r.device === device);
     const times = [...new Set(observations.map(r => r.at))].sort((a, b) => b - a).slice(0, 2);
     if (times.length < 2) complete = false;
+    else if (coverage === "complete") {
+      const prefix = advancePosture(device, o.rule, observations.filter(r => r.at < times[1]),
+        priorPrefixes.find(p => p.device === device));
+      if (prefix) prefixes.push(prefix);
+    }
     for (const at of times) {
       const matches = observations.filter(r => r.at === at);
       const first = matches[0];
@@ -325,8 +351,9 @@ function accumulatePosture(o, history, current) {
       if (conflict) rows.push(conflict);
     }
   }
-  history.save({ through: o.through, coverage, rows });
-  return { coverage: complete ? "complete" : "partial", rows };
+  const retained = { rows, ...(prefixes.length ? { prefixes } : {}) };
+  history.save({ through: o.through, coverage, ...retained });
+  return { coverage: complete ? "complete" : "partial", ...retained };
 }
 
 const posture = {
@@ -370,6 +397,7 @@ const posture = {
     return { group: o.group, through: o.through, devices: [...roster.values()],
       rosterCoverage: o.rosterCoverage, evaluations: {
         coverage: observations.coverage,
+        ...(observations.prefixes ? { prefixes: observations.prefixes } : {}),
         rows: observations.rows.map(({ device, ...r }) => ({ device, rule: o.rule, ...r })) } };
   },
 };
@@ -378,7 +406,7 @@ const receipt = z.strictObject({ id: alias, destination: alias, at: time });
 const link = z.strictObject({ historyId: ref, trigger: alias });
 const trigger = z.strictObject({ id: alias, at: time, destinations: z.array(alias).min(1).max(4) });
 const alertConfig = z.strictObject({ ...account, account: alias, policy: alias, policyId: ref,
-  start: time, end: time, through: time,
+  start: time, end: time, through: time, deadlineSeconds: z.int().min(0).max(31536000).optional(),
   triggers: z.strictObject({ coverage, rows: z.array(trigger).max(8) }),
   destinations: z.array(z.strictObject({ alias, mechanism: z.string().min(1).max(512),
     type: z.string().regex(/^[a-z_]{1,32}$/) })).min(1).max(32),
@@ -435,6 +463,7 @@ const alerts = {
     }
     if (rows.length !== o.links.length || o.receipts.rows.some(r => !rows.some(a => a.id === r.attempt))) complete = false;
     return { account: o.account, through: o.through, triggers, receipts: o.receipts,
+      ...(o.deadlineSeconds === undefined ? {} : { deadlineSeconds: o.deadlineSeconds }),
       attempts: { coverage: complete ? "complete" : "partial", rows } };
   },
 };

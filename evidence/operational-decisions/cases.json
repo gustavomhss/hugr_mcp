@@ -227,20 +227,32 @@
           "side": "client",
           "highUtilization": [
             {
+              "peakWaiting": 2,
+              "peakWaitingMinute": 600,
+              "maxUtilizationPercent": 95,
               "start": 600,
               "minutes": 1
             },
             {
+              "peakWaiting": 1,
+              "peakWaitingMinute": 720,
+              "maxUtilizationPercent": 96,
               "start": 720,
               "minutes": 1
             }
           ],
           "highWithQueue": [
             {
+              "peakWaiting": 2,
+              "peakWaitingMinute": 600,
+              "maxUtilizationPercent": 95,
               "start": 600,
               "minutes": 1
             },
             {
+              "peakWaiting": 1,
+              "peakWaitingMinute": 720,
+              "maxUtilizationPercent": 96,
               "start": 720,
               "minutes": 1
             }
@@ -431,6 +443,7 @@
     "name": "cloudflare_actor_history",
     "query": {"account": "acct", "start": 28800, "end": 43200},
     "expected": {
+      "gapGroups": [{"actor": "T", "kind": "token", "gaps": [{"event": "E2", "previousLink": "L", "secondsSinceEnd": 3600}]}],
       "scopeMatches": true,
       "auditComplete": true,
       "historyComplete": true,
@@ -489,6 +502,7 @@
       "historyCoverage": "complete",
       "devices": [
         {
+          "failureRun": {"since": 108000, "count": 1, "lastPassAt": 64800},
           "device": "A",
           "status": "regression",
           "latest": {"at": 108000, "version": "v", "passed": false},
@@ -535,13 +549,15 @@
       "confirmedDestinations": 1,
       "traces": [
         {
+          "firstSendSeconds": 1,
+          "firstReceiptSeconds": 7,
           "trigger": "t",
           "destination": "A",
           "stage": "received",
           "attempts": ["a1", "a2"],
           "confirmations": [{"attempt": "a2", "receipt": "r", "latencySeconds": 2}]
         },
-        {"trigger": "t", "destination": "B", "stage": "attempted", "attempts": ["b"], "confirmations": []}
+        {"firstSendSeconds": 2, "firstReceiptSeconds": null, "trigger": "t", "destination": "B", "stage": "attempted", "attempts": ["b"], "confirmations": []}
       ],
       "issues": []
     }
@@ -605,6 +621,7 @@
     "name": "pagerduty_policy_history",
     "query": {"incidentId": "I"},
     "expected": {
+      "summary": {"policy": {"differentSeconds": 3600, "unknownSeconds": 0, "atCapture": "different"}, "teams": {"differentSeconds": 0, "unknownSeconds": 0, "atCapture": "match"}},
       "coverage": "complete",
       "opening": {
         "at": 32400,
@@ -640,11 +657,11 @@
       "status": "compared",
       "medianMinutes": 60,
       "members": [
-        {"member": "a", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
-        {"member": "b", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
-        {"member": "c", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
-        {"member": "d", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
-        {"member": "e", "uniqueMinutes": 120, "overlapMinutes": 30, "above": false}
+        {"sharePercent": 16.67, "member": "a", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
+        {"sharePercent": 16.67, "member": "b", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
+        {"sharePercent": 16.67, "member": "c", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
+        {"sharePercent": 16.67, "member": "d", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
+        {"sharePercent": 33.33, "member": "e", "uniqueMinutes": 120, "overlapMinutes": 30, "above": false}
       ]
     }
   },
@@ -659,6 +676,7 @@
       "rules": [{"rule": "r", "linkedSends": 10, "candidateRepeats": 9}],
       "repetitions": [
         {
+          "intervalSeconds": [1, 1, 1, 1, 1, 1, 1, 1, 1],
           "rule": "r",
           "incident": "i0",
           "channel": "mail",
@@ -674,13 +692,14 @@
     "name": "sentry_latency_mix",
     "query": {"service": "api", "start": 100, "split": 200, "end": 300},
     "expected": {
+      "histogramRanges": {"baseline": {"aboveMs": null, "throughMs": 100}, "recent": {"aboveMs": 100, "throughMs": 900}, "reweighted": {"aboveMs": null, "throughMs": 100}},
       "state": "compared",
       "baselineP95Ms": 100,
       "recentP95Ms": 900,
       "reweightedP95Ms": 100,
       "routes": [
-        {"route": "fast", "baselineSamples": 98, "recentSamples": 90, "baselineP95Ms": 100, "recentP95Ms": 100},
-        {"route": "slow", "baselineSamples": 2, "recentSamples": 10, "baselineP95Ms": 900, "recentP95Ms": 900}
+        {"baselineRange": {"aboveMs": null, "throughMs": 100}, "recentRange": {"aboveMs": null, "throughMs": 100}, "route": "fast", "baselineSamples": 98, "recentSamples": 90, "baselineP95Ms": 100, "recentP95Ms": 100},
+        {"baselineRange": {"aboveMs": 100, "throughMs": 900}, "recentRange": {"aboveMs": 100, "throughMs": 900}, "route": "slow", "baselineSamples": 2, "recentSamples": 10, "baselineP95Ms": 900, "recentP95Ms": 900}
       ],
       "worsenedRoutes": [],
       "duplicates": 0
@@ -988,6 +1007,7 @@
     "name": "supabase_project_cost_change",
     "query": {"account": "org"},
     "expected": {
+      "reconciliation": {"totalDeltaMinor": 35, "assignedDeltaMinor": 30, "unassignedDeltaMinor": 5, "unassignedCategories": [{"category": "net", "beforeMinor": 0, "afterMinor": 5, "deltaMinor": 5}]},
       "decision": "compared",
       "issue": null,
       "currency": "USD",
@@ -1094,6 +1114,8 @@
     "name": "vercel_log_receipts",
     "query": {"project": "shop", "drain": "logs", "start": 0, "end": 30, "graceSeconds": 5},
     "expected": {
+      "deliveredCount": 2,
+      "deadline": {"status": "missed", "lateCount": 0, "firstLateEvent": null, "maxExcessSeconds": null},
       "decision": "gaps",
       "originComplete": true,
       "destinationComplete": true,

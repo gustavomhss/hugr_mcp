@@ -282,8 +282,14 @@ function reconcile(api,records) {
   }
   const rows = [...keyed.values()];
   const source = frequencies(api), supplied = frequencies(rows);
-  const aligned = source.size === supplied.size && [...source].every(([k,n]) => supplied.get(k) === n);
-  return {aligned,rows,duplicates:records.length - rows.length};
+  const differences = [...new Set([...source.keys(),...supplied.keys()])]
+    .filter(k => source.get(k) !== supplied.get(k)).sort().map(k => {
+      const [at,category] = k.split("/");
+      return {atMs:Number(at),category,apiCount:source.get(k) ?? 0,exportCount:supplied.get(k) ?? 0};
+    }).sort((a,b) => a.atMs-b.atMs);
+  const aligned = !differences.length;
+  const discrepancies = {differenceCount:differences.length,differences:differences.slice(0,80)};
+  return {aligned,rows,discrepancies,duplicates:records.length - rows.length};
 }
 const volume = {
   name:"aws_rds_category_change",kind:"hybrid",evidenceFields:["records"],
@@ -296,6 +302,8 @@ const volume = {
   ]),
   answer:obj({ id:alias,start:epoch,split:epoch,end:epoch, pages:positive,apiRows:count,
     basis:z.enum(["provider_rows","distinct_keys","incomplete_export","export_disagrees"]),
+    differenceCount:count.optional(),
+    differences:z.array(obj({atMs:z.int().nonnegative(),category,apiCount:count,exportCount:count})).max(80).optional(),
     duplicates:count.nullable(), before:count,after:count,delta:z.int().nullable(),
     categories:z.array(obj({category,before:count,after:count,delta:z.int().nullable()})).max(50),
   }),
@@ -344,7 +352,7 @@ const volume = {
     const categories = [...new Set(rows.map(e => e.category))].sort()
       .map(category => ({category,...changes(rows.filter(e => e.category === category))}))
       .sort((a,b) => (b.delta ?? 0) - (a.delta ?? 0));
-    return {id,start,split,end,pages,apiRows:api.length,basis,duplicates:match?.duplicates ?? null,...changes(rows),categories};
+    return {id,start,split,end,pages,apiRows:api.length,basis,...match?.discrepancies,duplicates:match?.duplicates ?? null,...changes(rows),categories};
   },
 };
 
@@ -361,6 +369,8 @@ const overlap = {
   answer:obj({
     scope:alias,map:alias,beforeAt:epoch,afterAt:epoch,priorComplete:z.boolean(),currentComplete:z.boolean(),
     priorPartial:z.array(alias),currentPartial:z.array(alias),priorOnly:z.array(alias),currentOnly:z.array(alias),
+    lost:z.array(obj({left:alias,right:alias,references:z.array(ref).min(1).max(6),
+      state:z.enum(["confirmed_loss","uncertain_absence"])})).max(20),
     shared:z.array(obj({left:alias,right:alias,reference:ref,
       state:z.enum(["repeated","new_overlap","first_seen_history_uncertain"])})).max(60),
   }),
@@ -377,12 +387,22 @@ const overlap = {
     }
     check(before.scope === after.scope && before.map === after.map && before.at < after.at && after.at <= io.now);
     if (rememberReview) io.history.save(after);
-    const shared = [];
+    const shared = [], lost = [];
     const cases = [...after.cases].sort(byId);
     for (const [i,a] of cases.entries()) {
       for (const b of cases.slice(i+1)) {
         const oldA = before.cases.find(c => c.id === a.id);
         const oldB = before.cases.find(c => c.id === b.id);
+        // Group former overlaps by pair and certainty to keep both directions within the byte limit.
+        const losses = new Map();
+        for (const r of (oldA?.refs ?? []).filter(r => contains(oldB,r)).sort((x,y) => token(x)<token(y)?-1:1)) {
+          if (contains(a,r) && contains(b,r)) continue;
+          const confirmed = (a.complete && !contains(a,r)) || (b.complete && !contains(b,r));
+          const state = confirmed ? "confirmed_loss" : "uncertain_absence";
+          if (!losses.has(state)) losses.set(state,[]);
+          losses.get(state).push(r);
+        }
+        for (const [state,references] of losses) lost.push({left:a.id,right:b.id,references,state});
         for (const r of a.refs.filter(r => contains(b,r)).sort((x,y) => token(x)<token(y)?-1:1)) {
           const state = contains(oldA,r) && contains(oldB,r) ? "repeated"
             : oldA?.complete && oldB?.complete ? "new_overlap" : "first_seen_history_uncertain";
@@ -394,7 +414,7 @@ const overlap = {
     return {scope:after.scope,map:after.map,beforeAt:before.at,afterAt:after.at,
       priorComplete:before.complete,currentComplete:after.complete,
       priorPartial:ids(before.cases.filter(c => !c.complete)),currentPartial:ids(cases.filter(c => !c.complete)),
-      priorOnly:absent(before,after),currentOnly:absent(after,before),shared};
+      priorOnly:absent(before,after),currentOnly:absent(after,before),shared,lost};
   },
 };
 
@@ -423,6 +443,8 @@ const thresholds = {
     buckets:list(obj({id:alias,name:bucketName,threshold:positive}),8,1,["id","name"]),
   }),
   answer:obj({ observedAt:epoch,minimum:levels,complete:z.boolean(),notReturned:z.array(alias),
+    candidates:z.array(obj({id:alias,bucket:alias.nullable()})).max(24),
+    simultaneousMaximum:count.max(8).nullable(),
     buckets:z.array(obj({
       id:alias,threshold:positive,confirmed:z.array(alias),maximum:count.nullable(),
       state:z.enum(["reached","below","indeterminate"]),needsList:z.boolean(),
@@ -434,6 +456,7 @@ const thresholds = {
     const rows = z.array(macieRecord).max(24).parse(r.findings);
     for (const f of rows) checkScope(f,io);
     const alerts = joinFindings(selected,rows,"id");
+    const byAlert = new Map();
     const results = buckets.map(({id,name,threshold}) => {
       const confirmed = [], candidates = [];
       for (const {id:alert,row} of alerts) {
@@ -446,7 +469,10 @@ const thresholds = {
           if (!bucket) missing.push("bucket");
           if (!severity) missing.push("severity");
         }
-        if (missing.length) candidates.push({id:alert,missing});
+        if (missing.length) {
+          candidates.push({id:alert,missing});
+          byAlert.set(alert,bucket ? id : null);
+        }
         else confirmed.push(alert);
       }
       const maximum = complete ? confirmed.length + candidates.length : null;
@@ -455,7 +481,20 @@ const thresholds = {
       return {id,threshold,confirmed,maximum,state,needsList:!complete && state === "indeterminate",
         review:state === "indeterminate" ? candidates : []};
     }).sort(byId);
-    return {observedAt:io.now,minimum,complete,notReturned:ids(alerts.filter(a => !a.row)),buckets:results};
+    // Every candidate is either restricted to one bucket or usable once anywhere.
+    // Allocate restricted candidates first, then fund the cheapest remaining deficits.
+    const candidates = [...byAlert].map(([id,bucket]) => ({id,bucket})).sort(byId);
+    let remaining = candidates.filter(c => c.bucket === null).length;
+    const deficits = results.map(b => Math.max(0,b.threshold - b.confirmed.length -
+      candidates.filter(c => c.bucket === b.id).length)).sort((a,b) => a-b);
+    let maximum = 0;
+    for (const need of deficits) {
+      if (need > remaining) break;
+      maximum++;
+      remaining -= need;
+    }
+    return {observedAt:io.now,minimum,complete,candidates,simultaneousMaximum:complete ? maximum : null,
+      notReturned:ids(alerts.filter(a => !a.row)),buckets:results};
   },
 };
 
@@ -538,7 +577,7 @@ const dimensions = {
 const field = z.enum(Object.keys(dimensions));
 const fields = build => Object.fromEntries(Object.entries(dimensions).map(([k,v]) => [k,build(v)]));
 const filters = obj(fields(v => z.array(v).min(1).max(v.options.length).refine(a => new Set(a).size === a.length)));
-const alert = obj({id:alias,...fields(v => v.nullable())});
+const alert = obj({id:alias,openedAt:epoch.optional(),...fields(v => v.nullable())});
 const assignment = obj({id:alias,owner:alias.nullable(),dueAt:epoch.nullable()});
 const records = {scope:alias,map:alias,at:epoch,complete:z.boolean()};
 const updates = obj({...records,changes:z.array(assignment.extend({at:epoch})).max(500)});
@@ -569,12 +608,14 @@ const tickets = {
     check(alerts.scope === roster.scope && alerts.map === roster.map && alerts.at <= io.now && roster.at <= io.now);
     if (roster.changes) roster = latestAssignments(roster);
     const rows = alerts.rows.map(a => {
+      check(a.openedAt === undefined || a.openedAt <= alerts.at);
       const missing = field.options.filter(k => a[k] === null);
       const mismatch = field.options.filter(k => a[k] !== null && !filters[k].includes(a[k]));
-      const link = roster.rows.find(t => t.id === a.id);
+      const predatesOpening = a.openedAt !== undefined && roster.at < a.openedAt;
+      const link = predatesOpening ? undefined : roster.rows.find(t => t.id === a.id);
       const owner = link?.owner ?? null, dueAt = link?.dueAt ?? null;
       const state = mismatch.length ? "excluded" : missing.length ? "missing_data"
-        : !link && !roster.complete ? "roster_unknown"
+        : !link && (!roster.complete || roster.at < (a.openedAt ?? alerts.at)) ? "roster_unknown"
         : owner === null ? "unassigned" : dueAt === null ? "missing_deadline"
         : dueAt < io.now ? "overdue" : "scheduled";
       return {...a,mismatch,missing,owner,dueAt,state};

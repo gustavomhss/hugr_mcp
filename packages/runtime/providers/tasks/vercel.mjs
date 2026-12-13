@@ -35,7 +35,9 @@ const track = object({ environment: alias, series: alias });
 function withPrevious(entry, releases = false) {
   const current = object({ ...entry.config.shape, baseline: z.never().optional(), track,
     ...(releases && { capturedAt: time }) }).refine(o => o.revised.project === o.project &&
-      (!o.manifest || o.revised.manifest === o.manifest));
+      (!o.manifest || o.revised.manifest === o.manifest) &&
+      (!o.plan || (o.plan.project === o.project && o.plan.after === o.revised.release &&
+        o.plan.before !== o.plan.after && o.plan.convention === o.revised.convention)));
   return { ...entry, config: entry.config.or(current),
     evidenceFields: [...entry.evidenceFields, ...(releases ? ["capturedAt"] : [])],
     historyKey: o => o.track ? { project: o.project, track: o.track,
@@ -62,9 +64,11 @@ function withPrevious(entry, releases = false) {
 }
 const bytes = count.max(10 ** 13);
 const release = { project: alias, release: alias, complete: boolean };
-const assetManifest = object({ ...release, rows: keyed(object({ key: alias, label: alias, bytes }), "key") });
+// Even at the per-file maximum, each directional total fits a safe integer.
+const maxFiles = 512;
+const assetManifest = object({ ...release, rows: keyed(object({ key: alias, label: alias, bytes }), "key", maxFiles) });
 // Stable output names only. Never infer a logical chunk by stripping a hash.
-const assets = keyed(object({ name: z.string().min(1).max(512), size: bytes }), "name");
+const assets = keyed(object({ name: z.string().min(1).max(512), size: bytes }), "name", maxFiles);
 const webpackManifest = object({ ...release, stableNames: z.literal(true), assets })
   .transform(({ stableNames, assets, ...meta }) => ({ ...meta, rows: assets.map(({ name, size }) => ({
     key: hash(name), label: /\.(js|mjs|css|wasm|json|map|html|svg|png|jpg|webp|woff2)$/.exec(name)?.[1] ?? "other", bytes: size,
@@ -93,7 +97,8 @@ const artifact = {
   evidenceFields: ["baseline", "revised"],
   answer: object({ ...versions, complete: boolean, netBytes: z.int().nullable(),
     knownGrowth: count, knownShrinkage: count,
-    byLabel: list(object({ label: alias, knownDelta: z.int() }), 48),
+    byLabel: list(object({ label: alias, knownDelta: z.int(), knownGrowth: count, knownShrinkage: count }), 48),
+    remainder: object({ files: count, unknown: count, knownDelta: z.int(), netBytes: z.int().nullable() }).optional(),
     rows: list(object({ key: alias, state: changes, label: alias, beforeBytes: count.nullable(),
       afterBytes: count.nullable(), delta: z.int().nullable() }), 48) }),
   async collect(o) {
@@ -107,13 +112,25 @@ const artifact = {
     const labels = new Map();
     let knownGrowth = 0, knownShrinkage = 0;
     for (const { label, delta } of summary.rows) {
+      const group = labels.get(label) ?? { label, knownDelta: 0, knownGrowth: 0, knownShrinkage: 0 };
+      labels.set(label, group);
       if (delta === null) continue;
-      labels.set(label, (labels.get(label) ?? 0) + delta);
+      group.knownDelta += delta;
+      group.knownGrowth += Math.max(delta, 0);
+      group.knownShrinkage += Math.max(-delta, 0);
       if (delta > 0) knownGrowth += delta;
       else knownShrinkage -= delta;
     }
-    const byLabel = Array.from(labels, ([label, knownDelta]) => ({ label, knownDelta }))
-      .sort((a, b) => b.knownDelta - a.knownDelta);
+    requireEvidence(labels.size <= 48);
+    const byLabel = [...labels.values()].sort((a, b) => b.knownDelta - a.knownDelta);
+    if (summary.rows.length > 48) {
+      // Stable sort preserves key order on ties. Unknowns never outrank measured deltas.
+      const magnitude = row => row.delta === null ? -1 : Math.abs(row.delta);
+      const rest = summary.rows.sort((a, b) => magnitude(b) - magnitude(a)).splice(24);
+      const knownDelta = rest.reduce((total, r) => total + (r.delta ?? 0), 0);
+      summary.remainder = { files: rest.length, unknown: rest.filter(r => r.delta === null).length,
+        knownDelta, netBytes: summary.complete ? knownDelta : null };
+    }
     return { ...summary, byLabel, knownGrowth, knownShrinkage,
       netBytes: summary.complete ? knownGrowth - knownShrinkage : null };
   },
@@ -137,18 +154,37 @@ const artifactOptions = { ...trackedArtifacts,
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const edgeManifest = object({ project: alias, release: alias, convention: alias, complete: boolean,
   rows: keyed(object({ key: alias, fingerprint: digest }), "key") });
+const operation = z.enum(["added", "removed", "changed"]);
+const edgePlan = object({ ...versions, convention: alias,
+  changes: keyed(object({ key: alias, operation }), "key") });
 const edge = {
   name: "vercel_edge_config_release_diff", kind: "local",
   description: "Which anonymized Edge Config keys differ across two manifests? No content or cause is returned.",
-  config: object({ project: alias, baseline: edgeManifest, revised: edgeManifest })
+  config: object({ project: alias, baseline: edgeManifest, revised: edgeManifest, plan: edgePlan.optional() })
     .refine(o => o.baseline.project === o.project && o.revised.project === o.project &&
-      o.baseline.release !== o.revised.release && o.baseline.convention === o.revised.convention),
-  evidenceFields: ["baseline", "revised"],
+      o.baseline.release !== o.revised.release && o.baseline.convention === o.revised.convention &&
+      (!o.plan || (o.plan.project === o.project && o.plan.before === o.baseline.release &&
+        o.plan.after === o.revised.release && o.plan.convention === o.revised.convention))),
+  evidenceFields: ["baseline", "revised", "plan"],
   answer: object({ ...versions, complete: boolean, netKeys: z.int().nullable(), convention: alias,
+    assessment: list(object({ key: alias, expected: operation.nullable(),
+      result: z.enum(["planned", "unexpected", "unverified", "not_applied"]) }), 72).optional(),
     rows: list(object({ key: alias, state: changes }), 48) }),
   async collect(o) {
     const summary = compare(o, (key, a, b, state) => ({ key, state: state === "paired"
       ? a.fingerprint === b.fingerprint ? "unchanged" : "changed" : state }));
+    if (o.plan) {
+      const planned = index(o.plan.changes, "key"), observed = index(summary.rows, "key");
+      summary.assessment = [];
+      for (const key of union([...planned.keys()], [...observed.keys()])) {
+        const expected = planned.get(key)?.operation ?? null;
+        const state = observed.get(key)?.state ?? (summary.complete ? "unchanged" : "unknown_origin");
+        if (!expected && state === "unchanged") continue;
+        const result = state.startsWith("unknown") ? "unverified" : state === "unchanged" ? "not_applied"
+          : expected === state ? "planned" : "unexpected";
+        summary.assessment.push({ key, expected, result });
+      }
+    }
     return { ...summary, convention: o.baseline.convention,
       netKeys: summary.complete ? o.revised.rows.length - o.baseline.rows.length : null };
   },
@@ -186,7 +222,8 @@ const builds = {
   answer: object({ project: alias, revision: alias, build: alias, cache, excluded: count,
     cohort: list(object({ build: alias, revision: alias, cache }), 31),
     rows: list(object({ stage: alias, seconds: count.nullable(), samples: count,
-      medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable() }), 24) }),
+      medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable(),
+      sameCache: object({ samples: count, medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable() }).optional() }), 24) }),
   async collect(o, io) {
     const current = o.records.find(b => b.build === o.build);
     requireEvidence(current && o.records.every(b => b.project === o.project && b.at <= io.now));
@@ -199,7 +236,11 @@ const builds = {
       const samples = cohort.map(value).filter(n => n !== undefined);
       const medianSeconds = samples.length >= 3 ? median(samples) : null;
       const seconds = value(current) ?? null;
+      const matched = cohort.filter(b => b.cache === current.cache).map(value).filter(n => n !== undefined);
+      const typical = matched.length >= 3 ? median(matched) : null;
       return { stage, seconds, samples: samples.length, medianSeconds,
+        ...(current.cache !== "unknown" && { sameCache: { samples: matched.length, medianSeconds: typical,
+          deltaSeconds: typical === null || seconds === null ? null : seconds - typical } }),
         deltaSeconds: medianSeconds === null || seconds === null ? null : seconds - medianSeconds };
     }).sort((a, b) => (b.deltaSeconds ?? -Infinity) - (a.deltaSeconds ?? -Infinity));
     return { project: o.project, revision: current.revision, build: current.build, cache: current.cache,
@@ -208,10 +249,10 @@ const builds = {
   },
 };
 
-const exception = object({ exception: alias, reference: z.enum(["known", "missing", "unknown"]) });
-const approval = object({ project: alias, exception: alias, owner: alias.nullable(), approvedAt: time,
+const exception = object({ exception: alias, revision: alias.optional(), reference: z.enum(["known", "missing", "unknown"]) });
+const approval = object({ project: alias, exception: alias, revision: alias.optional(), owner: alias.nullable(), approvedAt: time,
   expiresAt: time.nullable() }).refine(a => a.expiresAt === null || a.expiresAt > a.approvedAt);
-const termApproval = object({ project: alias, exception: alias, owner: alias.nullable(), approvedAt: time,
+const termApproval = object({ project: alias, exception: alias, revision: alias.optional(), owner: alias.nullable(), approvedAt: time,
   validSeconds: z.int().positive() }).transform(({ validSeconds, ...a }) => ({
     ...a, expiresAt: a.approvedAt + validSeconds,
   })).pipe(approval);
@@ -223,7 +264,8 @@ const exceptions = {
     approvals: list(approval.or(termApproval), 128), approvalsComplete: boolean }),
   evidenceFields: ["capture", "approvals", "approvalsComplete"],
   answer: object({ project: alias, at: time, complete: boolean, review: list(alias),
-    rows: list(exception.extend({ owner: alias.nullable(), approvedAt: time.nullable(), expiresAt: time.nullable(),
+    rows: list(exception.extend({ approvalRevision: alias.nullable(),
+      scopeMatch: boolean.nullable(), owner: alias.nullable(), approvedAt: time.nullable(), expiresAt: time.nullable(),
       approval: z.enum(["current", "expired", "missing", "unknown_expiry", "incomplete_history", "ambiguous"]) })) }),
   async collect(o, io) {
     const { at, project } = o.capture;
@@ -235,10 +277,12 @@ const exceptions = {
       const a = tied ? null : matches[0];
       const approval = tied ? "ambiguous" : !o.approvalsComplete ? "incomplete_history" : !a ? "missing"
         : a.expiresAt === null ? "unknown_expiry" : a.expiresAt <= at ? "expired" : "current";
-      return { ...row, approval, owner: a?.owner ?? null, approvedAt: a?.approvedAt ?? null, expiresAt: a?.expiresAt ?? null };
+      const scopeMatch = row.revision && a?.revision ? row.revision === a.revision : null;
+      return { ...row, approval, approvalRevision: a?.revision ?? null, scopeMatch,
+        owner: a?.owner ?? null, approvedAt: a?.approvedAt ?? null, expiresAt: a?.expiresAt ?? null };
     });
     return { project, at, complete: o.capture.complete && o.approvalsComplete, rows,
-      review: rows.filter(r => r.approval !== "current" || !r.owner || r.reference !== "known").map(r => r.exception) };
+      review: rows.filter(r => r.approval !== "current" || r.scopeMatch !== true || !r.owner || r.reference !== "known").map(r => r.exception) };
   },
 };
 
@@ -253,7 +297,8 @@ const controls = {
   config: object({ project: alias, baseline: capture, revised: capture, policies: list(policy, 24) }),
   evidenceFields: ["baseline", "revised", "policies"],
   answer: object({ project: alias, from: time, through: time,
-    rows: list(object({ control: alias, before: reading, after: reading, state: z.enum([
+    rows: list(object({ control: alias, before: reading, after: reading,
+      resolution: z.enum(["control_changed", "requirement_changed"]).optional(), state: z.enum([
       "identity_mismatch", "inconclusive", "planned_change", "aligned", "new_deviation",
       "persistent_deviation", "resolved", "deviation_without_history"]) }), 48) }),
   async collect(o, io) {
@@ -285,7 +330,9 @@ const controls = {
         : !known(before) ? deviated(after) ? "deviation_without_history" : "inconclusive"
         : deviated(after) ? deviated(before) ? "persistent_deviation" : "new_deviation"
         : deviated(before) ? "resolved" : before.observed === after.observed ? "aligned" : "planned_change";
-      return { control, before, after, state };
+      return { control, before, after, state, ...(state === "resolved" && {
+        resolution: before.observed !== after.observed ? "control_changed" : "requirement_changed",
+      }) };
     });
     return { project, from: baseline.at, through: revised.at, rows };
   },
@@ -442,6 +489,17 @@ const groups = {
 };
 
 const target = z.enum(["stage", "alias"]);
+async function references(o, io) {
+  const { rollingRelease: roll } = await read(io, o, "/v1/projects/" + o.projectId + "/rolling-release",
+    z.object({ rollingRelease: z.object({ state: z.literal("ACTIVE"),
+      activeStage: z.object({ index: count, targetPercentage: z.number().min(0).max(100) }),
+      canaryDeployment: z.object({ id: deploymentId }), currentDeployment: z.object({ id: deploymentId }) }) }));
+  const record = await read(io, o, "/v4/aliases/" + o.aliasId, z.object({ uid: z.literal(o.aliasId),
+    projectId: z.literal(o.projectId), deploymentId: deploymentId.nullable(), deletedAt: z.null().optional(),
+    redirect: z.null().optional(), microfrontends: z.never().optional() }), { projectId: o.projectId });
+  return { stage: roll.activeStage.index, configuredPercent: roll.activeStage.targetPercentage,
+    canary: roll.canaryDeployment.id, stable: roll.currentDeployment.id, alias: record.deploymentId };
+}
 const rollback = {
   name: "vercel_canary_stable_references", kind: "hybrid",
   description: "Do the active rollout and alias still reference the approved stable deployment? No rollback is performed.",
@@ -449,21 +507,20 @@ const rollback = {
     approved: object({ projectId, deploymentId, revision: sha, environment: z.enum(["production", "staging"]) }) })
     .refine(o => o.approved.projectId === o.projectId && o.approved.deploymentId !== o.canaryId),
   evidenceFields: ["approved"],
-  answer: object({ stage: count, configuredPercent: z.number().min(0).max(100), conflicts: list(target, 2),
+  answer: object({ stage: count, configuredPercent: z.number().min(0).max(100), conflicts: list(target, 2).nullable(),
+    stability: z.enum(["stable", "unstable"]), changed: list(z.enum(["stage", "configuredPercent", "canary", "stable", "alias"]), 5),
+    agreement: boolean.nullable(), initialCanary: alias,
+    final: object({ stage: count, configuredPercent: z.number().min(0).max(100),
+      canary: alias, stable: alias, alias: alias.nullable() }),
     rows: list(object({ target, deployment: alias.nullable(), sameDeployment: boolean.nullable(),
       sameRevision: boolean.nullable(), sameEnvironment: boolean.nullable(),
       state: z.enum(["matches", "conflict", "inconclusive"]) }), 2) }),
   async collect(o, io) {
-    const { rollingRelease: roll } = await read(io, o, "/v1/projects/" + o.projectId + "/rolling-release",
-      z.object({ rollingRelease: z.object({ state: z.literal("ACTIVE"),
-        activeStage: z.object({ index: count, targetPercentage: z.number().min(0).max(100) }),
-        canaryDeployment: z.object({ id: o.canaryId === "active" ? deploymentId : z.literal(o.canaryId) }), currentDeployment: z.object({ id: deploymentId }) }) }));
-    requireEvidence(roll.currentDeployment.id !== roll.canaryDeployment.id && roll.canaryDeployment.id !== o.approved.deploymentId);
-    const record = await read(io, o, "/v4/aliases/" + o.aliasId, z.object({ uid: z.literal(o.aliasId),
-      projectId: z.literal(o.projectId), deploymentId: deploymentId.nullable(), deletedAt: z.null().optional(),
-      redirect: z.null().optional(), microfrontends: z.never().optional() }), { projectId: o.projectId });
+    const first = await references(o, io);
+    requireEvidence((o.canaryId === "active" || first.canary === o.canaryId) &&
+      first.stable !== first.canary && first.canary !== o.approved.deploymentId);
     const rows = [], cache = new Map();
-    for (const [target, key] of [["stage", roll.currentDeployment.id], ["alias", record.deploymentId]]) {
+    for (const [target, key] of [["stage", first.stable], ["alias", first.alias]]) {
       if (key && !cache.has(key)) cache.set(key, await deployment(o, io, key));
       const d = cache.get(key);
       const sameDeployment = key === null ? null : key === o.approved.deploymentId;
@@ -473,8 +530,14 @@ const rollback = {
       rows.push({ target, deployment: key && hash(key), sameDeployment, sameRevision, sameEnvironment,
         state: facts.includes(false) ? "conflict" : facts.includes(null) ? "inconclusive" : "matches" });
     }
-    return { stage: roll.activeStage.index, configuredPercent: roll.activeStage.targetPercentage, rows,
-      conflicts: rows.filter(r => r.state === "conflict").map(r => r.target) };
+    const last = await references(o, io);
+    const changed = Object.keys(first).filter(k => first[k] !== last[k]);
+    const conflicts = rows.filter(r => r.state === "conflict").map(r => r.target);
+    return { stage: first.stage, configuredPercent: first.configuredPercent, rows, changed,
+      initialCanary: hash(first.canary), final: { stage: last.stage, configuredPercent: last.configuredPercent,
+        canary: hash(last.canary), stable: hash(last.stable), alias: last.alias && hash(last.alias) },
+      stability: changed.length ? "unstable" : "stable", conflicts: changed.length ? null : conflicts,
+      agreement: changed.length ? null : conflicts.length ? false : rows.every(r => r.state === "matches") ? true : null };
   },
 };
 
@@ -623,6 +686,8 @@ const certificates = {
   evidenceFields: ["inventory"],
   answer: object({ at: time, by: time, review: list(alias, 16),
     rows: list(object({ service: alias, bound: alias.nullable(), registeredOnly: list(alias, 8),
+      alternatives: list(object({ gapMs: count.nullable(), overlap: boolean.nullable(),
+        expiresAfterShift: boolean, coversThroughShift: boolean.nullable() }), 8),
       expiresAtMs: ms.nullable(), validFrom: time.nullable(),
       state: z.enum(["expired", "not_yet_valid", "due", "valid_through_shift", "unknown_binding", "unknown_start"]) }), 16) }),
   async collect(o, io) {
@@ -645,8 +710,21 @@ const certificates = {
       const state = !boundId ? "unknown_binding" : expiresAtMs <= at * 1000 ? "expired"
         : validFrom !== null && validFrom > at ? "not_yet_valid" : expiresAtMs <= o.by * 1000 ? "due"
         : validFrom === null ? "unknown_start" : "valid_through_shift";
+      const others = boundId ? certificates.filter(c => c !== selected) : [];
+      const alternatives = others.map(c => {
+        const end = certs.get(c.id).expiresAt;
+        const start = c.validFrom === null ? null : c.validFrom * 1000;
+        const gapMs = start === null ? null : Math.max(0, start - expiresAtMs);
+        const overlap = start === null || validFrom === null ? null
+          : start < expiresAtMs && validFrom * 1000 < end;
+        // If expiry is past, review the remaining shift from capture onward.
+        const handoff = Math.max(at * 1000, expiresAtMs);
+        const coversThroughShift = end <= o.by * 1000 ? false : start === null ? null
+          : start <= Math.min(handoff, o.by * 1000);
+        return { gapMs, overlap, expiresAfterShift: end > o.by * 1000, coversThroughShift };
+      });
       rows.push({ service, state, bound: boundId && hash(boundId), validFrom, expiresAtMs,
-        registeredOnly: boundId ? certificates.filter(c => c !== selected).map(c => hash(c.id)) : [] });
+        registeredOnly: others.map(c => hash(c.id)), alternatives });
     }
     return { at, by: o.by, rows, review: rows.filter(r => r.state !== "valid_through_shift").map(r => r.service) };
   },
@@ -654,10 +732,11 @@ const certificates = {
 
 const event = z.string().regex(/^[a-z][a-z0-9_.-]{0,79}$/);
 const events = list(event, 32).refine(distinct);
+const confirmations = object({ validSeconds: time.min(1), checks: keyed(object({ event, checkedAt: time }), "event", 32, 1) });
 const destinations = keyed(object({ webhookId: id, destination: alias,
-  expected: events, confirmedAbsent: events.optional() }), "webhookId", 12, 1).refine(rows => unique(rows, "destination"));
+  expected: events, confirmedAbsent: confirmations.or(events).optional() }), "webhookId", 12, 1).refine(rows => unique(rows, "destination"));
 const eventProfiles = object({ profiles: keyed(object({ profile: alias, expected: events }), "profile", 12, 1),
-  hooks: keyed(object({ webhookId: id, destination: alias, profile: alias, confirmedAbsent: events.optional() }), "webhookId", 12, 1) })
+  hooks: keyed(object({ webhookId: id, destination: alias, profile: alias, confirmedAbsent: confirmations.or(events).optional() }), "webhookId", 12, 1) })
   .transform(({ profiles, hooks }) => hooks.map(({ profile, ...row }) => ({
     ...row, expected: profiles.find(p => p.profile === profile)?.expected,
   }))).pipe(destinations);
@@ -686,8 +765,14 @@ const webhooks = {
       if (hook?.projectIds?.length) requireEvidence(hook.projectIds.includes(o.projectId));
       const observed = !!hook?.projectIds?.includes(o.projectId);
       const present = observed ? hook.events : [];
-      const absent = d.confirmedAbsent ?? hook?.absent ?? [];
-      requireEvidence(!d.confirmedAbsent || absent.every(e => d.expected.includes(e) && !hook?.events.includes(e)));
+      const proof = d.confirmedAbsent;
+      const checks = proof?.checks ?? [];
+      requireEvidence(checks.every(c => c.checkedAt <= io.now && d.expected.includes(c.event)));
+      // Undated legacy lists retain conflict checks but cannot certify a current absence.
+      const fresh = checks.filter(c => io.now - c.checkedAt < proof.validSeconds).map(c => c.event);
+      const asserted = Array.isArray(proof) ? proof : fresh;
+      requireEvidence(asserted.every(e => d.expected.includes(e) && !hook?.events.includes(e)));
+      const absent = hook?.absent ?? fresh;
       return { destination: d.destination, observed, shared: d.expected.filter(e => present.includes(e)),
         missing: d.expected.filter(e => absent.includes(e)), extra: present.filter(e => !d.expected.includes(e)),
         pending: d.expected.filter(e => !present.includes(e) && !absent.includes(e)) };

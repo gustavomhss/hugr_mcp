@@ -30,8 +30,12 @@ const point = z.strictObject({
   policyVsIncident: comparison, teamsVsIncident: comparison,
   policyVsPrevious: comparison, teamsVsPrevious: comparison,
 });
+const duration = z.strictObject({
+  differentSeconds: time, unknownSeconds: time, atCapture: comparison,
+});
 export const answer = z.strictObject({
   coverage: z.enum(["scope_mismatch", "partial", "complete"]),
+  summary: z.strictObject({ policy: duration, teams: duration }).optional(),
   opening: point.nullable(), subsequent: z.array(point).max(64),
   current: z.strictObject({
     capturedAt: time, openedAt: time, incident: z.strictObject(context), service: z.strictObject(context),
@@ -49,11 +53,16 @@ export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.
   if ("mode" in d) {
     if (d.incidentId !== q.incidentId) return { coverage: "scope_mismatch", opening: null, subsequent: [] };
     const { capturedAt, openedAt, incident, service } = d;
-    return { coverage: "partial", opening: null, subsequent: [], current: {
-      capturedAt, openedAt, incident, service,
-      policyVsIncident: compare(service.policy, incident.policy),
-      teamsVsIncident: compare(key(service.teams), key(incident.teams)),
-    } };
+    const policyVsIncident = compare(service.policy, incident.policy);
+    const teamsVsIncident = compare(key(service.teams), key(incident.teams));
+    const unknownSeconds = capturedAt - openedAt;
+    return { coverage: "partial", opening: null, subsequent: [],
+      current: { capturedAt, openedAt, incident, service, policyVsIncident, teamsVsIncident },
+      summary: {
+        policy: { differentSeconds: 0, unknownSeconds, atCapture: policyVsIncident },
+        teams: { differentSeconds: 0, unknownSeconds, atCapture: teamsVsIncident },
+      },
+    };
   }
   const incident = d.incident;
   if (incident.incidentId !== q.incidentId) return { coverage: "scope_mismatch", opening: null, subsequent: [] };
@@ -81,5 +90,16 @@ export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.
     });
   }
   const complete = d.historyComplete && timeline.every(p => p.policyVsIncident !== "unknown" && p.teamsVsIncident !== "unknown");
-  return { coverage: complete ? "complete" : "partial", opening: timeline[0]!, subsequent: timeline.slice(1) };
+  function summarize(field: "policyVsIncident" | "teamsVsIncident") {
+    let differentSeconds = 0, unknownSeconds = 0;
+    for (const [index, point] of timeline.entries()) {
+      const seconds = (timeline[index + 1]?.at ?? d.capturedAt) - point.at;
+      if (point[field] === "different") differentSeconds += seconds;
+      if (point[field] === "unknown") unknownSeconds += seconds;
+    }
+    return { differentSeconds, unknownSeconds, atCapture: timeline.at(-1)![field] };
+  }
+  return { coverage: complete ? "complete" : "partial", opening: timeline[0]!, subsequent: timeline.slice(1),
+    summary: { policy: summarize("policyVsIncident"), teams: summarize("teamsVsIncident") },
+  };
 }

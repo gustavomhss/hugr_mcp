@@ -18,7 +18,7 @@ const profiles = {
   investigate_deployment_regression: profile("Did error rates or counts rise around a deployment?", ["release", "errors"], ["deployment"],
     "Compare revision and rollout times. A failed build may never have served traffic."),
   investigate_latency_spike: profile("Did latency increase after accounting for traffic mix or sample counts?", ["latency", "metric"],
-    ["pool", "interruptions"], "Compare the slower routes with queued pool pressure and monitoring gaps. Means and percentiles differ."),
+    ["pool", "interruptions"], latencyCheck),
   investigate_incident_blast_radius: profile("Which services were observed impacted?", ["impacts"], ["dependencies", "errors", "event"],
     "Check each dependent service separately. A path is not evidence of impact and aliases across providers are not joined."),
   investigate_cost_anomaly: profile("Which selected provider costs increased?", ["awsCost", "supabaseCost", "vercelCost"], ["rds", "projects", "addons"],
@@ -158,7 +158,9 @@ const findings = obj({
   timeline: z.array(measurement.extend({ source: z.string(), reason: alias })).max(24),
   omittedIntervals: z.int().nonnegative(), evidence: z.array(evidence).max(6),
   gaps: z.array(obj({ source: z.string(), reason: alias })).max(6),
-  overlaps: z.array(measurement.extend({ primary: z.string(), related: z.string() })).max(15),
+  overlaps: z.array(measurement.extend({ primary: z.string(), related: z.string(),
+    count: z.int().positive().optional(), totalSeconds: time.positive().optional(),
+    longest: period.extend({ seconds: time.positive() }).optional() })).max(15),
   hypotheses: z.array(obj({ check: z.string(), basis: z.array(z.string()).length(2) })).max(15),
   causality: z.literal("not_established"),
 });
@@ -167,6 +169,33 @@ const intersect = (a,b) => {
   const start = Math.max(a.start,b.start), end = Math.min(a.end,b.end);
   return start < end ? { start, end, ...(a.serviceId ? { serviceId: a.serviceId } : {}) } : null;
 };
+
+function latencyCheck(usable) {
+  const checks = [];
+  if (usable.has("latency")) checks.push("Inspect route samples behind the adjusted p95.");
+  if (usable.has("metric")) checks.push("Verify sample counts behind the weighted mean.");
+  if (!checks.length) return "Collect comparable latency samples for both periods.";
+  if (usable.has("pool")) checks.push("Compare request timings with the pool queue measurements.");
+  if (usable.has("interruptions")) checks.push("Check monitor coverage and interruption times for missing samples.");
+  return checks.join(" ");
+}
+
+// A single request window may intersect multiple concurrent pool queues.
+function latencyOverlap(matches) {
+  const spans = [];
+  for (const { start, end } of matches) {
+    const last = spans.at(-1);
+    if (last && start <= last.end) last.end = Math.max(last.end, end);
+    else spans.push({ start, end });
+  }
+  let totalSeconds = 0, longest;
+  for (const span of spans) {
+    const seconds = span.end - span.start;
+    totalSeconds += seconds;
+    if (!longest || seconds > longest.seconds) longest = { ...span, seconds };
+  }
+  return { count: spans.length, totalSeconds, longest };
+}
 
 // A proposed explanation requires two independently sourced measurements.
 // The first actual intersection is retained in overlaps for each pair.
@@ -195,8 +224,11 @@ function describe(name, usable) {
   const paymentUnit = payments?.unit === "payment_intent" ? "payment intents"
     : payments?.unit === "commercial_order" ? "commercial orders" : "orders";
   if (name === "investigate_revenue_drop" && usable.get("revenue")?.reason === "gross_captured") {
-    return "Gross captures by charge creation time changed by " + revenue.deltaMinor + " minor units of " + revenue.currency
-      + ". Refunds, fees and settlement are excluded.";
+    const average = value => value === null ? "undefined" : String(value);
+    return "Gross captures by charge creation time changed by " + revenue.deltaDisplay
+      + ". Positive captures went from " + revenue.beforeCaptures + " to " + revenue.afterCaptures
+      + ", with averages of " + average(revenue.beforeAverageMinor) + " and " + average(revenue.afterAverageMinor)
+      + " minor units. Refunds, fees and settlement are excluded.";
   }
   if (name === "investigate_revenue_drop" && !revenue) {
     return "No comparable monetary observations." + (payments
@@ -259,7 +291,10 @@ function summarize(name, c, records, detail, origin) {
     for (const other of inputs(p).filter(positive)) {
       if (provider(role) === provider(other) || (p.primary.includes(other) && role > other)) continue;
       const matches = usable.get(role).ranges.flatMap(a => usable.get(other).ranges.map(b => intersect(a,b))).filter(Boolean);
-      if (matches.length) overlaps.push({ primary: origin(role), related: origin(other), ...matches.sort(compare)[0] });
+      if (!matches.length) continue;
+      matches.sort(compare);
+      overlaps.push({ primary: origin(role), related: origin(other), ...matches[0],
+        ...(name === "investigate_latency_spike" ? latencyOverlap(matches) : {}) });
     }
   }
   const present = p.primary.filter(role => usable.has(role));
@@ -293,10 +328,14 @@ function summarize(name, c, records, detail, origin) {
     explanation += " Compare calendar dates only. Vercel bills on Pacific days and AWS uses UTC.";
   }
   if (overlaps.length && outcome === "observed") explanation += " Positive measurement windows overlap across providers.";
+  if (name === "investigate_latency_spike" && present.length) {
+    explanation += " Measurement windows do not establish spike onset.";
+  }
   const limit = detail === "evidence" ? 24 : 6;
   return {
     service: c.service, environment: c.environment, target: c.target, start: c.start, end: c.end,
-    question: p.question, outcome, coverage: gaps.length || outcome === "inconclusive" ? "partial" : "complete", explanation, nextCheck: p.check,
+    question: p.question, outcome, coverage: gaps.length || outcome === "inconclusive" ? "partial" : "complete", explanation,
+    nextCheck: typeof p.check === "function" ? p.check(usable) : p.check,
     timeline: timeline.sort(compare).slice(0, limit), omittedIntervals: Math.max(0, timeline.length - limit),
     hypotheses: overlaps.map(pair => ({ check: hypothesis(pair, origin), basis: [pair.primary, pair.related] })),
     evidence: rows, gaps, overlaps, causality: "not_established",

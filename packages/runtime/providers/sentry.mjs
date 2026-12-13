@@ -1,6 +1,7 @@
 import { nextCursor } from "./sentry.pagination.mjs";
 import { z } from "zod";
 import { analyze as analyzeRecurrence } from "@hugr/sentry/decision/release_regression_analysis";
+import { cadences } from "@hugr/sentry/decision/alert_noise_audit";
 import { createHash } from "node:crypto";
 
 const alias = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/);
@@ -133,10 +134,12 @@ const latency = {
       for (const {route,ms} of samples) {
         const bucket = upperMs.findIndex(v=>ms<=v);
         check(bucket>=0);
-        if (!groups.has(route)) groups.set(route,upperMs.map(()=>0));
-        groups.get(route)[bucket]++;
+        if (!groups.has(route)) groups.set(route,{counts:upperMs.map(()=>0),durationsMs:[]});
+        const group=groups.get(route);
+        group.counts[bucket]++;
+        group.durationsMs.push(ms);
       }
-      for (const [route,counts] of groups) histograms.push({route,start,end,counts});
+      for (const [route,group] of groups) histograms.push({route,start,end,...group});
     }
     return {service,upperMs,histograms,coverage:"complete"};
   }
@@ -171,7 +174,7 @@ async function logs(o, io, limit) {
   });
 }
 const deployment = {
-  config:logConfig({release:alias,previous:alias,routes:selectable(12),versions:z.union([mapping(24),z.literal("aliases")])},
+  config:logConfig({release:alias,previous:alias,minimumRequests:z.int().min(1).max(1_000_000).optional(),routes:selectable(12),versions:z.union([mapping(24),z.literal("aliases")])},
     ["request","route","version","withError"]).refine(o=>o.release!==o.previous &&
       (o.versions==="aliases" || [o.release,o.previous].every(a=>o.versions.some(v=>v.alias===a)))),
   scope:releaseScope,
@@ -191,12 +194,15 @@ const deployment = {
     }
     check(partitions.size<=24);
     return {deployment:{release,previous,environment,start,end},
+      ...(o.minimumRequests && {minimumRequests:o.minimumRequests}),
       traffic:{environment,coverage:o.coverage,counters:[...partitions.values()]}};
   }
 };
 const alerts = {
-  config:logConfig({project:alias,rules:selectable(48),channels:selectable(48)},
-    ["send","incident","opened","rule","channel","stage"]),
+  config:logConfig({project:alias,cadences:cadences.optional(),rules:selectable(48),channels:selectable(48)},
+    ["send","incident","opened","rule","channel","stage"]).refine(o=>!o.cadences || o.cadences.every(c=>
+      (o.rules==="observed" || o.rules.some(r=>r.alias===c.rule)) &&
+      (o.channels==="observed" || o.channels.some(r=>r.alias===c.channel)))),
   scope:({project,start,end})=>({project,start,end}),
   async collect(o,io) {
     const {project,start,end} = o;
@@ -208,7 +214,7 @@ const alerts = {
       incidents.push({id:incident,rule:rule(r.rule),opened:Number(r.opened)});
       sends.push({id:key("s",r.send),incident,channel:channel(r.channel),stage:Number(r.stage),at:r.at});
     }
-    return {project,start,end,incidents:{coverage:o.coverage,rows:incidents},sends:{coverage:o.coverage,rows:sends}};
+    return {project,start,end,...(o.cadences && {cadences:o.cadences}),incidents:{coverage:o.coverage,rows:incidents},sends:{coverage:o.coverage,rows:sends}};
   }
 };
 const issueState = z.enum(["unknown","unseen","open","resolved"]);
@@ -275,7 +281,7 @@ async function windowIssues(o,io) {
 }
 
 const recurrence = {
-  evidenceFields:["baseline","transitions"],
+  evidenceFields:["baseline","transitions","eventVersions"],
   historyKey:o=>o.carryBaseline ? {
     organization:o.organization, projectId:o.projectId, environment:o.environment,
     issues:o.issues.map(({id,alias})=>({id,alias})).sort((a,b)=>a.id<b.id?-1:1),
@@ -286,11 +292,17 @@ const recurrence = {
     z.strictObject({...common,release:alias,
       issues:z.union([z.literal("in_window"),z.array(z.strictObject({id,alias,state:issueState.optional()})).min(1).max(16)]),
       carryBaseline:z.literal(true).optional(),
+      eventVersions:z.strictObject({previous:alias,rows:z.array(z.strictObject({
+        eventId:z.string().regex(/^[0-9a-f]{32}$/),version:alias,
+      })).max(48)}).optional(),
       baseline:z.strictObject({at:time,rows:issueStates}).optional(),
       transitions:z.strictObject({coverage:z.enum(["complete","partial","unavailable"]),rows:z.array(z.strictObject({
         id:alias,issue:alias,at:time,action:z.enum(["resolved","reopened"]),
       })).max(48)}),
     }).refine(o=>{
+      const v=o.eventVersions;
+      if (v && (v.previous===o.release || !unique(v.rows.map(r=>r.eventId)) ||
+        !v.rows.every(r=>r.version===o.release || r.version===v.previous))) return false;
       if (!valid(o) || (o.baseline && o.baseline.at!==o.start) ||
         (o.transitions.coverage==="unavailable" && o.transitions.rows.length) ||
         !o.transitions.rows.every(r=>r.at>=o.start && r.at<o.end)) return false;
@@ -324,6 +336,12 @@ const recurrence = {
     const coverage = (discover || o.carryBaseline) && baseline.rows.every(r=>r.state==="unknown") ? "partial" : "complete";
     const data = {release,environment,start,end,transitions,baseline:{coverage,rows:baseline.rows},
       occurrences:{coverage:"complete",rows:occurrences}};
+    if (o.eventVersions) {
+      const {previous,rows}=o.eventVersions;
+      const mapped=rows.map(({eventId,version})=>({event:key("e",eventId),version}));
+      check(unique(mapped.map(r=>r.event)) && mapped.every(r=>occurrences.some(e=>e.id===r.event)));
+      data.eventVersions={previous,rows:mapped};
+    }
     if (o.carryBaseline) checkpointIssues(o,io,data,baseline.priorIds);
     return data;
   }

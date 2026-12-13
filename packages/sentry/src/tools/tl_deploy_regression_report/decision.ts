@@ -22,6 +22,7 @@ export const input = z.strictObject({
 });
 
 export const source = z.strictObject({
+  minimumRequests: volume.min(1).optional(),
   deployment: z.strictObject({
     environment: alias, release: alias, previous: alias, ...interval,
   }).refine(d => d.start < d.end && d.previous !== d.release),
@@ -45,6 +46,7 @@ export const answer = z.strictObject({
     unknownVersionRequests: volume,
     otherVersionRequests: z.int().min(0).max(24_000_000),
     deltaPercentagePoints: z.number().min(-100).max(100).nullable(),
+    minimumRequests: volume.min(1).optional(), sufficientVolume: z.boolean().nullable().optional(),
     assignedRate: z.enum(["higher", "lower", "equal", "inconclusive"]),
   })).max(24),
 });
@@ -107,6 +109,11 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       route, start, end, release, previous, otherVersionRequests,
       unknownVersionRequests: group.get(null)?.requests ?? 0,
       deltaPercentagePoints,
+      ...(data.minimumRequests === undefined ? {} : {
+        minimumRequests: data.minimumRequests,
+        sufficientVolume: !release || !previous || traffic.coverage !== "complete" ? null :
+          release.requests >= data.minimumRequests && previous.requests >= data.minimumRequests,
+      }),
       assignedRate: deltaPercentagePoints === null ? "inconclusive"
         : deltaPercentagePoints > 0 ? "higher" : deltaPercentagePoints < 0 ? "lower" : "equal",
     });

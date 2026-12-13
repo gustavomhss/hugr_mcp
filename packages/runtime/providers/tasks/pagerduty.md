@@ -8,7 +8,7 @@ Use opaque, non-personal identifiers for the same account. Answers can include r
 
 ## Current technical dependencies
 
-`pd_dependency_paths` (direct) takes up to 12 selected service IDs and 1–4 focus IDs within that set. For example, use `{"services":["A","B","C","D"],"focus":["D"]}`. It reads `/service_dependencies/technical_services/{id}` once per selection, using dependent → supporting direction. The answer retains cycle edges, choosing one shortest observed path per non-focus service, breaking ties lexicographically by ID. Lists omitting business services or out-of-selection dependencies are flagged on the path. A missing path only describes the visible selected graph.
+`pd_dependency_paths` (direct) takes up to 12 selected service IDs and 1–4 focus IDs within that set. For example, use `{"services":["A","B","C","D"],"focus":["D"]}`. It reads `/service_dependencies/technical_services/{id}` once per selection, using dependent → supporting direction. The answer retains cycle edges, choosing one shortest observed path from each selected service to each other reachable focus, breaking ties lexicographically by ID. Lists omitting business services or out-of-selection dependencies are flagged on the path. A missing path only describes the visible selected graph. Paths may pass through another focus. Each row names its destination in `focus`. At most 44 paths are possible. Reduce the selection if long IDs exceed the 20,000-byte response limit.
 
 ## Incident reports combining provider and independent records
 
@@ -22,7 +22,7 @@ Use opaque, non-personal identifiers for the same account. Answers can include r
 
 ## Local records
 
-- `pd_shift_ack_deadlines` pairs up to 48 events in a shift `log` by transfer ID. Requests must fall within the shift, excluding its end. Acknowledgments may arrive later. A request exactly at its deadline remains pending. Partial coverage leaves unacknowledged requests unknown.
+- `pd_shift_ack_deadlines` pairs up to 48 events in a shift `log` by transfer ID. Requests must fall within the shift, excluding its end. Acknowledgments may arrive later. A request exactly at its deadline remains pending. `openRequests` lists pending and overdue transfers only. Valid acknowledgments include `responseSeconds` from request to acknowledgment and `lateSeconds` beyond the deadline. Both are null for unpaired or reversed events. Age still runs to the cutoff. Partial coverage leaves unacknowledged requests unknown.
 - `pd_incident_pair_review_queue` requires a `queue` of up to 40 nominations and 60 decisions. Reversed pairs share the earliest nomination across groups. Earlier decisions cannot close a new review. Conflicting judgments or partial history keep the pair in the queue.
 - `pd_rehearsal_regressions` aligns `before` and `after` by workflow and step ID (32 steps per report, five typed parameters each). Only a pass followed by failure under the same criterion, version and complete parameter set counts. Changed thresholds, unknown outcomes and unpaired steps remain separate.
 
@@ -38,7 +38,9 @@ For `pd_incident_deployment_candidates`, replace `deployments` with up to 12 tru
 {"incident":"I1","environment":"production","lookbackMinutes":30,"deploymentStreams":[{"service":"B","integration":"DEP","environment":"production"}]}
 ```
 
-After the incident and dependency reads, each stream adds one GET to `/services/{id}/change_events`, filtered by `integration_ids[]` and the UTC `since` and `until` window. Only the affected service and current direct technical dependencies are eligible. The collector rejects ambiguous service references, mismatched integrations, pagination and more than 48 total events. Results always have partial coverage because the selected integrations cannot prove completeness. For mixed change streams keep using verified deployment records.
+After the incident and dependency reads, each stream adds one GET to `/services/{id}/change_events`, filtered by `integration_ids[]` and the UTC `since` and `until` window. The host must explicitly authorize each stream for the affected service or a direct technical dependency observed now or at opening. The collector rejects ambiguous service references, mismatched integrations, pagination and more than 48 total events. Results always have partial coverage because the selected integrations cannot prove completeness. For mixed change streams keep using verified deployment records.
+
+To review a historical graph, add `"openingDependencies":{"incident":"I1","service":"A","openedAt":1699996400,"coverage":"complete","targets":["B"]}` to either mode. Use an authorized snapshot of up to 48 direct technical dependencies effective exactly at incident creation. The incident, service and opening timestamp must match the incident read. Only opening targets and the affected service qualify. The answer compares opening-only, persistent and current-only links. Current-only IDs are capped at 48 with the omitted count reported. A current-only deployment gets `linked_later` with complete opening coverage and `opening_unknown` with partial coverage. Omit this option for `dependencyBasis: current_only`.
 
 ### Action release ledger
 
@@ -50,6 +52,8 @@ For `pd_incident_action_records`, a service ledger can replace per-invocation as
 
 Intervals include `from` and exclude `until`. Windows for the same action cannot overlap. Missing creation timestamps and gaps leave invocations unbound. This requires authoritative version-at-creation semantics. Use the exact invocation ID mode for pinned versions, exceptions or uncertain cutovers.
 
+Both action modes report `queueSeconds` from queued to running and `executionSeconds` from running to completed, aborted or error. The collector uses whole elapsed seconds from unique, ordered transitions matching the final state. Missing or conflicting timings leave both values null with `timingStatus` explaining why. Recorded durations cannot establish incident impact.
+
 ### Service classification
 
 For `pd_team_field_backlog`, authorize up to 12 service IDs and map observed class field values to policy classes.
@@ -58,7 +62,7 @@ For `pd_team_field_backlog`, authorize up to 12 service IDs and map observed cla
 {"services":["A","B"],"classField":"TIER","classes":[{"value":"p0","class":"critical"},{"value":"p3","class":"experimental"}],"policy":{"version":"v2","rules":[{"rule":"r1","class":"critical","field":"ONCALL"}]}}
 ```
 
-This mode reads service detail and custom fields for every selected ID, at most 24 reads. Only a single string with an exact mapping can select a class. Unmapped or absent labels and more than 24 applicable pairs abort the collection. The host still supplies the authorized mapping and policy. Field values remain private.
+This mode reads service detail and custom fields for every selected ID, at most 24 reads. Only a single string with an exact mapping can select a class. Unmapped or absent labels put the service and its teams in `needsClassification` and set `classificationCoverage` to partial. Known classes without rules appear in `notApplicable`. More than 24 applicable pairs abort the collection. The host still supplies the authorized mapping and policy. Field values remain private.
 
 ### Update schedule
 
@@ -92,8 +96,12 @@ The next `log` can be just `{"shift":"morning","afterCutoff":1699999900,"cutoff"
 
 A later `queue` can be `{"afterCutoff":1699999900,"cutoff":1700000000,"coverage":"complete","nominations":[],"decisions":[{"a":"B","b":"A","decision":"confirmed","at":1699999990}]}`.
 
+To resolve a conflict, give each decision a unique `id` across the queue. Append a later decision such as `{"a":"A","b":"B","id":"r1","at":1700000010,"decision":"confirmed","supersedes":["v1","v2"]}` within the cutoff. This works for snapshots and journals. The resolution must reference exactly all active votes for the pair, including repeated votes, with complete history and no simultaneous vote. Missing, stale, anonymous or foreign references cannot resolve a conflict. The answer records the replaced votes and the journal keeps all original rows. A subsequent opposite vote reopens review. A new resolution then references the prior applied resolution and all other active votes.
+
 **Rehearsals.** For `pd_rehearsal_regressions`, provide just the newest real report with complete step parameters. The first observation per workflow seeds history without a comparison. Each later report must be strictly newer. Expiry requires another baseline.
 
 ```json
 {"journal":{"account":"acme","stream":"west"},"after":{"workflow":"failover","at":1699996400,"steps":[{"step":"A","criterion":"elapsed","version":"v1","parameters":[{"key":"seconds","value":60}],"result":"pass"}]}}
 ```
+
+The rehearsal journal retains the latest full report plus up to six earlier sets of condition hashes and results. The next comparison covers up to eight reports. For a one-time comparison, add an optional `earlier` array of up to six reports in increasing time order before `before` for the same workflow. Each `series` row follows the current step, criterion, version and typed parameters across comparable reports. Read `failures` out of `known`. Unknown outcomes break alternations and stay outside the denominator. The immediate comparison still describes the two latest reports.

@@ -17,7 +17,10 @@ function data() {
 
 describe("pool minute decisions", () => {
   it("splits both runs across an unmeasured minute, regardless of row order", () => {
-    const runs = [{ start: 600, minutes: 1 }, { start: 720, minutes: 1 }];
+    const runs = [
+      { start: 600, minutes: 1, peakWaiting: 2, peakWaitingMinute: 600, maxUtilizationPercent: 95 },
+      { start: 720, minutes: 1, peakWaiting: 1, peakWaitingMinute: 720, maxUtilizationPercent: 96 },
+    ];
     expect(answer.parse(analyze(query, data()))).toEqual({
       decision: "inconclusive",
       series: [{ ...client, highUtilization: runs, highWithQueue: runs,

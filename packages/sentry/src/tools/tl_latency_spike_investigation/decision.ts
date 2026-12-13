@@ -4,7 +4,7 @@ const alias = z.string().min(1).max(24).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.int().min(0).max(4_102_444_799);
 const coverage = z.enum(["complete", "partial", "unavailable", "access_denied", "timeout", "rate_limited"]);
 
-export const description = "Does the recent p95 still rise under baseline route weights? Uses nearest-rank histogram upper bounds in ms and adjacent windows. No causal attribution.";
+export const description = "Does the recent p95 still rise under baseline route weights? Compares nearest-rank histogram ranges and exact sampled durations when available. No causal attribution.";
 export const input = z.strictObject({
   service: alias.describe("Service alias"),
   start: time.describe("Inclusive baseline start in Unix seconds"),
@@ -13,7 +13,10 @@ export const input = z.strictObject({
 }).refine(q => q.start < q.split && q.split < q.end);
 
 const bound = z.int().min(0).max(86_400_000);
+const duration = z.number().min(0).max(86_400_000);
+const range = z.strictObject({aboveMs:bound.nullable(),throughMs:bound});
 const histogram = z.strictObject({
+  durationsMs:z.array(duration).max(800).optional(),
   route: alias, start: time, end: time, counts: z.array(z.int().min(0).max(1_000_000)).min(1).max(32),
 }).refine(h => h.start < h.end);
 export const source = z.strictObject({
@@ -21,13 +24,32 @@ export const source = z.strictObject({
   upperMs: z.array(bound).min(1).max(32).describe("Shared increasing inclusive bucket upper bounds, covering every sample"),
   histograms: z.array(histogram).max(32).describe("One final noncumulative histogram per route and half-open Unix second window"),
 }).refine(d => d.upperMs.every((v,i) => !i || v > d.upperMs[i-1]!) &&
-  d.histograms.every(h => h.counts.length === d.upperMs.length));
+  d.histograms.every(h => h.counts.length === d.upperMs.length))
+  .refine(({histograms,upperMs})=>{
+    if (!histograms.some(h=>h.durationsMs)) return true;
+    if (histograms.reduce((n,h)=>n+(h.durationsMs?.length ?? 0),0)>1600) return false;
+    return histograms.every(h=>{
+      if (!h.durationsMs) return false;
+      const counts=upperMs.map(()=>0);
+      for (const ms of h.durationsMs) {
+        const i=upperMs.findIndex(upper=>ms<=upper);
+        if (i<0) return false;
+        counts[i]=counts[i]!+1;
+      }
+      return counts.every((n,i)=>n===h.counts[i]);
+    });
+  });
 
 const samples = z.int().min(0).max(32_000_000);
 export const answer = z.strictObject({
   state: z.enum(["compared","scope_mismatch","partial","no_data","conflict","missing_pair"]),
   baselineP95Ms: bound.nullable(), recentP95Ms: bound.nullable(), reweightedP95Ms: bound.nullable(),
+  histogramRanges:z.strictObject({baseline:range,recent:range,reweighted:range}).optional(),
+  exact:z.strictObject({baselineP95Ms:duration,recentP95Ms:duration,reweightedP95Ms:duration,
+    deltaMs:z.number().min(-86_400_000).max(86_400_000),worsenedRoutes:z.array(alias).max(32)}).optional(),
   routes: z.array(z.strictObject({
+    baselineRange:range.nullable(),recentRange:range.nullable(),
+    exact:z.strictObject({baselineP95Ms:duration.nullable(),recentP95Ms:duration.nullable()}).optional(),
     route: alias, baselineSamples: samples.nullable(), recentSamples: samples.nullable(),
     baselineP95Ms: bound.nullable(), recentP95Ms: bound.nullable(),
   })).max(32),
@@ -38,12 +60,21 @@ type Hist = z.infer<typeof histogram>;
 const sum = (h: Hist) => h.counts.reduce((a,b) => a+b, 0);
 
 // Combine per-route CDFs using exact rational mass. Avoid floating point drift at 95%.
-function p95(bounds: number[], rows: Hist[], weights: number[]): number {
+function p95(bounds: number[] | null, rows: Hist[], weights: number[]): number {
   const totals = rows.map(sum);
   const denominator = totals.reduce((a,b) => a * BigInt(b), 1n);
   const scales = weights.map((w,i) => BigInt(w) * denominator / BigInt(totals[i]!));
   const mass = denominator * BigInt(weights.reduce((a,b) => a+b, 0));
   let cumulative = 0n;
+  if (!bounds) {
+    const samples=rows.flatMap((h,i)=>h.durationsMs!.map(ms=>({ms,scale:scales[i]!})));
+    samples.sort((a,b)=>a.ms-b.ms);
+    for (const sample of samples) {
+      cumulative+=sample.scale;
+      if (20n*cumulative>=19n*mass) return sample.ms;
+    }
+    throw Error("Invalid sample mass");
+  }
   for (const [i, upper] of bounds.entries()) {
     for (const [j,h] of rows.entries()) cumulative += BigInt(h.counts[i]!) * scales[j]!;
     if (20n * cumulative >= 19n * mass) return upper;
@@ -63,18 +94,27 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     if (!table) continue;
     const prior = table.get(row.route);
     if (prior && prior.counts.some((v,i) => v !== row.counts[i])) return {...result, state:"conflict"};
+    if (prior?.durationsMs && row.durationsMs) {
+      const a=[...prior.durationsMs].sort((x,y)=>x-y), b=[...row.durationsMs].sort((x,y)=>x-y);
+      if (a.some((v,i)=>v!==b[i])) return {...result,state:"conflict"};
+    }
     if (prior) duplicates++;
     table.set(row.route,row);
   }
   result.duplicates = duplicates;
   const routes = [...new Set([...before.keys(), ...after.keys()])].sort();
   const complete = data.coverage === "complete";
-  const quantile = (h?: Hist) => complete && h && sum(h) ? p95(data.upperMs,[h],[sum(h)]) : null;
+  const raw=complete && data.histograms.some(h=>h.durationsMs);
+  const interval=(throughMs:number)=>({throughMs,aboveMs:data.upperMs[data.upperMs.indexOf(throughMs)-1] ?? null});
+  const quantile = (h?: Hist, exact=false) => complete && h && sum(h) ? p95(exact ? null : data.upperMs,[h],[sum(h)]) : null;
   for (const route of routes) {
     const a = before.get(route), b = after.get(route);
     const baselineP95Ms = quantile(a), recentP95Ms = quantile(b);
     result.routes.push({route, baselineSamples:a ? sum(a) : null, recentSamples:b ? sum(b) : null,
-      baselineP95Ms, recentP95Ms});
+      baselineP95Ms, recentP95Ms,
+      baselineRange:baselineP95Ms===null ? null : interval(baselineP95Ms),
+      recentRange:recentP95Ms===null ? null : interval(recentP95Ms),
+      ...(raw && {exact:{baselineP95Ms:quantile(a,true),recentP95Ms:quantile(b,true)}})});
     if (baselineP95Ms !== null && recentP95Ms !== null && recentP95Ms > baselineP95Ms)
       result.worsenedRoutes.push(route);
   }
@@ -82,6 +122,14 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   if (!routes.length) return {...result,state:"no_data"};
   if (result.routes.some(r => !r.baselineSamples || !r.recentSamples)) return {...result,state:"missing_pair"};
   const a = routes.map(r => before.get(r)!), b = routes.map(r => after.get(r)!);
-  return {...result,state:"compared",baselineP95Ms:p95(data.upperMs,a,a.map(sum)),
-    recentP95Ms:p95(data.upperMs,b,b.map(sum)), reweightedP95Ms:p95(data.upperMs,b,a.map(sum))};
+  const compare=(bounds:number[] | null)=>({baselineP95Ms:p95(bounds,a,a.map(sum)),
+    recentP95Ms:p95(bounds,b,b.map(sum)),reweightedP95Ms:p95(bounds,b,a.map(sum))});
+  if (raw) {
+    const exact=compare(null);
+    result.exact={...exact,deltaMs:exact.reweightedP95Ms-exact.baselineP95Ms,
+      worsenedRoutes:result.routes.filter(r=>r.exact!.recentP95Ms!>r.exact!.baselineP95Ms!).map(r=>r.route)};
+  }
+  const histogram=compare(data.upperMs);
+  return {...result,state:"compared",...histogram,histogramRanges:{baseline:interval(histogram.baselineP95Ms),
+    recent:interval(histogram.recentP95Ms),reweighted:interval(histogram.reweightedP95Ms)}};
 }

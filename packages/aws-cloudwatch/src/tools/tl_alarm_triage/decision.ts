@@ -37,6 +37,7 @@ const configuration = z.strictObject({
 export const source = z.strictObject({
   scopeAlias: alias, alarmAlias: alias,
   historyCoverage: coverage, configurationCoverage: coverage,
+  revisionIssue: z.enum(["configuration_partial", "configuration_conflict", "configuration_missing"]).optional(),
   pointCoverage: coverage.describe("Complete certifies that omitted slots in the evaluated series had no datapoint"),
   history: z.array(history).max(12),
   configurations: z.array(configuration).max(8),
@@ -79,6 +80,7 @@ export function analyze(query: z.infer<typeof input>, data: Data): Result {
   if (events.length !== 1) return finish("history_conflict");
   result.reportedState = event.to;
   if (data.historyCoverage !== "complete") return finish("history_partial");
+  if (data.revisionIssue) return finish(data.revisionIssue);
   const end = event.evaluationEnd;
   if (end === null) return finish("evaluation_end_unknown");
 

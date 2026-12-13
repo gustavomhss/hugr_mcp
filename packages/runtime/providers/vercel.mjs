@@ -32,6 +32,7 @@ const hostname = z.string().max(253).regex(/^(?:[a-z0-9][a-z0-9-]{0,62}\.)+[a-z]
 const buildPair = {
   ...projectScope, baselineId: deploymentId.optional(), revisedId: deploymentId.optional(),
   baselineHost: hostname.optional(), revisedHost: hostname.optional(),
+  laterId: deploymentId.optional(), laterHost: hostname.optional(),
 };
 const variable = z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]{0,255}$/);
 const buildEnv = {
@@ -42,32 +43,42 @@ const buildEnv = {
     z.strictObject({ ...buildPair, requiredAtBoth: z.array(variable).min(1).max(24) })
       .refine(o => new Set(o.requiredAtBoth).size === o.requiredAtBoth.length),
   ]).refine(o => Boolean(o.baselineId) !== Boolean(o.baselineHost) &&
-    Boolean(o.revisedId) !== Boolean(o.revisedHost) && (o.baselineId ?? o.baselineHost) !== (o.revisedId ?? o.revisedHost)),
+    Boolean(o.revisedId) !== Boolean(o.revisedHost) && !(o.laterId && o.laterHost) &&
+    new Set([o.baselineId ?? o.baselineHost, o.revisedId ?? o.revisedHost, o.laterId ?? o.laterHost]).size === 3),
   scope: o => ({ project: o.project, baseline: "baseline", revised: "revised" }),
   async collect(o, io) {
     const deployments = [], manifests = [];
     const target = "production";
     const policy = o.rules ?? o.requiredAtBoth.map((name, i) => ({ name, key: "key" + (i + 1), required: true }));
-    let baseline;
-    for (const deployment of ["baseline", "revised"]) {
+    const ids = new Set();
+    let later = null;
+    for (const deployment of ["baseline", "revised", "later"]) {
       const host = o[deployment + "Host"];
       const remote = host ?? o[deployment + "Id"];
+      if (!remote) continue;
       const d = await read(io, o, `/v13/deployments/${remote}`, z.object({
         ...identity(o), ...production, ...(host ? { id: deploymentId, url: z.literal(host) } : { id: z.literal(remote) }),
         buildingAt: millis, buildSkipped: z.literal(false),
         build: z.object({ env: z.array(z.string().regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)).max(4096) }),
       }));
-      if (deployment === "baseline") baseline = d.id;
-      else requireEvidence(d.id !== baseline);
+      requireEvidence(!ids.has(d.id));
+      ids.add(d.id);
       const buildAt = seconds(d.buildingAt);
       requireEvidence(buildAt <= io.now);
-      deployments.push({ id: deployment, target, buildAt });
-      manifests.push({ deployment, target, at: buildAt, coverage: "complete",
-        keys: policy.filter(r => d.build.env.includes(r.name)).map(r => r.key) });
+      const capture = { target, at: buildAt, coverage: "complete",
+        keys: policy.filter(r => d.build.env.includes(r.name)).map(r => r.key) };
+      if (deployment === "later") {
+        requireEvidence(deployments[0].buildAt < deployments[1].buildAt && deployments[1].buildAt < buildAt &&
+          (o.from === undefined || (o.from <= deployments[0].buildAt && buildAt <= o.through)));
+        later = { ...capture, build: true };
+      } else {
+        deployments.push({ id: deployment, target, buildAt });
+        manifests.push({ deployment, ...capture });
+      }
     }
     const rules = policy.map(({ key, required }) => ({ key, required }));
-    return { project: o.project, deployments, manifests, later: null,
-      policy: { target, from: o.from ?? deployments[0].buildAt, through: o.through ?? deployments[1].buildAt,
+    return { project: o.project, deployments, manifests, later,
+      policy: { target, from: o.from ?? deployments[0].buildAt, through: o.through ?? later?.at ?? deployments[1].buildAt,
         coverage: "complete", rules } };
   },
 };
@@ -331,12 +342,18 @@ const sandbox = {
           attempt: mask("a_", c.id), startedAt: seconds(c.startedAt), exitRecorded: c.exitCode !== null,
         })) };
       }
-      requireEvidence(commands.length === o.observations.length);
+      requireEvidence(commands.every(c => seconds(c.startedAt) <= o.capturedAt) &&
+        commands.some(c => o.observations.some(v => v.id === c.id)));
       listed = new Map(commands.map(c => [c.id, c]));
     }
     for (const item of o.commands ?? o.observations.map(withAttempt)) {
       const { id, command, attempt } = item;
-      const { createdAt, state } = o.observations?.find(v => v.attempt === attempt) ?? item;
+      const { createdAt, state } = listed ? item : o.observations?.find(v => v.attempt === attempt) ?? item;
+      if (listed && !listed.has(id)) {
+        requireEvidence(createdAt <= o.capturedAt);
+        rows.push({ command, attempt, createdAt, state });
+        continue;
+      }
       const observed = listed ? listed.get(id) : (await read(io, o, `/v2/sandboxes/sessions/${o.sessionId}/cmd/${id}`,
         z.object({ command: record }))).command;
       requireEvidence(observed?.id === id);
@@ -345,8 +362,17 @@ const sandbox = {
       rows.push({ command, attempt, createdAt, state });
       starts.push({ command, attempt, startedAt });
     }
-    return { sandbox: o.sandbox, capturedAt: o.capturedAt, commands: { coverage: "complete", rows },
-      starts: { sandbox: o.sandbox, coverage: "complete", rows: starts } };
+    const paired = starts.length;
+    if (listed) {
+      for (const c of listed.values()) {
+        if (o.observations.some(v => v.id === c.id)) continue;
+        starts.push({ command: mask("c_", c.id), attempt: mask("a_", c.id), startedAt: seconds(c.startedAt) });
+      }
+      requireEvidence(unique(starts, "attempt") && starts.slice(paired).every(s => !rows.some(r => r.attempt === s.attempt)));
+    }
+    return { sandbox: o.sandbox, capturedAt: o.capturedAt,
+      commands: { coverage: paired === starts.length ? "complete" : "partial", rows },
+      starts: { sandbox: o.sandbox, coverage: paired === rows.length ? "complete" : "partial", rows: starts } };
   },
 };
 
@@ -354,9 +380,11 @@ const changeWindow = z.strictObject({
   from: time, through: time, changesCoverage: coverage,
   changes: z.array(z.strictObject({ id: alias, at: time, state: z.enum(["confirmed", "unconfirmed", "absent", "unknown"]) })).max(32),
 }).refine(o => o.from <= o.through && o.changes.every(r => r.at >= o.from && r.at <= o.through));
-const memberScope = { teamId, team: alias, userId: id.optional(), username: id.optional(), user: alias, at: time };
+const idpResults = z.array(z.strictObject({ teamId, userId: id, eventId: id, at: time,
+  outcome: z.enum(["success", "failure"]) })).max(32);
+const memberScope = { idpResults: idpResults.optional(), teamId, team: alias, userId: id.optional(), username: id.optional(), user: alias, at: time };
 const sso = {
-  evidenceFields: Object.keys(changeWindow.shape),
+  evidenceFields: [...Object.keys(changeWindow.shape), "idpResults"],
   historyKey: historyKey(["teamId", "team", "userId", "user", "username"]),
   config: z.union([
     changeWindow.safeExtend({ ...memberScope, historyWindows })
@@ -386,7 +414,11 @@ const sso = {
       since: new Date(at * 1000 - 1).toISOString(), until: new Date((at + 1) * 1000).toISOString() });
     requireEvidence(unique(result.events, "id") && result.events.every(e => e.createdAt >= at * 1000 - 1 && e.createdAt <= (at + 1) * 1000));
     const rows = result.events.filter(e => seconds(e.createdAt) === at)
-      .map(e => ({ team, user, id: mask("e_", e.id), at, outcome: "unknown" }));
+      .map(e => {
+        const matches = (o.idpResults ?? []).filter(r => r.eventId === e.id && r.teamId === o.teamId &&
+          r.userId === o.userId && r.at === at);
+        return { team, user, id: mask("e_", e.id), at, outcome: matches.length === 1 ? matches[0].outcome : "unknown" };
+      });
     const { windows, gap } = accumulate(io, o, changeWindow, inclusive, o.username ? mask("user_", o.userId) : null);
     const changes = windows.flatMap(w => w.changes.map(c => ({ ...c, team, user })));
     requireEvidence(changes.length <= 32);

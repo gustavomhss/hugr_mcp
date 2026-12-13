@@ -266,3 +266,71 @@ test("GuardDuty retains both severities when a changed value predates the review
   assert.equal((await review(-60,6)).state,"still_below");
   assert.equal((await review(-60,5)).state,"temporal_conflict");
 });
+
+test("RDS locates mismatched occurrence multiplicity in both directions",async()=>{
+  const extra=(r,input)=>{ if (!input.Marker) r.Events.push(r.Events[0]); };
+  const result=await run(volume,null,extra);
+  const {atMs,category}=tasks[volume].options.records.events[0];
+  assert.deepEqual(result.differences,[{atMs,category,apiCount:2,exportCount:1}]);
+  assert.equal(result.delta,null);
+  assert.equal(result.basis,"export_disagrees");
+  assert.ok(result.categories.every(c=>c.delta===null));
+  const partial=await run(volume,o=>{o.records.complete=false;},(r,input)=>{ if (!input.Marker) r.Events.shift(); });
+  assert.deepEqual(partial.differences,[{atMs,category,apiCount:0,exportCount:1}]);
+  assert.equal(partial.delta,null);
+  assert.equal((await run(volume)).differenceCount,0);
+});
+
+test("Detective separates confirmed losses from partial reference omissions",async()=>{
+  const compare=complete=>run(cases,o=>{
+    o.before.cases[1].refs[0].type="finding";
+    Object.assign(o.after.cases[1],{complete,refs:[]});
+  });
+  assert.deepEqual((await compare(true)).lost,
+    [{left:"A",right:"B",references:[{id:"X",type:"finding"}],state:"confirmed_loss"}]);
+  assert.equal((await compare(false)).lost[0].state,"uncertain_absence");
+  assert.deepEqual((await run(cases,o=>{o.after.cases.pop();})).lost,[]);
+  const full=await run(cases,o=>{
+    for (const [i,review] of [o.before,o.after].entries()) {
+      review.cases=Array.from({length:5},(_,j)=>({id:"A".repeat(23)+j,complete:false,
+        refs:Array.from({length:6},(_,k)=>({id:"X".repeat(22)+i+k,type:"finding"}))}));
+    }
+  });
+  assert.equal(full.shared.length,60);
+  assert.equal(full.lost.flatMap(pair=>pair.references).length,60);
+  assert.ok(Buffer.byteLength(JSON.stringify(full))<19000);
+});
+
+test("Macie allocates one unattributed alert only once across bucket thresholds",async()=>{
+  const review=(complete,restrict=false)=>run(macie,o=>{
+    o.complete=complete;
+    for (const b of o.buckets) b.threshold=2;
+  },r=>{
+    r.findings[1].resourcesAffected.s3Bucket.name="sample-b";
+    if (restrict) {
+      r.findings[2].resourcesAffected={s3Bucket:{name:"sample-b"}};
+      delete r.findings[2].severity;
+    }
+  });
+  const result=await review(true);
+  assert.deepEqual(result.buckets.map(b=>b.state),["indeterminate","indeterminate"]);
+  assert.equal(result.simultaneousMaximum,1);
+  assert.deepEqual(result.candidates,[{id:"C",bucket:null}]);
+  assert.equal((await review(false)).simultaneousMaximum,null);
+  const restricted=await review(true,true);
+  assert.deepEqual(restricted.candidates,[{id:"C",bucket:"B"}]);
+  assert.equal(restricted.simultaneousMaximum,1);
+});
+
+test("Inspector requires roster coverage since alert opening for absent assignments",async()=>{
+  const review=(offset,complete=true)=>run(tickets,o=>{
+    o.alerts.rows[1].openedAt=o.alerts.at;
+    o.roster.at=o.alerts.at+offset;
+    o.roster.complete=complete;
+  });
+  assert.equal((await review(-86400)).rows[1].state,"roster_unknown");
+  assert.equal((await review(1)).rows[1].state,"unassigned");
+  assert.equal((await review(0,false)).rows[1].state,"roster_unknown");
+  assert.equal((await run(tickets,o=>{o.roster.at--;})).rows[1].state,"roster_unknown");
+  await assert.rejects(run(tickets,o=>{o.alerts.rows[1].openedAt=o.alerts.at+1;}));
+});

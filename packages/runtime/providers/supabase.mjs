@@ -54,7 +54,7 @@ const recovery = {
 const version = z.string().regex(/^[0-9]{1,40}$/);
 const hash = z.strictObject({ basis: z.enum(["lf", "bytes"]), sha256: z.string().regex(/^[a-f0-9]{64}$/) });
 const migrations = {
-  evidenceFields: ["manifest", "appliedHashes"],
+  evidenceFields: ["manifest", "appliedHashes", "negativeReceipt"],
   config: z.strictObject({
     ref, environment: alias,
     manifest: z.union([
@@ -62,17 +62,27 @@ const migrations = {
         files: z.array(z.strictObject({ id: version, hash: hash.nullable() })).max(24) }),
       z.strictObject({ revision: alias, coverage: coverage.default("partial"), versions: z.array(version).max(24) }),
     ]),
+    negativeReceipt: z.strictObject({
+      ref, environment: alias, capturedAt: time.min(1),
+      versions: z.array(version).min(1).max(24).refine(unique),
+    }).optional(),
     appliedHashes: z.array(z.strictObject({ id: version, hash })).max(24).default([]),
   }).refine(o => unique(o.appliedHashes.map(r => r.id))),
   scope: ({ environment, manifest }) => ({ environment, revision: manifest.revision }),
-  async collect({ ref, environment, manifest, appliedHashes }, io) {
+  async collect({ ref, environment, manifest, appliedHashes, negativeReceipt }, io) {
+    if (negativeReceipt) {
+      const planned = new Set(manifest.versions ?? manifest.files.map(f => f.id));
+      requireEvidence(negativeReceipt.ref === ref && negativeReceipt.environment === environment &&
+        negativeReceipt.capturedAt === io.now && negativeReceipt.versions.every(id => planned.has(id)));
+    }
     const rows = await read(io, ref, '/database/migrations', z.array(z.object({ version })).max(24));
     const hashes = new Map(appliedHashes.map(r => [r.id, r.hash]));
     requireEvidence(appliedHashes.every(r => rows.some(x => x.version === r.id)));
     const records = rows.map(({ version: id }) => ({ id, state: "applied", hash: hashes.get(id) ?? null }));
     const plan = manifest.files ? manifest : { revision: manifest.revision, coverage: manifest.coverage,
       files: manifest.versions.map(id => ({ id, hash: null })) };
-    return { manifest: plan, history: { environment, coverage: "complete", capturedAt: io.now, records } };
+    return { manifest: plan, history: { environment, coverage: "complete", capturedAt: io.now, records,
+      ...(negativeReceipt && { confirmedAbsent: negativeReceipt.versions }) } };
   },
 };
 

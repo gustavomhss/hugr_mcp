@@ -145,7 +145,7 @@ test("message deltas preserve ties, partial evidence and scope, full refresh rep
   o.history.rows = [];
   assert.equal((await run(o)).references[0].status, "partial_history");
   o.history.rows = [{ ...row, id: "other", verdict: "malicious" }];
-  assert.equal((await run(o)).references[0].status, "inconclusive");
+  assert.equal((await run(o)).references[0].status, "conflict");
   o.history.rows = [{ ...row, verdict: "malicious" }];
   await assert.rejects(run(o));
   o.history.complete = true;
@@ -192,4 +192,42 @@ test("category totals require a complete, disjoint partition and an explicit sel
   rows.push({ category: "one", count: 80 });
   o.current.partition.complete = false;
   await assert.rejects(run(o));
+});
+
+test("encrypted replay retains all eight Cloudflare reviews without reading configuration again", async t => {
+  const { collectBatch, replayBatch } = await import("../session.mjs");
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { randomBytes } = await import("node:crypto");
+  const dir = await mkdtemp(join(tmpdir(), "cf-review-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const sources = ["bgp_anomaly_investigation", "campaign_ioc_investigation", "emergency_network_triage",
+    "incident_triage", "threat_triage", "waf_incident_triage", "waf_rule_investigation", "weekly_threat_landscape"]
+    .map(short => {
+      const id = "cloudflare/" + short;
+      return { id, options: structuredClone(tasks[id].options) };
+    });
+  const now = tasks[sources[0].id].now;
+  sources[0].options.notices.rows[0].endAt = now - 3000;
+  sources.at(-1).options.current.rounding = { rule: "half_even", decimals: 2 };
+  const config = { version: 1, sources, history: { directory: join(dir, "history"), snapshotTtlSeconds: 600 } };
+  const env = { HUGR_MCP_HISTORY_KEY: randomBytes(32).toString("hex") };
+  const clock = () => now * 1000;
+  const live = await collectBatch(config, { clock, env: { ...env, CLOUDFLARE_API_TOKEN: "private" },
+    async fetchImpl(url) {
+      const path = url.pathname;
+      const source = path.includes("/magic/") ? sources[2] : sources[5];
+      const { body } = await tasks[source.id].mock({ path });
+      if (body.result.rules) body.result.rules[0].expression = "private-expression";
+      return Response.json(body);
+    } });
+  const replay = await replayBatch(config, { clock, env, fetchImpl: assert.fail });
+  for (const { id } of sources) {
+    const invoke = batch => batch.registry.get(collectors[id].name).invoke({}, new AbortController().signal);
+    const original = await invoke(live), saved = await invoke(replay);
+    assert.equal(original.isError, undefined);
+    assert.deepEqual(saved.structuredContent, original.structuredContent);
+    assert.doesNotMatch(JSON.stringify(saved), /private-expression|192\.0\./);
+  }
 });

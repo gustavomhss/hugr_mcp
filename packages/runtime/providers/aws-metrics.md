@@ -49,11 +49,31 @@ evaluation window unknown.
 
 The current
 [metric alarm](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_MetricAlarm.html)
-must predate the transition. Supports an explicit unit, basic statistic, single metric,
-minute-multiple periods, up to 12 slots in the past 14 days. Later revisions, unsupported
+must predate the transition unless earlier rules are supplied below. Supports an explicit unit, basic statistic, single metric,
+minute-multiple periods, up to 12 slots in the past 14 days. Unresolved revisions, unsupported
 rules and incomplete grids leave the comparison unresolved. History covers only the selected
 second, with a 12-item bound including boundary records. This compares observed aggregates
 against the configured threshold and does not reproduce AWS evaluation internals.
+
+### An earlier version of the same alarm
+
+When the rule changed after the transition, add this host option. Supply up to eight closed, whole-second revisions from a trusted history of that single alarm incarnation. The host certifies the creation time, alias and completeness. A reused name or ARN alone cannot certify continuity.
+
+```json
+{"revisionHistory":{
+  "accountId":"123456789012","region":"us-east-1","alarmAlias":"load","alarmName":"DemoCPU",
+  "createdAt":1699998600,"currentUpdatedAt":1699999700,"complete":true,
+  "revisions":[{
+    "revision":"previous","effectiveFrom":1699998600,"effectiveUntil":1699999700,
+    "Namespace":"AWS/EC2","MetricName":"CPUUtilization","Statistic":"Average","Unit":"Percent",
+    "Dimensions":[{"Name":"InstanceId","Value":"i-12345678"}],
+    "Period":60,"EvaluationPeriods":2,"DatapointsToAlarm":2,"Threshold":75,
+    "ComparisonOperator":"GreaterThanThreshold","TreatMissingData":"missing"
+  }]
+}}
+```
+
+The current ARN and configuration update second must match AWS. The old namespace, metric and dimension set must match the current alarm. The transition must fall inside exactly one revision, including its start and excluding its end. Missing, incomplete or conflicting histories leave agreement unknown. The same evaluation and independent metric checks apply to the selected version.
 
 ## aws-cloudwatch/log_error_investigation — direct, structured errors
 
@@ -85,6 +105,18 @@ receive `op1`, `op2` and so on after folding ASCII case, as in the analyzer.
 Invalid and missing values stay unresolved. These aliases show recurrence and
 example event positions only. Use explicit lists for stable names across sessions.
 
+### Rates by operation
+
+For change-centered windows, add independent counts of operation attempts. Use the same service, population and exact window boundaries. Each failing attempt should emit one matching error. Supply up to 40 operations using the original labels before aliasing.
+
+```json
+{"traffic":{"accountId":"123456789012","region":"us-east-1","service":"shop",
+  "start":1699999500,"changeAt":1699999560,"end":1699999620,
+  "rows":[{"operation":"save","before":100,"after":1000,"complete":true}]}}
+```
+
+The report sums all codes per observed operation and compares percentages in percentage points. Zero or null volumes, incomplete coverage and errors exceeding attempts suppress rates while preserving recurrence counts. The comparison cannot establish a cause.
+
 ## aws-ec2/instance_health_triage — direct, selected instances
 
 Grant [cloudwatch:GetMetricStatistics](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_GetMetricStatistics.html).
@@ -114,6 +146,21 @@ still return. This selection cannot reconstruct lifecycle or past tag membership
 Aliases `node1` through `node6` follow ascending instance ID order within the
 snapshot. Use explicit IDs and aliases for a stable membership across sessions.
 
+### Historical membership
+
+For lists and current tags, `selectedAt` records the collection clock. To reconstruct an authorized group, replace the list or tag with an `inventory` covering the entire requested grid. This example uses three periods starting at 1699999440.
+
+```json
+{"inventory":{"accountId":"123456789012","region":"us-east-1","group":"api",
+  "start":1699999440,"end":1699999620,"selectedAt":1699999621,"complete":true,
+  "members":[
+    {"name":"i-12345678","alias":"A","intervals":[{"start":1699999440,"end":1699999560}]},
+    {"name":"i-abcdef12","alias":"B","intervals":[{"start":1699999560,"end":1699999620}]}
+  ]}}
+```
+
+Use a complete inventory prepared between the end of the grid and collection. List up to six unique instances with 1–6 ordered, disjoint, minute-aligned half-open intervals each. Only member intervals are requested, with at most 30 interval and check combinations. An `outside_group` slot breaks a run and never implies recovery or a missing metric.
+
 ## aws-lambda/concurrency_capacity_planner — direct, bounded regional inventory
 
 Grant [lambda:GetAccountSettings](https://docs.aws.amazon.com/lambda/latest/api/API_GetAccountSettings.html),
@@ -136,4 +183,19 @@ For a region where the host may inspect **every** reservation, replace the entir
 {"scopeAlias":"west","regionalTarget":{"name":"demo-orders"}}
 ```
 
-The MCP query `{"functionAlias":"target","proposed":70,"floor":100}` asks whether replacing this function's reservation leaves 100 slots free. Only the target alias is queryable. It defaults to `target` unless you supply `regionalTarget.alias`. The host verifies the STS account and checks each listed function ARN against that account, region and name. If the target is absent, the decision stays unknown and no reservations are read. Otherwise the host reads all reservations to reconcile the total. Peer names stay outside the normalized observations. Inconsistent totals produce an unknown decision. More than 26 functions, a malformed identity or exceeding the request budget aborts the collection. Use the explicit list when only specific functions may be inspected.
+The MCP query `{"functionAlias":"target","proposed":70,"floor":100}` asks whether replacing this function's reservation leaves 100 slots free. Only the target alias is queryable. It defaults to `target` unless you supply `regionalTarget.alias`. The host verifies the STS account and checks each listed function ARN against that account, region and name. If the target is absent, the decision stays unknown and no reservations are read. Otherwise the host reads all reservations to reconcile the total. Peer names stay outside the normalized observations. Inconsistent totals produce an unknown decision. In this direct mode, more than 26 functions, a malformed identity or exceeding the request budget aborts the collection. Use the explicit list when only specific functions may be inspected.
+
+### Regional batches for up to 64 functions
+
+With `regionalTarget`, add `reservationBatches` from a trusted regional export to keep reads bounded. Use up to eight batches of 1–26 distinct function records, totaling at most 64. Each batch carries the same export timestamp. This small example shows the shape.
+
+```json
+{"reservationBatches":{"accountId":"123456789012","region":"us-east-1","capturedAt":1700000000,
+  "quota":500,"unreserved":120,"functionCount":2,
+  "batches":[
+    {"capturedAt":1700000000,"rows":[{"name":"demo-orders","reserved":40}]},
+    {"capturedAt":1700000000,"rows":[{"name":"demo-ship","reserved":340}]}
+  ]}}
+```
+
+Use `"unconfigured"` for an observed empty reservation. Omit unknown rows. Supply one regional capture at most 300 seconds old. The collector verifies names and ARNs, rereads the target reservation if present, then verifies inventory and account settings again. Missing or duplicate rows, mixed captures, observed changes and unreconciled balances leave the decision unknown. The host attests the peer amounts. Offset changes between peers may remain undetected. Use a fresh collection for a new proposal because replay preserves the original capture.

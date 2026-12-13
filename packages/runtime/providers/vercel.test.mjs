@@ -168,3 +168,63 @@ test("failure detail reads stop before transport exhaustion, including project n
   assert.equal(data.attempts.length, 30);
   assert.equal(data.coverage, "partial");
 });
+
+test("Later production build highlights cleared deviations without changing the original transition", async () => {
+  const o = { ...examples[env].options, laterId: "dpl_third" };
+  const third = (b, path) => {
+    if (path.endsWith("/dpl_third")) Object.assign(b, {
+      id: o.laterId, buildingAt: (o.through - 10) * 1000, build: { env: ["API_HOST"] },
+    });
+  };
+  const result = await analyze(env, third, o);
+  assert.deepEqual(result.rows, [{ key: "service", required: true, baseline: "present",
+    revised: "absent", transition: "new", later: "present" }]);
+  assert.deepEqual(result.clearedAtLaterBuild, ["service"]);
+  assert.equal(result.decision, "build_deviations");
+  const pair = await analyze(env);
+  assert.equal(pair.rows[0].later, "unknown");
+  assert.equal(pair.clearedAtLaterBuild, undefined);
+  await assert.rejects(analyze(env, third, { ...o, through: o.through - 20 }));
+  await assert.rejects(analyze(env, (b, path) => {
+    if (path.endsWith("/dpl_third")) b.id = o.laterId;
+  }, o));
+  await assert.rejects(analyze(env, third, { ...o, laterId: o.baselineId }));
+});
+
+test("Session command discovery preserves supervised pairs and excludes unpaired attempts from limits", async () => {
+  const { commands, ...scope } = examples[sandbox].options;
+  const options = { ...scope, discoverCommands: true, observations: commands };
+  const list = b => {
+    const first = { ...b.command, startedAt: (scope.capturedAt - 130) * 1000 };
+    b.commands = [{ ...first, id: "cmd_other" }, first];
+  };
+  const result = await analyze(sandbox, list, options);
+  assert.equal(result.selection, "partial");
+  assert.deepEqual(result.aboveLimit, ["attempt1"]);
+  assert.equal(result.attempts[0].executionSeconds, 130);
+  assert.equal(result.unmatchedStarts.length, 1);
+  assert.match(result.unmatchedStarts[0], /^a_[a-f0-9]{24}$/);
+  const missing = { ...commands[0], id: "cmd_missing", attempt: "attempt2" };
+  const partial = await analyze(sandbox, list, { ...options, observations: [...commands, missing] });
+  assert.deepEqual(partial.aboveLimit, ["attempt1"]);
+  assert.equal(partial.attempts[1].status, "start_unavailable");
+  await assert.rejects(analyze(sandbox, list, { ...options, observations: [
+    { ...commands[0], attempt: result.unmatchedStarts[0] },
+  ] }));
+  await assert.rejects(analyze(sandbox, b => { list(b); b.commands[0].sessionId = "sbx_wrong"; }, options));
+});
+
+test("Independent SSO denial requires one exact event, team, principal and second", async () => {
+  const o = examples[sso].options;
+  const denied = { teamId: o.teamId, userId: o.userId, eventId: "evt_demo", at: o.at, outcome: "failure" };
+  const lookup = idpResults => analyze(sso, undefined, { ...o, idpResults });
+  const result = await lookup([denied]);
+  assert.equal(result.membershipAtAttempt, "confirmed");
+  assert.equal(result.outcome, "failure");
+  assert.equal((await lookup([{ ...denied, outcome: "success" }])).outcome, "success");
+  for (const change of [{ userId: "other" }, { teamId: "team_other" }, { eventId: "other" }, { at: o.at - 1 }]) {
+    assert.equal((await lookup([{ ...denied, ...change }])).outcome, "unknown");
+  }
+  assert.equal((await lookup([denied, denied])).outcome, "unknown");
+  await assert.rejects(lookup([{ ...denied, token: "private" }]));
+});

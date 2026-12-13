@@ -11,7 +11,7 @@ function run(changes = {}) {
 }
 it("clips assignments and discards 30 duplicate minutes at the strict threshold", () => {
   expect(run().medianMinutes).toBe(60);
-  expect(run().members[4]).toEqual({ member: "e", uniqueMinutes: 120, overlapMinutes: 30, above: false });
+  expect(run().members[4]).toEqual({ member: "e", uniqueMinutes: 120, overlapMinutes: 30, above: false, sharePercent: 33.33 });
   expect(run({ shifts: [...double, ...ordinary, ...double] })).toEqual(run());
 });
 it("transfers only the replaced interval, combining identical overrides", () => {

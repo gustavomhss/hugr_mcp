@@ -36,6 +36,10 @@ node packages/runtime/providers/tasks/supabase-build-manifest.mjs \
 
 The producer hashes the exact bytes of the artifact, resolved dependency record, non-secret parameter record and each named output. The artifact limit is 64 MiB, each other file 16 MiB, all reads together 128 MiB. Use trusted absolute paths to regular files. Final symlinks fail. No automatic directory traversal or archive extraction occurs. You must attest the project, function, revision, run, correspondence of these files to that build, alias consistency and file-list coverage. The producer records observation time when it starts hashing. It cannot recover historical inputs from today's checkout.
 
+To compare extracted content, pass `--extracted-sha256 "$DIGEST"` in both jobs or set `extractedSha256` on each manifest. Use lowercase SHA-256 of a compact UTF-8 JSON array of pairs `[entryName, contentSha256]`, sorted by the UTF-8 bytes of the exact relative entry name. Include every extracted file, including empty files, with its unmodified content digest in lowercase hex. Reject duplicate names and unsupported entries in CI. Exclude archive metadata such as timestamps. Use the same extraction and serialization policy in both jobs. CI owns the digest and coverage attestation. The producer only validates its format.
+
+Only two complete manifests with equal known inputs, different raw hashes and equal canonical hashes can yield `packaging_only`. The raw difference remains visible. Partial coverage or missing canonical hashes leave the origin undetermined. Conflicting file and digest evidence prevents the packaging conclusion.
+
 Enable [private history](../history.md) in the selection and use this source to supply only the latest manifest.
 
 ```json
@@ -64,6 +68,8 @@ For a project-wide rule, replace `policy` with the following object.
 
 The host still supplies the policy, revision and approved overrides. The single functions read supplies the remaining IDs. Each receives the default requirement and a stable alias formed from `F_` and the first 16 lowercase hex digits of SHA-256 of its ID. Missing overrides stay visible as missing functions. Only named IDs can be checked for absence. Use an empty overrides array if none apply. More than 48 combined entries or an alias collision fails the comparison.
 
+For either policy form, add `"nextReviewAt":1700172800` beside `policy` in host options. Choose a Unix second after collection. `review.newDeviations` lists only currently divergent exceptions expiring on or before that instant assuming unchanged settings and policy. Current counts stay independent.
+
 ### IPv4 changes from a reviewed change set
 
 Replace `proposal` with a versioned edit to the applied configuration or a complete local baseline.
@@ -73,6 +79,8 @@ Replace `proposal` with a versioned edit to the applied configuration or a compl
 ```
 
 Supply both arrays, one of which may be empty. Literal CIDR strings identify entries. Duplicate entries, missing removals, already present additions and partial baselines fail. The host still supplies the authorized address inventory. The comparison constructs the proposed list in memory and never submits changes.
+
+For two complete lists, `addressChanges` counts distinct IPv4 addresses entering and leaving the unions, including network and broadcast addresses. Overlaps and duplicate ranges count once. Partial lists yield null. These counts describe address sets independently of inventory labels.
 
 ### Pool usage from timestamped samples
 
@@ -85,11 +93,15 @@ Replace `readings` with up to 576 samples across the selected pools.
 ]}
 ```
 
-Only the newest instant contributes. A missing pool at that instant stays unknown even if an earlier sample exists. Future timestamps, unselected pools and repeated keys at one instant fail. Provide authoritative usage, age limit, reserves, selected pools and additional worker demand. The provider read supplies configured limits only.
+The current scenario uses the newest instant. A missing pool at that instant stays unknown even if an earlier sample exists. Future timestamps, unselected pools and repeated keys at one instant fail. Provide authoritative usage, age limit, reserves, selected pools and additional worker demand. The provider read supplies configured limits only.
+
+To compare against sampled peaks, add `"peakWindow":{"start":1699999880,"end":1699999940,"cadenceSeconds":60}` beside `readings`. Supply 2–576 expected instants including both endpoints with a positive whole-second step. The end must have passed or equal collection time. In-window samples must align to that grid. The end uses the same freshness limit as the latest reading. Confirm that current capacity, reserves and demand apply throughout. Each pool uses its highest observed usage independently. A missing or null sample counts toward `missingSamples` and withholds a fit or exact additional budget. A known excess still rules out the request. With gaps, `overBy` measures the observed excess only.
 
 ### Login records in a sliding window
 
 Replace `start` and `end` with `"lastSeconds":180` for the 180 seconds before collection, excluding collection time. Profile and identity login times, event times and explicit window bounds also accept whole-second UTC timestamps such as `"2023-11-14T22:12:20Z"`. Fractional times fail to avoid introducing false matches through rounding. Keep independent authorized profile and event exports, explicit coverage for the intended window and consistent opaque owner and identity references.
+
+Each identity lists linked event positions in `beforeProfile` and `afterProfile` even when the event also matches the identity time. `maxLagSeconds` measures the largest observed positive difference from profile login, or null without a later link. Missing or out-of-window profile times withhold both lists. Ambiguous events never contribute. Partial exports describe observed links only.
 
 ### Storage partitions from individual object records
 
@@ -108,3 +120,5 @@ Use these options for two independent, same-instant inventories. Each row has on
 ```
 
 Choose 2–33 strictly increasing boundaries covering all supplied indices. Each adjacent pair defines a half-open interval. The collector totals up to 4,096 rows per export. An empty interval in a complete export contributes zero. A null byte count withholds that interval. A partial export withholds all its subtotals. You must provide a shared ordering, scope, capture instant and trustworthy coverage for both inventories.
+
+Complete object exports with known byte counts also produce `byIndex`. Use the same permanent object-to-index mapping in both exports. An index absent from a complete side contributes zero bytes there. Separate index shortages and excesses include every change even if the partition balances. The report lists the first 64 nonzero differences by ascending index and counts omitted rows. Missing bytes or partial coverage withhold this comparison. Partition-only manifests cannot establish index differences.

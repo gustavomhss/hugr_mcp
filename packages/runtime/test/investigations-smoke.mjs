@@ -24,8 +24,15 @@ async function checkPartialEvidence() {
   const source = id => scenario.sources.find(s => s.id === id);
   const counters = source("sentry/deploy_regression_report").data.traffic.counters;
   counters.push({ ...counters[0], route: "search" }); // only v2 has traffic on search
-  source("cloudflare/incident_triage").options.observations.interruptions =
-    [{ start: start + 1, end: start + 11 }]; // ends before the failed attempt
+  // Two interruptions inside the latency window, neither touching the failed
+  // attempt at start + 130. The first interruption is outside that window.
+  source("cloudflare/incident_triage").options.observations.interruptions = [
+    { start: start + 1, end: start + 11 },
+    { start: start + 120, end: start + 125 },
+    { start: start + 140, end: start + 230 },
+  ];
+  scenario.finance.statements = scenario.finance.statements.filter(s => s.provider !== "stripe");
+  scenario.billing = { stripe: { live: true, currency: "usd", customer: "cus_fixture" } };
   const incident = source("pagerduty/incident_health_snapshot");
   incident.query.minimumStableMinutes = 1;
   incident.data = {
@@ -42,7 +49,9 @@ async function checkPartialEvidence() {
   await writeFile(path, JSON.stringify(scenario), { flag: "wx", mode: 0o600 });
   const client = new Client({ name: "investigation-boundaries", version: "1" });
   const transport = new StdioClientTransport({
-    command: process.execPath, args: [launcher, "--investigate", path], cwd: directory, env, stderr: "pipe",
+    command: process.execPath, cwd: directory, stderr: "pipe",
+    args: ["--import", new URL("./investigations-preload.mjs", import.meta.url).href, launcher, "--investigate", path],
+    env: { ...env, STRIPE_SECRET_KEY: "synthetic" },
   });
   let logs = "";
   transport.stderr.on("data", chunk => { logs += chunk; });
@@ -71,6 +80,20 @@ async function checkPartialEvidence() {
     assert.equal(reported.metrics.impactedInWindow, 2);
     assert.equal(reported.metrics.impactedAtCutoff, 1);
     assert.deepEqual(reported.cutoffLabels, ["cart"]);
+    const latency = await ask("latency_spike");
+    const pair = latency.overlaps.find(r => r.related === "cloudflare/incident_triage");
+    assert.equal(pair.count, 2);
+    assert.equal(pair.totalSeconds, 95);
+    assert.deepEqual(pair.longest, { start: start + 140, end: start + 230, seconds: 90 });
+    const revenue = await ask("revenue_drop");
+    const captures = revenue.evidence.find(r => r.source === "stripe/charges");
+    assert.equal(captures.mode, "direct");
+    assert.equal(captures.metrics.deltaMinor, -500);
+    assert.equal(captures.metrics.beforeCaptures, 10);
+    assert.equal(captures.metrics.afterCaptures, 5);
+    assert.equal(captures.metrics.beforeAverageMinor, 100);
+    assert.equal(captures.metrics.afterAverageMinor, 100);
+    assert.equal(captures.metrics.afterPending, 1);
     assert.equal(logs, "");
   } finally { await client.close(); }
 }
@@ -145,7 +168,7 @@ try {
     } finally { await client.close(); }
   }
   await checkPartialEvidence();
-  console.log("PASS: 6 investigations, 2 output modes, 24 parity calls and 3 boundary cases, scoped rejection checks.");
+  console.log("PASS: 6 investigations, 2 output modes, 24 parity calls and 5 boundary cases, scoped rejection checks.");
 } finally {
   await rm(directory, { recursive: true, force: true });
 }

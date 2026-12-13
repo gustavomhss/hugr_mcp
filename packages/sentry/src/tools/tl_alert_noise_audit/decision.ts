@@ -10,8 +10,10 @@ export const input = z.strictObject({project:alias.describe("Project alias"), ..
 const incident = z.strictObject({id:alias, rule:alias.nullable(), opened:time});
 const stage = z.int().min(0).max(99);
 const send = z.strictObject({id:alias, incident:alias.nullable(), channel:alias.nullable(), stage:stage.nullable(), at:time});
+export const cadences = z.array(z.strictObject({rule:alias,channel:alias,stage,minimumSeconds:time.min(1)}))
+  .min(1).max(48).refine(rows => new Set(rows.map(r=>[r.rule,r.channel,r.stage].join(":"))).size===rows.length);
 export const source = z.strictObject({
-  project:alias, ...period,
+  project:alias, ...period, cadences:cadences.optional(),
   incidents:z.strictObject({coverage,rows:z.array(incident).max(48)}).describe("Incident identities and originating rules, including incidents opened before the export window"),
   sends:z.strictObject({coverage,rows:z.array(send).max(48)}).describe("Distinct sent notifications with stable send IDs"),
 }).refine(d => d.start < d.end && d.sends.rows.every(s => s.at >= d.start && s.at < d.end));
@@ -22,6 +24,9 @@ export const answer = z.strictObject({
   duplicateSends:count, unmatchedSendIds:z.array(alias).max(48),
   rules:z.array(z.strictObject({rule:alias, linkedSends:count, candidateRepeats:count})).max(48),
   repetitions:z.array(z.strictObject({rule:alias, incident:alias, channel:alias, stage,
+    intervalSeconds:z.array(time).min(1).max(47),
+    cadence:z.strictObject({minimumSeconds:time.min(1),earlyCount:count,
+      earlySends:z.array(z.strictObject({send:alias,at:time})).max(47)}).optional(),
     firstSend:alias, laterSends:z.array(alias).min(1).max(47)})).max(24),
 });
 type Result = z.infer<typeof answer>;
@@ -69,7 +74,17 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
     summary.linkedSends += sends.length;
     summary.candidateRepeats += sends.length-1;
     byRule.set(rule,summary);
-    if (sends.length > 1) repetitions.push({rule,incident,channel,stage,firstSend:sends[0]!.id,laterSends:sends.slice(1).map(s => s.id)});
+    if (sends.length < 2) continue;
+    const policy=data.cadences?.find(c=>c.rule===rule && c.channel===channel && c.stage===stage);
+    const later=sends.slice(1);
+    const intervalSeconds=later.map((s,i)=>s.at-sends[i]!.at);
+    const repetition:Result["repetitions"][number]={rule,incident,channel,stage,firstSend:sends[0]!.id,
+      laterSends:later.map(s=>s.id),intervalSeconds};
+    if (policy) {
+      const earlySends=later.filter((_,i)=>intervalSeconds[i]!<policy.minimumSeconds).map(s=>({send:s.id,at:s.at}));
+      repetition.cadence={minimumSeconds:policy.minimumSeconds,earlyCount:earlySends.length,earlySends};
+    }
+    repetitions.push(repetition);
   }
   const partial = data.incidents.coverage !== "complete" || data.sends.coverage !== "complete" || unmatchedSendIds.length > 0;
   const rules = [...byRule.values()].sort((a,b) => b.candidateRepeats-a.candidateRepeats || (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0));

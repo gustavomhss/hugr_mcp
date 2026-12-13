@@ -29,6 +29,8 @@ Historical reports retain each service's decision through the exclusive `cutoff`
 
 Hybrid. Supply the same incident and service selectors plus `account`. Read the opening timestamp and check service identity via `GET /incidents/{id}` (`incidents.read`). `GET /services/{id}` (`services.read`) supplies current policy and team IDs. Supply independently recorded `opening` policy and teams (null when unknown), up to 31 `previous` service intervals, `historyComplete`, and a `current` version with independently known start and matching policy/team IDs. A null current record limits the current observation to capture time and makes coverage partial. Use up to eight teams per record. The incident's present policy cannot establish its opening policy.
 
+The `summary` compares policy and teams independently against the incident. `differentSeconds` and `unknownSeconds` cover opening through capture, using exclusive interval ends. Gaps, overlaps, conflicts and missing values contribute unknown time. `atCapture` uses only the state at capture. Current-only reads leave the entire elapsed interval unknown.
+
 ## pagerduty/alert_grouping_diagnosis
 
 Hybrid. Set `account`, `service` alias, real `serviceId`, and `since <= start < end`. `GET /incidents` filters by service and incident creation from since through end (maximum 90 days, 26 incidents). `GET /incidents/{id}/alerts` supplies alert times and parent incident groups (100 alerts per incident, 48 in the comparison window). Both use `incidents.read`. Supply historical `versions` (up to 12), independent `reviews` (up to 64 by alert ID), `versionsComplete` and `reviewsComplete`.
@@ -38,6 +40,8 @@ The decision compares two adjacent versions. Each period retains its alert count
 ## pagerduty/oncall_program_health_audit
 
 Direct for the current team roster and explicitly selected schedules. Set `team` alias, real `teamId`, one to 12 unique `scheduleIds`, `start` and `end` in **Unix minutes** (up to 31 days). `GET /teams/{id}/members` (`teams.read`) returns up to 32 members. `GET /schedules/{id}` (`schedules.read`) supplies the final rendered entries with overrides already applied. Each schedule must belong to that team. Up to 96 whole-minute shifts across schedules are accepted. Off-roster assignments fail collection. The comparison describes scheduled time for the selected program, without reconstructing earlier membership or measuring response work.
+
+Each member's `sharePercent` uses their distinct scheduled minutes divided by the sum of all members' distinct minutes, rounded to two decimal places. It requires a complete roster, complete shifts and substitutions and a positive total. Otherwise all shares are null. A zero median leaves `above` unknown even when shares are available.
 
 ## Optional host discovery
 

@@ -14,19 +14,24 @@ const event = z.strictObject({id:alias,issue:alias,at:time});
 const transition = event.extend({action:z.enum(["resolved","reopened"])});
 export const source = z.strictObject({
   release:alias, environment:alias,
+  eventVersions:z.strictObject({previous:alias,rows:z.array(z.strictObject({event:alias,version:alias})).max(48)}).optional(),
   start:time.describe("Release time in Unix seconds, inclusive"),
   end:time.describe("Observation cutoff in Unix seconds, exclusive"),
   baseline:z.strictObject({coverage,rows:z.array(baseline).max(32)})
     .describe("State immediately before release. Unseen requires an explicit negative lifetime lookup."),
   occurrences:z.strictObject({coverage,rows:z.array(event).max(48)}),
   transitions:z.strictObject({coverage,rows:z.array(transition).max(48)}),
-}).refine(d => d.start < d.end && [...d.transitions.rows,...d.occurrences.rows].every(e => e.at >= d.start && e.at < d.end));
+}).refine(({eventVersions:v,occurrences,release})=>!v || (v.previous!==release &&
+  new Set(v.rows.map(r=>r.event)).size===v.rows.length &&
+  v.rows.every(r=>(r.version===release || r.version===v.previous) && occurrences.rows.some(e=>e.id===r.event))))
+  .refine(d => d.start < d.end && [...d.transitions.rows,...d.occurrences.rows].every(e => e.at >= d.start && e.at < d.end));
 
 const ids = z.array(alias).max(96);
 export const answer = z.strictObject({
   state:z.enum(["observed","partial","conflict","scope_mismatch","no_activity"]),
   newIssues:ids, resolvedInWindow:ids, transient:ids, recurring:ids, reopened:ids,
   continuing:ids, insufficientHistory:ids,
+  recurringByVersion:z.strictObject({previousVersion:alias,release:ids,previous:ids,unknown:ids}).optional(),
   // 16 baseline-only conflicts (two rows each), plus up to 48 occurrence and 48 transition issues.
   conflictingIssues:z.array(alias).max(112),
   netNewMinusResolved:z.int().min(-48).max(48).nullable(),
@@ -38,6 +43,8 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
   const result:Result = {state:"scope_mismatch",newIssues:[],resolvedInWindow:[],transient:[],recurring:[],
     reopened:[],continuing:[],insufficientHistory:[],conflictingIssues:[],netNewMinusResolved:null};
   if (query.release !== data.release || query.environment !== data.environment) return result;
+  const versions = data.eventVersions;
+  if (versions) result.recurringByVersion={previousVersion:versions.previous,release:[],previous:[],unknown:[]};
   const conflict = new Set<string>();
   const states = new Map<string,z.infer<typeof baseline>["state"]>();
   for (const row of data.baseline.rows) {
@@ -66,6 +73,7 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
       continue;
     }
     const timeline = events.filter(e => e.issue === issue);
+    const serving=new Set<"release"|"previous"|"unknown">();
     let seen = initial !== "unseen";
     let previouslyResolved = initial === "resolved";
     let resolved = false, recurred = false, reopened = false, occurred = false;
@@ -79,7 +87,11 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
       if (e.action === "occurrence") {
         occurred = true;
         seen = true;
-        if (previouslyResolved) recurred = true;
+        if (previouslyResolved) {
+          recurred = true;
+          const version=versions?.rows.find(r=>r.event===e.id)?.version;
+          serving.add(version===undefined ? "unknown" : version===data.release ? "release" : "previous");
+        }
       } else if (!seen || (e.action === "reopened" && !previouslyResolved)) {
         conflict.add(issue);
         break;
@@ -97,6 +109,7 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
     }
     if (resolved) result.resolvedInWindow.push(issue);
     if (recurred) result.recurring.push(issue);
+    for (const group of serving) result.recurringByVersion?.[group].push(issue);
     if (reopened) result.reopened.push(issue);
     if (initial === "open" && occurred && !recurred) result.continuing.push(issue);
   }

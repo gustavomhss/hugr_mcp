@@ -106,3 +106,47 @@ test("complete inline documents establish additions and removals only within the
   assert.deepEqual((await withStatements([report])).permissions.changes,[]);
   await assert.rejects(withStatements([report,report]));
 });
+
+test("RDS keeps complete daily CPU series when another database lacks an hour",async()=>{
+  const e=examples[cost], c=collectors[cost], {account,start}=e.options;
+  const databases=["A","B"].map(id=>({id,name:"db-"+id.toLowerCase(),resourceId:"db-"+id,stableSince:start}));
+  const options=c.config.parse({account,start,mode:"usage_only",databases});
+  const data=await c.collect(options,{...e,async aws(service,operation,input) {
+    assert.notEqual(service,"ce");
+    const r=await e.mock({service,operation,input});
+    if (service==="rds") {
+      const db=databases.find(d=>d.name===input.DBInstanceIdentifier);
+      Object.assign(r.DBInstances[0],{DBInstanceIdentifier:db.name,DbiResourceId:db.resourceId,
+        DBInstanceArn:"arn:aws:rds:"+e.region+":"+e.accountId+":db:"+db.name});
+    } else if (input.Dimensions[0].Value==="db-b") r.Datapoints.pop();
+    return r;
+  }});
+  const tool=await import("@hugr/aws-rds/decision/db_cost_optimizer");
+  assert.equal(data.usage,"partial");
+  assert.deepEqual(data.completeCpuIds,["A"]);
+  const report=tool.answer.parse(tool.analyze(e.query,tool.source.parse(data)));
+  assert.deepEqual(report.instances.map(r=>[r.id,r.cpuState,r.meanCpuBps,r.rank]),
+    [["A","observed",2000,null],["B","partial",null,null]]);
+  assert.throws(()=>tool.source.parse({...data,completeCpuIds:["B"]}));
+  delete data.completeCpuIds;
+  assert.equal(tool.analyze(e.query,tool.source.parse(data)).instances[0].meanCpuBps,null);
+});
+
+test("RDS brackets uneven declines and stops at missing minutes",async()=>{
+  const tool=await import("@hugr/aws-rds/decision/db_instance_health");
+  const e=examples[storage], c=collectors[storage];
+  const data=tool.source.parse(await c.collect(c.config.parse(e.options),{...e,async aws(service,operation,input) {
+    const r=await e.mock({service,operation,input});
+    if (r.Datapoints) r.Datapoints[0].Average=12010*1048576;
+    return r;
+  }}));
+  const review=horizonSeconds=>tool.answer.parse(tool.analyze({...e.query,horizonSeconds},data)).volumes[0];
+  assert.deepEqual(review(91).scenarioSeconds,{earliest:90,latest:92});
+  assert.equal(review(91).secondsToThreshold,null);
+  assert.deepEqual([89,90,91,92].map(h=>review(h).state),["beyond","inconclusive","inconclusive","within"]);
+  data.readings[0].freeMiB=11500;
+  assert.equal(review(91).state,"inconsistent");
+  data.readings.splice(1,1);
+  assert.equal(review(91).state,"gap");
+  assert.equal(review(91).scenarioSeconds,undefined);
+});

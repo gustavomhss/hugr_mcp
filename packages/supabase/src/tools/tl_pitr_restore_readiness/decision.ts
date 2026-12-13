@@ -8,6 +8,8 @@ export const description = "Which reported recovery point at or before an incide
 export const input = z.strictObject({
   project: alias.describe("Authorized project alias"),
   incidentAt: time.describe("Incident instant in Unix seconds"),
+  marginSeconds: z.int().min(0).max(31_536_000).optional()
+    .describe("Require a point at least this many seconds before the incident (default 0)"),
   toleranceSeconds: z.number().int().min(0).max(31_536_000).describe("Maximum permitted distance in seconds"),
 });
 const interval = z.strictObject({ start: time, end: time });
@@ -28,7 +30,7 @@ export const answer = z.strictObject({
 type Answer = z.infer<typeof answer>;
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): Answer {
-  const { project, incidentAt, toleranceSeconds } = input.parse(query);
+  const { project, incidentAt, marginSeconds = 0, toleranceSeconds } = input.parse(query);
   const s = source.parse(data);
   const issues: Answer["issues"] = [];
   if (project !== s.project) return { decision: "unknown", candidateAt: null, distanceSeconds: null, merged: [], issues: ["scope"] };
@@ -43,8 +45,9 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     if (last && start <= last.end + 1) last.end = Math.max(last.end, end);
     else merged.push({ start, end });
   }
-  const preceding = merged.filter(r => r.start <= incidentAt).at(-1);
-  const candidateAt = preceding ? Math.min(incidentAt, preceding.end) : null;
+  const cutoff = incidentAt - marginSeconds;
+  const preceding = merged.filter(r => r.start <= cutoff).at(-1);
+  const candidateAt = preceding ? Math.min(cutoff, preceding.end) : null;
   const distanceSeconds = candidateAt === null ? null : incidentAt - candidateAt;
   const decision = issues.length ? "unknown" : distanceSeconds === null ? "no_reported_point"
     : distanceSeconds <= toleranceSeconds ? "within" : "exceeds";

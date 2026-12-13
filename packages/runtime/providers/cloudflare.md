@@ -5,7 +5,7 @@ Use an account-restricted `CLOUDFLARE_API_TOKEN`, an empty connection object, an
 Use non-sensitive aliases. Keep identifiers, DNS values, destinations and independent records on the trusted host.
 Times are Unix seconds. Generated aliases are local to the snapshot. Completeness concerns the selected records returned
 by the API, subject to retention, ingestion lag and concurrent changes. Unsupported shapes, inconsistent pagination,
-read failures and overflows reject collection. No live account has been qualified.
+read failures and overflows reject collection, with the Worker lookup exception below. No live account has been qualified.
 
 ## First checks with less preparation
 
@@ -41,6 +41,9 @@ are mapped separately. Unsupported actor contexts stay unknown. Current membersh
 For unattended runs, `source.evidence.fields` can import `["history"]` from a trusted lifecycle ledger.
 Keep the account and audit window in host options. Use `end: null` only where the ledger explicitly establishes
 the link through its coverage cutoff. A gap between membership polls does not establish continuity.
+For events covered by complete history, `gapGroups` groups gaps by actor alias and kind.
+Each gap identifies the most recently ended link and elapsed seconds when its end falls inside
+history coverage and the link is unambiguous. A tie or conflicting link identity leaves both fields null.
 
 ## cloudflare/connectivity_investigation — direct
 
@@ -83,7 +86,11 @@ The collector retains the newest two distinct evaluation times per device, with 
 per time. Replayed rows deduplicate. A complete overlapping batch that omits a retained evaluation time or
 a cutoff moving backwards rejects the collection. A gap or partial batch breaks continuity. The analyzer reports
 partial history until every selected device has two distinct times within contiguous complete evidence.
-The history contains aliases, timestamps and outcomes. Each collection still verifies the device and rule IDs.
+A regression or persistent failure includes `failureRun` with its first observed failure, distinct failure
+count and preceding same-version pass if seen. Age limits apply to classification of the latest pair.
+The run can extend earlier within continuous evidence. A compact summary per device carries that history
+across batches. A change of version, unknown outcome or conflicting timestamp breaks the run. An overlap
+reaching into compacted history rebuilds from the overlap. The history contains aliases, timestamps and outcomes. Each collection still verifies the device and rule IDs.
 
 ## cloudflare/dns_incident_triage — direct
 
@@ -91,7 +98,10 @@ DNS Read covers [zone verification](https://developers.cloudflare.com/api/zones/
 [record lookup](https://developers.cloudflare.com/api/dns/records/methods/list/). Supply a zone ID, aliases and
 1–24 desired A, AAAA or CNAME rows with ASCII owner names and values. Map each unique owner and typed target
 to a distinct alias within its category. One page per owner/type, 48 total observed records. Unexpected targets
-get generated aliases beginning with `_extra`. This compares configured records, independent of public resolution.
+get generated aliases beginning with `_extra`. Add a boolean `proxied` to any desired row to require
+that proxy state for its owner, type and target. The set's `proxy` array compares matching destinations
+separately from missing or extra targets. Missing or conflicting flags leave the proxy state unknown.
+Omit `proxied` for address-only comparison. This compares configured records, independent of public resolution.
 
 ## cloudflare/sre_alert_investigation — partial
 
@@ -102,7 +112,10 @@ Up to eight triggers, four destinations each, 32 links, 48 receipts and eight pa
 The schema specifies 32-character limits for both IDs, while the response example uses hyphenated UUIDs.
 The reader accepts both spellings and compares the supplied strings exactly.
 Unlinked sends for the policy, unresolved links or windows older than 30 days make attempt coverage partial.
-A send alone never confirms receipt. Use partial receipt coverage if destination records are unavailable.
+Each trace reports seconds from the trigger to the first observed send and first valid receipt across
+attempts. Set host option `deadlineSeconds` (0–31536000) for an inclusive deadline measured from the
+trigger. Missing receipts and incomplete or inconsistent evidence leave deadline status unknown.
+A late confirmation still counts as received. A send alone never confirms receipt. Use partial receipt coverage if destination records are unavailable.
 
 For unattended runs, `source.evidence.fields` can import `["triggers","links","receipts"]`. Keep the
 policy, destination map, window and cutoff in host options. Import triggers from the event ledger and receipts
@@ -116,7 +129,9 @@ Supply a script name, version ID, environment aliases and up to 16 approved bind
 Resolve up to 16 declared D1 and KV bindings using [D1 Metadata Read](https://developers.cloudflare.com/api/d1/methods/get/)
 and [Workers KV Storage Metadata Read](https://developers.cloudflare.com/api/kv/namespaces/methods/get/).
 Other binding types are excluded. Generated binding and target aliases follow first occurrence in approval order,
-then declaration order. Failed lookups reject the snapshot. Deployment state and service health are outside scope.
+then declaration order. After validating the manifest, a denied or failed target read leaves that identity unknown
+and coverage partial. Verified targets and mapping discrepancies remain visible. A successful lookup
+returning the wrong identity still rejects the snapshot. Deployment state and service health are outside scope.
 
 ## Optional host shortcuts
 

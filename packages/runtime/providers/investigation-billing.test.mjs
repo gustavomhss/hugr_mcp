@@ -208,3 +208,32 @@ test("Vercel requires every Pacific date, including the short DST day, or indepe
   for (const dates of [["2025-03-04", "2025-03-04"], ["2025-03-16"], ["2025-02-30"]])
     await assert.rejects(run(dates));
 });
+
+test("Stripe separates capture count from mean value in the selected currency and creation period", async () => {
+  const review = async (n, amount, currency = "usd") => {
+    const c = structuredClone(only("stripe"));
+    c.billing.stripe.currency = currency;
+    const make = (count, at, value) => Array.from({ length: count }, (_, i) =>
+      ({ ...charge("ch_" + at + "n" + i, at, value), currency }));
+    const data = [...make(n, start, amount), { ...charge("ch_pending", start, 0), status: "pending", currency },
+      { ...charge("ch_zero", start, 0), currency }, { ...charge("ch_failed", start, 0), status: "failed", currency },
+      { ...charge("ch_other", start, 900), currency: "eur" }, ...make(10, baseline, 100)];
+    return ask(await investigate(c, { env, clock, fetchImpl: async () => page(data) }), revenue);
+  };
+  for (const [n, amount] of [[5, 100], [10, 50]]) {
+    const f = await review(n, amount);
+    const m = f.evidence[0].metrics;
+    assert.equal(f.coverage, "partial");
+    assert.equal(m.deltaMinor, -500);
+    assert.equal(m.deltaDisplay, "USD -5.00");
+    assert.match(f.explanation, /USD -5\.00/);
+    assert.deepEqual([m.beforeCaptures, m.afterCaptures], [10, n]);
+    assert.deepEqual([m.beforeAverageMinor, m.afterAverageMinor], [100, amount]);
+    assert.deepEqual([m.beforePending, m.afterPending, m.pending], [0, 1, 1]);
+    assert.equal(m.excludedCurrency, 1);
+  }
+  const noCaptures = (await review(0, 0, "jpy")).evidence[0].metrics;
+  assert.equal(noCaptures.afterCaptures, 0);
+  assert.equal(noCaptures.afterAverageMinor, null);
+  assert.equal(noCaptures.deltaDisplay, "JPY -1000");
+});

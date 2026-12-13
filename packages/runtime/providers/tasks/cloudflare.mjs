@@ -59,7 +59,7 @@ function accumulate(batch, schema, io) {
 }
 
 // Existing notices only. Prefix tokens are opaque aliases in a dated service inventory.
-const notice = obj({ id: alias, prefix: alias, at: time.nullable() });
+const notice = obj({ id: alias, prefix: alias, at: time.nullable(), endAt: time.optional() });
 const noticeBatch = rows(notice);
 const bgp = local("cf_service_notice_timeline",
   "Which recorded routing notices coincide with the service interruption under the dated inventory?",
@@ -68,7 +68,7 @@ const bgp = local("cf_service_notice_timeline",
       assignments: list(obj({ prefix: alias, active: period })) }),
     notices: noticeBatch, rememberNotices: z.literal(true).optional() },
   { service: alias, window: period, inventoryComplete: bool, noticesComplete: bool,
-    timeline: list(notice.extend({ classification: z.enum(["coincides", "outside_window", "not_assigned",
+    timeline: list(notice.extend({ overlapSeconds: time.optional(), classification: z.enum(["coincides", "outside_window", "not_assigned",
       "time_unknown", "assignment_unknown"]) })) },
   ["inventory", "notices"], async (o, io) => {
     const { service, window, inventory } = o;
@@ -82,6 +82,15 @@ const bgp = local("cf_service_notice_timeline",
     const timeline = notices.rows.map(n => {
       const t = n.at;
       check(t === null || t <= now);
+      if (n.endAt !== undefined) {
+        check(t !== null && t < n.endAt && n.endAt <= now);
+        const start = Math.max(window.start, t), end = Math.min(window.end, n.endAt);
+        const assignments = inventory.assignments.filter(a => a.prefix === n.prefix).map(a => a.active);
+        // Assignments can extend past collection time. Clip and union before counting.
+        const overlapSeconds = seconds(merge(assignments, { start, end }, Infinity));
+        return { ...n, overlapSeconds, classification: start >= end ? "outside_window" :
+          overlapSeconds ? "coincides" : inventory.complete ? "not_assigned" : "assignment_unknown" };
+      }
       const assigned = inventory.assignments.some(a => a.prefix === n.prefix && a.active.start <= t && t < a.active.end);
       return { ...n, classification: t === null ? "time_unknown" :
         t < window.start || t >= window.end ? "outside_window" : assigned ? "coincides" :
@@ -115,7 +124,9 @@ const campaign = local("cf_campaign_issue_queue",
   { ...account, dataset: alias, event: alias, indicators: rows(indicator, 24),
     issues: z.union([cases, flatCases]) },
   { dataset: alias, event: alias, issuesComplete: bool, indicatorsComplete: bool, open: list(linked),
-    resolved: list(linked), unknown: list(linked), noObservedIssue: list(alias) },
+    resolved: list(linked), unknown: list(linked), noObservedIssue: list(alias),
+    followUp: list(obj({ indicator: alias, status: z.enum(["open", "resolved_only", "no_issue", "uncertain"]) }), 24),
+    withoutOpenIssue: list(alias, 24) },
   ["indicators", "issues"], async o => {
     const { dataset, event, indicators } = o;
     const issues = groupCases(o.issues);
@@ -130,7 +141,14 @@ const campaign = local("cf_campaign_issue_queue",
       if (ids.length) buckets[row.state ?? "unknown"].push({ issue: row.id, indicators: ids });
       for (const id of ids) unmatched.delete(id);
     }
-    return { dataset, event, issuesComplete: issues.complete, indicatorsComplete: indicators.complete,
+    const followUp = selected.map(({ id }) => {
+      const linked = row => row.indicators.includes(id);
+      return { indicator: id, status: buckets.open.some(linked) ? "open" :
+        !issues.complete || buckets.unknown.some(linked) ? "uncertain" :
+          unmatched.has(id) ? "no_issue" : "resolved_only" };
+    });
+    const withoutOpenIssue = followUp.filter(r => ["resolved_only", "no_issue"].includes(r.status)).map(r => r.indicator);
+    return { dataset, event, followUp, withoutOpenIssue, issuesComplete: issues.complete, indicatorsComplete: indicators.complete,
       ...buckets, noObservedIssue: [...unmatched] };
   });
 
@@ -156,14 +174,15 @@ function resolve(row, snapshot) {
 }
 const routes = {
   kind: "hybrid", name: "cf_route_reference_changes", description:
-  "Which routes lost a unique tunnel-side reference between two account captures? Traffic is unobserved.",
+  "Which routes lost or recovered a unique tunnel-side reference between account captures? Traffic is unobserved.",
   config: obj({ accountId: tag, before: z.union([capture, checkpoint]) }),
   kinds: ["hybrid", "direct"],
   kindFor: o => o.before === "checkpoint" ? "direct" : "hybrid",
   historyKey: o => o.before === "checkpoint" ? { accountId: o.accountId } : null,
   answer: obj({ before: time, after: time, routesComplete: bool, tunnelsComplete: bool,
     routes: list(obj({ route: alias, before: match, after: match, change: z.enum(["new_ambiguity", "lost",
-      "switched", "unchanged", "pending", "route_removed", "route_added", "previously_unresolved"]) })) }),
+      "switched", "unchanged", "pending", "route_removed", "route_added", "previously_unresolved",
+      "ambiguity_resolved", "ambiguity_persistent", "reference_recovered"]) })) }),
   evidenceFields: ["before"],
   async collect({ accountId, before: source }, io) {
     const rolling = source === "checkpoint";
@@ -192,6 +211,9 @@ const routes = {
       const x = resolve(a.get(route), before), y = resolve(b.get(route), after);
       const change = x.state === "unresolved" || y.state === "unresolved" ? "pending" :
         x.state === "absent" ? "route_added" : y.state === "absent" ? "route_removed" :
+        x.state === "ambiguous" && y.state === "ambiguous" ? "ambiguity_persistent" :
+        x.state === "ambiguous" && y.state === "unique" ? "ambiguity_resolved" :
+        x.state === "lost" && y.state === "unique" ? "reference_recovered" :
         x.state !== "unique" ? "previously_unresolved" :
         y.state === "ambiguous" ? "new_ambiguity" : y.state === "lost" ? "lost" :
         x.candidates[0].side === y.candidates[0].side && x.candidates[0].tunnel === y.candidates[0].tunnel ?
@@ -241,6 +263,7 @@ const monitor = local("cf_observed_interruption_time",
     observations: z.union([intervals, buckets]) },
   { monitor: alias, window: period, gaps: list(period, 65), observedInterruptions: list(period, 128),
     coveredMinutes: z.number(), interruptedMinutes: z.number(), outsideCoverageMinutes: z.number(),
+    windowBounds: obj({ minMinutes: z.number(), maxMinutes: z.number(), minPercent: z.number(), maxPercent: z.number() }),
     percentOfCoverage: z.number().nullable(), interruptionsComplete: bool },
   ["observations"], async ({ monitor, window: selected, observations }, { now }) => {
     const window = selected.lastSeconds ? period.parse({ start: now - selected.lastSeconds, end: now }) : selected;
@@ -257,7 +280,12 @@ const monitor = local("cf_observed_interruption_time",
     }
     if (cursor < window.end) gaps.push({ start: cursor, end: window.end });
     const covered = seconds(coverage), interrupted = seconds(observedInterruptions);
-    return { monitor, window, gaps, observedInterruptions, coveredMinutes: covered / 60,
+    const duration = window.end - window.start;
+    const maximum = obs.interruptionsComplete ? interrupted + duration - covered : duration;
+    return { monitor, window, gaps, observedInterruptions,
+      windowBounds: { minMinutes: interrupted / 60, maxMinutes: maximum / 60,
+        minPercent: 100 * interrupted / duration, maxPercent: 100 * maximum / duration },
+      coveredMinutes: covered / 60,
       interruptedMinutes: interrupted / 60, outsideCoverageMinutes: (seconds(outages) - interrupted) / 60,
       percentOfCoverage: covered ? interrupted * 100 / covered : null, interruptionsComplete: obs.interruptionsComplete };
   });
@@ -321,7 +349,7 @@ const messages = local("cf_message_review_queue",
   { message: alias, asOf: time, ttlSeconds: count, findingsComplete: bool, historyComplete: bool,
     pending: count, references: list(obj({ address: alias, findings: list(alias), latest: list(alias, 96),
       ageSeconds: count.nullable(), verdict: verdict.nullable(),
-      status: z.enum(["expired", "inconclusive", "missing", "current", "partial_history"]) })) },
+      status: z.enum(["expired", "conflict", "inconclusive", "missing", "current", "partial_history"]) })) },
   ["findings", "history"], async (o, io) => {
     const { findings, message, ttlSeconds } = o;
     const { now } = io;
@@ -337,10 +365,11 @@ const messages = local("cf_message_review_queue",
       const recent = reviews.filter(r => r.at === at);
       const verdict = !recent.length ? null : recent.every(r => r.verdict === recent[0].verdict) ?
         recent[0].verdict : "inconclusive";
+      const conflict = recent.some(r => r.verdict === "clean") && recent.some(r => r.verdict === "malicious");
       const ageSeconds = recent.length ? now - at : null;
       return { address, findings: findings.rows.filter(r => r.address === address).map(sameId),
         latest: recent.map(sameId), ageSeconds, verdict, status: !recent.length ? "missing" :
-          ageSeconds >= ttlSeconds ? "expired" : verdict === "inconclusive" ? "inconclusive" :
+          ageSeconds >= ttlSeconds ? "expired" : conflict ? "conflict" : verdict === "inconclusive" ? "inconclusive" :
             history.complete ? "current" : "partial_history" };
     });
     if (o.rememberReviews) io.history.save(history);
@@ -356,7 +385,7 @@ const packages = local("cf_package_mode_changes",
     rememberApproval: z.literal(true).optional() }).refine(o => o.approved.reuseAt === undefined || o.rememberApproval),
   { zone: alias, package: alias, approvedAt: time, currentAt: time, approvedComplete: bool, currentComplete: bool,
     groups: list(obj({ group: alias, approved: mode, current: mode,
-      status: z.enum(["changed", "unchanged", "approved_only", "current_only", "pending"]) }), 96) },
+      status: z.enum(["changed", "unchanged", "approved_only", "current_only", "pending_approved", "pending_current", "pending"]) }), 96) },
   ["approved", "current"], async (o, io) => {
     const { zone, current } = o;
     const stored = o.rememberApproval ? prior(io, groups) : null;
@@ -375,12 +404,14 @@ const packages = local("cf_package_mode_changes",
       groups: union(a.keys(), b.keys()).map(group => {
         const x = a.get(group), y = b.get(group);
         return { group, approved: x?.mode ?? null, current: y?.mode ?? null,
-          status: !x ? "current_only" : !y ? "approved_only" : x.mode === null || y.mode === null ?
+          status: !x ? (approved.complete ? "current_only" : "pending_approved") :
+            !y ? (current.complete ? "approved_only" : "pending_current") : x.mode === null || y.mode === null ?
             "pending" : x.mode === y.mode ? "unchanged" : "changed" };
       }) };
   }, o => o.rememberApproval ? { zone: o.zone, package: o.package, at: o.approved.reuseAt ?? o.approved.at } : null);
 
 const statistics = obj({ series: alias, category: alias, window: period, percent: z.number().min(0).max(100),
+  rounding: obj({ decimals: z.int().min(0).max(9), rule: z.enum(["half_up", "half_even", "truncate"]) }).optional(),
   counts: obj({ category: count, total: count }).optional() });
 const measured = z.union([statistics, statistics.omit({ counts: true }).extend({
   partition: obj({ complete: z.literal(true), disjoint: z.literal(true),
@@ -397,8 +428,17 @@ const consistency = z.enum(["unavailable", "consistent", "inconsistent"]);
 function compareShare(s) {
   if (!s.counts) return "unavailable";
   const { category, total } = s.counts;
-  return total > 0 && category <= total && Math.abs(100 * category / total - s.percent) <= 0.000000500001 ?
+  if (total === 0 || category > total) return "inconsistent";
+  if (!s.rounding) return Math.abs(100 * category / total - s.percent) <= 0.000000500001 ?
     "consistent" : "inconsistent";
+  // Do the tie test on the exact ratio, even when the scaled numerator exceeds 2^53.
+  const { decimals, rule } = s.rounding;
+  const scale = 10 ** decimals;
+  const numerator = 100n * BigInt(category) * BigInt(scale), denominator = BigInt(total);
+  const whole = numerator / denominator, twiceRemainder = 2n * (numerator % denominator);
+  const up = rule !== "truncate" && (twiceRemainder > denominator ||
+    (twiceRemainder === denominator && (rule === "half_up" || whole % 2n === 1n)));
+  return Number(whole + BigInt(up)) / scale === s.percent ? "consistent" : "inconsistent";
 }
 const radar = local("cf_category_share_and_volume",
   "Did category volume increase along with its reported share for comparable periods of the same series?",
@@ -555,11 +595,11 @@ function compare(a, b, field) {
 }
 const waf = {
   name: "cf_custom_rule_changes", kind: "direct",
-  description: "Which custom rules changed enabled state, action or position since the approved version? Traffic effects unknown.",
+  description: "Which custom rules changed enabled state, action, position or expression text since the approved version? Traffic effects unknown.",
   config: obj({ accountId: tag, zoneId: tag, rulesetId: tag, approvedVersion: version }),
   answer: obj({ ruleset: alias, approvedVersion: version, currentVersion: version,
     rules: list(obj({ rule: alias, approved: state.nullable(), current: state.nullable(),
-      enabled: comparison, action: comparison, position: comparison }), 64) }),
+      enabled: comparison, action: comparison, position: comparison, expressionText: comparison }), 64) }),
   async collect({ accountId, zoneId, rulesetId, approvedVersion }, io) {
     const path = "/client/v4/zones/" + zoneId;
     const zone = await detail(io, path);
@@ -567,9 +607,10 @@ const waf = {
     async function load(suffix) {
       const r = await detail(io, path + "/rulesets/" + rulesetId + suffix);
       check(r.id === rulesetId && r.phase === "http_request_firewall_custom" && r.kind === "zone");
-      const rules = list(z.object({ id: tag, enabled: bool.optional(), action: z.string().min(1).optional() }), 64)
+      const rules = list(z.object({ id: tag, enabled: bool.optional(), action: z.string().min(1).optional(),
+        expression: z.string().min(1).max(16384).nullish() }), 64)
         .parse(r.rules);
-      const records = index(rules.map((row, i) => ({ id: row.id, state: {
+      const records = index(rules.map((row, i) => ({ id: row.id, expression: row.expression, state: {
         enabled: row.enabled ?? null, action: action.safeParse(row.action).data ?? null, position: i + 1 } })));
       return { records, version: version.parse(r.version) };
     }
@@ -580,8 +621,9 @@ const waf = {
     return { ruleset: token(rulesetId), approvedVersion, currentVersion: b.version,
       rules: union(a.records.keys(), b.records.keys()).map(id => {
         const approved = a.records.get(id)?.state ?? null, current = b.records.get(id)?.state ?? null;
-        if (a.version === b.version) check(JSON.stringify(approved) === JSON.stringify(current));
-        return { rule: token(id), approved, current, enabled: compare(approved, current, "enabled"),
+        const expressionText = compare(a.records.get(id), b.records.get(id), "expression");
+        if (a.version === b.version) check(isDeepStrictEqual(approved, current) && expressionText !== "changed");
+        return { rule: token(id), approved, current, expressionText, enabled: compare(approved, current, "enabled"),
           action: compare(approved, current, "action"), position: compare(approved, current, "position") };
       }) };
   },

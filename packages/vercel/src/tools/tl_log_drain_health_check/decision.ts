@@ -28,6 +28,11 @@ const row = z.strictObject({
 });
 export const answer = z.strictObject({
   decision: z.enum(["gaps", "all_received", "inconclusive", "empty", "wrong_scope"]),
+  deliveredCount: z.int().min(0).max(40),
+  deadline: z.strictObject({
+    status: z.enum(["missed", "met", "inconclusive", "empty"]),
+    lateCount: z.int().min(0).max(40), firstLateEvent: alias.nullable(), maxExcessSeconds: time.nullable(),
+  }),
   originComplete: z.boolean(), destinationComplete: z.boolean(), probe: source.shape.probe,
   firstGapAt: time.nullable(), conflicts: z.array(alias).max(80), events: z.array(row).max(40),
 });
@@ -37,6 +42,8 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const d = source.parse(data);
   const out: z.infer<typeof answer> = {
     decision: "wrong_scope", originComplete: false, destinationComplete: false,
+    deliveredCount: 0,
+    deadline: { status: "inconclusive", lateCount: 0, firstLateEvent: null, maxExcessSeconds: null },
     probe: "unknown", firstGapAt: null, conflicts: [], events: [],
   };
   if (q.project !== d.project || q.drain !== d.drain) return out;
@@ -75,5 +82,15 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     : !out.originComplete || !out.destinationComplete || out.conflicts.length ||
       out.events.some(r => r.status !== "received" && r.status !== "late") ? "inconclusive"
     : out.events.length ? "all_received" : "empty";
+  out.deliveredCount = out.events.filter(r => r.firstReceiptAt !== null).length;
+  // Events already have deterministic ID order, including equal emission times.
+  const late = out.events.filter(r => r.status === "late").sort((a, b) => a.emittedAt! - b.emittedAt!);
+  out.deadline = {
+    status: late.length || out.decision === "gaps" ? "missed"
+      : out.decision === "all_received" ? "met" : out.decision === "empty" ? "empty" : "inconclusive",
+    lateCount: late.length,
+    firstLateEvent: late[0]?.event ?? null,
+    maxExcessSeconds: late.length ? Math.max(...late.map(r => r.firstReceiptAt! - r.emittedAt! - q.graceSeconds)) : null,
+  };
   return out;
 }

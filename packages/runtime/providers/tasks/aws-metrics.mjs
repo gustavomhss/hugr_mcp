@@ -14,7 +14,7 @@ function check(ok) {
   if (!ok) throw new Error("Missing, inconsistent or out-of-scope AWS evidence");
 }
 
-async function pages(io, service, operation, args, consume) {
+async function pages(io, service, operation, args, consume, stopAfterPage) {
   const key = service === "logs" ? "nextToken" : "NextToken";
   const seen = new Set();
   let request = args;
@@ -24,6 +24,7 @@ async function pages(io, service, operation, args, consume) {
     if (response[key] === undefined) return page;
     const token = z.string().min(1).max(8192).parse(response[key]);
     check(!seen.has(token));
+    if (stopAfterPage?.(page)) return page;
     seen.add(token);
     request = { ...args, [key]: token };
   }
@@ -32,6 +33,7 @@ async function pages(io, service, operation, args, consume) {
 
 const levels = ["debug", "info", "warn", "error", "fatal"];
 const severity = z.enum(levels);
+const summaryBudget = obj({ maxPages: z.int().min(1).max(8), maxUnique: z.int().min(1).max(256) });
 const logs = {
   name: "aws_cloudwatch_select_recurring_errors",
   kind: "direct",
@@ -47,6 +49,7 @@ const logs = {
     start: stamp,
     end: stamp,
     minimum: severity,
+    summary: summaryBudget.optional(),
   }),
   answer: obj({
     start: stamp,
@@ -56,6 +59,13 @@ const logs = {
     duplicates: count,
     selected: count,
     pending: count,
+    summary: obj({
+      budget: summaryBudget,
+      coverage: z.enum(["complete", "partial"]),
+      counts: z.enum(["exact", "lower_bounds"]),
+      unique: count,
+      groups: z.array(obj({ group: count, occurrences: count })).max(256),
+    }).optional(),
     events: z.array(
       obj({
         event: count,
@@ -68,11 +78,11 @@ const logs = {
       }),
     ),
   }),
-  async collect({ logGroupName, filterPattern, start, end, minimum }, io) {
+  async collect({ logGroupName, filterPattern, start, end, minimum, summary }, io) {
     check(start < end && end <= io.now && end - start <= 86400);
     const events = new Map(),
       groups = new Map();
-    let duplicates = 0;
+    let duplicates = 0, truncated = false;
     const total = await pages(
       io,
       "logs",
@@ -105,7 +115,11 @@ const logs = {
             if (!prior.pages.includes(n)) prior.pages.push(n);
             continue;
           }
-          check(events.size < 64);
+          if (summary && events.size >= summary.maxUnique) {
+            truncated = true;
+            continue;
+          }
+          check(events.size < (summary?.maxUnique ?? 64));
           let body;
           try {
             body = JSON.parse(message);
@@ -140,19 +154,29 @@ const logs = {
           });
         }
       },
+      (page) => {
+        if (summary && page >= summary.maxPages) truncated = true;
+        return truncated;
+      },
     );
     const rows = [...events.values()];
+    const occurrences = (group) => rows.filter((r) => r.group === group).length;
     return {
       start,
       end,
       minimum,
       pages: total,
+      ...(summary && { summary: {
+        budget: summary, coverage: truncated ? "partial" : "complete",
+        counts: truncated ? "lower_bounds" : "exact", unique: rows.length,
+        groups: [...groups.values()].map((group) => ({ group, occurrences: occurrences(group) })),
+      } }),
       duplicates,
       selected: rows.filter((r) => r.group).length,
       pending: rows.filter((r) => r.status.startsWith("missing")).length,
-      events: rows.map(({ message, ...r }) => ({
+      events: summary ? [] : rows.map(({ message, ...r }) => ({
         ...r,
-        occurrences: r.group ? rows.filter((t) => t.group === r.group).length : null,
+        occurrences: r.group ? occurrences(r.group) : null,
       })),
     };
   },
@@ -373,6 +397,19 @@ const exported = obj({
   average: z.number(),
   samples: count,
 });
+const usedPeriod = obj({ row: count, at: stamp, samples: count, average: z.number() });
+function latencyPeaks(used, period, limitMs) {
+  let worst = null;
+  const runs = [];
+  for (const point of [...used].sort((a, b) => a.at - b.at)) {
+    if (!worst || point.average > worst.average) worst = point;
+    if (point.average <= limitMs) continue;
+    const previous = runs.at(-1);
+    if (previous?.end === point.at) previous.end += period;
+    else runs.push({ start: point.at, end: point.at + period });
+  }
+  return { limitMs, worst, runs };
+}
 const latency = {
   name: "aws_cloudwatch_window_latency",
   kind: "direct",
@@ -383,6 +420,7 @@ const latency = {
   config: obj({
     ...windowFields,
     source: z.enum(["aws", "export"]),
+    limitMs: z.number().nonnegative().optional(),
     rows: z.array(exported).max(96).optional(),
   }).refine((o) => (o.source === "export" ? !!o.rows : !o.rows)),
   answer: obj({
@@ -391,7 +429,12 @@ const latency = {
     samples: z.int(),
     missingSeconds: count,
     missing: z.array(stamp),
-    used: z.array(obj({ row: count, at: stamp, samples: count, average: z.number() })),
+    used: z.array(usedPeriod),
+    peaks: obj({
+      limitMs: z.number().nonnegative(),
+      worst: usedPeriod.nullable(),
+      runs: z.array(obj({ start: stamp, end: stamp })).max(24),
+    }).optional(),
     rejected: z.array(
       obj({
         row: count,
@@ -449,6 +492,7 @@ const latency = {
       samples,
       missing,
       missingSeconds: missing.length * o.period,
+      ...(o.limitMs !== undefined && { peaks: latencyPeaks(used, o.period, o.limitMs) }),
       used,
       rejected,
     };
@@ -499,6 +543,17 @@ function calendarStarts(o, now, span) {
   check(starts.length === windows);
   return starts;
 }
+function referencePosition(value, observations) {
+  if (value === null || observations.includes(null)) return null;
+  const ordered = [...observations].sort((a, b) => a - b);
+  const middle = Math.floor(ordered.length / 2);
+  return {
+    median: ordered.length % 2 ? ordered[middle] : ordered[middle - 1] / 2 + ordered[middle] / 2,
+    below: ordered.filter((v) => v < value).length,
+    above: ordered.filter((v) => v > value).length,
+  };
+}
+const position = obj({ median: z.number(), below: count, above: count }).nullable();
 const anomaly = {
   name: "aws_cloudwatch_compare_reference_bands",
   kind: "hybrid",
@@ -522,6 +577,8 @@ const anomaly = {
         outsidePrevious: z.boolean().nullable(),
         outsideCalendar: z.boolean().nullable(),
         equivalent: band,
+        calendarPosition: position,
+        previousPosition: position,
         disagree: z.boolean().nullable(),
       }),
     ),
@@ -537,7 +594,8 @@ const anomaly = {
     );
     for (const start of [prior, ...equivalentStarts]) grid({ ...o, start }, io);
     const recent = await averages(o, io),
-      previous = range(prior, await averages({ ...o, start: prior }, io)),
+      preceding = await averages({ ...o, start: prior }, io),
+      previous = range(prior, preceding),
       calendar = [];
     for (const start of equivalentStarts) calendar.push(await averages({ ...o, start }, io));
     return {
@@ -555,6 +613,8 @@ const anomaly = {
           at,
           value,
           equivalent,
+          calendarPosition: referencePosition(value, calendar.map((c) => c[i])),
+          previousPosition: referencePosition(value, preceding),
           outsidePrevious: a,
           outsideCalendar: b,
           disagree: a === null || b === null ? null : a !== b,
@@ -577,8 +637,10 @@ const port = z.int().min(0).max(65535);
 const protocol = z.enum(["tcp", "udp"]);
 const ipv4 = z.ipv4(),
   cidr = z.cidrv4();
+const limits = obj({ complete: z.boolean(), cidr, from: port, to: port }).refine((l) => l.from <= l.to);
+const client = { id: alias, ip: ipv4, limits: limits.optional() };
 const approvedCases = z
-  .array(obj({ id: alias, ip: ipv4, protocol, port }))
+  .array(obj({ ...client, protocol, port }))
   .min(1)
   .max(8)
   .refine((rows) => distinct(rows.map((r) => r.id)));
@@ -592,7 +654,7 @@ const deployment = obj({
       obj({
         name: alias,
         interface: eni,
-        allocations: z.array(allocation).max(24).optional(),
+        allocations: z.array(z.union([allocation, obj({ allocation, expectedPrivateIp: ipv4 })])).max(24).optional(),
       }),
     )
     .min(1)
@@ -616,7 +678,7 @@ const deployment = obj({
         protocol,
         port,
         clients: z
-          .array(obj({ id: alias, ip: ipv4 }))
+          .array(obj(client))
           .min(1)
           .max(8),
       }),
@@ -626,7 +688,7 @@ const deployment = obj({
     .optional(),
 }).refine(({ nodes, constraints = [], services = [] }) => {
   const names = nodes.map((n) => n.name);
-  const allocations = nodes.flatMap((n) => n.allocations ?? []);
+  const allocations = nodes.flatMap((n) => n.allocations ?? []).map((a) => a.allocation ?? a);
   return (
     distinct(names) &&
     distinct(nodes.map((n) => n.interface)) &&
@@ -658,7 +720,7 @@ const bindings = {
       obj({
         ...plan,
         targets: z
-          .array(obj({ allocation, expected: eni }))
+          .array(obj({ allocation, expected: eni, expectedPrivateIp: ipv4.optional() }))
           .min(1)
           .max(24)
           .refine((rows) => distinct(rows.map((r) => r.allocation))),
@@ -673,6 +735,10 @@ const bindings = {
       obj({
         allocation,
         expected: eni,
+        expectedPrivateIp: ipv4.optional(),
+        actualPrivateIp: ipv4.nullable().optional(),
+        interfaceMatches: z.boolean().nullable().optional(),
+        addressMatches: z.boolean().nullable().optional(),
         actual: eni.nullable(),
         rows: count,
         status: z.enum(["ambiguous", "missing", "unconfirmed", "consistent", "different"]),
@@ -684,7 +750,10 @@ const bindings = {
     const targets =
       plan.targets ??
       plan.nodes.flatMap((n) =>
-        (n.allocations ?? []).map((allocation) => ({ allocation, expected: n.interface })),
+        (n.allocations ?? []).map((a) => ({
+          ...(typeof a === "string" ? { allocation: a } : a),
+          expected: n.interface,
+        })),
       );
     const ids = targets.map((t) => t.allocation);
     const response = await io.aws("ec2", "describe-addresses", {
@@ -703,19 +772,25 @@ const bindings = {
       bindings: targets.map((t) => {
         const found = rows.filter((r) => r.AllocationId === t.allocation);
         const actual = found.length === 1 ? (found[0].NetworkInterfaceId ?? null) : null;
+        const required = t.expectedPrivateIp !== undefined;
+        const ip = found.length === 1 ? found[0].PrivateIpAddress : undefined;
+        const actualPrivateIp = required && ip !== undefined ? ipv4.parse(ip) : null;
+        const interfaceMatches = actual === null ? null : actual === t.expected;
+        const addressMatches = actualPrivateIp === null ? null : actualPrivateIp === t.expectedPrivateIp;
         return {
           ...t,
           actual,
+          ...(required && { actualPrivateIp, interfaceMatches, addressMatches }),
           rows: found.length,
           status: !found.length
             ? "missing"
             : found.length > 1
               ? "ambiguous"
-              : !actual
-                ? "unconfirmed"
-                : actual === t.expected
-                  ? "consistent"
-                  : "different",
+              : interfaceMatches === false || addressMatches === false
+                ? "different"
+                : interfaceMatches === null || (required && addressMatches === null)
+                  ? "unconfirmed"
+                  : "consistent",
         };
       }),
     };
@@ -770,6 +845,10 @@ const network = {
     revision: alias,
     divergent: count,
     inconclusive: count,
+    pending: z.array(obj({
+      interface: eni, field, reason: z.enum(["absent", "duplicate", "missing", "invalid"]),
+      pairs: z.array(count).max(60),
+    })).max(24),
     pairs: z.array(
       obj({
         rule: alias,
@@ -793,14 +872,22 @@ const network = {
         interfaces: nodes.map((name) => plan.nodes.find((n) => n.name === name).interface),
       }));
     const rows = await interfaces(io, [...new Set(rules.flatMap((r) => r.interfaces))]);
-    const pairs = [];
+    const pairs = [], pending = new Map();
     for (const { rule, field, relation, interfaces: ids } of rules) {
       for (const [i, left] of ids.entries())
         for (const right of ids.slice(i + 1)) {
           const [a, b] = [left, right].map((id) => rows.filter((r) => r.NetworkInterfaceId === id));
-          const known = [a, b].every(
-            (x) => x.length === 1 && fieldType[field].safeParse(x[0][field]).success,
-          );
+          let known = true;
+          for (const [id, matches] of [[left, a], [right, b]]) {
+            const reason = !matches.length ? "absent" : matches.length > 1 ? "duplicate"
+              : matches[0][field] == null ? "missing"
+              : !fieldType[field].safeParse(matches[0][field]).success ? "invalid" : null;
+            if (!reason) continue;
+            known = false;
+            const key = id + "/" + field;
+            if (!pending.has(key)) pending.set(key, { interface: id, field, reason, pairs: [] });
+            pending.get(key).pairs.push(pairs.length + 1);
+          }
           const equal = known ? a[0][field] === b[0][field] : null;
           const status = !known
             ? "inconclusive"
@@ -823,6 +910,7 @@ const network = {
     return {
       revision: plan.revision,
       pairs,
+      pending: [...pending.values()],
       divergent: pairs.filter((r) => r.status === "divergent").length,
       inconclusive: pairs.filter((r) => r.status === "inconclusive").length,
     };
@@ -903,6 +991,14 @@ async function readPacket(io, id) {
     ),
   };
 }
+function exceedsApproval(rule, approval) {
+  const prefix = Number(approval.cidr.split("/")[1]);
+  return rule.protocol === "all" || rule.from < approval.from || rule.to > approval.to ||
+    rule.cidrs.some((range) => {
+      const [base, bits] = range.split("/");
+      return Number(bits) < prefix || !contains(approval.cidr, base);
+    });
+}
 const ingress = {
   name: "aws_ec2_review_ingress_cases",
   kind: "hybrid",
@@ -925,7 +1021,9 @@ const ingress = {
       obj({
         id: alias,
         status: z.enum(["documented", "inconclusive", "no_match"]),
-        matches: z.array(obj({ group: sg, rules: z.array(count) })),
+        matches: z.array(obj({
+          group: sg, rules: z.array(count), excess: z.array(count).nullable().optional(),
+        })),
       }),
     ),
   }),
@@ -933,6 +1031,8 @@ const ingress = {
     check((o.source === "packet") === (o.packet !== undefined));
     if (o.packet) check(scoped(o.packet, io) && o.packet.interface === o.interface);
     const cases = serviceCases(o.cases, o.interface, io);
+    for (const c of cases) if (c.limits)
+      check(contains(c.limits.cidr, c.ip) && c.limits.from <= c.port && c.port <= c.limits.to);
     const { attached, groups, permissionOrdinals } = o.packet ?? (await readPacket(io, o.interface));
     const unresolved = [],
       usable = [];
@@ -949,15 +1049,15 @@ const ingress = {
       cases: cases.map((c) => {
         const matches = [];
         for (const g of usable) {
-          const rules = g.rules.flatMap((r, i) =>
-            (r.protocol === "all" || r.protocol === c.protocol) &&
-            c.port >= r.from &&
-            c.port <= r.to &&
-            r.cidrs.some((block) => contains(block, c.ip))
-              ? [permissionOrdinals?.get(g.group)[i] ?? i + 1]
-              : [],
-          );
-          if (rules.length) matches.push({ group: g.group, rules });
+          const rules = [], excess = c.limits?.complete ? [] : null;
+          for (const [i, r] of g.rules.entries()) {
+            if ((r.protocol !== "all" && r.protocol !== c.protocol) || c.port < r.from || c.port > r.to ||
+              !r.cidrs.some((block) => contains(block, c.ip))) continue;
+            const ordinal = permissionOrdinals?.get(g.group)[i] ?? i + 1;
+            rules.push(ordinal);
+            if (excess && exceedsApproval(r, c.limits)) excess.push(ordinal);
+          }
+          if (rules.length) matches.push({ group: g.group, rules, ...(c.limits && { excess }) });
         }
         return {
           id: c.id,

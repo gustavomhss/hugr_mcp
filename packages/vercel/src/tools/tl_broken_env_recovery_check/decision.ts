@@ -21,7 +21,7 @@ export const source = z.strictObject({
     rules: z.array(z.strictObject({ key: alias, required: z.boolean().describe("False means presence forbidden") })).max(24),
   }).describe("One policy effective for both builds, inclusive Unix seconds"),
   manifests: z.array(keys.extend({ deployment: alias })).max(12).describe("Presence captured at build time in Unix seconds"),
-  later: keys.nullable().describe("Optional independent environment capture after the revised build"),
+  later: keys.extend({ build: z.literal(true).optional() }).nullable().describe("Optional independent environment capture after the revised build"),
 });
 const presence = z.enum(["present", "absent", "unknown"]);
 const row = z.strictObject({
@@ -30,7 +30,7 @@ const row = z.strictObject({
 });
 export const answer = z.strictObject({
   decision: z.enum(["build_deviations", "build_matches", "unknown"]),
-  target: alias.nullable(), rows: z.array(row).max(24),
+  target: alias.nullable(), clearedAtLaterBuild: z.array(alias).max(24).optional(), rows: z.array(row).max(24),
   issues: z.array(z.enum(["scope", "deployment", "policy", "policy_partial", "baseline_manifest",
     "revised_manifest", "later_scope_or_time"])).max(7),
 });
@@ -79,5 +79,9 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const deviation = rows.some(r => r.revised !== "unknown" && (r.revised === "present") !== r.required);
   const decision = deviation ? "build_deviations" : rows.length && second?.coverage === "complete"
     && policy.coverage === "complete" ? "build_matches" : "unknown";
-  return answer.parse({ decision, target: a.target, rows, issues });
+  const followup = subsequent?.build && subsequent.at <= policy.through && policy.coverage === "complete"
+    ? { clearedAtLaterBuild: rows.filter(r => r.revised !== "unknown" && r.later !== "unknown" &&
+      (r.revised === "present") !== r.required && (r.later === "present") === r.required).map(r => r.key) }
+    : {};
+  return answer.parse({ decision, target: a.target, rows, issues, ...followup });
 }

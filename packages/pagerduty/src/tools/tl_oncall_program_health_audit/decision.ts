@@ -21,7 +21,7 @@ export const source = z.strictObject({
 const duration = z.number().int().min(0).max(527040);
 const memberResult = z.strictObject({
   member: id, uniqueMinutes: duration.nullable(), overlapMinutes: z.number().int().min(0).max(96 * 527040).nullable(),
-  above: z.boolean().nullable(),
+  above: z.boolean().nullable(), sharePercent: z.number().min(0).max(100).nullable(),
 });
 export const answer = z.strictObject({
   status: z.enum(["scope_mismatch", "window_uncovered", "conflict", "missing_shift", "insufficient_coverage", "zero_median", "compared"]),
@@ -75,10 +75,14 @@ export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.
   const members = [...pieces.keys()].sort().map((member): z.infer<typeof memberResult> => {
     const known = d.substitutionsComplete && d.members.find(m => m.member === member)!.shiftsComplete;
     const minutes = known ? merge(pieces.get(member)!) : { uniqueMinutes: null, overlapMinutes: null };
-    return { member, ...minutes, above: null };
+    return { member, ...minutes, above: null, sharePercent: null };
   });
   const values = members.flatMap(m => m.uniqueMinutes === null ? [] : [m.uniqueMinutes]).sort((a,b) => a - b);
   const n = values.length;
+  const total = values.reduce((sum, value) => sum + value, 0);
+  if (d.rosterComplete && n === members.length && total > 0) {
+    for (const m of members) m.sharePercent = Math.round(10000 * m.uniqueMinutes! / total) / 100;
+  }
   if (!d.rosterComplete || n < 5 || 5*n < 4*members.length)
     return { status: "insufficient_coverage", medianMinutes: null, members };
   const medianMinutes = (values[Math.floor((n-1)/2)]! + values[Math.floor(n/2)]!) / 2;
