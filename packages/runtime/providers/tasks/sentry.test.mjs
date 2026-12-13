@@ -148,7 +148,7 @@ test("backlog ranks post-removal volume in triage and marks truncated counts as 
   const edit=(r,path,q)=>{
     if (q.project) {
       r.body=r.body.slice(0,2);
-      for (const [i,row] of r.body.entries()) row.lastSeen=iso(now-10-i);
+      for (const row of r.body) row.lastSeen=iso(now-11);
     } else if (path.endsWith("/events/")) {
       const groupID=path.split("/").at(-3);
       if (groupID==="78") r.headers.set("link",'<x>; rel="next"; results="true"; cursor="more"');
@@ -230,4 +230,23 @@ test("Prevent separates critical and unclassified pending findings by authorized
   }))});
   assert.ok(Buffer.byteLength(JSON.stringify(full))<19000);
   assert.equal(full.inScope.pendingCritical,64);
+});
+
+test("backlog requires lastSeen to match the newest event on a complete list",async()=>{
+  const iso=offset=>new Date((tasks[backlog].now-offset)*1000).toISOString();
+  const read=async(lastSeen,more=false)=>{
+    const {issues:[issue]}=await run(backlog,{},(r,path,q)=>{
+      if (q.project) r.body=[{...r.body[0],lastSeen}];
+      else if (path.endsWith("/events/")) {
+        r.body=[{...r.body[0],dateCreated:iso(180)}];
+        if (more) r.headers.set("link",'<x>; rel="next"; results="true"; cursor="more"');
+      } else r.body.activity[0].dateCreated=iso(120);
+    });
+    return [issue.action,issue.eventsSinceRemoval,issue.removalCountBasis,issue.recentEvents];
+  };
+  for (const value of [iso(60),iso(180).replace(".000Z",".000001Z"),iso(181)])
+    assert.deepEqual(await read(value),["confirm",null,"unknown",1]);
+  assert.deepEqual(await read(iso(180)),["triage",0,"exact",1]);
+  assert.deepEqual(await read(iso(60),true),["triage",0,"at_least",1]);
+  assert.deepEqual(await read(iso(181),true),["confirm",null,"unknown",1]);
 });

@@ -155,7 +155,7 @@ function logConfig(extra, names) {
       z.literal("semantic").transform(()=>Object.fromEntries(names.map(n=>[n,n])))]),
   }).refine(o=>valid(o) && unique([o.marker,...Object.values(o.fields)]));
 }
-async function logs(o, io, limit) {
+async function logs(o, io, limit, preserveFractions=false) {
   const tag = a=>"tag["+a+", string]";
   const data = await rows(io,o,"events",{
     project:o.projectId,dataset:"logs",query:o.marker+':"'+o.value+'"',
@@ -165,6 +165,11 @@ async function logs(o, io, limit) {
     const read = a=>Object.hasOwn(row,tag(a)) ? row[tag(a)] : row[a];
     check(row.environment === o.environment && row.project === o.projectSlug && read(o.marker) === o.value);
     const record = {at:at(row.timestamp,o)};
+    if (preserveFractions) {
+      const fraction = (row.timestamp.match(/\.(\d+)/)?.[1] ?? "").replace(/0+$/,"");
+      check(fraction.length<=9);
+      if (fraction) record.subsecondNanos = Number(fraction.padEnd(9,"0"));
+    }
     for (const [name,a] of Object.entries(o.fields)) {
       const value = read(a);
       check(label.safeParse(value).success && value.trim());
@@ -208,11 +213,12 @@ const alerts = {
     const {project,start,end} = o;
     const incidents = [], sends = [];
     const rule = resolver(o.rules,"a",48), channel = resolver(o.channels,"c",48);
-    for (const r of await logs(o,io,48)) {
+    for (const r of await logs(o,io,48,true)) {
       check(/^(0|[1-9]\d?)$/.test(r.stage) && /^(0|[1-9]\d{0,9})$/.test(r.opened) && Number(r.opened)<=io.now);
       const incident = key("i",r.incident);
       incidents.push({id:incident,rule:rule(r.rule),opened:Number(r.opened)});
-      sends.push({id:key("s",r.send),incident,channel:channel(r.channel),stage:Number(r.stage),at:r.at});
+      sends.push({id:key("s",r.send),incident,channel:channel(r.channel),stage:Number(r.stage),at:r.at,
+        ...(r.subsecondNanos && {subsecondNanos:r.subsecondNanos})});
     }
     return {project,start,end,...(o.cadences && {cadences:o.cadences}),incidents:{coverage:o.coverage,rows:incidents},sends:{coverage:o.coverage,rows:sends}};
   }

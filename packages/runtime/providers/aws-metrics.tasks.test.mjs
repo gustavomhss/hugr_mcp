@@ -109,11 +109,12 @@ test("alarm uses the unique historical revision in force and rejects ambiguity",
     Period: 60, EvaluationPeriods: 2, DatapointsToAlarm: 2, Threshold: 75,
     ComparisonOperator: "GreaterThanThreshold", TreatMissingData: "missing",
   };
-  const evaluate = async (revisions, extra = {}) => {
+  const evaluate = async (revisions, extra = {}, pointUnit = "Percent") => {
     const revisionHistory = { ...connection, alarmName: base.alarmName, alarmAlias: base.alarmAlias,
       currentUpdatedAt: revision.effectiveUntil, createdAt: revision.effectiveFrom, complete: true,
       revisions, ...extra };
     const tool = await run(alarm, { options: { ...base, revisionHistory }, adjust(r) {
+      if (pointUnit !== "Percent") for (const point of r.Datapoints ?? []) point.Unit = pointUnit;
       if (r.MetricAlarms) Object.assign(r.MetricAlarms[0], {
         AlarmConfigurationUpdatedTimestamp: new Date(revision.effectiveUntil * 1000).toISOString(),
         Threshold: 90,
@@ -125,6 +126,9 @@ test("alarm uses the unique historical revision in force and rejects ambiguity",
   assert.equal(result.agreement, "consistent");
   assert.equal(result.observedBreaches, 2);
   assert.equal(result.revision, "previous");
+  const rate = { ...revision, Unit: "Bytes/Second" };
+  assert.equal((await evaluate([rate], {}, "Bytes/Second")).agreement, "consistent");
+  await assert.rejects(evaluate([rate], {}, "Bytes"));
   for (const [revisions, reason] of [[[], "configuration_missing"], [[revision, revision], "configuration_conflict"],
     [[revision, { ...revision, revision: "other" }], "configuration_conflict"]]) {
     const answer = await evaluate(revisions);
@@ -274,4 +278,29 @@ test("encrypted replay binds both traffic and latency thresholds to the captured
   }
   config.sources[0].options.limitMs++;
   await assert.rejects(replayBatch(config, { clock, env }), { code: "snapshot_mismatch" });
+});
+
+test("explicit Lambda inventory validates every returned ARN before reading reservations", async () => {
+  const options = { scopeAlias: "west", functions: [
+    { name: "demo-orders", alias: "orders" }, { name: "demo-ship", alias: "ship" },
+  ] };
+  const tool = await run(lambda, { options });
+  const result = await tool.invoke({ functionAlias: "orders", proposed: 70, floor: 100 }, signal);
+  assert.equal(result.structuredContent.findings.answer.reason, "reconciled");
+  assert.equal(result.structuredContent.findings.answer.margin, -10);
+  for (const corrupt of [
+    arn => arn.replace(connection.accountId, "999999999999"),
+    arn => arn.replace(connection.region, "us-west-2"),
+    arn => arn.replace("demo-ship", "demo-orders"),
+    () => null,
+  ]) {
+    const calls = [];
+    await assert.rejects(run(lambda, { options, calls, adjust(r) {
+      if (r.Functions && !r.NextMarker) {
+        const row = r.Functions[0];
+        row.FunctionArn = corrupt(row.FunctionArn);
+      }
+    } }), { code: "invalid_observation" });
+    assert.deepEqual(calls.map(c => c.operation), ["get-account-settings", "list-functions", "list-functions"]);
+  }
 });

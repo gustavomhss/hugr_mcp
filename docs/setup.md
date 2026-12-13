@@ -4,7 +4,7 @@ Use Node.js 22.12+ and a private directory. Choose a new filename for each run. 
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.1/hugr-mcp-experimental-1.0.0-rc.1.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/case.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.0.0-rc.2/hugr-mcp-experimental-1.0.0-rc.2.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/case.json"
 ```
 
 **Try an incident offline.** At the three prompts enter `investigate`, `demo`, then `all`. The wizard saves a synthetic case and prints an MCP client entry. Merge the `hugr` entry under your client's `mcpServers` and reconnect. Ask your agent to call `investigate_latency_spike` with `{}` and explain what changed after controlling for the traffic mix. Adjusted p95 rises from 100 ms to 900 ms. The example uses inline records, including local monitor observations, and requires no provider credentials.
@@ -27,7 +27,7 @@ Choose `investigate` first, then `api` and one question. Supply a non-sensitive 
 | --- | --- |
 | `revenue` | Stripe gross captures for one customer, currency and mode over two equal periods. |
 | `cost` | Select AWS account and region, Vercel team or Supabase project, alone or together. AWS requires explicit Cost Explorer charge acceptance. Use closed UTC midnight boundaries up to 182 days for AWS or Vercel. Vercel measures Pacific calendar dates. Supabase reports current add-on prices only. |
-| `deployment` | CloudWatch log group and Vercel project. Center equal windows on the change, up to 12 hours each side. Vercel reads deployment history from the start through collection. |
+| `deployment` | CloudWatch log group and Vercel project. Center equal windows on the change, up to 12 hours each side. Vercel reads production deployment history from the start through collection. For preview use [a local case](investigations.md#one-case-one-authorized-selection). |
 | `latency` | Sentry project and CloudWatch millisecond metric with exact dimensions. Use an even count of 2–48 closed minutes within the last 14 days. |
 | `incident` | PagerDuty incident, its service lookup and current impacts, plus one Sentry issue. Current impacts cannot establish historical recovery. |
 | `payment` | One Stripe PaymentIntent and one Sentry issue. Include intent creation and choose an end after expected launch so the Stripe cutoff fits. Sentry ends at setup time. |

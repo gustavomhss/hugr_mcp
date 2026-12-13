@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { analyze as access } from "@hugr/stripe/decision/entitlement_rollout_verifier";
-import { analyze as reconcile } from "@hugr/stripe/decision/ops_charge_refund_resolver";
+import { analyze as reconcile, diagnostic } from "@hugr/stripe/decision/ops_charge_refund_resolver";
 import { analyze as recover, answer } from "@hugr/stripe/decision/payment_failure_triage";
 import { collectors } from "./stripe.mjs";
 import { examples } from "./stripe.examples.mjs";
@@ -59,6 +59,31 @@ test("eligibility failures, access denial and invalid responses never become par
   for (const code of ["access_denied", "invalid_response", "read_limit", "not_found"])
     await assert.rejects(cohort(new CollectionFailure(code)), { code });
   await assert.rejects(cohort(Error("timeout")), /timeout/);
+});
+
+test("refund modes count action amounts toward capture without inflating pending", async () => {
+  const sample = examples[refund];
+  for (const amount of [700, 800]) {
+    const get = async (path, query) => {
+      const res = await sample.mock({ path, query });
+      if (path === "/v1/refunds") res.body.data.push({
+        ...res.body.data[0], id: "re_B", status: "requires_action", amount,
+      });
+      return res;
+    };
+    const ledger = reconcile(sample.query, await collect(refund, sample.options, get));
+    const data = await collect(refund, { mode: "refunds_only", live: false, id: sample.options.id }, get);
+    const result = diagnostic.analyze({ chargeId: data.chargeId, asOf: now }, data);
+    const over = amount > 700;
+    assert.equal(ledger.issues.includes("exceeds_capture"), over);
+    assert.equal(ledger.requiresActionMinor, amount);
+    assert.equal(result.coverage, over ? "inconsistent" : "complete");
+    assert.equal(result.confirmedMinor, over ? null : 300);
+    assert.equal(result.pendingMinor, over ? null : 0);
+    assert.equal(result.observedConfirmedMinor, 300);
+    assert.equal(result.observedPendingMinor, 0);
+    assert.deepEqual(result.requiresActionIds, [data.rows[1].id]);
+  }
 });
 
 test("reconciliation retains open action amounts until the same refund reaches a terminal state", async () => {

@@ -464,3 +464,76 @@ test("Webhook absence confirmations expire independently at the operator deadlin
   assert.deepEqual(legacy.rows[0].pending, ["deployment.error"]);
   await assert.rejects(run(key, o => { setup(o); o.destinations[0].confirmedAbsent.checks[0].checkedAt = now + 1; }));
 });
+
+test("Group assignment totals include differences past the 88 row limit", async () => {
+  const compare = members => run("access_group_restructure_audit", o => { delete o.plan; }, (r, path, q) => {
+    const [, , , group, type] = path.split("/");
+    if (!type) return Object.assign(r, { membersCount: members, projectsCount: 20 });
+    const start = Number(q.next ?? 0), total = type === "members" ? members : 20;
+    const count = Math.min(10, total - start);
+    r[type] = Array.from({ length: count }, (_, i) => type === "members"
+      ? { uid: group + (start + i), teamRole: "MEMBER" }
+      : { projectId: "prj_" + group + (start + i), role: "ADMIN" });
+    r.pagination = { count, next: start + count < total ? String(start + count) : null };
+  });
+  const answer = await compare(25);
+  assert.ok(answer.coverage.every(c => c.sourceComplete && c.destinationComplete));
+  assert.equal(answer.rows.length, 88);
+  assert.deepEqual(answer.rowSummary, { totalRows: 90, omittedRows: 2,
+    byState: { planned: 0, unexpected: 0, unverified: 0, not_applied: 0, difference: 90 } });
+  const exact = await compare(24);
+  assert.equal(exact.rows.length, 88);
+  assert.equal(exact.rowSummary, undefined);
+});
+
+test("Build stage union keeps current timings above 24 distinct stages", async () => {
+  const compare = n => run("build_cache_health", o => {
+    o.records.forEach((build, i) => {
+      build.stages = Array.from({ length: i === 3 ? n : 6 }, (_, j) => ({ stage: "stage" + i + j, seconds: j }));
+    });
+  });
+  const answer = await compare(7);
+  assert.deepEqual(answer.rowSummary, { totalRows: 25, omittedRows: 1 });
+  assert.equal(answer.rows.length, 24);
+  assert.deepEqual(answer.rows.slice(0, 7).map(r => r.seconds), [0, 1, 2, 3, 4, 5, 6]);
+  assert.ok(answer.rows.every(r => r.deltaSeconds === null && r.samples === (r.seconds === null ? 1 : 0)));
+  const exact = await compare(6);
+  assert.equal(exact.rows.length, 24);
+  assert.equal(exact.rowSummary, undefined);
+});
+
+test("Flag plan totals include transitions beyond 96 discovered definitions", async () => {
+  const compare = slug => run("feature_flag_deployment_state", o => {
+    o.plan.changes = slug ? [{ slug, from: "absent", to: "on" }] : [];
+  }, r => {
+    if (!r.flags) return;
+    r.status.flagCount = 48;
+    r.flags = Array.from({ length: 48 }, (_, i) => ({ slug: r.status.deploymentId + i, defaultValue: true }));
+  });
+  const exact = await compare();
+  assert.equal(exact.rows.length, 96);
+  assert.equal(exact.rowSummary, undefined);
+  for (const slug of ["aaaa", "zzzz"]) {
+    const answer = await compare(slug);
+    assert.equal(answer.rows.length, 96);
+    assert.deepEqual(answer.rowSummary, { totalRows: 97, omittedRows: 1,
+      byState: { planned: 0, unexpected: 96, unverified: 0, not_applied: 1 } });
+    assert.deepEqual(answer.unexpected, exact.unexpected);
+    assert.equal(answer.rows[0].state, slug === "aaaa" ? "not_applied" : "unexpected");
+  }
+});
+
+test("Omitted webhook events require current independent confirmation of absence", async () => {
+  const key = "webhook_registration_check", id = "vercel/" + key;
+  assert.match(collectors[id].description, /current independent check confirms absence, even for an omitted hook/);
+  const answer = await run(key, o => {
+    o.destinations = ["chat", "email"].map((destination, i) => ({
+      destination, webhookId: "hook_" + i, expected: ["deployment.error"],
+      confirmedAbsent: { validSeconds: 60, checks: [{ event: "deployment.error", checkedAt: tasks[id].now - 60 + i }] },
+    }));
+  }, hooks => { hooks.length = 0; });
+  assert.deepEqual(answer.rows, [
+    { destination: "chat", observed: false, shared: [], extra: [], missing: [], pending: ["deployment.error"] },
+    { destination: "email", observed: false, shared: [], extra: [], missing: ["deployment.error"], pending: [] },
+  ]);
+});

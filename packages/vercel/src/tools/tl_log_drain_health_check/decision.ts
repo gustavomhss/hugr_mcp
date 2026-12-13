@@ -63,7 +63,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   }
   out.conflicts.sort();
   const selected = d.emissions.filter(r => r.at >= q.start && r.at <= q.end);
-  for (const event of [...new Set(selected.map(r => r.event))].sort()) {
+  for (const event of new Set(selected.map(r => r.event))) {
     const times = new Set(d.emissions.filter(r => r.event === event).map(r => r.at));
     const emittedAt = times.size === 1 ? [...times][0]! : null;
     const matches = [...arrivals.values()].filter(r => r.event === event).sort((a, b) => a.at - b.at);
@@ -83,8 +83,9 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       out.events.some(r => r.status !== "received" && r.status !== "late") ? "inconclusive"
     : out.events.length ? "all_received" : "empty";
   out.deliveredCount = out.events.filter(r => r.firstReceiptAt !== null).length;
-  // Events already have deterministic ID order, including equal emission times.
-  const late = out.events.filter(r => r.status === "late").sort((a, b) => a.emittedAt! - b.emittedAt!);
+  out.events.sort((a, b) => (a.emittedAt ?? Number.MAX_SAFE_INTEGER) - (b.emittedAt ?? Number.MAX_SAFE_INTEGER)
+    || (a.event < b.event ? -1 : a.event > b.event ? 1 : 0));
+  const late = out.events.filter(r => r.status === "late");
   out.deadline = {
     status: late.length || out.decision === "gaps" ? "missed"
       : out.decision === "all_received" ? "met" : out.decision === "empty" ? "empty" : "inconclusive",

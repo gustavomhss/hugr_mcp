@@ -1,6 +1,6 @@
 # Operational interface for 1.x
 
-**1.0.0-rc.1 is a prerelease.** Pin the archive and verify its checksum before deployment. The [review baseline](../catalog/rc-contract.json) maps each of the 108 operational IDs to its exact MCP name and lists the six opt-in investigations separately. The [inventory](../catalog/inventory.json) remains authoritative for lifecycle status. The separate offline `hugr-mcp` command, its names and the `hugr/1` protocol keep their own release history.
+**1.0.0-rc.2 is a prerelease.** Pin the archive and verify its checksum before deployment. The [review baseline](../catalog/rc-contract.json) maps each of the 108 operational IDs to its exact MCP name and lists the six opt-in investigations separately. The [inventory](../catalog/inventory.json) remains authoritative for lifecycle status. The separate offline `hugr-mcp` command, its names and the `hugr/1` protocol keep their own release history.
 
 ## Which version matters?
 
@@ -46,12 +46,12 @@ Tool errors set `isError: true` with a text item containing JSON such as `{"erro
 
 From stable 1.0.0 onward, patches may fix defects within documented semantics. Minor releases may add opt-in commands, tools or optional fields that preserve existing valid calls, meanings and defaults. Consumers should tolerate additional output fields. Removing or renaming an interface, narrowing accepted input, changing required output, units, enum meanings, default access or evidence interpretation requires a new major version and migration instructions. Deprecations must identify a replacement and remain usable through 1.x. Document security corrections and provider-imposed limitations explicitly. Never silently widen account access.
 
-This RC establishes the baseline after [scope and timing corrections](https://github.com/gustavomhss/hugr_mcp/pull/74) and [diagnostic and investigation revisions](https://github.com/gustavomhss/hugr_mcp/pull/75) since beta 2. Recheck old assumptions about missing data, retries and time windows. Two additions in this candidate change operational answers.
+RC1 established the baseline after [scope and timing corrections](https://github.com/gustavomhss/hugr_mcp/pull/74) and [diagnostic and investigation revisions](https://github.com/gustavomhss/hugr_mcp/pull/75) since beta 2. Recheck old assumptions about missing data, retries and time windows. Two additions in RC1 changed operational answers.
 
 - `cloudwatch_error_recurrence` returns `groups[].distinctAfterAliases` for the second window. Missing aliases or incomplete window coverage leave the count unknown (`null`).
 - `vercel_deployment_retries` returns `successfulPreviewRevisions`. A successful preview does not establish production recovery.
 
-The launcher adds `--version` and `--upgrade-plan`. Saved beta answers may need fresh collection. See the [release notes](releases/v1.0.0-rc.1.md).
+RC1 added `--version` and `--upgrade-plan`. RC2 tightens input checks, corrects provider results and adds coverage details. Review the [affected tools and migration steps](releases/v1.0.0-rc.2.md) before switching. A readable snapshot can still contain an old calculation.
 
 Run from the checkout with frozen dependencies installed.
 

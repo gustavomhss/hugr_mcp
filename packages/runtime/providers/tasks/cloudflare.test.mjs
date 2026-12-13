@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
+import { bindTask } from "./bind.mjs";
 import { collectors } from "./cloudflare.mjs";
 import { tasks } from "./cloudflare.examples.mjs";
 
@@ -372,4 +373,38 @@ test("declared share rounding validates the exact count ratio including ties", a
   assert.equal((await review(3.12, "half_up", 32)).changeOccurrences, null);
   assert.equal((await review(16.66, "truncate", 6)).changeOccurrences, 1);
   await assert.rejects(review(33.33, "unsupported"));
+});
+
+test("Access binds 101 sole references and enforces independent page and byte limits", async () => {
+  const key = "identity_incident_triage", id = "cloudflare/" + key;
+  const { providerId } = tasks[id].options;
+  const bind = answer => bindTask(id, collectors[id], {
+    query: {}, kind: "direct", answer, sourceSha256: "a".repeat(64),
+  });
+  const inventory = (total, references = true) => run(key, undefined, (body, path, query) => {
+    if (!path.endsWith("/apps")) return;
+    const page = Number(query.page), start = (page - 1) * 50;
+    assert.equal(query.per_page, "50");
+    assert(page <= 8);
+    const count = Math.min(total - start, 50);
+    body.result = Array.from({ length: count }, (_, i) => ({
+      id: "00000000-0000-4000-8000-" + String(start + i).padStart(12, "0"),
+      ...(references ? { allowed_idps: [providerId] } : {}),
+    }));
+    body.result_info = { page, count, per_page: 50, total_count: total };
+  });
+  const answer = await inventory(101);
+  assert.equal(answer.applicationCount, 101);
+  assert.equal(new Set(answer.referencedBy).size, 101);
+  assert.deepEqual(answer.onlyReferenceMissing, answer.referencedBy);
+  assert.deepEqual(answer.noListedProviderPresent, answer.referencedBy);
+  const published = await bind(answer).invoke({}, new AbortController().signal);
+  assert.deepEqual(published.structuredContent.findings.answer, answer);
+  const unavailable = await inventory(400, false);
+  assert.equal(unavailable.referencesUnavailable.length, 400);
+  assert.deepEqual(unavailable.onlyReferenceMissing, []);
+  assert.doesNotThrow(() => bind(unavailable));
+  const oversized = await inventory(400);
+  assert.throws(() => bind(oversized), { code: "response_too_large" });
+  await assert.rejects(inventory(401), { code: "read_limit" });
 });

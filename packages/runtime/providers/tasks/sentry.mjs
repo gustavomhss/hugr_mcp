@@ -110,8 +110,9 @@ const backlog = {
         changes.some(c=>c.at===last.at && c.type!==last.type));
       const history=conflict ? "conflict" : body.activity.length<100 &&
         body.activity.some(a=>a.type==="first_seen") ? "first_seen_present" : "partial";
+      const newest=times.length ? Math.max(...times) : null;
       const consistent=lastSeenUs!==null && lastSeenUs<end*1e6 &&
-        (times.length ? lastSeenUs>=Math.max(...times) : lastSeenUs<start*1e6);
+        (newest===null ? lastSeenUs<start*1e6 : events.more ? lastSeenUs>=newest : lastSeenUs===newest);
       const action=!consistent || conflict ? "confirm" : !times.length ? "cleanup_review" :
         owner==="assigned" ? "owned" : "triage";
       // A tie with the removal has no known order. Retain only strictly later observations.

@@ -55,6 +55,10 @@ rules and incomplete grids leave the comparison unresolved. History covers only 
 second, with a 12-item bound including boundary records. This compares observed aggregates
 against the configured threshold and does not reproduce AWS evaluation internals.
 
+Use the AWS unit spelling in both current and historical rules. For example,
+a `Bytes/Second` alarm requests `Bytes/Second` and requires that unit on every
+returned point. The local series uses `BytesPerSecond` without rescaling values.
+
 ### An earlier version of the same alarm
 
 When the rule changed after the transition, add this host option. Supply up to eight closed, whole-second revisions from a trusted history of that single alarm incarnation. The host certifies the creation time, alias and completeness. A reused name or ARN alone cannot certify continuity.
@@ -170,6 +174,9 @@ Grant [lambda:GetAccountSettings](https://docs.aws.amazon.com/lambda/latest/api/
 and [lambda:GetFunctionConcurrency](https://docs.aws.amazon.com/lambda/latest/api/API_GetFunctionConcurrency.html).
 Provide `functions` as unique name/alias pairs for all regional functions (1–26).
 Regional listing reads function metadata, including potentially sensitive configuration.
+Before reading any reservation, the collector checks every returned `FunctionArn`
+against the configured account, region and listed name. An explicit list permits
+omitted ARNs. A conflicting or malformed ARN aborts collection.
 Only approved aliases and reservation counts enter the decision. The list must match
 the aliases' names and account function count. Mismatch yields incomplete coverage,
 more than 64 listed functions fails collection. An empty successful reservation read

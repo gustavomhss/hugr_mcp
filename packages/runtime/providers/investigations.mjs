@@ -93,6 +93,8 @@ async function prepare(raw) {
       check(Object.keys(rest).length === 1);
       local.push({ id, data: rest.data });
     } else {
+      // The Vercel collector reads production history exclusively.
+      if (role === "deployment") check(c.target === "production");
       remote.push({ id, ...rest });
     }
     // Require explicit service/environment aliases to match when the adapter has them.
@@ -142,13 +144,19 @@ export async function investigationPlan(raw) {
 
 const scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const measurement = period.extend({ serviceId: alias.optional() });
+const volume = z.int().min(0).max(1_000_000);
+const counts = obj({ requests: volume, withError: volume }).nullable();
 const evidence = obj({
   source: z.string(), provider: alias, mode: z.enum(["export", "collector", "statement", "local", "direct", "hybrid"]),
   state: z.enum(["unknown", "observed", "not_observed", "context"]), reason: alias,
   sourceSha256: z.string().regex(/^[a-f0-9]{64}$/), querySha256: z.string().regex(/^[a-f0-9]{64}$/),
   query: z.record(z.string(), scalar).optional(),
-  routeWindows: z.array(period.extend({ route: alias, deltaPercentagePoints: z.number().min(-100).max(100).nullable() })).max(24).optional(),
-  cutoffLabels: z.array(alias).max(8).optional(), unmatchedLabels: z.array(alias).max(24).optional(),
+  routeWindows: z.array(period.extend({
+    route: alias, deltaPercentagePoints: z.number().min(-100).max(100).nullable(),
+    release: counts, previous: counts, minimumRequests: volume.min(1).optional(), sufficientVolume: z.boolean().nullable().optional(),
+  })).max(24).optional(),
+  cutoffLabels: z.array(alias).max(8).optional(), unknownCutoffLabels: z.array(alias).max(8).optional(),
+  unmatchedLabels: z.array(alias).max(24).optional(),
   metrics: z.record(z.string(), scalar), labels: z.array(z.string()).max(12), omittedLabels: z.int().nonnegative(),
 });
 const findings = obj({
@@ -240,7 +248,10 @@ function describe(name, usable) {
     payments.failedOnly + " " + paymentUnit + " had only failed attempts and " + payments.recovered + " recovered by cutoff."
       + (payments.failedOnly && !payments.timedFailures ? " No failure timestamps in the case support an overlap." : "");
   if (impacts?.impactedInWindow !== undefined) return "Confirmed impact affected "
-    + impacts.impactedInWindow + " services during the window and " + impacts.impactedAtCutoff + " at the incident cutoff.";
+    + impacts.impactedInWindow + (impacts.impactedInWindow === 1 ? " service" : " services") + " during the window."
+    + (impacts.unknownAtCutoff && !impacts.impactedAtCutoff ? ""
+      : " Confirmed impact at the incident cutoff affected " + impacts.impactedAtCutoff
+        + (impacts.impactedAtCutoff === 1 ? " service." : " services."));
   if (impacts) return impacts.impacted + " services reported impacted at the observation point.";
   const rates = metrics("release"), counts = metrics("errors");
   if (name === "investigate_deployment_regression") return [
@@ -259,6 +270,7 @@ function describe(name, usable) {
 
 function summarize(name, c, records, detail, origin) {
   const p = profiles[name], gaps = [], timeline = [], usable = new Map(), rows = [];
+  const warnings = [];
   for (const role of inputs(p)) {
     const item = records.get(role), source = origin(role);
     if (role === "addons" && !item) continue;
@@ -273,9 +285,16 @@ function summarize(name, c, records, detail, origin) {
       gaps.push({ source, reason: inside.length ? "partly_outside_window" : "outside_window" });
       continue;
     }
+    const lowVolume = item.routeWindows?.filter(w => w.sufficientVolume === false);
+    if (lowVolume?.length) warnings.push("Insufficient request volume in " + lowVolume.length
+      + (lowVolume.length === 1 ? " route window." : " route windows.")
+      + " Each version requires at least " + lowVolume[0].minimumRequests + (lowVolume[0].minimumRequests === 1 ? " request." : " requests."));
+    if (item.metrics.unknownAtCutoff) warnings.push("Impact status at the incident cutoff is unknown for "
+      + item.metrics.unknownAtCutoff + " of " + item.metrics.services + (item.metrics.services === 1 ? " listed service." : " listed services."));
     if (item.state === "unknown") gaps.push({ source, reason: item.reason });
     else usable.set(role, { ...item, ranges: inside });
-    if (item.metrics.pending || item.metrics.gaps || item.metrics.unmatched || item.metrics.unresolved || item.metrics.unresolvedOrders
+    if (lowVolume?.length && item.state !== "unknown") gaps.push({ source, reason: "insufficient_volume" });
+    else if (item.metrics.pending || item.metrics.gaps || item.metrics.unmatched || item.metrics.unresolved || item.metrics.unresolvedOrders
         || item.metrics.pendingAttempts || item.metrics.moreEvents || item.metrics.partialPaths || item.metrics.environmentVerified === false || item.metrics.complete === false) {
       if (item.state !== "unknown") gaps.push({ source, reason: "incomplete_coverage" });
     }
@@ -327,6 +346,7 @@ function summarize(name, c, records, detail, origin) {
   if (usable.get("vercelCost")?.mode === "direct") {
     explanation += " Compare calendar dates only. Vercel bills on Pacific days and AWS uses UTC.";
   }
+  if (warnings.length) explanation += " " + warnings.join(" ");
   if (overlaps.length && outcome === "observed") explanation += " Positive measurement windows overlap across providers.";
   if (name === "investigate_latency_spike" && present.length) {
     explanation += " Measurement windows do not establish spike onset.";

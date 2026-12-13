@@ -37,8 +37,8 @@ const workLog = obj({
 });
 const loggedPair = obj({id:alias,partition:alias,unit:alias,before:workLog,after:workLog});
 function countWork({id,partition,unit,before,after}) {
-  const terminals = new Set(), duplicates = [];
-  function summarize({events,...interval}) {
+  const duplicates = [];
+  function summarize({events,...interval},priorJobs) {
     const totals = {admitted:0,completed:0,otherTerminal:0};
     const jobs = new Map();
     for (const {job,at,kind} of events) {
@@ -48,16 +48,17 @@ function countWork({id,partition,unit,before,after}) {
       check(seen[transition] === undefined);
       seen[transition] = at;
       check(seen.arrival === undefined || seen.terminal === undefined || seen.arrival <= seen.terminal);
-      if (transition === "terminal") {
-        if (terminals.has(job)) duplicates.push(job);
-        terminals.add(job);
-      }
+      if (transition === "arrival") {
+        // Any prior event means this execution was already admitted or ended.
+        check(!priorJobs?.has(job));
+      } else if (priorJobs?.get(job)?.terminal !== undefined) duplicates.push(job);
       jobs.set(job,seen);
       totals[kind]++;
     }
-    return window.parse({...interval,partition,unit,...totals});
+    return {counts:window.parse({...interval,partition,unit,...totals}),jobs};
   }
-  const first = summarize(before), second = summarize(after);
+  const {counts:first,jobs} = summarize(before);
+  const {counts:second} = summarize(after,before.end === after.start ? jobs : undefined);
   return {id,before:first,after:second,duplicates:duplicates.sort()};
 }
 const residual = w => w.complete ? w.opening + w.admitted - w.completed - w.otherTerminal - w.closing : null;
@@ -516,7 +517,7 @@ const handoff = {
   answer:obj({ previousAt:epoch,observedAt:epoch,priorComplete:z.boolean(),cutoff:severity,
     rows:z.array(obj({id:alias,priorPresent:z.boolean(),before:severity.nullable(),after:severity.nullable(),
       updatedAtMs:z.int().nullable(),updatedSinceReview:z.boolean().nullable(),state:z.enum(["missing_current","unknown_history","new_above","new_below",
-        "temporal_conflict","crossed_up","crossed_down","still_above","still_below"]),
+        "temporal_conflict","temporal_tie","crossed_up","crossed_down","still_above","still_below"]),
     })).max(24),
   }),
   async collect({cutoff,previous:p,selected,detectorId,trackReview},io) {
@@ -555,10 +556,12 @@ const handoff = {
       const old = p.findings.find(e => e.findingId === findingId);
       const before = old?.severity ?? null, after = row?.Severity ?? null;
       const updatedAtMs = row ? timestamp(row.UpdatedAt) : null;
-      const updatedSinceReview = row ? updatedAtMs > p.at*1000 : null;
+      const tied = updatedAtMs === p.at*1000;
+      const updatedSinceReview = row && !tied ? updatedAtMs > p.at*1000 : null;
       const state = after === null ? "missing_current"
         : !old && p.complete ? (after >= cutoff ? "new_above" : "new_below")
         : before === null ? "unknown_history"
+        : before !== after && tied ? "temporal_tie"
         : before !== after && updatedAtMs < p.at*1000 ? "temporal_conflict"
         : after >= cutoff ? (before < cutoff ? "crossed_up" : "still_above")
         : before >= cutoff ? "crossed_down" : "still_below";
@@ -588,10 +591,10 @@ function latestAssignments({changes,...roster}) {
     check(at <= roster.at && !seen.has(key));
     seen.add(key);
     const prior = latest.get(row.id);
-    if (!prior || prior.at < at) latest.set(row.id,{at,row});
+    if (!prior || prior.at < at) latest.set(row.id,{at,...row});
   }
   check(latest.size <= 48);
-  return {...roster,rows:[...latest.values()].map(v => v.row)};
+  return {...roster,rows:[...latest.values()]};
 }
 const tickets = {
   name:"aws_inspector_ticket_handoff",kind:"local",evidenceFields:["alerts","roster"],
@@ -601,6 +604,8 @@ const tickets = {
   answer:obj({scope:alias,alertsAt:epoch,rosterAt:epoch,asOf:epoch,alertsComplete:z.boolean(),rosterComplete:z.boolean(),
     filters,unmatchedRoster:z.array(alias),rows:z.array(alert.extend({
       mismatch:z.array(field),missing:z.array(field),owner:alias.nullable(),dueAt:epoch.nullable(),
+      assignmentAt:epoch.optional(),assignmentBeforeOpening:z.literal(true).optional(),
+      dueBeforeOpening:epoch.optional(),
       state:z.enum(["excluded","missing_data","roster_unknown","unassigned","missing_deadline","overdue","scheduled"]),
     })).max(24),
   }),
@@ -611,14 +616,22 @@ const tickets = {
       check(a.openedAt === undefined || a.openedAt <= alerts.at);
       const missing = field.options.filter(k => a[k] === null);
       const mismatch = field.options.filter(k => a[k] !== null && !filters[k].includes(a[k]));
-      const predatesOpening = a.openedAt !== undefined && roster.at < a.openedAt;
-      const link = predatesOpening ? undefined : roster.rows.find(t => t.id === a.id);
-      const owner = link?.owner ?? null, dueAt = link?.dueAt ?? null;
+      const link = roster.rows.find(t => t.id === a.id);
+      const chronology = {};
+      if (link?.at !== undefined) chronology.assignmentAt = link.at;
+      if (link && a.openedAt !== undefined) {
+        if ((link.at ?? roster.at) < a.openedAt) chronology.assignmentBeforeOpening = true;
+        if (link.dueAt !== null && link.dueAt < a.openedAt) chronology.dueBeforeOpening = link.dueAt;
+      }
+      const owner = chronology.assignmentBeforeOpening ? null : link?.owner ?? null;
+      const conflict = chronology.assignmentBeforeOpening || chronology.dueBeforeOpening !== undefined;
+      const dueAt = conflict ? null : link?.dueAt ?? null;
       const state = mismatch.length ? "excluded" : missing.length ? "missing_data"
+        : conflict ? "roster_unknown"
         : !link && (!roster.complete || roster.at < (a.openedAt ?? alerts.at)) ? "roster_unknown"
         : owner === null ? "unassigned" : dueAt === null ? "missing_deadline"
         : dueAt < io.now ? "overdue" : "scheduled";
-      return {...a,mismatch,missing,owner,dueAt,state};
+      return {...a,mismatch,missing,owner,dueAt,...chronology,state};
     }).sort(byId);
     return {scope:alerts.scope,alertsAt:alerts.at,rosterAt:roster.at,asOf:io.now,
       alertsComplete:alerts.complete,rosterComplete:roster.complete,filters,rows,

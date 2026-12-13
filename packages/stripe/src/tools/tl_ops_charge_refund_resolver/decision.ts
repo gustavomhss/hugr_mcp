@@ -157,12 +157,12 @@ function summarizeCurrent(query: z.infer<typeof input>, data: z.infer<typeof cur
     throw Error("outside_observation");
   }
   const rows = [...data.rows].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  const sum = (state: "confirmed" | "pending") =>
+  const sum = (state: "confirmed" | "pending" | "requires_action") =>
     rows.reduce((n, row) => row.state === state ? n + row.amountMinor : n, 0);
   const observedConfirmedMinor = sum("confirmed"), observedPendingMinor = sum("pending");
   const unknownIds = rows.filter(r => r.state === "unknown").map(r => r.id);
   const requiresActionIds = rows.filter(r => r.state === "requires_action").map(r => r.id);
-  const coverage = observedConfirmedMinor + observedPendingMinor > data.capturedMinor ? "inconsistent"
+  const coverage = observedConfirmedMinor + observedPendingMinor + sum("requires_action") > data.capturedMinor ? "inconsistent"
     : data.interruption || unknownIds.length ? "partial" : "complete";
   return currentAnswer.parse({
     mode: data.mode, currency: data.currency, capturedMinor: data.capturedMinor, coverage,

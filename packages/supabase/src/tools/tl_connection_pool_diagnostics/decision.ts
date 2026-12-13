@@ -1,24 +1,25 @@
 import { z } from "zod";
 
 export const description = "Which selected pool sides show high utilization and a positive queue in at least two consecutive minute buckets? Local project readings only, not individual wait durations or causation.";
-const alias = z.string().min(1).max(24).regex(/^[a-zA-Z0-9_-]+$/);
+const alias = z.string().min(1).regex(/^[a-zA-Z0-9_-]+$/);
+const project = alias.max(32);
 const minute = z.int().min(0).max(4_102_444_740).multipleOf(60);
 const minutes = z.int().min(1).max(10);
 const count = z.int().min(0).max(1_000_000_000);
-const series = z.strictObject({ pool: alias, side: z.enum(["client", "server"]) });
+const series = z.strictObject({ pool: alias.max(24), side: z.enum(["client", "server"]) });
 const sample = series.extend({ minute });
 const coverage = z.enum(["complete", "partial"]);
 const key = (row: z.infer<typeof series>) => row.pool + "/" + row.side;
 
 export const input = z.strictObject({
-  project: alias.describe("Authorized project alias"),
+  project: project.describe("Authorized project alias"),
   start: minute.max(4_102_444_200).describe("First minute start in Unix seconds, divisible by 60"),
   minutes: minutes.describe("Number of consecutive one-minute buckets to review"),
   reviewAtPercent: z.int().min(1).max(100).describe("Inclusive connection utilization threshold in percent"),
 });
 
 export const source = z.strictObject({
-  project: alias,
+  project,
   series: z.array(series).min(1).max(4),
   utilization: z.strictObject({
     coverage, rows: z.array(sample.extend({ connections: count, capacity: count })).max(40),

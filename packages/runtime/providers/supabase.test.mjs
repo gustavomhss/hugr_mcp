@@ -202,3 +202,34 @@ test("migration negatives require matching project environment and collection ti
     await assert.rejects(check({ ...negativeReceipt, ...mismatch }));
   }
 });
+
+test("pool project aliases match the host limit independently of the pool alias", async () => {
+  const { options, query } = examples[pool];
+  for (const project of ["production-analytics-east", "p".repeat(32)]) {
+    const result = await run(pool, undefined, { ...options, project }, { ...query, project });
+    assert.equal(result.decision, "persistent_observed");
+  }
+  assert.equal(collectors[pool].config.safeParse({ ...options, project: "p".repeat(33) }).success, false);
+  assert.equal(collectors[pool].config.safeParse({ ...options, pool: "p".repeat(25) }).success, false);
+});
+
+test("one-shot fleet costs require closed periods before any project lookup", async () => {
+  const { options, now } = examples[cost];
+  const shift = seconds => {
+    const copy = structuredClone(options);
+    for (const period of [copy.before, copy.after, copy.budgets]) {
+      period.start += seconds;
+      period.end += seconds;
+    }
+    return copy;
+  };
+  const offset = now - options.after.end;
+  const closed = shift(offset);
+  assert.equal((await run(cost, undefined, closed)).decision, "compared");
+  const future = shift(86400);
+  const io = { now, get() { assert.fail("unexpected project lookup"); } };
+  for (const input of [future, shift(offset + 1), { ...closed, before: future.before },
+    { ...closed, budgets: future.budgets }, { ...future, projects: "organization", before: "unavailable" }]) {
+    await assert.rejects(collectors[cost].collect(collectors[cost].config.parse(input), io), /inconsistent/);
+  }
+});

@@ -404,3 +404,93 @@ test("latency projection uses exact sample percentiles when the same histogram b
   assert.equal(projected.metrics.p95Method, "samples");
   assert.deepEqual(projected.labels, ["checkout"]);
 });
+
+test("deployment preview accepts exports and rejects remote plans before any production read", async () => {
+  const c = structuredClone(example);
+  delete c.finance;
+  c.target = "preview";
+  c.sources = [source(c, "errors"), source(c, "deployment")];
+  const local = await ask(await investigate(c, offline), "deployment_regression");
+  assert.equal(local.target, "preview");
+  assert.equal(row(local, "deployment").metrics.persistent, 0);
+  assert.equal(row(local, "deployment").metrics.recovered, 0);
+
+  c.sources[1] = { id: id.deployment, options: { project: c.service, projectId: "prj_demo", teamId: "team_demo", from: start } };
+  const reads = [];
+  const host = {
+    clock: () => (end - 1) * 1000, env: { VERCEL_TOKEN: "synthetic" },
+    async fetchImpl(url) {
+      reads.push([url.pathname, url.searchParams.get("target")]);
+      return Response.json({ deployments: [], pagination: { count: 0, next: null } });
+    },
+  };
+  await assert.rejects(investigationPlan(c), { code: "invalid_config" });
+  for (const isolateProviders of [false, true]) {
+    await assert.rejects(investigate({ ...c, isolateProviders }, host), { code: "invalid_config" });
+  }
+  assert.deepEqual(reads, []);
+  c.target = "production";
+  assert.deepEqual((await investigationPlan(c)).collection, [id.deployment]);
+  const production = await ask(await investigate(c, host), "deployment_regression");
+  assert.equal(row(production, "deployment").metrics.persistent, 0);
+  assert.deepEqual(reads, [["/v7/deployments", "production"]]);
+});
+
+test("release route windows preserve insufficient volume alongside the measured direction", async () => {
+  const c = structuredClone(example);
+  const release = source(c, "release").data;
+  source(c, "errors").data.events = [];
+  release.minimumRequests = 50;
+  const [next, prior] = release.traffic.counters;
+  release.traffic.counters = [next, prior];
+  Object.assign(next, { requests: 1, withError: 1 });
+  Object.assign(prior, { requests: 1, withError: 0 });
+  const registry = await investigate(c, offline);
+  for (const detail of ["summary", "evidence"]) {
+    const f = await ask(registry, "deployment_regression", { detail });
+    assert.equal(f.outcome, "observed");
+    assert.equal(f.coverage, "partial");
+    assert.match(f.explanation, /Insufficient request volume.*50 requests/);
+    assert.deepEqual(f.gaps, [{ source: id.release, reason: "insufficient_volume" }]);
+    assert.deepEqual(row(f, "release").routeWindows, [{
+      route: next.route, start: next.start, end: next.end, deltaPercentagePoints: 100,
+      release: { requests: 1, withError: 1 }, previous: { requests: 1, withError: 0 },
+      minimumRequests: 50, sufficientVolume: false,
+    }]);
+  }
+  next.requests = prior.requests = 50;
+  const enough = await ask(await investigate(c, offline), "deployment_regression");
+  assert.equal(enough.coverage, "complete");
+  assert.equal(row(enough, "release").routeWindows[0].sufficientVolume, true);
+  assert.doesNotMatch(enough.explanation, /Insufficient request volume/);
+  release.traffic.counters.pop();
+  const missing = await ask(await investigate(c, offline), "deployment_regression");
+  const [window] = row(missing, "release").routeWindows;
+  assert.equal(window.previous, null);
+  assert.equal(window.sufficientVolume, null);
+});
+
+test("historical impact distinguishes unknown cutoff status from earlier gaps", async () => {
+  const c = historyCase();
+  c.end = start + 600;
+  const history = source(c, "impacts").data;
+  history.cutoff = c.end;
+  history.services = [{ serviceId: "A" }];
+  history.intervals = [{ serviceId: "A", start, end: start + 480, state: "impacted" }];
+  const f = await ask(await investigate(c, offline), "incident_blast_radius");
+  assert.equal(f.outcome, "observed");
+  assert.equal(f.coverage, "partial");
+  const impact = row(f, "impacts");
+  assert.equal(impact.metrics.impactedInWindow, 1);
+  assert.equal(impact.metrics.impactedAtCutoff, 0);
+  assert.equal(impact.metrics.unknownAtCutoff, 1);
+  assert.deepEqual(impact.cutoffLabels, []);
+  assert.deepEqual(impact.unknownCutoffLabels, ["A"]);
+  assert.match(f.explanation, /cutoff is unknown for 1 of 1/);
+  history.intervals.push({ serviceId: "A", start: start + 540, end: c.end, state: "operational" });
+  const known = await ask(await investigate(c, offline), "incident_blast_radius");
+  assert.equal(row(known, "impacts").metrics.uncertainIntervals, 1);
+  assert.equal(row(known, "impacts").metrics.unknownAtCutoff, 0);
+  assert.deepEqual(row(known, "impacts").unknownCutoffLabels, []);
+  assert.doesNotMatch(known.explanation, /cutoff is unknown/);
+});

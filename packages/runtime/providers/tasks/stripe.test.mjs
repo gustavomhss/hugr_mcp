@@ -25,6 +25,16 @@ for (const [id, t] of Object.entries(tasks)) test(id + " operator case", async (
   assert.doesNotMatch(JSON.stringify(answer), /example.invalid|iauth_|tmr_|tml_|du_|ch_|pi_|issfr_/);
 });
 const auth = "stripe/authorization_pattern_analysis";
+test("card mix excludes py_ rows without a decision and preserves eligible cards", async () => {
+  const original = await run(auth);
+  const mixed = id => run(auth, undefined, b => {
+    b.data.unshift({ ...b.data[0], id, outcome: null, payment_method_details: null });
+  });
+  assert.equal(original.baseline.attempts + original.recent.attempts, 20);
+  assert.deepEqual(await mixed("py_A"), { ...original, excludedDecisionOrBrand: 1 });
+  await assert.rejects(mixed("py_"), z.ZodError);
+  await assert.rejects(mixed("pi_A"), z.ZodError);
+});
 test("pagination and omitted baseline cohort", async () => {
   const a = await run(auth, undefined, (b, _, q) => {
     if (!q.starting_after) { b.data = b.data.slice(0, 8); b.has_more = true; }
@@ -106,6 +116,25 @@ test("wrong transaction never advances to authorization", async () => {
       assert.equal(a.unusedAuthorizations, 1);
     } else assert.equal(a.verified.length, 2);
   }
+});
+test("delivery start conflicts fail before window filtering for the selected destination", async () => {
+  const id = "stripe/webhook_delivery_lag_vs_edge";
+  const audit = (offset, reverse, destination = "checkout") => run(id, o => {
+    const row = o.attempts[0];
+    o.attempts = [
+      { ...row, destination, started: o.baselineStart + offset, success: false },
+      { ...row, started: o.baselineStart + 1, success: true },
+    ];
+    if (reverse) o.attempts.reverse();
+  });
+  for (const offset of [-1, 0]) for (const reverse of [true, false])
+    await assert.rejects(audit(offset, reverse), /stripe_inconsistent_evidence/);
+  const other = await audit(-1, false, "other");
+  assert.equal(other.excludedOtherDestination, 1);
+  assert.equal(other.baseline.completed, 1);
+  const outside = await run(id, o => { o.attempts[0].started--; });
+  assert.equal(outside.excludedOutside, 1);
+  assert.equal(outside.baseline.deliveries, 99);
 });
 test("first success wins, late retries remain censored and incomplete logs suppress pending counts", async () => {
   const id = "stripe/webhook_delivery_lag_vs_edge";

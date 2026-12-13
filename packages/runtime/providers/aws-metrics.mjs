@@ -156,10 +156,12 @@ const reservationBatches = z.strictObject({
   })).max(8),
 }).refine(o => o.batches.reduce((n, b) => n + b.rows.length, 0) <= 64);
 
-function verifiedNames(inventory, io, max) {
+function verifiedNames(inventory, io, max, requireArn = true) {
   const names = z.array(functionName).max(max).refine(distinct).parse(inventory.map(r => r.FunctionName)).sort();
-  for (const row of inventory)
+  for (const row of inventory) {
+    if (!requireArn && row.FunctionArn === undefined) continue;
     check(row.FunctionArn === `arn:aws:lambda:${io.region}:${io.accountId}:function:${row.FunctionName}`);
+  }
   return names;
 }
 
@@ -186,13 +188,11 @@ const lambda = {
     const quota = units.parse(AccountLimit.ConcurrentExecutions);
     const unreserved = units.parse(AccountLimit.UnreservedConcurrentExecutions);
     const inventory = await pages(io, "lambda", "list-functions", {}, "Functions", 64, "NextMarker", "Marker");
-    const discovered = inventory.map(r => r.FunctionName);
-    check(distinct(discovered) && discovered.every(n => typeof n === "string" && n.length > 0));
+    const discovered = verifiedNames(inventory, io, regionalTarget && !packet ? 26 : 64, !!regionalTarget);
     if (regionalTarget) {
       // The underscore prefix cannot collide with a user alias. Never send
       // discovered names back to AWS before validating the entire inventory.
-      const names = verifiedNames(inventory, io, packet ? 64 : 26);
-      functions = names.map((name, i) => ({
+      functions = discovered.map((name, i) => ({
         name, alias: name === regionalTarget.name ? regionalTarget.alias : "_peer" + i,
       }));
     }
@@ -331,6 +331,14 @@ function evaluatedWindow(reason, rule, updated, transition) {
   return { end, entries };
 }
 
+const metricUnit = z.enum([
+  "Seconds", "Microseconds", "Milliseconds", "Percent", "Count", "None",
+  "Bytes", "Kilobytes", "Megabytes", "Gigabytes", "Terabytes",
+  "Bits", "Kilobits", "Megabits", "Gigabits", "Terabits",
+  "Bytes/Second", "Kilobytes/Second", "Megabytes/Second", "Gigabytes/Second", "Terabytes/Second",
+  "Bits/Second", "Kilobits/Second", "Megabits/Second", "Gigabits/Second", "Terabits/Second", "Count/Second",
+]);
+
 // Only previous rules for the same metric and alarm incarnation may contribute.
 // Keep metric identity and dimensions pinned to the verified AWS alarm.
 const revisionHistory = z.strictObject({
@@ -342,7 +350,7 @@ const revisionHistory = z.strictObject({
     Dimensions: z.array(z.strictObject({
       Name: z.string().min(1).max(255), Value: z.string().min(1).max(1024),
     })).max(30).refine(ds => distinct(ds.map(d => d.Name))),
-    Unit: alias, Statistic: z.enum(["Average", "Maximum", "Minimum", "Sum", "SampleCount"]),
+    Unit: metricUnit, Statistic: z.enum(["Average", "Maximum", "Minimum", "Sum", "SampleCount"]),
     Period: z.int().min(60).max(86400).multipleOf(60),
     EvaluationPeriods: z.int().min(1).max(12), DatapointsToAlarm: z.int().min(1).max(12),
     ComparisonOperator: z.enum(Object.keys(comparisons)), Threshold: z.number().min(-1e15).max(1e15),
@@ -434,7 +442,7 @@ const alarm = {
       if (!window) return source;
       evaluationEnd = history[0].evaluationEnd = window.end;
     }
-    const series = { seriesAlias: "metric", unit: alias.parse(rule.Unit), periodSeconds };
+    const unit = metricUnit.parse(rule.Unit);
     const dimensions = z.array(z.object({
       Name: z.string().min(1).max(255), Value: z.string().min(1).max(1024),
     })).max(30).parse(rule.Dimensions);
@@ -442,11 +450,13 @@ const alarm = {
     const points = await statistics(io, {
       Namespace: z.string().min(1).max(255).parse(rule.Namespace),
       MetricName: z.string().min(1).max(255).parse(rule.MetricName),
-      Dimensions: dimensions, Unit: series.unit, Period: periodSeconds,
+      Dimensions: dimensions, Unit: unit, Period: periodSeconds,
       Statistics: [z.enum(["Average", "Minimum", "Maximum", "Sum", "SampleCount"]).parse(rule.Statistic)],
     }, evaluationEnd - periods * periodSeconds, evaluationEnd);
     if (window && window.entries.some(([at, value]) => points.has(at) && points.get(at) !== value))
       throw new Error("AWS evaluation and metric aggregates disagree");
+    // Use the AWS spelling through point validation. Only local series keys need aliases.
+    const series = { seriesAlias: "metric", unit: unit.replace("/Second", "PerSecond"), periodSeconds };
     source.configurations.push({ revision, effectiveFrom: Math.ceil(updated), effectiveUntil,
       ...series, periods, required: rule.DatapointsToAlarm ?? periods, threshold: rule.Threshold,
       comparison: comparisons[rule.ComparisonOperator], missingPolicy: rule.TreatMissingData === "breaching"
