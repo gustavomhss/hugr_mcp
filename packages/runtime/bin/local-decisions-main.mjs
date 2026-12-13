@@ -93,7 +93,7 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
       const tools = batch?.registry ?? (args[0] === "--demo" ? await demo(bindDecisions)
         : bindDecisions(fromSql ? await migrations(args[1], args[2], args[3]) : await loadFile(args[0])));
       const server = createLocalServer(tools, {
-        serverInfo: { name: "hugr-mcp-experimental", version: "0.2.0-beta.1" },
+        serverInfo: { name: "hugr-mcp-experimental", version: "0.2.0-beta.2" },
         textMode: readResultTextMode(process.env.HUGR_MCP_TEXT_MODE),
       });
       await server.connect(new StdioServerTransport());

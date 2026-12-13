@@ -13,7 +13,7 @@ const metadata = entries.map(path =>
   (path === "package/bin/hugr-mcp-experimental.mjs" ? "-rwxr-xr-x" : "-rw-r--r--")
   + " 0/0 1 1985-10-26 08:15 " + path);
 const manifest = {
-  name: "hugr-mcp-experimental", version: "0.2.0-beta.1", private: true, license: "MIT", type: "module",
+  name: "hugr-mcp-experimental", version: "0.2.0-beta.2", private: true, license: "MIT", type: "module",
   engines: { node: ">=22.12.0" }, bin: { "hugr-mcp-experimental": "bin/hugr-mcp-experimental.mjs" },
   files: expectedFiles.filter(path => path !== "package.json"),
 };

@@ -6,7 +6,7 @@ import { preflight, providerSchemas } from "../providers/session.mjs";
 import { providerFor } from "../providers/transport.mjs";
 import { sourceSchemas } from "../src/candidates/operational-decisions.ts";
 
-const archive = "https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.1/hugr-mcp-experimental-0.2.0-beta.1.tgz";
+const archive = "https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz";
 const variables = {
   aws: ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"],
   stripe: ["STRIPE_SECRET_KEY"], sentry: ["SENTRY_AUTH_TOKEN"],

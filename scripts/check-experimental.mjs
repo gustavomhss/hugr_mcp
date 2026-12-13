@@ -13,7 +13,7 @@ import { promisify } from "node:util";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const exec = promisify(execFile);
-const version = "0.2.0-beta.1";
+const version = "0.2.0-beta.2";
 const archiveName = `hugr-mcp-experimental-${version}.tgz`;
 const bundlePath = "lib/local-decisions.mjs";
 const launcherPath = "bin/hugr-mcp-experimental.mjs";

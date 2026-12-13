@@ -4,7 +4,7 @@
 
 For example, a lower p95 can hide slower routes when the mix of requests changes. In the [Sentry example](packages/runtime/providers/README.md#try-an-operator-question), reported latency falls from 100 ms to 50 ms. Holding traffic mix constant reveals an increase to 200 ms. Your agent gets both measurements and the affected route.
 
-[Download the beta](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.2.0-beta.1) · [Setup guide](docs/experimental-package-readme.md) · [Offline preview](docs/releases/v0.1.0.md) · [MIT license](LICENSE)
+[Download the beta](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.2.0-beta.2) · [Setup guide](docs/experimental-package-readme.md) · [Offline preview](docs/releases/v0.1.0.md) · [MIT license](LICENSE)
 
 ## Start here
 
@@ -18,7 +18,7 @@ Try a synthetic Stripe refund with **Node.js 22.12+**, `npx` and an MCP client t
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.1/hugr-mcp-experimental-0.2.0-beta.1.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz",
         "hugr-mcp-experimental",
         "--demo"
       ]
@@ -33,9 +33,11 @@ Try this prompt in your MCP client.
 
 Of the **$10.00 captured**, **$3.50** was refunded, **$2.00** is pending and a **$4.50** refund failed. You can check each item in `findings.answer.rows`. The demo uses local data and never contacts Stripe.
 
-## In development
+## Investigate an incident across providers
 
-[Try six investigations across providers](docs/investigations.md) from this checkout. Explore a synthetic incident involving payments, deployment failures, latency, service impact and costs. Use [direct billing reads](docs/investigations.md#direct-billing-reads) to compare Stripe captures and provider costs without preparing statements. These opt-in commands are separate from the public beta 1 download.
+[Try six investigations in beta 2](docs/investigations.md) with a [synthetic incident](https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation.json). Ask whether latency rose for the same mix of routes, which services were affected or why payments failed. The report separates observed changes from possible explanations.
+
+For revenue and cost comparisons, start with the [API example](https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation-apis.json). [Direct billing reads](docs/investigations.md#direct-billing-reads) are opt-in. Statements are optional.
 
 ## Connect your own data
 
@@ -43,7 +45,7 @@ Run the setup wizard in a terminal. Choose an unused filename in a private direc
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.1/hugr-mcp-experimental-0.2.0-beta.1.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/selection.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/selection.json"
 ```
 
 1. Pick a provider and the resources your agent may inspect. Press Enter after your last selection.
@@ -64,7 +66,7 @@ Choose up to 38 sources per process. The client sees only the selected diagnosti
 
 ## Project status
 
-- **[v0.2.0-beta.1](docs/releases/v0.2.0-beta.1.md)** covers 108 operational questions. [82 have an API mode and 26 use local inputs only](packages/runtime/providers/contracts/README.md). Some API modes also need independent evidence such as an approved plan or export. Provider tests use simulated responses reviewed against official references. Live account compatibility remains unverified.
+- **[v0.2.0-beta.2](docs/releases/v0.2.0-beta.2.md)** covers 108 operational questions. [82 have an API mode and 26 use local inputs only](packages/runtime/providers/contracts/README.md). Some API modes also need independent evidence such as an approved plan or export. Provider tests use simulated responses reviewed against official references. Live account compatibility remains unverified.
 - **[v0.1.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0)** remains available for the 108 qualified offline snapshots. You supply observations. The [beta and offline tools](docs/experimental-distribution.md) share inventory IDs but have different names and contracts. Existing offline configurations stay unchanged.
 
 HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR account, a hosted gateway or mandatory telemetry. Diagnostics never execute remediation. Review the reported coverage and the [security policy](SECURITY.md) before using sensitive data.

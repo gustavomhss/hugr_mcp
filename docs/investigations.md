@@ -17,30 +17,34 @@ Time is UTC Unix seconds. A case covers `[start,end)`. Never count a touching bo
 
 ## Try the six questions without credentials
 
-Use this branch with [the runtime dependencies installed](../README.md#local-installation-source-checkout), or use the experimental archive from this branch's successful Foundation run. These commands are **not in the public beta 1**. The experimental package still uses the beta 1 filename for CI. Keep it separate from published downloads. A new version and explicit publication are separate decisions.
-
-From the repository root, preview the [synthetic case](../packages/runtime/examples/investigation.json). This command reads the case and any selected finance file locally. It does not connect to provider accounts. The plan lists eligible questions, missing sources and the collectors selected for startup. It does not test permissions or guarantee the queries will succeed.
+With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
 
 ```sh
-node packages/runtime/bin/local-decisions.mjs --investigation-plan "$PWD/packages/runtime/examples/investigation.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation.json -o investigation.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation.json"
 ```
 
-Add a server to your MCP client. Use absolute paths and replace the launcher with the extracted `package/bin/hugr-mcp-experimental.mjs` when using a CI artifact. The case file is a separate example in the repository.
+Add a server to your MCP client. Replace the case path with the absolute path to your download.
 
 ```json
 {
   "mcpServers": {
     "investigations": {
-      "command": "node",
+      "command": "npx",
       "args": [
-        "/path/to/hugr-mcp/packages/runtime/bin/local-decisions.mjs",
+        "--yes",
+        "--ignore-scripts",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz",
+        "hugr-mcp-experimental",
         "--investigate",
-        "/path/to/hugr-mcp/packages/runtime/examples/investigation.json"
+        "/absolute/path/to/investigation.json"
       ]
     }
   }
 }
 ```
+
+From a [source checkout](../README.md#local-installation-source-checkout), use `node packages/runtime/bin/local-decisions.mjs` as the launcher and the cases in `packages/runtime/examples/`. For an extracted archive, use `node /absolute/path/to/package/bin/hugr-mcp-experimental.mjs`. The two case files are separate release downloads.
 
 Try asking the agent to run `investigate_latency_spike` with `{}`. Ask for `{"detail":"evidence"}` to inspect the queries, aliases and event windows. In this example the adjusted p95 rose from 100 ms to 900 ms, with queued connections during the measurement and 35 seconds of overlapping monitor interruption. The data cannot establish which requests waited for the pool.
 
@@ -86,7 +90,8 @@ The server collects once at startup and reuses the results across all questions.
 **Statements are optional.** Start with the [API-only example](../packages/runtime/examples/investigation-apis.json). Keep just the providers you authorize. The host sets `billing` on the case alongside any operational `sources`. No other selection implicitly enables billing reads. These four optional selectors run once during `--investigate`. Review them locally with
 
 ```sh
-node packages/runtime/bin/local-decisions.mjs --investigation-plan "$PWD/packages/runtime/examples/investigation-apis.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/investigation-apis.json -o investigation-apis.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.2/hugr-mcp-experimental-0.2.0-beta.2.tgz hugr-mcp-experimental --investigation-plan "$PWD/investigation-apis.json"
 ```
 
 Replace the sample identifiers and dates before collection. Use the [existing provider environment variables](../packages/runtime/providers/README.md#select-sources) and read-only permissions. The sample dates intentionally span the US spring clock change. For AWS and Vercel, select closed dates with UTC midnight boundaries spanning up to 182 days. The launcher derives an equally long preceding baseline. Choose dates available under your provider's retention policy.
