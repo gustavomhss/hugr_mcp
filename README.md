@@ -33,6 +33,10 @@ Try this prompt in your MCP client.
 
 Of the **$10.00 captured**, **$3.50** was refunded, **$2.00** is pending and a **$4.50** refund failed. You can check each item in `findings.answer.rows`. The demo uses local data and never contacts Stripe.
 
+## In development
+
+[Try six investigations across providers](docs/investigations.md) from this checkout. Explore a synthetic incident involving payments, deployment failures, latency, service impact and costs. These opt-in commands are separate from the public beta 1 download.
+
 ## Connect your own data
 
 Run the setup wizard in a terminal. Choose an unused filename in a private directory. The command fetches the versioned package from GitHub Releases. You can also [verify and run the archive directly](docs/experimental-package-readme.md#obtain-and-verify-the-package).

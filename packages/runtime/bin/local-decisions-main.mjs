@@ -31,7 +31,8 @@ async function demo(bindDecisions) {
 
 export async function runLocalDecisions(loadRuntime = async () => {}) {
   const args = process.argv.slice(2);
-  const provider = ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
+  const investigation = ["--investigation-plan", "--investigate"].includes(args[0]);
+  const provider = investigation || ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
   let providerError;
   try {
     const fromSql = args[0] === "--migrations";
@@ -39,6 +40,8 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
     if (args.length !== (fromSql ? 4 : needsPath ? 2 : 1)) throw Error();
     if (args[0] === "--help") {
       process.stdout.write(`HuGR MCP operational diagnostics
+  --investigation-plan /path/case.json  Preview scoped questions without API calls
+  --investigate /path/case.json         Serve only cross-provider investigations
   --demo                         Serve a synthetic Stripe refund example over stdio
   --init /path/selection.json    Create a private selection with the setup wizard
   --provider-schemas             Print provider input schemas
@@ -61,7 +64,11 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
     const { bindDecisions, sourceSchemas } = await import("../src/candidates/operational-decisions.ts");
     const remote = provider ? await import("../providers/session.mjs") : null;
     if (provider) providerError = (await import("../providers/transport.mjs")).CollectionFailure;
-    if (args[0] === "--schemas" || args[0] === "--provider-schemas") {
+    const cases = investigation ? await import("../providers/investigations.mjs") : null;
+    if (args[0] === "--investigation-plan") {
+      const plan = await cases.investigationPlan(await loadFile(args[1]));
+      process.stdout.write(JSON.stringify(plan, null, 2) + "\n");
+    } else if (args[0] === "--schemas" || args[0] === "--provider-schemas") {
       process.stdout.write(JSON.stringify(provider ? remote.providerSchemas() : sourceSchemas(), null, 2) + "\n");
     } else if (args[0] === "--preflight") {
       const { config } = remote.interactiveSelection(await loadFile(args[1]));
@@ -77,9 +84,10 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
     } else {
       const { createLocalServer } = await import("../src/server.ts");
       const { readResultTextMode } = await import("../src/result-text.ts");
-      const batch = args[0] === "--replay" ? await remote.replayBatch(await loadFile(args[1]))
+      const batch = cases ? { registry: await cases.investigate(await loadFile(args[1])) }
+        : args[0] === "--replay" ? await remote.replayBatch(await loadFile(args[1]))
         : provider ? await providerSession(remote, args[1]) : null;
-      if (batch?.seeded.length) {
+      if (batch?.seeded?.length) {
         process.stderr.write("Baseline only. Collect again later for " + batch.seeded.join(", ") + ".\n");
       }
       const tools = batch?.registry ?? (args[0] === "--demo" ? await demo(bindDecisions)

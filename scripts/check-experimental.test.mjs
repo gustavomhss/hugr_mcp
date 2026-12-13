@@ -62,7 +62,7 @@ test("rejects source loaders, production registry, legacy handlers and fixture i
   checkProjectInput([...decisions][0], decisions);
   checkProjectInput("packages/runtime/bin/local-decisions-bundle.mjs", decisions);
   checkProjectInput("packages/runtime/bin/configure.mjs", decisions);
-  for (const name of ["refresh", "isolation", "artifacts", "sentry.pagination", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",
+  for (const name of ["refresh", "isolation", "investigations", "investigation-signals", "artifacts", "sentry.pagination", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",
     "tasks/cloudflare", "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel"]) {
     checkProjectInput("packages/runtime/providers/" + name + ".mjs", decisions);
   }

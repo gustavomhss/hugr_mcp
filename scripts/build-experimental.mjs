@@ -102,6 +102,7 @@ const taskFiles = new Set([
 const allowedRuntime = new Set([
   "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs", "bin/configure.mjs",
   "providers/refresh.mjs", "providers/isolation.mjs",
+  "providers/investigations.mjs", "providers/investigation-signals.mjs",
   "src/candidates/operational-decisions.ts", "src/observation-tool.ts", "src/server.ts",
   "src/registry.ts", "src/result-text.ts", "src/output-schema.ts", "src/unscored-evidence.ts",
   "src/summary-observations.ts",

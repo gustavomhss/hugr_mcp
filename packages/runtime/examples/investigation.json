@@ -1,0 +1,415 @@
+{
+  "version": 1,
+  "service": "shop",
+  "environment": "prod",
+  "start": 1700000040,
+  "end": 1700000640,
+  "sources": [
+    {
+      "id": "stripe/payment_failure_triage",
+      "data": {
+        "coveredFrom": 1700000040,
+        "coveredThrough": 1700000640,
+        "ordersComplete": true,
+        "eventsComplete": true,
+        "orders": [
+          {
+            "order": "A",
+            "createdAt": 1700000141
+          },
+          {
+            "order": "B",
+            "createdAt": 1700000145
+          }
+        ],
+        "events": [
+          {
+            "event": "E1",
+            "order": "A",
+            "attempt": "a1",
+            "at": 1700000170,
+            "state": "failed"
+          },
+          {
+            "event": "E2",
+            "order": "B",
+            "attempt": "b1",
+            "at": 1700000171,
+            "state": "succeeded"
+          }
+        ]
+      },
+      "query": {
+        "windowStart": 1700000040,
+        "windowEnd": 1700000640,
+        "cutoff": 1700000640
+      }
+    },
+    {
+      "id": "sentry/deploy_regression_report",
+      "data": {
+        "deployment": {
+          "environment": "prod",
+          "release": "v2",
+          "previous": "v1",
+          "start": 1700000160,
+          "end": 1700000520
+        },
+        "traffic": {
+          "environment": "prod",
+          "coverage": "complete",
+          "counters": [
+            {
+              "route": "checkout",
+              "start": 1700000160,
+              "end": 1700000520,
+              "version": "v2",
+              "requests": 1000,
+              "withError": 20
+            },
+            {
+              "route": "checkout",
+              "start": 1700000160,
+              "end": 1700000520,
+              "version": "v1",
+              "requests": 1000,
+              "withError": 10
+            },
+            {
+              "route": "checkout",
+              "start": 1700000160,
+              "end": 1700000520,
+              "version": null,
+              "requests": 100,
+              "withError": 5
+            }
+          ]
+        }
+      },
+      "query": {
+        "release": "v2",
+        "environment": "prod"
+      }
+    },
+    {
+      "id": "aws-cloudwatch/log_error_investigation",
+      "data": {
+        "scopeAlias": "west",
+        "service": "shop",
+        "start": 1700000040,
+        "end": 1700000280,
+        "coverage": "complete",
+        "gaps": [],
+        "events": [
+          {
+            "id": "a",
+            "at": 1700000160,
+            "code": "E7",
+            "operation": "save",
+            "orderAlias": "one"
+          },
+          {
+            "id": "b",
+            "at": 1700000170,
+            "code": "E7",
+            "operation": "save",
+            "orderAlias": "two"
+          },
+          {
+            "id": "c",
+            "at": 1700000180,
+            "code": "E8",
+            "operation": "save",
+            "orderAlias": "two"
+          }
+        ]
+      },
+      "query": {
+        "service": "shop",
+        "changeAt": 1700000160
+      }
+    },
+    {
+      "id": "vercel/deployment_failure_triage",
+      "data": {
+        "project": "shop",
+        "from": 1700000040,
+        "through": 1700000639,
+        "coverage": "complete",
+        "attempts": [
+          {
+            "id": "a",
+            "revision": "R1",
+            "at": 1700000150,
+            "outcome": "failed",
+            "target": "production"
+          },
+          {
+            "id": "b",
+            "revision": "R1",
+            "at": 1700000160,
+            "outcome": "failed",
+            "target": "production"
+          },
+          {
+            "id": "c",
+            "revision": "R2",
+            "at": 1700000170,
+            "outcome": "failed",
+            "target": "production"
+          },
+          {
+            "id": "d",
+            "revision": "R1",
+            "at": 1700000180,
+            "outcome": "succeeded",
+            "target": "production"
+          },
+          {
+            "id": "e",
+            "revision": "R2",
+            "at": 1700000190,
+            "outcome": "succeeded",
+            "target": "preview"
+          }
+        ]
+      },
+      "query": {
+        "project": "shop",
+        "start": 1700000040,
+        "end": 1700000639
+      }
+    },
+    {
+      "id": "sentry/latency_spike_investigation",
+      "data": {
+        "service": "shop",
+        "coverage": "complete",
+        "upperMs": [
+          100,
+          900
+        ],
+        "histograms": [
+          {
+            "route": "fast",
+            "start": 1700000040,
+            "end": 1700000160,
+            "counts": [
+              98,
+              0
+            ]
+          },
+          {
+            "route": "slow",
+            "start": 1700000040,
+            "end": 1700000160,
+            "counts": [
+              0,
+              2
+            ]
+          },
+          {
+            "route": "fast",
+            "start": 1700000160,
+            "end": 1700000280,
+            "counts": [
+              65,
+              25
+            ]
+          },
+          {
+            "route": "slow",
+            "start": 1700000160,
+            "end": 1700000280,
+            "counts": [
+              0,
+              10
+            ]
+          }
+        ]
+      },
+      "query": {
+        "service": "shop",
+        "start": 1700000040,
+        "split": 1700000160,
+        "end": 1700000280
+      }
+    },
+    {
+      "id": "supabase/connection_pool_diagnostics",
+      "data": {
+        "project": "demo",
+        "series": [
+          {
+            "pool": "primary",
+            "side": "client"
+          }
+        ],
+        "utilization": {
+          "coverage": "complete",
+          "rows": [
+            {
+              "pool": "primary",
+              "side": "client",
+              "minute": 1700000160,
+              "connections": 96,
+              "capacity": 100
+            },
+            {
+              "pool": "primary",
+              "side": "client",
+              "minute": 1700000220,
+              "connections": 96,
+              "capacity": 100
+            }
+          ]
+        },
+        "queues": {
+          "coverage": "complete",
+          "rows": [
+            {
+              "pool": "primary",
+              "side": "client",
+              "minute": 1700000160,
+              "waiting": 5
+            },
+            {
+              "pool": "primary",
+              "side": "client",
+              "minute": 1700000220,
+              "waiting": 5
+            }
+          ]
+        }
+      },
+      "query": {
+        "project": "demo",
+        "start": 1700000160,
+        "minutes": 2,
+        "reviewAtPercent": 90
+      }
+    },
+    {
+      "id": "pagerduty/incident_health_snapshot",
+      "query": {
+        "incidentId": "I1"
+      },
+      "data": {
+        "mode": "current_impacts",
+        "incidentId": "I1",
+        "openedAt": 1700000160,
+        "observedAt": 1700000180,
+        "impacted": [
+          "api",
+          "cart"
+        ]
+      }
+    },
+    {
+      "id": "cloudflare/incident_triage",
+      "options": {
+        "monitor": "checkout",
+        "window": {
+          "start": 1700000040,
+          "end": 1700000640
+        },
+        "observations": {
+          "monitor": "checkout",
+          "coverage": [
+            {
+              "start": 1700000040,
+              "end": 1700000640
+            }
+          ],
+          "interruptions": [
+            {
+              "start": 1700000165,
+              "end": 1700000200
+            }
+          ],
+          "interruptionsComplete": true
+        }
+      }
+    }
+  ],
+  "finance": {
+    "service": "shop",
+    "environment": "prod",
+    "start": 1700000040,
+    "end": 1700000640,
+    "statements": [
+      {
+        "provider": "stripe",
+        "currency": "USD",
+        "baselineStart": 1699999440,
+        "complete": true,
+        "lines": [
+          {
+            "id": "prev",
+            "at": 1699999995,
+            "minor": 30000
+          },
+          {
+            "id": "now",
+            "at": 1700000540,
+            "minor": 18000
+          }
+        ]
+      },
+      {
+        "provider": "aws",
+        "currency": "USD",
+        "baselineStart": 1699999440,
+        "complete": true,
+        "lines": [
+          {
+            "id": "prev",
+            "at": 1699999995,
+            "minor": 500
+          },
+          {
+            "id": "now",
+            "at": 1700000540,
+            "minor": 1100
+          }
+        ]
+      },
+      {
+        "provider": "supabase",
+        "currency": "USD",
+        "baselineStart": 1699999440,
+        "complete": true,
+        "lines": [
+          {
+            "id": "prev",
+            "at": 1699999995,
+            "minor": 150
+          },
+          {
+            "id": "now",
+            "at": 1700000540,
+            "minor": 175
+          }
+        ]
+      },
+      {
+        "provider": "vercel",
+        "currency": "USD",
+        "baselineStart": 1699999440,
+        "complete": true,
+        "lines": [
+          {
+            "id": "prev",
+            "at": 1699999995,
+            "minor": 100
+          },
+          {
+            "id": "now",
+            "at": 1700000540,
+            "minor": 100
+          }
+        ]
+      }
+    ]
+  }
+}
