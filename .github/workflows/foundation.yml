@@ -87,7 +87,7 @@ jobs:
       - name: Verify scoped provider reads with simulated APIs and production dependencies
         working-directory: packages/runtime
         run: |
-          node --import tsx --test providers/*.test.mjs
+          node --import tsx --test providers/*.test.mjs providers/tasks/*.test.mjs
           node bin/local-decisions.mjs --provider-schemas > "$RUNNER_TEMP/provider-schemas.json"
           node --import tsx test/provider-decisions-smoke.mjs
           node test/provider-tasks.mjs --all

@@ -13,9 +13,11 @@ import { collectors as vercel } from "./vercel.mjs";
 import { collectors as pagerduty } from "./pagerduty.mjs";
 import { collectors as sentry } from "./sentry.mjs";
 import { collectors as supabase } from "./supabase.mjs";
+import { tasks } from "./tasks/index.mjs";
+import { bindTask, collectTask } from "./tasks/bind.mjs";
 
 const catalog = new Map();
-for (const group of [awsMetrics, awsRecords, cloudflare, stripe, vercel, pagerduty, sentry, supabase]) {
+for (const group of [awsMetrics, awsRecords, cloudflare, stripe, vercel, pagerduty, sentry, supabase, Object.fromEntries(tasks)]) {
   for (const [id, definition] of Object.entries(group)) {
     if (catalog.has(id)) throw Error("duplicate provider definition");
     catalog.set(id, definition);
@@ -27,23 +29,36 @@ const selection = z.strictObject({
   sources: z.array(z.strictObject({
     evidence: evidenceConfig.optional(), migrations: migrationConfig.optional(),
     id: z.string(), connection: z.unknown().optional(), options: z.unknown(),
-  })).min(1).max(catalog.size),
+  })).min(1).max(38), // Keep the existing batch cap even as the catalog grows.
 });
+
+function connectionFor(id, entry) {
+  return entry.kind === "local" ? z.strictObject({}) : connectionSchema(providerFor(id));
+}
+
+function bindObservation(id, data) {
+  const task = tasks.get(id);
+  if (task) return bindTask(id, task, data);
+  return bindDecisions({ version: 1, sources: [{ id, data }] }).values().next().value;
+}
 
 export function providerSchemas() {
   const schema = input => z.toJSONSchema(input, { io: "input" });
   return [...catalog].map(([id, entry]) => ({
     id, evidenceFields: entry.evidenceFields ?? [], supportsHistory: Boolean(entry.historyKey),
-    connection: schema(connectionSchema(providerFor(id))), options: schema(entry.config),
+    ...(tasks.has(id) ? { name: entry.name, kind: entry.kind, question: entry.description,
+      ...(entry.kindFor && { supportsLocalInputs: true }) } : {}),
+    connection: schema(connectionFor(id, entry)), options: schema(entry.config),
   }));
 }
 
-function restrict(tool, scope, now, { bindScope, replay }) {
+function restrict(tool, scope, now, { bindScope, replay, sourceKind }) {
   const descriptor = structuredClone(tool.descriptor);
-  descriptor.description = "Provider snapshot started " + new Date(now * 1000).toISOString()
+  const kind = tasks.has(tool.id) ? sourceKind : undefined;
+  descriptor.description = (kind === "local" ? "Local snapshot started " : "Provider snapshot started ") + new Date(now * 1000).toISOString()
     + (replay ? ". Saved copy, expires " + new Date(replay.expiresAt * 1000).toISOString() + ". "
       : ". Restart to refresh. ")
-    + "Host records may supplement API data. "
+    + (kind ? "" : "Host records may supplement API data. ")
     + descriptor.description.replace(/^Local export only\. /, "");
   const { properties, required = [] } = descriptor.inputSchema;
   for (const [key, value] of Object.entries(scope)) {
@@ -107,7 +122,17 @@ async function prepare({ history, sources }, dependencies) {
       const { options, validUntil } = await mergeOptions(source, entry, clock());
       const historyKey = entry.historyKey?.(options) ?? null;
       if (historyKey && !history) throw new CollectionFailure("history_required");
-      plan.push({ id, entry, options, validUntil, historyKey, connection, open: prepareConnection(id, connection, dependencies) });
+      let open;
+      const kind = entry.kindFor?.(options) ?? entry.kind;
+      if (kind === "local") {
+        // An AWS export can still require an account and region for identity
+        // comparison. Do not prepare credentials or pass any transport.
+        const context = connectionFor(id, entry).parse(connection);
+        open = now => ({ ...context, now });
+      } else {
+        open = prepareConnection(id, connection, dependencies);
+      }
+      plan.push({ id, entry, kind, options, validUntil, historyKey, connection, open });
     } catch (err) {
       const failure = err instanceof CollectionFailure ? err : new CollectionFailure("invalid_config");
       if (entry) failure.id = id;
@@ -126,8 +151,8 @@ export async function preflight(raw, dependencies = {}) {
   if (config.history) await inspectHistory(config.history, dependencies, true);
   return {
     status: "configuration_valid", providerAccess: "not_checked",
-    sources: plan.map(({ id, historyKey, validUntil }) => ({
-      id, history: Boolean(historyKey), evidence: Number.isFinite(validUntil),
+    sources: plan.map(({ id, historyKey, validUntil, kind }) => ({
+      id, ...(kind && { kind }), history: Boolean(historyKey), evidence: Number.isFinite(validUntil),
     })),
     snapshotTtlSeconds: config.history?.snapshotTtlSeconds ?? null,
   };
@@ -154,9 +179,10 @@ export async function replayBatch(raw, dependencies = {}) {
   try {
     const registry = new Map();
     for (const { id, data, scope, at } of records) {
-      const [tool] = bindDecisions({ version: 1, sources: [{ id, data }] }).values();
-      registry.set(tool.descriptor.name, restrict(tool, scope, at, { bindScope: config.bindScope, replay: { clock, expiresAt } }));
+      const tool = bindObservation(id, data);
+      registry.set(tool.descriptor.name, restrict(tool, scope, at, { sourceKind: data.kind, bindScope: config.bindScope, replay: { clock, expiresAt } }));
     }
+    if (registry.size !== records.length) throw new CollectionFailure("snapshot_invalid");
     return { registry, seeded };
   } catch { throw new CollectionFailure("snapshot_invalid"); }
 }
@@ -184,10 +210,10 @@ export async function collectBatch(raw, dependencies = {}) {
           const state = historyKey ? scoped(item, now) : null;
           const io = await open(now, signal);
           if (state) io.history = state;
-          const data = await entry.collect(options, io);
+          const data = tasks.has(id) ? await collectTask(item, io) : await entry.collect(options, io);
           const scope = entry.scope?.(options, now, data) ?? {};
-          const [tool] = bindDecisions({ version: 1, sources: [{ id, data }] }).values();
-          registry.set(tool.descriptor.name, restrict(tool, scope, now, { bindScope: config.bindScope }));
+          const tool = bindObservation(id, data);
+          registry.set(tool.descriptor.name, restrict(tool, scope, now, { sourceKind: data.kind, bindScope: config.bindScope }));
           capture?.records.push({ id, at: now, scope, data });
         } catch (err) {
           if (err instanceof Bootstrap) {

@@ -1,0 +1,549 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+
+// Local records use aliases. Native IDs stay in the host and in scoped GETs.
+const object = z.strictObject;
+const alias = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/);
+const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/);
+const teamId = id.regex(/^team_.+/), projectId = id.regex(/^prj_.+/), deploymentId = id.regex(/^dpl_.+/);
+const scope = { teamId, projectId };
+const sha = z.string().regex(/^[a-f0-9]{40}$/);
+const time = z.int().min(0).max(4102444799);
+const ms = z.int().min(1000000000000).max(4102444799999);
+const boolean = z.boolean(), count = z.int().nonnegative();
+const hash = value => "ref_" + createHash("sha256").update(value).digest("hex").slice(0, 24);
+const distinct = values => new Set(values).size === values.length;
+const unique = (rows, field) => distinct(rows.map(r => r[field]));
+const list = (schema, max = 24, min = 0) => z.array(schema).min(min).max(max);
+const keyed = (schema, field, max, min) => list(schema, max, min).refine(rows => unique(rows, field));
+const union = (...sets) => [...new Set(sets.flat())].sort();
+const index = (rows, field) => new Map(rows.map(row => [row[field], row]));
+function requireEvidence(ok) {
+  if (!ok) throw new Error("Incompatible or incomplete Vercel evidence");
+}
+async function read(io, o, path, schema, query = {}) {
+  const { body, headers } = await io.get(path, { teamId: o.teamId, ...query });
+  const result = schema.safeParse(body);
+  requireEvidence(result.success && !headers?.link && !headers?.get?.("link"));
+  return result.data;
+}
+
+const versions = { project: alias, before: alias, after: alias };
+function pair(schema, extra = {}) {
+  const manifest = object({ project: alias, release: alias, complete: boolean, rows: keyed(schema, "key") });
+  return object({ project: alias, baseline: manifest, revised: manifest, ...extra })
+    .refine(o => o.baseline.project === o.project && o.revised.project === o.project &&
+      o.baseline.release !== o.revised.release);
+}
+function compare(o, evaluate) {
+  const left = index(o.baseline.rows, "key"), right = index(o.revised.rows, "key");
+  const rows = union([...left.keys()], [...right.keys()]).map(key => {
+    const a = left.get(key), b = right.get(key);
+    const state = !a ? o.baseline.complete ? "added" : "unknown_origin"
+      : !b ? o.revised.complete ? "removed" : "unknown_destination" : "paired";
+    return evaluate(key, a, b, state);
+  });
+  return { project: o.project, before: o.baseline.release, after: o.revised.release,
+    complete: o.baseline.complete && o.revised.complete, rows };
+}
+const changes = z.enum(["added", "removed", "changed", "unchanged", "unknown_origin", "unknown_destination"]);
+const artifact = {
+  name: "vercel_artifact_growth_by_label", kind: "local",
+  description: "Which logical artifacts explain a release size change? Only comparable, supplied manifests count.",
+  config: pair(object({ key: alias, label: alias, bytes: count.max(10 ** 13) })),
+  evidenceFields: ["baseline", "revised"],
+  answer: object({ ...versions, complete: boolean, netBytes: z.int().nullable(),
+    knownGrowth: count, knownShrinkage: count,
+    byLabel: list(object({ label: alias, knownDelta: z.int() }), 48),
+    rows: list(object({ key: alias, state: changes, label: alias, beforeBytes: count.nullable(),
+      afterBytes: count.nullable(), delta: z.int().nullable() }), 48) }),
+  async collect(o) {
+    const summary = compare(o, (key, a, b, state) => {
+      // A label is a stable grouping, not a second artifact identifier.
+      requireEvidence(!a || !b || a.label === b.label);
+      const delta = state.startsWith("unknown") ? null : (b?.bytes ?? 0) - (a?.bytes ?? 0);
+      return { key, label: (a ?? b).label, beforeBytes: a?.bytes ?? null, afterBytes: b?.bytes ?? null,
+        delta, state: state === "paired" ? delta === 0 ? "unchanged" : "changed" : state };
+    });
+    const labels = new Map();
+    let knownGrowth = 0, knownShrinkage = 0;
+    for (const { label, delta } of summary.rows) {
+      if (delta === null) continue;
+      labels.set(label, (labels.get(label) ?? 0) + delta);
+      if (delta > 0) knownGrowth += delta;
+      else knownShrinkage -= delta;
+    }
+    const byLabel = Array.from(labels, ([label, knownDelta]) => ({ label, knownDelta }))
+      .sort((a, b) => b.knownDelta - a.knownDelta);
+    return { ...summary, byLabel, knownGrowth, knownShrinkage,
+      netBytes: summary.complete ? knownGrowth - knownShrinkage : null };
+  },
+};
+
+const digest = z.string().regex(/^[a-f0-9]{64}$/);
+const edgeManifest = object({ project: alias, release: alias, convention: alias, complete: boolean,
+  rows: keyed(object({ key: alias, fingerprint: digest }), "key") });
+const edge = {
+  name: "vercel_edge_config_release_diff", kind: "local",
+  description: "Which anonymized Edge Config keys differ across two manifests? No content or cause is returned.",
+  config: object({ project: alias, baseline: edgeManifest, revised: edgeManifest })
+    .refine(o => o.baseline.project === o.project && o.revised.project === o.project &&
+      o.baseline.release !== o.revised.release && o.baseline.convention === o.revised.convention),
+  evidenceFields: ["baseline", "revised"],
+  answer: object({ ...versions, complete: boolean, netKeys: z.int().nullable(), convention: alias,
+    rows: list(object({ key: alias, state: changes }), 48) }),
+  async collect(o) {
+    const summary = compare(o, (key, a, b, state) => ({ key, state: state === "paired"
+      ? a.fingerprint === b.fingerprint ? "unchanged" : "changed" : state }));
+    return { ...summary, convention: o.baseline.convention,
+      netKeys: summary.complete ? o.revised.rows.length - o.baseline.rows.length : null };
+  },
+};
+
+const cache = z.enum(["hit", "miss", "unknown"]);
+const build = object({ project: alias, revision: alias, build: alias, at: time, command: alias,
+  environment: alias, profile: alias, cache,
+  stages: keyed(object({ stage: alias, seconds: count.max(86400) }), "stage", 12, 1) });
+function median(values) {
+  values.sort((a, b) => a - b);
+  const n = values.length;
+  return (values[Math.floor((n-1)/2)] + values[Math.floor(n/2)]) / 2;
+}
+const builds = {
+  name: "vercel_build_stage_regression", kind: "local",
+  description: "Which timed stage slowed versus earlier comparable builds? Cache observations are independent.",
+  config: object({ project: alias, build: alias, records: keyed(build, "build", 32, 1) }),
+  evidenceFields: ["records"],
+  answer: object({ project: alias, revision: alias, build: alias, cache, excluded: count,
+    cohort: list(object({ build: alias, revision: alias, cache }), 31),
+    rows: list(object({ stage: alias, seconds: count.nullable(), samples: count,
+      medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable() }), 24) }),
+  async collect(o, io) {
+    const current = o.records.find(b => b.build === o.build);
+    requireEvidence(current && o.records.every(b => b.project === o.project && b.at <= io.now));
+    const cohort = o.records.filter(b => b.at < current.at && b.command === current.command &&
+      b.profile === current.profile && b.environment === current.environment);
+    const stages = union(...[current, ...cohort].map(b => b.stages.map(s => s.stage)));
+    requireEvidence(stages.length <= 24);
+    const rows = stages.map(stage => {
+      const value = b => b.stages.find(s => s.stage === stage)?.seconds;
+      const samples = cohort.map(value).filter(n => n !== undefined);
+      const medianSeconds = samples.length >= 3 ? median(samples) : null;
+      const seconds = value(current) ?? null;
+      return { stage, seconds, samples: samples.length, medianSeconds,
+        deltaSeconds: medianSeconds === null || seconds === null ? null : seconds - medianSeconds };
+    }).sort((a, b) => (b.deltaSeconds ?? -Infinity) - (a.deltaSeconds ?? -Infinity));
+    return { project: o.project, revision: current.revision, build: current.build, cache: current.cache,
+      excluded: o.records.length - 1 - cohort.length,
+      cohort: cohort.map(({ revision, build, cache }) => ({ revision, build, cache })), rows };
+  },
+};
+
+const exception = object({ exception: alias, reference: z.enum(["known", "missing", "unknown"]) });
+const approval = object({ project: alias, exception: alias, owner: alias.nullable(), approvedAt: time,
+  expiresAt: time.nullable() }).refine(a => a.expiresAt === null || a.expiresAt > a.approvedAt);
+const exceptions = {
+  name: "vercel_exception_approval_review", kind: "local",
+  description: "Which documented project exceptions lack a current approval, owner or reference? No enforcement claims.",
+  config: object({ project: alias, capture: object({ project: alias, at: time,
+    complete: boolean, exceptions: keyed(exception, "exception") }),
+    approvals: list(approval, 128), approvalsComplete: boolean }),
+  evidenceFields: ["capture", "approvals", "approvalsComplete"],
+  answer: object({ project: alias, at: time, complete: boolean, review: list(alias),
+    rows: list(exception.extend({ owner: alias.nullable(), approvedAt: time.nullable(), expiresAt: time.nullable(),
+      approval: z.enum(["current", "expired", "missing", "unknown_expiry", "incomplete_history", "ambiguous"]) })) }),
+  async collect(o, io) {
+    const { at, project } = o.capture;
+    requireEvidence(project === o.project && at <= io.now);
+    const rows = o.capture.exceptions.map(row => {
+      const matches = o.approvals.filter(a => a.project === project && a.exception === row.exception &&
+        a.approvedAt <= at).sort((a, b) => b.approvedAt - a.approvedAt);
+      const tied = matches.length > 1 && matches[0].approvedAt === matches[1].approvedAt;
+      const a = tied ? null : matches[0];
+      const approval = tied ? "ambiguous" : !o.approvalsComplete ? "incomplete_history" : !a ? "missing"
+        : a.expiresAt === null ? "unknown_expiry" : a.expiresAt <= at ? "expired" : "current";
+      return { ...row, approval, owner: a?.owner ?? null, approvedAt: a?.approvedAt ?? null, expiresAt: a?.expiresAt ?? null };
+    });
+    return { project, at, complete: o.capture.complete && o.approvalsComplete, rows,
+      review: rows.filter(r => r.approval !== "current" || !r.owner || r.reference !== "known").map(r => r.exception) };
+  },
+};
+
+const switches = keyed(object({ control: alias, project: alias, value: boolean.nullable() }), "control");
+const capture = object({ project: alias, at: time, controls: switches });
+const policy = object({ project: alias, revision: alias, start: time, end: time, controls: switches })
+  .refine(p => p.start < p.end);
+const reading = object({ observed: boolean.nullable(), required: boolean.nullable(), policy: alias.nullable() });
+const controls = {
+  name: "vercel_control_policy_history", kind: "local",
+  description: "Which configuration changes followed the policy effective at each review? No incident attribution.",
+  config: object({ project: alias, baseline: capture, revised: capture, policies: list(policy, 24) }),
+  evidenceFields: ["baseline", "revised", "policies"],
+  answer: object({ project: alias, from: time, through: time,
+    rows: list(object({ control: alias, before: reading, after: reading, state: z.enum([
+      "identity_mismatch", "inconclusive", "planned_change", "aligned", "new_deviation",
+      "persistent_deviation", "resolved", "deviation_without_history"]) }), 48) }),
+  async collect(o, io) {
+    const { project, baseline, revised } = o;
+    requireEvidence(baseline.project === project && revised.project === project &&
+      baseline.at < revised.at && revised.at <= io.now);
+    function resolve(c) {
+      const applicable = o.policies.filter(p => p.project === project && p.start <= c.at && c.at < p.end);
+      const policy = applicable.length === 1 ? applicable[0] : null;
+      return { policy, actual: index(c.controls, "control"), wanted: index(policy?.controls ?? [], "control") };
+    }
+    const a = resolve(baseline), b = resolve(revised);
+    const keys = union(...[a, b].flatMap(s => [[...s.actual.keys()], [...s.wanted.keys()]]));
+    requireEvidence(keys.length <= 48);
+    const rows = keys.map(control => {
+      let mismatch = false;
+      function sample(s) {
+        function scoped(row) {
+          if (row && row.project !== project) { mismatch = true; return null; }
+          return row?.value ?? null;
+        }
+        return { observed: scoped(s.actual.get(control)), required: scoped(s.wanted.get(control)),
+          policy: s.policy?.revision ?? null };
+      }
+      const before = sample(a), after = sample(b);
+      const known = r => r.observed !== null && r.required !== null;
+      const deviated = r => r.observed !== r.required;
+      const state = mismatch ? "identity_mismatch" : !known(after) ? "inconclusive"
+        : !known(before) ? deviated(after) ? "deviation_without_history" : "inconclusive"
+        : deviated(after) ? deviated(before) ? "persistent_deviation" : "new_deviation"
+        : deviated(before) ? "resolved" : before.observed === after.observed ? "aligned" : "planned_change";
+      return { control, before, after, state };
+    });
+    return { project, from: baseline.at, through: revised.at, rows };
+  },
+};
+
+const method = z.enum(["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"]);
+const methods = list(method, 7).refine(distinct);
+const route = object({ route: alias, methods, destination: alias, type: alias });
+const report = object({ project: alias, manifest: alias, at: time, rows: keyed(object({
+  route: alias, methods: methods.nullable(), destination: alias.nullable(), type: alias.nullable(),
+}), "route") });
+const comparison = z.enum(["new", "persistent", "without_history", "resolved", "aligned", "unknown"]);
+const routes = {
+  name: "vercel_route_manifest_history", kind: "local",
+  description: "Which approved routes have new or persistent method, destination or type differences? Offline only.",
+  config: object({ project: alias, manifest: alias, approved: keyed(route, "route", 24, 1),
+    baseline: report, revised: report }),
+  evidenceFields: ["approved", "baseline", "revised"],
+  answer: object({ project: alias, manifest: alias, from: time, through: time,
+    rows: list(object({ route: alias, methods: comparison, destination: comparison, type: comparison,
+      missing: methods.nullable(), extra: methods.nullable() })) }),
+  async collect(o, io) {
+    requireEvidence([o.baseline, o.revised].every(c => c.project === o.project && c.manifest === o.manifest) &&
+      o.baseline.at < o.revised.at && o.revised.at <= io.now);
+    const rows = o.approved.map(expected => {
+      const a = o.baseline.rows.find(r => r.route === expected.route);
+      const b = o.revised.rows.find(r => r.route === expected.route);
+      function assess(field) {
+        const normalize = value => Array.isArray(value) ? [...value].sort().join(",") : value;
+        const matches = r => normalize(r[field]) === normalize(expected[field]);
+        if (b?.[field] == null) return "unknown";
+        if (a?.[field] == null) return matches(b) ? "aligned" : "without_history";
+        return matches(b) ? matches(a) ? "aligned" : "resolved" : matches(a) ? "new" : "persistent";
+      }
+      return { route: expected.route, methods: assess("methods"), destination: assess("destination"), type: assess("type"),
+        missing: b?.methods ? expected.methods.filter(m => !b.methods.includes(m)) : null,
+        extra: b?.methods?.filter(m => !expected.methods.includes(m)) ?? null };
+    });
+    return { project: o.project, manifest: o.manifest, from: o.baseline.at, through: o.revised.at, rows };
+  },
+};
+
+const noPages = { pagination: z.never().optional() };
+const owner = o => ({ ownerId: z.literal(o.teamId), projectId: z.literal(o.projectId) });
+async function deployment(o, io, key) {
+  return read(io, o, "/v13/deployments/" + key, z.object({
+    ...owner(o), id: z.literal(key), target: z.enum(["production", "staging"]).nullable(),
+    customEnvironment: z.null().optional(), gitSource: z.object({ sha: sha.optional() }).optional(),
+  }));
+}
+
+const roles = z.enum(["ADMIN", "PROJECT_DEVELOPER", "PROJECT_GUEST", "PROJECT_VIEWER"]);
+const teamRoles = z.enum(["BILLING", "CONTRIBUTOR", "DEVELOPER", "MEMBER", "OWNER", "SECURITY", "VIEWER", "VIEWER_FOR_PLUS"]);
+const role = z.union([roles, teamRoles]);
+const category = z.enum(["members", "projects"]);
+async function assignments(io, o, groupId) {
+  const path = "/v1/access-groups/" + groupId;
+  const group = await read(io, o, path, z.object({ accessGroupId: z.literal(groupId), teamId: z.literal(o.teamId),
+    membersCount: count, projectsCount: count }));
+  const result = {};
+  for (const type of ["members", "projects"]) {
+    const row = type === "members" ? z.object({ uid: id, teamRole: teamRoles }) : z.object({ projectId, role: roles });
+    const items = new Map(), seen = new Set();
+    let next = null;
+    for (let page = 0; page < 3; page++) {
+      const response = await read(io, o, path + "/" + type, z.object({
+        [type]: list(row, 10), pagination: z.object({ count, next: z.string().min(1).max(512).nullable() }),
+      }), { limit: "10", ...(next ? { next } : {}) });
+      requireEvidence(response[type].length === response.pagination.count);
+      for (const r of response[type]) {
+        const key = r.uid ?? r.projectId;
+        requireEvidence(!items.has(key));
+        items.set(key, r.teamRole ?? r.role);
+      }
+      next = response.pagination.next;
+      if (!next) break;
+      requireEvidence(!seen.has(next) && response[type].length > 0);
+      seen.add(next);
+    }
+    result[type] = { items, complete: !next && items.size === group[type + "Count"] };
+  }
+  return result;
+}
+const planItem = object({ type: category, id, from: role.nullable(), to: role.nullable() })
+  .refine(row => row.from !== row.to && [row.from, row.to].every(value => value === null ||
+    (row.type === "members" ? teamRoles : roles).safeParse(value).success));
+const groups = {
+  name: "vercel_group_assignment_plan", kind: "hybrid", evidenceFields: ["plan"],
+  description: "Which member team roles or project roles differ between two groups, optionally against an approved plan?",
+  config: object({ teamId, sourceId: id, destinationId: id, plan: list(planItem, 32).optional() })
+    .refine(o => o.sourceId !== o.destinationId && distinct((o.plan ?? []).map(r => r.type + ":" + r.id))),
+  answer: object({ coverage: list(object({ type: category, sourceComplete: boolean, destinationComplete: boolean }), 2),
+    rows: list(object({ type: category, subject: alias, from: role.nullable(), to: role.nullable(),
+      state: z.enum(["planned", "unexpected", "unverified", "not_applied", "difference"]) }), 88) }),
+  async collect(o, io) {
+    const a = await assignments(io, o, o.sourceId), b = await assignments(io, o, o.destinationId);
+    const coverage = [], rows = [];
+    for (const type of ["members", "projects"]) {
+      const left = a[type], right = b[type], plan = index((o.plan ?? []).filter(r => r.type === type), "id");
+      coverage.push({ type, sourceComplete: left.complete, destinationComplete: right.complete });
+      for (const key of union([...left.items.keys()], [...right.items.keys()], [...plan.keys()])) {
+        const from = left.items.get(key) ?? null, to = right.items.get(key) ?? null, change = plan.get(key);
+        if (from === to && !change) continue;
+        const unknown = (from === null && !left.complete) || (to === null && !right.complete);
+        const state = unknown ? "unverified" : !o.plan ? "difference" : from === to ? "not_applied"
+          : change?.from === from && change?.to === to ? "planned" : "unexpected";
+        rows.push({ type, subject: hash(key), from, to, state });
+      }
+    }
+    requireEvidence(rows.length <= 88);
+    return { coverage, rows };
+  },
+};
+
+const target = z.enum(["stage", "alias"]);
+const rollback = {
+  name: "vercel_canary_stable_references", kind: "hybrid",
+  description: "Do the active rollout and alias still reference the approved stable deployment? No rollback is performed.",
+  config: object({ ...scope, canaryId: deploymentId, aliasId: id,
+    approved: object({ projectId, deploymentId, revision: sha, environment: z.enum(["production", "staging"]) }) })
+    .refine(o => o.approved.projectId === o.projectId && o.approved.deploymentId !== o.canaryId),
+  evidenceFields: ["approved"],
+  answer: object({ stage: count, configuredPercent: z.number().min(0).max(100), conflicts: list(target, 2),
+    rows: list(object({ target, deployment: alias.nullable(), sameDeployment: boolean.nullable(),
+      sameRevision: boolean.nullable(), sameEnvironment: boolean.nullable(),
+      state: z.enum(["matches", "conflict", "inconclusive"]) }), 2) }),
+  async collect(o, io) {
+    const { rollingRelease: roll } = await read(io, o, "/v1/projects/" + o.projectId + "/rolling-release",
+      z.object({ rollingRelease: z.object({ state: z.literal("ACTIVE"),
+        activeStage: z.object({ index: count, targetPercentage: z.number().min(0).max(100) }),
+        canaryDeployment: z.object({ id: z.literal(o.canaryId) }), currentDeployment: z.object({ id: deploymentId }) }) }));
+    requireEvidence(roll.currentDeployment.id !== o.canaryId);
+    const record = await read(io, o, "/v4/aliases/" + o.aliasId, z.object({ uid: z.literal(o.aliasId),
+      projectId: z.literal(o.projectId), deploymentId: deploymentId.nullable(), deletedAt: z.null().optional(),
+      redirect: z.null().optional(), microfrontends: z.never().optional() }), { projectId: o.projectId });
+    const rows = [], cache = new Map();
+    for (const [target, key] of [["stage", roll.currentDeployment.id], ["alias", record.deploymentId]]) {
+      if (key && !cache.has(key)) cache.set(key, await deployment(o, io, key));
+      const d = cache.get(key);
+      const sameDeployment = key === null ? null : key === o.approved.deploymentId;
+      const sameRevision = d?.gitSource?.sha ? d.gitSource.sha === o.approved.revision : null;
+      const sameEnvironment = d ? d.target === o.approved.environment : null;
+      const facts = [sameDeployment, sameRevision, sameEnvironment];
+      rows.push({ target, deployment: key && hash(key), sameDeployment, sameRevision, sameEnvironment,
+        state: facts.includes(false) ? "conflict" : facts.includes(null) ? "inconclusive" : "matches" });
+    }
+    return { stage: roll.activeStage.index, configuredPercent: roll.activeStage.targetPercentage, rows,
+      conflicts: rows.filter(r => r.state === "conflict").map(r => r.target) };
+  },
+};
+
+const conclusion = z.enum(["canceled", "failed", "neutral", "skipped", "succeeded", "timeout"]);
+const checks = {
+  name: "vercel_required_check_attempts", kind: "hybrid",
+  description: "Which required checks failed, are missing or exceeded budget on this deployment revision? No promotion.",
+  config: object({ ...scope, deploymentId, revision: sha,
+    policy: object({ projectId, revision: sha,
+      required: keyed(object({ checkId: id, check: alias, budgetSeconds: count.max(86400) }), "checkId", 24, 1)
+        .refine(rows => unique(rows, "check")) }) }).refine(o =>
+      o.policy.projectId === o.projectId && o.policy.revision === o.revision),
+  evidenceFields: ["policy"],
+  answer: object({ unresolved: list(alias), late: list(alias),
+    rows: list(object({ check: alias, attempts: count, latest: alias.nullable(),
+      result: z.union([conclusion, z.enum(["queued", "running", "ambiguous", "missing", "unknown"])]),
+      budgetSeconds: count, elapsedMs: count.nullable(), overBudget: boolean.nullable() })) }),
+  async collect(o, io) {
+    const d = await deployment(o, io, o.deploymentId);
+    requireEvidence(d.gitSource?.sha === o.revision);
+    const { runs } = await read(io, o, "/v2/deployments/" + o.deploymentId + "/check-runs",
+      z.object({ ...noPages, runs: keyed(z.object({ ...owner(o), projectId: z.literal(o.projectId).optional(),
+        deploymentId: z.literal(o.deploymentId), id, checkId: id.optional(), createdAt: ms, startedAt: ms.optional(),
+        completedAt: ms.optional(), status: z.enum(["completed", "queued", "running"]),
+        conclusion: conclusion.optional() }), "id", 128) }));
+    for (const r of runs) {
+      requireEvidence((r.startedAt ?? r.createdAt) >= r.createdAt &&
+        (r.completedAt ?? io.now * 1000 + 999) >= (r.startedAt ?? r.createdAt) &&
+        (r.completedAt ?? r.createdAt) <= io.now * 1000 + 999 &&
+        (r.status === "completed" || (!r.completedAt && !r.conclusion)));
+    }
+    const rows = o.policy.required.map(({ checkId, check, budgetSeconds }) => {
+      const matches = runs.filter(r => r.checkId === checkId).sort((a, b) => b.createdAt - a.createdAt);
+      const tied = matches.length > 1 && matches[0].createdAt === matches[1].createdAt;
+      const r = tied ? null : matches[0];
+      const result = tied ? "ambiguous" : !r ? "missing" : r.status === "completed" ? r.conclusion ?? "unknown" : r.status;
+      const elapsedMs = r?.startedAt && r.completedAt ? r.completedAt - r.startedAt : null;
+      return { check, attempts: matches.length, latest: r ? hash(r.id) : null, result, budgetSeconds, elapsedMs,
+        overBudget: elapsedMs === null ? null : elapsedMs > budgetSeconds * 1000 };
+    });
+    return { rows, unresolved: rows.filter(r => r.result !== "succeeded").map(r => r.check),
+      late: rows.filter(r => r.overBudget).map(r => r.check) };
+  },
+};
+
+const slug = z.string().min(1).max(128);
+const setting = z.enum(["on", "off", "absent"]);
+async function manifest(o, io, key) {
+  const d = await deployment(o, io, key);
+  requireEvidence(d.target === o.environment);
+  const response = await read(io, o, "/v1/deployments/" + key + "/feature-flags", z.object({
+    ...noPages, flags: keyed(z.object({ slug, projectMismatch: boolean.optional(),
+      defaultValue: z.unknown().optional() }), "slug", 48),
+    status: z.object({ deploymentId: z.literal(key), projectId: z.literal(o.projectId),
+      flagCount: count, responseStatus: count }).nullable(),
+  }));
+  const flags = new Map();
+  const ok = response.status?.responseStatus === 200;
+  if (ok) for (const f of response.flags) {
+    flags.set(f.slug, f.projectMismatch || typeof f.defaultValue !== "boolean" ? "unknown" : f.defaultValue ? "on" : "off");
+  }
+  const complete = ok && response.status.flagCount === response.flags.length;
+  return { flags, complete, lookup: name => flags.get(name) ?? (complete ? "absent" : "unknown") };
+}
+const flags = {
+  name: "vercel_release_flag_plan", kind: "hybrid",
+  description: "Which discovered boolean defaults changed outside the environment's release plan? No runtime evaluation.",
+  config: object({ ...scope, environment: z.enum(["production", "staging"]), baselineId: deploymentId,
+    revisedId: deploymentId, plan: object({ projectId, environment: z.enum(["production", "staging"]),
+      baselineId: deploymentId, revisedId: deploymentId,
+      changes: keyed(object({ slug, from: setting, to: setting }).refine(r => r.from !== r.to), "slug") }) })
+    .refine(o => o.baselineId !== o.revisedId &&
+      ["projectId", "environment", "baselineId", "revisedId"].every(k => o[k] === o.plan[k])),
+  evidenceFields: ["plan"],
+  answer: object({ environment: alias, baselineComplete: boolean, revisedComplete: boolean,
+    unexpected: list(alias, 96), rows: list(object({ flag: alias,
+      before: setting.or(z.literal("unknown")), after: setting.or(z.literal("unknown")),
+      state: z.enum(["planned", "unexpected", "unverified", "not_applied"]) }), 96) }),
+  async collect(o, io) {
+    const a = await manifest(o, io, o.baselineId), b = await manifest(o, io, o.revisedId);
+    const plan = index(o.plan.changes, "slug"), rows = [];
+    for (const key of union([...a.flags.keys()], [...b.flags.keys()], [...plan.keys()])) {
+      const before = a.lookup(key), after = b.lookup(key), change = plan.get(key);
+      if (before === after && before !== "unknown" && !change) continue;
+      const state = before === "unknown" || after === "unknown" ? "unverified" : before === after ? "not_applied"
+        : before === change?.from && after === change?.to ? "planned" : "unexpected";
+      rows.push({ flag: hash(key), before, after, state });
+    }
+    requireEvidence(rows.length <= 96);
+    return { environment: o.environment, baselineComplete: a.complete, revisedComplete: b.complete, rows,
+      unexpected: rows.filter(r => r.state === "unexpected").map(r => r.flag) };
+  },
+};
+
+const certificates = {
+  name: "vercel_service_certificate_review", kind: "hybrid",
+  description: "Which services had a bound certificate due by the next shift? Requires independent binding and start times.",
+  config: object({ teamId, by: time, inventory: object({ teamId, at: time,
+    services: keyed(object({ service: alias, boundId: id.nullable(),
+      certificates: keyed(object({ id, validFrom: time.nullable() }), "id", 8) }), "service", 16, 1) }) })
+    .refine(o => o.inventory.teamId === o.teamId && o.inventory.at <= o.by),
+  evidenceFields: ["inventory"],
+  answer: object({ at: time, by: time, review: list(alias, 16),
+    rows: list(object({ service: alias, bound: alias.nullable(), registeredOnly: list(alias, 8),
+      expiresAtMs: ms.nullable(), validFrom: time.nullable(),
+      state: z.enum(["expired", "not_yet_valid", "due", "valid_through_shift", "unknown_binding", "unknown_start"]) }), 16) }),
+  async collect(o, io) {
+    const { at, services } = o.inventory;
+    requireEvidence(at <= io.now);
+    const rows = [], certs = new Map();
+    for (const { service, boundId, certificates } of services) {
+      const selected = certificates.find(c => c.id === boundId);
+      requireEvidence(!boundId || selected);
+      for (const c of certificates) {
+        if (!certs.has(c.id)) {
+          requireEvidence(certs.size < 32);
+          const details = await read(io, o, "/v8/certs/" + c.id, z.object({ id: z.literal(c.id), expiresAt: ms }));
+          requireEvidence(c.validFrom === null || c.validFrom * 1000 < details.expiresAt);
+          certs.set(c.id, { validFrom: c.validFrom, expiresAt: details.expiresAt });
+        }
+        requireEvidence(certs.get(c.id).validFrom === c.validFrom);
+      }
+      const expiresAtMs = certs.get(boundId)?.expiresAt ?? null, validFrom = selected?.validFrom ?? null;
+      const state = !boundId ? "unknown_binding" : expiresAtMs <= at * 1000 ? "expired"
+        : validFrom !== null && validFrom > at ? "not_yet_valid" : expiresAtMs <= o.by * 1000 ? "due"
+        : validFrom === null ? "unknown_start" : "valid_through_shift";
+      rows.push({ service, state, bound: boundId && hash(boundId), validFrom, expiresAtMs,
+        registeredOnly: boundId ? certificates.filter(c => c !== selected).map(c => hash(c.id)) : [] });
+    }
+    return { at, by: o.by, rows, review: rows.filter(r => r.state !== "valid_through_shift").map(r => r.service) };
+  },
+};
+
+const event = z.string().regex(/^[a-z][a-z0-9_.-]{0,79}$/);
+const events = list(event, 32).refine(distinct);
+const webhooks = {
+  name: "vercel_project_webhook_events", kind: "hybrid",
+  kindFor: o => o.snapshot ? "local" : "hybrid",
+  evidenceFields: ["destinations", "snapshot"],
+  description: "Which events differ on selected project webhooks? Omitted hooks and unconfirmed absences stay pending.",
+  config: object({ ...scope, snapshot: object({ ...scope, at: time, subscriptions: keyed(object({
+    webhookId: id, events: keyed(object({ event, status: z.enum(["present", "confirmed_absent", "unknown"]) }), "event", 32),
+  }), "webhookId", 64) }).optional(),
+    destinations: keyed(object({ webhookId: id, destination: alias,
+    expected: events, confirmedAbsent: events.optional() }), "webhookId", 12, 1)
+    .refine(rows => unique(rows, "destination")) }).refine(o => !o.snapshot ||
+      (o.snapshot.projectId === o.projectId && o.snapshot.teamId === o.teamId && o.destinations.every(d => !d.confirmedAbsent))),
+  answer: object({ at: time, unselected: count, rows: list(object({ destination: alias, observed: boolean,
+    shared: events, missing: events, extra: events, pending: events }), 12) }),
+  async collect(o, io) {
+    requireEvidence(!o.snapshot || o.snapshot.at <= io.now);
+    const hooks = o.snapshot ? o.snapshot.subscriptions.map(s => ({
+      id: s.webhookId, projectIds: [o.projectId],
+      events: s.events.filter(e => e.status === "present").map(e => e.event),
+      absent: s.events.filter(e => e.status === "confirmed_absent").map(e => e.event),
+    })) : await read(io, o, "/v1/webhooks", keyed(z.object({ ownerId: z.literal(o.teamId), id,
+      projectIds: list(projectId, 256).optional(), events }), "id", 64), { projectId: o.projectId });
+    const rows = o.destinations.map(d => {
+      const hook = hooks.find(h => h.id === d.webhookId);
+      if (hook?.projectIds?.length) requireEvidence(hook.projectIds.includes(o.projectId));
+      const observed = !!hook?.projectIds?.includes(o.projectId);
+      const present = observed ? hook.events : [];
+      const absent = d.confirmedAbsent ?? hook?.absent ?? [];
+      requireEvidence(!d.confirmedAbsent || absent.every(e => d.expected.includes(e) && !hook?.events.includes(e)));
+      return { destination: d.destination, observed, shared: d.expected.filter(e => present.includes(e)),
+        missing: d.expected.filter(e => absent.includes(e)), extra: present.filter(e => !d.expected.includes(e)),
+        pending: d.expected.filter(e => !present.includes(e) && !absent.includes(e)) };
+    });
+    return { at: o.snapshot?.at ?? io.now, rows, unselected: hooks.filter(h => !o.destinations.some(d => d.webhookId === h.id)).length };
+  },
+};
+
+export const collectors = {
+  "vercel/access_group_restructure_audit": groups,
+  "vercel/artifact_storage_audit": artifact,
+  "vercel/build_cache_health": builds,
+  "vercel/canary_rollback_context": rollback,
+  "vercel/check_gated_promotion": checks,
+  "vercel/edge_config_investigation": edge,
+  "vercel/feature_flag_deployment_state": flags,
+  "vercel/firewall_bypass_audit": exceptions,
+  "vercel/firewall_incident_state": controls,
+  "vercel/route_exposure_audit": routes,
+  "vercel/ssl_cert_health": certificates,
+  "vercel/webhook_registration_check": webhooks,
+};

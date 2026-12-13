@@ -13,7 +13,9 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createLocalServer } from "../src/server.ts";
 import { collectBatch, evidenceTemplates, providerSchemas, replayBatch } from "../providers/session.mjs";
 
-const schemas = providerSchemas();
+// Fixed questions exercise their own scoped imports in exercise-provider.
+const schemas = providerSchemas().filter(s => !s.kind);
+assert.equal(schemas.length, 38);
 const groups = ["aws-records", "stripe", "vercel", "supabase", "sentry", "pagerduty", "cloudflare"];
 const histories = {}, examples = {};
 for (const group of [...groups, "aws-metrics"]) {

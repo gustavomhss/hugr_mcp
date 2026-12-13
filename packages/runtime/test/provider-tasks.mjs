@@ -2,6 +2,7 @@
 // No host files, environment credentials or live transport are accepted.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { tasks as fixed } from "../providers/tasks/index.mjs";
 import { refundTask } from "./refund-task.mjs";
 
 const groups = ["aws-metrics", "aws-records", "cloudflare", "pagerduty", "sentry", "stripe", "supabase", "vercel"];
@@ -18,6 +19,24 @@ const cases = JSON.parse(await readFile(new URL("../../../evidence/operational-d
 assert.equal(tasks.size, 38);
 assert.deepEqual(new Set(tasks.keys()), new Set(cases.map(c => c.id)));
 
+for (const group of groups) {
+  const { tasks: entries } = await import("../providers/tasks/" + group + ".examples.mjs");
+  for (const [id, task] of Object.entries(entries)) {
+    assert(!tasks.has(id) && fixed.has(id), id);
+    assert(task.question?.trim() && task.requires?.trim(), id);
+    assert.deepEqual(task.query, {});
+    tasks.set(id, task);
+    const { name, kind, evidenceFields } = fixed.get(id);
+    cases.push({ id, name, kind, evidenceFields });
+  }
+}
+const { tools } = JSON.parse(await readFile(new URL("../../../catalog/inventory.json", import.meta.url)));
+assert.equal(fixed.size, 70);
+assert.equal(tasks.size, 108);
+assert.deepEqual(new Set(tasks.keys()), new Set(tools.map(t => t.id)));
+assert.equal(new Set(cases.map(c => c.name)).size, 108);
+assert(!cases.some(c => tools.some(t => t.mcpName === c.name)));
+
 const [target = "--list", ...extra] = process.argv.slice(2);
 if (extra.length || !["--all", "--list"].includes(target) && !cases.some(c => c.name === target)) {
   console.error("Use --list, --all or one exact MCP tool name.");
@@ -27,12 +46,13 @@ if (extra.length || !["--all", "--list"].includes(target) && !cases.some(c => c.
 } else {
   await import("tsx");
   const { exerciseProvider } = await import("./exercise-provider.mjs");
-  for (const { id, name } of cases) {
+  for (const entry of cases) {
+    const { id, name, kind } = entry;
     if (target !== "--all" && target !== name) continue;
     const task = tasks.get(id);
     const { question, requires, expected } = task;
-    const { reads, identityReads, selection, args, findings } = await exerciseProvider({ id, name }, task, expected);
-    const demo = { simulatedTask: name, question, requires, selection, arguments: args,
+    const { reads, identityReads, selection, args, findings, fields } = await exerciseProvider(entry, task, expected);
+    const demo = { simulatedTask: name, ...(kind && { kind, importedFields: fields }), question, requires, selection, arguments: args,
       readsPerCollection: { provider: reads, awsIdentity: identityReads }, findings };
     console.log(JSON.stringify(demo, null, target === "--all" ? 0 : 2));
   }

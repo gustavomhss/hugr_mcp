@@ -1,12 +1,12 @@
 // Production-dependency integration. Only the HTTP and AWS process boundaries are mocked.
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { collectDecisions, preflight, replayBatch } from "../providers/session.mjs";
+import { collectDecisions, evidenceTemplates, preflight, replayBatch } from "../providers/session.mjs";
 import { createLocalServer } from "../src/server.ts";
 
 export const marker = "test_only_not_a_credential";
@@ -18,11 +18,12 @@ const origins = {
   supabase: "api.supabase.com", vercel: "api.vercel.com", cloudflare: "api.cloudflare.com",
 };
 
-export async function exerciseProvider({ id, name }, task, expected) {
+export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, task, expected) {
   const { options, now, query, mock, accountId = "123456789012", region = "us-east-1" } = task;
   const prefix = id.split("/")[0];
-  const aws = prefix.startsWith("aws-");
-  const connection = aws ? { accountId, region } : prefix === "pagerduty" ? { region: "us" }
+  const local = kind === "local";
+  const aws = !local && prefix.startsWith("aws-");
+  const connection = local ? {} : aws ? { accountId, region } : prefix === "pagerduty" ? { region: "us" }
     : prefix === "sentry" ? { region: "global" } : {};
   let reads = 0, identityReads = 0, additionalProviderReads = 0;
   const config = { version: 1, sources: [{ id, options, connection }] };
@@ -67,7 +68,8 @@ export async function exerciseProvider({ id, name }, task, expected) {
       assert.deepEqual(tools.map(t => t.name), [name]);
       const [tool] = tools;
       assert.equal(tool.annotations.readOnlyHint, true);
-      assert.match(tool.description, /Provider snapshot started/);
+      assert.match(tool.description, local ? /Local snapshot started/ : /Provider snapshot started/);
+      if (kind) assert.deepEqual(tool.inputSchema.properties, {});
       for (const [key, value] of Object.entries(task.excluded ?? {})) {
         assert(!Object.hasOwn(tool.inputSchema.properties, key));
         const extra = await client.callTool({ name, arguments: { ...query, [key]: value } });
@@ -84,6 +86,7 @@ export async function exerciseProvider({ id, name }, task, expected) {
       assert(!result.isError, name + " " + JSON.stringify(result.content));
       const { findings } = result.structuredContent;
       assert.deepEqual(findings.query, query);
+      if (kind) assert.equal(findings.kind, kind);
       assert(Object.keys(expected).length > 0);
       for (const [path, target] of Object.entries(expected)) {
         assert.notEqual(target, undefined);
@@ -122,7 +125,7 @@ export async function exerciseProvider({ id, name }, task, expected) {
   try {
     const HUGR_MCP_HISTORY_KEY = randomBytes(32).toString("hex");
     config.history = { directory, snapshotTtlSeconds: 300 };
-    deps.env = { ...env, HUGR_MCP_HISTORY_KEY };
+    deps.env = { ...(local ? {} : env), HUGR_MCP_HISTORY_KEY };
     const deny = () => {
       additionalProviderReads++;
       assert.fail("unexpected provider read");
@@ -132,7 +135,8 @@ export async function exerciseProvider({ id, name }, task, expected) {
     assert.equal(reads, 0);
     const registry = await collectDecisions(config, deps);
     const before = reads;
-    assert(before > 0, id);
+    if (local) assert.equal(before, 0, id);
+    else assert(before > 0, id);
     const original = await verify(registry, before);
     const saved = await replayBatch(config, {
       env: { HUGR_MCP_HISTORY_KEY }, clock: () => (now + 1) * 1000, fetchImpl: deny, run: deny,
@@ -143,8 +147,21 @@ export async function exerciseProvider({ id, name }, task, expected) {
     // Compare a second independent collection using only client-controlled inputs.
     const fixed = Object.entries(original.input.properties)
       .filter(([, spec]) => Object.hasOwn(spec, "const")).map(([key]) => key);
-    const bound = { ...config, bindScope: true };
+    const bound = structuredClone({ ...config, bindScope: true });
+    const fields = evidenceFields.filter(key => Object.hasOwn(options, key));
+    const file = join(directory, "independent.json");
+    if (fields.length) {
+      // Recreate the same selection from a scoped producer file. The saved
+      // answer must remain reproducible after that file goes away.
+      const [source] = bound.sources;
+      const values = Object.fromEntries(fields.map(key => [key, source.options[key]]));
+      for (const key of fields) delete source.options[key];
+      source.evidence = { file, fields };
+      const [template] = evidenceTemplates(bound);
+      await writeFile(file, JSON.stringify({ ...template, observedAt: now, options: values }), { mode: 0o600 });
+    }
     const second = await collectDecisions(bound, deps);
+    if (fields.length) await rm(file);
     assert.equal(reads, before * 2);
     const compact = await verify(second, reads, fixed);
     assert.deepEqual(compact.result, original.result);
@@ -159,7 +176,7 @@ export async function exerciseProvider({ id, name }, task, expected) {
     return {
       reads: before, identityReads: identityReads / 2, additionalProviderReads, answer, fixed,
       selection: { version: 1, bindScope: true, sources: config.sources },
-      args, findings: compact.result.structuredContent.findings,
+      args, fields, findings: compact.result.structuredContent.findings,
     };
   } finally {
     await rm(directory, { recursive: true, force: true });

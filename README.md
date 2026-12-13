@@ -14,7 +14,7 @@ The offline foundation now includes an accepted [standalone archive](docs/distri
 
 The [PagerDuty grouping candidate](docs/pagerduty-grouping-session.md) now connects a host-bound HTTP session to an isolated MCP adapter using a [successful observation contract](docs/observation-result.md), without inventing a score. A [local capture command](docs/pagerduty-live-capture.md) prepares one explicitly authorized execution and preserves the returned result with a receipt. Its implementation and installation are verified synthetically; live acceptance remains unexecuted without an account, and production registration remains separate. It does not add a 109th shipped tool.
 
-The separate [experimental decision launcher](packages/runtime/providers/README.md) supports 38 existing inventory IDs through scoped provider collection or [local records](evidence/operational-decisions/README.md). It can bind fixed query arguments at startup and optionally retain an encrypted batch for offline replay. Selected decisions also accept independent evidence imports and comparison checkpoints. [PR #65](https://github.com/gustavomhss/hugr_mcp/pull/65) records the integration and its synthetic Linux checks. These candidates do not change the 108-tool registry or public archive; live compatibility, comparative operator effort and production adoption remain unverified.
+The separate [experimental decision launcher](packages/runtime/providers/README.md) offers an operator question for each of the 108 existing inventory IDs. The [first 38](https://github.com/gustavomhss/hugr_mcp/pull/65) support host-bound observations and parameterized analysis. The [other 70](packages/runtime/providers/README.md#fixed-questions) use a host-selected question and return a bounded answer with evidence. Some require independent records or work entirely offline. All examples use simulated provider responses. Live compatibility, comparative effort and production adoption remain unverified.
 
 ### Historical qualification receipts
 
@@ -34,7 +34,7 @@ The final Cloudflare batch adds [account actor reference](evidence/cloudflare/ac
 
 ## Start here
 
-- [Try 38 operator questions without credentials](packages/runtime/providers/README.md#try-an-operator-question) or run the [Stripe refund demonstration over stdio](packages/runtime/providers/stripe.md#current-refund-status). These experimental diagnostics use simulated responses in tests and remain separate from the offline release.
+- [Try 108 operator questions without credentials](packages/runtime/providers/README.md#try-an-operator-question) or run the [Stripe refund demonstration over stdio](packages/runtime/providers/stripe.md#current-refund-status). These experimental diagnostics use simulated responses in tests and remain separate from the offline release.
 - [Download the offline preview](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0) — public archive, checksums and build/acceptance receipts; Node.js 22.12+ required.
 - [Install and try v0.1.0](docs/releases/v0.1.0.md) — client configuration and a complete synthetic payment example.
 - [Current foundation gates](docs/foundation-gates.md) — accepted offline baseline and concrete remaining gates.

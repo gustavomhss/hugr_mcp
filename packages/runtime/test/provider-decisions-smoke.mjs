@@ -22,7 +22,11 @@ const entries = [stripe, pagerduty, sentry, vercel, cloudflare, supabase, awsMet
 const examples = new Map(entries);
 assert.equal(entries.length, 38);
 assert.equal(examples.size, 38);
-assert.deepEqual(new Set(providerSchemas().map(x => x.id)), new Set(cases.map(x => x.id)));
+const { tools } = JSON.parse(await readFile(new URL("../../../catalog/inventory.json", import.meta.url)));
+const schemas = providerSchemas();
+assert.equal(schemas.length, 108);
+assert.deepEqual(new Set(schemas.map(x => x.id)), new Set(tools.map(t => t.id)));
+assert.deepEqual(new Set(schemas.filter(s => !s.kind).map(x => x.id)), new Set(cases.map(x => x.id)));
 
 // Pin a decision-bearing field for every wire example, including partial cases.
 const expected = {

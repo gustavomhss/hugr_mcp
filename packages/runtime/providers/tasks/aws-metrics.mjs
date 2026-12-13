@@ -1,0 +1,912 @@
+import { z } from "zod";
+
+const obj = z.strictObject;
+const alias = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/);
+const stamp = z.int().min(0).max(253402300799);
+const minute = stamp.multipleOf(60);
+const count = z.int().min(0).max(1e12);
+const distinct = (rows) => new Set(rows).size === rows.length;
+const scope = { accountId: z.string().regex(/^\d{12}$/), region: z.string().regex(/^[a-z]{2}-[a-z]+-\d$/) };
+const scoped = (a, b) => a.accountId === b.accountId && a.region === b.region;
+const iso = (at) => new Date(at * 1000).toISOString();
+const epoch = (time) => Date.parse(z.iso.datetime({ offset: true }).parse(time)) / 1000;
+function check(ok) {
+  if (!ok) throw new Error("Missing, inconsistent or out-of-scope AWS evidence");
+}
+
+async function pages(io, service, operation, args, consume) {
+  const key = service === "logs" ? "nextToken" : "NextToken";
+  const seen = new Set();
+  let request = args;
+  for (let page = 1; page <= 8; page++) {
+    const response = await io.aws(service, operation, request);
+    consume(response, page);
+    if (response[key] === undefined) return page;
+    const token = z.string().min(1).max(8192).parse(response[key]);
+    check(!seen.has(token));
+    seen.add(token);
+    request = { ...args, [key]: token };
+  }
+  throw new Error("AWS pagination limit");
+}
+
+const levels = ["debug", "info", "warn", "error", "fatal"];
+const severity = z.enum(levels);
+const logs = {
+  name: "aws_cloudwatch_select_recurring_errors",
+  kind: "direct",
+  description:
+    "Which filtered events meet the severity threshold and repeat by structured code and operation? No raw messages.",
+  config: obj({
+    logGroupName: z.string().regex(/^[\w./#-]{1,512}$/),
+    filterPattern: z
+      .string()
+      .min(1)
+      .max(1024)
+      .refine((s) => Boolean(s.trim())),
+    start: stamp,
+    end: stamp,
+    minimum: severity,
+  }),
+  answer: obj({
+    start: stamp,
+    end: stamp,
+    minimum: severity,
+    pages: count,
+    duplicates: count,
+    selected: count,
+    pending: count,
+    events: z.array(
+      obj({
+        event: count,
+        timestampMs: z.int(),
+        pages: z.array(count),
+        severity: severity.nullable(),
+        status: z.enum(["selected", "below_minimum", "missing_severity", "missing_signature"]),
+        group: count.nullable(),
+        occurrences: count.nullable(),
+      }),
+    ),
+  }),
+  async collect({ logGroupName, filterPattern, start, end, minimum }, io) {
+    check(start < end && end <= io.now && end - start <= 86400);
+    const events = new Map(),
+      groups = new Map();
+    let duplicates = 0;
+    const total = await pages(
+      io,
+      "logs",
+      "filter-log-events",
+      {
+        logGroupName,
+        filterPattern,
+        startTime: start * 1000,
+        endTime: end * 1000 - 1,
+        limit: 64,
+      },
+      (page, n) => {
+        check(Array.isArray(page.events) && page.events.length <= 64);
+        for (const { eventId, logStreamName, timestamp, message } of page.events) {
+          check(
+            typeof eventId === "string" &&
+              eventId &&
+              typeof logStreamName === "string" &&
+              logStreamName &&
+              Number.isSafeInteger(timestamp) &&
+              timestamp >= start * 1000 &&
+              timestamp < end * 1000 &&
+              typeof message === "string",
+          );
+          const key = JSON.stringify([logStreamName, eventId]),
+            prior = events.get(key);
+          if (prior) {
+            check(prior.timestampMs === timestamp && prior.message === message);
+            duplicates++;
+            if (!prior.pages.includes(n)) prior.pages.push(n);
+            continue;
+          }
+          check(events.size < 64);
+          let body;
+          try {
+            body = JSON.parse(message);
+          } catch {
+            body = null;
+          }
+          const level = body?.severity ?? body?.level;
+          const normalized = typeof level === "string" ? level.trim().toLowerCase() : "";
+          const value = levels.includes(normalized) ? normalized : null;
+          const signature = [body?.code, body?.operation];
+          const status = !value
+            ? "missing_severity"
+            : levels.indexOf(value) < levels.indexOf(minimum)
+              ? "below_minimum"
+              : signature.every((s) => typeof s === "string" && s.trim())
+                ? "selected"
+                : "missing_signature";
+          let group = null;
+          if (status === "selected") {
+            const pair = JSON.stringify(signature.map((s) => s.trim()));
+            if (!groups.has(pair)) groups.set(pair, groups.size + 1);
+            group = groups.get(pair);
+          }
+          events.set(key, {
+            event: events.size + 1,
+            message,
+            timestampMs: timestamp,
+            pages: [n],
+            severity: value,
+            status,
+            group,
+          });
+        }
+      },
+    );
+    const rows = [...events.values()];
+    return {
+      start,
+      end,
+      minimum,
+      pages: total,
+      duplicates,
+      selected: rows.filter((r) => r.group).length,
+      pending: rows.filter((r) => r.status.startsWith("missing")).length,
+      events: rows.map(({ message, ...r }) => ({
+        ...r,
+        occurrences: r.group ? rows.filter((t) => t.group === r.group).length : null,
+      })),
+    };
+  },
+};
+
+const label = z.string().regex(/^[A-Za-z0-9_./:$+=-]{1,128}$/);
+const dimensions = z
+  .array(obj({ Name: label, Value: label }))
+  .max(16)
+  .refine((ds) => distinct(ds.map((d) => d.Name)));
+const metric = obj({ Namespace: label, MetricName: label, Dimensions: dimensions });
+const windowFields = {
+  metric,
+  start: minute,
+  period: z.int().min(60).max(3600).multipleOf(60),
+  periods: z.int().min(1).max(48),
+};
+function grid({ start, period, periods }, io) {
+  check(start % period === 0 && start >= io.now - 14 * 86400 && start + periods * period <= io.now);
+  return Array.from({ length: periods }, (_, i) => start + i * period);
+}
+
+const percent = z.number().min(0).max(100);
+// Compare exact basis points before division so equality never becomes a breach.
+const basisPoints = percent.multipleOf(0.01);
+function exceeds(a, b, target, tolerance) {
+  const total = BigInt(a + b);
+  const diff = BigInt(b) * 10000n - total * BigInt(Math.round(target * 100));
+  return (diff < 0n ? -diff : diff) > total * BigInt(Math.round(tolerance * 100));
+}
+const rollout = {
+  name: "aws_cloudwatch_rollout_share",
+  kind: "hybrid",
+  description: "When did version B's share of paired Count sums deviate from the supplied rollout schedule?",
+  evidenceFields: ["schedule"],
+  config: obj({
+    ...windowFields,
+    versionDimension: label,
+    a: label,
+    b: label,
+    tolerancePoints: basisPoints,
+    schedule: z
+      .array(obj({ at: minute, targetB: basisPoints }))
+      .min(1)
+      .max(48),
+  }),
+  answer: obj({
+    tolerancePoints: basisPoints,
+    pages: count,
+    deviations: count,
+    periods: z.array(
+      obj({
+        at: stamp,
+        a: count.nullable(),
+        b: count.nullable(),
+        targetB: percent.nullable(),
+        shareB: percent.nullable(),
+        deltaPoints: z.number().nullable(),
+        status: z.enum(["missing_pair", "no_traffic", "no_target", "outside", "within"]),
+      }),
+    ),
+  }),
+  async collect(o, io) {
+    const times = grid(o, io),
+      { metric, versionDimension, period, schedule, tolerancePoints } = o;
+    check(o.a !== o.b && !metric.Dimensions.some((d) => d.Name === versionDimension));
+    check(schedule.every(({ at }, i) => times.includes(at) && (!i || at > schedule[i - 1].at)));
+    const values = { a: new Map(), b: new Map() };
+    const total = await pages(
+      io,
+      "cloudwatch",
+      "get-metric-data",
+      {
+        StartTime: iso(o.start),
+        EndTime: iso(o.start + o.periods * period),
+        ScanBy: "TimestampAscending",
+        MetricDataQueries: ["a", "b"].map((Id) => ({
+          Id,
+          MetricStat: {
+            Metric: { ...metric, Dimensions: [...metric.Dimensions, { Name: versionDimension, Value: o[Id] }] },
+            Stat: "Sum",
+            Unit: "Count",
+            Period: period,
+          },
+        })),
+      },
+      (page) => {
+        check(
+          Array.isArray(page.MetricDataResults) &&
+            page.MetricDataResults.length === 2 &&
+            distinct(page.MetricDataResults.map((r) => r.Id)) &&
+            (page.Messages === undefined || (Array.isArray(page.Messages) && !page.Messages.length)),
+        );
+        for (const { Id, StatusCode, Timestamps, Values, Messages } of page.MetricDataResults) {
+          check(
+            ["a", "b"].includes(Id) &&
+              (StatusCode === "Complete" || (StatusCode === "PartialData" && page.NextToken)) &&
+              (Messages === undefined || (Array.isArray(Messages) && !Messages.length)) &&
+              Array.isArray(Timestamps) &&
+              Array.isArray(Values) &&
+              Timestamps.length === Values.length &&
+              Values.length <= times.length,
+          );
+          Timestamps.forEach((time, i) => {
+            const at = epoch(time);
+            check(times.includes(at) && !values[Id].has(at));
+            values[Id].set(at, count.parse(Values[i]));
+          });
+        }
+      },
+    );
+    const periods = times.map((at) => {
+      const a = values.a.get(at) ?? null,
+        b = values.b.get(at) ?? null,
+        targetB = schedule.findLast((row) => row.at <= at)?.targetB ?? null;
+      const missing = a === null || b === null;
+      const shareB = missing || a + b === 0 ? null : (100 * b) / (a + b);
+      const deltaPoints = shareB === null || targetB === null ? null : shareB - targetB;
+      const status = missing
+        ? "missing_pair"
+        : shareB === null
+          ? "no_traffic"
+          : targetB === null
+            ? "no_target"
+            : exceeds(a, b, targetB, tolerancePoints)
+              ? "outside"
+              : "within";
+      return { at, a, b, targetB, shareB, deltaPoints, status };
+    });
+    return {
+      pages: total,
+      tolerancePoints,
+      periods,
+      deviations: periods.filter((r) => r.status === "outside").length,
+    };
+  },
+};
+
+async function stats(o, io, Statistics) {
+  const times = grid(o, io);
+  const { Label, Datapoints } = await io.aws("cloudwatch", "get-metric-statistics", {
+    ...o.metric,
+    Unit: o.unit,
+    Statistics,
+    Period: o.period,
+    StartTime: iso(o.start),
+    EndTime: iso(o.start + o.periods * o.period),
+  });
+  check(Label === o.metric.MetricName && Array.isArray(Datapoints) && Datapoints.length <= times.length);
+  return Datapoints;
+}
+const sameMetric = (a, b) =>
+  a.MetricName === b.MetricName &&
+  a.Namespace === b.Namespace &&
+  a.Dimensions.length === b.Dimensions.length &&
+  a.Dimensions.every((d) => b.Dimensions.some((t) => t.Name === d.Name && t.Value === d.Value));
+const exported = obj({
+  ...scope,
+  metric,
+  period: z.int().positive(),
+  at: stamp,
+  unit: label,
+  average: z.number(),
+  samples: count,
+});
+const latency = {
+  name: "aws_cloudwatch_window_latency",
+  kind: "direct",
+  kindFor: (o) => (o.source === "export" ? "local" : "direct"),
+  description:
+    "What is the sample-weighted mean in milliseconds and which periods lack usable observations? Choose AWS or supplied rows.",
+  evidenceFields: ["rows"],
+  config: obj({
+    ...windowFields,
+    source: z.enum(["aws", "export"]),
+    rows: z.array(exported).max(96).optional(),
+  }).refine((o) => (o.source === "export" ? !!o.rows : !o.rows)),
+  answer: obj({
+    source: z.enum(["aws", "export"]),
+    weightedMs: z.number().nullable(),
+    samples: z.int(),
+    missingSeconds: count,
+    missing: z.array(stamp),
+    used: z.array(obj({ row: count, at: stamp, samples: count, average: z.number() })),
+    rejected: z.array(
+      obj({ row: count, reason: z.enum(["scope", "metric", "period", "unit", "time", "sample", "duplicate"]) }),
+    ),
+  }),
+  async collect(o, io) {
+    check((o.source === "export") === (o.rows !== undefined));
+    const times = grid(o, io);
+    const rows =
+      o.rows ??
+      (await stats({ ...o, unit: "Milliseconds" }, io, ["SampleCount", "Average"])).map((p) =>
+        exported.parse({
+          accountId: io.accountId,
+          region: io.region,
+          metric: o.metric,
+          period: o.period,
+          at: epoch(p.Timestamp),
+          unit: p.Unit,
+          average: p.Average,
+          samples: p.SampleCount,
+        }),
+      );
+    const candidates = [],
+      rejected = [],
+      used = [];
+    rows.forEach((r, i) => {
+      const reason = !scoped(r, io)
+        ? "scope"
+        : !sameMetric(r.metric, o.metric)
+          ? "metric"
+          : r.period !== o.period
+            ? "period"
+            : r.unit !== "Milliseconds"
+              ? "unit"
+              : !times.includes(r.at)
+                ? "time"
+                : !r.samples || r.average < 0
+                  ? "sample"
+                  : null;
+      if (reason) rejected.push({ row: i + 1, reason });
+      else candidates.push({ row: i + 1, at: r.at, samples: r.samples, average: r.average });
+    });
+    for (const r of candidates) {
+      if (candidates.some((t) => t.at === r.at && t.row !== r.row))
+        rejected.push({ row: r.row, reason: "duplicate" });
+      else used.push(r);
+    }
+    const missing = times.filter((at) => !used.some((r) => r.at === at)),
+      samples = used.reduce((s, r) => s + r.samples, 0);
+    return {
+      source: o.source,
+      weightedMs: samples ? used.reduce((s, r) => s + r.average * r.samples, 0) / samples : null,
+      samples,
+      missing,
+      missingSeconds: missing.length * o.period,
+      used,
+      rejected,
+    };
+  },
+};
+
+const band = obj({ start: stamp, observed: count, min: z.number().nullable(), max: z.number().nullable() });
+function range(start, series) {
+  const values = series.filter((v) => v !== null),
+    complete = values.length === series.length;
+  return {
+    start,
+    observed: values.length,
+    min: complete ? Math.min(...values) : null,
+    max: complete ? Math.max(...values) : null,
+  };
+}
+async function averages(o, io) {
+  const points = new Map(),
+    times = grid(o, io);
+  for (const p of await stats(o, io, ["Average"])) {
+    const at = epoch(p.Timestamp);
+    check(p.Unit === o.unit && times.includes(at) && !points.has(at));
+    points.set(at, z.number().parse(p.Average));
+  }
+  return times.map((at) => points.get(at) ?? null);
+}
+const outside = (v, b) => (v === null || b.min === null ? null : v < b.min || v > b.max);
+const anomaly = {
+  name: "aws_cloudwatch_compare_reference_bands",
+  kind: "hybrid",
+  description:
+    "Which period averages fell outside the preceding range or the same slot on the selected operational calendar?",
+  evidenceFields: ["equivalentStarts"],
+  config: obj({
+    ...windowFields,
+    unit: z.enum(["Count", "Milliseconds", "Percent", "Seconds", "Bytes"]),
+    periods: z.int().min(2).max(24),
+    equivalentStarts: z.array(minute).min(2).max(6).refine(distinct),
+  }),
+  answer: obj({
+    previous: band,
+    equivalentStarts: z.array(stamp),
+    points: z.array(
+      obj({
+        at: stamp,
+        value: z.number().nullable(),
+        outsidePrevious: z.boolean().nullable(),
+        outsideCalendar: z.boolean().nullable(),
+        equivalent: band,
+        disagree: z.boolean().nullable(),
+      }),
+    ),
+  }),
+  async collect(o, io) {
+    const times = grid(o, io),
+      span = o.period * o.periods,
+      prior = o.start - span;
+    check(
+      o.equivalentStarts.every((at, i) => at + span <= prior && (!i || at >= o.equivalentStarts[i - 1] + span)),
+    );
+    const recent = await averages(o, io),
+      previous = range(prior, await averages({ ...o, start: prior }, io)),
+      calendar = [];
+    for (const start of o.equivalentStarts) calendar.push(await averages({ ...o, start }, io));
+    return {
+      previous,
+      equivalentStarts: o.equivalentStarts,
+      points: times.map((at, i) => {
+        const value = recent[i],
+          equivalent = range(
+            o.equivalentStarts[0] + i * o.period,
+            calendar.map((c) => c[i]),
+          );
+        const a = outside(value, previous),
+          b = outside(value, equivalent);
+        return {
+          at,
+          value,
+          equivalent,
+          outsidePrevious: a,
+          outsideCalendar: b,
+          disagree: a === null || b === null ? null : a !== b,
+        };
+      }),
+    };
+  },
+};
+
+const eni = z.string().regex(/^eni-(?:[a-f0-9]{8}|[a-f0-9]{17})$/);
+const allocation = z.string().regex(/^eipalloc-(?:[a-f0-9]{8}|[a-f0-9]{17})$/);
+const sg = z.string().regex(/^sg-(?:[a-f0-9]{8}|[a-f0-9]{17})$/);
+const plan = { ...scope, revision: alias, effectiveAt: stamp, expiresAt: stamp };
+function active(p, io) {
+  check(scoped(p, io) && p.effectiveAt <= io.now && p.expiresAt > io.now);
+}
+const bindings = {
+  name: "aws_ec2_migration_bindings",
+  kind: "hybrid",
+  description: "Which Elastic IP allocations differ from the interface targets in a current migration plan?",
+  evidenceFields: ["plan"],
+  config: obj({
+    plan: obj({
+      ...plan,
+      targets: z
+        .array(obj({ allocation, expected: eni }))
+        .min(1)
+        .max(24)
+        .refine((rows) => distinct(rows.map((r) => r.allocation))),
+    }),
+  }),
+  answer: obj({
+    revision: alias,
+    observedAt: stamp,
+    bindings: z.array(
+      obj({
+        allocation,
+        expected: eni,
+        actual: eni.nullable(),
+        rows: count,
+        status: z.enum(["ambiguous", "missing", "unconfirmed", "consistent", "different"]),
+      }),
+    ),
+  }),
+  async collect({ plan }, io) {
+    active(plan, io);
+    const ids = plan.targets.map((t) => t.allocation);
+    const response = await io.aws("ec2", "describe-addresses", {
+      Filters: [{ Name: "allocation-id", Values: ids }],
+    });
+    const rows = response.Addresses;
+    check(response.NextToken === undefined && Array.isArray(rows) && rows.length <= 48);
+    for (const r of rows)
+      check(
+        ids.includes(r.AllocationId) &&
+          (r.NetworkInterfaceId === undefined || eni.safeParse(r.NetworkInterfaceId).success),
+      );
+    return {
+      revision: plan.revision,
+      observedAt: io.now,
+      bindings: plan.targets.map((t) => {
+        const found = rows.filter((r) => r.AllocationId === t.allocation);
+        const actual = found.length === 1 ? (found[0].NetworkInterfaceId ?? null) : null;
+        return {
+          ...t,
+          actual,
+          rows: found.length,
+          status: !found.length
+            ? "missing"
+            : found.length > 1
+              ? "ambiguous"
+              : !actual
+                ? "unconfirmed"
+                : actual === t.expected
+                  ? "consistent"
+                  : "different",
+        };
+      }),
+    };
+  },
+};
+async function inventory(io, operation, key, filter, ids) {
+  const rows = [];
+  await pages(io, "ec2", operation, { Filters: [{ Name: filter, Values: ids }], MaxResults: 50 }, (page) => {
+    check(Array.isArray(page[key]) && rows.length + page[key].length <= 64);
+    rows.push(...page[key]);
+  });
+  return rows;
+}
+async function interfaces(io, ids) {
+  const rows = await inventory(
+    io,
+    "describe-network-interfaces",
+    "NetworkInterfaces",
+    "network-interface-id",
+    ids,
+  );
+  for (const r of rows) check(ids.includes(r.NetworkInterfaceId) && r.OwnerId === io.accountId);
+  return rows;
+}
+const relation = z.enum(["same", "distinct"]);
+const field = z.enum(["SubnetId", "VpcId", "AvailabilityZone"]);
+const fieldType = {
+  SubnetId: z.string().regex(/^subnet-(?:[0-9a-f]{8}|[0-9a-f]{17})$/),
+  VpcId: z.string().regex(/^vpc-(?:[0-9a-f]{8}|[0-9a-f]{17})$/),
+  AvailabilityZone: z.string().regex(/^[a-z]{2}-[a-z]+-[1-9][a-z0-9-]{1,30}$/),
+};
+const network = {
+  name: "aws_ec2_deployment_constraints",
+  kind: "hybrid",
+  description:
+    "Which pairwise deployment constraints disagree with current interface metadata? Missing or duplicate observations remain unresolved.",
+  evidenceFields: ["plan"],
+  config: obj({
+    plan: obj({
+      ...plan,
+      rules: z
+        .array(obj({ rule: alias, field, relation, interfaces: z.array(eni).min(2).max(6).refine(distinct) }))
+        .min(1)
+        .max(4)
+        .refine((rs) => distinct(rs.map((r) => r.rule))),
+    }),
+  }),
+  answer: obj({
+    revision: alias,
+    divergent: count,
+    inconclusive: count,
+    pairs: z.array(
+      obj({
+        rule: alias,
+        field,
+        relation,
+        left: eni,
+        right: eni,
+        leftRows: count,
+        rightRows: count,
+        equal: z.boolean().nullable(),
+        status: z.enum(["divergent", "consistent", "inconclusive"]),
+      }),
+    ),
+  }),
+  async collect({ plan }, io) {
+    active(plan, io);
+    const rows = await interfaces(io, [...new Set(plan.rules.flatMap((r) => r.interfaces))]);
+    const pairs = [];
+    for (const { rule, field, relation, interfaces: ids } of plan.rules) {
+      for (const [i, left] of ids.entries())
+        for (const right of ids.slice(i + 1)) {
+          const [a, b] = [left, right].map((id) => rows.filter((r) => r.NetworkInterfaceId === id));
+          const known = [a, b].every((x) => x.length === 1 && fieldType[field].safeParse(x[0][field]).success);
+          const equal = known ? a[0][field] === b[0][field] : null;
+          const status = !known ? "inconclusive" : equal === (relation === "same") ? "consistent" : "divergent";
+          pairs.push({
+            rule,
+            field,
+            relation,
+            left,
+            right,
+            leftRows: a.length,
+            rightRows: b.length,
+            equal,
+            status,
+          });
+        }
+    }
+    return {
+      revision: plan.revision,
+      pairs,
+      divergent: pairs.filter((r) => r.status === "divergent").length,
+      inconclusive: pairs.filter((r) => r.status === "inconclusive").length,
+    };
+  },
+};
+
+const port = z.int().min(0).max(65535);
+const protocol = z.enum(["tcp", "udp"]);
+const ipv4 = z.ipv4(),
+  cidr = z.cidrv4();
+const numberOf = (ip) => ip.split(".").reduce((n, x) => n * 256 + Number(x), 0);
+function contains(range, ip) {
+  const [base, prefix] = range.split("/"),
+    width = 2 ** (32 - Number(prefix));
+  return Math.floor(numberOf(base) / width) === Math.floor(numberOf(ip) / width);
+}
+const groupRows = z
+  .array(
+    obj({
+      group: sg,
+      complete: z.boolean(),
+      rules: z
+        .array(
+          obj({
+            protocol: z.enum(["tcp", "udp", "all"]),
+            from: port,
+            to: port,
+            cidrs: z.array(cidr).min(1).max(64),
+          }).refine((r) => r.from <= r.to && (r.protocol !== "all" || (r.from === 0 && r.to === 65535))),
+        )
+        .max(64),
+    }),
+  )
+  .max(16);
+const attached = z.array(sg).min(1).max(8).refine(distinct);
+const packet = obj({ ...scope, interface: eni, attached, groups: groupRows });
+async function readPacket(io, id) {
+  const rows = await interfaces(io, [id]);
+  check(rows.length === 1 && Array.isArray(rows[0].Groups));
+  const ids = attached.parse(rows[0].Groups.map((g) => g.GroupId));
+  const groups = await inventory(io, "describe-security-groups", "SecurityGroups", "group-id", ids);
+  const permissionOrdinals = new Map();
+  return {
+    attached: ids,
+    permissionOrdinals,
+    groups: groupRows.parse(
+      groups.map((g) => {
+        check(
+          ids.includes(g.GroupId) &&
+            g.OwnerId === io.accountId &&
+            Array.isArray(g.IpPermissions) &&
+            g.IpPermissions.length <= 64,
+        );
+        let complete = true;
+        const rules = [];
+        const ordinals = [];
+        permissionOrdinals.set(g.GroupId, ordinals);
+        for (const [i, p] of g.IpPermissions.entries()) {
+          const all = p.IpProtocol === "-1";
+          if (!all && !protocol.safeParse(p.IpProtocol).success) {
+            complete = false;
+            continue;
+          }
+          if (
+            !Array.isArray(p.IpRanges) ||
+            !p.IpRanges.length ||
+            [p.PrefixListIds, p.UserIdGroupPairs].some((list) => !Array.isArray(list) || list.length)
+          )
+            complete = false;
+          if (Array.isArray(p.IpRanges) && p.IpRanges.length) {
+            ordinals.push(i + 1);
+            rules.push({
+              protocol: all ? "all" : p.IpProtocol,
+              from: all ? 0 : p.FromPort,
+              to: all ? 65535 : p.ToPort,
+              cidrs: p.IpRanges.map((r) => r.CidrIp),
+            });
+          }
+        }
+        return { group: g.GroupId, complete, rules };
+      }),
+    ),
+  };
+}
+const ingress = {
+  name: "aws_ec2_review_ingress_cases",
+  kind: "hybrid",
+  kindFor: (o) => (o.source === "packet" ? "local" : "hybrid"),
+  description:
+    "Which attached groups document an IPv4 rule matching an approved case? No traffic, effective-access inference or remediation.",
+  evidenceFields: ["packet", "cases"],
+  config: obj({
+    source: z.enum(["aws", "packet"]),
+    interface: eni,
+    packet: packet.optional(),
+    cases: z
+      .array(obj({ id: alias, ip: ipv4, protocol, port }))
+      .min(1)
+      .max(8)
+      .refine((rows) => distinct(rows.map((r) => r.id))),
+  }).refine((o) => (o.source === "packet" ? !!o.packet : !o.packet)),
+  answer: obj({
+    source: z.enum(["aws", "packet"]),
+    interface: eni,
+    unresolved: z.array(sg),
+    discarded: count,
+    cases: z.array(
+      obj({
+        id: alias,
+        status: z.enum(["documented", "inconclusive", "no_match"]),
+        matches: z.array(obj({ group: sg, rules: z.array(count) })),
+      }),
+    ),
+  }),
+  async collect(o, io) {
+    check((o.source === "packet") === (o.packet !== undefined));
+    if (o.packet) check(scoped(o.packet, io) && o.packet.interface === o.interface);
+    const { attached, groups, permissionOrdinals } = o.packet ?? (await readPacket(io, o.interface));
+    const unresolved = [],
+      usable = [];
+    for (const id of attached) {
+      const rows = groups.filter((g) => g.group === id);
+      if (rows.length !== 1 || !rows[0].complete) unresolved.push(id);
+      if (rows.length === 1) usable.push(rows[0]);
+    }
+    return {
+      source: o.source,
+      interface: o.interface,
+      unresolved,
+      discarded: groups.filter((g) => !attached.includes(g.group)).length,
+      cases: o.cases.map((c) => {
+        const matches = [];
+        for (const g of usable) {
+          const rules = g.rules.flatMap((r, i) =>
+            (r.protocol === "all" || r.protocol === c.protocol) &&
+            c.port >= r.from &&
+            c.port <= r.to &&
+            r.cidrs.some((block) => contains(block, c.ip))
+              ? [permissionOrdinals?.get(g.group)[i] ?? i + 1]
+              : [],
+          );
+          if (rules.length) matches.push({ group: g.group, rules });
+        }
+        return {
+          id: c.id,
+          matches,
+          status: matches.length ? "documented" : unresolved.length ? "inconclusive" : "no_match",
+        };
+      }),
+    };
+  },
+};
+
+const version = z.string().regex(/^v[1-9][0-9]{0,7}$/);
+const action = z.string().regex(/^[a-zA-Z0-9-]{1,48}:[a-zA-Z0-9]{1,100}$/);
+const effect = z.enum(["Allow", "Deny"]);
+// Linear-space glob matching without compiling provider text into regular expressions.
+function matches(pattern, action) {
+  let i = 0,
+    j = 0,
+    star = -1,
+    mark = 0;
+  const p = pattern.toLowerCase(),
+    s = action.toLowerCase();
+  while (i < s.length) {
+    if (p[j] === "?" || p[j] === s[i]) {
+      i++;
+      j++;
+    } else if (p[j] === "*") {
+      star = j++;
+      mark = i;
+    } else if (star !== -1) {
+      j = star + 1;
+      i = ++mark;
+    } else return false;
+  }
+  return /^\**$/.test(p.slice(j));
+}
+async function clauses(io, PolicyArn, VersionId) {
+  const { PolicyVersion: v } = await io.aws("iam", "get-policy-version", { PolicyArn, VersionId });
+  check(v.VersionId === VersionId);
+  let doc = v.Document;
+  if (typeof doc === "string") doc = JSON.parse(doc.trim().startsWith("{") ? doc : decodeURIComponent(doc));
+  const statements = Array.isArray(doc.Statement) ? doc.Statement : [doc.Statement];
+  check(statements.length > 0 && statements.length <= 32);
+  const skipped = [],
+    supported = [],
+    conditions = [];
+  statements.forEach((s, i) => {
+    check(s && typeof s === "object" && !Array.isArray(s));
+    const patterns = Array.isArray(s.Action) ? s.Action : [s.Action];
+    if (
+      !effect.safeParse(s.Effect).success ||
+      "NotAction" in s ||
+      !patterns.length ||
+      patterns.length > 64 ||
+      !patterns.every((p) => typeof p === "string" && /^(?:\*|[a-z0-9-]{1,48}:[a-z0-9*?]{1,100})$/i.test(p))
+    ) {
+      skipped.push(i + 1);
+      return;
+    }
+    if ("Condition" in s || "NotResource" in s || "Principal" in s || "NotPrincipal" in s) conditions.push(i + 1);
+    supported.push({ index: i + 1, effect: s.Effect, patterns });
+  });
+  return { skipped, conditions, supported };
+}
+const review = obj({ version, skipped: z.array(count), ignoredContext: z.array(count) });
+const policies = {
+  name: "aws_iam_compare_action_clauses",
+  kind: "hybrid",
+  description:
+    "How did Action matches change by effect between two managed policy versions? Resources and conditions are not evaluated.",
+  evidenceFields: ["catalog"],
+  config: obj({
+    policyArn: z.string().regex(/^arn:aws:iam::\d{12}:policy\/[\w+=,.@/-]{1,256}$/),
+    before: version,
+    after: version,
+    catalog: z
+      .array(action)
+      .min(1)
+      .max(24)
+      .refine((rows) => distinct(rows.map((a) => a.toLowerCase()))),
+  }),
+  answer: obj({
+    before: review,
+    after: review,
+    matches: z.array(
+      obj({
+        action,
+        effect,
+        before: z.array(count),
+        after: z.array(count),
+        change: z.enum(["added", "preserved", "removed", "none"]),
+      }),
+    ),
+  }),
+  async collect({ policyArn, before, after, catalog }, io) {
+    check(policyArn.split(":")[4] === io.accountId && before !== after);
+    const a = await clauses(io, policyArn, before),
+      b = await clauses(io, policyArn, after);
+    const summary = (version, v) => ({ version, skipped: v.skipped, ignoredContext: v.conditions });
+    const rows = [];
+    for (const action of catalog)
+      for (const effect of ["Allow", "Deny"]) {
+        const [left, right] = [a, b].map((v) =>
+          v.supported
+            .filter((s) => s.effect === effect && s.patterns.some((p) => matches(p, action)))
+            .map((s) => s.index),
+        );
+        rows.push({
+          action,
+          effect,
+          before: left,
+          after: right,
+          change: left.length ? (right.length ? "preserved" : "removed") : right.length ? "added" : "none",
+        });
+      }
+    return { before: summary(before, a), after: summary(after, b), matches: rows };
+  },
+};
+
+export const collectors = {
+  "aws-cloudwatch/filter_log_events": logs,
+  "aws-cloudwatch/get_metric_data": rollout,
+  "aws-cloudwatch/get_metric_statistics": latency,
+  "aws-cloudwatch/metric_anomaly_check": anomaly,
+  "aws-ec2/elastic_ip_inventory": bindings,
+  "aws-ec2/network_interface_diagnosis": network,
+  "aws-ec2/security_group_audit": ingress,
+  "aws-iam/policy_overprivilege_scan": policies,
+};
