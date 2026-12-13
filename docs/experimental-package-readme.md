@@ -1,53 +1,39 @@
-# HuGR MCP experimental decisions
+# HuGR MCP v0.2.0-beta.1
 
-Run the existing experimental diagnostics for all 108 inventory IDs from an extracted package, using Node.js 22.12 or newer. You do not need the repository checkout, pnpm, a TypeScript loader or `node_modules` to run it. AWS collection additionally needs AWS CLI v2 on a trusted `PATH`.
+Run 108 read-only diagnostics from an MCP client with **Node.js 22.12+**. Use `npx` to fetch the release from GitHub or run the extracted package with Node alone. AWS collection also requires AWS CLI v2 on a trusted `PATH`.
 
-This is a separate experimental package. The qualified offline preview remains `hugr-mcp` v0.1.0 with 108 tools. The experimental launcher reuses those IDs for 38 original analyses and 70 fixed questions with different, unqualified collection and decision contracts. These are overlapping routes, not 108 additional qualified tools. Linux is the validation platform. Provider tests use simulated responses, and live compatibility and comparative operator utility remain unverified.
+The beta covers 38 parameterized analyses and 70 questions configured by the host. Across both groups, 82 have an API mode and 26 use local records only. Some API modes need independent records too. Linux is the validation platform. Tests use simulated responses [reviewed against provider documentation](https://github.com/gustavomhss/hugr_mcp/tree/v0.2.0-beta.1/packages/runtime/providers/contracts). Live account compatibility and comparative operator effort remain unverified.
 
-HuGR MCP is MIT, free and self-hosted. No Orchestra installation, HuGR account, hosted gateway, billing service or telemetry enrollment is required. For provider reads, use your own authorized credentials; third-party API or infrastructure charges remain your responsibility.
-
-## Obtain and verify the package
-
-Open a successful **main** run of the [Foundation workflow](https://github.com/gustavomhss/hugr_mcp/actions/workflows/foundation.yml?query=branch%3Amain). Download its `hugr-mcp-experimental-<commit>` artifact. Keep the archive, checksums, build receipt and experimental acceptance receipt from that same run together. This artifact is separate from the public `v0.1.0` release and its publisher.
-
-In the downloaded artifact directory on Linux:
-
-```sh
-sha256sum --check SHA256SUMS
-mkdir -p /absolute/path/to/hugr-experimental
-tar -xzf hugr-mcp-experimental-0.1.0.tgz -C /absolute/path/to/hugr-experimental
-node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs --schemas
-```
-
-The checksums detect mismatches against the supplied files; they are unsigned. The Foundation run identifies the reviewed source and the build receipt identifies its inputs and the exact archive. A versioned filename alone does not identify a build. Check the successful run and corresponding receipts before using an artifact obtained elsewhere.
-
-The extracted `package/` directory contains the launcher, its JavaScript bundle, this guide, an explicit synthetic example, a manifest and complete license notices. No installation command is needed. Keep the whole directory together when moving it.
+This standalone MIT package uses no HuGR account, paid tier, hosted gateway or mandatory telemetry. Keep your provider credentials local and limit permissions to authorized read access. Provider charges may apply. The [v0.1.0 offline preview](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0) remains separate and unchanged.
 
 ## Try the local example without credentials
 
-Configure an MCP client to launch Node with the packaged source file. Replace the absolute paths below with your installed paths:
+Add this server to an MCP client that supports stdio, then reconnect. Provide an absolute path to `npx` if your client cannot find it.
 
 ```json
 {
   "mcpServers": {
-    "hugr-experimental-demo": {
-      "command": "/absolute/path/to/node",
+    "hugr": {
+      "command": "npx",
       "args": [
-        "/absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs",
-        "/absolute/path/to/hugr-experimental/package/examples/refunds.source.json"
+        "--yes",
+        "--ignore-scripts",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.1/hugr-mcp-experimental-0.2.0-beta.1.tgz",
+        "hugr-mcp-experimental",
+        "--demo"
       ]
     }
   }
 }
 ```
 
-List tools, then call `stripe_refund_reconciliation` with:
+Ask your agent to call `stripe_refund_reconciliation` with the following arguments.
 
 ```json
 { "chargeId": "demo_charge", "asOf": 1700000100 }
 ```
 
-The supplied records are **synthetic local data**. No Stripe connection or token is involved. The complete response reports:
+The supplied records are **synthetic local data**. No Stripe connection or token is involved. Check these values in `findings.answer`.
 
 | Observation | Value in USD minor units |
 | --- | ---: |
@@ -56,30 +42,62 @@ The supplied records are **synthetic local data**. No Stripe connection or token
 | Pending refunds | 200 |
 | Failed refund, retained as its own row | 450 |
 
-Coverage is `complete`; all three rows remain in `findings.answer.rows`. Failed refunds are not added to confirmed or pending totals. There is no approval ledger in this mode, so the answer does not invent an approved amount or assert settlement. The returned `findings` also contain the complete query and the digest of the supplied source. Changing the query's charge or observation time cannot turn this fixed record into a different observation.
+Coverage is `complete` and all three rows remain in `findings.answer.rows`. Failed refunds are not added to confirmed or pending totals. There is no approval ledger in this mode, so the answer does not invent an approved amount or assert settlement. The returned `findings` also contain the complete query and the digest of the supplied source. Changing the query's charge or observation time cannot turn this fixed record into a different observation.
 
 The process speaks MCP over stdio and waits for a client. A terminal invocation is not an interactive CLI conversation. Use `--schemas` for an immediate JSON description of local source formats.
 
+## Configure a selection
+
+Run the setup wizard in a terminal. Choose an unused path inside an existing private directory.
+
+```sh
+mkdir -p -m 700 "$HOME/.hugr-mcp"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v0.2.0-beta.1/hugr-mcp-experimental-0.2.0-beta.1.tgz hugr-mcp-experimental --init "$HOME/.hugr-mcp/selection.json"
+```
+
+Choose a preset and supply the requested resource identifiers. For example, choose `stripe`, enter an authorized charge ID and keep test mode for a test charge. Press Enter at the next preset prompt to finish. Choose `demo` to configure a separate local queue example without credentials. Choose `catalog` for advanced inline options. The wizard writes a private selection file without overwriting an existing file. It prints a client configuration for `--providers` and lists the required environment variable names. It never needs the secret values.
+
+Set the listed variables in your host's secret manager and replace the demo server configuration with the printed configuration. Restart the client to collect data. Use [the provider guides](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/packages/runtime/providers/README.md) to check resource scope, permissions and data requirements. For manual setup, use the examples below.
+
+## Obtain and verify the package
+
+To verify the bytes before running the package, download `hugr-mcp-experimental-0.2.0-beta.1.tgz`, `SHA256SUMS`, `build-receipt.json` and `acceptance-receipt.json` from [the same release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.2.0-beta.1). On Linux, run these steps in the download directory, replacing the destination with a new absolute path.
+
+```sh
+sha256sum --check SHA256SUMS &&
+  mkdir /absolute/path/to/hugr-experimental &&
+  tar -xzf hugr-mcp-experimental-0.2.0-beta.1.tgz -C /absolute/path/to/hugr-experimental &&
+  node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs --provider-schemas
+```
+
+The unsigned checksum file covers the archive and build receipt. Keep the acceptance receipt with them for the results of the Linux package checks. Keep the extracted `package/` directory intact. In your client, replace `npx` with the absolute Node executable path and the arguments through `hugr-mcp-experimental` with the absolute launcher path. The demo arguments then look like this.
+
+```json
+["/absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs", "--demo"]
+```
+
+The remaining commands use the extracted package. You can run the same options through the `npx` command above by replacing `--init` and its path.
+
 ## Use your own local records
 
-Prepare a trusted JSON file outside the installation, with `version: 1` and one or more distinct `sources`, each containing an existing inventory `id` and `data`. The `--schemas` output lists the 38 supported IDs, tool names and strict data schemas. Only the selected tools appear in discovery. Supply independent observations with truthful scope, times, coverage and provenance; the launcher does not collect missing data for a local source.
+Prepare a trusted JSON file outside the installation, with `version: 1` and one or more distinct `sources`, each containing an existing inventory `id` and `data`. The `--schemas` output lists the 38 supported IDs, tool names and strict data schemas. Only the selected tools appear in discovery. Supply independent observations with truthful scope, times, coverage and provenance. The launcher does not collect missing data for a local source.
 
-Pass the absolute source path as the sole launcher argument, as in the demonstration. The file must be regular and at most 1 MiB. Calls query the startup snapshot. Restart with new records to refresh it. JSON and Summary text modes preserve the complete canonical observation; the 20,000-byte limit applies to that object, not the duplicated MCP transport.
+Pass the absolute source path as the sole launcher argument in place of `--demo`. The bundled `package/examples/refunds.source.json` shows the expected format. The file must be regular and at most 1 MiB. Calls query the startup snapshot. Restart with new records to refresh it. JSON and Summary text modes preserve the complete canonical observation. The 20,000-byte limit applies to that canonical object.
 
-For a migration directory, the existing local mode is also available:
+You can also compare a migration directory against an independent history file.
 
 ```sh
 node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs \
   --migrations /absolute/path/to/sql revision-alias /absolute/private/history.json
 ```
 
-It hashes the current files and compares them with independently supplied migration history. Current file hashes cannot establish which bytes were previously applied. See the [migration input rules](https://github.com/gustavomhss/hugr_mcp/blob/main/evidence/operational-decisions/README.md#compare-a-real-migration-directory).
+It hashes the current files and compares them with independently supplied migration history. Current file hashes cannot establish which bytes were previously applied. See the [migration input rules](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/evidence/operational-decisions/README.md#compare-a-real-migration-directory).
 
 ## Collect authorized provider observations
 
-Use `--provider-schemas` to inspect the 108 host-configured questions without contacting providers. Select up to 38 sources per process. Prepare a private selection file outside the installation, follow the [provider guides](https://github.com/gustavomhss/hugr_mcp/blob/main/packages/runtime/providers/README.md), and supply any required credentials through the host environment. The 70 fixed questions take `{}` after the host selects their scope and evidence; some collect only local records. Do not put tokens in JSON or MCP arguments.
+Use `--provider-schemas` to inspect the 108 host-configured questions without contacting providers. Select up to 38 sources per process. Prepare a private selection file outside the installation, follow the [provider guides](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/packages/runtime/providers/README.md), and supply any required credentials through the host environment. The 70 fixed questions take `{}` after the host selects their scope and evidence. Some collect only local records. Do not put tokens in JSON or MCP arguments.
 
-For example, a current-refund selection for an authorized Stripe test-mode charge is:
+For example, replace the placeholder in this selection with your authorized Stripe test-mode charge ID.
 
 ```json
 {
@@ -92,7 +110,7 @@ For example, a current-refund selection for an authorized Stripe test-mode charg
 }
 ```
 
-Supply `STRIPE_SECRET_KEY` only in the collector environment. This is a configuration template, not the credential-free example above. Then check local configuration and start the scoped MCP session:
+Supply `STRIPE_SECRET_KEY` only in the collector environment. Check local configuration before starting the scoped MCP session.
 
 ```sh
 node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs \
@@ -101,13 +119,35 @@ node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs \
   --providers /absolute/private/selection.json
 ```
 
-Preflight performs local checks only. `providerAccess: "not_checked"` does not prove identity, permission, connectivity or API compatibility. Collection occurs when `--providers` starts, before MCP discovery. With `bindScope: true`, this refund tool takes `{}`; the host supplies the fixed query fields and rejects client overrides. Other tools may retain threshold or incident-time arguments. Their discovery schemas state what remains editable.
+Preflight performs local checks only. `providerAccess: "not_checked"` does not prove identity, permission, connectivity or API compatibility. Collection occurs when `--providers` starts, before MCP discovery. With `bindScope: true`, this refund tool takes `{}`. The host supplies the fixed query fields and rejects client overrides. Other tools may retain threshold or incident-time arguments. Their discovery schemas state what remains editable.
 
-Every client connected to a process can query all selected sources. Use a separate selection and process for each authorized audience. Clients cannot provide credentials, destination URLs, commands, files, SQL or a wider collection scope. Collection has bounded reads, response sizes, time and concurrency, with no automatic retries. Results preserve incomplete evidence explicitly; check coverage before using totals. Consult the provider-specific guide for required permissions, independent evidence and known limitations.
+Every client connected to a process can query all selected sources. Use a separate selection and process for each authorized audience. Clients cannot provide credentials, destination URLs, commands, files, SQL or a wider collection scope. Collection has bounded reads, response sizes, time and concurrency, with no automatic retries. Results preserve incomplete evidence explicitly. Check coverage before using totals. Consult the provider-specific guide for required permissions, independent evidence and known limitations.
+
+## Refresh and provider isolation
+
+By default, collection runs once at startup. A collection error stops startup. Use either or both optional settings below at the top level of a selection, alongside `version` and `sources`. The example uses the same Stripe test-mode selection.
+
+```json
+{
+  "version": 1,
+  "bindScope": true,
+  "refreshSeconds": 300,
+  "isolateProviders": true,
+  "sources": [{
+    "id": "stripe/ops_charge_refund_resolver",
+    "options": { "mode": "refunds_only", "id": "ch_REPLACE_WITH_AUTHORIZED_ID", "live": false }
+  }]
+}
+```
+
+- **`refreshSeconds`** takes an integer from 30 to 86400 and requires `bindScope: true`. The first call after expiry refreshes the selection. The interval starts when collection begins and may end earlier if evidence expires. Idle sessions make no background requests. Concurrent calls share a refresh. The selected resources and absolute time ranges stay fixed until restart. If a refresh fails, the affected tool returns `snapshot_refresh_failed` and withholds the expired answer. A subsequent call can retry after 30 seconds. Allow for additional provider latency and charges.
+- **`isolateProviders`** groups sources by provider. All AWS API sources share a group. Local-only sources are grouped separately by provider. Sources with multiple modes and imported files can share the provider’s API group. If one group fails at startup, the host receives a warning on stderr and only available tools appear in discovery. If all groups fail, startup fails. To restore an omitted tool, fix the underlying issue and restart. Invalid global configuration still fails validation.
+
+Use these options with `--providers` and check the file with `--preflight`. Omit both when using `history`, `--collect-once` or `--replay`. Use distinct selections and processes if you need both an automatically refreshing session and a retained batch.
 
 ## Retain and replay a batch
 
-Retention is optional. Follow the [history and replay guide](https://github.com/gustavomhss/hugr_mcp/blob/main/packages/runtime/providers/history.md) to select a private directory and a locally generated 32-byte key, supplied as `HUGR_MCP_HISTORY_KEY`. Add `snapshotTtlSeconds` to the history configuration to retain a batch, then run:
+Retention is optional. Follow the [history and replay guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/packages/runtime/providers/history.md) to select a private directory and a locally generated 32-byte key, supplied as `HUGR_MCP_HISTORY_KEY`. Add `snapshotTtlSeconds` to the history configuration to retain a batch, then run these commands.
 
 ```sh
 node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs \
@@ -116,14 +156,24 @@ node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs \
   --replay /absolute/private/selection.json
 ```
 
-Collection needs the selected provider credentials. Replay uses the same selection, private store and key, without provider credentials or fallback requests. It checks selection identity and expiry, and does not advance history. A replay key grants access to retained observations even if provider credentials later change; separate stores and keys by audience. Expiration prevents use but does not erase the file. No scheduler or background service is installed.
+Collection needs the selected provider credentials. Replay uses the same selection, private store and key, without provider credentials or fallback requests. It checks selection identity and expiry, and does not advance history. A replay key grants access to retained observations even if provider credentials later change. Separate stores and keys by audience. Expiration prevents use but does not erase the file. No scheduler or background service is installed.
 
-The same launcher preserves `--evidence-templates`. Within the original 38 analyses, 21 support independent evidence imports and 13 support comparison histories. The 70 fixed questions add their own source requirements and automation options, including [mapped JSON and JSON Lines exports](https://github.com/gustavomhss/hugr_mcp/blob/main/packages/runtime/providers/artifacts.md) for the 60 examples that need independent evidence. These sets overlap; they are not additional tools. The package accepts the resulting records and mapped exports. Optional producer scripts mentioned in source guides remain separate repository utilities.
+The same launcher preserves `--evidence-templates`. Within the original 38 analyses, 21 support independent evidence imports and 13 support comparison histories. The 70 fixed questions add their own source requirements and automation options, including [mapped JSON and JSON Lines exports](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/packages/runtime/providers/artifacts.md) for the 60 examples that need independent evidence. These sets overlap. They are not additional tools. The package accepts the resulting records and mapped exports. Optional producer scripts mentioned in source guides remain separate repository utilities.
 
-Provider guide commands that name `packages/runtime/bin/local-decisions.mjs` can use the absolute packaged launcher path instead. Follow each question's guide for evidence fields, checkpoint behavior and provider-only modes; an available mode may answer a narrower question and does not establish missing business records.
+Provider guide commands that name `packages/runtime/bin/local-decisions.mjs` can use the absolute packaged launcher path instead. Follow each question's guide for evidence fields, checkpoint behavior and provider-only modes. An available mode may answer a narrower question and does not establish missing business records.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The terminal waits after startup | A server started with `--demo` or `--providers` waits for an MCP client. Use `--help` to check the launcher in a terminal. |
+| The client cannot start `npx` | Set `command` to the absolute path reported by `command -v npx` or use the extracted launcher. Check the Node version in the client environment. |
+| Setup refuses to save | Use a new absolute filename in an existing writable directory. |
+| A tool is missing | Check the selected IDs, the MCP host's environment and stderr. Restart after correcting a provider failure. |
+| A refresh fails | Confirm the credential scope and the validity of any imported evidence. Check for changed resource identities. Retry after 30 seconds or restart with a revised selection. |
 
 ## Updates and source
 
-Stop the MCP client, extract a newly verified artifact into a new directory, and update its absolute launcher path. Retain the previous directory until you accept the replacement. There is no automatic updater. Reuse or migration of optional history follows the history format contract; keep an appropriate backup before changing the launcher used with an existing store.
+To upgrade, stop the MCP client and update the pinned release URL in the client configuration. For an extracted installation, verify the archive, extract to a new directory and update the absolute launcher path. Retain the previous directory until you accept the replacement. There is no automatic updater. Reuse or migration of optional history follows the history format contract. Keep an appropriate backup before changing the launcher used with an existing store.
 
-Source, acceptance criteria and current status: [experimental distribution](https://github.com/gustavomhss/hugr_mcp/blob/main/docs/experimental-distribution.md). Package portability does not promote these candidates, establish live provider acceptance or reverse the retained negative utility measurements.
+See the [distribution guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.1/docs/experimental-distribution.md) for build steps and acceptance criteria.

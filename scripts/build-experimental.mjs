@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A separate, private artifact for the existing experimental decision launcher.
+// GitHub release archive for the existing experimental decision launcher.
 // The qualified 108-tool packager and its source policy remain independent.
 import { build, version as esbuildVersion } from "esbuild";
 import { createHash } from "node:crypto";
@@ -13,6 +13,8 @@ import { promisify } from "node:util";
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL("..", import.meta.url));
 const packageName = "hugr-mcp-experimental";
+// The workspace version belongs to the independent standalone release.
+const version = "0.2.0-beta.1";
 const bundlePath = "lib/local-decisions.mjs";
 const entryPoint = "packages/runtime/bin/local-decisions-bundle.mjs";
 const readmePath = "docs/experimental-package-readme.md";
@@ -98,7 +100,8 @@ const taskFiles = new Set([
   ...Object.keys(taskGroups).map(name => `tasks/${name}.mjs`),
 ].map(path => `packages/runtime/providers/${path}`));
 const allowedRuntime = new Set([
-  "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs",
+  "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs", "bin/configure.mjs",
+  "providers/refresh.mjs", "providers/isolation.mjs",
   "src/candidates/operational-decisions.ts", "src/observation-tool.ts", "src/server.ts",
   "src/registry.ts", "src/result-text.ts", "src/output-schema.ts", "src/unscored-evidence.ts",
   "src/summary-observations.ts",
@@ -236,7 +239,7 @@ async function main() {
     const includedInputs = new Set(Object.entries(bundleMeta.inputs).filter(([, value]) => value.bytesInOutput > 0).map(([path]) => path));
     const licenses = await collectLicenses(result.metafile, includedInputs);
     const generatedManifest = {
-      name: packageName, version: manifest.version, private: true, license: "MIT", type: "module",
+      name: packageName, version, private: true, license: "MIT", type: "module",
       description: "Experimental scoped MCP decisions; no production qualification or live acceptance implied",
       engines: { node: ">=22.12.0" }, bin: { "hugr-mcp-experimental": "bin/hugr-mcp-experimental.mjs" },
       files: ["bin/hugr-mcp-experimental.mjs", bundlePath, "examples/refunds.source.json", "LICENSE", "THIRD_PARTY_LICENSES.md", "README.md"],
@@ -267,7 +270,7 @@ async function main() {
     const { stdout: npmVersion } = await exec("npm", ["--version"], { cwd: packageDir, env });
     const { stdout: packOutput } = await exec("npm", ["pack", "--offline", "--ignore-scripts", "--json", "--pack-destination", staging], { cwd: packageDir, env, maxBuffer: 1_048_576 });
     const packed = JSON.parse(packOutput);
-    const archiveName = `${packageName}-${manifest.version}.tgz`;
+    const archiveName = `${packageName}-${version}.tgz`;
     if (packed.length !== 1 || packed[0].filename !== archiveName ||
       JSON.stringify(packed[0].files.map(file => file.path).sort()) !== JSON.stringify(paths)) throw Error("npm pack file list differs from the generated package");
     const archiveBytes = await readFile(join(staging, archiveName));
@@ -277,7 +280,7 @@ async function main() {
     ])].sort();
     const sourceInputs = await Promise.all(sourcePaths.map(path => fileRecord(root, sourcePath(path))));
     const receipt = {
-      schemaVersion: 1, packageName, version: manifest.version,
+      schemaVersion: 1, packageName, version,
       qualificationScope: "experimental_candidates", candidateTools: candidateIds.length, candidateAnalyzers: decisionFiles.size,
       archive: { file: archiveName, sha256: sha256(archiveBytes), bytes: archiveBytes.length }, files,
       toolchain: { node: process.versions.node, npm: npmVersion.trim(), esbuild: esbuildVersion },

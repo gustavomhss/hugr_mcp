@@ -13,7 +13,8 @@ import { promisify } from "node:util";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const exec = promisify(execFile);
-const archiveName = "hugr-mcp-experimental-0.1.0.tgz";
+const version = "0.2.0-beta.1";
+const archiveName = `hugr-mcp-experimental-${version}.tgz`;
 const bundlePath = "lib/local-decisions.mjs";
 const launcherPath = "bin/hugr-mcp-experimental.mjs";
 const exampleSource = "packages/runtime/examples/refunds.source.json";
@@ -34,10 +35,12 @@ const runtimeSources = new Set([
 const providerSources = new Set([
   "aws-metrics", "aws-records", "cloudflare", "stripe", "vercel", "pagerduty",
   "sentry", "sentry.pagination", "supabase", "session", "transport", "files", "history", "evidence", "artifacts",
+  "refresh", "isolation",
   "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records", "tasks/cloudflare",
   "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel",
 ].map(name => "packages/runtime/providers/" + name + ".mjs"));
 const entrySources = new Set([
+  "packages/runtime/bin/configure.mjs",
   "packages/runtime/bin/local-decisions-main.mjs",
   "packages/runtime/bin/local-decisions-bundle.mjs",
 ]);
@@ -120,7 +123,7 @@ export function checkArchiveListing(listing, metadata) {
 
 export function checkManifest(manifest) {
   assert.equal(manifest.name, "hugr-mcp-experimental");
-  assert.equal(manifest.version, "0.1.0");
+  assert.equal(manifest.version, version);
   assert.equal(manifest.private, true);
   assert.equal(manifest.license, "MIT");
   assert.equal(manifest.type, "module");
@@ -165,7 +168,7 @@ function dependencyName(directory) {
 async function checkProvenance(receipt, packageRoot, cases) {
   assert.equal(receipt.schemaVersion, 1);
   assert.equal(receipt.packageName, "hugr-mcp-experimental");
-  assert.equal(receipt.version, "0.1.0");
+  assert.equal(receipt.version, version);
   assert.equal(receipt.qualificationScope, "experimental_candidates");
   assert.equal(receipt.candidateTools, 108);
   assert.equal(receipt.candidateAnalyzers, 38);
@@ -221,7 +224,7 @@ async function checkProvenance(receipt, packageRoot, cases) {
     if (decisions.has(path)) observedDecisions.push(path);
   }
   assert.deepEqual(observedDecisions.sort(), [...decisions].sort(), "Exactly the existing 38 analyzers");
-  for (const path of providerSources) assert(Object.hasOwn(meta.inputs, path), "Missing provider source: " + path);
+  for (const path of [...providerSources, ...entrySources]) assert(Object.hasOwn(meta.inputs, path), "Missing runtime source: " + path);
   for (const path of Object.keys(output.inputs ?? {})) {
     containedPath(root, path);
     assert(Object.hasOwn(meta.inputs, path), "Unknown output provenance");
@@ -287,6 +290,35 @@ async function runSmoke(script, args, temporaryDirectory, { typescript = false, 
   assert.equal(result.stderr, "", script + " diagnostics");
   assert(result.stdout.trim(), script + " receipt required");
   return result.stdout.trim().split("\n").map(line => JSON.parse(line));
+}
+
+async function checkNpx(temp, archive, schemas) {
+  // Use a clean home, cache and cwd so neither developer credentials nor a
+  // preinstalled package can satisfy the smoke test. No registry is needed.
+  const cwd = await mkdtemp(join(temp, "npx consumer "));
+  const env = {
+    PATH: process.env.PATH ?? "", HOME: cwd, npm_config_cache: join(cwd, "cache"),
+    npm_config_update_notifier: "false", npm_config_audit: "false", npm_config_fund: "false",
+  };
+  const run = async (args, stdin = "") => {
+    const pending = exec("npx", [
+      "--offline", "--yes", "--ignore-scripts", "--package=" + archive, "hugr-mcp-experimental", ...args,
+    ], { cwd, env, timeout: 45_000, maxBuffer: 4_000_000 });
+    pending.child.stdin.end(stdin);
+    return JSON.parse((await pending).stdout);
+  };
+  assert.deepEqual(await run(["--provider-schemas"]), schemas, "npx provider schema parity");
+  const path = join(cwd, "selection.json");
+  const config = await run(["--init", path], "demo\n\n");
+  const url = `https://github.com/gustavomhss/hugr_mcp/releases/download/v${version}/${archiveName}`;
+  assert.deepEqual(config.mcpServers.hugr, {
+    command: "npx",
+    args: ["--yes", "--ignore-scripts", "--package=" + url, "hugr-mcp-experimental", "--providers", path],
+  });
+  const status = await run(["--preflight", path]);
+  assert.equal(status.status, "configuration_valid");
+  assert.equal(status.providerAccess, "not_checked");
+  assert.deepEqual(status.sources.map(({ id, kind }) => [id, kind]), [["cloudflare/platform_incident_triage", "local"]]);
 }
 
 export async function checkExperimental(directory) {
@@ -364,6 +396,11 @@ export async function checkExperimental(directory) {
       const schema = JSON.parse(target.stdout);
       assert.deepEqual(schema, JSON.parse(source.stdout), "Complete schema parity for " + flag);
       assert.deepEqual(schema.map(item => item.id).sort(), expectedIds);
+      if (flag === "--provider-schemas") {
+        stage = "npx-offline";
+        await checkNpx(temp, archiveFile, schema);
+        stage = "schemas";
+      }
     }
     for (const args of [[], ["--unknown", "never_echo_this"]]) {
       await assert.rejects(exec(process.execPath, [launcher, ...args],
@@ -409,7 +446,8 @@ export async function checkExperimental(directory) {
       return { path, sha256: sha256(bytes), bytes: bytes.length };
     }));
     const result = {
-      schemaVersion: 1, experimentalDistribution: "PASS", packageName: receipt.packageName,
+      schemaVersion: 1, experimentalDistribution: "PASS", packageName: receipt.packageName, version,
+      npxOffline: true,
       qualificationScope: "experimental_candidates", candidateTools: 108, candidateAnalyzers: 38,
       buildReceiptSha256: sha256(receiptBytes), archive: receipt.archive, archiveFiles: expectedFiles.length,
       reproducibleArchive: true, reproducibleBuildReceipt: true, licensesVerified: true, provenance,
