@@ -1,6 +1,10 @@
 # AWS metrics and logs for experimental decisions
 
 See [host options, matching MCP queries and simulated AWS responses](./aws-metrics.examples.mjs).
+The [four short tasks](./aws-metrics.tasks.mjs) use `bindScope: true` with the
+options below. Send `{}` for the latest alarm, change-centered logs or latest
+EC2 grid, and only `{"proposed":70,"floor":100}` for the Lambda proposal.
+All four use the startup snapshot. Restart to refresh.
 Use the host's verified AWS account and region, a non-sensitive `scopeAlias`, and Unix seconds.
 Replace all fixture times with the intended observation window. Use only public-safe aliases and
 classification labels. Pagination stops on a terminal page, rejects cycles and fails after 12
@@ -13,9 +17,9 @@ Grant [cloudwatch:DescribeAlarms](https://docs.aws.amazon.com/AmazonCloudWatch/l
 [cloudwatch:DescribeAlarmHistory](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_DescribeAlarmHistory.html)
 and [cloudwatch:GetMetricStatistics](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_GetMetricStatistics.html).
 Set `alarmName`, `alarmAlias`, `transitionAt` (the [StateUpdate history](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/describe-alarm-history.html)
-timestamp truncated to seconds) and choose an `evaluationEnd` mode. Use one alarm incarnation.
+timestamp truncated to seconds) or `"latest"`. Use one alarm incarnation.
 
-- Set `"evaluationEnd": "from_history"` to use the selected transition's
+- Omit `evaluationEnd` or set it to `"from_history"` to use the selected transition's
   [single-metric state reason data](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-actions.html).
   This reads AWS history directly from the first session. It requires version 1.0
   `newState.stateReasonData` with all N timestamped, contiguous `evaluatedDatapoints`
@@ -32,9 +36,10 @@ timestamp truncated to seconds) and choose an `evaluationEnd` mode. Use one alar
 To select the latest transition observed at startup, use these host options.
 
 ```json
-{"scopeAlias":"west","alarmAlias":"load","alarmName":"DemoCPU","transitionAt":"latest","evaluationEnd":"from_history"}
+{"scopeAlias":"west","alarmAlias":"load","alarmName":"DemoCPU","transitionAt":"latest"}
 ```
 
+When present, the alarm ARN must match the account, region and name.
 The collector reads [StateTransitionedTimestamp](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_MetricAlarm.html)
 and requires exactly one state change in that second with the same destination as
 `StateValue`. Missing, stale, ambiguous or conflicting transitions abort collection.
@@ -53,7 +58,18 @@ against the configured threshold and does not reproduce AWS evaluation internals
 ## aws-cloudwatch/log_error_investigation — direct, structured errors
 
 Grant [logs:FilterLogEvents](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_FilterLogEvents.html)
-on one service-specific `logGroupName`. Set `service`, inclusive `start`, exclusive `end` (up to
+on one service-specific `logGroupName`. To compare errors around a known change,
+give its Unix second and the number of seconds on each side (1–43,200).
+
+```json
+{"scopeAlias":"west","service":"shop","logGroupName":"/demo/shop","changeAt":1699999560,"secondsPerWindow":60}
+```
+
+This fixes the change time, defaults both label lists to `"aliases"`, and
+rejects an unfinished second window before reading logs. The change second
+belongs to the second window. You must identify the change independently.
+
+For a flexible comparison set `service`, inclusive `start`, exclusive `end` (up to
 24 hours within retained history), `codes` and `operations` allowlists. The query's `changeAt`
 should be inside this interval. Only original JSON events with top-level `level` equal to
 `ERROR` qualify. At most 40 matches. Missing or unapproved `code` or `operation` values
@@ -82,8 +98,12 @@ and grant [ec2:DescribeInstances](https://docs.aws.amazon.com/cli/latest/referen
 only where the host may inspect all matching metadata.
 
 ```json
-{"scopeAlias":"west","group":"api","instanceTag":{"key":"Service","value":"orders"},"start":1699999500,"periods":2,"checks":["system"]}
+{"scopeAlias":"west","group":"api","instanceTag":{"key":"Service","value":"orders"},"start":"latest","periods":2,"checks":["system"]}
 ```
+
+With either selection, `"start":"latest"` fixes the full query to the last
+`periods` closed minutes at startup. An unpublished final sample stays missing.
+Use an explicit aligned Unix second to query subranges of a historical grid.
 
 Use an exact, case-sensitive tag without wildcards. The collector verifies the
 reservation owner, tag and unique instance IDs across pages before requesting
@@ -113,7 +133,7 @@ forecast, provisioned concurrency analysis or approval to change capacity.
 For a region where the host may inspect **every** reservation, replace the entire `functions` array with `regionalTarget`. The existing account and region settings still apply.
 
 ```json
-{"scopeAlias":"west","regionalTarget":{"name":"demo-orders","alias":"orders"}}
+{"scopeAlias":"west","regionalTarget":{"name":"demo-orders"}}
 ```
 
-The MCP query `{"functionAlias":"orders","proposed":70,"floor":100}` asks whether replacing this function's reservation leaves 100 slots free. Only the target alias is queryable. The host verifies the STS account, checks each listed function ARN against that account, region and name, then reads all reservations to reconcile the total. Peer names stay outside the normalized observations. A missing target or inconsistent totals produce an unknown decision. More than 26 functions, a malformed identity or exceeding the request budget aborts the collection. Use the explicit list when only specific functions may be inspected.
+The MCP query `{"functionAlias":"target","proposed":70,"floor":100}` asks whether replacing this function's reservation leaves 100 slots free. Only the target alias is queryable. It defaults to `target` unless you supply `regionalTarget.alias`. The host verifies the STS account and checks each listed function ARN against that account, region and name. If the target is absent, the decision stays unknown and no reservations are read. Otherwise the host reads all reservations to reconcile the total. Peer names stay outside the normalized observations. Inconsistent totals produce an unknown decision. More than 26 functions, a malformed identity or exceeding the request budget aborts the collection. Use the explicit list when only specific functions may be inspected.

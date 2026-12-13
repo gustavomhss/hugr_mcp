@@ -34,7 +34,7 @@ For present acceptance decisions, use the [foundation gate map](foundation-gates
 
 ## E1+ — expansion
 
-The [experimental archive](experimental-distribution.md) addresses installation of the existing 38 decision candidates: consume a separately verified CI artifact without preparing the development checkout. This is a finite distribution block with an extracted-package gate, not selection of a new historical design or production promotion. Provider live acceptance and usefulness remain separate.
+The [experimental archive](experimental-distribution.md) addresses installation of the current experimental launcher: consume a separately verified CI artifact covering the original 38 analyses and PR #67's 70 fixed questions without preparing the development checkout. This is a finite distribution block with an extracted-package gate, not selection of a new historical design or production promotion. Provider live acceptance and usefulness remain separate.
 
 - Expand only after F1–F3 gates are green.
 - The bounded offline prerequisites have evidence in the gate map. Select a new design separately and justify the user work it removes, including source collection and input preparation; do not treat a larger tool count or a valid snapshot contract as proof of operational value.

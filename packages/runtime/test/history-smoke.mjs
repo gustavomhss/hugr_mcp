@@ -20,7 +20,9 @@ assert(args.length === 0 || (args.length === 3 && args[0] === "--launcher"
   && isAbsolute(args[1]) && args[2] === "--commands-only"),
   "Usage: history-smoke.mjs [--launcher ABSOLUTE_PATH --commands-only]");
 const commandOnly = args.length > 0;
-const schemas = providerSchemas();
+// Fixed questions exercise their own scoped imports in exercise-provider.
+const schemas = providerSchemas().filter(s => !s.kind);
+assert.equal(schemas.length, 38);
 const groups = ["aws-records", "stripe", "vercel", "supabase", "sentry", "pagerduty", "cloudflare"];
 const histories = {}, examples = {};
 for (const group of [...groups, "aws-metrics"]) {

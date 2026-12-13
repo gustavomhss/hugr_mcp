@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { isAbsolute } from "node:path";
 import { z } from "zod";
 import { loadFile, migrationManifest } from "./files.mjs";
+import { readArtifacts, validateArtifacts } from "./artifacts.mjs";
 import { canonical } from "./history.mjs";
 import { CollectionFailure } from "./transport.mjs";
 
@@ -25,6 +26,7 @@ const fail = code => { throw new CollectionFailure(code); };
 export function template(source, entry) {
   const { id, options, evidence, migrations, connection = {} } = source;
   if (!entry || !options || typeof options !== "object" || Array.isArray(options)) fail("invalid_config");
+  validateArtifacts(source, entry);
   if (migrations && (id !== "supabase/schema_deploy_gate" || Object.hasOwn(options, "manifest"))) {
     fail("invalid_config");
   }
@@ -41,10 +43,10 @@ export function template(source, entry) {
 
 export async function mergeOptions(source, entry, now) {
   const expected = template(source, entry);
-  const { options, evidence, migrations } = source;
+  const { options, evidence, migrations, artifacts } = source;
   try {
     const result = { ...options };
-    let validUntil = Infinity;
+    let validUntil = artifacts ? await readArtifacts(artifacts, result, now) : Infinity;
     if (expected) {
       const input = envelope.parse(await loadFile(evidence.file));
       if (input.id !== expected.id || input.scopeSha256 !== expected.scopeSha256 ||
@@ -58,6 +60,6 @@ export async function mergeOptions(source, entry, now) {
     return { options: entry.config.parse(result), validUntil };
   } catch (err) {
     if (err instanceof CollectionFailure) throw err;
-    fail(evidence || migrations ? "invalid_evidence" : "invalid_config");
+    fail(evidence || migrations || artifacts ? "invalid_evidence" : "invalid_config");
   }
 }

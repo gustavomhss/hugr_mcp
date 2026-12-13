@@ -17,6 +17,7 @@ const bundlePath = "lib/local-decisions.mjs";
 const entryPoint = "packages/runtime/bin/local-decisions-bundle.mjs";
 const readmePath = "docs/experimental-package-readme.md";
 const examplePath = "packages/runtime/examples/refunds.source.json";
+const catalogPath = "catalog/inventory.json";
 const allowedThirdParty = new Set([
   "@modelcontextprotocol/sdk", "ajv", "ajv-formats", "fast-deep-equal",
   "fast-uri", "json-schema-traverse", "zod", "zod-to-json-schema",
@@ -43,6 +44,59 @@ const decisionFiles = new Set(decisionIds.map(id => {
   const [provider, tool] = id.split("/");
   return `packages/${provider}/src/tools/tl_${tool}/decision.ts`;
 }));
+const taskGroups = {
+  "aws-metrics": [
+    "aws-cloudwatch/filter_log_events", "aws-cloudwatch/get_metric_data",
+    "aws-cloudwatch/get_metric_statistics", "aws-cloudwatch/metric_anomaly_check",
+    "aws-ec2/elastic_ip_inventory", "aws-ec2/network_interface_diagnosis",
+    "aws-ec2/security_group_audit", "aws-iam/policy_overprivilege_scan",
+  ],
+  "aws-records": [
+    "aws-lambda/event_source_triage", "aws-lambda/function_health_snapshot",
+    "aws-lambda/function_url_exposure", "aws-rds/db_event_log",
+    "aws-security-ext/detective_finding_groups", "aws-security-ext/macie_finding_summary",
+    "aws-security/guardduty_finding_details", "aws-security/vulnerability_triage",
+  ],
+  cloudflare: [
+    "cloudflare/bgp_anomaly_investigation", "cloudflare/campaign_ioc_investigation",
+    "cloudflare/dlp_violation_triage", "cloudflare/emergency_network_triage",
+    "cloudflare/identity_incident_triage", "cloudflare/incident_triage",
+    "cloudflare/platform_incident_triage", "cloudflare/threat_triage",
+    "cloudflare/waf_incident_triage", "cloudflare/waf_rule_investigation", "cloudflare/weekly_threat_landscape",
+  ],
+  pagerduty: [
+    "pagerduty/deployment_rca", "pagerduty/escalation_resolver", "pagerduty/incident_automation_triage",
+    "pagerduty/related_incident_audit", "pagerduty/required_field_audit", "pagerduty/service_topology_snapshot",
+    "pagerduty/status_post_ready", "pagerduty/workflow_finder",
+  ],
+  sentry: [
+    "sentry/error_backlog_overview", "sentry/incident_triage", "sentry/issue_triage_and_forensics",
+    "sentry/postmortem_builder", "sentry/pre_deploy_baseline_snapshot", "sentry/prevent_security_context",
+    "sentry/replay_evidence_harvest",
+  ],
+  stripe: [
+    "stripe/authorization_pattern_analysis", "stripe/balance_fund_flow_reconciliation",
+    "stripe/card_cancellation_verifier", "stripe/dispute_portfolio_review", "stripe/fraud_coverage_gap_analysis",
+    "stripe/payment_3ds_diagnosis", "stripe/price_migration_verifier", "stripe/terminal_fleet_audit",
+    "stripe/transaction_dispute_evidence_chain", "stripe/webhook_delivery_lag_vs_edge",
+  ],
+  supabase: [
+    "supabase/edge_deploy_readiness", "supabase/jwt_rotation_scope", "supabase/network_threat_view",
+    "supabase/replica_scale_readiness", "supabase/session_compromise_assessment", "supabase/storage_compliance_snapshot",
+  ],
+  vercel: [
+    "vercel/access_group_restructure_audit", "vercel/artifact_storage_audit", "vercel/build_cache_health",
+    "vercel/canary_rollback_context", "vercel/check_gated_promotion", "vercel/edge_config_investigation",
+    "vercel/feature_flag_deployment_state", "vercel/firewall_bypass_audit", "vercel/firewall_incident_state",
+    "vercel/route_exposure_audit", "vercel/ssl_cert_health", "vercel/webhook_registration_check",
+  ],
+};
+const taskIds = Object.values(taskGroups).flat();
+const candidateIds = [...decisionIds, ...taskIds].sort();
+const taskFiles = new Set([
+  "artifacts.mjs", "tasks/index.mjs", "tasks/bind.mjs",
+  ...Object.keys(taskGroups).map(name => `tasks/${name}.mjs`),
+].map(path => `packages/runtime/providers/${path}`));
 const allowedRuntime = new Set([
   "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs",
   "src/candidates/operational-decisions.ts", "src/observation-tool.ts", "src/server.ts",
@@ -55,7 +109,7 @@ const allowedProtocol = new Set([
   "index", "degraded", "skill", "types", "rate-comparison", "schema", "snapshot",
   "qualification", "onset", "observation", "memory", "envelope", "aws",
 ].map(name => `packages/shared/src/protocol/${name}.ts`));
-const forbiddenInput = /(?:^|\/)(?:test|tests|__tests__|fixtures?|preloads?|captures?)(?:[./-]|$)|\.(?:test|examples|fixture|preload|capture)\./;
+const forbiddenInput = /(?:^|\/)(?:test|tests|__tests__|fixtures?|preloads?|captures?)(?:[./-]|$)|\.(?:test|examples|tasks|fixture|preload|capture)\./;
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 const posix = path => path.split(sep).join("/");
 const sorted = value => Array.isArray(value) ? value.map(sorted)
@@ -91,6 +145,7 @@ function assertExperimentalSource(path) {
   if (allowedProtocol.has(path)) return;
   if (path.startsWith("packages/runtime/") && allowedRuntime.has(path.slice("packages/runtime/".length))) return;
   if (decisionFiles.has(path)) return;
+  if (taskFiles.has(path)) return;
   throw Error("Unreviewed source in experimental distribution: " + path);
 }
 async function owningPackage(path) {
@@ -146,6 +201,12 @@ async function main() {
   if (await exists(output)) throw Error("Output already exists; choose a fresh --out-dir");
   const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(manifest.version)) throw Error("Invalid package version");
+  const inventory = JSON.parse(await readFile(join(root, catalogPath), "utf8"));
+  // Reconcile identities only. Experimental questions do not inherit lifecycle or qualification status.
+  if (inventory.schemaVersion !== 1 || !Array.isArray(inventory.tools)
+    || decisionIds.length !== 38 || taskIds.length !== 70 || new Set(candidateIds).size !== 108
+    || JSON.stringify(inventory.tools.map(tool => tool.id).sort()) !== JSON.stringify(candidateIds))
+    throw Error("Experimental identities differ from the reviewed 38 analyzers, 70 fixed questions or inventory");
   await mkdir(dirname(output), { recursive: true });
   const staging = await mkdtemp(join(dirname(output), ".hugr-experimental-build-"));
   try {
@@ -170,6 +231,8 @@ async function main() {
     }
     if (decisionFiles.size !== 38 || [...decisionFiles].some(path => !Object.hasOwn(result.metafile.inputs, path)))
       throw Error("Experimental bundle does not contain the reviewed 38 decisions");
+    if ([...taskFiles].some(path => !Object.hasOwn(result.metafile.inputs, path)))
+      throw Error("Experimental bundle does not contain the reviewed fixed-question modules");
     const includedInputs = new Set(Object.entries(bundleMeta.inputs).filter(([, value]) => value.bytesInOutput > 0).map(([path]) => path));
     const licenses = await collectLicenses(result.metafile, includedInputs);
     const generatedManifest = {
@@ -210,12 +273,12 @@ async function main() {
     const archiveBytes = await readFile(join(staging, archiveName));
     const sourcePaths = [...new Set([
       ...Object.keys(result.metafile.inputs), ...licenses.sourceFiles, "scripts/build-experimental.mjs",
-      "package.json", "pnpm-lock.yaml", "LICENSE", readmePath, examplePath,
+      "package.json", "pnpm-lock.yaml", "LICENSE", readmePath, examplePath, catalogPath,
     ])].sort();
     const sourceInputs = await Promise.all(sourcePaths.map(path => fileRecord(root, sourcePath(path))));
     const receipt = {
       schemaVersion: 1, packageName, version: manifest.version,
-      qualificationScope: "experimental_candidates", candidateTools: decisionFiles.size,
+      qualificationScope: "experimental_candidates", candidateTools: candidateIds.length, candidateAnalyzers: decisionFiles.size,
       archive: { file: archiveName, sha256: sha256(archiveBytes), bytes: archiveBytes.length }, files,
       toolchain: { node: process.versions.node, npm: npmVersion.trim(), esbuild: esbuildVersion },
       externalImports, bundledPackages: licenses.bundledPackages, metafile: result.metafile, sourceInputs,
@@ -228,7 +291,8 @@ async function main() {
     for (const name of ["package", archiveName, "build-receipt.json", "SHA256SUMS"])
       await rename(join(staging, name), join(output, name));
     process.stdout.write(JSON.stringify({ experimentalBuild: "PASS", archive: archiveName, sha256: receipt.archive.sha256,
-      files: files.length, candidates: receipt.candidateTools, bundledPackages: licenses.bundledPackages.length, externalImports }) + "\n");
+      files: files.length, candidates: receipt.candidateTools, candidateAnalyzers: receipt.candidateAnalyzers,
+      bundledPackages: licenses.bundledPackages.length, externalImports }) + "\n");
   } finally { await rm(staging, { recursive: true, force: true }); }
 }
 

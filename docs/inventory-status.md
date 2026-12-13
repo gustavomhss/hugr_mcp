@@ -36,13 +36,15 @@ The production `qualified.ts` file is byte-identical in the inspected main, #45 
 
 Component heads #43, #45, #46 and #53 are ancestors of the combined integration. The feature parents of #44, #48, #49 and #51 are also ancestors; their divergent tips only merge an earlier main and reconcile the Sentry deploy-report test. That reconciliation is present in the combined revision, including the complete row assertions in both input orders. The components therefore contain no identified implementation left outside #52.
 
-## Experimental operational decisions in PR #65
+## Experimental operational decisions
 
 [PR #65](https://github.com/gustavomhss/hugr_mcp/pull/65) adds a separate checkout launcher for **38 IDs already in the 108-entry catalog**. Its [decision examples](../evidence/operational-decisions/README.md) and [provider guides](../packages/runtime/providers/README.md) describe the implemented questions and collection limits. The candidate map remains outside `qualified.ts`, the default CLI and the qualified offline archive; catalog lifecycle entries are unchanged.
 
-The later [experimental CI archive](experimental-distribution.md) packages those same 38 candidates for execution without the checkout or its dependencies. It has a separate package name and extracted-artifact gate. It does not add tools, implement historical designs, change qualification metadata or update the public offline release.
+The later [experimental CI archive](experimental-distribution.md) packages the same launcher, including the 38 original analyses and the 70 fixed questions from [PR #67](https://github.com/gustavomhss/hugr_mcp/pull/67), for execution without the checkout or its dependencies. It has a separate package name and extracted-artifact gate. It does not add tools, implement historical designs, change qualification metadata or update the public offline release.
 
 The host can bind local records, collect scoped provider observations, or query a saved encrypted batch offline. All 38 support optional batch replay; 21 support independent evidence imports, and 13 of those support comparison checkpoints. These capabilities overlap and must not be added to one another or to the qualified-tool count. Synthetic official-client and provider checks do not establish live compatibility, independent accuracy or comparative operator effort.
+
+The [fixed questions](../packages/runtime/providers/README.md#fixed-questions) cover the other 70 inventory IDs in this checkout. The first 38 examples and the additional 70 are disjoint. The operator runner compares their union with the canonical inventory and exercises retrieval through the official client. The 70 include 10 direct, 30 hybrid and 30 local examples. This is a description of synthetic test inputs, with no additional registrations or live qualification.
 
 PR #60 separately retains and replays two historical model studies. Its 48-trial and 18-trial receipts are evidence for their frozen tasks, not additional tools or qualification of PR #65's current provider path. The [foundation gate map](foundation-gates.md) keeps these experimental integrations separate from the accepted offline product.
 

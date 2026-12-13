@@ -1,8 +1,8 @@
 # HuGR MCP experimental decisions
 
-Run the 38 existing experimental diagnostics from an extracted package, using Node.js 22.12 or newer. You do not need the repository checkout, pnpm, a TypeScript loader or `node_modules` to run it. AWS collection additionally needs AWS CLI v2 on a trusted `PATH`.
+Run the existing experimental diagnostics for all 108 inventory IDs from an extracted package, using Node.js 22.12 or newer. You do not need the repository checkout, pnpm, a TypeScript loader or `node_modules` to run it. AWS collection additionally needs AWS CLI v2 on a trusted `PATH`.
 
-This is a separate experimental package. The qualified offline preview remains `hugr-mcp` v0.1.0 with 108 tools. These diagnostics reuse 38 of those inventory IDs with different, unqualified collection and decision contracts; they are not 38 additional qualified tools. Linux is the validation platform. Provider tests use simulated responses, and live compatibility and comparative operator utility remain unverified.
+This is a separate experimental package. The qualified offline preview remains `hugr-mcp` v0.1.0 with 108 tools. The experimental launcher reuses those IDs for 38 original analyses and 70 fixed questions with different, unqualified collection and decision contracts. These are overlapping routes, not 108 additional qualified tools. Linux is the validation platform. Provider tests use simulated responses, and live compatibility and comparative operator utility remain unverified.
 
 HuGR MCP is MIT, free and self-hosted. No Orchestra installation, HuGR account, hosted gateway, billing service or telemetry enrollment is required. For provider reads, use your own authorized credentials; third-party API or infrastructure charges remain your responsibility.
 
@@ -77,7 +77,7 @@ It hashes the current files and compares them with independently supplied migrat
 
 ## Collect authorized provider observations
 
-Use `--provider-schemas` to inspect host configuration without contacting providers. Prepare a private selection file outside the installation, follow the [provider guides](https://github.com/gustavomhss/hugr_mcp/blob/main/packages/runtime/providers/README.md), and supply credentials through the host environment. Do not put tokens in JSON or MCP arguments.
+Use `--provider-schemas` to inspect the 108 host-configured questions without contacting providers. Select up to 38 sources per process. Prepare a private selection file outside the installation, follow the [provider guides](https://github.com/gustavomhss/hugr_mcp/blob/main/packages/runtime/providers/README.md), and supply any required credentials through the host environment. The 70 fixed questions take `{}` after the host selects their scope and evidence; some collect only local records. Do not put tokens in JSON or MCP arguments.
 
 For example, a current-refund selection for an authorized Stripe test-mode charge is:
 
@@ -118,7 +118,9 @@ node /absolute/path/to/hugr-experimental/package/bin/hugr-mcp-experimental.mjs \
 
 Collection needs the selected provider credentials. Replay uses the same selection, private store and key, without provider credentials or fallback requests. It checks selection identity and expiry, and does not advance history. A replay key grants access to retained observations even if provider credentials later change; separate stores and keys by audience. Expiration prevents use but does not erase the file. No scheduler or background service is installed.
 
-The same launcher also preserves `--evidence-templates`, the 21 supported independent evidence imports and the 13 supported comparison histories. These sets overlap the 38 diagnostics; they are not additional tools. Provider guide commands that name `packages/runtime/bin/local-decisions.mjs` can use the absolute packaged launcher path instead.
+The same launcher preserves `--evidence-templates`. Within the original 38 analyses, 21 support independent evidence imports and 13 support comparison histories. The 70 fixed questions add their own source requirements and automation options, including [mapped JSON and JSON Lines exports](https://github.com/gustavomhss/hugr_mcp/blob/main/packages/runtime/providers/artifacts.md) for the 60 examples that need independent evidence. These sets overlap; they are not additional tools. The package accepts the resulting records and mapped exports. Optional producer scripts mentioned in source guides remain separate repository utilities.
+
+Provider guide commands that name `packages/runtime/bin/local-decisions.mjs` can use the absolute packaged launcher path instead. Follow each question's guide for evidence fields, checkpoint behavior and provider-only modes; an available mode may answer a narrower question and does not establish missing business records.
 
 ## Updates and source
 

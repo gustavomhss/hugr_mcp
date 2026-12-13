@@ -33,7 +33,9 @@ const runtimeSources = new Set([
 ].map(path => "packages/runtime/src/" + path));
 const providerSources = new Set([
   "aws-metrics", "aws-records", "cloudflare", "stripe", "vercel", "pagerduty",
-  "sentry", "supabase", "session", "transport", "files", "history", "evidence",
+  "sentry", "supabase", "session", "transport", "files", "history", "evidence", "artifacts",
+  "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records", "tasks/cloudflare",
+  "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel",
 ].map(name => "packages/runtime/providers/" + name + ".mjs"));
 const entrySources = new Set([
   "packages/runtime/bin/local-decisions-main.mjs",
@@ -133,7 +135,7 @@ export function checkManifest(manifest) {
 
 export function checkProjectInput(path, decisions) {
   containedPath(root, path);
-  assert(!/(?:^|\/)(?:tests?|__tests__|fixtures|benchmarks|captures)(?:\/|$)|\.(?:test|examples)\.|preload/.test(path),
+  assert(!/(?:^|\/)(?:tests?|__tests__|fixtures|benchmarks|captures)(?:\/|$)|\.(?:test|examples|tasks)\.|preload/.test(path),
     "Test or capture input in shipped bundle");
   assert(entrySources.has(path) || runtimeSources.has(path) || providerSources.has(path)
     || decisions.has(path) || sharedSources.has(path),
@@ -165,7 +167,8 @@ async function checkProvenance(receipt, packageRoot, cases) {
   assert.equal(receipt.packageName, "hugr-mcp-experimental");
   assert.equal(receipt.version, "0.1.0");
   assert.equal(receipt.qualificationScope, "experimental_candidates");
-  assert.equal(receipt.candidateTools, 38);
+  assert.equal(receipt.candidateTools, 108);
+  assert.equal(receipt.candidateAnalyzers, 38);
   for (const key of ["node", "npm", "esbuild"]) assert.equal(typeof receipt.toolchain?.[key], "string");
   assert.equal(receipt.toolchain.node.replace(/^v/, ""), process.versions.node, "Build/check Node toolchain parity");
   assert(Array.isArray(receipt.sourceInputs) && receipt.sourceInputs.length > 0, "Source provenance required");
@@ -177,6 +180,7 @@ async function checkProvenance(receipt, packageRoot, cases) {
   }
   const permittedSources = new Set([
     "scripts/build-experimental.mjs", "package.json", "pnpm-lock.yaml", "LICENSE", readmeSource, exampleSource,
+    "catalog/inventory.json",
   ]);
   for (const path of permittedSources) assert(sourcePaths.has(path), "Missing build provenance: " + path);
   const meta = receipt.metafile;
@@ -201,7 +205,7 @@ async function checkProvenance(receipt, packageRoot, cases) {
   for (const path of Object.keys(meta.inputs)) {
     containedPath(root, path);
     assert(sourcePaths.has(path), "Bundle input missing provenance");
-    assert(!/(?:^|\/)(?:tests?|__tests__|fixtures|benchmarks|captures)(?:\/|$)|\.(?:test|examples)\.|preload/.test(path),
+    assert(!/(?:^|\/)(?:tests?|__tests__|fixtures|benchmarks|captures)(?:\/|$)|\.(?:test|examples|tasks)\.|preload/.test(path),
       "Test input in shipped bundle");
     if (!path.startsWith("node_modules/")) checkProjectInput(path, decisions);
     else {
@@ -217,6 +221,7 @@ async function checkProvenance(receipt, packageRoot, cases) {
     if (decisions.has(path)) observedDecisions.push(path);
   }
   assert.deepEqual(observedDecisions.sort(), [...decisions].sort(), "Exactly the existing 38 analyzers");
+  for (const path of providerSources) assert(Object.hasOwn(meta.inputs, path), "Missing provider source: " + path);
   for (const path of Object.keys(output.inputs ?? {})) {
     containedPath(root, path);
     assert(Object.hasOwn(meta.inputs, path), "Unknown output provenance");
@@ -271,13 +276,13 @@ async function noDependencyDirectories(packageRoot) {
   }
 }
 
-async function runSmoke(script, args, temporaryDirectory, { typescript = false } = {}) {
+async function runSmoke(script, args, temporaryDirectory, { typescript = false, timeout = 60_000 } = {}) {
   const result = await exec(process.execPath, [
     ...(typescript ? ["--import", "tsx"] : []), join(root, "packages/runtime/test", script), ...args,
   ], {
     cwd: join(root, "packages/runtime"),
     env: { PATH: process.env.PATH ?? "", HOME: temporaryDirectory },
-    timeout: 60_000, maxBuffer: 4_000_000,
+    timeout, maxBuffer: 4_000_000,
   });
   assert.equal(result.stderr, "", script + " diagnostics");
   assert(result.stdout.trim(), script + " receipt required");
@@ -332,6 +337,8 @@ export async function checkExperimental(directory) {
     await noDependencyDirectories(packageRoot);
     const cases = JSON.parse(await sourceBytes("evidence/operational-decisions/cases.json"));
     assert.equal(cases.length, 38); assert.equal(new Set(cases.map(item => item.id)).size, 38);
+    const { tools: catalog } = JSON.parse(await sourceBytes("catalog/inventory.json"));
+    assert.equal(catalog.length, 108); assert.equal(new Set(catalog.map(item => item.id)).size, 108);
     stage = "provenance";
     const provenance = await checkProvenance(receipt, packageRoot, cases);
 
@@ -347,8 +354,8 @@ export async function checkExperimental(directory) {
     stage = "schemas";
     const launcher = join(packageRoot, launcherPath);
     const clean = { PATH: "", HOME: temp };
-    const expectedIds = cases.map(item => item.id).sort();
     for (const flag of ["--schemas", "--provider-schemas"]) {
+      const expectedIds = (flag === "--schemas" ? cases : catalog).map(item => item.id).sort();
       const target = await exec(process.execPath, [launcher, flag],
         { cwd: temp, env: clean, timeout: 15_000, maxBuffer: 4_000_000 });
       const source = await exec(process.execPath, [join(root, "packages/runtime/bin/local-decisions.mjs"), flag],
@@ -387,6 +394,15 @@ export async function checkExperimental(directory) {
       commandHistory: 1, preflight: true, collectOnce: true, replay: true, evidenceTemplates: true, crossProcess: true,
     }]);
 
+    stage = "operator-examples";
+    const examples = await runSmoke("provider-tasks.mjs", ["--all", "--launcher", launcher], temp,
+      { typescript: true, timeout: 300_000 });
+    assert.equal(examples.length, 108);
+    assert.deepEqual(examples.map(item => item.id).sort(), catalog.map(item => item.id).sort());
+    assert.equal(new Set(examples.map(item => item.simulatedTask)).size, 108);
+    assert(examples.every(item => item.packagedLauncher === true));
+    assert.equal(examples.filter(item => item.importedFields?.length).length, 60);
+
     const fixtures = await Promise.all(["cases", "counterexamples", "sources", "alternate-sources"].map(async name => {
       const path = "evidence/operational-decisions/" + name + ".json";
       const bytes = await sourceBytes(path);
@@ -394,14 +410,16 @@ export async function checkExperimental(directory) {
     }));
     const result = {
       schemaVersion: 1, experimentalDistribution: "PASS", packageName: receipt.packageName,
-      qualificationScope: "experimental_candidates", candidateTools: 38,
+      qualificationScope: "experimental_candidates", candidateTools: 108, candidateAnalyzers: 38,
       buildReceiptSha256: sha256(receiptBytes), archive: receipt.archive, archiveFiles: expectedFiles.length,
       reproducibleArchive: true, reproducibleBuildReceipt: true, licensesVerified: true, provenance,
-      schemaParity: { local: 38, provider: 38 },
+      schemaParity: { local: 38, provider: 108 },
       matrix: { primary: primary[0], counterexamples: counterexamples[0], localFiles: 3,
         duplicateIdRejected: true, fullResultModeParity: true, canonicalByteLimit: 20000 },
       fixtures, credentialFreeExample: true, selectedSourceRejection: true, simulatedRefunds: true,
-      history: history[0], cwdIndependent: true, dependencyFreeRuntime: true, loaderEnvironmentCleared: true,
+      history: history[0], operatorExamples: { passed: 108, producerImports: 60, mappedExports: 60,
+        completeResultReplay: true, unexpectedProviderReads: 0 },
+      cwdIndependent: true, dependencyFreeRuntime: true, loaderEnvironmentCleared: true,
       runtimePathEmpty: true, fixturePreloadsBundled: true, liveAcceptance: "not_run", utility: "not_measured",
     };
     await writeFile(join(outDir, "acceptance-receipt.json"), JSON.stringify(result, null, 2) + "\n", { flag: "wx" });

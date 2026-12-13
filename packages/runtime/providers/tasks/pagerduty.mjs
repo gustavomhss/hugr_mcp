@@ -1,0 +1,773 @@
+import { z } from "zod";
+
+const obj = z.strictObject;
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);
+const alias = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$/);
+const epoch = z.int().min(0).max(4102444799);
+const coverage = z.enum(["complete", "partial"]);
+const list = (schema, max, min = 0) => z.array(schema).min(min).max(max);
+const distinct = (values) => new Set(values).size === values.length;
+const unique = (schema, key, max, min) => list(schema, max, min).refine((rows) => distinct(rows.map(key)));
+const ids = (max, min) => list(id, max, min).refine(distinct);
+const cmp = (a, b) => (a === b ? 0 : a < b ? -1 : 1);
+const by = (key) => (a, b) => cmp(key(a), key(b));
+const check = (ok) => {
+  if (!ok) throw Error("inconsistent_pagerduty_evidence");
+};
+const incidentFields = { incident: id, service: id, openedAt: epoch };
+async function readIncident(incident, io) {
+  const { body } = await io.get("/incidents/" + incident);
+  const row = z
+    .object({ id: z.literal(incident), service: z.object({ id }), created_at: z.iso.datetime({ offset: true }) })
+    .parse(body.incident);
+  const openedAt = epoch.parse(Date.parse(row.created_at) / 1000);
+  check(openedAt <= io.now);
+  return { incident, service: row.service.id, openedAt };
+}
+
+const ref = z.object({ type: z.enum(["technical_service_reference", "business_service_reference"]), id });
+const terminal = { more: z.literal(false).optional(), next_cursor: z.null().optional() };
+async function dependencies(service, io) {
+  const { body } = await io.get("/service_dependencies/technical_services/" + service);
+  const { relationships } = z
+    .object({
+      ...terminal,
+      relationships: list(
+        z.object({
+          supporting_service: ref,
+          dependent_service: ref,
+        }),
+        256,
+      ),
+    })
+    .parse(body);
+  const isSelf = (r) => r.type === "technical_service_reference" && r.id === service;
+  const targets = new Set();
+  let excludedBusiness = 0;
+  for (const { supporting_service: target, dependent_service: source } of relationships) {
+    check(isSelf(source) || isSelf(target));
+    if (!isSelf(source)) continue;
+    if (target.type === "technical_service_reference") targets.add(target.id);
+    else excludedBusiness++;
+  }
+  return { targets: [...targets].sort(), excludedBusiness };
+}
+
+const change = obj({ change: alias, service: id, environment: alias, at: epoch });
+const deploymentScope = {
+  incident: id,
+  environment: alias,
+  lookbackMinutes: z.int().min(1).max(10080),
+};
+const deployments = obj({ coverage, records: unique(change, (r) => r.change, 48) });
+const utc = (t) => new Date(t * 1000).toISOString().replace(".000Z", "Z");
+
+// The host attests that each selected integration records only deployments
+// to this environment. A generic change event cannot establish either fact.
+async function deploymentEvents(streams, incident, targets, since, io) {
+  check(streams.every((s) => s.service === incident.service || targets.includes(s.service)));
+  const records = [];
+  for (const { service, integration, environment } of streams) {
+    const { body } = await io.get("/services/" + service + "/change_events", {
+      "integration_ids[]": integration, since: utc(since), until: utc(incident.openedAt), limit: "48",
+    });
+    const page = z.object({
+      ...terminal,
+      offset: z.literal(0).nullish(),
+      total: z.int().nonnegative().nullish(),
+      change_events: list(z.object({
+        id: alias, type: z.literal("change_event"), timestamp: z.iso.datetime({ offset: true }),
+        services: z.tuple([z.object({ id: z.literal(service) })]),
+        integration: z.object({ id: z.literal(integration) }),
+      }), 48 - records.length),
+    }).parse(body);
+    check(page.total == null || page.total === page.change_events.length);
+    for (const row of page.change_events) {
+      const at = Math.floor(Date.parse(row.timestamp) / 1000);
+      check(at >= since && at <= incident.openedAt);
+      records.push({ change: row.id, service, environment, at });
+    }
+  }
+  return deployments.parse({ coverage: "partial", records });
+}
+const deployment = {
+  name: "pd_incident_deployment_candidates",
+  kind: "hybrid",
+  description:
+    "Which supplied deployments preceded incident creation on the affected service or a current direct technical dependency? Timing cannot establish cause.",
+  evidenceFields: ["deployments"],
+  config: z.union([
+    obj({ ...deploymentScope, deployments }),
+    obj({
+      ...deploymentScope,
+      deploymentStreams: unique(obj({ service: id, integration: id, environment: alias }), (s) => s.integration, 12, 1),
+    }),
+  ]),
+  answer: obj({
+    ...incidentFields,
+    environment: alias,
+    since: epoch,
+    deploymentCoverage: coverage,
+    excludedBusiness: z.int().nonnegative(),
+    candidates: list(change.extend({ beforeSeconds: epoch, link: z.enum(["affected", "direct_dependency"]) }), 48),
+    excluded: list(
+      change.extend({ reason: z.enum(["environment", "not_prior", "before_window", "outside_direct_scope"]) }),
+      48,
+    ),
+  }),
+  async collect(o, io) {
+    const incident = await readIncident(o.incident, io);
+    const { targets, excludedBusiness } = await dependencies(incident.service, io);
+    const since = Math.max(0, incident.openedAt - o.lookbackMinutes * 60);
+    const source = o.deployments ?? await deploymentEvents(o.deploymentStreams, incident, targets, since, io);
+    const candidates = [],
+      excluded = [];
+    for (const row of [...source.records].sort((a, b) => b.at - a.at || cmp(a.change, b.change))) {
+      const affected = row.service === incident.service;
+      const reason =
+        row.environment !== o.environment
+          ? "environment"
+          : row.at >= incident.openedAt
+            ? "not_prior"
+            : row.at < since
+              ? "before_window"
+              : !affected && !targets.includes(row.service)
+                ? "outside_direct_scope"
+                : null;
+      if (reason) excluded.push({ ...row, reason });
+      else
+        candidates.push({
+          ...row,
+          beforeSeconds: incident.openedAt - row.at,
+          link: affected ? "affected" : "direct_dependency",
+        });
+    }
+    return {
+      ...incident,
+      environment: o.environment,
+      since,
+      deploymentCoverage: source.coverage,
+      excludedBusiness,
+      candidates,
+      excluded,
+    };
+  },
+};
+
+// Work only inside the selected induced graph. A shortest witness is relative to that graph.
+function shortest(start, focus, graph) {
+  const queue = [[start]],
+    seen = new Set([start]);
+  for (const path of queue) {
+    for (const next of graph.get(path.at(-1)).dependsOn) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      if (focus.includes(next)) return [...path, next];
+      queue.push([...path, next]);
+    }
+  }
+  return null;
+}
+const topology = {
+  name: "pd_dependency_paths",
+  kind: "direct",
+  description:
+    "Which selected technical services depend on a focus? Shortest observed path per non-focus service, with scope gaps and cycle edges.",
+  config: obj({ services: ids(12, 1), focus: ids(4, 1) }).refine((o) => o.focus.every((s) => o.services.includes(s))),
+  answer: obj({
+    focus: ids(4),
+    graph: list(obj({ service: id, dependsOn: ids(12), outsideSelection: z.int().nonnegative() }), 12),
+    paths: list(obj({ service: id, path: ids(12), partialLists: ids(12) }), 12),
+    noObservedPath: ids(12),
+  }),
+  async collect(o, io) {
+    const graph = new Map();
+    for (const service of [...o.services].sort()) {
+      const { targets, excludedBusiness } = await dependencies(service, io);
+      const dependsOn = targets.filter((t) => o.services.includes(t));
+      graph.set(service, {
+        service,
+        dependsOn,
+        outsideSelection: targets.length - dependsOn.length + excludedBusiness,
+      });
+    }
+    const paths = [],
+      noObservedPath = [];
+    for (const service of graph.keys()) {
+      if (o.focus.includes(service)) continue;
+      const path = shortest(service, o.focus, graph);
+      if (!path) noObservedPath.push(service);
+      else paths.push({ service, path, partialLists: path.filter((s) => graph.get(s).outsideSelection > 0) });
+    }
+    return { focus: [...o.focus].sort(), graph: [...graph.values()], paths, noObservedPath };
+  },
+};
+
+const journal = obj({ account: alias, stream: alias });
+// Start with a through-cutoff snapshot, then accept only adjacent (afterCutoff, cutoff] batches.
+// Revalidate the complete accumulated record before advancing the checkpoint.
+function appendBatch(io, batch, schema, fields) {
+  check(io.history && batch.cutoff <= io.now);
+  const { afterCutoff, ...combined } = batch;
+  const prior = io.history.previous && schema.parse(io.history.previous.value);
+  check((prior?.cutoff ?? null) === afterCutoff && (afterCutoff === null || afterCutoff < batch.cutoff));
+  if (prior?.coverage === "partial") combined.coverage = "partial";
+  for (const field of fields) {
+    check(batch[field].every((r) => r.at <= batch.cutoff && (afterCutoff === null || r.at > afterCutoff)));
+    combined[field] = [...(prior?.[field] ?? []), ...batch[field]];
+  }
+  return schema.parse(combined);
+}
+
+const shiftEvent = obj({ transfer: alias, type: z.enum(["request", "ack"]), at: epoch });
+const shiftScope = { shift: alias, start: epoch, end: epoch, deadlineMinutes: z.int().min(1).max(1440) };
+const shiftLog = obj({ shift: alias, coverage, cutoff: epoch, events: list(shiftEvent, 48) });
+const handoff = {
+  name: "pd_shift_ack_deadlines",
+  kind: "local",
+  description: "Which handoff requests still lack acknowledgment after the shift deadline? Uses supplied events only.",
+  evidenceFields: ["log"],
+  config: z.union([
+    obj({ ...shiftScope, log: shiftLog }),
+    obj({ ...shiftScope, journal, log: shiftLog.extend({ afterCutoff: epoch.nullable() }) }),
+  ]).refine((o) => o.shift === o.log.shift && o.start < o.end && o.log.cutoff >= o.start),
+  historyKey: ({ journal, shift, start, end, deadlineMinutes }) =>
+    journal ? { journal, shift, start, end, deadlineMinutes } : null,
+  answer: obj({
+    shift: alias,
+    cutoff: epoch,
+    deadlineMinutes: z.int(),
+    coverage,
+    transfers: list(
+      obj({
+        transfer: alias,
+        requestedAt: epoch.nullable(),
+        acknowledgedAt: epoch.nullable(),
+        ageSeconds: epoch.nullable(),
+        state: z.enum(["overdue", "pending", "acknowledged", "unknown", "invalid_order", "unpaired_ack"]),
+      }),
+      48,
+    ),
+  }),
+  async collect(o, io) {
+    const log = o.journal ? appendBatch(io, o.log, shiftLog, ["events"]) : o.log;
+    const { cutoff, coverage, events } = log;
+    check(log.shift === o.shift && cutoff <= io.now);
+    const pairs = new Map();
+    for (const { transfer, type, at } of events) {
+      check(at >= o.start && (type !== "request" || at < o.end));
+      if (at > cutoff) continue;
+      const pair = pairs.get(transfer) ?? {};
+      check(pair[type] === undefined);
+      pair[type] = at;
+      pairs.set(transfer, pair);
+    }
+    const transfers = [...pairs]
+      .map(([transfer, { request = null, ack = null }]) => {
+        const ageSeconds = request === null ? null : cutoff - request;
+        const state =
+          request === null
+            ? "unpaired_ack"
+            : ack !== null
+              ? ack < request
+                ? "invalid_order"
+                : "acknowledged"
+              : coverage !== "complete"
+                ? "unknown"
+                : ageSeconds > o.deadlineMinutes * 60
+                  ? "overdue"
+                  : "pending";
+        return { transfer, requestedAt: request, acknowledgedAt: ack, ageSeconds, state };
+      })
+      .sort((a, b) => (b.ageSeconds ?? -1) - (a.ageSeconds ?? -1) || cmp(a.transfer, b.transfer));
+    if (o.journal) io.history.save(log);
+    return { shift: o.shift, cutoff, deadlineMinutes: o.deadlineMinutes, coverage, transfers };
+  },
+};
+
+const decision = z.enum(["confirmed", "dismissed"]);
+const pairIds = { a: id, b: id };
+const pairKey = (row) => [row.a, row.b].sort().join("/");
+const reviewQueue = obj({
+  cutoff: epoch,
+  coverage,
+  nominations: list(obj({ ...pairIds, group: alias, at: epoch }), 40),
+  decisions: list(obj({ ...pairIds, decision, at: epoch }), 60),
+});
+const related = {
+  name: "pd_incident_pair_review_queue",
+  kind: "local",
+  description:
+    "Which supplied incident pairs need review? Deduplicates reverse pairs and returns conflicts to the queue, oldest first.",
+  evidenceFields: ["queue"],
+  config: z.union([
+    obj({ queue: reviewQueue }),
+    obj({ journal, queue: reviewQueue.extend({ afterCutoff: epoch.nullable() }) }),
+  ]).refine(({ queue }) => [...queue.nominations, ...queue.decisions].every((r) => r.a !== r.b)),
+  historyKey: (o) => o.journal ?? null,
+  answer: obj({
+    cutoff: epoch,
+    coverage,
+    unmatchedDecisions: z.int().nonnegative(),
+    pending: list(
+      obj({
+        ...pairIds,
+        groups: list(alias, 40),
+        since: epoch,
+        ageSeconds: epoch,
+        reason: z.enum(["awaiting_review", "conflict", "incomplete_history"]),
+        decisions: list(decision, 2),
+      }),
+      40,
+    ),
+    reviewed: list(obj({ ...pairIds, decision }), 40),
+  }),
+  async collect(o, io) {
+    const queue = o.journal ? appendBatch(io, o.queue, reviewQueue, ["nominations", "decisions"]) : o.queue;
+    const { cutoff, coverage } = queue;
+    check(cutoff <= io.now);
+    const pairs = new Map();
+    for (const row of queue.nominations) {
+      if (row.at > cutoff) continue;
+      const key = pairKey(row);
+      const entry = pairs.get(key) ?? { groups: new Set(), since: row.at, decisions: new Set() };
+      entry.groups.add(row.group);
+      entry.since = Math.min(entry.since, row.at);
+      pairs.set(key, entry);
+    }
+    let unmatchedDecisions = 0;
+    for (const row of queue.decisions) {
+      if (row.at > cutoff) continue;
+      const entry = pairs.get(pairKey(row));
+      if (!entry || row.at < entry.since) unmatchedDecisions++;
+      else entry.decisions.add(row.decision);
+    }
+    const pending = [],
+      reviewed = [];
+    for (const [key, { groups, since, decisions }] of [...pairs].sort(by(([key]) => key))) {
+      const [a, b] = key.split("/");
+      if (decisions.size === 1 && coverage === "complete") reviewed.push({ a, b, decision: [...decisions][0] });
+      else
+        pending.push({
+          a,
+          b,
+          groups: [...groups].sort(),
+          since,
+          ageSeconds: cutoff - since,
+          decisions: [...decisions].sort(),
+          reason: decisions.size > 1 ? "conflict" : coverage === "partial" ? "incomplete_history" : "awaiting_review",
+        });
+    }
+    if (o.journal) io.history.save(queue);
+    return { cutoff, coverage, unmatchedDecisions, pending: pending.sort(by((r) => r.since)), reviewed };
+  },
+};
+
+const step = obj({
+  step: alias,
+  criterion: alias,
+  version: alias,
+  parameters: unique(obj({ key: alias, value: z.union([z.number(), z.boolean(), alias]) }), (p) => p.key, 5),
+  result: z.enum(["pass", "fail", "unknown"]),
+});
+const report = obj({ workflow: alias, at: epoch, steps: unique(step, (r) => r.step, 32) });
+const workflow = {
+  name: "pd_rehearsal_regressions",
+  kind: "local",
+  description:
+    "Which supplied rehearsal steps changed from pass to fail under identical criteria and parameters? Separates unpaired and incomparable steps.",
+  evidenceFields: ["before", "after"],
+  config: z.union([
+    obj({ before: report, after: report }).refine(
+      (o) => o.before.workflow === o.after.workflow && o.before.at < o.after.at,
+    ),
+    obj({ journal, after: report }),
+  ]),
+  historyKey: (o) => o.journal ? { journal: o.journal, workflow: o.after.workflow } : null,
+  answer: obj({
+    workflow: alias,
+    beforeAt: epoch,
+    afterAt: epoch,
+    regressions: list(alias, 32),
+    comparison: list(
+      obj({
+        step: alias,
+        before: step.shape.result.nullable(),
+        after: step.shape.result.nullable(),
+        changedParameters: list(alias, 10),
+        criterionChanged: z.boolean().nullable(),
+        state: z.enum(["regressed", "improved", "unchanged", "criterion_changed", "unknown", "added", "removed"]),
+      }),
+      64,
+    ),
+  }),
+  async collect({ journal, before, after }, io) {
+    check(after.at <= io.now);
+    if (journal) {
+      check(io.history);
+      const prior = io.history.previous;
+      if (prior) {
+        before = report.parse(prior.value);
+        check(before.workflow === after.workflow && before.at < after.at);
+      }
+      io.history.save(after);
+      if (!prior) return io.history.bootstrap();
+    }
+    const keys = (rows) => rows.map((r) => r.step);
+    const comparison = [...new Set([...keys(before.steps), ...keys(after.steps)])].sort().map((step) => {
+      const a = before.steps.find((r) => r.step === step),
+        b = after.steps.find((r) => r.step === step);
+      const criterionChanged = a && b ? a.criterion !== b.criterion || a.version !== b.version : null;
+      const params = (row) => new Map(row?.parameters.map((p) => [p.key, p.value]));
+      const left = params(a),
+        right = params(b);
+      const changedParameters =
+        !a || !b
+          ? []
+          : [...new Set([...left.keys(), ...right.keys()])].sort().filter((k) => left.get(k) !== right.get(k));
+      const state = !a
+        ? "added"
+        : !b
+          ? "removed"
+          : criterionChanged || changedParameters.length
+            ? "criterion_changed"
+            : [a.result, b.result].includes("unknown")
+              ? "unknown"
+              : a.result === b.result
+                ? "unchanged"
+                : a.result === "pass"
+                  ? "regressed"
+                  : "improved";
+      return { step, before: a?.result ?? null, after: b?.result ?? null, changedParameters, criterionChanged, state };
+    });
+    return {
+      workflow: before.workflow,
+      beforeAt: before.at,
+      afterAt: after.at,
+      regressions: keys(comparison.filter((c) => c.state === "regressed")),
+      comparison,
+    };
+  },
+};
+
+const invocationState = z.enum([
+  "prepared",
+  "created",
+  "sent",
+  "queued",
+  "running",
+  "aborted",
+  "completed",
+  "error",
+  "unknown",
+]);
+const dateTime = z.iso.datetime({ offset: true });
+const transition = z
+  .object({
+    timestamp: dateTime.optional(),
+    creation_timestamp: dateTime.optional(),
+    state: invocationState,
+  })
+  .refine(
+    (t) =>
+      Boolean(t.timestamp || t.creation_timestamp) &&
+      (!t.timestamp || !t.creation_timestamp || t.timestamp === t.creation_timestamp),
+  );
+const invocation = obj({ invocation: id, action: id, state: invocationState, createdAt: epoch.nullable() });
+const versionKey = (r) => r.action + "/" + r.version;
+const versionWindow = obj({ action: id, version: alias, from: epoch, until: epoch }).refine((w) => w.from < w.until);
+const catalogScope = { service: id, coverage };
+const actionCatalog = z.union([
+  obj({
+    ...catalogScope,
+    definitions: unique(obj({ action: id, version: alias, invocationIds: ids(25) }), versionKey, 24),
+  }).refine((c) => distinct(c.definitions.flatMap((r) => r.invocationIds))),
+  obj({
+    ...catalogScope,
+    versionAtCreation: unique(versionWindow, versionKey, 24, 1),
+  }).refine(({ versionAtCreation: windows }) => windows.every((a, i) =>
+    windows.slice(i + 1).every((b) => a.action !== b.action || a.until <= b.from || b.until <= a.from))),
+]);
+const automation = {
+  name: "pd_incident_action_records",
+  kind: "hybrid",
+  description:
+    "Which service action versions have recorded invocation states for this incident? Uses host version bindings and at most 25 recent invocations. Never starts an action.",
+  evidenceFields: ["catalog"],
+  config: obj({ incident: id, catalog: actionCatalog }),
+  answer: obj({
+    ...incidentFields,
+    catalogCoverage: coverage,
+    atLimit: z.boolean(),
+    otherIncidentCount: z.int().nonnegative(),
+    actions: list(
+      obj({
+        action: id,
+        version: alias,
+        records: list(invocation, 25),
+        evidence: z.enum(["recorded", "association_only", "incomplete_history"]),
+      }),
+      24,
+    ),
+    unbound: list(invocation, 25),
+  }),
+  async collect(o, io) {
+    const incident = await readIncident(o.incident, io);
+    check(incident.service === o.catalog.service);
+    const { body } = await io.get("/automation_actions/invocations", { incident_id: o.incident });
+    const { invocations } = z
+      .object({
+        ...terminal,
+        invocations: unique(
+          z.object({
+            id,
+            action_id: id,
+            state: invocationState,
+            timing: list(transition, 32).optional(),
+            metadata: z.object({ incident: z.object({ id }) }),
+          }),
+          (r) => r.id,
+          25,
+        ),
+      })
+      .parse(body);
+    const atLimit = invocations.length === 25;
+    const current = invocations
+      .filter((r) => r.metadata.incident.id === o.incident)
+      .map((r) => {
+        const created = r.timing?.filter((t) => t.state === "created") ?? [];
+        check(created.length <= 1);
+        const createdAt = created.length
+          ? Math.floor(Date.parse(created[0].timestamp ?? created[0].creation_timestamp) / 1000)
+          : null;
+        check(createdAt === null || (createdAt >= incident.openedAt && createdAt <= io.now));
+        return { invocation: r.id, action: r.action_id, state: r.state, createdAt };
+      })
+      .sort((a, b) => (a.createdAt ?? Infinity) - (b.createdAt ?? Infinity) || cmp(a.invocation, b.invocation));
+    const otherIncidentCount = invocations.length - current.length;
+    const bound = new Set();
+    const definitions = o.catalog.definitions ?? o.catalog.versionAtCreation.map(({ action, version, from, until }) => ({
+      action, version,
+      invocationIds: current.filter((r) => r.action === action && r.createdAt !== null &&
+        from <= r.createdAt && r.createdAt < until).map((r) => r.invocation),
+    }));
+    const actions = [...definitions]
+      .sort(by(versionKey))
+      .map(({ action, version, invocationIds }) => {
+        const records = current.filter((r) => r.action === action && invocationIds.includes(r.invocation));
+        for (const r of records) bound.add(r.invocation);
+        const uncertain = current.some(
+          (r) =>
+            r.action === action &&
+            !definitions.some((d) => d.action === action && d.invocationIds.includes(r.invocation)),
+        );
+        return {
+          action,
+          version,
+          records,
+          evidence: records.length
+            ? "recorded"
+            : uncertain || atLimit || o.catalog.coverage === "partial"
+              ? "incomplete_history"
+              : "association_only",
+        };
+      });
+    return {
+      ...incident,
+      catalogCoverage: o.catalog.coverage,
+      atLimit,
+      otherIncidentCount,
+      actions,
+      unbound: current.filter((r) => !bound.has(r.invocation)),
+    };
+  },
+};
+
+const channelKey = (r) => r.commitment + "/" + r.channel;
+const commitment = obj({ commitment: alias, channel: alias, due: epoch });
+const commitments = unique(commitment, channelKey, 40);
+const schedule = z.union([
+  obj({ incident: id, commitments }),
+  obj({
+    offsets: list(obj({
+      commitment: alias,
+      minutesAfterOpening: z.int().nonnegative(),
+      channels: list(alias, 40, 1).refine(distinct),
+    }), 40, 1),
+  }).refine(({ offsets }) => {
+    const keys = offsets.flatMap((r) => r.channels.map((channel) => channelKey({ ...r, channel })));
+    return keys.length <= 40 && distinct(keys);
+  }),
+]);
+const communication = {
+  name: "pd_incident_update_deadlines",
+  kind: "hybrid",
+  description:
+    "Which scheduled incident updates are overdue by channel, and which are due next? Requires channel publication records, never sends updates.",
+  evidenceFields: ["schedule", "publications"],
+  config: obj({
+    incident: id,
+    schedule,
+    publications: obj({
+      incident: id,
+      cutoff: epoch,
+      channels: unique(obj({ channel: alias, coverage }), (r) => r.channel, 40),
+      records: list(obj({ incident: id, commitment: alias, channel: alias, at: epoch }), 120),
+    }),
+  }).refine((o) => (o.schedule.offsets || o.incident === o.schedule.incident) && o.incident === o.publications.incident),
+  answer: obj({
+    ...incidentFields,
+    cutoff: epoch,
+    nextDue: epoch.nullable(),
+    uncovered: list(alias, 40),
+    unusedRecords: z.int().nonnegative(),
+    updates: list(
+      commitment.extend({
+        firstPublished: epoch.nullable(),
+        state: z.enum(["on_time", "late", "overdue", "upcoming", "unknown"]),
+      }),
+      40,
+    ),
+  }),
+  async collect(o, io) {
+    const incident = await readIncident(o.incident, io);
+    const { cutoff, channels, records } = o.publications;
+    check(incident.openedAt <= cutoff && cutoff <= io.now);
+    const uncovered = new Set();
+    let used = 0;
+    const planned = o.schedule.commitments ?? commitments.parse(
+      o.schedule.offsets.flatMap(({ commitment, minutesAfterOpening, channels }) =>
+        channels.map((channel) => ({ commitment, channel, due: incident.openedAt + minutesAfterOpening * 60 }))),
+    );
+    const updates = [...planned]
+      .sort((a, b) => a.due - b.due || cmp(channelKey(a), channelKey(b)))
+      .map((row) => {
+        check(row.due >= incident.openedAt);
+        const observed = records.filter(
+          (r) =>
+            r.incident === o.incident &&
+            channelKey(r) === channelKey(row) &&
+            r.at >= incident.openedAt &&
+            r.at <= cutoff,
+        );
+        used += observed.length;
+        const firstPublished = observed.length ? Math.min(...observed.map((r) => r.at)) : null;
+        const complete = channels.some((r) => r.channel === row.channel && r.coverage === "complete");
+        if (!complete) uncovered.add(row.channel);
+        const state =
+          firstPublished !== null && firstPublished <= row.due
+            ? "on_time"
+            : !complete
+              ? "unknown"
+              : firstPublished !== null
+                ? "late"
+                : row.due < cutoff
+                  ? "overdue"
+                  : "upcoming";
+        return { ...row, firstPublished, state };
+      });
+    const nextDue = updates.find((u) => u.due >= cutoff && u.firstPublished === null)?.due ?? null;
+    return {
+      ...incident,
+      cutoff,
+      nextDue,
+      uncovered: [...uncovered].sort(),
+      unusedRecords: records.length - used,
+      updates,
+    };
+  },
+};
+
+const fieldValue = z.union([z.string(), z.boolean(), z.number(), list(z.string(), 100)]).nullable();
+const rule = obj({ rule: alias, class: alias, field: id });
+const policy = obj({ version: alias, rules: unique(rule, (r) => r.rule, 12, 1) })
+  .refine(({ rules }) => distinct(rules.map((r) => r.class + "/" + r.field)));
+const required = {
+  name: "pd_team_field_backlog",
+  kind: "hybrid",
+  description:
+    "Which required custom fields need attention per team under the selected service classes and rule version? Returns presence only.",
+  evidenceFields: ["policy", "services"],
+  config: z.union([
+    obj({
+      services: unique(obj({ service: id, class: alias }), (r) => r.service, 12, 1),
+      policy,
+    }).refine((o) => o.services.reduce((n, s) => n + o.policy.rules.filter((r) => r.class === s.class).length, 0) <= 24),
+    obj({
+      services: ids(12, 1),
+      classField: id,
+      classes: unique(obj({ value: alias, class: alias }), (r) => r.value, 32, 1),
+      policy,
+    }),
+  ]),
+  answer: obj({
+    version: alias,
+    notApplicable: ids(12),
+    presentCount: z.int().nonnegative(),
+    backlog: list(rule.extend({ service: id, teams: ids(8).nullable(), state: z.enum(["missing", "unknown"]) }), 24),
+    byTeam: list(obj({ team: id.nullable(), items: list(z.int().nonnegative(), 24) }), 97),
+  }),
+  async collect(o, io) {
+    const backlog = [],
+      notApplicable = [],
+      groups = new Map();
+    let presentCount = 0, applicable = 0;
+    const selected = o.classField ? o.services.map((service) => ({ service })) : [...o.services];
+    for (const row of selected.sort(by((r) => r.service))) {
+      const { service } = row;
+      if (!o.classField && !o.policy.rules.some((r) => r.class === row.class)) {
+        notApplicable.push(service);
+        continue;
+      }
+      const path = "/services/" + service;
+      const detail = z
+        .object({ id: z.literal(service), teams: unique(z.object({ id }), (t) => t.id, 8).nullish() })
+        .parse((await io.get(path)).body.service);
+      const teams = detail.teams?.map((t) => t.id).sort() ?? null;
+      const { custom_fields } = z
+        .object({
+          ...terminal,
+          custom_fields: unique(z.object({ id, value: fieldValue.optional() }), (r) => r.id, 256),
+        })
+        .parse((await io.get(path + "/custom_fields/values")).body);
+      if (o.classField) {
+        const label = custom_fields.find((f) => f.id === o.classField)?.value;
+        row.class = o.classes.find((r) => r.value === label)?.class;
+        check(row.class !== undefined);
+      }
+      const rules = o.policy.rules.filter((r) => r.class === row.class).sort(by((r) => r.rule));
+      if (!rules.length) notApplicable.push(service);
+      applicable += rules.length;
+      check(applicable <= 24);
+      for (const rule of rules) {
+        const value = custom_fields.find((f) => f.id === rule.field)?.value;
+        const missing =
+          value === null ||
+          (typeof value === "string" && !value.trim()) ||
+          (Array.isArray(value) && value.every((v) => !v.trim()));
+        if (!missing && value !== undefined) {
+          presentCount++;
+          continue;
+        }
+        const index = backlog.push({ ...rule, service, teams, state: missing ? "missing" : "unknown" }) - 1;
+        for (const team of teams?.length ? teams : [null]) {
+          if (!groups.has(team)) groups.set(team, []);
+          groups.get(team).push(index);
+        }
+      }
+    }
+    const byTeam = [...groups].map(([team, items]) => ({ team, items })).sort(by((g) => g.team ?? ""));
+    return { version: o.policy.version, notApplicable, presentCount, backlog, byTeam };
+  },
+};
+
+export const collectors = {
+  "pagerduty/deployment_rca": deployment,
+  "pagerduty/escalation_resolver": handoff,
+  "pagerduty/incident_automation_triage": automation,
+  "pagerduty/related_incident_audit": related,
+  "pagerduty/required_field_audit": required,
+  "pagerduty/service_topology_snapshot": topology,
+  "pagerduty/status_post_ready": communication,
+  "pagerduty/workflow_finder": workflow,
+};

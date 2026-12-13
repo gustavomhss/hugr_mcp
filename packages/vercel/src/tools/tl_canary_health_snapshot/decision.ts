@@ -24,12 +24,16 @@ const check = z.strictObject({
   state: z.enum(["passed", "failed", "skipped", "pending", "unknown"]),
 });
 
-export const source = z.strictObject({
+const measured = z.strictObject({
   releasesComplete: z.boolean(), trafficComplete: z.boolean(), checksComplete: z.boolean(),
   releases: z.array(release).max(8).describe("Stage assignment records for one rollout stage"),
   traffic: z.array(bucket).max(32).describe("Disjoint buckets per deployment, same request population and error definition"),
   checks: z.array(check).max(40).describe("One observation per selected canary check for the stage"),
 });
+const checksOnly = z.strictObject({
+  mode: z.literal("checks_only"), ...scope, checks: z.array(check).max(40),
+}).refine(d => d.checks.every(c => c.project === d.project && c.stage === d.stage && c.deployment === "canary"));
+export const source = z.union([measured, checksOnly]);
 
 const rate = z.strictObject({
   deployment: alias, requests: z.int().min(0).max(16_000_000), errors: z.int().min(0).max(16_000_000),
@@ -53,22 +57,50 @@ export const answer = z.strictObject({
 
 type Data = z.infer<typeof source>;
 type Result = z.infer<typeof answer>;
-function summarize(deployment: string, rows: Data["traffic"]) {
+function summarize(deployment: string, rows: z.infer<typeof measured>["traffic"]) {
   const requests = rows.reduce((sum, r) => sum + r.requests, 0);
   const errors = rows.reduce((sum, r) => sum + r.errors, 0);
   return { deployment, requests, errors, errorPercent: requests ? errors * 100 / requests : null };
 }
 
-export function analyze(query: z.infer<typeof input>, data: Data): Result {
+function countChecks(checks: z.infer<typeof check>[], complete: boolean) {
+  const names = new Set(checks.map(r => r.check));
+  let passed = 0, failed = 0;
+  for (const name of names) {
+    const observations = checks.filter(r => r.check === name);
+    if (observations.length !== 1) continue;
+    if (observations[0]?.state === "passed") passed++;
+    if (observations[0]?.state === "failed") failed++;
+  }
+  return { passed, failed, unresolved: names.size - passed - failed,
+    complete: complete && names.size > 0 && names.size === checks.length };
+}
+
+const snapshotInput = input.omit({ minimumRequests: true });
+export function snapshotFor(data: z.infer<typeof source>) {
+  return "mode" in data ? {
+    input: snapshotInput,
+    description: "Count passed, failed and unresolved checks on the active canary. Traffic comparison is unavailable.",
+  } : undefined;
+}
+
+export function analyze(query: z.infer<typeof input> | z.infer<typeof snapshotInput>, data: Data): Result {
   const reasons: Result["reasons"] = [];
   const result: Result = {
     comparison: "inconclusive", reasons, canary: null, stable: null,
     differencePoints: null, alignedWindows: 0, canaryChecks: null,
   };
+  const matches = (r: z.infer<typeof checksOnly> | z.infer<typeof release> | z.infer<typeof check>) =>
+    r.project === query.project && r.stage === query.stage;
+  if ("mode" in data) {
+    reasons.push("partial_traffic");
+    if (!matches(data)) reasons.push("scope_mismatch");
+    else result.canaryChecks = countChecks(data.checks, true);
+    return result;
+  }
+  const { minimumRequests } = input.parse(query);
   if (!data.releasesComplete) reasons.push("partial_releases");
   if (!data.trafficComplete) reasons.push("partial_traffic");
-  const matches = (r: z.infer<typeof release> | z.infer<typeof check>) =>
-    r.project === query.project && r.stage === query.stage;
   if (!data.releases.every(matches)) {
     reasons.push("scope_mismatch");
     return result;
@@ -82,18 +114,7 @@ export function analyze(query: z.infer<typeof input>, data: Data): Result {
 
   // Check coverage is independent of traffic. Duplicate check identities never count as passes.
   const checks = data.checks.filter(r => matches(r) && r.deployment === c.deployment);
-  const names = new Set(checks.map(r => r.check));
-  let passed = 0, failed = 0;
-  for (const name of names) {
-    const observations = checks.filter(r => r.check === name);
-    if (observations.length !== 1) continue;
-    if (observations[0]?.state === "passed") passed++;
-    if (observations[0]?.state === "failed") failed++;
-  }
-  result.canaryChecks = {
-    passed, failed, unresolved: names.size - passed - failed,
-    complete: data.checksComplete && names.size > 0 && names.size === data.checks.length,
-  };
+  result.canaryChecks = countChecks(checks, data.checksComplete && checks.length === data.checks.length);
 
   if (data.traffic.some(r => r.project !== query.project || (r.deployment !== c.deployment && r.deployment !== s.deployment))) {
     reasons.push("scope_mismatch");
@@ -122,8 +143,8 @@ export function analyze(query: z.infer<typeof input>, data: Data): Result {
   if (!left.length) return result;
   const a = result.canary = summarize(c.deployment, left);
   const b = result.stable = summarize(s.deployment, right);
-  if (a.requests < query.minimumRequests) reasons.push("canary_below_minimum");
-  if (b.requests < query.minimumRequests) reasons.push("stable_below_minimum");
+  if (a.requests < minimumRequests) reasons.push("canary_below_minimum");
+  if (b.requests < minimumRequests) reasons.push("stable_below_minimum");
   if (!a.requests || !b.requests) return result;
   // Each product is at most (16 * 1,000,000)^2 and exactly representable.
   const delta = a.errors * b.requests - b.errors * a.requests;

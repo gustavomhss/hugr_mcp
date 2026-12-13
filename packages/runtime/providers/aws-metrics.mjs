@@ -49,7 +49,8 @@ async function statistics(io, metric, start, end) {
 const names = { system: "System", guest: "Instance", storage: "AttachedEBS" };
 const instanceId = z.string().regex(/^i-(?:[0-9a-f]{8}|[0-9a-f]{17})$/);
 const healthOptions = {
-  scopeAlias: alias, group: alias, start: minute, periods: z.int().min(1).max(12),
+  scopeAlias: alias, group: alias, periods: z.int().min(1).max(12),
+  start: z.union([minute, z.literal("latest").describe("Use the last N closed minute intervals at startup")]),
   checks: z.array(z.enum(Object.keys(names))).min(1).max(3).refine(distinct),
 };
 
@@ -73,7 +74,8 @@ async function taggedInstances(io, { key, value }) {
 }
 
 const health = {
-  scope: ({ group }) => ({ group }),
+  scope: ({ group, start }, now, data) => start === "latest"
+    ? { group, start: data.gridStart, end: data.gridEnd } : { group },
   config: z.union([
     z.strictObject({ ...healthOptions, instances: resources(instanceId, 6) }),
     z.strictObject({ ...healthOptions, instanceTag: z.strictObject({
@@ -82,9 +84,10 @@ const health = {
     }).describe("Select up to six instances currently matching this exact tag") }),
   ]),
   async collect({ scopeAlias, group, instances, instanceTag, checks, start, periods }, io) {
+    if (start === "latest") start = (Math.floor(io.now / 60) - periods) * 60;
     const gridEnd = start + periods * 60, readings = [];
+    check(start >= Math.max(0, io.now - 14 * 86400) && gridEnd <= io.now);
     if (instanceTag) {
-      check(start >= io.now - 14 * 86400 && gridEnd <= io.now);
       instances = await taggedInstances(io, instanceTag);
     }
     for (const { name, alias: instance } of instances) {
@@ -118,7 +121,7 @@ const lambda = {
     z.strictObject({ scopeAlias: alias, functions: resources(functionName, 26) }),
     z.strictObject({
       scopeAlias: alias,
-      regionalTarget: z.strictObject({ name: functionName, alias })
+      regionalTarget: z.strictObject({ name: functionName, alias: alias.default("target") })
         .describe("Read reservations for all functions in this region and allow proposals only for this target"),
     }),
   ]),
@@ -144,8 +147,15 @@ const lambda = {
     const complete = discovered.length === AccountUsage.FunctionCount && discovered.length === functions.length &&
       functions.every(f => discovered.includes(f.name));
     const rows = [];
+    const missingTarget = regionalTarget && !discovered.includes(regionalTarget.name);
     for (const { alias: id, name } of functions) {
       if (!discovered.includes(name)) continue;
+      // A missing target already makes the proposal undecidable. Keep the
+      // verified inventory but skip reading unrelated reservation amounts.
+      if (missingTarget) {
+        rows.push({ id, reserved: null });
+        continue;
+      }
       const data = await io.aws("lambda", "get-function-concurrency", { FunctionName: name });
       const { ReservedConcurrentExecutions } = z.strictObject({ ReservedConcurrentExecutions: units.optional() }).parse(data);
       rows.push({ id, reserved: ReservedConcurrentExecutions ?? "unconfigured" });
@@ -172,15 +182,26 @@ function classifier(selection, schema, prefix, normalize) {
   };
 }
 
+const logOptions = {
+  scopeAlias: alias, service: alias,
+  logGroupName: z.string().regex(/^[.\-_/#A-Za-z0-9]{1,512}$/),
+};
 const logs = {
-  scope: ({ service }) => ({ service }),
-  config: z.strictObject({
-    scopeAlias: alias, service: alias, start: timestamp, end: timestamp,
-    logGroupName: z.string().regex(/^[.\-_/#A-Za-z0-9]{1,512}$/),
-    codes: labels(code),
-    operations: labels(alias),
-  }).refine(o => o.end > o.start && o.end - o.start <= 86400),
-  async collect({ scopeAlias, service, start, end, logGroupName, codes, operations }, io) {
+  scope: ({ service, changeAt }) => changeAt === undefined ? { service } : { service, changeAt },
+  config: z.union([
+    z.strictObject({
+      ...logOptions, start: timestamp, end: timestamp, codes: labels(code), operations: labels(alias),
+    }).refine(o => o.end > o.start && o.end - o.start <= 86400),
+    z.strictObject({
+      ...logOptions, changeAt: timestamp, secondsPerWindow: z.int().min(1).max(43200),
+      codes: labels(code).default("aliases"), operations: labels(alias).default("aliases"),
+    }).refine(o => o.changeAt >= o.secondsPerWindow && o.changeAt + o.secondsPerWindow <= 253402300799),
+  ]),
+  async collect({ scopeAlias, service, start, end, changeAt, secondsPerWindow, logGroupName, codes, operations }, io) {
+    if (changeAt !== undefined) {
+      start = changeAt - secondsPerWindow;
+      end = changeAt + secondsPerWindow;
+    }
     check(end <= io.now);
     const rows = await pages(io, "logs", "filter-log-events", {
       logGroupName, startTime: start * 1000, endTime: end * 1000 - 1,
@@ -235,7 +256,8 @@ const alarm = {
   }),
   config: z.strictObject({
     scopeAlias: alias, alarmAlias: alias, alarmName: z.string().regex(/^[A-Za-z0-9 _./-]{1,255}$/),
-    transitionAt: z.union([timestamp, z.literal("latest")]), evaluationEnd: z.union([minute, z.literal("from_history")]),
+    transitionAt: z.union([timestamp, z.literal("latest")]),
+    evaluationEnd: z.union([minute, z.literal("from_history")]).default("from_history"),
   }).refine(o => o.evaluationEnd === "from_history" || (o.transitionAt !== "latest" && o.evaluationEnd <= o.transitionAt)),
   async collect({ scopeAlias, alarmAlias, alarmName, transitionAt, evaluationEnd }, io) {
     const automatic = evaluationEnd === "from_history";
@@ -246,6 +268,8 @@ const alarm = {
       AlarmNames: [alarmName], AlarmTypes: ["MetricAlarm"],
     }, "MetricAlarms", 1, "NextToken");
     check(rule?.AlarmName === alarmName);
+    if (rule.AlarmArn !== undefined)
+      check(rule.AlarmArn === `arn:aws:cloudwatch:${io.region}:${io.accountId}:alarm:${alarmName}`);
     if (latest) {
       transitionAt = Math.floor(epoch(rule.StateTransitionedTimestamp));
       check(transitionAt >= Math.max(1, cutoff) && transitionAt < io.now);

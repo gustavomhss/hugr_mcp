@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Which affected services sustained recovery for the requested minutes up to the exclusive incident cutoff? Uses host status intervals, reports observed relapses and gaps, and never declares an all-clear.";
+export const description = "Which affected services sustained recovery for the requested minutes? With history, reports relapses and gaps through the exclusive cutoff. Current impacts alone identify affected services but cannot establish recovery for any threshold.";
 
 const id = z.string().min(1).max(40).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.number().int().min(0).max(253402300799).describe("Unix seconds UTC");
@@ -12,7 +12,7 @@ export const input = z.strictObject({
   minimumStableMinutes: z.number().int().min(1).max(43200).describe("Required uninterrupted operational minutes"),
 });
 
-export const source = z.strictObject({
+const history = z.strictObject({
   incidentId: id,
   openedAt: time,
   cutoff: time.describe("Exclusive observation cutoff in Unix seconds"),
@@ -31,6 +31,12 @@ export const source = z.strictObject({
   }
 });
 
+const impacts = z.strictObject({
+  mode: z.literal("current_impacts"), incidentId: id, openedAt: time, observedAt: time,
+  impacted: z.array(id).max(8).refine(ids => new Set(ids).size === ids.length),
+}).refine(d => d.openedAt <= d.observedAt);
+export const source = z.union([history, impacts]);
+
 const uncertainty = range.extend({ reason: z.enum(["gap", "unknown", "conflict"]) });
 const result = z.strictObject({
   serviceId: id,
@@ -43,9 +49,13 @@ const result = z.strictObject({
 export const answer = z.strictObject({
   coverage: z.enum(["scope_mismatch", "partial", "complete"]),
   services: z.array(result).max(8),
+  currentImpacts: z.strictObject({
+    observedAt: time, openedAt: time, serviceIds: z.array(id).max(8), count: z.int().min(0).max(8),
+    recovery: z.literal("unknown"),
+  }).optional(),
 });
 
-type Data = z.infer<typeof source>;
+type Data = z.infer<typeof history>;
 type Result = z.infer<typeof result>;
 
 function reconstruct(serviceId: string, data: Data, required: number): Result {
@@ -103,10 +113,25 @@ function reconstruct(serviceId: string, data: Data, required: number): Result {
   return { serviceId, decision, observedOperationalSince: since, continuousSeconds: seconds, relapseTimes, uncertainIntervals };
 }
 
-export function analyze(query: z.infer<typeof input>, data: Data): z.infer<typeof answer> {
+const snapshotInput = input.omit({ minimumStableMinutes: true });
+export function snapshotFor(data: z.infer<typeof source>) {
+  return "mode" in data ? {
+    input: snapshotInput,
+    description: "List currently impacted business services. A point observation cannot establish sustained recovery.",
+  } : undefined;
+}
+
+export function analyze(query: z.infer<typeof input> | z.infer<typeof snapshotInput>, data: z.infer<typeof source>): z.infer<typeof answer> {
   if (query.incidentId !== data.incidentId) return { coverage: "scope_mismatch", services: [] };
+  if ("mode" in data) {
+    const { observedAt, openedAt, impacted } = data;
+    return { coverage: "partial", services: [], currentImpacts: {
+      observedAt, openedAt, serviceIds: [...impacted].sort(), count: impacted.length, recovery: "unknown",
+    } };
+  }
+  const { minimumStableMinutes } = input.parse(query);
   const services = data.services.map(r => r.serviceId).sort()
-    .map(id => reconstruct(id, data, query.minimumStableMinutes * 60));
+    .map(id => reconstruct(id, data, minimumStableMinutes * 60));
   const complete = data.servicesComplete && data.historyComplete && services.length > 0
     && services.every(r => !r.uncertainIntervals.length && r.decision !== "inconclusive");
   return { coverage: complete ? "complete" : "partial", services };

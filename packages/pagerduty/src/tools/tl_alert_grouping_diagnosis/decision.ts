@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-export const description = "Which alert groups mix independently reviewed problems before and after one grouping revision? Compares two adjacent service configurations, without inferring causation.";
+export const description = "Count observed alerts per incident group. With independent problem reviews and revision history, compare groups mixing different problems before and after a revision without inferring causation.";
 const id = z.string().min(1).max(24).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.number().int().min(0).max(4102444799);
 const window = { start: time.describe("Inclusive Unix seconds"), end: time.describe("Exclusive Unix seconds") };
 export const input = z.strictObject({ service: id.describe("Service alias"), ...window })
   .refine(q => q.start < q.end, "Empty window");
-export const source = z.strictObject({
+const history = z.strictObject({
   account: id, service: id, ...window,
   versionsComplete: z.boolean(), alertsComplete: z.boolean(), reviewsComplete: z.boolean(),
   versions: z.array(z.strictObject({ version: id, ...window })).max(12),
@@ -15,6 +15,12 @@ export const source = z.strictObject({
     .describe("Independent reviewed problem labels by alert alias"),
 }).refine(d => d.start < d.end && d.versions.every(v => v.start < v.end), "Invalid interval");
 
+const observed = z.strictObject({
+  mode: z.literal("observed_groups"), service: id, since: time, ...window,
+  alerts: z.array(z.strictObject({ alert: id, at: time, group: id })).max(48),
+}).refine(d => d.since <= d.start && d.start < d.end && d.alerts.every(a => d.start <= a.at && a.at < d.end)
+  && new Set(d.alerts.map(a => a.alert)).size === d.alerts.length);
+export const source = z.union([history, observed]);
 const ids = z.array(id).max(48);
 const count = z.number().int().min(0).max(48);
 const period = z.strictObject({
@@ -25,8 +31,12 @@ const period = z.strictObject({
 export const answer = z.strictObject({
   status: z.enum(["scope_mismatch", "window_uncovered", "configuration_unresolved", "alert_conflict", "empty", "partial", "compared"]),
   before: period.nullable(), after: period.nullable(),
+  observed: z.strictObject({
+    incidentsSince: time, alertCount: count, groupCount: count, mixing: z.literal("unknown"),
+    groups: z.array(z.strictObject({ group: id, alertCount: count, firstAt: time, lastAt: time })).max(48),
+  }).optional(),
 });
-type Data = z.infer<typeof source>;
+type Data = z.infer<typeof history>;
 type Alert = Data["alerts"][number];
 function summarize(d: Data, alerts: Alert[], version: string, start: number, end: number): z.infer<typeof period> {
   const rows = alerts.filter(r => start <= r.at && r.at < end);
@@ -55,10 +65,21 @@ function summarize(d: Data, alerts: Alert[], version: string, start: number, end
   return result;
 }
 
-export function analyze(q: z.infer<typeof input>, d: Data): z.infer<typeof answer> {
+export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.infer<typeof answer> {
   const none = { before: null, after: null };
   if (q.service !== d.service) return { ...none, status: "scope_mismatch" };
   if (q.start < d.start || q.end > d.end) return { ...none, status: "window_uncovered" };
+  if ("mode" in d) {
+    const rows = d.alerts.filter(a => q.start <= a.at && a.at < q.end);
+    const groups = [...new Set(rows.map(a => a.group))].sort().map(group => {
+      const times = rows.filter(a => a.group === group).map(a => a.at);
+      return { group, alertCount: times.length, firstAt: Math.min(...times), lastAt: Math.max(...times) };
+    });
+    groups.sort((a,b) => b.alertCount - a.alertCount);
+    return { ...none, status: "partial", observed: {
+      incidentsSince: d.since, alertCount: rows.length, groupCount: groups.length, groups, mixing: "unknown",
+    } };
+  }
   const versions = new Map(d.versions.filter(v => v.start < q.end && v.end > q.start)
     .map(v => [[v.version, v.start, v.end].join("/"), v] as const));
   const [a,b] = [...versions.values()].sort((x,y) => x.start - y.start);
