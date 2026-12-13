@@ -14,11 +14,17 @@ const command = z.strictObject({
   ...key, createdAt: time, state: z.enum(["queued", "running", "finished", "unknown"]),
 });
 const start = z.strictObject({ ...key, startedAt: time });
-export const source = z.strictObject({
+const supervised = z.strictObject({
   sandbox: alias, capturedAt: time,
   commands: z.strictObject({ coverage, rows: z.array(command).max(32) }),
   starts: z.strictObject({ sandbox: alias, coverage, rows: z.array(start).max(48) }),
 }).describe("One current state per attempt ID and an independent start ledger in Unix seconds");
+const startsOnly = z.strictObject({
+  mode: z.literal("starts_only"), sandbox: alias, capturedAt: time,
+  starts: z.array(z.strictObject({ attempt: alias, startedAt: time, exitRecorded: z.boolean() })).max(32),
+}).refine(d => d.starts.every(s => s.startedAt <= d.capturedAt) &&
+  new Set(d.starts.map(s => s.attempt)).size === d.starts.length);
+export const source = z.union([supervised, startsOnly]);
 
 const finding = z.strictObject({
   attempt: alias, command: alias.nullable(), createdAt: time.nullable(), startedAt: time.nullable(),
@@ -32,13 +38,31 @@ export const answer = z.strictObject({
   unmatchedStarts: z.array(alias).max(48), attempts: z.array(finding).max(32),
 });
 
-export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
-  const q = input.parse(query);
+const snapshotInput = input.omit({ limitSeconds: true });
+export function snapshotFor(data: z.infer<typeof source>) {
+  return "mode" in data ? {
+    input: snapshotInput,
+    description: "List command start times and recorded exits. A start alone cannot establish running state or duration.",
+  } : undefined;
+}
+
+export function analyze(query: z.infer<typeof input> | z.infer<typeof snapshotInput>, data: z.infer<typeof source>): z.infer<typeof answer> {
   const d = source.parse(data);
   const out: z.infer<typeof answer> = {
     selection: "wrong_sandbox", capturedAt: null, aboveLimit: [], unmatchedStarts: [], attempts: [],
   };
-  if (q.sandbox !== d.sandbox || q.sandbox !== d.starts.sandbox) return out;
+  if (query.sandbox !== d.sandbox) return out;
+  if ("mode" in d) {
+    out.capturedAt = d.capturedAt;
+    out.selection = "partial";
+    for (const s of d.starts) {
+      out.attempts.push({ attempt: s.attempt, command: null, createdAt: null, startedAt: s.startedAt,
+        queueSeconds: null, executionSeconds: null, status: s.exitRecorded ? "finished" : "unknown_state" });
+    }
+    return out;
+  }
+  const q = input.parse(query);
+  if (q.sandbox !== d.starts.sandbox) return out;
   out.capturedAt = d.capturedAt;
   out.selection = d.commands.coverage === "complete" && d.starts.coverage === "complete" ? "complete" : "partial";
   const ids = new Set(d.commands.rows.map(c => c.attempt));

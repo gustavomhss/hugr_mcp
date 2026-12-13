@@ -35,6 +35,7 @@ const selected = (schema, limit) => z.array(schema).min(1).max(limit)
 
 const tracking = {
   resolveByName,
+  stableForWindow:z.literal(true).optional(),
   trackConfiguration:z.literal(true).optional(),
   stability:z.array(z.strictObject({id:alias,stableSince:time})).min(1).max(15).optional(),
 };
@@ -45,12 +46,14 @@ function matches(rows, evidence, key) {
 function stabilityInput(o) {
   if (o.resolveByName ? o.databases.some(d=>d.resourceId!==undefined)
     : o.databases.some(d=>d.resourceId===undefined) || !distinct(o.databases,"resourceId")) return false;
+  if (o.stableForWindow) return !o.stability && o.databases.every(d=>d.stableSince===undefined);
   return o.stability
     ? matches(o.databases,o.stability,"id") && o.databases.every(d=>d.stableSince===undefined)
     : o.databases.every(d=>d.stableSince!==undefined);
 }
-function stableRows(o) {
-  return o.databases.map(d=>({...d,stableSince:d.stableSince ?? o.stability.find(s=>s.id===d.id).stableSince}));
+function stableRows(o,start) {
+  return o.databases.map(d=>({...d,stableSince:o.stableForWindow
+    ? start : d.stableSince ?? o.stability.find(s=>s.id===d.id).stableSince}));
 }
 const byId = (a,b) => a.id<b.id?-1:a.id>b.id?1:0;
 const dbHistory = {
@@ -79,7 +82,6 @@ function guard(o,io) {
     observe(row,r) {
       const old = prior.find(p=>p.id===row.id);
       const {DBInstanceClass:type,StorageType:storage,AllocatedStorage:gib} = r;
-      check(!r.AdditionalStorageVolumes?.length && !r.PendingModifiedValues?.AllocatedStorage);
       let wrongTag = false;
       if (o.exclusiveAllocationTag) {
         const tags = r.TagList?.filter(t=>t.Key===o.exclusiveAllocationTag);
@@ -102,6 +104,7 @@ function verifyInstance(io,row,start,r) {
     (row.resourceId===undefined || r.DbiResourceId===row.resourceId) &&
     r.DBInstanceArn === `arn:aws:rds:${io.region}:${io.accountId}:db:${row.name}` &&
     seconds(r.InstanceCreateTime) <= start && !r.DBClusterIdentifier &&
+    !r.AdditionalStorageVolumes?.length && !r.PendingModifiedValues?.AllocatedStorage &&
     ["mysql","mariadb","postgres"].includes(r.Engine));
   return r;
 }
@@ -152,16 +155,16 @@ const storage = {
   }).refine(stabilityInput).refine(o=>(o.asOf===undefined)!==(o.lagMinutes===undefined)),
   scope:(o,now)=>({asOf:storageTime(o,now)}),
   async collect(o,io) {
-    const {account} = o, asOf = storageTime(o,io.now), databases = stableRows(o);
+    const {account} = o, asOf = storageTime(o,io.now);
     const history = guard(o,io);
     let coverage = "complete";
     const start = asOf-120;
+    const databases = stableRows(o,start);
     check(start >= io.now-14*day && asOf+60 <= io.now);
     const readings = [];
     for await (const [row,r] of instancesFor(io,databases,start,o.resolveByName)) {
       if (!history.observe(row,r)) { coverage="partial"; continue; }
-      check(Number.isInteger(r.AllocatedStorage) && r.AllocatedStorage > 0 &&
-        !r.PendingModifiedValues?.AllocatedStorage && !r.AdditionalStorageVolumes?.length);
+      check(Number.isInteger(r.AllocatedStorage) && r.AllocatedStorage > 0);
       const data = await points(io,row.name,"FreeStorageSpace",start,asOf+60,60);
       for (const {at,value} of data) readings.push({
         volume:row.id, at, capacityMiB:r.AllocatedStorage*1024, freeMiB:Math.floor(value/1048576),
@@ -172,16 +175,22 @@ const storage = {
   },
 };
 
+const costWindow = {
+  ...tracking,account:alias,start:time.multipleOf(day).optional(),lagDays:z.int().min(1).max(61).optional(),
+};
 const cost = {
   ...dbHistory,
-  config:z.strictObject({
-    ...tracking,account:alias,start:time.multipleOf(day).optional(),lagDays:z.int().min(1).max(61).optional(), acceptCostExplorerCharges:z.literal(true),
+  config:z.union([z.strictObject({
+    ...costWindow,acceptCostExplorerCharges:z.literal(true),
     exclusiveAllocationTag:z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
     databases:selected(db.extend({tagValue:alias}),10).refine(rows=>distinct(rows,"tagValue")),
-  }).refine(stabilityInput).refine(o=>(o.start===undefined)!==(o.lagDays===undefined)),
+  }),z.strictObject({
+    ...costWindow,mode:z.literal("usage_only"),databases:selected(db,10),
+  })]).refine(stabilityInput).refine(o=>(o.start===undefined)!==(o.lagDays===undefined)),
   scope:(o,now)=>({start:costTime(o,now),end:costTime(o,now)+day}),
   async collect(o,io) {
-    const {account,exclusiveAllocationTag} = o, databases = stableRows(o), start = costTime(o,io.now);
+    const {account,exclusiveAllocationTag} = o, start = costTime(o,io.now), databases = stableRows(o,start);
+    const usageOnly = o.mode==="usage_only";
     const history = guard(o,io);
     let inventory = "complete";
     const end = start+day;
@@ -202,6 +211,8 @@ const cost = {
       if (data.length === 24 && data.every(p=>p.samples === 60))
         cpu.push({id:row.id,meanBps:Math.round(data.reduce((s,p)=>s+p.value,0)*100/24)});
       else usage = "partial";
+      if (usageOnly) continue;
+      check(o.acceptCostExplorerCharges===true);
       const dimension = (Key,value) => ({Dimensions:{Key,Values:[value]}});
       const result = await io.aws("ce","get-cost-and-usage",{
         TimePeriod, Granularity:"DAILY", Metrics:["UnblendedCost"],
@@ -221,7 +232,7 @@ const cost = {
       charges.push({id:row.id,members:[row.id],minor:Number(whole)*100+Math.round(mills/10)});
     }
     history.save();
-    return {account,start,end,currency:"USD",inventory,billing,usage,instances,charges,cpu};
+    return {account,start,end,currency:"USD",inventory,billing:usageOnly?"unavailable":billing,usage,instances,charges,cpu};
   },
 };
 
@@ -277,15 +288,17 @@ const rotation = {
     secrets:z.array(z.union([inlineTarget,secretTarget])).min(1).max(30)
       .refine(a=>distinct(a,"item")),
     calendar:z.array(schedule).min(1).max(30).optional(),
+    commonCycle:z.strictObject(cycleFields).refine(ordered).optional(),
   }).refine(o=>o.resolveByName
     ? distinct(o.secrets,"name") && o.secrets.every(s=>s.name!==undefined && s.arn===undefined)
     : distinct(o.secrets,"arn") && o.secrets.every(s=>s.arn!==undefined && s.name===undefined))
-    .refine(o=>o.calendar ? matches(o.secrets,o.calendar,"item") &&
+    .refine(o=>o.commonCycle ? !o.calendar && o.secrets.every(s=>s.cycle===undefined)
+    : o.calendar ? matches(o.secrets,o.calendar,"item") &&
     o.secrets.every(s=>s.cycle===undefined) && sameStart(o.calendar)
     : o.secrets.every(s=>s.cycle!==undefined) && sameStart(o.secrets))
     .refine(o=>!o.trackRotations || o.secrets.length<=24),
   scope:(_,now)=>({asOf:now}),
-  async collect({account,secrets,calendar,trackRotations},io) {
+  async collect({account,secrets,calendar,commonCycle,trackRotations},io) {
     const records = [], cycles = [], next = [];
     let coverage = "complete";
     if (trackRotations) check(io.history);
@@ -293,7 +306,8 @@ const rotation = {
     const prior = prev ? z.array(savedRotation).max(24).parse(prev.value) : [];
     if (prev) check(prev.at<=io.now && matches(secrets,prior,"item") && sameStart(prior.map(p=>p.current)));
     for (const {arn,name,...inline} of secrets) {
-      const {item,...cycle} = calendar?.find(c=>c.item===inline.item) ?? inline;
+      const {item,...cycle} = commonCycle ? {item:inline.item,...commonCycle}
+        : calendar?.find(c=>c.item===inline.item) ?? inline;
       const prefix = `arn:aws:secretsmanager:${io.region}:${io.accountId}:secret:`;
       check((!arn || arn.startsWith(prefix)) && cycle.startsAt<=io.now);
       const r = await io.aws("secretsmanager","describe-secret",{SecretId:arn??name});
@@ -363,16 +377,22 @@ function canonical(value) {
   return Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,canonical(v)]);
 }
 const roleIdentifier = z.string().regex(/^AROA[A-Z0-9]{12,64}$/);
+const roleTarget = {
+  scopeAlias:alias,roleAlias:alias,roleName:z.string().regex(/^[\w+=,.@-]{1,64}$/),
+  resolveByName,roleId:roleIdentifier.optional(),
+};
+const approvedTrust = z.strictObject({id:alias.refine(s=>s!=="current"),at:time,trust});
 const roleReview = {
   evidenceFields:["approved"],
-  config:z.strictObject({
-    scopeAlias:alias,roleAlias:alias,roleName:z.string().regex(/^[\w+=,.@-]{1,64}$/),
-    resolveByName,roleId:roleIdentifier.optional(),
+  config:z.union([z.strictObject({
+    ...roleTarget,
     inlinePolicy:z.string().regex(/^[\w+=,.@-]{1,128}$/),
-    approved:z.strictObject({id:alias.refine(s=>s!=="current"),at:time,permissions,trust}),
-  }).refine(o=>Boolean(o.resolveByName)===(o.roleId===undefined)),
+    approved:approvedTrust.extend({permissions}),
+  }),z.strictObject({
+    ...roleTarget,mode:z.literal("trust_only"),approved:approvedTrust,
+  })]).refine(o=>Boolean(o.resolveByName)===(o.roleId===undefined)),
   scope:({roleAlias,approved})=>({roleAlias,approvedRevision:approved.id}),
-  async collect({scopeAlias,roleAlias,roleName,roleId,inlinePolicy,approved},io) {
+  async collect({scopeAlias,roleAlias,roleName,roleId,inlinePolicy,approved,mode},io) {
     check(approved.at<=io.now);
     const readRole = async () => {
       const {Role:r} = await io.aws("iam","get-role",{RoleName:roleName});
@@ -383,10 +403,14 @@ const roleReview = {
       return decode(trust,r.AssumeRolePolicyDocument);
     };
     const before = await readRole();
-    const p = await io.aws("iam","get-role-policy",{RoleName:roleName,PolicyName:inlinePolicy});
-    check(p.PolicyName===inlinePolicy && p.RoleName===roleName);
-    const after = await readRole();
-    check(JSON.stringify(canonical(before))===JSON.stringify(canonical(after)));
+    let currentPermissions;
+    if (mode!=="trust_only") {
+      const p = await io.aws("iam","get-role-policy",{RoleName:roleName,PolicyName:inlinePolicy});
+      check(p.PolicyName===inlinePolicy && p.RoleName===roleName);
+      const after = await readRole();
+      check(JSON.stringify(canonical(before))===JSON.stringify(canonical(after)));
+      currentPermissions = decode(permissions,p.PolicyDocument);
+    }
     const labels = new Map();
     function label(value) {
       const key = JSON.stringify(canonical(value));
@@ -401,10 +425,11 @@ const roleReview = {
       }))};
     }
     function revision({id,at,permissions,trust}) {
-      return {id,at,permissions:axis(permissions,"inline","partial"),trust:axis(trust,"trust","complete")};
+      return {id,at,permissions:mode==="trust_only" ? {coverage:"unavailable",rows:[]}
+        : axis(permissions,"inline","partial"),trust:axis(trust,"trust","complete")};
     }
     return {scopeAlias,roleAlias,currentRevision:"current",revisions:[revision(approved),
-      revision({id:"current",at:io.now,permissions:decode(permissions,p.PolicyDocument),trust:after})]};
+      revision({id:"current",at:io.now,permissions:currentPermissions,trust:before})]};
   },
 };
 

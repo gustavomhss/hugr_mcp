@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Did incident policy and teams match the service at opening, and when did that service configuration change afterward? Uses version intervals through capture, without inferring ownership.";
+export const description = "Compare incident and service policy and teams. Current context compares two point reads only. With opening records and version intervals, check opening alignment and subsequent changes without inferring ownership.";
 const id = z.string().min(1).max(32).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.number().int().min(0).max(4102444799).describe("Unix seconds");
 const context = {
@@ -8,7 +8,7 @@ const context = {
   teams: z.array(id).max(8).nullable().describe("Complete team set, or null if incomplete"),
 };
 export const input = z.strictObject({ incidentId: id.describe("Incident alias within the host account") });
-export const source = z.strictObject({
+const history = z.strictObject({
   account: id, capturedAt: time,
   incident: z.strictObject({ incidentId: id, serviceId: id, openedAt: time, ...context }).describe("Recorded opening context"),
   historyComplete: z.boolean(),
@@ -18,6 +18,11 @@ export const source = z.strictObject({
 }).refine(d => d.incident.openedAt <= d.capturedAt && d.versions.every(v => v.end === null || v.end > v.start),
   "Invalid opening or version interval");
 
+const current = z.strictObject({
+  mode: z.literal("current_context"), incidentId: id, openedAt: time, capturedAt: time,
+  incident: z.strictObject(context), service: z.strictObject(context),
+}).refine(d => d.openedAt <= d.capturedAt);
+export const source = z.union([history, current]);
 const comparison = z.enum(["match", "different", "unknown"]);
 const point = z.strictObject({
   at: time, state: z.enum(["unique", "gap", "ambiguous", "conflict"]),
@@ -28,6 +33,10 @@ const point = z.strictObject({
 export const answer = z.strictObject({
   coverage: z.enum(["scope_mismatch", "partial", "complete"]),
   opening: point.nullable(), subsequent: z.array(point).max(64),
+  current: z.strictObject({
+    capturedAt: time, openedAt: time, incident: z.strictObject(context), service: z.strictObject(context),
+    policyVsIncident: comparison, teamsVsIncident: comparison,
+  }).optional(),
 });
 type Point = z.infer<typeof point>;
 const sorted = (teams: string[] | null) => teams && [...new Set(teams)].sort();
@@ -37,6 +46,15 @@ function compare(a: string | null, b: string | null): z.infer<typeof comparison>
 const key = (teams: string[] | null) => sorted(teams)?.join("/") ?? null;
 
 export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.infer<typeof answer> {
+  if ("mode" in d) {
+    if (d.incidentId !== q.incidentId) return { coverage: "scope_mismatch", opening: null, subsequent: [] };
+    const { capturedAt, openedAt, incident, service } = d;
+    return { coverage: "partial", opening: null, subsequent: [], current: {
+      capturedAt, openedAt, incident, service,
+      policyVsIncident: compare(service.policy, incident.policy),
+      teamsVsIncident: compare(key(service.teams), key(incident.teams)),
+    } };
+  }
   const incident = d.incident;
   if (incident.incidentId !== q.incidentId) return { coverage: "scope_mismatch", opening: null, subsequent: [] };
   const versions = d.versions.filter(v => v.serviceId === incident.serviceId && v.start <= d.capturedAt);

@@ -1,0 +1,144 @@
+# Cloudflare review tasks
+
+[Eleven synthetic examples](./cloudflare.examples.mjs) give exact host options and expected results.
+Use `{}` for MCP arguments. For example, run
+`node packages/runtime/test/provider-tasks.mjs cf_observed_interruption_time` from the checkout.
+Its two interruptions overlap by five minutes. The union covers 15 of 50 monitored minutes, with one 10-minute gap.
+
+Use Unix seconds and half-open intervals. Supply authorized records only. Use stable non-sensitive aliases
+for local identifiers. Keep all raw IDs and configuration on the trusted host. Provider IDs in answers
+use `r` followed by the first 20 lowercase hex digits of SHA-256 of the exact UTF-8 ID, for local correlation.
+These tokens can still be linked. Collectors reject malformed envelopes, scope mismatches and oversize results.
+The API paths below have synthetic tests only. A sequence of reads can span configuration changes.
+
+## Account-scoped reads
+
+Set an account-restricted `CLOUDFLARE_API_TOKEN` on the host and an empty connection object.
+Each selection needs only the relevant read permissions. The four tasks accept a 32-character account ID.
+
+- **identity_incident_triage** directly reads [Access applications](https://developers.cloudflare.com/api/zero-trust/access/applications/methods/list/)
+  and [identity providers](https://developers.cloudflare.com/api/zero-trust/identity-providers/methods/list/).
+  Grant Access Apps and Policies Read and Access Organizations, Identity Providers, and Groups Read.
+  Supply a provider UUID. Require stable, complete pagination within eight pages of 50 per list.
+  Absence means missing from that account inventory at collection. Only explicit `allowed_idps` entries
+  count. An omitted list cannot establish a sole reference. Authentication remains unknown.
+- **waf_incident_triage** directly checks [zone ownership](https://developers.cloudflare.com/api/zones/methods/get/)
+  and reads the [approved ruleset version](https://developers.cloudflare.com/api/rulesets/versions/methods/get/)
+  and [latest ruleset](https://developers.cloudflare.com/api/rulesets/methods/get/).
+  Grant Zone Read and Zone WAF Read. Supply the zone and ruleset IDs and approved version string.
+  Compare up to 64 distinct custom rules in the union by ID. Positions are one-based.
+  Missing counterparts and unsupported actions yield pending comparisons. No traffic is evaluated.
+- **dlp_violation_triage** reads the [DLP profile](https://developers.cloudflare.com/api/zero-trust/dlp/profiles/methods/get/)
+  with Zero Trust Read. Bind the profile UUID and approval version. Import `approved` (up to 24 required
+  enabled entries and 24 rule IDs) and `references` (up to 64 independently verified Gateway references).
+  A disabled entry fails even with validation. Only explicit Luhn configuration confirms validation here.
+  Missing validation metadata stays pending. Only complete reference evidence supports a negative by omission.
+  Compare capture times separately. The review cannot establish detection effectiveness.
+- **emergency_network_triage** uses Magic WAN Read or Magic Transit Read for
+  [routes](https://developers.cloudflare.com/api/magic-transit/routes/methods/list/),
+  [GRE](https://developers.cloudflare.com/api/magic-transit/gre-tunnels/methods/list/) and
+  [IPsec](https://developers.cloudflare.com/api/magic-transit/ipsec-tunnels/methods/list/).
+  Import `before` with the earlier account IDs and IPv4 configuration, up to 16 routes and 16 combined tunnels
+  per capture. The collector matches literal next hops to endpoint roles, preserving every candidate.
+  Unknown endpoints preclude a unique match. A literal reference says nothing about traffic or reachability.
+
+## Local evidence only
+
+These reviews need independently retained records. No token or network access is used.
+The backticked fields below can be imported via the host evidence file.
+
+- **bgp_anomaly_investigation** uses `inventory` and `notices` (48 each). Match prefix aliases against service
+  assignments active at the notice timestamp. Unknown time and incomplete inventory remain distinct.
+  A coincident notice is a chronology candidate. It establishes no cause.
+- **campaign_ioc_investigation** uses `indicators` and `issues` (24 each). Preserve the exact dataset/event,
+  typed references and independent case states. No public enrichment or target lookups. Partial records can
+  establish documented links only. One open issue with two indicators yields one task.
+- **incident_triage** uses `observations` (64 coverage intervals and 64 interruption intervals from one monitor).
+  The calculation intersects interval unions within the specified window. With no coverage the percentage
+  is null. Incomplete interruption evidence bounds the observed time from below.
+- **platform_incident_triage** uses a single queue `ledger` and a completion target for the full period.
+  Closing minus opening must equal arrivals minus completions and discards. A mismatch or unknown count
+  prevents attribution. Growth can coexist with a met target. Inspect shortfall separately.
+- **threat_triage** uses `findings` (48) and existing `history` (96). Supply opaque reference aliases only.
+  Group by exact alias, retain all latest ties, and expire at age greater than or equal to the TTL.
+  Conflicting verdicts remain inconclusive. No message content or URL is used.
+- **waf_rule_investigation** uses `approved` and `current` (48 each) for the same zone and selected package.
+  This preserves historical evidence for the [deprecated legacy WAF group API](https://developers.cloudflare.com/api/firewall/waf/packages/groups/methods/list/).
+  A one-sided group is unpaired. No removal or enforcement is inferred.
+- **weekly_threat_landscape** uses `previous` and `current` for equal, non-overlapping windows.
+  Bind one series alias to an identical dimension, filter, source and unit across both periods.
+  Independently supply counts where available. Percentage comparisons allow half a millionth of a
+  percentage point of rounding. Missing or inconsistent counts suppress the volume delta.
+
+## Optional preparation from existing records
+
+The examples below replace or add fields in the corresponding [synthetic options](./cloudflare.examples.mjs).
+Keep the other identifiers and scopes. The same evidence fields can carry the new export shapes.
+For retained observations enable [private history](../history.md) in the selection, with a separate
+directory and key per authorized audience. Use stable, unique aliases within that store.
+The store's maximum age applies to each checkpoint. Partial updates retain original event times.
+A missing or expired comparison checkpoint needs a new first observation.
+
+### Reuse the last observation
+
+- **emergency_network_triage** accepts `{"accountId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","before":"checkpoint"}`.
+  This direct mode uses only provider observations. Importing an earlier capture keeps the hybrid mode.
+  The first collection seeds the three Magic reads. Each later collection compares with the last successful
+  capture in the same account and credential scope, then replaces it. The encrypted checkpoint includes
+  IPv4 addresses and raw configuration IDs. Answers still use tokens. Account authorization, read permissions
+  and a second observation remain necessary.
+- **platform_incident_triage** can use a monitor's cumulative counters. For example, set
+  `"window":{"seconds":60}` and
+  `"ledger":{"queue":"orders","epoch":"startA","at":1699999940,"balance":0,"arrivals":7,"completions":7,"discarded":0}`.
+  Supply the actual queue and target. The first reading seeds the counters. With the same epoch, a second
+  reading at 1700000000 with balance 60, arrivals 127, completions 67 and discarded 0 yields 120 arrivals
+  and 60 completions. Balances remain independent. Null measurements stay unknown. Use an epoch alias
+  unique to the uninterrupted counter series. Resets need a new epoch. Gaps, decreases and repeated
+  timestamps reject the comparison. Supply the missing reading or start a new baseline after a gap.
+- **weekly_threat_landscape** accepts `"previous":"checkpoint"`. Supply a new `current` for each collection.
+  The first seeds a period for the selected series, category and duration. Equal periods must progress
+  without overlap. Keep the reported percentage independent. In either period, instead of `counts`,
+  a producer can supply an exhaustive partition such as
+  `"partition":{"complete":true,"disjoint":true,"rows":[{"category":"one","count":80},{"category":"other","count":320}]}`.
+  The collector sums up to 48 unique categories and requires an explicit count for the selected category.
+  Use this only for measured, mutually exclusive categories. Omit counts when unavailable.
+
+### Retain a ledger or a pinned review
+
+- **bgp_anomaly_investigation** accepts `"rememberNotices":true`. Send new notices such as
+  `"notices":{"complete":false,"rows":[{"id":"next","prefix":"p","at":1699999400}]}`.
+  The collector combines them with retained notices for that account, service and interruption window
+  and rechecks the entire timeline against the supplied dated inventory. Supply actual timestamps or null.
+- **threat_triage** accepts `"rememberReviews":true`. For example, send
+  `"history":{"account":"shop","complete":false,"rows":[{"id":"next","address":"link","at":1699999999,"verdict":"clean"}]}`.
+  Send current findings and the validity limit. The collector retains existing verdicts for the same
+  account and message and recalculates recency and ties. A partial ledger cannot confirm current status.
+
+Both ledgers accept identical repeats across batches, reject conflicting IDs and enforce their original
+combined limits. A partial batch keeps the result partial. A full authoritative export with `complete:true`
+replaces the ledger and is required to correct earlier rows or recover complete coverage.
+
+- **waf_rule_investigation** accepts `"rememberApproval":true` with an explicitly approved capture and
+  a later current capture. Keep the switch enabled and use `"approved":{"reuseAt":1699999940}` on later
+  runs to reuse that exact approval for the selected zone and package. A different capture at the
+  same approval time fails. Supply a current export each time and reimport the approved one if it expires.
+  An observed mode never becomes an approval automatically.
+
+### Derive inputs from less processed exports
+
+- **incident_triage** accepts `"window":{"lastSeconds":3600}` ending at collection time and
+  `"observations":{"monitor":"checkout","interruptionsComplete":false,"buckets":[{"at":1699999940,"seconds":60,"state":"down"}]}`.
+  Supply up to 64 non-overlapping, measured durations with states `up`, `down` or `unknown`.
+  Unknown or missing spans remain gaps. A point sample alone cannot establish a duration.
+- **campaign_ioc_investigation** accepts one record per explicit link, for example
+  `"issues":{"account":"shop","complete":false,"links":[{"id":"caseA","state":"open","type":"domain","value":"hostX"}]}`.
+  The collector groups links by case and rejects inconsistent states. Supply the independent event ledger
+  and typed aliases. The original limits of 24 cases and 12 references per case still apply.
+- **dlp_violation_triage** accepts rule rows such as
+  `{"id":"00000000-0000-4000-8000-000000000004","profileIds":["00000000-0000-4000-8000-000000000002"]}`
+  inside `references.rows`. Supply an exhaustive list of up to 64 explicit DLP profile UUIDs for that rule,
+  or null if unavailable. A verified empty list is negative. Keep the approved requirements, profile
+  permission, source identity, capture time and coverage declaration. The collector checks membership
+  without interpreting traffic expressions. [Gateway reusable expressions](https://developers.cloudflare.com/api/resources/zero_trust/subresources/gateway/subresources/profiles/methods/create/)
+  and the [DLP Profile selector](https://developers.cloudflare.com/cloudflare-one/data-loss-prevention/dlp-policies/)
+  are different resources. A separate rule export is still required.

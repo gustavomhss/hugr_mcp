@@ -43,26 +43,29 @@ import * as vercelLogReceipts from "@hugr/vercel/decision/log_drain_health_check
 import * as vercelCommandTiming from "@hugr/vercel/decision/sandbox_incident_inspector";
 import * as vercelSsoMembershipHistory from "@hugr/vercel/decision/sso_lockout_diagnosis";
 
-interface Diagnostic<Q extends z.ZodType, D extends z.ZodType, A extends z.ZodType> {
+interface Diagnostic<Q extends z.ZodType, D extends z.ZodType, A extends z.ZodType, S extends z.ZodType = Q> {
   description: string;
   input: Q;
   source: D;
   answer: A;
-  analyze(query: z.output<Q>, data: z.output<D>): z.output<A>;
+  snapshotFor?(data: z.output<D>): { input: S; description: string } | undefined;
+  analyze(query: z.output<Q> | z.output<S>, data: z.output<D>): z.output<A>;
 }
 
 // Bind a validated copy once. Keep the full export with its owner instead of
 // returning unrelated orders, incidents or deployments in every MCP response.
-export function candidate<Q extends z.ZodType, D extends z.ZodType, A extends z.ZodType>(
-  id: string, name: string, diagnostic: Diagnostic<Q, D, A>,
+export function candidate<Q extends z.ZodType, D extends z.ZodType, A extends z.ZodType, S extends z.ZodType = Q>(
+  id: string, name: string, diagnostic: Diagnostic<Q, D, A, S>,
 ) {
-  const { description, input, source, answer, analyze } = diagnostic;
+  const { source, answer, analyze } = diagnostic;
   return {
     id, name,
     schema: () => z.toJSONSchema(source, { io: "input" }),
     bind(raw: unknown): LocalTool {
       const data = source.parse(raw);
       if (!isDeepStrictEqual(data, raw)) throw Error("lossy_source");
+      // The validated source, never a client flag, selects a narrower question.
+      const { input, description } = diagnostic.snapshotFor?.(data) ?? diagnostic;
       const sourceSha256 = createHash("sha256").update(JSON.stringify(raw)).digest("hex");
       const findings = z.strictObject({
         query: input.nonoptional(), sourceSha256: z.string().regex(/^[a-f0-9]{64}$/), answer: answer.nonoptional(),

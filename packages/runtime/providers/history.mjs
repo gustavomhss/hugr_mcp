@@ -142,8 +142,10 @@ export async function withHistory(config, dependencies, collect) {
       if (row.at > start) fail("history_clock");
       if (start - row.at > maxAgeSeconds) delete db[id];
     }
-    function scoped({ id, connection, historyKey }, now) {
-      const identity = [id, connection, historyKey, credentialIdentity(id, env)];
+    function scoped({ id, connection, historyKey, kind }, now) {
+      // A local comparison must never inspect provider credentials or share
+      // a slot with a remote comparison, even when both use the same labels.
+      const identity = [id, connection, historyKey, kind === "local" ? { local: true } : credentialIdentity(id, env)];
       const slot = createHmac("sha256", key).update(JSON.stringify(canonical(identity))).digest("hex");
       const previous = db[slot] ?? null;
       if (previous && previous.at >= now) fail("history_clock");

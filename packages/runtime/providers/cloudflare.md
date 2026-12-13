@@ -7,6 +7,29 @@ Times are Unix seconds. Generated aliases are local to the snapshot. Completenes
 by the API, subject to retention, ingestion lag and concurrent changes. Unsupported shapes, inconsistent pagination,
 read failures and overflows reject collection. No live account has been qualified.
 
+## First checks with less preparation
+
+[Six executable examples](./cloudflare.tasks.mjs) include the question, minimum host inputs, simulated reads
+and expected findings. Relative windows use the collector's startup clock. Replay keeps the original bounds.
+
+- **Audit** — With `history: "unavailable"`, replace `start` and `end` with `lastSeconds: 600`
+  (1–86,400). Inspect unknown actors in the previous ten minutes. Recognized references still need history.
+- **Fleet** — Replace both times with `minutesApart: 2` (1–1,440) to compare the last fully elapsed
+  minute with the minute two minutes earlier. Keep device and site selection explicit.
+- **Posture** — For a full snapshot independently known to cover one rule version, set
+  `evaluations.sharedVersion` once and omit every row's `version`. Retain the rule ID, coverage and readings.
+  Mixed versions or incremental history require per-row versions.
+- **DNS** — Use `desired: { relative: [{ name: "www", type: "A", value: "192.0.2.1" }] }`
+  for automatic aliases and owners relative to the verified zone. Use `@` for the apex.
+  Omit trailing dots on relative owners. CNAME values remain absolute.
+- **Notifications** — For attempt checks without receipts, use `receipts: "unavailable"` and put
+  `historyIds` on each trigger row in place of a separate `links` array. Keep exact send IDs from the
+  trigger ledger and an independent destination map. A trace can reach `attempted` while delivery
+  remains `inconclusive` with `partial_receipts`.
+- **Worker** — Use `approvals: "unavailable"` and omit `approvalsComplete` to check the identities of
+  declared D1 and KV resources. A verified resource can have an unknown mapping. The overall approval
+  decision remains inconclusive.
+
 ## cloudflare/account_security_investigation — partial
 
 With Audit Logs Read, fetch [account audit logs v2](https://developers.cloudflare.com/api/accounts/logs/audit/methods/list/)

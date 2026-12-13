@@ -152,13 +152,15 @@ const intentFields = live => ({
 });
 
 async function orderIntents(o, io) {
-  if (o.orders) {
+  if (o.orders || o.paymentIntent) {
     const intents = [];
-    for (const { id, alias } of o.orders) {
+    const selected = o.orders ?? [{ id: o.paymentIntent, alias: label("o", o.paymentIntent) }];
+    for (const { id, alias } of selected) {
       const intent = await read(io, "/v1/payment_intents/" + id, {
         ...intentFields(o.live), id: z.literal(id),
       });
-      check(intent.created <= io.now);
+      // The order window ends exclusively and cannot exceed the cutoff.
+      check(o.paymentIntent ? intent.created < io.now : intent.created <= io.now);
       intents.push({ ...intent, alias });
     }
     return intents;
@@ -174,6 +176,7 @@ async function orderIntents(o, io) {
 
 const payments = {
   config: z.union([
+    z.strictObject({ live: z.boolean(), paymentIntent: native("pi") }),
     z.strictObject({
       live: z.boolean(),
       orders: selected(z.strictObject({ id: native("pi"), alias }), 15),
@@ -184,8 +187,10 @@ const payments = {
       windowEnd: time.describe("Exclusive creation time, no later than collection"),
     }).refine(o => o.windowStart < o.windowEnd),
   ]),
-  scope: (o, now) => o.orders ? { cutoff: now }
-    : { windowStart: o.windowStart, windowEnd: o.windowEnd, cutoff: now },
+  scope: (o, now, data) => {
+    if (o.paymentIntent) return { windowStart: data.orders[0].createdAt, windowEnd: now, cutoff: now };
+    return o.orders ? { cutoff: now } : { windowStart: o.windowStart, windowEnd: o.windowEnd, cutoff: now };
+  },
   async collect(o, io) {
     const orders = [], events = [];
     const intents = await orderIntents(o, io);
@@ -204,7 +209,8 @@ const payments = {
       }
     }
     check(unique(events, "attempt"));
-    return { coveredFrom: o.windowStart ?? 0, coveredThrough: io.now, ordersComplete: true, eventsComplete: true, orders, events };
+    const coveredFrom = o.paymentIntent ? orders[0].createdAt : o.windowStart ?? 0;
+    return { coveredFrom, coveredThrough: io.now, ordersComplete: true, eventsComplete: true, orders, events };
   },
 };
 
@@ -251,13 +257,14 @@ async function requestedCapabilities(o, io) {
     check(new Set(due).size === due.length);
     return requirementRow(label("c", c.id), due, time.nullable().parse(c.requirements?.current_deadline));
   });
-  check(current.length >= 1 && current.length <= 6 && unique(current, "capability"));
+  check((o.mode === "current_due" || current.length >= 1) && current.length <= 6 && unique(current, "capability"));
   return current.sort((a, b) => a.capability < b.capability ? -1 : 1);
 }
 
 const capabilities = {
   evidenceFields: ["previousCapture"],
   config: z.union([
+    z.strictObject({ mode: z.literal("current_due"), id: native("acct"), capabilities: z.literal("requested") }),
     z.strictObject({
       ...accountScope, baselineAt: time,
       capabilities: selected(z.strictObject({ ...capabilityId, ...previousFields }), 6),
@@ -274,8 +281,12 @@ const capabilities = {
     account: o.account, id: o.id,
     capabilities: o.capabilities === "requested" ? "requested" : o.capabilities.map(({ id, alias }) => ({ id, alias })).sort((a, b) => a.id < b.id ? -1 : 1),
   }),
-  scope: o => ({ account: o.account }),
+  scope: o => ({ account: o.account ?? label("a", o.id) }),
   async collect(o, io) {
+    if (o.mode === "current_due") {
+      const rows = await requestedCapabilities(o, io);
+      return { mode: o.mode, captures: [{ account: label("a", o.id), at: io.now, ...complete(rows) }] };
+    }
     const previous = priorCapabilities(o, io);
     const discover = o.capabilities === "requested";
     const current = discover ? await requestedCapabilities(o, io) : [];
@@ -323,7 +334,7 @@ async function subscriptions(o, io, filter, max) {
       data: z.array(z.object({ price: z.object({ id: z.literal(o.price), product: native("prod") }) })).length(1),
     }),
     ...(filter.customer ? { customer: z.literal(filter.customer) }
-      : filter.status === "active" ? { customer: native("cus"), test_clock: z.null().optional() } : {}),
+      : { test_clock: z.null().optional(), ...(filter.status === "active" && { customer: native("cus") }) }),
   }, max);
   for (const r of rows) {
     check(r.start_date <= io.now && (r.ended_at !== null) === ["canceled", "incomplete_expired"].includes(r.status));
@@ -334,14 +345,25 @@ async function subscriptions(o, io, filter, max) {
 
 const cancellations = {
   config: z.union([
+    z.strictObject({
+      account: alias, live: z.boolean(), price: native("price"), fixedLifetimePrice: z.literal(true),
+      rolling: z.strictObject({
+        duration: z.int().min(1).max(31_622_400), minimumPopulation: z.int().min(1).max(128),
+        thresholdBps: z.int().min(1).max(10000),
+      }),
+    }),
     z.strictObject({ ...planScope, fixedLifetimePrice: z.literal(true) }),
     z.strictObject({
       account: alias, live: z.boolean(), plan: alias, fixedLifetimePrice: z.literal(true),
       priceLookupKey: z.string().regex(/^[A-Za-z0-9_.-]{1,128}$/),
     }),
   ]),
-  scope: o => ({ plan: o.plan }),
+  scope: (o, now) => o.rolling ? {
+    plan: label("p", o.price), ...o.rolling,
+    baselineStart: now - 2 * o.rolling.duration, recentStart: now - o.rolling.duration,
+  } : { plan: o.plan },
   async collect(o, io) {
+    if (o.rolling) check(io.now >= 2 * o.rolling.duration);
     let price = o.price;
     if (o.priceLookupKey) {
       const prices = await list(io, "/v1/prices", {
@@ -354,7 +376,8 @@ const cancellations = {
       price = prices[0].id;
     }
     const rows = await subscriptions({ ...o, price }, io, { status: "all" }, 128);
-    const starts = rows.map(r => ({ id: label("s", r.id), plan: o.plan, startedAt: r.start_date }));
+    const plan = o.plan ?? label("p", price);
+    const starts = rows.map(r => ({ id: label("s", r.id), plan, startedAt: r.start_date }));
     check(unique(starts, "id"));
     return {
       account: o.account, through: io.now, subscriptions: complete(starts),
@@ -388,20 +411,33 @@ async function eligibleCustomers(o, io) {
   return recipients;
 }
 
+const entitlementCustomers = z.union([
+  selected(z.strictObject({ id: native("cus"), alias }), 14),
+  z.literal("active_for_price").describe("All active subscribers to the selected price outside test clocks, up to 14 customers"),
+]);
 const entitlements = {
-  config: z.strictObject({
-    ...planScope, product: native("prod"), feature: alias, featureId: native("feat"),
-    customers: z.union([
-      selected(z.strictObject({ id: native("cus"), alias }), 14),
-      z.literal("active_for_price").describe("All active subscribers to the selected price outside test clocks, up to 14 customers"),
-    ]),
-  }),
-  scope: (o, now) => ({ feature: o.feature, asOf: now }),
-  async collect(o, io) {
-    const mode = z.literal(o.live);
-    await read(io, "/v1/prices/" + o.price, {
-      object: z.literal("price"), id: z.literal(o.price), product: z.literal(o.product), livemode: mode,
+  config: z.union([
+    z.strictObject({
+      ...planScope, product: native("prod"), feature: alias, featureId: native("feat"), customers: entitlementCustomers,
+    }),
+    z.strictObject({
+      account: alias, live: z.boolean(), price: native("price"), product: z.literal("from_price"),
+      featureId: native("feat"), customers: z.union([native("cus"), entitlementCustomers]),
+    }),
+  ]),
+  scope: (o, now) => ({ feature: o.feature ?? label("f", o.featureId), asOf: now }),
+  async collect(options, io) {
+    const mode = z.literal(options.live);
+    const derive = options.product === "from_price";
+    const { product } = await read(io, "/v1/prices/" + options.price, {
+      object: z.literal("price"), id: z.literal(options.price), livemode: mode,
+      product: derive ? native("prod") : z.literal(options.product),
     });
+    const o = derive ? {
+      ...options, product, plan: label("p", options.price), feature: label("f", options.featureId),
+      customers: typeof options.customers === "string" && options.customers !== "active_for_price"
+        ? [{ id: options.customers, alias: label("c", options.customers) }] : options.customers,
+    } : options;
     const grants = await list(io, "/v1/products/" + o.product + "/features", {}, {
       object: z.literal("product_feature"), id: native("prodft"), livemode: mode,
       entitlement_feature: z.object({ object: z.literal("entitlements.feature"), id: native("feat"), livemode: mode }),
@@ -416,6 +452,7 @@ const entitlements = {
       }
       const entries = await list(io, "/v1/entitlements/active_entitlements", { customer }, {
         object: z.literal("entitlements.active_entitlement"), id: native("ent"), feature: native("feat"), livemode: mode,
+        customer: z.literal(customer).optional(),
       }, 100);
       observations.push({ at: io.now, recipient, feature: o.feature,
         result: entries.some(e => e.feature === o.featureId) ? "present" : "confirmed_absent" });

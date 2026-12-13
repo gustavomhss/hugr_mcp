@@ -54,6 +54,14 @@ const incidentOptions = {
 };
 const incidentScope = ({ incidentId }) => ({ incidentId });
 const incidentKey = ({ incidentId, incident, serviceId }) => ({ incidentId, incident, serviceId });
+// Keep the evidence fields discoverable on the host schema. Only the named
+// snapshot mode may omit them, and it cannot absorb records intended for history.
+function snapshotOptions(scope, mode, historical) {
+  const evidence = z.strictObject(historical);
+  return z.strictObject({ ...scope, mode: z.literal(mode).optional(), ...evidence.partial().shape })
+    .refine(o => o.mode ? Object.keys(historical).every(k => !(k in o))
+      : Object.keys(historical).every(k => historical[k].isOptional() || o[k] !== undefined));
+}
 const impactArchive = z.strictObject({ openedAt: time, services: ids(8) });
 async function readIncident(o, io) {
   const { body } = await io.get('/incidents/' + o.incident);
@@ -64,6 +72,14 @@ async function readIncident(o, io) {
   check(openedAt <= io.now);
   const serviceId = incident.service.id;
   if (typeof o.serviceId === "string") check(serviceId === o.serviceId);
+  if (o.mode === "current_context") {
+    const { escalation_policy, teams } = z.object({
+      escalation_policy: ref.nullish(), teams: z.array(ref).max(8).nullish(),
+    }).parse(body.incident);
+    const teamIds = teams?.map(t => t.id) ?? null;
+    check(!teamIds || distinct(teamIds));
+    return { openedAt, serviceId, observed: { policy: escalation_policy?.id ?? null, teams: teamIds } };
+  }
   return { openedAt, serviceId };
 }
 
@@ -82,8 +98,8 @@ function serviceHistory(o, serviceId, history) {
 const recovery = {
   evidenceFields: ["cutoff", "historicalServiceIds", "servicesComplete", "historyComplete", "intervals"],
   historyKey: o => o.rememberImpacts ? incidentKey(o) : null,
-  config: z.strictObject({
-    ...incidentOptions, rememberImpacts: z.boolean().optional(), cutoff: time,
+  config: snapshotOptions(incidentOptions, "current_impacts", {
+    rememberImpacts: z.boolean().optional(), cutoff: time,
     servicesComplete: z.boolean(), historyComplete: z.boolean(),
     historicalServiceIds: ids(8),
     intervals: z.array(z.strictObject({
@@ -95,7 +111,7 @@ const recovery = {
     if (o.rememberImpacts) check(io.history);
     const { openedAt, serviceId } = await readIncident(o, io);
     const history = serviceHistory(o, serviceId, io.history);
-    check(openedAt < o.cutoff && o.cutoff <= io.now);
+    if (!o.mode) check(openedAt < o.cutoff && o.cutoff <= io.now);
     const { body } = await io.get('/incidents/' + o.incident + '/business_services/impacts');
     // This endpoint documents no continuation parameter. Never accept a truncated list.
     const page = z.object({
@@ -104,6 +120,10 @@ const recovery = {
     }).parse(body);
     const current = page.services.map(s => s.id);
     check(distinct(current));
+    if (o.mode === "current_impacts") {
+      return { mode: o.mode, incidentId: o.incidentId, openedAt, observedAt: io.now,
+        impacted: current.sort().map(aliases("business")) };
+    }
     const prior = o.rememberImpacts && history.previous
       ? impactArchive.parse(history.previous.value) : null;
     if (prior) check(prior.openedAt === openedAt && openedAt <= history.previous.at && history.previous.at < io.now);
@@ -178,8 +198,8 @@ function retainedVersions(o, now, history, openedAt, observed) {
 const policyHistory = {
   evidenceFields: ["opening", "historyComplete", "current", "previous"],
   historyKey: o => o.rememberPolicies ? { ...incidentKey(o), account: o.account } : null,
-  config: z.strictObject({
-    ...incidentOptions, account: alias, rememberPolicies: z.boolean().optional(),
+  config: snapshotOptions(incidentOptions, "current_context", {
+    account: alias, rememberPolicies: z.boolean().optional(),
     opening: z.strictObject(context), historyComplete: z.boolean(),
     current: z.strictObject({ start: time, policy: id, teams: ids(8) }).nullable(),
     previous: z.array(closedVersion).max(31),
@@ -187,7 +207,7 @@ const policyHistory = {
   scope: incidentScope,
   async collect(o, io) {
     if (o.rememberPolicies) check(io.history);
-    const { openedAt, serviceId } = await readIncident(o, io);
+    const { openedAt, serviceId, observed } = await readIncident(o, io);
     const history = serviceHistory(o, serviceId, io.history);
     const { body } = await io.get('/services/' + serviceId);
     const service = z.object({
@@ -200,7 +220,12 @@ const policyHistory = {
         o.current.teams.length === teams.length && teams.every(t => o.current.teams.includes(t)));
     }
     const team = aliases("team"), policy = aliases("policy");
-    const project = r => ({ serviceId: "service", policy: r.policy && policy(r.policy), teams: r.teams?.map(team) ?? null });
+    const refs = r => ({ policy: r.policy && policy(r.policy), teams: r.teams?.map(team) ?? null });
+    if (o.mode === "current_context") {
+      return { mode: o.mode, incidentId: o.incidentId, openedAt, capturedAt: io.now,
+        incident: refs(observed), service: refs({ policy: service.escalation_policy.id, teams }) };
+    }
+    const project = r => ({ serviceId: "service", ...refs(r) });
     const incident = { incidentId: o.incidentId, openedAt, ...project(o.opening) };
     const previous = o.rememberPolicies ? retainedVersions(o, io.now, history, openedAt, {
       start: o.current?.start ?? null, policy: service.escalation_policy.id, teams,
@@ -218,27 +243,31 @@ const policyHistory = {
 
 const grouping = {
   evidenceFields: ["versionsComplete", "reviewsComplete", "cohortComplete", "versions", "reviews"],
-  config: z.strictObject({
-    account: alias, service: alias, since: time, start: time, end: time,
+  config: snapshotOptions({
+    service: alias, since: time.optional(), start: time, end: time,
     serviceId: z.union([id, z.strictObject({ fromIncident: id })]),
+  }, "observed_groups", {
+    account: alias,
     versionsComplete: z.boolean(), reviewsComplete: z.boolean(), cohortComplete: z.boolean(),
     versions: z.array(z.strictObject({ version: alias, start: time, end: time })).max(12),
     reviews: z.array(z.strictObject({ alertId: id, problem: alias })).max(64),
-  }).refine(o => o.since <= o.start && o.start < o.end && o.end - o.since <= 90 * 86400),
+  }).refine(o => (o.mode || o.since !== undefined) && (o.since ?? o.start) <= o.start &&
+    o.start < o.end && o.end - (o.since ?? o.start) <= 90 * 86400),
   scope: ({ service, start, end }) => ({ service, start, end }),
   async collect(o, io) {
     check(o.end <= io.now);
+    const since = o.since ?? o.start;
     const serviceId = typeof o.serviceId === "string" ? o.serviceId :
       (await readIncident({ incident: o.serviceId.fromIncident }, io)).serviceId;
     const service = z.object({ id: z.literal(serviceId) });
     const incidents = await list(io, "/incidents", {
-      "service_ids[]": [serviceId], since: iso(o.since), until: iso(o.end),
+      "service_ids[]": [serviceId], since: iso(since), until: iso(o.end),
     }, "incidents", z.object({ id, service, created_at: z.string() }), 26);
     const alerts = [], reviews = [], seen = new Set();
     const group = aliases("group"), alert = aliases("alert");
     for (const incident of incidents) {
       const opened = seconds(incident.created_at);
-      check(opened >= o.since && opened <= o.end);
+      check(opened >= since && opened <= o.end);
       const rows = await list(io, '/incidents/' + incident.id + '/alerts', {}, "alerts", z.object({
         id, service, created_at: z.string(), incident: z.object({ id: z.literal(incident.id) }),
       }), 100);
@@ -249,9 +278,13 @@ const grouping = {
         if (at < o.start || at >= o.end) continue;
         check(alerts.length < 48);
         alerts.push({ alert: alert(row.id), at, group: group(incident.id) });
+        if (o.mode) continue;
         for (const review of o.reviews.filter(r => r.alertId === row.id))
           reviews.push({ alert: alert(row.id), problem: review.problem });
       }
+    }
+    if (o.mode === "observed_groups") {
+      return { mode: o.mode, service: o.service, since, start: o.start, end: o.end, alerts };
     }
     return { account: o.account, service: o.service, start: o.start, end: o.end,
       versions: o.versions, versionsComplete: o.versionsComplete, reviewsComplete: o.reviewsComplete,
@@ -259,14 +292,21 @@ const grouping = {
   },
 };
 
+function oncallScope(o, now) {
+  if (o.trailingMinutes === undefined) return { team: o.team, start: o.start, end: o.end };
+  const end = minute.parse(Math.floor(now / 60));
+  return { team: o.team, start: minute.parse(end - o.trailingMinutes), end };
+}
 const oncall = {
   config: z.strictObject({
     team: alias, teamId: id,
     scheduleIds: z.union([ids(12).refine(rows => rows.length > 0), z.literal("for_team")]),
-    start: minute, end: minute,
-  }).refine(o => o.start < o.end && o.end - o.start <= 31 * 1440),
-  scope: ({ team, start, end }) => ({ team, start, end }),
+    start: minute.optional(), end: minute.optional(), trailingMinutes: z.int().min(1).max(31 * 1440).optional(),
+  }).refine(o => o.trailingMinutes === undefined ? o.start < o.end && o.end - o.start <= 31 * 1440
+    : o.start === undefined && o.end === undefined),
+  scope: oncallScope,
   async collect(o, io) {
+    o = { ...o, ...oncallScope(o, io.now) };
     const users = await list(io, '/teams/' + o.teamId + '/members', {}, "members",
       z.object({ user: ref }).transform(r => r.user), 32);
     const member = aliases("member");

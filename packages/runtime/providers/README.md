@@ -1,8 +1,69 @@
 # Read provider data for a decision
 
-This optional checkout launcher collects records **when the MCP process starts**. The client lists and calls only the selected decisions. Each call works from that snapshot, including repeat calls with new thresholds. Restart to refresh. The 108-tool offline command and standalone archive stay unchanged.
+This optional checkout launcher collects records **when the MCP process starts**. The client lists and calls only the selected decisions. Each call works from that snapshot. Only parameters listed by the selected tool can change between calls. Restart to refresh. The 108-tool offline command and standalone archive stay unchanged.
 
 Use `--preflight /absolute/private/selection.json` to check local configuration before collection. To share the latest batch with an MCP process that has no provider credentials, [enable encrypted replay](history.md#query-a-scheduled-collection). The [history guide](history.md) also covers optional cross-session comparisons and importing refreshed evidence. Without these options, the selection remains stateless.
+
+## Try an operator question
+
+With the [runtime dependencies installed](../../../README.md#local-installation-source-checkout), run these commands from the repository root. No credentials are needed.
+
+```sh
+node packages/runtime/test/provider-tasks.mjs --list
+node packages/runtime/test/provider-tasks.mjs sentry_latency_mix
+```
+
+The Sentry example asks whether latency worsened after accounting for a change in traffic. Across the sampled requests, p95 fell from 100 ms to 50 ms. Holding the earlier route mix fixed gives **200 ms** for the later window. The result includes the slower route's alias. The example derives the histogram bounds from the samples and splits the time range at its midpoint.
+
+Choose any exact tool name from the list. The [runner](../test/provider-tasks.mjs) prints one simulated case with these fields.
+
+| Field | How to use it |
+| --- | --- |
+| `question`, `requires` | Check the question and what must be known or collected independently. |
+| `selection` | Review the host configuration. Replace synthetic identifiers, times and evidence before using the scoped launcher. Check permissions and costs in the provider guide. |
+| `arguments` | See the exact client request after the host binds fixed fields. An empty object still requires the host selection. |
+| `readsPerCollection` | Count simulated data requests and AWS identity checks separately. |
+| `findings` | Inspect the effective query, normalized source digest and answer, including gaps. |
+
+Run `node packages/runtime/test/provider-tasks.mjs --all` for one JSON line per task. Each case exercises two collections, one with explicit arguments and one with host binding, and checks encrypted replay of both. The official MCP client runs in memory with simulated HTTP and AWS CLI replies. The [refund example](stripe.md#current-refund-status) also runs through stdio.
+
+Some questions need less evidence than a full investigation. For example, [RDS usage](aws-records.md) can show CPU and configuration flags without billing access. It cannot rank costs. [PagerDuty](pagerduty.md) can report impacted services now. Historical stability still needs dated observations. Use the full modes when the decision depends on those records.
+
+## Fixed questions
+
+The [original 38 decisions](../../../evidence/operational-decisions/README.md) and the 70 fixed questions below cover the same 108 IDs as the offline inventory. The fixed questions use a separate experimental name per ID. Select the ID and options at startup, then call the tool with `{}`. The host supplies any policy, threshold or independent evidence up front. Restart to change that selection.
+
+| Source in the example | Direct | Hybrid | Local |
+| --- | ---: | ---: | ---: |
+| [AWS metrics, EC2 and IAM](tasks/aws-metrics.md) | 2 | 6 | 0 |
+| [AWS records](tasks/aws-records.md) | 1 | 4 | 3 |
+| [Cloudflare](tasks/cloudflare.md) | 2 | 2 | 7 |
+| [PagerDuty](tasks/pagerduty.md) | 1 | 4 | 3 |
+| [Sentry](tasks/sentry.md) | 2 | 1 | 4 |
+| [Stripe](tasks/stripe.md) | 2 | 4 | 4 |
+| [Supabase](tasks/supabase.md) | 0 | 3 | 3 |
+| [Vercel](tasks/vercel.md) | 0 | 6 | 6 |
+| Total | 10 | 30 | 30 |
+
+- **Direct** uses scoped provider records, with operator-selected identifiers, filters or thresholds. For example, `aws_cloudwatch_window_latency` weights each average by sample count and reports missing periods.
+- **Hybrid** combines reads with independent records such as planned rollouts, previous observations or approvals. The example of `aws_cloudwatch_rollout_share` compares two count series against the supplied rollout schedule.
+- **Local** uses independent evidence alone. For example, `supabase_compare_edge_builds` compares two CI manifests and identifies files with different digests even when build sizes agree. Local collection opens no provider transport.
+
+Run any example by name. Inspect `selection` before adapting it to an authorized account. Use the [producer file format](history.md) for independently refreshed fields. The counts apply to the included examples. Some modes accept an export in place of a provider read. Preflight reports the selected kind for each fixed question. A local AWS export still needs the expected account and region to validate identity.
+
+```sh
+node packages/runtime/test/provider-tasks.mjs aws_cloudwatch_window_latency
+node packages/runtime/test/provider-tasks.mjs aws_cloudwatch_rollout_share
+node packages/runtime/test/provider-tasks.mjs supabase_compare_edge_builds
+```
+
+The client sees `findings.kind`, an empty `findings.query`, a source digest and the typed `findings.answer`. The digest covers the ID, validated host inputs and connection, collection time and answer. It excludes credentials, request headers and raw HTTP or CLI responses. Incomplete records can support a narrower answer. The guide for each provider identifies which conclusions require more evidence.
+
+## Automate recurring questions
+
+The examples above keep their original inputs for comparison. The eight linked guides also describe optional ways to supply less data on subsequent runs. For example, Stripe can collect balance movements between two observations, Cloudflare can retain the last route inventory and Supabase can hash the output of a CI build. A prior observation can establish change. An approved target still requires a policy or plan.
+
+Use the [export guide](artifacts.md) to select fields directly from existing JSON or JSON Lines files, including ledger rows and CI reports. Use [encrypted history](history.md) to reuse earlier observations. Run `--provider-schemas` to see supported modes, options, importable fields and history support. The default `kind` describes the original example. Check `--preflight` for the selected mode before starting collection. Some provider-only modes answer a narrower question, such as whether readers moved since the last observation. Assessing compliance with approved store assignments still needs the approved roster.
 
 ## Run a scoped session
 
@@ -59,14 +120,15 @@ Some providers expose the observations directly. A deployment history can establ
 
 - Every client connected to this process can query all selected sources. Use a separate session per authorized audience. Clients cannot supply URLs, headers, commands, files, raw responses or SQL. By default, fixed query values appear as `const` in the input schema. Both modes enforce scope during invocation.
 - Data collection is sequential within a source and runs for up to three sources concurrently. The per-source description reports the start time. Reads across pages and sources are not atomic. Retention, sampling, delayed ingestion, attestations and competing writes can affect results. The source digest covers normalized observations, including any supplied host evidence.
-- Configuration is limited to a 1 MiB regular file. Each source permits 32 reads including AWS identity verification, 2 MiB per reply, 15 seconds per request, 60 seconds per source, 180 seconds overall. There are no automatic retries. Configure enough client startup time. Minimize the selection for shorter startup.
+- Configuration is limited to 38 sources per batch and a 1 MiB regular file. Each source permits 32 reads including AWS identity verification, 2 MiB per reply, 15 seconds per request, 60 seconds per source, 180 seconds overall. There are no automatic retries. Configure enough client startup time. Minimize the selection for shorter startup.
 - An invalid selection, unavailable required data or transport error stops startup without exposing partial tools, except where a provider guide explicitly permits a validated partial observation. The [current Stripe refund mode](stripe.md#current-refund-status) retains validated rows with explicit coverage and interruption; final totals remain unknown until coverage is complete. Check safe stderr codes such as `not_configured`, `access_denied`, `scope_mismatch`, `invalid_config`, `not_found`, `rate_limited`, `timeout`, `read_limit`, `response_too_large`, `invalid_response`, `upstream_failed` or `invalid_observation`. A valid diagnostic may explicitly report incomplete evidence.
 
 ## Reproduce the simulated checks
 
 ```sh
 cd packages/runtime
-node --import tsx --test providers/*.test.mjs
+node --import tsx --test providers/*.test.mjs providers/tasks/*.test.mjs
+node test/provider-tasks.mjs --all
 node --import tsx test/provider-decisions-smoke.mjs
 node --import tsx test/history-smoke.mjs
 ```

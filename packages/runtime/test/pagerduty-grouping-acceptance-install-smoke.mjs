@@ -21,7 +21,22 @@ const env = {
   HUGR_PAGERDUTY_SERVICE_ID: PAGERDUTY_MOCK_SCOPE.id, HUGR_PAGERDUTY_SERVICE_NAME: PAGERDUTY_MOCK_SCOPE.name,
 };
 
+function assertPrivateReceipt({ startedAt, finishedAt, ...fields }) {
+  // At 10:00–19:59 UTC a canonical ISO timestamp contains the fixture ID "T1".
+  // Check both timestamps exactly and scan all other keys and values, including nested ones.
+  for (const value of [startedAt, finishedAt]) {
+    assert.equal(new Date(value).toISOString(), value);
+  }
+  assert.ok(Date.parse(startedAt) <= Date.parse(finishedAt));
+  const summary = JSON.stringify(fields);
+  for (const secret of [PAGERDUTY_MOCK_TOKEN, "Checkout", "S1", "S2", "T1", "cursor-A"]) assert.ok(!summary.includes(secret));
+}
+
 export async function runPagerDutyGroupingAcceptanceInstallSmoke({ productionDependenciesOnly = false } = {}) {
+  const times = { startedAt: "2026-12-13T10:00:00.000Z", finishedAt: "2026-12-13T19:59:59.999Z" };
+  assertPrivateReceipt(times);
+  assert.throws(() => assertPrivateReceipt({ ...times, observations: [{ setting: "id=T1" }] }), assert.AssertionError);
+  assert.throws(() => assertPrivateReceipt({ ...times, startedAt: times.startedAt + "T1" }));
   if (productionDependenciesOnly) {
     const requireRuntime = createRequire(new URL("../package.json", import.meta.url));
     for (const dependency of ["vitest", "typescript"]) assert.throws(() => requireRuntime.resolve(dependency), { code: "MODULE_NOT_FOUND" });
@@ -89,10 +104,8 @@ export async function runPagerDutyGroupingAcceptanceInstallSmoke({ productionDep
       assert.equal(receipt.runtime.node, process.versions.node); assert.equal(receipt.runtime.mcpSdk, "1.29.0");
       assert.equal(receipt.resultBytes, raw.length); assert.equal(receipt.resultSha256, sha256(raw));
       assert.equal(raw.toString("utf8"), JSON.stringify(result));
-      assert.ok(Date.parse(receipt.startedAt) <= Date.parse(receipt.finishedAt));
+      assertPrivateReceipt(receipt);
       assert.deepEqual(receipt.source, expectedSource);
-      const summary = JSON.stringify(receipt);
-      for (const secret of [PAGERDUTY_MOCK_TOKEN, "Checkout", "S1", "S2", "T1", "cursor-A"]) assert.ok(!summary.includes(secret));
       assert.ok(!raw.includes(Buffer.from(PAGERDUTY_MOCK_TOKEN)));
       if (scenario === "budget_exceeded") {
         assert.deepEqual(result, { isError: true, content: [{ type: "text", text: '{"error":"payload_too_large"}' }] });

@@ -32,17 +32,18 @@ function checked({ body, headers }, schema) {
 const backups = z.object({
   pitr_enabled: z.boolean(),
   physical_backup_data: z.object({
-    earliest_physical_backup_date_unix: time.optional(),
-    latest_physical_backup_date_unix: time.optional(),
-  }),
+    earliest_physical_backup_date_unix: time.nullish(),
+    latest_physical_backup_date_unix: time.nullish(),
+  }).nullish(),
 });
+const recoveryProject = ({ ref, project }) => project ?? masked("p", ref);
 const recovery = {
-  config: z.strictObject(projectScope),
-  scope: ({ project }) => ({ project }),
-  async collect({ project, ref }, io) {
-    const report = await read(io, ref, '/database/backups', backups);
-    const { earliest_physical_backup_date_unix: start, latest_physical_backup_date_unix: end } = report.physical_backup_data;
-    const base = { project, capturedAt: io.now, through: io.now };
+  config: z.strictObject({ ref, project: alias.optional() }),
+  scope: o => ({ project: recoveryProject(o) }),
+  async collect(o, io) {
+    const report = await read(io, o.ref, '/database/backups', backups);
+    const { earliest_physical_backup_date_unix: start, latest_physical_backup_date_unix: end } = report.physical_backup_data ?? {};
+    const base = { project: recoveryProject(o), capturedAt: io.now, through: io.now };
     if (!report.pitr_enabled || !start || !end)
       return { ...base, coverage: "unavailable", intervals: [] };
     requireEvidence(start <= end && end <= io.now);
@@ -59,7 +60,7 @@ const migrations = {
     manifest: z.union([
       z.strictObject({ revision: alias, coverage,
         files: z.array(z.strictObject({ id: version, hash: hash.nullable() })).max(24) }),
-      z.strictObject({ revision: alias, coverage, versions: z.array(version).max(24) }),
+      z.strictObject({ revision: alias, coverage: coverage.default("partial"), versions: z.array(version).max(24) }),
     ]),
     appliedHashes: z.array(z.strictObject({ id: version, hash })).max(24).default([]),
   }).refine(o => unique(o.appliedHashes.map(r => r.id))),
@@ -76,6 +77,10 @@ const migrations = {
 };
 
 const sample = z.strictObject({ minute, connections: count.nullable(), waiting: count.nullable() });
+const consecutive = z.strictObject({
+  start: minute.max(4_102_444_200),
+  samples: z.array(z.tuple([count.nullable(), count.nullable()]).describe("[connections, waiting] per minute")).min(1).max(10),
+});
 const poolHistory = z.strictObject({ readings: z.array(sample.extend({ capacity: count })).max(40) });
 const identifiedHistory = poolHistory.extend({ identity: alias });
 const poolIdentifier = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
@@ -107,25 +112,28 @@ const pool = {
     mode: z.enum(["transaction", "session"]), side: z.enum(["client", "server"]),
     capacityUnchangedSince: minute,
     rolling: z.literal(true).optional(),
-    readings: z.array(sample).min(1).max(10),
+    readings: z.union([z.array(sample).min(1).max(10), consecutive]),
   }),
-  scope: ({ project }) => ({ project }),
+  scope: ({ project, readings, rolling }) => rolling || Array.isArray(readings) ? { project }
+    : { project, start: readings.start, minutes: readings.samples.length },
   async collect(o, io) {
+    const readings = Array.isArray(o.readings) ? o.readings : o.readings.samples.map(([connections, waiting], i) =>
+      ({ minute: o.readings.start + i * 60, connections, waiting }));
+    requireEvidence(readings.every(r => r.minute >= o.capacityUnchangedSince && r.minute + 60 <= io.now));
     const rows = await read(io, o.ref, '/config/database/pooler', z.array(z.object({
       identifier: z.string(), pool_mode: z.enum(["transaction", "session"]),
       default_pool_size: count.nullable(), max_client_conn: count.nullable(),
     })).max(100));
     const discover = typeof o.identifier !== "string";
     const matches = rows.filter(r => (discover || r.identifier === o.identifier) && r.pool_mode === o.mode);
-    requireEvidence(matches.length === 1 && o.readings.every(r =>
-      r.minute >= o.capacityUnchangedSince && r.minute + 60 <= io.now));
+    requireEvidence(matches.length === 1);
     if (discover) requireEvidence(poolIdentifier.safeParse(matches[0].identifier).success);
     const identity = discover ? masked("pool", matches[0].identifier) : undefined;
     const capacity = o.side === "client" ? matches[0].max_client_conn : matches[0].default_pool_size;
     requireEvidence(capacity !== null);
     const series = { pool: o.pool, side: o.side };
     const utilization = [], queues = [];
-    const current = o.readings.map(row => ({ ...row, capacity }));
+    const current = readings.map(row => ({ ...row, capacity }));
     for (const { minute, connections, waiting, capacity } of o.rolling ? rollingReadings(io, current, identity) : current) {
       if (connections !== null) utilization.push({ ...series, minute, connections, capacity });
       if (waiting !== null) queues.push({ ...series, minute, waiting });
@@ -151,6 +159,11 @@ function adjacent(before, after) {
     before.currency === after.currency;
 }
 
+const missingBaseline = after => ({
+  start: after.start - (after.end - after.start), end: after.start,
+  currency: after.currency, coverage: "unavailable", rows: [],
+});
+
 function previousStatement(io, aliases, after, budgets) {
   requireEvidence(io.history && after.start < after.end && after.end <= io.now &&
     budgets.start === after.start && budgets.end === after.end && budgets.currency === after.currency);
@@ -168,15 +181,12 @@ function previousStatement(io, aliases, after, budgets) {
   }
   // Only an immediately preceding statement supports a comparison. A missing
   // baseline still lets the analyzer report current charges and budget excess.
-  const before = old && adjacent(old.after, after) ? old.after : {
-    start: after.start - (after.end - after.start), end: after.start,
-    currency: after.currency, coverage: "unavailable", rows: [],
-  };
+  const before = old && adjacent(old.after, after) ? old.after : missingBaseline(after);
   io.history.save(fleetHistory.parse({ before, after }));
   return before;
 }
 
-const referencedProjects = o => new Set([...(o.before?.rows ?? []), ...o.after.rows, ...o.budgets.rows]
+const referencedProjects = o => new Set([...(o.before?.rows ?? []), ...o.after.rows, ...(o.budgets?.rows ?? [])]
   .map(r => r.ref).filter(Boolean));
 
 async function organizationProjects(o, io) {
@@ -199,10 +209,11 @@ const fleet = {
   config: z.strictObject({
     account: alias, organization: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
     projects: z.union([z.array(z.strictObject(projectScope)).min(1).max(24), z.literal("organization")]),
-    rolling: z.literal(true).optional(), before: statement.optional(), after: statement,
-    budgets: z.strictObject({ ...period, rows: z.array(z.strictObject({ ref, minor })).max(24) }),
+    rolling: z.literal(true).optional(), before: z.union([statement, z.literal("unavailable")]).optional(), after: statement,
+    budgets: z.strictObject({ ...period, rows: z.array(z.strictObject({ ref, minor })).max(24) }).optional(),
   }).refine(o => {
     if (Boolean(o.rolling) !== !o.before) return false;
+    if (o.before === "unavailable" && (o.after.start >= o.after.end || missingBaseline(o.after).start < 0)) return false;
     const referenced = referencedProjects(o);
     if (o.projects === "organization") return referenced.size <= 24 && (o.rolling || referenced.size > 0);
     const refs = o.projects.map(p => p.ref);
@@ -218,8 +229,10 @@ const fleet = {
     }
     const bind = p => ({ ...p, rows: p.rows.map(({ ref, ...line }) =>
       ({ ...line, project: ref === null ? null : aliases.get(ref) })) });
-    const after = bind(o.after), budgets = bind(o.budgets);
-    const before = o.rolling ? previousStatement(io, aliases, after, budgets) : bind(o.before);
+    const after = bind(o.after);
+    const budgets = o.budgets ? bind(o.budgets) : { ...after, coverage: "unavailable", rows: [] };
+    const before = o.rolling ? previousStatement(io, aliases, after, budgets)
+      : o.before === "unavailable" ? missingBaseline(after) : bind(o.before);
     return { account: o.account, before, after, budgets };
   },
 };
@@ -245,8 +258,8 @@ async function projectFunctions(io, ref) {
 const incident = {
   config: z.strictObject({
     ...projectScope, release: alias, at: minute, minutesPerSide: z.int().min(1).max(720),
-    logCoverage: coverage,
-    functions: z.union([z.literal("project"), z.array(z.strictObject({ fn: alias, slug })).min(1).max(12)
+    logCoverage: coverage.default("partial"),
+    functions: z.union([z.literal("project"), z.strictObject({ slug }), z.array(z.strictObject({ fn: alias, slug })).min(1).max(12)
       .refine(rows => unique(rows.map(f => f.fn)) && unique(rows.map(f => f.slug)))]),
   }),
   scope: ({ project, release }) => ({ project, release }),
@@ -256,7 +269,8 @@ const incident = {
     requireEvidence(start >= 0 && end <= io.now);
     const buckets = [];
     let complete = o.logCoverage === "complete";
-    const functions = o.functions === "project" ? await projectFunctions(io, o.ref) : o.functions;
+    const functions = o.functions === "project" ? await projectFunctions(io, o.ref)
+      : Array.isArray(o.functions) ? o.functions : [{ slug: o.functions.slug, fn: masked("fn", o.functions.slug) }];
     for (const { fn, slug } of functions) {
       for (const [a, b] of [[start, at], [at, end]]) {
         const sql = `SELECT count() AS executions,

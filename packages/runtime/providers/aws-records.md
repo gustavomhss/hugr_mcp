@@ -2,13 +2,22 @@
 
 These experimental adapters collect in the host's authorized commercial AWS account and region. See [synthetic options and matching queries](./aws-records.examples.mjs). Times are Unix seconds. Use non-sensitive aliases for all output identifiers. Protect the host configuration, including policy baselines. All four adapters require independent host evidence. No live accounts were used for the example tests.
 
+## Shorter tasks
+
+[Four executable examples](./aws-records.tasks.mjs) show the following opt-in paths. The full reviews below remain available.
+
+- **Storage trend.** Set `lagMinutes` and `stableForWindow: true` to replace per-instance `stableSince` values. This is a host declaration that every selected database met the same stability conditions below from the first of the three sample minutes through collection. Recheck it on every run. The client supplies the threshold and horizon.
+- **RDS configuration and usage.** Use `mode: "usage_only"` with `lagDays` to see configuration flags and daily CPU means. Omit all tag and Cost Explorer options. This path skips Cost Explorer entirely. Billing is unavailable, amounts and ranks stay null, and the USD field is only the full review's reporting unit. The same `stableForWindow` declaration can cover the entire selected day through collection. Neither RDS task accepts this declaration alongside separate stability evidence.
+- **Shared rotation deadline.** Give one `commonCycle` object with `cycle`, `startsAt` and `dueAt` for all selected secrets. Omit individual schedules and `calendar`. The single-rotation assurance still applies to each item. Missing history for any secret withholds deadline conclusions across the selection.
+- **Role trust.** Set `mode: "trust_only"` and give `approved` with `id`, `at` and `trust` only. Omit `inlinePolicy`. One scoped GetRole read compares trust statements to the approval. Permission coverage is unavailable and the permissions result stays incomplete. A trust scope change identifies a difference in the principal field.
+
 ## Optional exact names
 
 The default options below pin immutable identifiers. A host may instead set `resolveByName: true` in the source options to authorize the **current** resources at the exact configured names. Choose one mode for the entire selection. The client cannot select names. No new IAM permissions are needed.
 
 - For both RDS decisions omit every `resourceId`. Keep the same aliases, names and independent evidence. One [DescribeDBInstances](https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_DescribeDBInstances.html) call filters by the selected `db-instance-id` values. It must return exactly those instances with distinct [DbiResourceId values](https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_DBInstance.html) and matching regional account ARNs in one page. This replaces N inventory calls with one. Per-instance metrics and billable requests are unchanged.
 - For rotation replace every `arn` with `name`, for example `{"item":"key","name":"sample"}` with a separate calendar. The same DescribeSecret read must return both the exact name and its complete regional account ARN.
-- For IAM omit `roleId`. The first GetRole read supplies the [stable RoleId](https://docs.aws.amazon.com/IAM/latest/APIReference/API_Role.html). The second must confirm it after reading the inline policy. Creation must precede or coincide with approval.
+- For IAM omit `roleId`. The first GetRole read supplies the [stable RoleId](https://docs.aws.amazon.com/IAM/latest/APIReference/API_Role.html). In the full review a second read must confirm it after reading the inline policy. Creation must precede or coincide with approval.
 
 Names can be reused. Keep explicit identifiers when identity must be fixed before collection. In name mode the optional RDS and rotation histories retain a SHA-256 digest of each resolved identity. A changed identity under the same retained selection fails collection. Changing selection or mode, starting without history or letting history expire removes that continuity check. A fresh read cannot independently verify that historical evidence applies to the resource. Rebind any external evidence to the new configuration before use.
 
@@ -39,9 +48,9 @@ Use [the paired examples](./aws-records.history.examples.mjs) for the options, c
 
 ### RDS change detection
 
-Enable `trackConfiguration: true` with the host history store. Use `lagMinutes` (1–20158) instead of `asOf` for a rolling storage window, or `lagDays` (1–61) instead of `start` for a rolling cost day. Both lags count back from the current UTC minute or day boundary. Each cost collection can incur fresh charges.
+Enable `trackConfiguration: true` with the host history store. Use `lagMinutes` (1–20158) instead of `asOf` for a rolling storage window, or `lagDays` (1–61) instead of `start` for a rolling cost day. Both lags count back from the current UTC minute or day boundary. Each full cost collection can incur fresh Cost Explorer charges.
 
-Both collectors save the alias, observed instance class, storage type, capacity and most recent contrary observation time. The cost collector additionally checks the current [instance TagList](https://docs.aws.amazon.com/cli/latest/reference/rds/describe-db-instances.html) for the selected allocation. During the attested interval, a contradictory observation or missing tag makes the result partial and suppresses projections or rankings. A subsequent matching point cannot erase the conflict. To resume, an independent declaration must start after the last contrary observation and still cover the full requested period. On first use or history expiry, only the current observation and the independent declaration are available. Matching point samples cannot prove continuity or tag exclusivity. Retain the stability declaration and independent allocation checks.
+Both collectors save the alias, observed instance class, storage type, capacity and most recent contrary observation time. The full cost review additionally checks the current [instance TagList](https://docs.aws.amazon.com/cli/latest/reference/rds/describe-db-instances.html) for the selected allocation. During the attested interval, a contradictory observation or missing tag makes the result partial and suppresses projections or rankings. A subsequent matching point cannot erase the conflict. To resume, an independent declaration must start after the last contrary observation and still cover the full requested period. On first use or history expiry, only the current observation and the independent declaration are available. Matching point samples cannot prove continuity or tag exclusivity. Retain the stability declaration and independent allocation checks.
 
 ### Rotation continuity
 

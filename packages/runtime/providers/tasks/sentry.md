@@ -1,0 +1,80 @@
+# Sentry operator questions
+
+Use the [seven synthetic examples](./sentry.examples.mjs) for exact host options, expected results and mocks. Each MCP call takes `{}`. The host chooses the scope before collection. Use non-sensitive aliases of up to 24 letters, digits, underscores or hyphens starting with a letter or digit. Times are Unix seconds unless marked `Us` for microseconds.
+
+## Authorized API reads
+
+Set the host's `SENTRY_AUTH_TOKEN` with `event:read` and the matching Sentry region. Provide your organization slug and positive decimal project and issue IDs as strings. The collectors use [organization issues](https://docs.sentry.io/api/events/list-an-organizations-issues/) and require a valid next [pagination link](https://docs.sentry.io/api/pagination/) on every issue and event list, even the last. They keep the original filters and use only the cursor. Permission errors, malformed lists, duplicate IDs, invalid times and foreign projects abort the read. Retention and changes during collection can affect observations. Observations from separate reads are not atomic.
+
+Provider issue and event references in results use `g` or `e` followed by the first 22 lowercase hex digits of SHA-256 over the exact UTF-8 ID. Compare with locally hashed IDs to identify a row. These references can be guessable. No titles, assignee identities, comments or event bodies are published.
+
+- **sentry/error_backlog_overview** selects up to 12 unresolved [error issues](https://docs.sentry.io/concepts/search/searchable-properties/issues/) ordered by last seen across one project. It checks each [event list](https://docs.sentry.io/api/events/list-an-issues-events/) over the previous `days` (1–90, start inclusive, end exclusive) and [activity feed](https://docs.sentry.io/api/events/list-an-issues-activity/), at most 100 of each and 25 requests total. `moreIssues` limits the review to the returned cohort. `moreEvents` makes the event count a minimum. Active unassigned issues go to triage. An older last-seen date and empty recent list suggest cleanup review. Null last-seen dates, inconsistent observations and conflicts between current ownership and latest [assignment changes](https://github.com/getsentry/sentry/blob/master/src/sentry/types/activity.py) require confirmation. A capped feed or missing first-seen marker flags partial history separately. No marker certifies that all changes were recorded. No assignment or cleanup occurs.
+- **sentry/issue_triage_and_forensics** checks the [issue identity](https://docs.sentry.io/api/events/retrieve-an-issue/), lists up to 20 events in `[start,end)` over at most 14 days, then checks each [event detail](https://docs.sentry.io/api/events/retrieve-an-issue-event/), up to 22 reads. Results rank by descending listed creation time, then ascending event pseudonym. `listPosition` keeps the original one-based position. `offsetUs` is detail minus list time. Both identities and timestamps must agree within the inclusive `toleranceSeconds` (0–3600). A difference of six seconds fails a five-second limit. Null selection means none qualified in this sample. `moreEvents` means additional events remain unchecked.
+- **sentry/pre_deploy_baseline_snapshot** combines the independently supplied release manifest (inline or through the `manifest` evidence field) with provider reads before rollout, with up to 16 unique project aliases and IDs. Use a null project ID for a missing mapping. It counts unresolved issues in the selected environment across versions, reading up to two pages of 100 per mapped project. The release labels the baseline. The collection timestamp applies to the batch. Counts above `limit` are flagged even if only lower bounds. Any further page or missing mapping suppresses the exact total. For example, 10, at least 11 and one unmapped project give a minimum of 21. Retain the answer or enable [encrypted history](../history.md) for later comparison.
+
+## Local records only
+
+These four checks take authorized normalized evidence without a provider token. The named evidence arrays or objects can be imported from a host evidence file. Preserve scope labels from the original records. These checks cover only the supplied batch and cannot establish provenance or completeness independently.
+
+- **sentry/incident_triage** joins up to 32 `incidents` and 32 `rules` in one report. Use a null returned incident or rule reference for unknown data. Only a matching incident identity can trigger a rule recheck. A lookup for R7 that returned R8 leaves every incident referencing R7 pending. Rechecks rank by affected count then requested alias. Only explicit `absent` outcomes count toward confirmed absence, per incident.
+- **sentry/postmortem_builder** selects an incident from up to 32 `transitions`. Use distinct record IDs and comparable detection, acknowledgement, mitigation and resolution definitions. Other incident records are excluded by ID. Identical times corroborate a milestone. Conflicts, future times, gaps and reversed chronology suppress ranking. All tied longest phases appear. Ordered detection and resolution alone suffice for total elapsed seconds.
+- **sentry/prevent_security_context** compares the repository alias against source metadata on up to eight `batches` of 16 existing finding labels each. A null source is unknown. External and unknown batches remain separate. No matching batch gives a null summary. Repeated finding IDs within the selected repository are rejected to avoid double counting. This check neither scans repositories nor infers exposure.
+- **sentry/replay_evidence_harvest** requires `synthetic: true` and fictitious data only. Provide separate `errors`, `links` and `index` fixtures of at most 32 rows each. An unknown or different example on any fixture blocks all confirmations. Matching issue keys across disputed sources are shown as collisions. Missing links or index rows only describe fixture gaps. No real sessions are accessed.
+
+## Optional preparation from existing records
+
+These examples show complete `options`. Choose one input form per question. The first two require the host's Sentry connection, for example `{"region":"global"}`, and token. The other three run locally. The [automation tests](./sentry.automation.test.mjs) use simulated HTTP and synthetic exports.
+
+### Direct pre-deploy baseline with registered release projects
+
+```json
+{"organization":"acme","release":"v2","environment":"prod","limit":10,
+ "releaseProjects":{"version":"api@2.0.0","slugs":["api","web"]}}
+```
+
+With `project:read` and `event:read`, the collector reads [one organization release](https://docs.sentry.io/api/releases/retrieve-an-organizations-release/) and resolves IDs for the listed slugs. The host supplies the exact version, the independent rollout list and the threshold. Use non-sensitive slugs since they serve as project aliases in the answer. `release` stays a display alias. The version must already exist in Sentry. The host list allows 1–15 slugs, leaving room for up to 31 reads. The release response can contain up to 16 projects. A wrong version or duplicate mapping aborts. Missing slugs remain unmapped, extra projects trigger no reads, and issue counts still span versions.
+
+### Incident triage with explicit workflow references
+
+```json
+{"report":"run1","workflowScope":{"organizationId":"111","allowedIds":["101"]},
+ "workflowIncidents":[
+   {"incident":"I1","returnedIncident":"I1","organizationId":"111","workflowId":"101"},
+   {"incident":"I2","returnedIncident":"I2","organizationId":"111","workflowId":"101"}]}
+```
+
+This hybrid mode needs `alerts:read`. Supply independent incident observations with explicit Sentry workflow IDs. Legacy metric rule IDs, detector IDs and generic rule aliases belong to different namespaces. Keep the original local mode for those reports. Only the host can set `workflowScope`. The collector [fetches the alert](https://docs.sentry.io/api/monitors/fetch-an-alert/) once per allowed workflow referenced by an identity-matched incident, up to 32 reads. It checks organization and alert type, then compares returned IDs. Workflow references use the hash convention above with prefix `w`. A 404 leaves the lookup unknown. Other request errors abort. Out-of-list references stay unchecked. This checks current identity only and cannot establish which rule fired.
+
+### Postmortem from incident summaries
+
+```json
+{"incident":"I1","summaries":[
+  {"record":"r1","source":"timeline","incident":"I1","detectedAt":"2023-11-14T21:13:20Z",
+   "acknowledgedAt":1699996700,"mitigatedAt":1699997600,"resolvedAt":1700000000},
+  {"record":"r2","source":"review","incident":"I1","mitigatedAt":1699998800}]}
+```
+
+Each row supplies at least one explicit milestone in Unix seconds or ISO 8601 at whole-second precision with a zone. Null and omitted times add no transition. The collector expands at most 32 transitions and appends `-d`, `-a`, `-m` or `-r` to each unique record alias (up to 22 characters). Preserve the incident and source of each record and verify milestone definitions are comparable. The two mitigation times above remain a conflict.
+
+### Prevent from flat finding labels
+
+```json
+{"repository":"A","labels":[
+  {"batch":"one","repository":"A","finding":"F1","state":"resolved","severity":"low"},
+  {"batch":"two","repository":"B","finding":"F3","state":"pending","severity":"critical"}]}
+```
+
+Existing export rows group by batch with the original size and duplicate checks. Each batch requires one consistent source repository, which may be null. Use the original nested form for empty batches. Keep aliases unique across owners and supply the reported severity and state. This mode performs no scans.
+
+### Replay from two synthetic CI exports
+
+```json
+{"synthetic":true,"example":"toy","scopeAlias":"demo",
+ "toyReferences":{"scopeAlias":"demo","replayAlias":"toy","capturedAt":2000,
+   "references":{"state":"complete","errorAliases":["submit"]},
+   "associations":{"state":"complete","records":[{"errorAlias":"submit","outcome":"linked","issueAlias":"gateway"}]}},
+ "toyIndex":{"scopeAlias":"demo","replayAlias":"other","capturedAt":2000,
+   "issues":{"state":"complete","records":[{"issueAlias":"gateway","presence":"present","status":"resolved"}]}}}
+```
+
+Supply the two result objects in the [synthetic exercise format](../../test/utility/eight/replay.ts). Preserve both replay aliases and the shared scope and capture time. All three collections must declare complete coverage. A different replay alias still exposes collisions without confirming links. Only present issues enter the index. Null links and missing index entries remain inconclusive about cause or existence. Use fictitious records exclusively.
