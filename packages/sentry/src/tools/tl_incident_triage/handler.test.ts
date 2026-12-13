@@ -7,6 +7,11 @@ import { ToolExecutionError } from "../../adapter/sentry-errors.js";
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 
+function activeTable(content: string) {
+  const table = content.match(/(?:^|\n)## Active Incidents\n([\s\S]*?)(?:\n\n|$)/)?.[1];
+  return table?.split("\n");
+}
+
 function makeCtx(): ToolContext<SentryClient> {
   return { provider: new SentryClient({ apiToken: "sntryu_test_token_for_unit_tests_only" }) };
 }
@@ -355,23 +360,27 @@ describe("incidentTriageHandler", () => {
       return new Response(JSON.stringify(multiIncidents), { status: 200, headers: { "Content-Type": "application/json" } });
     });
 
-    const result = await incidentTriageHandler(
-      { organization_slug: "my-org" },
-      makeCtx(),
-    );
+    // Preserve the CI collision: the duration contains "301" before the table.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    let result;
+    try {
+      vi.setSystemTime(new Date("2026-12-13T00:02:00Z"));
+      result = await incidentTriageHandler({ organization_slug: "my-org" }, makeCtx());
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(result.content).toContain("active for 1530122m");
 
     // Kill MethodExpression L53: resolved incident (status=3) filtered OUT
     expect(result.content).not.toContain("Resolved incident");
 
-    // Kill ArithmeticOperator L55: sorted by status desc (critical first)
-    // Kill ConditionalExpression/EqualityOperator L56: secondary sort by dateStarted asc
-    const content = result.content;
-    const idx302 = content.indexOf("302");
-    const idx304 = content.indexOf("304");
-    const idx301 = content.indexOf("301");
-    // Critical (status=2) incidents should appear before Warning (status=1)
-    expect(idx302).toBeLessThan(idx301);
-    expect(idx304).toBeLessThan(idx301);
+    expect(result.content).toContain("triaging incident 304");
+    expect(activeTable(result.content)).toEqual([
+      "ID,Title,Severity,Started At",
+      "304,Critical incident (older),CRITICAL,2024-01-14T09:00:00.000Z",
+      "302,Critical incident (newer),CRITICAL,2024-01-15T10:00:00.000Z",
+      "301,Warning incident (older),WARNING,2024-01-14T08:00:00.000Z",
+    ]);
 
     // Kill ConditionalExpression L214: 3 active incidents → multi-incident hint
     expect(result.hints.some(h => h.includes("3 active incidents detected"))).toBe(true);
@@ -637,9 +646,11 @@ describe("incidentTriageHandler", () => {
 
     const result = await incidentTriageHandler({ organization_slug: "my-org" }, makeCtx());
     // Both are status 2 → sorted by dateStarted ASC → 502 (older) appears first
-    const idx502 = result.content.indexOf("502");
-    const idx501 = result.content.indexOf("501");
-    expect(idx502).toBeLessThan(idx501);
+    expect(activeTable(result.content)).toEqual([
+      "ID,Title,Severity,Started At",
+      "502,Older critical,CRITICAL,2024-01-14T08:00:00.000Z",
+      "501,Newer critical,CRITICAL,2024-01-16T12:00:00.000Z",
+    ]);
     // Target incident should be the first sorted one (502)
     expect(result.content).toContain("triaging incident 502");
   });
