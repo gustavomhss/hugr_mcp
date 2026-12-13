@@ -67,6 +67,8 @@ HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR accou
 
 ## Explore and contribute
 
+- [Historical-design expansion candidates](docs/expansion-candidates.md) — staged checkout-only tools, distinct from both releases.
+
 - [Run 108 simulated questions](packages/runtime/providers/README.md#try-an-operator-question), [try Stripe over stdio](packages/runtime/providers/stripe.md#current-refund-status) or [automate recurring questions](packages/runtime/providers/README.md#automate-recurring-questions).
 - Review the [architecture](docs/architecture.md), [tool standard](docs/tool-standard.md), [qualification workflow](docs/qualification-workflow.md) and [roadmap](docs/roadmap.md).
 - See [CONTRIBUTING.md](CONTRIBUTING.md) for development and [the canonical catalog](catalog/inventory.json) for implementation status.

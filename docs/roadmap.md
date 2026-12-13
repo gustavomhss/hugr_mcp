@@ -34,6 +34,8 @@ For present acceptance decisions, use the [foundation gate map](foundation-gates
 
 ## E1+ — expansion
 
+The [expansion candidate register](expansion-candidates.md) tracks bounded implementations of selected historical ideas without changing the released registry or claiming qualification of the full designs.
+
 The [experimental archive](experimental-distribution.md) addresses installation of the current experimental launcher: consume a separately verified CI artifact covering the original 38 analyses and PR #67's 70 fixed questions without preparing the development checkout. This is a finite distribution block with an extracted-package gate, not selection of a new historical design or production promotion. Provider live acceptance and usefulness remain separate.
 
 - Expand only after F1–F3 gates are green.
