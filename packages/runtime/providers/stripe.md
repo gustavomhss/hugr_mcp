@@ -51,6 +51,17 @@ node packages/runtime/test/refund-status-smoke.mjs
 
 The demonstration starts the stdio server from a temporary directory, follows two refund pages and checks a USD 10.00 capture with USD 3.50 confirmed, USD 2.00 pending and one failed refund of USD 4.50. It also verifies that the client cannot switch the charge.
 
+### Charge and refund identifiers
+
+Both modes of `stripe/ops_charge_refund_resolver` accept charge IDs beginning with `ch_` or `py_`, and refund IDs beginning with `re_` or `pyr_`. The charge selected by the host must still match every returned refund exactly. The connection fixes account scope, and collection continues to check mode, currency, capture and timestamps. Native identifiers, including pagination cursors, remain with the host; answers retain the same stable pseudonyms and minor-unit amounts.
+
+Primary references reviewed on 2026-12-13:
+
+- [Stripe Support identifies both charge prefixes](https://support.stripe.com/questions/getting-started-with-stripe-through-a-third-party-platform). The [Transfer example](https://docs.stripe.com/api/transfers/object) contains a `py_` destination payment, and the [Transfer Reversal example](https://docs.stripe.com/api/transfer_reversals/object) contains a `pyr_` destination payment refund.
+- In the official Go SDK at commit `0b99f5010377c2b8e029ef7ef05fede4dbee4e05`, [Transfer.DestinationPayment](https://github.com/stripe/stripe-go/blob/0b99f5010377c2b8e029ef7ef05fede4dbee4e05/transfer.go) has type `*Charge` (file blob `626b6a255f0dbd738ada7e2277713cfea8b0a45a`), and [TransferReversal.DestinationPaymentRefund](https://github.com/stripe/stripe-go/blob/0b99f5010377c2b8e029ef7ef05fede4dbee4e05/transferreversal.go) has type `*Refund` (file blob `acc43ae43f1abc3f1cc7446def5e9b4d960f2d45`).
+
+The focused [identifier regressions](./refund-identifiers.test.mjs) use synthetic responses for direct selection, PaymentIntent resolution, pagination, both answer contracts, scope refusals and encrypted replay without provider reads. They establish support for these documented identifier forms, not live qualification of an account or payment method.
+
 ## Unattended history and evidence
 
 For **stripe/account_capability_inspector**, enable host history and use [automatic collection options](./stripe.history.examples.mjs). Specify `automatic: true`, `account`, `id` and `capabilities` as ID/alias pairs. Omit the manual baseline fields. The first successful collection seeds the store and omits the tool. Subsequent sessions compare today's observation with the most recent retained observation for the same connection, account, capabilities and aliases. Changing the order of capability selections preserves continuity. Expiry or a new scope requires a fresh seed. Only capability aliases, complete coverage markers, hashed requirement keys and deadlines are saved in the value. The two dates establish no continuity between reads.

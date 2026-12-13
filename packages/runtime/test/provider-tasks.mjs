@@ -1,7 +1,9 @@
 // Offline operator examples. Only the explicit test adapters below supply records.
 // No host files, environment credentials or live transport are accepted.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { isAbsolute, join } from "node:path";
 import { tasks as fixed } from "../providers/tasks/index.mjs";
 import { refundTask } from "./refund-task.mjs";
 
@@ -38,23 +40,33 @@ assert.equal(new Set(cases.map(c => c.name)).size, 108);
 assert(!cases.some(c => tools.some(t => t.mcpName === c.name)));
 
 const [target = "--list", ...extra] = process.argv.slice(2);
-if (extra.length || !["--all", "--list"].includes(target) && !cases.some(c => c.name === target)) {
-  console.error("Use --list, --all or one exact MCP tool name.");
+const launcher = extra.length === 2 && extra[0] === "--launcher" && isAbsolute(extra[1]) ? extra[1] : undefined;
+if ((extra.length && !launcher) || (!["--all", "--list"].includes(target) && !cases.some(c => c.name === target))) {
+  console.error("Use --list, --all or one exact MCP tool name, optionally followed by --launcher ABSOLUTE_PATH.");
   process.exitCode = 1;
 } else if (target === "--list") {
   for (const { id, name } of cases) console.log(name + "\t" + tasks.get(id).question);
 } else {
   await import("tsx");
   const { exerciseProvider } = await import("./exercise-provider.mjs");
-  for (const entry of cases) {
-    const { id, name, kind } = entry;
-    if (target !== "--all" && target !== name) continue;
-    const task = tasks.get(id);
-    const { question, requires, expected } = task;
-    const { reads, identityReads, selection, args, findings, fields } = await exerciseProvider(entry, task, expected);
-    if (kind === "local" || kind === "hybrid") assert(fields.length > 0, name + " must exercise artifact import");
-    const demo = { simulatedTask: name, ...(kind && { kind, importedFields: fields }), question, requires, selection, arguments: args,
-      readsPerCollection: { provider: reads, awsIdentity: identityReads }, findings };
-    console.log(JSON.stringify(demo, null, target === "--all" ? 0 : 2));
-  }
+  let directory, packaged;
+  try {
+    if (launcher) {
+      directory = await mkdtemp(join(tmpdir(), "provider-task-preload-"));
+      const { bundleProviderTaskPreload } = await import("./exercise-provider-launcher.mjs");
+      packaged = { launcher, preload: await bundleProviderTaskPreload(directory) };
+    }
+    for (const entry of cases) {
+      const { id, name, kind } = entry;
+      if (target !== "--all" && target !== name) continue;
+      const task = tasks.get(id);
+      const { question, requires, expected } = task;
+      const { reads, identityReads, selection, args, findings, fields } = await exerciseProvider(entry, task, expected, packaged);
+      if (kind === "local" || kind === "hybrid") assert(fields.length > 0, name + " must exercise artifact import");
+      const demo = { simulatedTask: name, ...(packaged && { packagedLauncher: true, id }),
+        ...(kind && { kind, importedFields: fields }), question, requires, selection, arguments: args,
+        readsPerCollection: { provider: reads, awsIdentity: identityReads }, findings };
+      console.log(JSON.stringify(demo, null, target === "--all" ? 0 : 2));
+    }
+  } finally { if (directory) await rm(directory, { recursive: true, force: true }); }
 }

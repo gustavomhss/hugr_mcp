@@ -38,7 +38,9 @@ Component heads #43, #45, #46 and #53 are ancestors of the combined integration.
 
 ## Experimental operational decisions
 
-[PR #65](https://github.com/gustavomhss/hugr_mcp/pull/65) adds a separate checkout launcher for **38 IDs already in the 108-entry catalog**. Its [decision examples](../evidence/operational-decisions/README.md) and [provider guides](../packages/runtime/providers/README.md) describe the implemented questions and collection limits. The candidate map remains outside `qualified.ts`, the default CLI and the standalone archive; catalog lifecycle entries are unchanged.
+[PR #65](https://github.com/gustavomhss/hugr_mcp/pull/65) adds a separate checkout launcher for **38 IDs already in the 108-entry catalog**. Its [decision examples](../evidence/operational-decisions/README.md) and [provider guides](../packages/runtime/providers/README.md) describe the implemented questions and collection limits. The candidate map remains outside `qualified.ts`, the default CLI and the qualified offline archive; catalog lifecycle entries are unchanged.
+
+The later [experimental CI archive](experimental-distribution.md) packages the same launcher, including the 38 original analyses and the 70 fixed questions from [PR #67](https://github.com/gustavomhss/hugr_mcp/pull/67), for execution without the checkout or its dependencies. It has a separate package name and extracted-artifact gate. It does not add tools, implement historical designs, change qualification metadata or update the public offline release.
 
 The host can bind local records, collect scoped provider observations, or query a saved encrypted batch offline. All 38 support optional batch replay; 21 support independent evidence imports, and 13 of those support comparison checkpoints. These capabilities overlap and must not be added to one another or to the qualified-tool count. Synthetic official-client and provider checks do not establish live compatibility, independent accuracy or comparative operator effort.
 

@@ -1,0 +1,84 @@
+// Focus on untrusted archive/provenance boundaries, not analyzer semantics.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  containedPath, expectedFiles, checkArchiveListing, checkManifest, checkProjectInput, checkExperimental,
+} from "./check-experimental.mjs";
+
+const entries = expectedFiles.map(path => "package/" + path);
+const metadata = entries.map(path =>
+  (path === "package/bin/hugr-mcp-experimental.mjs" ? "-rwxr-xr-x" : "-rw-r--r--")
+  + " 0/0 1 1985-10-26 08:15 " + path);
+const manifest = {
+  name: "hugr-mcp-experimental", version: "0.1.0", private: true, license: "MIT", type: "module",
+  engines: { node: ">=22.12.0" }, bin: { "hugr-mcp-experimental": "bin/hugr-mcp-experimental.mjs" },
+  files: expectedFiles.filter(path => path !== "package.json"),
+};
+
+test("accepts only the seven declared files with safe archive modes", () => {
+  checkArchiveListing(entries.join("\n"), metadata.join("\n"));
+  checkManifest(manifest);
+});
+
+test("rejects traversal, absolute, ambiguous and non-string provenance paths before IO", () => {
+  for (const path of ["../escape", "/escape", "a/../escape", "a//b", "a/./b", "a\\b", "a\0b", "", null]) {
+    assert.throws(() => containedPath("/safe", path));
+  }
+  assert.equal(containedPath("/safe", "node_modules/.pnpm/zod@4.4.3/node_modules/zod/index.js"),
+    "/safe/node_modules/.pnpm/zod@4.4.3/node_modules/zod/index.js");
+});
+
+test("rejects duplicate files, undeclared modules and traversal before extraction", () => {
+  for (const extra of [entries[0], "package/node_modules/tsx/index.mjs", "package/../escape"]) {
+    assert.throws(() => checkArchiveListing([...entries, extra].join("\n"),
+      [...metadata, "-rw-r--r-- 0/0 1 1985-10-26 08:15 " + extra].join("\n")));
+  }
+});
+
+test("rejects symlinks, hardlinks, writable modes and substituted metadata", () => {
+  for (const mode of ["lrwxrwxrwx", "hrw-r--r--", "-rw-rw-rw-"]) {
+    assert.throws(() => checkArchiveListing(entries.join("\n"),
+      [mode + metadata[0].slice(10), ...metadata.slice(1)].join("\n")));
+  }
+  assert.throws(() => checkArchiveListing(entries.join("\n"), [metadata[1], ...metadata.slice(1)].join("\n")));
+});
+
+test("rejects package installation hooks, dependencies and a production bin identity", () => {
+  for (const key of ["scripts", "dependencies", "devDependencies", "optionalDependencies", "peerDependencies",
+    "bundledDependencies", "bundleDependencies"]) {
+    assert.throws(() => checkManifest({ ...manifest, [key]: {} }));
+  }
+  assert.throws(() => checkManifest({ ...manifest, bin: { "hugr-mcp": "bin/hugr-mcp.mjs" } }));
+});
+
+test("rejects source loaders, production registry, legacy handlers and fixture inputs", () => {
+  const decisions = new Set(["packages/stripe/src/tools/tl_ops_charge_refund_resolver/decision.ts"]);
+  checkProjectInput([...decisions][0], decisions);
+  checkProjectInput("packages/runtime/bin/local-decisions-bundle.mjs", decisions);
+  for (const name of ["artifacts", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",
+    "tasks/cloudflare", "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel"]) {
+    checkProjectInput("packages/runtime/providers/" + name + ".mjs", decisions);
+  }
+  for (const path of [
+    "packages/runtime/bin/local-decisions.mjs", "packages/runtime/src/qualified.ts",
+    "packages/stripe/src/tools/tl_ops_charge_refund_resolver/index.ts",
+    "packages/runtime/providers/stripe.examples.mjs", "packages/runtime/test/refund-status-preload.mjs",
+    "packages/runtime/providers/stripe.tasks.mjs", "packages/runtime/providers/tasks/stripe.examples.mjs",
+    "packages/runtime/providers/tasks/unreviewed.mjs", "packages/runtime/providers/tasks/supabase-build-manifest.mjs",
+    "packages/shared/src/protocol/unreviewed-loader.ts", "../elsewhere.ts",
+  ]) assert.throws(() => checkProjectInput(path, decisions));
+});
+
+test("refuses an existing acceptance filename without deleting an unrelated file", async t => {
+  const directory = await mkdtemp(join(tmpdir(), "experimental foreign output "));
+  const path = join(directory, "acceptance-receipt.json");
+  try {
+    await writeFile(path, "unrelated user file\n");
+    t.mock.method(console, "error", () => {});
+    await assert.rejects(checkExperimental(directory), /Acceptance receipt already exists/);
+    assert.equal(await readFile(path, "utf8"), "unrelated user file\n");
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
