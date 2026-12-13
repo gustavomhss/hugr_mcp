@@ -90,6 +90,8 @@ HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR accou
 
 ## Explore and contribute
 
+- [Which route would bring p95 back?](benchmarks/latency/README.md) An unreleased checkout study uses 300 real Linux job timings and seven synthetic controls. The model answered all eight tasks correctly through either MCP. Token usage depended on the workload.
+
 - [Historical-design expansion candidates](docs/expansion-candidates.md) — staged checkout-only tools, outside the stable and offline releases.
 
 - [Run 108 simulated questions](packages/runtime/providers/README.md#try-an-operator-question), [try Stripe over stdio](packages/runtime/providers/stripe.md#current-refund-status) or [automate recurring questions](packages/runtime/providers/README.md#automate-recurring-questions).
