@@ -1,0 +1,74 @@
+[
+  {
+    "id": "vercel/canary_rollback_context",
+    "source": "local",
+    "question": "Which release targets have deployment support and what setting was reported for the current stage?",
+    "scope": "One pinned project capture joins up to six stages and six aliases to twelve deployment lookups. Counts and the reported percentage retain unknowns.",
+    "gap": "A returned identity supports a reference only. The configured percentage cannot establish actual routing.",
+    "decision": "Keep the offline join and evaluate whether the local summary preserves mismatches and explicit zero settings.",
+    "evidence": "evidence/vercel/release_target_reference_snapshot.md"
+  },
+  {
+    "id": "vercel/edge_config_investigation",
+    "source": "local",
+    "question": "Which selected digest labels differ from the reference and by how many items and seconds?",
+    "scope": "One local comparison contains one reference and up to sixteen distinct metadata rows. Each comparison reports digest agreement and signed count and time differences.",
+    "gap": "Label consistency depends on host normalization. Counts and timestamps cannot establish propagation.",
+    "decision": "Retain offline comparison and test independent missing fields before considering broader collection.",
+    "evidence": "evidence/vercel/edge_config_fingerprint_snapshot.md"
+  },
+  {
+    "id": "vercel/feature_flag_deployment_state",
+    "source": "local",
+    "question": "Which baseline UI flags differ in the current release manifest?",
+    "scope": "Two scoped local manifests share a capture time and contain only banner and layout aliases. The baseline selects up to two comparisons with counts and differing names.",
+    "gap": "Missing current rows remain unknown. Confirmed absence requires an explicit state and the comparison cannot establish rollout readiness.",
+    "decision": "Keep the offline comparison and evaluate reordered manifests, omitted observations and a failed second read.",
+    "evidence": "evidence/vercel/release_flag_comparison_snapshot.md"
+  },
+  {
+    "id": "vercel/log_drain_health_check",
+    "source": "local",
+    "question": "How do the selected drains break down by configuration and reported probe result?",
+    "scope": "One dated projection supplies one to twenty-four drain aliases with configuration, source and probe states. Counts use mutually exclusive review categories.",
+    "gap": "A failed probe takes precedence over disabled configuration in these counts. A positive observation provides no evidence of ongoing delivery.",
+    "decision": "Preserve offline classification and evaluate incomplete selections and overlapping review reasons.",
+    "evidence": "evidence/vercel/log_drain_evidence_snapshot.md"
+  },
+  {
+    "id": "supabase/network_threat_view",
+    "source": "documentary",
+    "question": "Which supplied address membership comparisons are resolved?",
+    "scope": "The offline record compares up to twelve supplied address observations with up to eight supplied ranges and retains unresolved pairs.",
+    "gap": "An incomplete range selection leaves some comparisons open. Membership provides no reachability evidence.",
+    "decision": "Keep offline_snapshot only. Review documentation for the distinction between missing evidence and nonmembership.",
+    "evidence": "evidence/supabase/network_address_membership_snapshot.md"
+  },
+  {
+    "id": "aws-ec2/security_group_audit",
+    "source": "documentary",
+    "question": "Which supplied rule comparisons are determinate?",
+    "scope": "The offline record covers up to twelve selected examples and twelve supplied rules with match and unresolved summaries.",
+    "gap": "The supplied set does not establish effective access or account-wide coverage.",
+    "decision": "Preserve offline_snapshot only and retain the documented uncertainty for incomplete inputs.",
+    "evidence": "evidence/aws-ec2/ingress_rule_match_snapshot.md"
+  },
+  {
+    "id": "aws-lambda/function_url_exposure",
+    "source": "documentary",
+    "question": "Which selected Function URL records have enough supplied metadata for classification?",
+    "scope": "The offline summary covers one to twenty-four aliased function observations with at most thirty-two normalized statements per function.",
+    "gap": "Partial policy records can leave the classification indeterminate. No actual invocation is observed.",
+    "decision": "Keep offline_snapshot only and retain the documented limits on interpreting supplied metadata.",
+    "evidence": "evidence/aws-lambda/function_url_posture_snapshot.md"
+  },
+  {
+    "id": "cloudflare/campaign_ioc_investigation",
+    "source": "documentary",
+    "question": "Which supplied campaign references have corresponding issue records?",
+    "scope": "The offline description covers up to eight indicator rows and eight issue rows in a selected dataset and event, retaining unresolved associations.",
+    "gap": "Literal references do not establish causation, campaign attribution or completeness across other records.",
+    "decision": "Retain offline_snapshot only. Keep the stated dataset and event boundaries visible in the documentation.",
+    "evidence": "evidence/cloudflare/campaign_indicator_issue_snapshot.md"
+  }
+]

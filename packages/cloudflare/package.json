@@ -19,6 +19,10 @@
     "fast-check": "4.8.0"
   },
   "exports": {
+    "./pilot/worker_dependency_diagnosis": "./src/tools/tl_worker_dependency_diagnosis/collection-pilot.ts",
+    "./acquisition-read-pilot": "./src/tools/tl_sre_alert_investigation/acquisition.ts",
+    "./scope-read-pilot": "./src/tools/tl_platform_incident_triage/scope.ts",
+    "./review-read-pilot": "./src/tools/tl_incident_triage/review.ts",
     "./workload-throughput-snapshot": "./src/tools/tl_platform_incident_triage/snapshot.ts",
     "./interruption-interval-union-snapshot": "./src/tools/tl_incident_triage/snapshot.ts",
     "./worker-binding-target-snapshot": "./src/tools/tl_worker_dependency_diagnosis/snapshot.ts",

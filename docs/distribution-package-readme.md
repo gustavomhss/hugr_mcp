@@ -60,6 +60,19 @@ Names must match exactly. Missing, empty, duplicate or unknown names, unsupporte
 
 Selection does not prepare snapshot inputs or change their findings. It reduces the descriptors returned when fewer tools are selected; it does not establish token, latency or decision-quality improvements. The [selection contract](https://github.com/gustavomhss/hugr_mcp/blob/main/docs/tool-selection.md) records its separate acceptance and measurements. The [negative utility48 results](https://github.com/gustavomhss/hugr_mcp/blob/main/benchmarks/utility48/RESULTS.md) remain historical evidence for the product and sessions measured there.
 
+## Preview a filter
+
+To inspect a subset before connecting, use one of these commands.
+
+```sh
+node /absolute/path/to/package/bin/hugr-mcp.mjs --catalog --provider stripe
+node /absolute/path/to/package/bin/hugr-mcp.mjs --catalog --tools stripe_payment_attempt_outcome_snapshot,pd_dependency_reachability_snapshot
+```
+
+The provider is the exact prefix before the slash in a catalog ID. The comma-separated list takes distinct, exact MCP names without spaces. Check the returned `qualified` entries. Remove `--catalog` and keep the filter to serve that selection. Never mix these forms with each other or with `--tool`.
+
+If startup fails, run `--catalog` alone to verify the installation and check names. A filtered preview exits after printing JSON. A stdio server waits for an MCP client. For a text mode error, unset `HUGR_MCP_TEXT_MODE` or set it to `json` or `summary` in the client environment. The catalog command does not check the stdio text mode.
+
 ## What the tools do
 
 The tools analyze bounded observations supplied by the caller. They preserve known, unknown, unavailable, empty and zero values according to each tool's contract. Their findings remain available when no defensible score can be calculated. They do not collect live provider data, execute suggested remediation or open a network listener. The original live handlers, staged RDS collector, pending designs and synthetic test fixtures are not exposed.
@@ -72,7 +85,9 @@ JSON is the default text fallback. Set `HUGR_MCP_TEXT_MODE=summary` only if the 
 
 The distribution includes an external `SHA256SUMS` file and build receipt. Verify them before extracting an artifact from another location. The checksum file is unsigned; matching it detects content mismatches but does not establish the publisher's identity.
 
-Updates are manual. Stop the client, extract a verified replacement into a new directory, check its catalog and change the configured entrypoint. There is no auto-update or hosted account requirement.
+Keep the previous installation, its checksum and the working client configuration. Extract each verified update into a separate directory, even if the version label is unchanged. Check the new catalog and preview your selection. Stop the client, change the absolute entrypoint and restart. Confirm discovery and repeat a known offline call with non-sensitive data.
+
+To roll back, stop the client, restore the saved configuration including the previous absolute entrypoint and environment, and restart. Check discovery and the same call again. No account, auto-update service or data migration is required.
 
 Packaging does not establish general operational superiority, live-provider correctness or a public release. Current acceptance status and artifact provenance are recorded in the [repository's foundation gates](https://github.com/gustavomhss/hugr_mcp/blob/main/docs/foundation-gates.md). See the [distribution contract](https://github.com/gustavomhss/hugr_mcp/blob/main/docs/distribution.md) for build and validation details, and the [runtime documentation](https://github.com/gustavomhss/hugr_mcp/blob/main/packages/runtime/README.md) for tool descriptions.
 

@@ -26,6 +26,7 @@ const allowedHelpers = new Set([
 const allowedRuntimeFiles = new Set([
   "catalog.ts", "cli.ts", "qualified.ts", "registry.ts", "result-text.ts",
   "server.ts", "tool-selection.ts", "unscored-evidence.ts",
+  "offline-session.ts", "output-schema.ts", "summary-observations.ts",
 ]);
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 const posix = path => path.split(sep).join("/");
@@ -127,7 +128,8 @@ function assertProductionSource(path, inventory) {
   if (path.startsWith("packages/runtime/src/")) {
     const name = path.slice("packages/runtime/src/".length);
     if (allowedRuntimeFiles.has(name)) return;
-    if (/^candidates\/[a-z0-9-]+\.ts$/.test(name) && name !== "candidates/rds-cost.ts") return;
+    if (/^candidates\/[a-z0-9-]+\.ts$/.test(name) &&
+        !["candidates/rds-cost.ts", "candidates/rds-cost-evidence.ts", "candidates/incident-window.ts"].includes(name)) return;
   }
   const tool = inventory.tools.find(item => path.startsWith(item.path + "/"));
   if (tool?.status === "qualified" && tool.qualificationScope === "offline_snapshot"

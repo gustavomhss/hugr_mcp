@@ -70,8 +70,9 @@ function validateResult(result,name,mode,score) {
 }
 
 export async function runToolSelectionSmoke({
-  launcher=fileURLToPath(new URL("../bin/hugr-mcp.mjs",import.meta.url)),baseline,
+  launcher=fileURLToPath(new URL("../bin/hugr-mcp.mjs",import.meta.url)),baseline,compiled=false,
 }={}) {
+  const launch=compiled?[launcher,"--compiled"]:[launcher];
   assert.ok(isAbsolute(launcher));assert.equal(toolSelectionNames.length,3);
   const selectedUnscored=toolSelectionNames.map(name=>{
     const found=unscoredCases.find(c=>c.name===name);assert.ok(found,name+" unscored fixture");return found;
@@ -80,9 +81,10 @@ export async function runToolSelectionSmoke({
   const env={...process.env,HUGR_MCP_TEXT_MODE:"json"};
   delete env.NODE_OPTIONS;delete env.NODE_PATH;
   let rejectedCalls=0;
-  async function withClient(names,mode,fn) {
+  const withClient=(names,mode,fn)=>withFlags(names.flatMap(name=>["--tool",name]),mode,fn);
+  async function withFlags(flags,mode,fn) {
     const client=new Client({name:"tool-selection-smoke",version:"0.1.0"});
-    const transport=new StdioClientTransport({command:process.execPath,args:[launcher,...names.flatMap(name=>["--tool",name])],cwd,stderr:"pipe",env:{...env,HUGR_MCP_TEXT_MODE:mode}});
+    const transport=new StdioClientTransport({command:process.execPath,args:[...launch,...flags],cwd,stderr:"pipe",env:{...env,HUGR_MCP_TEXT_MODE:mode}});
     let stderr="";transport.stderr?.on("data",chunk=>{stderr+=chunk.toString();});
     try {await client.connect(transport);return await fn(client);}
     finally {await client.close();assert.equal(stderr,"");}
@@ -103,7 +105,7 @@ export async function runToolSelectionSmoke({
     rejectedCalls++;
   }
   try {
-    const catalogResult=baseline?null:await exec(process.execPath,[launcher,"--catalog"],{cwd,env,timeout:15_000});
+    const catalogResult=baseline?null:await exec(process.execPath,[...launch,"--catalog"],{cwd,env,timeout:15_000});
     if(catalogResult)assert.equal(catalogResult.stderr,"");
     const observed=baseline??{catalog:JSON.parse(catalogResult.stdout),list:null,responses:{}};
     const inventory=JSON.parse(await readFile(new URL("../../../catalog/inventory.json",import.meta.url),"utf8"));
@@ -159,24 +161,66 @@ export async function runToolSelectionSmoke({
       for(const fixture of selectedUnscored.filter(c=>c.name!==name))await rejectCall(client,fixture.name,fixture.args);
       single.push({name,tools:list.tools.length,bytes:bytes(list),sha256:sha256(list)});
     });
+    // Exercise the preview syntax against the same launcher that serves stdio.
+    // Use the global inventory as the oracle, never the preview's own names.
+    const requested=[...toolSelectionNames].reverse();
+    const filters=[
+      {flags:["--provider","stripe"],selection:{provider:"stripe"},
+        qualified:observed.catalog.qualified.filter(t=>t.id.startsWith("stripe/"))},
+      {flags:["--tools",requested.join(",")],selection:{tools:requested},
+        qualified:observed.catalog.qualified.filter(t=>requested.includes(t.name))},
+    ];
+    const previews=[];
+    for(const {flags,selection,qualified} of filters) {
+      const preview=await exec(process.execPath,[...launch,"--catalog",...flags],{cwd,env,timeout:15_000});
+      assert.equal(preview.stderr,"");
+      assert.deepEqual(JSON.parse(preview.stdout),{...selection,qualified});
+      const names=qualified.map(t=>t.name);
+      const allowed=toolSelectionScoredCases.find(([name])=>names.includes(name));
+      const denied=unscoredCases.find(c=>!names.includes(c.name));
+      assert.ok(allowed&&denied);
+      const [name,args,score]=allowed;
+      const missing=selectedUnscored.find(c=>c.name===name);
+      await withFlags(flags,"json",async client=>{
+        assert.deepEqual(await client.listTools(),{...defaultList,tools:defaultList.tools.filter(t=>names.includes(t.name))});
+        const scored=CallToolResultSchema.parse(await client.callTool({name,arguments:args}));
+        const unscored=CallToolResultSchema.parse(await client.callTool({name,arguments:missing.args}));
+        validateResult(scored,name,"json",score);
+        validateResult(unscored,name,"json");
+        assert.deepEqual(comparable(scored),comparable(observed.responses.json[name].scored));
+        assert.deepEqual(unscored,observed.responses.json[name].unscored);
+        await rejectCall(client,denied.name,denied.args);
+      });
+      previews.push({filter:flags[0],tools:names.length,invoked:name,excluded:denied.name});
+    }
     const noEcho="HUGR_SELECTION_DO_NOT_ECHO";
+    await assert.rejects(exec(process.execPath,launch,{cwd,env:{...env,HUGR_MCP_TEXT_MODE:noEcho},timeout:15_000}),error=>{
+      assert.equal(error.code,1);
+      assert.equal(error.stdout,"");
+      assert.equal(error.stderr,"HuGR MCP startup failed. Set HUGR_MCP_TEXT_MODE to json or summary, or unset it.\n");
+      return true;
+    });
     const invalid=[
+      ["--catalog","--provider",noEcho],["--tools",toolSelectionNames[0]+","+noEcho],
+      ["--tool",toolSelectionNames[0],"--provider","stripe"],
+      ["--tools",toolSelectionNames[0],"--tool",toolSelectionNames[1]],
       ["--tool"],["--tool",""],["--tool",toolSelectionNames[0],"--tool"],
       ["--tool",toolSelectionNames[0],"--tool",toolSelectionNames[0]],
       ["--tool",noEcho],["--tool",legacyName],["--tool","*"],
       ["--tool",toolSelectionNames[0],"--catalog"],["--catalog","--tool",toolSelectionNames[0]],
       ["--tool="+toolSelectionNames[0]],["--tool",toolSelectionNames[0],"--unsupported",noEcho],
     ];
-    for(const args of invalid)await assert.rejects(exec(process.execPath,[launcher,...args],{cwd,env,timeout:15_000}),error=>{
+    for(const args of invalid)await assert.rejects(exec(process.execPath,[...launch,...args],{cwd,env,timeout:15_000}),error=>{
       assert.equal(error.code,1);assert.equal(error.stdout,"");
-      assert.equal(error.stderr,"HuGR MCP startup failed. Check the local installation, qualified catalog and arguments (--catalog alone or repeated --tool <name>).\n");
+      assert.equal(error.stderr,"HuGR MCP startup failed. Check the installation and qualified names with --catalog. Use repeated --tool <name> for stdio, or one --provider <id> or --tools <name,...> filter.\n");
       for(const value of args.filter(value=>value&&!value.startsWith("--")))assert.ok(!error.stderr.includes(value),"startup must not echo argument values");
       assert.ok(!error.stderr.includes(noEcho));return true;
     });
     return {
       toolSelection:"PASS",qualified:defaultList.tools.length,selected:toolSelectionNames,textModes:2,
       descriptorsUnchanged:true,scoredCanonicalParity:true,unscoredCompleteParity:true,canonicalByteLimit:20_000,
-      selectedScoredCalls:9,selectedUnscoredCalls:9,rejectedCalls,startupRejections:invalid.length,catalogUnchanged:true,cwdIndependent:true,
+      selectedScoredCalls:9+previews.length,selectedUnscoredCalls:9+previews.length,rejectedCalls,previews,
+      startupRejections:invalid.length+1,catalogUnchanged:true,cwdIndependent:true,
       discovery:{measurement:"UTF-8 JSON bytes of the complete logical SDK tools/list result; excludes requests and transport framing",default:{tools:defaultList.tools.length,bytes:bytes(defaultList),sha256:sha256(defaultList)},single,three:{tools:selectedList.tools.length,bytes:bytes(selectedList),sha256:sha256(selectedList)}},
     };
   } finally {await rm(cwd,{recursive:true,force:true});}

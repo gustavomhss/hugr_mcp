@@ -1,6 +1,6 @@
-# Inventory status and work in progress
+# Inventory and integrated development
 
-Reconciled on **2026-12-12**, starting from main [`42ec60ed8811295cdb1f6b020f2159ffeb237fc2`](https://github.com/gustavomhss/hugr_mcp/commit/42ec60ed8811295cdb1f6b020f2159ffeb237fc2). The [canonical inventory](../catalog/inventory.json) describes lifecycle and registration. It is not a complete list of work in open pull requests.
+The [canonical inventory](../catalog/inventory.json) describes lifecycle and registration. This view also records development consolidated in [PR #52](https://github.com/gustavomhss/hugr_mcp/pull/52), without treating experimental code as qualified tools. The initial reconciliation on **2026-12-12** started from main [`42ec60ed8811295cdb1f6b020f2159ffeb237fc2`](https://github.com/gustavomhss/hugr_mcp/commit/42ec60ed8811295cdb1f6b020f2159ffeb237fc2); [PR #59](https://github.com/gustavomhss/hugr_mcp/pull/59) resolved the historical webhook rename. The earlier branch and CI observations below are preserved as provenance.
 
 ## What is integrated
 
@@ -17,9 +17,9 @@ These dimensions must not be summed into a tool total. In particular, `stripe/we
 
 The [unbuilt-design record](../designs/UNBUILT.md) explicitly preserves names and provider mixes, not full protocol specifications. `designed` records that historical triage state. Any implementation decision still needs source, scope and contract reconstruction under the [tool standard](tool-standard.md).
 
-## Work omitted by a main-only summary
+## Development consolidated in PR #52
 
-Nine draft PRs were open when this reconciliation was made. They form a related workstream with a combined integration PR; they are not nine independent sets of new tools.
+Nine draft PRs were open at the initial inspection. PR #52 consolidates their related work, including the main changes through PR #59. The eight component PRs can be closed as incorporated after the combined integration passes review and merges; this is not a claim that each component PR was merged separately. The [integration PR](https://github.com/gustavomhss/hugr_mcp/pull/52) records its current acceptance and merge state.
 
 | Workstream | PRs | Observed scope |
 | --- | --- | --- |
@@ -32,9 +32,11 @@ Nine draft PRs were open when this reconciliation was made. They form a related 
 
 At the inspected head, the [completion record](https://github.com/gustavomhss/hugr_mcp/blob/085ca467aa6489d01587d0320a7c79ee6f572eb5/evidence/agent-utility/completion/README.md) accounts for **47 earlier partial pilots, 29 additional local synthetic pilots and 32 documentary scope reviews** across the same 108 imported IDs. Thus the campaign reports **76 partial pilots and 32 scope reviews**, not 76 additional shipped tools or completed pending designs. Its [coverage check](https://github.com/gustavomhss/hugr_mcp/blob/085ca467aa6489d01587d0320a7c79ee6f572eb5/packages/runtime/test/utility/completion/runner.test.ts) reconciles seven earlier individual IDs, forty earlier grouped targets and the final 61 assignments. The [final test-only target list](https://github.com/gustavomhss/hugr_mcp/blob/085ca467aa6489d01587d0320a7c79ee6f572eb5/packages/runtime/test/utility/completion/targets.ts) contains 29 distinct executable targets; the 32 documentary reviews are not exposed there.
 
-The production `qualified.ts` file is byte-identical in the inspected main, #45 and #52, with Git blob `3023c52a5e2730daa7d8099f1e46c13fe6366606`. The #52 catalog still records 108 qualified offline IDs, the same 128 design ideas and the same broader webhook design. Its additional `connected` field marks the RDS reader as a **candidate**, not a qualified registration. That branch still had 23 unresolved historical names before the separate rename correction recorded here.
+The production `qualified.ts` file is byte-identical in the inspected main, #45 and #52, with Git blob `3023c52a5e2730daa7d8099f1e46c13fe6366606`. The integration retains 108 qualified offline IDs, the same 128 design ideas and the same broader webhook design. Its additional `connected` field marks the RDS reader as a **candidate**, not a qualified registration. The integration also retains PR #59's correction to 22 unresolved historical names and one resolved rename. No pilot, incident-window composite or connected collector is added to the production registry or standalone archive.
 
-## Pinned integration and CI observations
+Component heads #43, #45, #46 and #53 are ancestors of the combined integration. The feature parents of #44, #48, #49 and #51 are also ancestors; their divergent tips only merge an earlier main and reconcile the Sentry deploy-report test. That reconciliation is present in the combined revision, including the complete row assertions in both input orders. The components therefore contain no identified implementation left outside #52.
+
+## Historical inspection and CI observations
 
 | PR | Inspected head | Observed current-head Foundation run |
 | --- | --- | --- |
@@ -43,12 +45,12 @@ The production `qualified.ts` file is byte-identical in the inspected main, #45 
 
 Both were draft and unmerged at inspection, based on main `42ec60e`. The #52 head has parents `050a8f2a43976671fd26f0aa6eb684623f6e837b` and the inspected #45 head, establishing that #52 already integrates that current pilot work. Its history and files also contain the earlier component work. Adding the PRs' counts together would double-count it.
 
-These are observations for the pinned heads, not promises about later revisions or individual qualification. The PR links show their live state. This reconciliation neither reruns their checks nor approves or merges their changes.
+These are observations for the pinned heads, not results for later revisions or individual qualification. The subsequent integration incorporates main `358a86e` and preserves both historical rename checks and connected-variant validation. Its initial Foundation run [49043247441](https://github.com/gustavomhss/hugr_mcp/actions/runs/49043247441) failed one legacy Sentry test because an incident ID matched a substring in the report's duration. Commit [`88a0e42`](https://github.com/gustavomhss/hugr_mcp/commit/88a0e42ed90760ad86c6a44406780094962972ec) fixes the test by retaining that exact clock collision and asserting complete incident rows and both sort keys. Product code is unchanged. Final acceptance belongs to the reviewed revision and successful CI recorded in [PR #52](https://github.com/gustavomhss/hugr_mcp/pull/52), not this earlier failed run.
 
-## Overlap that needs integration review
+## Reconciled overlap
 
-- **#44 and merged #58:** both address scoped discovery. #44 supplies `--provider`, a comma-separated `--tools` selection and catalog previews; #58 supplies repeatable exact `--tool` startup selection with an unchanged global `--catalog`. The inspected #52 CLI already carries the repeatable `--tool` path alongside the older filters. Their combined validation and semantics must be reconciled; this is not untouched work to implement again.
-- **#53 and merged #56:** both address startup/distribution friction. #53 builds an optional compiled route within a trusted checkout, checks freshness and retains external SDK/Zod dependencies. #56 provides an extractable bundled archive requiring Node only. Their installation boundaries and evidence remain distinct, and #52 already contains integration work for both.
+- **#44 and merged #58:** both address scoped discovery. #44 supplies `--provider`, a comma-separated `--tools` selection and catalog previews; #58 supplies repeatable exact `--tool` startup selection with an unchanged global `--catalog`. The combined CLI validates the complete registry before selecting. Each form uses the same selected set for discovery and invocation, and mixed forms are rejected. Source, compiled and archived launchers exercise these paths through the official client.
+- **#53 and merged #56:** #53 builds an optional compiled route within a trusted checkout, checks freshness and retains external SDK/Zod dependencies. #56 provides an extractable bundled archive requiring Node only. Their installation boundaries remain distinct. The integration verifies source/compiled parity, refuses stale builds and independently checks the packaged route.
 
 ## Why the integrated count stayed at 108
 
@@ -58,5 +60,6 @@ These are observations for the pinned heads, not promises about later revisions 
 | [#56](https://github.com/gustavomhss/hugr_mcp/pull/56) | Built and accepted the standalone archive. | Catalog and qualified registry unchanged. |
 | [#57](https://github.com/gustavomhss/hugr_mcp/pull/57) | Retained the representative utility comparison, including its negative results. | Catalog and qualified registry unchanged. |
 | [#58](https://github.com/gustavomhss/hugr_mcp/pull/58) | Added explicit tool selection at startup. | Catalog and qualified registry unchanged. |
+| [#59](https://github.com/gustavomhss/hugr_mcp/pull/59) | Resolved one documented historical rename. | Unresolved names fell from 23 to 22; qualified tools and design entries were unchanged. |
 
-The 108 integrated registrations were therefore current. A project-status summary limited to those registrations omitted substantial active work, and the historical unresolved-name list contained a provable stale entry. Track integrated qualification, open implementation work, historical design ideas and resolved historical names separately before selecting more work.
+The 108 integrated registrations were therefore current. A project-status summary limited to those registrations omitted substantial development, and the historical unresolved-name list contained a provable stale entry. PR #52 incorporates the existing development without promoting its pilots or changing these qualification counts. Keep qualification, experimental implementation, historical ideas and resolved historical names separate when selecting further work.

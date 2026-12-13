@@ -9,6 +9,8 @@ Use this workflow for existing candidates and new designs. A passing package bui
 5. **Measure** baseline and candidate on comparable cases. Record unfavorable results as well as improvements. Keep bytes, tokens, API calls, latency and correctness separate.
 6. **Review and promote** only after the required gates pass. Use the [qualification record template](qualification-record-template.md) and catalog version/name/evidence fields. Verify the production registry matches qualified entries exactly.
 
+See the [agent utility pilot contracts](agent-utility.md) for task-level comparisons and the frozen imported-handler baseline.
+
 ## Batch work
 
 Use provider-sized batches with isolated changes and reproducible fixture suites. Keep the existing 108 tool IDs and 128 pending designs distinct. No blanket promotion based on counts or bulk edits. The RDS cost review is the first staged pilot; its scope is deliberately narrower than the unsupported claims in the legacy report.

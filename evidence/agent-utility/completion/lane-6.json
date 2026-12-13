@@ -1,0 +1,65 @@
+[
+  {
+    "id": "supabase/pitr_restore_readiness",
+    "source": "local",
+    "question": "Which selected times fall within the reported intervals?",
+    "scope": "One local capture pairs up to 24 target times with up to 24 inclusive intervals. Unmatched targets remain unknown under partial coverage.",
+    "gap": "The host supplies interval provenance and completeness. Membership cannot demonstrate recoverability.",
+    "decision": "Evaluate local membership summaries against direct interval review, including gaps and incomplete coverage.",
+    "evidence": "evidence/supabase/recovery_window_evidence_snapshot.md"
+  },
+  {
+    "id": "supabase/schema_deploy_gate",
+    "source": "local",
+    "question": "Where does the known applied prefix end in this plan?",
+    "scope": "Join up to 24 ordered aliases to up to 24 independently supplied application records at the same scope and capture. Omitted aliases stay unknown and only explicit negative records confirm gaps.",
+    "gap": "Plan order and reported states cannot establish actual execution order or deployment readiness.",
+    "decision": "Compare prefix and gap summaries with manual review of the same ordered observations.",
+    "evidence": "evidence/supabase/migration_sequence_evidence_snapshot.md"
+  },
+  {
+    "id": "supabase/storage_compliance_snapshot",
+    "source": "local",
+    "question": "How much do comparable storage aggregates differ in each direction?",
+    "scope": "One local selection of up to 24 declared and observed pairs retains incomplete rows and separates excess from shortfall for counts and logical bytes.",
+    "gap": "Disjointness and consistent units depend on the host. Totals cannot establish object integrity or compliance.",
+    "decision": "Evaluate local reconciliation with offsetting differences and incomplete pairs before considering wider use.",
+    "evidence": "evidence/supabase/storage_volume_reconciliation_snapshot.md"
+  },
+  {
+    "id": "vercel/firewall_incident_state",
+    "source": "documentary",
+    "question": "Which requested configuration flags agree with the supplied observations?",
+    "scope": "One offline team and project comparison preserves unknown values and separately scoped context collections of up to eight records each.",
+    "gap": "Recorded configuration cannot establish incident state or effective enforcement.",
+    "decision": "Retain offline_snapshot only. Document identity mismatches separately from confirmed differences.",
+    "evidence": "evidence/vercel/firewall_control_comparison_snapshot.md"
+  },
+  {
+    "id": "cloudflare/device_posture_triage",
+    "source": "documentary",
+    "question": "Which selected aliases have a known result for the focal rule?",
+    "scope": "One offline capture covers up to 12 selected aliases and 16 supplied results, retaining unused and unavailable context.",
+    "gap": "Missing observations do not establish a negative result. Context does not establish causation.",
+    "decision": "Keep offline_snapshot only and preserve the distinction between false and unknown results.",
+    "evidence": "evidence/cloudflare/device_posture_evidence_snapshot.md"
+  },
+  {
+    "id": "vercel/route_exposure_audit",
+    "source": "documentary",
+    "question": "Which supplied route expectations have comparable configuration observations?",
+    "scope": "Up to eight expectations and eight lookups in one offline capture, with project and route identity checks and unresolved comparisons.",
+    "gap": "Configuration differences alone cannot establish reachability or public exposure.",
+    "decision": "Retain offline_snapshot only and report comparisons within the supplied identities.",
+    "evidence": "evidence/vercel/route_configuration_comparison_snapshot.md"
+  },
+  {
+    "id": "cloudflare/dlp_violation_triage",
+    "source": "documentary",
+    "question": "Which supplied profile entries have attributable configuration evidence?",
+    "scope": "One offline profile lookup with up to eight entries and eight contextual rule records. Unresolved identities remain explicit.",
+    "gap": "Configuration records cannot establish a violation or the effectiveness of a policy.",
+    "decision": "Keep offline_snapshot only. Preserve separate profile and collection attribution in descriptive reporting.",
+    "evidence": "evidence/cloudflare/dlp_profile_configuration_snapshot.md"
+  }
+]

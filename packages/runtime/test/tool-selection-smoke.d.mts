@@ -19,9 +19,10 @@ export interface ToolSelectionReceipt {
   selectedScoredCalls:number;
   selectedUnscoredCalls:number;
   rejectedCalls:number;
+  previews:{filter:string;tools:number;invoked:string;excluded:string}[];
   startupRejections:number;
   catalogUnchanged:boolean;
   cwdIndependent:boolean;
   discovery:{measurement:string;default:DiscoveryMeasurement;single:(DiscoveryMeasurement&{name:string})[];three:DiscoveryMeasurement};
 }
-export function runToolSelectionSmoke(options?:{launcher?:string;baseline?:SelectionBaseline}):Promise<ToolSelectionReceipt>;
+export function runToolSelectionSmoke(options?:{launcher?:string;compiled?:boolean;baseline?:SelectionBaseline}):Promise<ToolSelectionReceipt>;

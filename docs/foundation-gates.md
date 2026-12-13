@@ -8,7 +8,7 @@ The completed batch46 baseline is main commit [`52972f09695f29b118cac45e72d4e062
 
 That final gate covered 108 scored and 108 unscored installation cases plus three distinction cases, in JSON and Summary modes, from an unrelated working directory with production dependencies only. Provider and runtime suites included Cloudflare **668 tests / 36 files**, runtime **190 / 46**, Vercel **607 / 37** and Sentry **969 / 26**. These are reusable baseline receipts, not results of the distribution work below.
 
-The current catalog contains **108 qualified offline implementations**, **128 historical design ideas without an identified implementation on main**, **one broader implemented-but-unqualified design linked to an existing imported ID**, **22 unresolved historical REFACTOR names** and **one resolved rename**. The broader design is not an extra tool. There are **zero remaining imported candidates** in this offline qualification campaign. The CLI's `importedCandidates` field counts imported IDs still awaiting qualification; zero does not mean an empty inventory. The [project inventory reconciliation](inventory-status.md) separately tracks existing unmerged pilots and integration work; the main catalog alone does not describe that development.
+The current catalog contains **108 qualified offline implementations**, **128 historical design ideas without an identified implementation on main**, **one broader implemented-but-unqualified design linked to an existing imported ID**, **22 unresolved historical REFACTOR names** and **one resolved rename**. The broader design is not an extra tool. There are **zero remaining imported candidates** in this offline qualification campaign. The CLI's `importedCandidates` field counts imported IDs still awaiting qualification; zero does not mean an empty inventory. The [project inventory reconciliation](inventory-status.md) separately tracks the development consolidated in PR #52; its 76 partial pilots and 32 documentary reviews cover the same imported IDs without changing their production qualification.
 
 ## Current gate decisions
 
@@ -22,6 +22,16 @@ The current catalog contains **108 qualified offline implementations**, **128 hi
 | Public publication | **NOT PUBLISHED; outside F3-P1** | This block does not publish npm packages, create a public release or promise a native executable. An accepted local archive and a public publication are separate outcomes. |
 | Live collection and network transport | **OUTSIDE THE CURRENT QUALIFICATION** | Original handlers and the staged RDS collector remain unqualified and unregistered. Network self-hosting requires its own authentication/isolation review if selected. |
 | E1+: new designs | **ELIGIBLE FOR SEPARATE SELECTION** | The offline foundation prerequisites have evidence. No new design is selected by this block. Each design still requires its own useful operator question, source/preparation accounting and individual qualification under the [tool standard](tool-standard.md). The negative representative utility result is not blanket operational approval of the 108 tools. |
+
+## Runtime and pilot integration in PR #52
+
+[PR #52](https://github.com/gustavomhss/hugr_mcp/pull/52) consolidates the work from component PRs #43, #44, #45, #46, #48, #49, #51 and #53 with the existing main. It records the final reviewed revision, required Linux CI and merge outcome. The component PRs are provenance for this combined delivery, not additional tool sets.
+
+- The production runtime retains 108 offline registrations. Provider/name-list previews, repeatable exact-name selection, conservative output-schema factoring and optional compiled checkout startup share that registry. Full findings and the canonical 20,000-byte limit remain intact.
+- Read pilots, the RDS evidence candidate, the incident-window candidate and delivery experiments remain outside the production registry and standalone archive. The RDS `connected` lifecycle is explicitly `candidate` and independent of its qualified offline snapshot.
+- Synthetic delivery comparisons preserve both favorable and unfavorable results. They do not replace the historical Utility48 study or establish live-provider behavior, model token savings or operational superiority.
+
+Closing this integration does not select a new historical design or publish a public release. Any promotion of a collection path still needs its own operator question, source configuration, evidence, utility assessment and qualification decision.
 
 ## F3-P1 scope and acceptance
 

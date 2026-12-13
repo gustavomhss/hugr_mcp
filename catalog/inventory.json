@@ -153,7 +153,14 @@
       "mcpName": "aws_rds_cost_review_snapshot",
       "contractVersion": "hugr/1",
       "qualificationScope": "offline_snapshot",
-      "evidence": "evidence/aws-rds/cost_review_snapshot.md"
+      "evidence": "evidence/aws-rds/cost_review_snapshot.md",
+      "connected": {
+        "status": "candidate",
+        "mcpName": "aws_rds_db_cost_optimizer",
+        "contractVersion": "hugr/1",
+        "qualificationScope": "provider_read_only",
+        "evidence": "evidence/aws-rds/db_cost_optimizer.md"
+      }
     },
     {
       "id": "aws-rds/db_event_log",
