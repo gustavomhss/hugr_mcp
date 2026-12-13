@@ -358,7 +358,9 @@ function describe(name, usable) {
       + (impacts.unknownAtCutoff && !impacts.impactedAtCutoff ? ""
         : " Confirmed impact at the incident cutoff " + impacts.cutoff + " affected " + services(cutoffLabels) + ".");
   }
-  if (impacts) return impacts.impacted + " services reported impacted at the observation point.";
+  if (impacts) return impacts.impacted + " services reported impacted at the observation point."
+    + " Duration, service-seconds, peak concurrency and simultaneous duration are unknown."
+    + " A one-second timeline marker locates a snapshot. Neither that marker nor a log window measures impact duration.";
   const rates = metrics("release"), counts = metrics("errors");
   if (name === "investigate_deployment_regression") return [
     rates && rates.higher + " of " + rates.compared + " matched route windows had higher error rates."
@@ -478,6 +480,11 @@ function summarize(name, c, records, detail, origin) {
   }
   const limit = detail === "evidence" ? 24 : 6;
   const decision = reviewDecision(name, usable, records, p.primary, provider);
+  if (decision?.review.kind === "bill_scenarios") {
+    const { currency, netDeltaMinor, scenarios } = decision.review;
+    explanation += " All " + scenarios.length + " selected bills are comparable. Combined change across these bills is "
+      + netDeltaMinor + " minor units of " + currency + ". Unselected providers and component details are outside this calculation.";
+  }
   const nextCheck = typeof p.check === "function" ? p.check(usable) : p.check;
   return {
     service: c.service, environment: c.environment, target: c.target, start: c.start, end: c.end,

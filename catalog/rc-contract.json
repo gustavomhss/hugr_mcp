@@ -894,14 +894,14 @@
       "name": "investigate_incident_blast_radius",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
       "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
-      "example": "0b124c9dedcfc4b99b4410b80e4087ee908727f6963847ec344cdf4d8e25be43"
+      "example": "c87c279cf9726dee01f1a96b1214279622851935600ab49429e43106cac24053"
     },
     {
       "id": "investigations/investigate_cost_anomaly",
       "name": "investigate_cost_anomaly",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
       "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
-      "example": "47e258158417aeefa75fc44303c5dab648781faa66e456b7a5ced25edbd3d43b"
+      "example": "35aafb8c7fa77b1cdbb1997f1ce731c312381be5a11d39d10d70cf250bcbcc5b"
     },
     {
       "id": "investigations/investigate_payment_failure",

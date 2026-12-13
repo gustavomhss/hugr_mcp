@@ -90,6 +90,8 @@ HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR accou
 
 ## Explore and contribute
 
+- [When do investigation results help an agent?](benchmarks/decisions/README.md) In an unreleased checkout study, both paths scored 13/15 on small synthetic decisions. On five larger follow-ups, HuGR scored 5/5 and raw MCP scored 3/5 under the same response limit.
+
 - [Which route would bring p95 back?](benchmarks/latency/README.md) An unreleased checkout study uses 300 real Linux job timings and seven synthetic controls. The model answered all eight tasks correctly through either MCP. Token usage depended on the workload.
 
 - [Historical-design expansion candidates](docs/expansion-candidates.md) — staged checkout-only tools, outside the stable and offline releases.

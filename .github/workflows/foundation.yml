@@ -160,6 +160,8 @@ jobs:
           test "$("$target/node_modules/.bin/hugr-mcp" --version)" = "1.0.1"
           node benchmarks/latency/score.mjs
           node benchmarks/latency/compare.mjs "$launcher"
+          node benchmarks/decisions/score.mjs
+          node benchmarks/decisions/compare.mjs "$launcher"
           node packages/runtime/test/stable-incident.mjs "$launcher"
           node packages/runtime/test/stable-diagnostics.mjs "$launcher"
           node packages/runtime/test/beta-smoke.mjs "$launcher"

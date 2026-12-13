@@ -96,3 +96,22 @@ test("two thousand signed entries and 64 payment events stay inside the public e
   assert.deepEqual(await read(p),{kind:"failure_overlap",unit:"order",failedOnly:24,
     overlappingUnits:24,overlappingAttempts:64,alsoOutside:0,outsideOnly:0,unknownOverlap:0});
 });
+
+test("point readings and complete selected bills explicitly state what can be inferred",async()=>{
+  for (const id of ["point","credits"]) {
+    const c=fixture(id);
+    const tool=(await investigate(c,{env:{},fetchImpl:assert.fail,run:assert.fail})).get(c.questions[0]);
+    const r=await tool.invoke({},new AbortController().signal);
+    assert(!r.isError);
+    const f=r.structuredContent.findings;
+    if (id==="point") {
+      assert.equal(f.review,undefined);
+      assert.match(f.explanation,/Duration, service-seconds, peak concurrency and simultaneous duration are unknown/);
+      assert.match(f.explanation,/log window measures impact duration/);
+    } else {
+      assert.match(f.explanation,/All 2 selected bills are comparable.*-300 minor units of USD/);
+      assert.equal(f.coverage,"partial");
+      assert(f.gaps.some(g=>g.reason==="not_selected"));
+    }
+  }
+});
