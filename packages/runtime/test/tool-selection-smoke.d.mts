@@ -19,6 +19,7 @@ export interface ToolSelectionReceipt {
   selectedScoredCalls:number;
   selectedUnscoredCalls:number;
   rejectedCalls:number;
+  previews:{filter:string;tools:number;invoked:string;excluded:string}[];
   startupRejections:number;
   catalogUnchanged:boolean;
   cwdIndependent:boolean;

@@ -22,10 +22,19 @@ async function main() {
     process.stdout.write(JSON.stringify(preview(), null, 2) + "\n");
     return;
   }
-  const server = createLocalServer(selectTools(registry, names), {textMode:readResultTextMode(process.env.HUGR_MCP_TEXT_MODE)});
+  const selected = selectTools(registry, names);
+  let textMode;
+  try {
+    textMode = readResultTextMode(process.env.HUGR_MCP_TEXT_MODE);
+  } catch {
+    process.stderr.write("HuGR MCP startup failed. Set HUGR_MCP_TEXT_MODE to json or summary, or unset it.\n");
+    process.exitCode = 1;
+    return;
+  }
+  const server = createLocalServer(selected, { textMode });
   await server.connect(new StdioServerTransport());
 }
 main().catch(() => {
-  process.stderr.write("HuGR MCP startup failed. Check the local installation, qualified catalog and arguments (--catalog alone or repeated --tool <name>).\n");
+  process.stderr.write("HuGR MCP startup failed. Check the installation and qualified names with --catalog. Use repeated --tool <name> for stdio, or one --provider <id> or --tools <name,...> filter.\n");
   process.exitCode = 1;
 });

@@ -52,7 +52,8 @@ For a checkout installation, replace only the entrypoint path with the checkout 
 | Missing or empty name | Reject startup. |
 | Duplicate or unknown name | Reject startup; do not silently deduplicate or fall back to all tools. |
 | Unsupported argument, alias or wildcard | Reject startup. Use the exact MCP name as a separate argument after `--tool`. |
-| `--catalog` combined with other arguments | Reject startup. |
+| `--catalog` combined with `--tool` | Reject startup. |
+| `--catalog --provider ID` or `--catalog --tools NAME,NAME` | Preview one filter and exit. Omit `--catalog` to serve that subset. |
 | Startup failure | Do not echo supplied arguments in the error. |
 | `tools/list` | Return complete selected descriptors in the existing alphabetical order, independent of selection order. |
 | `tools/call` | Only selected names are available; excluded names receive the existing unknown-tool error. |
