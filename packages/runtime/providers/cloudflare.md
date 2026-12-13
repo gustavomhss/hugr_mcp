@@ -47,7 +47,9 @@ the link through its coverage cutoff. A gap between membership polls does not es
 With Cloudflare DEX Read, map 1–24 device IDs to up to eight stable site aliases. Choose closed UTC minute buckets
 `start` and `end` at most 24 hours apart. Compare exact [device status buckets](https://developers.cloudflare.com/api/zero-trust/dex/devices/over-time/methods/get/)
 and associate [WARP change events](https://developers.cloudflare.com/api/zero-trust/dex/warp-change-events/methods/list/)
-by device and time. Only connected/disconnected values count. Missing or unsupported values yield partial samples.
+by device and time. A toggle must identify this account. Both `from.account_tag` and `to.account_tag`
+must match for configuration changes. Ambiguous or cross-account events abort the collection.
+Only connected/disconnected values count. Missing or unsupported values yield partial samples.
 Event aliases identify rows within this snapshot. Up to eight pages of 50 account events and 32 selected events.
 Results describe the configured cohort and aggregate buckets. They do not prove continuous connectivity.
 
@@ -88,6 +90,8 @@ With Notifications Read, collect [notification history](https://developers.cloud
 from the trigger window start through the inclusive cutoff. Supply authoritative policy triggers, destination aliases
 mapped to exact mechanism types and values, independent history ID → trigger/attempt links and receipt evidence.
 Up to eight triggers, four destinations each, 32 links, 48 receipts and eight pages of 50 account sends.
+The schema specifies 32-character limits for both IDs, while the response example uses hyphenated UUIDs.
+The reader accepts both spellings and compares the supplied strings exactly.
 Unlinked sends for the policy, unresolved links or windows older than 30 days make attempt coverage partial.
 A send alone never confirms receipt. Use partial receipt coverage if destination records are unavailable.
 
@@ -119,7 +123,7 @@ assertions stay on the host. Each discovery runs during collection. Replay uses 
   and overflow reject collection. Repeated identical pairs are allowed. Use explicit IDs to pin device identity.
 - **Posture** — Use `devices: "account_physical_devices"` for the entire current
   [physical inventory](https://developers.cloudflare.com/api/zero-trust/devices/methods/list/) of one authorized account.
-  Requires Zero Trust Read. The single cursor page must contain 1–31 unique IDs with no continuation.
+  Requires Zero Trust Read. The single cursor page must contain 1–31 unique IDs with an explicit empty `cursor` and no continuation.
   Aliases follow sorted IDs. Use full snapshots only. Supply independent roster coverage and evaluations
   for that scope. Current devices alone cannot establish past membership or assessment results.
 - **DNS** — With Zone Zone Read, replace the zone ID with `zoneId: { name: "example.org" }` to

@@ -2,7 +2,7 @@
 
 Use a team-scoped Vercel token with read access only to the resources listed below. See [Vercel REST authentication](https://vercel.com/docs/rest-api) and [Vercel's OpenAPI schema](https://openapi.vercel.sh/) for the GET operations and response fields. The [six examples](./vercel.examples.mjs) show host options, matching queries and synthetic responses. Live accounts have not been tested.
 
-Every request includes the configured `teamId`. Project collectors normally require `projectId` and a non-sensitive `project` alias. Supply host times in Unix seconds and only aliases for evidence IDs. Native timestamps are floored from milliseconds. Generated aliases use the first 24 hex characters of SHA-256 of the native ID or lowercase Git SHA. Keep raw provider responses private. Collection fails on unexpected scope, denied reads or exceeded limits, including the shared 32-request budget.
+Every request includes the configured `teamId`. Member search takes it in the path only. Other calls use a query parameter. Project collectors normally require `projectId` and a non-sensitive `project` alias. Supply host times in Unix seconds and only aliases for evidence IDs. Native timestamps are floored from milliseconds. Generated aliases use the first 24 hex characters of SHA-256 of the native ID or lowercase Git SHA. Keep raw provider responses private. Collection fails on unexpected scope, denied reads or exceeded limits, including the shared 32-request budget.
 
 ## First checks without independent records
 
@@ -23,7 +23,7 @@ Read two full production deployment details with `GET /v13/deployments/{id}` (ge
 
 ## vercel/deployment_failure_triage – direct
 
-Read `GET /v7/deployments` (getDeployments) and getDeployment for errors. Set `from` to the inclusive outcome cutoff start. End is collection start. The cohort includes up to 48 retained production deployments across pages, even those created before the interval. Cancellation is ignored. ERROR uses `buildErrorAt`, READY uses `ready`, and pending attempts use observation time. Missing outcome time or Git source makes history partial. Only use this for projects with one Git repository and retained history covering the requested period. Deleted history cannot be recovered. Revision aliases start with `r_` and deployment aliases with `d_`.
+Read `GET /v7/deployments` (getDeployments) and getDeployment for errors. Set `from` to the inclusive outcome cutoff start. End is collection start. The cohort includes up to 48 retained production deployments across pages, even those created before the interval. Cancellation is ignored. ERROR uses `buildErrorAt`, READY uses `ready`, and pending attempts use observation time. A deleted deployment, missing outcome time or missing Git SHA makes history partial. Only use this for projects with one Git repository and retained history covering the requested period. Deleted history cannot be recovered. Revision aliases start with `r_` and deployment aliases with `d_`.
 
 ## vercel/canary_health_snapshot – partial
 

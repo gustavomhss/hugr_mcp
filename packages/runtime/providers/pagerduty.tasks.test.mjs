@@ -51,6 +51,16 @@ test("no visible impacts is a point observation even if the incident has resolve
   await assert.rejects(run(health, b => { if (b.services) b.services[0].status = "operational"; }));
 });
 
+test("business impact counts only impacted rows on a complete, consistent cursor page", async () => {
+  const editPage = edit => run(health, b => { if (b.services) edit(b); });
+  const result = await editPage(b => { b.services[0].status = "not_impacted"; });
+  assert.equal(result.currentImpacts.count, 0);
+  assert.equal(result.currentImpacts.recovery, "unknown");
+  await assert.rejects(editPage(b => { delete b.limit; }));
+  await assert.rejects(editPage(b => { b.services.push({ ...b.services[0], status: "not_impacted" }); }));
+  await assert.rejects(editPage(b => { b.limit = 1; b.services.push({ ...b.services[0], id: "PBIZ3" }); }));
+});
+
 test("a missing reference cannot prove current alignment and present values never populate opening", async () => {
   const result = await run(context, b => { if (b.incident) delete b.incident.teams; });
   assert.equal(result.current.teamsVsIncident, "unknown");

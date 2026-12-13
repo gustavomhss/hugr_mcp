@@ -1,0 +1,327 @@
+[
+  {
+    "id": "cloudflare/account_security_investigation",
+    "status": "corrected",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/logs/audit"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/accounts/logs/audit/methods/list/"
+    ],
+    "note": "Audit v2 count is a string in the schema and numeric in the example. Both must match page length exactly. Verified cursor, RFC3339 range, account and actor context."
+  },
+  {
+    "id": "cloudflare/bgp_anomaly_investigation",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Host notices with prefix aliases and dated service assignments, including retained batches."
+  },
+  {
+    "id": "cloudflare/campaign_ioc_investigation",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Application event ledger, typed aliases and explicit case links. No provider enrichment."
+  },
+  {
+    "id": "cloudflare/connectivity_investigation",
+    "status": "corrected",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/dex/fleet-status/devices",
+      "GET /client/v4/accounts/{account_id}/dex/devices/{device_id}/fleet-status/over-time",
+      "GET /client/v4/accounts/{account_id}/dex/warp-change-events"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/zero-trust/dex/devices/methods/list/",
+      "https://developers.cloudflare.com/api/zero-trust/dex/devices/over-time/methods/get/",
+      "https://developers.cloudflare.com/api/zero-trust/dex/warp-change-events/methods/list/"
+    ],
+    "note": "Checked raw deviceId and deviceName, minute slots and paged device_id events. Configuration changes now verify both nested account tags. Toggles use the top-level tag."
+  },
+  {
+    "id": "cloudflare/device_posture_triage",
+    "status": "corrected",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/devices/posture/{rule_id}",
+      "GET /client/v4/accounts/{account_id}/devices/physical-devices/{device_id}",
+      "GET /client/v4/accounts/{account_id}/devices/physical-devices"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/zero-trust/devices/posture/rules/methods/get/",
+      "https://developers.cloudflare.com/api/zero-trust/devices/methods/get/",
+      "https://developers.cloudflare.com/api/zero-trust/devices/methods/list/",
+      "https://developers.cloudflare.com/logs/logpush/logpush-job/datasets/account/device_posture_results/"
+    ],
+    "note": "Added device fields and explicit terminal cursor to roster projections. The rule and physical device verify identity only. Evaluation versions and history come from the host."
+  },
+  {
+    "id": "cloudflare/dlp_violation_triage",
+    "status": "corrected",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/dlp/profiles/{profile_id}"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/zero-trust/dlp/profiles/methods/get/",
+      "https://developers.cloudflare.com/cloudflare-one/data-loss-prevention/dlp-policies/"
+    ],
+    "note": "Added custom profile and entry types, regex and timestamps. Embedded enabled and Luhn fields are deprecated. Gateway references require independent records."
+  },
+  {
+    "id": "cloudflare/dns_incident_triage",
+    "status": "corrected",
+    "operations": [
+      "GET /client/v4/zones",
+      "GET /client/v4/zones/{zone_id}",
+      "GET /client/v4/zones/{zone_id}/dns_records"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/zones/methods/list/",
+      "https://developers.cloudflare.com/api/zones/methods/get/",
+      "https://developers.cloudflare.com/api/dns/records/methods/list/"
+    ],
+    "note": "Added zone and DNS record attributes. Verified account.id and name discovery, zone ownership, name.exact plus type filtering, content and offset totals. Desired records are local."
+  },
+  {
+    "id": "cloudflare/emergency_network_triage",
+    "status": "corrected",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/magic/routes",
+      "GET /client/v4/accounts/{account_id}/magic/gre_tunnels",
+      "GET /client/v4/accounts/{account_id}/magic/ipsec_tunnels"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/magic-transit/routes/methods/list/",
+      "https://developers.cloudflare.com/api/magic-transit/gre-tunnels/methods/list/",
+      "https://developers.cloudflare.com/api/magic-transit/ipsec-tunnels/methods/list/"
+    ],
+    "note": "Completed Magic route and tunnel projections. Checked nexthop, GRE and IPsec endpoint fields and optional customer_endpoint. Prior state is supplied or retained."
+  },
+  {
+    "id": "cloudflare/identity_incident_triage",
+    "status": "corrected",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/access/identity_providers",
+      "GET /client/v4/accounts/{account_id}/access/apps"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/zero-trust/identity-providers/methods/list/",
+      "https://developers.cloudflare.com/api/zero-trust/access/applications/methods/list/"
+    ],
+    "note": "Added application type and domain. Verified UUIDs, paged totals and allowed_idps. Missing provider requires a complete list. Omitted application choices stay unknown."
+  },
+  {
+    "id": "cloudflare/incident_triage",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Host monitor coverage intervals or measured duration buckets. Unknown spans remain gaps."
+  },
+  {
+    "id": "cloudflare/platform_incident_triage",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Host queue balances, flow counts and optional cumulative checkpoints. No analytics response."
+  },
+  {
+    "id": "cloudflare/sre_alert_investigation",
+    "status": "corrected",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/alerting/v3/history"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/alerting/history/methods/list/"
+    ],
+    "note": "Used compact 32-character history and policy IDs from the schema. Tested hyphenated examples too. Checked sent, mechanism_type, mechanism and paged totals."
+  },
+  {
+    "id": "cloudflare/threat_triage",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Host message aliases and recorded verdicts, including retained batches. No URL lookup."
+  },
+  {
+    "id": "cloudflare/waf_incident_triage",
+    "status": "corrected",
+    "operations": [
+      "GET /client/v4/zones/{zone_id}",
+      "GET /client/v4/zones/{zone_id}/rulesets/{ruleset_id}/versions/{ruleset_version}",
+      "GET /client/v4/zones/{zone_id}/rulesets/{ruleset_id}"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/zones/methods/get/",
+      "https://developers.cloudflare.com/api/rulesets/versions/methods/get/",
+      "https://developers.cloudflare.com/api/rulesets/methods/get/"
+    ],
+    "note": "Added rule and ruleset timestamps and versions. Checked zone, phase, kind, rule IDs, enabled and action. Omitted actions stay pending."
+  },
+  {
+    "id": "cloudflare/waf_rule_investigation",
+    "status": "local",
+    "operations": [],
+    "sources": [
+      "https://developers.cloudflare.com/api/firewall/waf/packages/groups/methods/list/"
+    ],
+    "note": "Local approved and current group modes. The legacy API documents on and off. The default_off review label is local."
+  },
+  {
+    "id": "cloudflare/weekly_threat_landscape",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Host percentages, volumes or declared disjoint partitions for two periods. No Radar response."
+  },
+  {
+    "id": "cloudflare/worker_dependency_diagnosis",
+    "status": "corrected",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/workers/scripts/{script_name}/versions",
+      "GET /client/v4/accounts/{account_id}/workers/scripts/{script_name}/versions/{version_id}",
+      "GET /client/v4/accounts/{account_id}/d1/database/{database_id}",
+      "GET /client/v4/accounts/{account_id}/storage/kv/namespaces/{namespace_id}"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/workers/legacy/scripts/versions/methods/list/",
+      "https://developers.cloudflare.com/api/workers/legacy/scripts/versions/methods/get/",
+      "https://developers.cloudflare.com/api/d1/methods/get/",
+      "https://developers.cloudflare.com/api/kv/namespaces/methods/get/"
+    ],
+    "note": "Added KV title. Verified newest items[0], resources.bindings, D1 database_id and deprecated id, KV namespace_id and separate uuid or id lookups. Approvals are local."
+  },
+  {
+    "id": "sentry/alert_noise_audit",
+    "status": "corrected",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/events/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/explore/query-explore-events-in-table-format/",
+      "https://docs.sentry.io/api/pagination/",
+      "https://docs.sentry.io/concepts/search/searchable-properties/logs/"
+    ],
+    "note": "Added Explore data and meta envelopes and Link pagination. Sender receipt tags are application-defined strings. Explicit partial scans abort."
+  },
+  {
+    "id": "sentry/deploy_regression_report",
+    "status": "corrected",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/events/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/explore/query-explore-events-in-table-format/",
+      "https://docs.sentry.io/api/pagination/",
+      "https://docs.sentry.io/concepts/search/searchable-properties/logs/"
+    ],
+    "note": "Checked project, environment, timestamp and typed custom tags. Added Explore metadata and rejected explicit ingestion gaps. Request outcomes require instrumentation."
+  },
+  {
+    "id": "sentry/error_backlog_overview",
+    "status": "corrected",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/",
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/{issue_id}/events/",
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/{issue_id}/activities/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/events/list-an-organizations-issues/",
+      "https://docs.sentry.io/api/events/list-an-issues-events/",
+      "https://docs.sentry.io/api/events/list-an-issues-activity/",
+      "https://docs.sentry.io/api/pagination/",
+      "https://docs.sentry.io/concepts/search/searchable-properties/issues/"
+    ],
+    "note": "Updated list Link headers and activity object. Checked limit, per_page, nullable lastSeen, assignedTo, error filtering and the 100-activity cap."
+  },
+  {
+    "id": "sentry/incident_triage",
+    "status": "checked",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/workflows/{workflow_id}/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/monitors/fetch-an-alert/"
+    ],
+    "note": "Verified optional workflow lookups against string organizationId, alert type and ID. HTTP 404 remains unknown. Other report inputs are local."
+  },
+  {
+    "id": "sentry/issue_triage_and_forensics",
+    "status": "corrected",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/{issue_id}/",
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/{issue_id}/events/",
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/{issue_id}/events/{event_id}/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/events/retrieve-an-issue/",
+      "https://docs.sentry.io/api/events/list-an-issues-events/",
+      "https://docs.sentry.io/api/events/retrieve-an-issue-event/",
+      "https://docs.sentry.io/api/pagination/"
+    ],
+    "note": "Separated detail objects from paged event lists. Checked collapse=adjacentEvents, eventID, projectID, groupID and fractional dateCreated."
+  },
+  {
+    "id": "sentry/latency_spike_investigation",
+    "status": "corrected",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/events/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/explore/query-explore-events-in-table-format/",
+      "https://docs.sentry.io/api/pagination/",
+      "https://docs.sentry.io/concepts/search/searchable-properties/spans/"
+    ],
+    "note": "Added Explore metadata and duration units. Verified spans query, transaction.span_id, span.op and span.duration. Explicit partial scans abort."
+  },
+  {
+    "id": "sentry/postmortem_builder",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Host incident transitions or timestamped summaries with independent provenance and potential conflicts."
+  },
+  {
+    "id": "sentry/pre_deploy_baseline_snapshot",
+    "status": "corrected",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/releases/{version}/",
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/releases/retrieve-an-organizations-release/",
+      "https://docs.sentry.io/api/events/list-an-organizations-issues/",
+      "https://docs.sentry.io/api/pagination/"
+    ],
+    "note": "Used integer project IDs from release detail and string IDs from issue rows. Verified release version, then scoped issue queries. Modelled Link cursors with the documented numeric components. Extra pages bound counts."
+  },
+  {
+    "id": "sentry/prevent_security_context",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Host repository aliases and existing labels in batches or flattened rows. No scan or API response."
+  },
+  {
+    "id": "sentry/release_regression_analysis",
+    "status": "corrected",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/",
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/{issue_id}/",
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/{issue_id}/events/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/events/list-an-organizations-issues/",
+      "https://docs.sentry.io/api/events/retrieve-an-issue/",
+      "https://docs.sentry.io/api/events/list-an-issues-events/",
+      "https://docs.sentry.io/api/pagination/"
+    ],
+    "note": "Corrected list links for discovery and per-issue events. Verified empty query, shortIdLookup, environment tags and project identity. Transitions and baseline are local."
+  },
+  {
+    "id": "sentry/replay_evidence_harvest",
+    "status": "local",
+    "operations": [],
+    "sources": [],
+    "note": "Synthetic lists or toy CI records only. No real replay or provider response."
+  }
+]

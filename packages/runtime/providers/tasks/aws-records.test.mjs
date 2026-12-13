@@ -91,6 +91,22 @@ test("allocation requested amount and time must match the version sample",async 
   await assert.rejects(run(allocation,null,r => { delete r.AllocatedProvisionedConcurrentExecutions; }));
 });
 
+test("provider fixtures retain required fields even when the answer redacts them",async () => {
+  await run(urls,null,r => {
+    assert.match(r.FunctionUrl,/^https:\/\/[a-z0-9]+\.lambda-url\.us-east-1\.on\.aws\/$/);
+    assert.ok(Date.parse(r.CreationTime) <= Date.parse(r.LastModifiedTime));
+  });
+  await run(guard,null,(r,input) => {
+    for (const f of r.Findings) {
+      assert.equal(f.Arn,`arn:aws:guardduty:${f.Region}:${f.AccountId}:detector/${input.DetectorId}/finding/${f.Id}`);
+      assert.ok(Date.parse(f.CreatedAt) <= Date.parse(f.UpdatedAt));
+      assert.equal(f.SchemaVersion,"2.0");
+      assert.equal(f.Resource.ResourceType,"AccessKey");
+      assert.equal(f.Type,"Recon:IAMUser/UserPermissions");
+    }
+  });
+});
+
 test("declarations retain supporting aliases without URLs or raw statements",async () => {
   const answer = await run(urls,o => {
     o.policies.functions[0].statements.push({id:"second",effect:"Allow",action:"function",applicability:"broad"});
@@ -161,6 +177,9 @@ test("GuardDuty unknown prior severity differs from a new entry or missing curre
   const uncertain = await run(guard,o => { o.previous.findings.shift(); o.previous.complete = false; });
   assert.equal(uncertain.rows[0].state,"unknown_history");
   await assert.rejects(run(guard,null,r => { r.Findings[0].Id = "extra"; }));
+  await assert.rejects(run(guard,null,r => { delete r.Findings[0].Arn; }));
+  await assert.rejects(run(guard,null,r => { r.Findings[0].Arn = r.Findings[1].Arn; }));
+  await assert.rejects(run(guard,null,r => { r.Findings[0].Arn = r.Findings[0].Arn.replace("detector/","detector/other"); }));
   await assert.rejects(run(guard,null,r => { r.Findings[0].AccountId = "123456789013"; }));
 });
 

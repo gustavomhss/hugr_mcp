@@ -16,7 +16,7 @@ export const tasks = {
     async mock({ path }) {
       if (path !== "/v1/accounts/acct_A/capabilities") throw Error("unexpected account");
       const row = (id, deadline) => ({
-        object: "capability", id, requested: true, account: "acct_A",
+        object: "capability", id, requested: true, account: "acct_A", status: "inactive",
         requirements: { currently_due: ["company.tax_id"], current_deadline: deadline },
       });
       return { headers: new Headers(), body: { object: "list", url: path, has_more: false,
@@ -42,7 +42,9 @@ export const tasks = {
       const response = await examples[cancellation].mock(request);
       const [ended] = response.body.data;
       ended.start_date = now - 1500000;
-      response.body.data.push({ ...ended, id: "sub_B", status: "active", ended_at: null });
+      const items = { ...ended.items, url: "/v1/subscription_items?subscription=sub_B",
+        data: [{ ...ended.items.data[0], id: "si_B", subscription: "sub_B" }] };
+      response.body.data.push({ ...ended, id: "sub_B", items, status: "active", ended_at: null });
       return response;
     },
     expected: { decision: "threshold_met", "baseline.population": 2, "baseline.cancellations": 0,

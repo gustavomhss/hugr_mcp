@@ -12,6 +12,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createLocalServer } from "../src/server.ts";
 import { collectBatch, evidenceTemplates, providerSchemas, replayBatch } from "../providers/session.mjs";
+import { caller, checkCommand, checkRequest } from "./reviewed-operations.mjs";
 
 // Fixed questions exercise their own scoped imports in exercise-provider.
 const schemas = providerSchemas().filter(s => !s.kind);
@@ -51,7 +52,8 @@ async function exercise(id, sample, directory, fields = []) {
   } else config.history = { directory, snapshotTtlSeconds: 120 };
   const { registry, seeded } = await collectBatch(config, {
     env, clock: () => now * 1000,
-    async fetchImpl(url) {
+    async fetchImpl(url, init) {
+      checkRequest(id, url, init);
       const query = Object.fromEntries(url.searchParams);
       for (const k in query) {
         const values = url.searchParams.getAll(k);
@@ -62,8 +64,9 @@ async function exercise(id, sample, directory, fields = []) {
     },
     async run(_, args) {
       const [service, operation] = args;
+      checkCommand(id, service, operation);
       const input = JSON.parse(args.at(-1));
-      const body = service === "sts" ? { Account: accountId } : await mock({ service, operation, input });
+      const body = service === "sts" ? caller(accountId) : await mock({ service, operation, input });
       return { stdout: JSON.stringify(body) };
     },
   });

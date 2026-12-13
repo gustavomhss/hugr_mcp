@@ -31,7 +31,8 @@ Each selection needs only the relevant read permissions. The four tasks accept a
 - **dlp_violation_triage** reads the [DLP profile](https://developers.cloudflare.com/api/zero-trust/dlp/profiles/methods/get/)
   with Zero Trust Read. Bind the profile UUID and approval version. Import `approved` (up to 24 required
   enabled entries and 24 rule IDs) and `references` (up to 64 independently verified Gateway references).
-  A disabled entry fails even with validation. Only explicit Luhn configuration confirms validation here.
+  The collector uses the deprecated embedded `entries`, `enabled` and `pattern.validation` fields.
+  It requires the embedded list. A disabled entry fails even with validation. Only explicit Luhn configuration confirms validation here.
   Missing validation metadata stays pending. Only complete reference evidence supports a negative by omission.
   Compare capture times separately. The review cannot establish detection effectiveness.
 - **emergency_network_triage** uses Magic WAN Read or Magic Transit Read for
@@ -64,6 +65,7 @@ The backticked fields below can be imported via the host evidence file.
   Conflicting verdicts remain inconclusive. No message content or URL is used.
 - **waf_rule_investigation** uses `approved` and `current` (48 each) for the same zone and selected package.
   This preserves historical evidence for the [deprecated legacy WAF group API](https://developers.cloudflare.com/api/firewall/waf/packages/groups/methods/list/).
+  Its group modes are `on` and `off`. The additional `default_off` label is local review metadata.
   A one-sided group is unpaired. No removal or enforcement is inferred.
 - **weekly_threat_landscape** uses `previous` and `current` for equal, non-overlapping windows.
   Bind one series alias to an identical dimension, filter, source and unit across both periods.
@@ -139,6 +141,6 @@ replaces the ledger and is required to correct earlier rows or recover complete 
   inside `references.rows`. Supply an exhaustive list of up to 64 explicit DLP profile UUIDs for that rule,
   or null if unavailable. A verified empty list is negative. Keep the approved requirements, profile
   permission, source identity, capture time and coverage declaration. The collector checks membership
-  without interpreting traffic expressions. [Gateway reusable expressions](https://developers.cloudflare.com/api/resources/zero_trust/subresources/gateway/subresources/profiles/methods/create/)
+  without interpreting traffic expressions. [Gateway reusable expressions](https://developers.cloudflare.com/api/zero-trust/gateway/profiles/methods/list/)
   and the [DLP Profile selector](https://developers.cloudflare.com/cloudflare-one/data-loss-prevention/dlp-policies/)
   are different resources. A separate rule export is still required.

@@ -43,7 +43,7 @@ test("Group pages require distinct cursors, exact IDs and scoped counts", async 
   const page = (r, p, q) => {
     if (!p.endsWith("ag_target/projects")) return;
     if (q.next === "next") {
-      r.projects = [{ projectId: "prj_c", role: "PROJECT_VIEWER" }];
+      r.projects = [{ ...r.projects[0], project: { name: "c" }, projectId: "prj_c", role: "PROJECT_VIEWER" }];
       r.pagination.count = 1;
     } else r.pagination.next = "next";
   };
@@ -80,7 +80,7 @@ test("Alias identity, revision and deployment are independent", async () => {
   const key = "canary_rollback_context";
   const answer = await run(key, undefined, (r, p) => {
     if (p.includes("/aliases/")) r.deploymentId = null;
-    if (p.endsWith("/dpl_a")) r.gitSource = {};
+    if (p.endsWith("/dpl_a")) delete r.gitSource.sha;
   });
   assert.deepEqual(answer.rows.map(r => r.state), ["inconclusive", "inconclusive"]);
   await assert.rejects(run(key, undefined, (r, p) => { if (p.endsWith("/dpl_b")) r.projectId = "prj_other"; }));
@@ -93,7 +93,7 @@ test("Checks use the latest attempt only within the designated deployment", asyn
     if (r.runs) {
       const b = r.runs[1];
       r.runs = [b, { ...b, id: "retry", createdAt: b.createdAt + 10000,
-        startedAt: b.startedAt + 10000, completedAt: b.startedAt + 70000, conclusion: "succeeded" }];
+        startedAt: b.startedAt + 10000, updatedAt: b.startedAt + 70000, completedAt: b.startedAt + 70000, conclusion: "succeeded" }];
     }
   });
   assert.equal(result.rows[0].result, "missing");
@@ -124,7 +124,7 @@ test("Partial flag discovery cannot establish additions and arbitrary values nev
   assert.equal(result.rows[0].before, "unknown");
   assert.equal(result.rows[1].state, "unverified");
   await assert.rejects(run(key, o => { o.plan.environment = "staging"; }));
-  await assert.rejects(run(key, undefined, r => { if (r.status) r.status.projectId = "prj_other"; }));
+  await assert.rejects(run(key, undefined, r => { if (r.flags) r.status.projectId = "prj_other"; }));
 });
 
 test("Historical approval joins exclude future approvals, incomplete records and wrong projects", async () => {

@@ -127,6 +127,16 @@ test("expired plans fail before AWS and missing allocations remain unresolved", 
   });
   assert.equal(answer.bindings[0].status, "missing");
 });
+test("conflicting rows for one allocation cannot confirm either interface", async () => {
+  const answer = await run(eip, {}, () => ({
+    Addresses: ["eni-11111111", "eni-22222222"].map((NetworkInterfaceId) => ({
+      AllocationId: "eipalloc-bbbbbbbb", NetworkInterfaceId,
+    })),
+  }));
+  assert.equal(answer.bindings[1].status, "ambiguous");
+  assert.equal(answer.bindings[1].rows, 2);
+  assert.equal(answer.bindings[1].actual, null);
+});
 test("network identity mismatch fails and duplicate inventory leaves pair unresolved", async () => {
   const {
     NetworkInterfaces: [a, b],
@@ -166,7 +176,8 @@ test("policy version and account identity, URL-encoded clauses and ignored condi
           Statement: {
             Effect: "Allow",
             Action: VersionId === "v1" ? "S3:getObjec?" : "s3:List*",
-            Condition: { hidden: "private" },
+            Resource: "*",
+            Condition: { StringEquals: { "aws:username": "private" } },
           },
         }),
       ),
@@ -312,7 +323,7 @@ test("host-approved literal catalog unions both versions, folds case and never e
   const mock =
     (actions) =>
     ({ input: { VersionId } }) => ({
-      PolicyVersion: { VersionId, Document: { Statement: { Effect: "Allow", Action: actions[VersionId] } } },
+      PolicyVersion: { VersionId, Document: { Statement: { Effect: "Allow", Action: actions[VersionId], Resource: "*" } } },
     });
   const result = await run(
     policy,

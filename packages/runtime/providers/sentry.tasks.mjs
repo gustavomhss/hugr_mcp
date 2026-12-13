@@ -1,3 +1,4 @@
+import { page, table } from "./sentry.mock.mjs";
 import { examples } from "./sentry.examples.mjs";
 
 const deploy = "sentry/deploy_regression_report", alerts = "sentry/alert_noise_audit";
@@ -5,13 +6,12 @@ const latency = "sentry/latency_spike_investigation", issues = "sentry/release_r
 const {organization,projectId,environment,start,end} = examples[latency].options;
 const common = {organization,projectId,environment,start,end};
 const logs = {...common,projectSlug:"shop",marker:"record_kind",fields:"semantic"};
-const headers = ()=>new Headers({link:'<https://sentry.io/>; rel="next"; results="false"'});
 function receipts(rows) {
   const data = rows.map((attributes,i)=>({
     project:"shop",environment:"prod",timestamp:new Date((start+i)*1000).toISOString(),
     ...Object.fromEntries(Object.entries(attributes).map(([name,v])=>["tag["+name+", string]",v])),
   }));
-  return {body:{data},headers:headers()};
+  return table(data);
 }
 
 export const tasks = {
@@ -53,7 +53,7 @@ export const tasks = {
           "transaction.span_id":String((early ? 1 : 21)+i).padStart(16,"0"),
           "span.duration":cart ? (early ? 100 : 200) : 50};
       });
-      return {body:{data},headers:headers()};
+      return table(data);
     },
     question:"Did sampled p95 rise under the baseline route mix?",
     requires:"HTTP transaction spans for both halves of the interval. No manual buckets or route list.",
@@ -65,7 +65,7 @@ export const tasks = {
     options:{...common,release:"v2",issues:"occurrences_only"},
     async mock(request) {
       if (request.path==="/api/0/organizations/acme/issues/") {
-        return {body:[{id:"77",project:{id:"123"},status:"resolved"}],headers:headers()};
+        return page([{id:"77",project:{id:"123"},status:"resolved"}],request.path);
       }
       return examples[issues].mock(request);
     },

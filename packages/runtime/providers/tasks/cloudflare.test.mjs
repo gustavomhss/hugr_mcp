@@ -97,7 +97,7 @@ test("a second IdP page prevents a false absence and incomplete pagination rejec
   assert.equal(absent.referencesUnavailable.length, 1);
   const present = await run(id, undefined, (body, path, query) => {
     if (!path.endsWith("/identity_providers")) return;
-    body.result = [{ id: "00000000-0000-4000-8000-00000000000" + (query.page === "1" ? "2" : "1") }];
+    body.result = [{ type: "onetimepin", config: {}, name: "Example", id: "00000000-0000-4000-8000-00000000000" + (query.page === "1" ? "2" : "1") }];
     body.result_info = { page: Number(query.page), count: 1, per_page: 1, total_count: 2 };
   });
   assert.deepEqual(present.onlyReferenceMissing, []);

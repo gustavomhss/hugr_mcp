@@ -148,7 +148,7 @@ test("pair decisions before nomination and after cutoff cannot close reviews", a
   );
 });
 test("presence keeps false and zero, suppresses field values, rejects wrong service", async () => {
-  for (const value of [false, 0, "private_value"]) {
+  for (const value of [false, 0, "private_value", { value: false }, { value: ["private_value"] }]) {
     const result = await execute("required_field_audit", undefined, (b) => {
       if (b.custom_fields?.length) b.custom_fields[0].value = value;
       if (b.service) delete b.service.teams;
@@ -162,6 +162,9 @@ test("presence keeps false and zero, suppresses field values, rejects wrong serv
       if (b.service) b.service.id = "Z";
     }),
   );
+  await assert.rejects(execute("required_field_audit", undefined, b => {
+    if (b.custom_fields?.length) b.custom_fields[0].value = { value: null, unexpected: true };
+  }));
 });
 test("publication matching requires exact incident, channel, promise and cutoff", async () => {
   const result = await execute("status_post_ready", (o, now) => {

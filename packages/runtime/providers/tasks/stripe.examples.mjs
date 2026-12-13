@@ -45,11 +45,12 @@ export const tasks = {
     ...base, question: "Which pending authorizations came before or after the cancellation?",
     requires: "Supply dated card state changes. Creation times cannot establish when settlement occurred.",
     options: { ...range, card: "ic_A", history: [{ card: "ic_A", at: now - 7200, state: "canceled" }] },
-    expected: { "pending.0.relation": "unlinked", "pending.1.relation": "after", "pending.2.relation": "before" },
-    async mock({ path }) {
-      if (path !== "/v1/issuing/authorizations") throw Error("unexpected");
+    expected: { "pending.0.relation": "after", "pending.1.relation": "after", "pending.2.relation": "before" },
+    async mock({ path, query }) {
+      if (path !== "/v1/issuing/authorizations" || query.card !== "ic_A") throw Error("unexpected");
       return list(path, [0, 3600, 10800].map(offset => ({ id: "iauth_" + offset, object: "issuing.authorization",
-        currency: "usd", card: offset ? "ic_A" : null, created: now - offset, status: "pending" })));
+        currency: "usd", card: { id: "ic_A", object: "issuing.card", livemode: false, status: "canceled" },
+        created: now - offset, status: "pending" })));
     },
   },
   "stripe/dispute_portfolio_review": {

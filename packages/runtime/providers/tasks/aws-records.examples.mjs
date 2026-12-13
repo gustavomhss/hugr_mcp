@@ -9,7 +9,9 @@ const events = Array.from({length:24},(_,i) => ({
 }));
 const reference = {id:"X",type:"finding"};
 const first = {id:"A",complete:true,refs:[reference]};
-const selected = ["A","B"].map(id => ({id,findingId:"alert"+id}));
+const detectorId = "1234567890abcdef1234567890abcdef";
+const selected = ["A","B"].map(id => ({id,findingId:id.toLowerCase().repeat(32)}));
+const macieIds = ["A","B","C"].map((id,i) => ({id,findingId:"abcd1234-e5f6-4567-abcd-00000000000"+i}));
 const filters = {status:["ACTIVE"],severity:["HIGH"],fixAvailable:["YES"],exploitAvailable:["NO"]};
 const ticket = {status:"ACTIVE",severity:"HIGH",fixAvailable:"YES",exploitAvailable:"NO"};
 function fixture(service,operation,make) {
@@ -46,6 +48,8 @@ export const tasks = {
     question:"Which selected function has only one of the two broad declarations?",
     requires:"Normalize resource policy statements for each unqualified function and attest completeness. Effective access is outside scope.",
     mock:fixture("lambda","get-function-url-config",({FunctionName}) => ({
+      FunctionUrl:"https://"+FunctionName.at(-1).repeat(26)+".lambda-url.us-east-1.on.aws/",
+      CreationTime:"2023-11-10T00:00:00.000+0000",LastModifiedTime:"2023-11-11T00:00:00.000+0000",
       AuthType:"NONE",FunctionArn:"arn:aws:lambda:us-east-1:123456789012:function:"+FunctionName,
     })),
     expected:{"rows.0.state":"url_only","rows.0.urlAllows":["onlyUrl"],"rows.1.state":"absent"},
@@ -77,25 +81,28 @@ export const tasks = {
   },
   "aws-security-ext/macie_finding_summary":{
     now,query:{},options:{complete:true,minimum:"High",
-      selected:[...selected,{id:"C",findingId:"alertC"}],
+      selected:macieIds,
       buckets:[{id:"A",name:"sample-a",threshold:3},{id:"B",name:"sample-b",threshold:3}]},
     question:"Could the existing alert with missing attribution change either bucket's threshold result?",
     requires:"Select existing Macie alert IDs, map aliases to buckets and declare whether this list covers the review.",
     mock:fixture("macie2","get-findings",({findingIds}) => ({
       findings:findingIds.map(id => ({...aws,id,severity:{description:"High"},
-        resourcesAffected:id === "alertC" ? {} : {s3Bucket:{name:"sample-a"}}})),
+        resourcesAffected:id === macieIds[2].findingId ? {} : {s3Bucket:{name:"sample-a"}}})),
     })),
     expected:{"buckets.0.state":"indeterminate","buckets.0.review.0.id":"C","buckets.0.review.0.missing":["bucket"],
       "buckets.1.state":"below","buckets.1.maximum":1},
   },
   "aws-security/guardduty_finding_details":{
-    now,query:{},options:{cutoff:7,selected,detectorId:"sample",previous:{...aws,detectorId:"sample",at:now-3600,complete:true,
-      findings:[{findingId:"alertA",severity:6},{findingId:"alertB",severity:8}]}},
+    now,query:{},options:{cutoff:7,selected,detectorId,previous:{...aws,detectorId,at:now-3600,complete:true,
+      findings:[{findingId:selected[0].findingId,severity:6},{findingId:selected[1].findingId,severity:8}]}},
     question:"Which selected GuardDuty alerts crossed seven since the last review?",
     requires:"Provide stable alert IDs and the prior detector review including coverage. No search for additional alerts.",
-    mock:fixture("guardduty","get-findings",({FindingIds}) => ({
+    mock:fixture("guardduty","get-findings",({DetectorId,FindingIds}) => ({
       Findings:FindingIds.map(Id => ({Id,AccountId:aws.accountId,Region:aws.region,
-        Severity:Id === "alertA" ? 7 : 8,UpdatedAt:new Date((now-30)*1000).toISOString()})),
+        Arn:`arn:aws:guardduty:${aws.region}:${aws.accountId}:detector/${DetectorId}/finding/${Id}`,
+        Type:"Recon:IAMUser/UserPermissions",Resource:{ResourceType:"AccessKey"},SchemaVersion:"2.0",
+        CreatedAt:new Date((now-7200)*1000).toISOString(),
+        Severity:Id === selected[0].findingId ? 7 : 8,UpdatedAt:new Date((now-30)*1000).toISOString()})),
     })),
     expected:{"rows.0.state":"crossed_up","rows.1.state":"still_above","rows.1.updatedSinceReview":true},
   },

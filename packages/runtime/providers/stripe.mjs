@@ -130,7 +130,7 @@ const refunds = {
     check(charge.created <= o.capturedAt && o.capturedAt <= io.now && o.requests.every(r => r.at <= io.now));
     const rows = await list(io, "/v1/refunds", { charge: charge.id }, {
       object: z.literal("refund"), id: native("re"), charge: z.literal(charge.id),
-      currency: z.literal(charge.currency), amount, created: time, status: z.string().min(1),
+      currency: z.literal(charge.currency), amount, created: time, status: z.string().min(1).nullable(),
     }, 32);
     const identity = { chargeId: o.charge, currency: charge.currency };
     return {
@@ -330,13 +330,18 @@ async function subscriptions(o, io, filter, max) {
     start_date: time, ended_at: time.nullable(),
     status: z.enum(["canceled", "incomplete_expired", "active", "trialing", "incomplete", "past_due", "paused", "unpaid"]),
     items: z.object({
-      object: z.literal("list"), has_more: z.literal(false),
-      data: z.array(z.object({ price: z.object({ id: z.literal(o.price), product: native("prod") }) })).length(1),
+      object: z.literal("list"), url: z.string().min(1), has_more: z.literal(false),
+      data: z.array(z.object({
+        object: z.literal("subscription_item"), id: native("si"), subscription: native("sub"),
+        price: z.object({ object: z.literal("price"), livemode: z.literal(o.live),
+          id: z.literal(o.price), product: native("prod") }),
+      })).length(1),
     }),
     ...(filter.customer ? { customer: z.literal(filter.customer) }
       : { test_clock: z.null().optional(), ...(filter.status === "active" && { customer: native("cus") }) }),
   }, max);
   for (const r of rows) {
+    check(r.items.data[0].subscription === r.id);
     check(r.start_date <= io.now && (r.ended_at !== null) === ["canceled", "incomplete_expired"].includes(r.status));
     check(r.ended_at === null || (r.start_date <= r.ended_at && r.ended_at <= io.now));
   }

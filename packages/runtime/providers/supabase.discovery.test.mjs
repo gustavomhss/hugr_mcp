@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { collectors } from "./supabase.mjs";
-import { examples } from "./supabase.examples.mjs";
+import { examples, edgeFunction, poolerConfig } from "./supabase.examples.mjs";
 
 const pool = "supabase/connection_pool_diagnostics", fleet = "supabase/fleet_cost_audit";
 const migration = "supabase/schema_deploy_gate", incident = "supabase/incident_triage";
@@ -27,7 +27,7 @@ test("project inventory selects the same ordered routes, windows and masked func
     if (!calls.length) {
       assert.equal(path, "/v1/projects/" + ref + "/functions");
       calls.push(path);
-      return response([{ slug: "z-sensitive" }, { slug: "a-sensitive" }]);
+      return response([edgeFunction("f1", "z-sensitive"), edgeFunction("f2", "a-sensitive")]);
     }
     calls.push(query);
     return examples[incident].mock({ path, query });
@@ -52,7 +52,9 @@ test("reject invalid inventory before any SQL", async () => {
   }
 });
 
-const page = (refs, count = refs.length) => response({ projects: refs.map(ref => ({ ref, name: "sensitive" })),
+const page = (refs, count = refs.length) => response({ projects: refs.map(ref => ({ ref, name: "sensitive",
+  cloud_provider: "AWS", region: "us-east-1", is_branch: false, status: "ACTIVE_HEALTHY", inserted_at: "2023-10-01T00:00:00Z",
+  databases: [{ identifier: ref, region: "us-east-1", cloud_provider: "AWS", type: "PRIMARY", status: "ACTIVE_HEALTHY" }] })),
   pagination: { count, offset: 0, limit: 24 } });
 const other = "x".repeat(20);
 test("organization inventory replaces mappings and never uses evidence as an endpoint", async () => {
@@ -81,7 +83,7 @@ test("organization history rejects projects that left the current selection", as
 
 test("unique mode resolves one pool and pins its identity across samples", async () => {
   const { now } = examples[pool];
-  const row = { identifier: ref, pool_mode: "transaction", max_client_conn: 100, default_pool_size: 10 };
+  const row = { ...poolerConfig(), default_pool_size: 10 };
   const options = { identifier: { uniqueByMode: true }, rolling: true };
   const history = { save(value) { this.previous = { at: now, value }; } };
   const data = await collect(pool, options, () => response([row, { ...row, pool_mode: "session" }]), history);

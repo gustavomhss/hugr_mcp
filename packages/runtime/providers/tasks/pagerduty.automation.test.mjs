@@ -28,7 +28,8 @@ test("only scoped deployment integrations are read, within the incident window",
   let reads = 0;
   const change = {
     type: "change_event", id: "deploy2", timestamp: "2023-11-14T21:03:20Z",
-    integration: { id: "DEP" }, services: [{ id: "B" }], summary: "sensitive",
+    integration: { id: "DEP", type: "inbound_integration_reference" },
+    services: [{ id: "B", type: "service_reference" }], summary: "sensitive",
   };
   const read = (row = change, more = false) => run("deployment_rca", o, {
     get(path, query) {
@@ -38,7 +39,7 @@ test("only scoped deployment integrations are read, within the incident window",
       assert.deepEqual(query, {
         "integration_ids[]": "DEP", since: "2023-11-14T20:43:20Z", until: "2023-11-14T21:13:20Z", limit: "48",
       });
-      return { body: { change_events: [row], more } };
+      return { body: { change_events: [row], more, limit: 48, offset: 0, total: null } };
     },
   });
   const result = await read();
@@ -90,6 +91,18 @@ test("creation-time bindings are half-open, reject overlaps and leave missing ti
   ] };
   const result = await run("incident_automation_triage", o);
   assert.deepEqual(result.actions.map((r) => r.evidence), ["association_only", "recorded"]);
+  // The REST example spells the schema's timing[].timestamp as creation_timestamp.
+  const exampleTiming = await run("incident_automation_triage", o, {
+    async get(path, query) {
+      const response = await tasks["pagerduty/incident_automation_triage"].mock({ path, query });
+      for (const row of response.body.invocations ?? []) {
+        row.timing = row.timing.map(({ state, timestamp }) =>
+          ({ state, creation_timestamp: timestamp.replace(".000Z", ".018949Z") }));
+      }
+      return response;
+    },
+  });
+  assert.deepEqual(exampleTiming, result);
   const missing = await run("incident_automation_triage", o, {
     get(path) {
       if (path.endsWith("/invocations")) return { body: { invocations: [
@@ -114,7 +127,7 @@ test("explicit class mapping uses the same custom field page, rejects unknown va
     reads++;
     if (!path.endsWith("/values")) return;
     const value = path.includes("/B/") ? "p3" : "p0";
-    return { body: { custom_fields: [{ id: "TIER", value }] } };
+    return { body: { custom_fields: [{ id: "TIER", type: "field_value", value }] } };
   }
   const result = await run("required_field_audit", o, { get });
   assert.equal(reads, 6);

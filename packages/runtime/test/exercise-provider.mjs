@@ -8,6 +8,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { collectDecisions, evidenceTemplates, preflight, replayBatch } from "../providers/session.mjs";
 import { createLocalServer } from "../src/server.ts";
+import { caller, checkCommand, checkRequest } from "./reviewed-operations.mjs";
 
 export const marker = "test_only_not_a_credential";
 const env = Object.fromEntries(["STRIPE_SECRET_KEY", "SENTRY_AUTH_TOKEN", "PAGERDUTY_API_TOKEN",
@@ -31,7 +32,7 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
     env, clock: () => now * 1000,
     async fetchImpl(url, init) {
       assert.equal(url.origin, "https://" + origins[prefix]);
-      assert.equal(init.method, "GET");
+      checkRequest(id, url, init);
       assert.equal(init.redirect, "error");
       assert(init.headers.authorization);
       const params = Object.fromEntries(url.searchParams);
@@ -47,11 +48,12 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
       assert(aws);
       assert.equal(program, "aws");
       const [service, operation] = args;
+      checkCommand(id, service, operation);
       const input = JSON.parse(args.at(-1));
       if (service === "sts") {
         identityReads++;
         assert.equal(operation, "get-caller-identity");
-        return { stdout: JSON.stringify({ Account: accountId }) };
+        return { stdout: JSON.stringify(caller(accountId)) };
       }
       reads++;
       return { stdout: JSON.stringify(await mock({ service, operation, input })) };

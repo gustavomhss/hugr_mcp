@@ -45,6 +45,13 @@ test("deployment uses build error time and loses certainty without it", async ()
   assert.equal(missing.history, "partial");
   assert.deepEqual(missing.persistentProduction, []);
 });
+test("deleted attempts and a Git source without a SHA cannot prove retained history", async () => {
+  for (const edit of [d => { d.readyState = "DELETED"; }, d => { delete d.gitSource.sha; }]) {
+    const answer = await analyze(retries, b => { if (b.deployments) edit(b.deployments[0]); });
+    assert.equal(answer.history, "partial");
+    assert.deepEqual(answer.persistentProduction, []);
+  }
+});
 test("deployment cursors are bounded and retries join by SHA", async () => {
   const cursor = (examples[retries].now - 450) * 1000;
   const result = await analyze(retries, (b, path, query) => {
@@ -52,7 +59,8 @@ test("deployment cursors are bounded and retries join by SHA", async () => {
     if (query.until) assert.equal(query.until, String(cursor));
     else {
       b.pagination.next = cursor;
-      Object.assign(b.deployments[0], { id: "dpl_retry", readyState: "READY", createdAt: cursor + 1000, ready: cursor + 5000 });
+      Object.assign(b.deployments[0], { id: "dpl_retry", uid: "dpl_retry", url: "retry.example.com",
+        readyState: "READY", created: cursor + 1000, createdAt: cursor + 1000, ready: cursor + 5000 });
     }
   });
   assert.equal(result.groups[0].status, "recovered");
@@ -71,6 +79,9 @@ test("delivery health is independent of per-event matching", async () => {
   const result = await analyze(drain, (b, path, q) => { assert.equal(q.includeDeliveryStats, "true"); });
   assert.equal(result.decision, "gaps");
   assert.equal(result.probe, "negative");
+  assert.equal((await analyze(drain, b => { b.teamId = null; })).probe, "negative");
+  await assert.rejects(analyze(drain, b => { b.teamId = "team_other"; }));
+  await assert.rejects(analyze(drain, b => { b.teamId = null; b.ownerId = "team_other"; }));
   assert.equal((await analyze(drain, b => { delete b.deliveryStats; })).probe, "unknown");
   await assert.rejects(analyze(drain, b => { b.projectIds.push("prj_other"); }));
 });
@@ -96,5 +107,11 @@ test("reject injected paths, extra host keys, upstream failures", async () => {
   for (const [id, c] of Object.entries(collectors)) {
     assert.equal(c.config.safeParse({ ...examples[id].options, url: "elsewhere" }).success, false);
     await assert.rejects(analyze(id, () => { throw new Error("rate limited"); }), /rate limited/);
+    const e = examples[id];
+    await assert.rejects(c.collect(c.config.parse(e.options), { now: e.now, async get(path, query) {
+      const result = await e.mock({ path, query });
+      result.headers.set("link", '<next>; rel="next"');
+      return result;
+    } }), /out of scope/);
   }
 });

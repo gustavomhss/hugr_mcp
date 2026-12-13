@@ -77,10 +77,16 @@ function harness(change = () => {}) {
         assert.deepEqual(params, { price: "price_A", status: "active", limit: "50", ...(cursor && { starting_after: "sub_A" }) });
         const sample = await stripe[gaps].mock({ path, query: { ...params, customer: "cus_A" } });
         const sub = structuredClone(sample.body.data[0]);
-        body = cursor ? page(path, [{ ...sub, id: "sub_B" }, { ...sub, id: "sub_C", customer: "cus_B" }])
+        const copy = (id, customer) => ({
+          ...sub, id, customer,
+          items: { ...sub.items, url: "/v1/subscription_items?subscription=" + id,
+            data: sub.items.data.map((item, i) => ({ ...item, subscription: id, id: "si_" + id + i })) },
+        });
+        body = cursor ? page(path, [copy("sub_B", "cus_A"), copy("sub_C", "cus_B")])
           : page(path, [sub], true);
       } else if (path === "/v1/entitlements/active_entitlements" && params.customer === "cus_B") {
-        body = page(path, [{ object: "entitlements.active_entitlement", id: "ent_B", feature: "feat_A", livemode: false }]);
+        body = page(path, [{ object: "entitlements.active_entitlement", id: "ent_B", feature: "feat_A",
+          lookup_key: "search", livemode: false }]);
       } else body = (await stripe[gaps].mock({ path, query: params })).body;
       change(path, body, params);
       return Response.json(body);

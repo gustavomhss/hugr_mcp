@@ -65,6 +65,7 @@ function httpConnection(provider, connection, env) {
     if (connection.region === "eu") origin = "https://api.eu.pagerduty.com";
     headers.authorization = "Token token=" + secret;
     headers.accept = "application/vnd.pagerduty+json;version=2";
+    headers["content-type"] = "application/json";
   } else if (provider === "sentry" && connection.region !== "global") {
     origin = "https://" + connection.region + ".sentry.io";
   }

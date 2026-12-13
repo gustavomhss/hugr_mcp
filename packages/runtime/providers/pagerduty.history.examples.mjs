@@ -18,7 +18,7 @@ export const histories = {
       },
       async mock(call) {
         if (call.path === "/incidents/PINC1/business_services/impacts")
-          return { body: { services: [], next_cursor: null }, headers: new Headers() };
+          return { body: { services: [], limit: 100, next_cursor: null }, headers: new Headers() };
         return recovery.mock(call);
       },
     },

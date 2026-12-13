@@ -17,7 +17,9 @@ async function run(id, { options = tasks[id].options, calls = [], adjust, now = 
     env: { AWS_ACCESS_KEY_ID: "synthetic", AWS_SECRET_ACCESS_KEY: "synthetic" },
     async run(command, args) {
       const [service, operation] = args;
-      if (service === "sts") return { stdout: JSON.stringify({ Account: connection.accountId }) };
+      if (service === "sts") return { stdout: JSON.stringify({
+        Account: connection.accountId, UserId: "AIDAEXAMPLE1234567890", Arn: "arn:aws:iam::123456789012:user/example",
+      }) };
       const call = { service, operation, input: JSON.parse(args.at(-1)) };
       calls.push(call);
       const result = await tasks[id].mock(call);

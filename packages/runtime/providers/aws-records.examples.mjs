@@ -51,7 +51,7 @@ export const examples = {
     query:{roleAlias:"reports",approvedRevision:"signed"},
     async mock({operation}) {
       if (operation==="get-role") return {Role:{
-        RoleName:"SampleRole",RoleId:roleId,Arn:"arn:aws:iam::123456789012:role/SampleRole",
+        Path:"/",RoleName:"SampleRole",RoleId:roleId,Arn:"arn:aws:iam::123456789012:role/SampleRole",
         CreateDate:iso(start-86400),AssumeRolePolicyDocument:trust,
       }};
       return {RoleName:"SampleRole",PolicyName:"ReportRead",PolicyDocument:{

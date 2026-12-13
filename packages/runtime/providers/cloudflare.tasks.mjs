@@ -1,5 +1,5 @@
 // Scoped synthetic tasks. Preserve independent claims in host options only.
-import { examples } from "./cloudflare.examples.mjs";
+import { examples, physicalDevice, zoneRecord } from "./cloudflare.examples.mjs";
 
 const audit = "cloudflare/account_security_investigation", fleet = "cloudflare/connectivity_investigation";
 const posture = "cloudflare/device_posture_triage", dns = "cloudflare/dns_incident_triage";
@@ -9,7 +9,7 @@ const { start, end } = examples[fleet].query;
 const { devices, ruleId } = examples[posture].options;
 const policy = examples[alerts].options;
 const script = examples[worker].options;
-const reply = (result, result_info) => ({ body: { success: true, errors: [], result, result_info }, headers: new Headers() });
+const reply = (result, result_info) => ({ body: { success: true, errors: [], messages: [], result, result_info }, headers: new Headers() });
 
 export const tasks = {
   [audit]: {
@@ -21,7 +21,7 @@ export const tasks = {
     async mock(request) {
       const result = await examples[audit].mock(request);
       const event = result.body.result[0];
-      return reply([event, { ...event, id: "e".repeat(32), actor: {} }], { count: 2 });
+      return reply([event, { ...event, id: "e".repeat(32), actor: {} }], { count: "2" });
     },
     expected: { auditComplete: true, historyComplete: false, "events.0.state": "incomplete",
       "events.1.event": "event2", "events.1.state": "unknown_actor" },
@@ -45,7 +45,7 @@ export const tasks = {
       ] } },
     async mock(request) {
       if (request.path === "/client/v4/accounts/" + accountId + "/devices/physical-devices")
-        return reply([{ id: devices[0].deviceId }], { count: 1, per_page: 32 });
+        return reply([structuredClone(physicalDevice)], { count: 1, per_page: 32, cursor: "", total_count: null });
       return examples[posture].mock(request);
     },
     question: "Which current devices regressed on the same rule version within ten minutes?",
@@ -59,7 +59,7 @@ export const tasks = {
       desired: { relative: [{ name: "www", type: "A", value: "192.0.2.1" }] } },
     async mock(request) {
       if (request.path === "/client/v4/zones") return reply([
-        { id: examples[dns].options.zoneId, name: "example.org", account: { id: accountId } },
+        zoneRecord(examples[dns].options.zoneId, accountId),
       ], { count: 1, total_count: 1, page: 1, per_page: 50 });
       return examples[dns].mock(request);
     },

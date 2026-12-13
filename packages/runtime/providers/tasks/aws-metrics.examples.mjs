@@ -149,15 +149,14 @@ export const tasks = {
     expected: {
       "bindings.0.status": "different",
       "bindings.0.actual": "eni-33333333",
-      "bindings.1.status": "ambiguous",
+      "bindings.1.status": "unconfirmed",
+      "bindings.1.actual": null,
     },
     async mock() {
       return {
         Addresses: [
           { AllocationId: "eipalloc-aaaaaaaa", NetworkInterfaceId: ids[2] },
-          ...ids
-            .slice(0, 2)
-            .map((NetworkInterfaceId) => ({ AllocationId: "eipalloc-bbbbbbbb", NetworkInterfaceId })),
+          { AllocationId: "eipalloc-bbbbbbbb" },
         ],
       };
     },
@@ -238,6 +237,7 @@ export const tasks = {
         PolicyVersion: {
           VersionId,
           Document: {
+            Version: "2012-10-17",
             Statement:
               VersionId === "v1"
                 ? [deny]

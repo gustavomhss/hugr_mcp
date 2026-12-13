@@ -1,11 +1,10 @@
+import { page } from "../sentry.mock.mjs";
 const now=1700000000;
 const base={now,query:{}};
 const organization="acme",projectId="123";
 const root="/api/0/organizations/acme/issues/";
 const iso=t=>new Date(t*1000).toISOString();
-const page=(body,next)=>({body,headers:new Headers({
-  link:'<https://sentry.io/>; rel="next"; results="'+Boolean(next)+'"'+(next ? '; cursor="'+next+'"' : ""),
-})});
+const detail=body=>({body,headers:new Headers()});
 const issue=(id,project=projectId)=>({id,project:{id:project},status:"unresolved"});
 const event=(eventID,time)=>({eventID,dateCreated:iso(time),projectID:projectId,groupID:"77"});
 const incident="I1";
@@ -17,12 +16,12 @@ export const tasks={
     requires:"An authorized project and lookback. Up to 12 recently seen issues across environments, with bounded event and assignment history.",
     async mock({path}) {
       if (path===root) return page([1,31,null].map((days,i)=>({
-        ...issue(String(77+i)),assignedTo:null,lastSeen:days===null ? null : iso(now-days*86400),
-      })));
+        ...issue(String(77+i)),assignedTo:null,issueCategory:"error",lastSeen:days===null ? null : iso(now-days*86400),
+      })),path);
       if (path===root+"77/events/") return page(Array.from({length:50},(_,i)=>
-        event(i.toString(16).padStart(32,"0"),now-86400-i)));
-      if (path.endsWith("/events/")) return page([]);
-      if (path.endsWith("/activities/")) return page({activity:[
+        event(i.toString(16).padStart(32,"0"),now-86400-i)),path);
+      if (path.endsWith("/events/")) return page([],path);
+      if (path.endsWith("/activities/")) return detail({activity:[
         {type:"unassigned",dateCreated:iso(now-1000)},{type:"first_seen",dateCreated:iso(now-40*86400)},
       ]});
       throw Error("unexpected_path");
@@ -42,11 +41,11 @@ export const tasks={
     question:"Which listed event has the newest trustworthy timestamp within five seconds of its detail?",
     requires:"One authorized issue and project, interval and clock tolerance. Compares at most 20 events across environments.",
     async mock({path}) {
-      if (path===root+"77/") return page(issue("77"));
+      if (path===root+"77/") return detail(issue("77"));
       const a="a".repeat(32),b="b".repeat(32);
-      if (path===root+"77/events/") return page([event(a,now-100),event(b,now-20)]);
-      if (path===root+"77/events/"+a+"/") return page(event(a,now-95));
-      if (path===root+"77/events/"+b+"/") return page(event(b,now-14));
+      if (path===root+"77/events/") return page([event(a,now-100),event(b,now-20)],path);
+      if (path===root+"77/events/"+a+"/") return detail(event(a,now-95));
+      if (path===root+"77/events/"+b+"/") return detail(event(b,now-14));
       throw Error("unexpected_path");
     },
     expected:{selected:"e3ba3f5f43b92602683c19a","events.0.reason":"clock_difference","events.0.offsetUs":6000000,
@@ -71,9 +70,9 @@ export const tasks={
     question:"Which deployment projects exceed ten open issues, and do we have an exact baseline?",
     requires:"The release manifest, environment and project IDs available before rollout. Release labels the baseline, without filtering out older issues.",
     async mock({query}) {
-      if (query.project==="123") return page(Array.from({length:10},(_,i)=>issue(String(i+1))));
-      if (query.project==="456" && query.cursor==="next") return page([issue("21","456")],"more");
-      if (query.project==="456") return page(Array.from({length:10},(_,i)=>issue(String(i+11),"456")),"next");
+      if (query.project==="123") return page(Array.from({length:10},(_,i)=>issue(String(i+1))),root);
+      if (query.project==="456" && query.cursor==="0:10:0") return page([issue("21","456")],root,"0:11:0");
+      if (query.project==="456") return page(Array.from({length:10},(_,i)=>issue(String(i+11),"456")),root,"0:10:0");
       throw Error("unexpected_project");
     },
     expected:{missing:["C"],aboveLimit:["B"],minimumTotal:21,exactTotal:null,"projects.1.basis":"at_least"},
