@@ -6,7 +6,7 @@
 
 The artifact packages the **108 existing offline snapshot tools** behind the same explicit stdio registry. It remains free, MIT, standalone and self-hosted. It needs no Orchestra installation, HuGR account, billing service, telemetry, hosted gateway or provider credentials. It does not enable preserved live handlers, the staged RDS collector, network transport or pending designs.
 
-This block prepares and tests a local archive. It does not publish to npm, create a public GitHub release or produce a native executable.
+The packaging gate prepares and tests this archive. The separate [publication workflow](publication.md) makes the accepted bytes available in the [v0.1.0 offline preview release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0). It consumes a successful main Foundation artifact without rebuilding the product. No npm publication or native executable is involved. See the [release instructions](releases/v0.1.0.md) for public downloads and a first offline example.
 
 ## Build from reviewed source
 
