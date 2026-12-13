@@ -102,7 +102,7 @@ const allowedRuntime = new Set([
   "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs", "bin/configure.mjs", "bin/release.mjs",
   "bin/configure-search.mjs", "bin/configure-investigations.mjs", "examples/investigation.json",
   "providers/refresh.mjs", "providers/isolation.mjs",
-  "providers/investigations.mjs", "providers/investigation-signals.mjs", "providers/investigation-billing.mjs",
+  "providers/investigations.mjs", "providers/investigation-signals.mjs", "providers/investigation-billing.mjs", "providers/investigation-review.mjs",
   "src/candidates/operational-decisions.ts", "src/observation-tool.ts", "src/server.ts",
   "src/registry.ts", "src/result-text.ts", "src/output-schema.ts", "src/unscored-evidence.ts",
   "src/summary-observations.ts",

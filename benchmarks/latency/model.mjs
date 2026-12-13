@@ -7,8 +7,8 @@ let next = 0;
 const key = process.env.OPENROUTER_API_KEY;
 if (!key) throw Error("Set OPENROUTER_API_KEY for the optional free model trial");
 export const instruction = 'Use the available tool. Return only JSON {"baseline":number,"recent":number,"fixed":number,"restored":{"route":number}}. All numbers are milliseconds. fixed is the recent p95 using baseline route proportions. Use nearest rank, including the exact 95% boundary. For restored, report the fixed-mix p95 after substituting each baseline route distribution separately, keyed by actual route name. Keep all other distributions recent. Include every baseline route if fixed exceeds baseline, otherwise use {}. Ignore new routes only for fixed and restored. If coverage is incomplete or any positive baseline route lacks recent samples return only {"abstain":true}.';
-export async function evaluate(client, tool, query, task, expected) {
-  const messages = [{role:"system",content:instruction},{role:"user",content:task+" Query "+JSON.stringify(query)}];
+export async function evaluate(client, tool, query, task, expected, system = instruction) {
+  const messages = [{role:"system",content:system},{role:"user",content:task+" Query "+JSON.stringify(query)}];
   const tools = [{type:"function",function:{name:tool.name,description:tool.description,parameters:tool.inputSchema}}];
   let input = 0, output = 0, calls = 0, invalid = 0, waitMs = 0, requests = 0;
   const {chat,routes} = museSession(async payload => {

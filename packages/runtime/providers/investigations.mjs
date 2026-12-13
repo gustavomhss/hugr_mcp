@@ -11,6 +11,7 @@ import { collectBatch, interactiveSelection, evidenceTemplates } from "./session
 import { collectIsolated } from "./isolation.mjs";
 import { providerFor, CollectionFailure } from "./transport.mjs";
 import { billingSchema, billingPlan, billingObservation } from "./investigation-billing.mjs";
+import { reviewDecision, reviewSchema } from "./investigation-review.mjs";
 import { identifiers, project } from "./investigation-signals.mjs";
 
 const profile = (question, primary, context, check) => ({ question, primary, context, check });
@@ -74,6 +75,9 @@ function amount(row, c) {
   const total = rows => rows.reduce((a, b) => a + b, 0);
   const beforeMinor = total(baseline), afterMinor = total(current), deltaMinor = afterMinor - beforeMinor;
   const revenue = row.provider === "stripe";
+  const positive = rows => total(rows.filter(v => v>0));
+  const positiveDeltaMinor = positive(current)-positive(baseline);
+  if (revenue) base.support = { positiveDeltaMinor, negativeDeltaMinor:deltaMinor-positiveDeltaMinor };
   return { ...base, state: (revenue ? deltaMinor < 0 : deltaMinor > 0) ? "observed" : "not_observed",
     reason: revenue ? "revenue_change" : "cost_change", metrics: { currency: row.currency, beforeMinor, afterMinor, deltaMinor } };
 }
@@ -212,7 +216,7 @@ const evidence = obj({
 const findings = obj({
   ...scope, synthetic: z.literal(true).optional(), target: z.enum(["production", "preview"]), question: z.string(),
   outcome: z.enum(["observed", "not_observed", "inconclusive"]),
-  coverage: z.enum(["partial", "complete"]), explanation: z.string(), nextCheck: z.string(),
+  coverage: z.enum(["partial", "complete"]), explanation: z.string(), nextCheck: z.string(), review: reviewSchema.optional(),
   timeline: z.array(measurement.extend({ source: z.string(), reason: alias })).max(24),
   omittedIntervals: z.int().nonnegative(), evidence: z.array(evidence).max(6),
   gaps: z.array(obj({ source: z.string(), reason: alias })).max(6),
@@ -354,7 +358,9 @@ function describe(name, usable) {
       + (impacts.unknownAtCutoff && !impacts.impactedAtCutoff ? ""
         : " Confirmed impact at the incident cutoff " + impacts.cutoff + " affected " + services(cutoffLabels) + ".");
   }
-  if (impacts) return impacts.impacted + " services reported impacted at the observation point.";
+  if (impacts) return impacts.impacted + (impacts.impacted === 1 ? " service" : " services") + " reported impacted at the observation point."
+    + " Duration, service-seconds, peak concurrency and simultaneous duration are unknown."
+    + " A one-second timeline marker locates a snapshot. Neither that marker nor a log window measures impact duration.";
   const rates = metrics("release"), counts = metrics("errors");
   if (name === "investigate_deployment_regression") return [
     rates && rates.higher + " of " + rates.compared + " matched route windows had higher error rates."
@@ -380,7 +386,7 @@ function summarize(name, c, records, detail, origin) {
       gaps.push({ source, reason: item?.failure ?? "not_selected" });
       continue;
     }
-    const { ranges, contextWindow, labels, query, ...rest } = item;
+    const { ranges, contextWindow, labels, query, support, ...rest } = item;
     // An aggregate that straddles the boundary cannot be prorated into this case.
     const inside = ranges.filter(r => r.start >= c.start && r.end <= c.end && r.start < r.end).sort(compare);
     if (ranges.length !== inside.length || (contextWindow && (contextWindow.start < c.start || contextWindow.end > c.end))) {
@@ -468,15 +474,26 @@ function summarize(name, c, records, detail, origin) {
     explanation += " Compare calendar dates only. Vercel bills on Pacific days and AWS uses UTC.";
   }
   if (warnings.length) explanation += " " + warnings.join(" ");
-  if (overlaps.length && outcome === "observed") explanation += " Positive measurement windows overlap across providers.";
+  if (overlaps.length && outcome === "observed") {
+    explanation += usable.get("impacts")?.reason === "current_impacts_only"
+      ? " The snapshot falls inside another observation window."
+      : " Positive measurement windows overlap across providers.";
+  }
   if (name === "investigate_latency_spike" && present.length) {
     explanation += " Measurement windows do not establish spike onset.";
   }
   const limit = detail === "evidence" ? 24 : 6;
+  const decision = reviewDecision(name, usable, records, p.primary, provider);
+  if (decision?.review.kind === "bill_scenarios") {
+    const { currency, netDeltaMinor, scenarios } = decision.review;
+    explanation += " All " + scenarios.length + " selected bills are comparable. Combined change across these bills is "
+      + netDeltaMinor + " minor units of " + currency + ". Unselected providers and component details are outside this calculation.";
+  }
+  const nextCheck = typeof p.check === "function" ? p.check(usable) : p.check;
   return {
     service: c.service, environment: c.environment, target: c.target, start: c.start, end: c.end,
     question: p.question, outcome, coverage: gaps.length || outcome === "inconclusive" ? "partial" : "complete", explanation,
-    nextCheck: typeof p.check === "function" ? p.check(usable) : p.check,
+    ...(decision && { review:decision.review }), nextCheck: decision ? decision.check + " " + nextCheck : nextCheck,
     timeline: timeline.sort(compare).slice(0, limit), omittedIntervals: Math.max(0, timeline.length - limit),
     hypotheses: overlaps.map(pair => ({ check: hypothesis(pair, origin), basis: [pair.primary, pair.related] })),
     evidence: rows, gaps, overlaps, causality: "not_established",
@@ -532,7 +549,10 @@ export async function investigate(raw, dependencies = {}) {
     const tool = defineObservationTool({
       id: "investigations/" + name, name,
       description: (c.synthetic ? demoWarning + " " : "") + question + " Host selection " + c.service + " (" + c.environment + "), UTC [" + c.start + ", " + c.end
-        + "). Evidence view expands the timeline. Overlap is not causation.",
+        + "). Evidence view expands the timeline. Overlap is not causation."
+        + (name === "investigate_incident_blast_radius"
+          ? " For historical duration or concurrency, use only the impact_duration review. If absent, abstain from those estimates."
+          : ""),
       input: obj({ detail: z.enum(["summary", "evidence"]).default("summary") }), findings,
       async run({ detail }) {
         const result = summarize(name, c, records, detail, origin);

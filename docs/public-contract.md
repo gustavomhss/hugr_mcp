@@ -69,3 +69,9 @@ For an intentional change, generate a candidate with `node --import tsx ../../sc
 ### Unreleased latency review
 
 The [paired latency study](../benchmarks/latency/README.md) exercises an additive optional output, `routeScenarios`, on `sentry_latency_mix` and `investigate_latency_spike`. All six investigations share the evidence schema, so their output fingerprints change together. Only the latency diagnostic and investigation change example output. Existing calls, input schemas, permissions and p95 semantics are unchanged. Tolerate missing scenarios on old snapshots and recompute from the original data to obtain them. The 1.0.1 archives remain unchanged.
+
+### Unreleased investigation reviews
+
+The [decision study](../benchmarks/decisions/README.md) adds optional `findings.review` for `investigate_revenue_drop`, `investigate_deployment_regression`, `investigate_incident_blast_radius`, `investigate_cost_anomaly` and `investigate_payment_failure`. The six output fingerprints share this schema. The latency example is unchanged. Review kinds are documented in the [interpretation guide](investigations.md#reading-the-optional-review). The point-only incident example now reports the observation time and explicit nulls for four unknown historical measurements in its existing evidence metrics map. No numeric duration can be inferred from an overlap marker. The incident example fingerprint changes without a schema change. Cost summaries distinguish comparable selected bills from missing context.
+
+Calls, inputs, evidence permissions, plan and the 108 individual contracts are unchanged from the latency candidate. Treat an absent review as unavailable. Clients on 1.0.1 should continue reading the existing fields and tolerate the additive object when upgrading. No stored records require migration. Recompute on the new code for the additional analysis.
