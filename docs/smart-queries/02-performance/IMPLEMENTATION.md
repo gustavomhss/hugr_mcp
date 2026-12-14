@@ -1,6 +1,6 @@
-# PERF/1 — candidato de implementação
+# PERF/1 — implementação integrada (checkout opt-in)
 
-**Escopo:** checkout explícito, branch codex/sq-02-performance, sem promoção do pacote 1.1.0, sem merge ou release. As seis investigações públicas e os 108 diagnósticos mantêm seus registros originais. A especificação congelada está em [propostas.md](propostas.md) e os 76 oráculos em [casos.json](casos.json). A declaração de "implementation NOT STARTED" nesse snapshot descreve o encerramento da descoberta, não a situação desta implementação posterior autorizada.
+**Status:** quatro candidatas integradas à `main` em 14/12/2026 pelo [PR #111](https://github.com/gustavomhss/hugr_mcp/pull/111), commit `46bffebc5c86f869c0c9624134ed83f66577917e`. Uso exclusivamente opt-in no checkout; não fazem parte do pacote publicado v1.2.0 nem foram promovidas ao catálogo estável. [Recibo de integração](#recibo-de-integracao--merged-2026-12-14). As seis investigações públicas e os 108 diagnósticos mantêm seus registros originais. A especificação congelada está em [propostas.md](propostas.md) e os 76 oráculos em [casos.json](casos.json). A declaração de "implementation NOT STARTED" nesse snapshot descreve o encerramento da descoberta, não a situação desta implementação posterior autorizada.
 
 ## O que existe neste candidato
 
@@ -11,11 +11,11 @@
 | PERF-08 | investigate_sustained_service_recovery | Reutiliza coletor EC2 e analisador de status checks; inventário histórico local e monitor local necessários | Saúde amostrada e pertencimento histórico não autorizam encerramento automático; validade expira no cutoff |
 | PERF-02 | investigate_queue_growth_drivers | Eventos locais de job e saldos independentes; reutiliza aws_lambda_work_boundary_review e verifica identidade entre partições | Não há API nativa de fila; a unicidade global e semântica de execução devem ser atestadas; cenário de saldo não comprova capacidade |
 
-O candidato usa o mesmo defineObservationTool, protocolo hugr/observation/1, createLocalServer, transporte stdio e transporte de leitura AWS dos diagnósticos. Não altera a registry estável, catalog/rc-contract.json, a construção do bundle 1.1 ou os nomes existentes. Não há dependência de Orchestra, gateway, conta HuGR, pagamento ou telemetria.
+O candidato usa o mesmo defineObservationTool, protocolo hugr/observation/1, createLocalServer, transporte stdio e transporte de leitura AWS dos diagnósticos. A entrega PERF não altera a registry estável, `catalog/rc-contract.json`, a construção do bundle publicado ou os nomes existentes. Não há dependência de Orchestra, gateway, conta HuGR, pagamento ou telemetria.
 
 ## Instalação e seleção
 
-No checkout da branch, Node.js >=22.12, com dependências congeladas:
+No checkout atualizado da `main` (Node.js >=22.12), com dependências congeladas:
 
 ~~~sh
 pnpm --filter @hugr/mcp-runtime... install --prod --frozen-lockfile
@@ -166,16 +166,16 @@ Esperado: arrivals / only_arrival_restore_removes_growth, crescimento 1, cenári
 - As opções contextuais de log-drain/PagerDuty/pool não foram incorporadas neste primeiro candidato: não mudam o núcleo da decisão e não substituem as fontes obrigatórias. As funcionalidades dependentes de outros dados continuam backlog.
 - Testes: os 76 oráculos congelados são exercitados por performance-decisions.test.mjs; performance-candidate.test.mjs cobre os coletores brutos, mock AWS, permissão negada, ausência/duplicata, STS/read count, revisão de margens, suficiência por partição, expiração e descoberta oficial MCP. A workflow [PERF candidate](../../../.github/workflows/perf-candidate.yml) roda em Ubuntu e inclui a regressão das seis investigações existentes.
 - Reproduzir localmente ou em Linux: a partir de packages/runtime, node --import tsx --test providers/performance-decisions.test.mjs providers/performance-candidate.test.mjs; depois node --import tsx --test providers/investigations.test.mjs providers/investigation-billing.test.mjs e node test/investigations-smoke.mjs.
-- Resultados de CI: o run [49198552288](https://github.com/gustavomhss/hugr_mcp/actions/runs/49198552288) passou o primeiro candidato; o run [49198693222](https://github.com/gustavomhss/hugr_mcp/actions/runs/49198693222) passou após as revisões de evidência. O run vinculado ao commit final deve ser verificado separadamente. Nenhuma conta real, comparação cega de modelos, piloto de produção, publicação ou merge foi executado.
+- Resultados de CI: o run [49198552288](https://github.com/gustavomhss/hugr_mcp/actions/runs/49198552288) passou o primeiro candidato; o run [49198693222](https://github.com/gustavomhss/hugr_mcp/actions/runs/49198693222) passou após as revisões de evidência. Os recibos de integração posteriores constam abaixo. Nenhuma conta real, comparação cega de modelos, piloto de produção ou publicação de PERF foi executado.
 
 **Próximo gate:** validar os contratos de coleta em fontes autorizadas e medir o trabalho manual efetivamente removido. Só promover ao pacote estável após revisão explícita de catálogo, build/distribuição e CI completo da base de integração.
 
-## Revisão de integração — PR #95
+## Histórico de integração — PR #95 (substituído)
 
 - Candidato de implementação: `09d029c5e6477e8e19819df22f92935cc1f4c208`. [Gate PERF](https://github.com/gustavomhss/hugr_mcp/actions/runs/49198976269): sucesso; 76 casos congelados e integração MCP simulada. [Foundation do PR #95](https://github.com/gustavomhss/hugr_mcp/actions/runs/49201406566): **21/21 jobs aprovados**, base então reportada `af7c102e449b818efce1d5c54443db4887fd0e55`.
 - Reconciliação em 14/12/2026 com main `3d44a027bd1cdf38545195055e3548a766784eb3`: 68 commits desde aquela base, 124 arquivos alterados, nenhum caminho coincidente com a entrega PERF. O catálogo de contratos RC e a versão base de local-decisions.mjs têm os mesmos blobs; local-decisions-main.mjs ganhou modos de release/revenue e o package.json do runtime acrescentou testes de release. O launcher checkout PERF continua isolado por flag e delega os demais comandos ao launcher compartilhado. A verificação do diff não substitui CI do merge sintético.
 - Bloqueio preexistente observado **na main, sem PERF**: [Foundation 49301197278](https://github.com/gustavomhss/hugr_mcp/actions/runs/49301197278), job [Standalone production install](https://github.com/gustavomhss/hugr_mcp/actions/runs/49301197278/job/151693658286). O teste `providers/candidates/01-data/drivers-local.test.mjs` falha na instalação de produção por `ERR_MODULE_NOT_FOUND: Cannot find package 'pg'`. O gate agregado também falha. Não atribuir esse erro à PERF nem suprimir o teste. A correção cabe à frente de integração de dados/infra compartilhada; não alteramos seus arquivos nesta branch.
-- Esta revisão dispara nova execução Foundation do PR contra a base disponível no evento de CI. A aprovação anterior permanece válida apenas para a revisão testada; a promoção exige uma execução verde na base integrada atual e confirmação do checkout efetivo. O PR permanece draft e não há merge ou release autorizado.
+- Esta revisão dispara nova execução Foundation do PR contra a base disponível no evento de CI. A aprovação anterior permanece válida apenas para a revisão testada; a promoção exige uma execução verde na base integrada atual e confirmação do checkout efetivo. Naquela etapa o PR permanecia draft e não havia merge ou release autorizado.
 
 ### Resolução do bloqueio compartilhado
 
@@ -185,4 +185,11 @@ Esperado: arrivals / only_arrival_restore_removes_growth, crescimento 1, cenári
 
 ## Reconciliação com a main após v1.2.0
 
-O PR #95 foi preparado sobre a main anterior à integração do Studio. Esta branch de sincronização parte de `26700b34c70696fa4479198ac9a007eaa2442e1e` e conserva os módulos, testes, casos congelados e briefing do head `3061287d37e7278fab2d03cf03f5357cc1fed0eb`. A única conciliação funcional é no launcher de desenvolvimento: as flags PERF continuam opt-in e o caminho padrão conserva integralmente o carregamento do Studio da main. O gate PERF foi estendido à branch de sincronização; a Foundation completa também deve passar no novo head. Os recibos anteriores permanecem históricos, não substituem esta requalificação. Sem alteração do catálogo estável, publicação ou acesso real a contas de provedores.
+O PR #95 foi preparado sobre a main anterior à integração do Studio. Esta branch de sincronização parte de `26700b34c70696fa4479198ac9a007eaa2442e1e` e conserva os módulos, testes, casos congelados e briefing do head `3061287d37e7278fab2d03cf03f5357cc1fed0eb`. A única conciliação funcional é no launcher de desenvolvimento: as flags PERF continuam opt-in e o caminho padrão conserva integralmente o carregamento do Studio da main. O gate PERF foi estendido à branch de sincronização; a Foundation completa também era necessária no novo head. Os recibos anteriores permanecem históricos, não substituem esta requalificação. Sem alteração do catálogo estável, publicação ou acesso real a contas de provedores.
+
+## Recibo de integracao — merged 2026-12-14
+
+- **MERGED:** PR [#111](https://github.com/gustavomhss/hugr_mcp/pull/111), head `527bde13fb04c6e49b39bf5edbdd8fa98ff2529d`, base `26700b34c70696fa4479198ac9a007eaa2442e1e`, merge `46bffebc5c86f869c0c9624134ed83f66577917e`. O PR [#95](https://github.com/gustavomhss/hugr_mcp/pull/95) foi fechado como substituído, sem merge duplicado. Issue [#100](https://github.com/gustavomhss/hugr_mcp/issues/100) encerrada.
+- **Gate PERF:** [49345218605](https://github.com/gustavomhss/hugr_mcp/actions/runs/49345218605), 1/1 job aprovado, incluindo 76 casos congelados, composição de fontes, MCP e regressão das investigações originais. **Foundation:** [49345295390](https://github.com/gustavomhss/hugr_mcp/actions/runs/49345295390), 21/21 jobs aprovados no PR #111. Foundation da `main` pós-merge: [49346592708](https://github.com/gustavomhss/hugr_mcp/actions/runs/49346592708) (ver recibo no Actions para o resultado efetivo).
+- Conferência de integridade: os sete blobs de `performance-candidate.mjs`, `performance-decisions.mjs`, seus dois testes, `README.md` do briefing PERF, `casos.json` e `propostas.md` são idênticos entre o head original `3061287d37e7278fab2d03cf03f5357cc1fed0eb` e o merge. O launcher conciliado conserva o caminho padrão do Studio e as duas flags PERF.
+- **Fronteira final:** código candidato entregue, testes sintéticos qualificados e merge concluído; não houve release PERF, validação de contas reais, benchmark cego de modelos, inclusão na Exchange ou promoção à distribuição estável. Os 108 IDs diagnósticos e seis investigações originais permanecem intactos. Os links do README principal e do índice de Smart Queries direcionam a este guia sem prometer disponibilidade no pacote publicado.
