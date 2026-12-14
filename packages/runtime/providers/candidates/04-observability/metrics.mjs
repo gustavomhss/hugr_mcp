@@ -56,7 +56,9 @@ const grafana=metric("grafana","Does the explicitly selected Prometheus datasour
   return prometheus(o,io,"/api/datasources/proxy/uid/"+o.datasource);
 });
 const datadog=metric("datadog","Is the configured millisecond latency rollup sustained, or are intervals unobserved?",base,async(o,io)=>{
-  const q="avg:hugr.work.latency{service:"+o.scope+"}.rollup(avg,"+o.step+")";
+  // Disable default gauge interpolation: a filled bucket is not an observation.
+  check(o.start%o.step===0,"invalid_config");
+  const q="avg:hugr.work.latency{service:"+o.scope+"}.rollup(avg,"+o.step+").fill(null)";
   const body=await get(io,"/api/v1/query",{from:String(o.start),to:String(o.end-1),query:q});
   check(body?.status==="ok"&&Array.isArray(body.series)&&body.series.length<=1);
   const row=body.series[0];
@@ -86,13 +88,15 @@ const newrelic=metric("newrelic","Does the sampled Transaction mean exceed thres
 const honeycomb=metric("honeycomb","Review sustained p95 in a selected completed Honeycomb result; sampling and query provenance remain explicit.",base.extend({dataset:id,resultId:id}),async(o,io)=>{
   const body=await get(io,"/1/query_results/"+o.dataset+"/"+o.resultId);
   check(body?.id===o.resultId,"scope_mismatch");
+  check(!body.error,"upstream_failed");
   check(body.complete===true&&Array.isArray(body.data?.series),"incomplete_period");
   // A selected result must also echo the approved absolute query contract.
   const q=body.query;
   check(q?.start_time===o.start&&q.end_time===o.end&&q.granularity===o.step&&
     q.calculations?.length===1&&q.calculations[0].op==="P95"&&q.calculations[0].column==="duration_ms"&&
     q.filters?.length===1&&q.filters[0].column==="service.name"&&q.filters[0].op==="="&&q.filters[0].value===o.scope&&
-    !q.breakdowns?.length&&!q.havings?.length&&!q.compare_time_offset_seconds,"scope_mismatch");
+    !q.breakdowns?.length&&!q.havings?.length&&!q.compare_time_offset_seconds&&
+    !q.calculated_fields?.length&&!q.formulas?.length&&!q.usage_mode&&!q.time_range,"scope_mismatch");
   const samples=body.data.series.map(r=>{check(r.data&&Object.keys(r.data).length===1&&Object.hasOwn(r.data,"P95(duration_ms)"));return [parseTime(r.time),rowNumber(r.data["P95(duration_ms)"])];});
   return series(o,samples,{unit:"ms",aggregation:"sampled_p95",sampled:true,warnings:["sampling_unknown"]});
 });
