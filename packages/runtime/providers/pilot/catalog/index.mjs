@@ -9,3 +9,4 @@ function localCatalog() {
 }
 export function discover(request) { return localCatalog().discover(request); }
 export function outputInfo(id) { return localCatalog().outputInfo(id); }
+export function selectedCards(selected) { return localCatalog().selectedCards(selected); }

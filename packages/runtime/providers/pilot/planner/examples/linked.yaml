@@ -9,8 +9,8 @@
 # Rows: same-snapshot failed-only exceptions, not a top-N sample.
 question: investigate_deployment_regression
 use:
-  - payments
-  - releases
+  - payment_outcome
+  - release_exposure
 operation: compare_exposure
 output:
   view: rows

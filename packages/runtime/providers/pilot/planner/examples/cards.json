@@ -1,6 +1,6 @@
 [
   {
-    "id": "payments",
+    "id": "payment_outcome",
     "source": "stripe/payment_failure_triage",
     "measure": "payment_outcome",
     "grain": "payment_intent",
@@ -25,7 +25,7 @@
     ]
   },
   {
-    "id": "releases",
+    "id": "release_exposure",
     "source": "sentry/deploy_regression_report",
     "measure": "release_exposure",
     "grain": "route_window_version",
@@ -48,7 +48,7 @@
     ]
   },
   {
-    "id": "monitor",
+    "id": "monitor_interruptions",
     "source": "cloudflare/incident_triage",
     "measure": "monitor_interruption",
     "grain": "monitor_window",

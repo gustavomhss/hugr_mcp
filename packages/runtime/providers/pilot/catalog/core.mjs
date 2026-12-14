@@ -115,5 +115,10 @@ export function buildCatalog(registryIds, published, entries = definitions) {
     if (selectedMatches.length > limit) missing.add('discovery_limit');
     return { cards: selectedMatches.slice(0, limit).map(e => clone(e.card)), missing: [...missing].slice(0, 16) };
   }
-  return { discover, outputInfo };
+  // Resolve saved IDs from the same verified definitions as discovery.
+  function selectedCards(selected) {
+    return [...cards.values()].filter(({card}) => selected.includes(card.source))
+      .map(({card}) => clone(card));
+  }
+  return { discover, outputInfo, selectedCards };
 }
