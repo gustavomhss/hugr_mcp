@@ -62,7 +62,7 @@ export function projectCatalog(descriptors,declarations) {
   }
   return out;
 }
-export function compile(recipe, bindings, catalog, budget, windows) {
+export function compile(recipe, bindings, catalog, budget, windows, oncePerSource=false) {
   exact(recipe,["version","id","inputs","steps","output"]);
   need(recipe.version === 1 && role(recipe.id),"unsupported_recipe");
   const roles = Object.keys(recipe.inputs ?? {});
@@ -75,11 +75,16 @@ export function compile(recipe, bindings, catalog, budget, windows) {
     checkEntry(e); need(!byId.has(e.id),"ambiguous_id"); byId.set(e.id,e);
   }
   const selected = Object.create(null);
+  const charged = new Set();
   const spent = Object.fromEntries(costKeys.map(k => [k,0]));
   for (const r of roles) {
     const e = byId.get(bindings[r]);
     need(e && cap(recipe.inputs[r]) && e.capability === recipe.inputs[r],"capability_mismatch");
     selected[r] = structuredClone(e);
+    // A host that materializes one immutable report per source may project
+    // several roles from it. The default still charges every role.
+    if (oncePerSource && charged.has(e.id)) continue;
+    charged.add(e.id);
     for (const k of costKeys) {
       spent[k] += e.cost[k]; need(integer(spent[k]) && spent[k] <= budget[k],"budget_exceeded");
     }
@@ -120,8 +125,8 @@ function observation(o,semantic) {
   need(o.coverage !== "absent" || o.value === null,"invalid_observation");
   need(semantic.unit !== "count" || o.value === null || o.value >= 0,"invalid_observation");
 }
-export function evaluate(recipe,bindings,catalog,budget,observations) {
-  const p = compile(recipe,bindings,catalog,budget);
+export function evaluate(recipe,bindings,catalog,budget,observations,oncePerSource=false) {
+  const p = compile(recipe,bindings,catalog,budget,undefined,oncePerSource);
   exact(observations,Object.keys(p.selected));
   for (const [r,o] of Object.entries(observations)) observation(o,p.selected[r]);
   const results = Object.create(null);

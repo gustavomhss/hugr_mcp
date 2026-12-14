@@ -7,8 +7,15 @@ export const budget = {
   chargeMinor: 0,
 };
 
-export function prepareQuery(recipe, bindings, entries, windows) {
-  const compiled = compile(recipe, bindings, entries, budget, windows);
+export function prepareQuery(recipe, bindings, entries, windows, liveLimits) {
+  const compiled = compile(
+    recipe,
+    bindings,
+    entries,
+    liveLimits ?? budget,
+    windows,
+    !!liveLimits,
+  );
   // Extra steps are explicit cross-checks. A dead or unrelated check cannot
   // authorize a conclusion and comparing a file to itself proves nothing.
   const main = recipe.steps.find((s) => s.as === recipe.output);
@@ -25,13 +32,14 @@ export function prepareQuery(recipe, bindings, entries, windows) {
   return { compiled, main };
 }
 
-export function decide(recipe, bindings, projected, observations) {
+export function decide(recipe, bindings, projected, observations, liveLimits) {
   const { steps, result } = evaluate(
     recipe,
     bindings,
     projected,
-    budget,
+    liveLimits ?? budget,
     observations,
+    !!liveLimits,
   );
   const checks = Object.entries(steps)
     .filter(([k]) => k !== recipe.output)
