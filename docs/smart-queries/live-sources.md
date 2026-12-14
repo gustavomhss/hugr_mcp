@@ -11,7 +11,7 @@ All eight Studio templates have a collection path in the source checkout. A ques
 
 ## From Studio to MCP
 
-The [1.3 preview](preview.md) can [save a private profile and copy MCP settings](saved.md) directly in local Studio. Use the following separate source launcher for manually maintained host files.
+The [1.3 launcher](preview.md) can [save a private profile and copy MCP settings](saved.md) directly in local Studio. Use the following separate source launcher for manually maintained host files.
 
 Install with `pnpm install --frozen-lockfile` at the repository root. Use Node 22.12+ from `packages/runtime`. For example, to check a change against two independent work counts, use the bundled question or supply a Studio export.
 

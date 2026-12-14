@@ -1,6 +1,13 @@
-# Smart Queries 1.3 preview
+# Smart Queries 1.3
 
-This checkout and its local archive include **8 Studio recipes and 24 agent queries**. The published 1.2.0 commands remain in the [stable guide](README.md). Use Node.js 22.12+ and pnpm 10.32.1. From the repository root, run the following commands.
+HuGR MCP 1.3.0 includes **8 Studio recipes and 24 agent queries**. Use Node.js 22.12+.
+
+```sh
+npx --yes --ignore-scripts hugr-mcp@1.3.0 --query-catalog
+npx --yes --ignore-scripts hugr-mcp@1.3.0 studio
+```
+
+For the source examples below, use pnpm 10.32.1. From the repository root, run the following commands.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -52,4 +59,4 @@ For a fixed server, append `"build_growth"` or the absolute path to a reviewed r
 
 ## Run the archive
 
-From a clean checkout after installing dependencies, use `pnpm build:experimental`. Extract the resulting archive under `dist/experimental` to a fresh directory. Use the absolute path to `package/bin/hugr-mcp.mjs` in place of the source launcher. Keep this installation in place while using copied configurations. The release number stays at the last published version during development. The preview has no separate npm tag.
+From a clean checkout after installing dependencies, use `pnpm build:experimental`. Extract the resulting archive under `dist/experimental` to a fresh directory. Use the absolute path to `package/bin/hugr-mcp.mjs` in place of the source launcher. Keep this installation in place while using copied configurations.
