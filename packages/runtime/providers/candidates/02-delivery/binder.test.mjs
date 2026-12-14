@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import { collectors } from "./index.mjs";
 import { cases, mockIO, costOptions } from "./fixtures.mjs";
 import { collectTask, bindTask } from "../../tasks/bind.mjs";
-import { createLocalServer } from "../../../src/server.ts";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { withStdio } from "./stdio-harness.mjs";
 
 test("16 explicitly isolated collectors with unique names",()=>{
  assert.equal(Object.keys(collectors).length,16);
@@ -34,19 +32,12 @@ for(const provider of ["aws","azure"])test("bind FOCUS "+provider,async()=>{
  const tool=bindTask(id,entry,data);
  assert.equal((await tool.invoke({},new AbortController().signal)).structuredContent.findings.answer.observation.value,12340000);
 });
-test("MCP existing server explicit isolated registry",async()=>{
- const c=cases[0],id="02-delivery/github",entry=collectors[id];
- const data=await collectTask({id,entry,kind:entry.kind,options:c.options,connection:{}},mockIO(c));
- const tool=bindTask(id,entry,data);
- const server=createLocalServer(new Map([[entry.name,tool]]));
- const client=new Client({name:"delivery-synthetic",version:"1.0.0"});
- const [clientTransport,serverTransport]=InMemoryTransport.createLinkedPair();
- try{
-  await server.connect(serverTransport);await client.connect(clientTransport);
-  const listed=await client.listTools();assert.deepEqual(listed.tools.map(t=>t.name),[entry.name]);
-  const answer=await client.callTool({name:entry.name,arguments:{}});
+test("MCP existing server explicit isolated registry", {timeout:15000},async()=>{
+ await withStdio(new URL("./stdio-fixture.mjs",import.meta.url),[],async client=>{
+  const listed=await client.call("tools/list",{});assert.deepEqual(listed.tools.map(t=>t.name),["delivery_github"]);
+  const answer=await client.call("tools/call",{name:"delivery_github",arguments:{}});
   assert.equal(answer.structuredContent.findings.answer.decision,"same_revision_recovered");
-  assert.equal((await client.callTool({name:entry.name,arguments:{deployment:99}})).isError,true);
-  assert.equal((await client.callTool({name:"delivery_gitlab",arguments:{}})).isError,true);
- }finally{await client.close();await server.close()}
+  assert.equal((await client.call("tools/call",{name:"delivery_github",arguments:{deployment:99}})).isError,true);
+  assert.equal((await client.call("tools/call",{name:"delivery_gitlab",arguments:{}})).isError,true);
+ });
 });

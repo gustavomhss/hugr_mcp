@@ -6,9 +6,7 @@ import { createIO } from "./transport.mjs";
 import { fixtureFetch, demoInputs } from "./demo.mjs";
 import { buildDeliveryRegistry, prepareSelection } from "./host.mjs";
 import { runFocusRecipe, prepareFocusRecipe } from "./composition.mjs";
-import { createLocalServer } from "../../../src/server.ts";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { withStdio } from "./stdio-harness.mjs";
 
 for(const c of cases)test("actual HTTP/GraphQL transport: "+c.provider+" "+c.name,async()=>{
  const {fetchImpl,seen}=fixtureFetch(c);
@@ -18,25 +16,21 @@ for(const c of cases)test("actual HTTP/GraphQL transport: "+c.provider+" "+c.nam
  else assert.equal((await entry.collect(c.options,io)).decision,c.expected);
  assert.ok(seen.length>0&&seen.length<=32);
 });
-test("demo collects all 16 actual adapters and exposes only their tools",async()=>{
+test("demo collects all 16 actual adapters and exposes only their tools over stdio", {timeout:15000},async()=>{
  const demo=demoInputs(),registry=await buildDeliveryRegistry(demo.selection,demo);
  assert.equal(registry.size,16);
- const server=createLocalServer(registry);
- const [ct,st]=InMemoryTransport.createLinkedPair();
- const client=new Client({name:"delivery-integration-test",version:"1.0.0"});
- try{
-  await server.connect(st);await client.connect(ct);
-  const {tools}=await client.listTools();
+ await withStdio(new URL("./cli.mjs",import.meta.url),["--demo"],async client=>{
+  const {tools}=await client.call("tools/list",{});
   assert.deepEqual(tools.map(t=>t.name).sort(),[...registry.keys()].sort());
   for(const d of tools){
    assert.match(d.description,/SYNTHETIC DATA/);
-   const response=await client.callTool({name:d.name,arguments:{}});
+   const response=await client.call("tools/call",{name:d.name,arguments:{}});
    assert.equal(response.structuredContent.protocol,"hugr/observation/1");
    assert.ok(Buffer.byteLength(JSON.stringify(response.structuredContent))<=20000);
-   assert.equal((await client.callTool({name:d.name,arguments:{scope:"override"}})).isError,true);
+   assert.equal((await client.call("tools/call",{name:d.name,arguments:{scope:"override"}})).isError,true);
   }
-  assert.equal((await client.callTool({name:"unregistered",arguments:{}})).isError,true);
- }finally{await client.close();await server.close()}
+  assert.equal((await client.call("tools/call",{name:"unregistered",arguments:{}})).isError,true);
+ });
 });
 test("invalid selection or missing credential never sends a request",async()=>{
  const demo=demoInputs();let calls=0;
