@@ -301,7 +301,7 @@ export function pagedReport({summary:value,rows:selectedRows,complete},allowedFi
   let rows = selectedRows, secret = randomBytes(32), closed = false;
   const opened = Date.now(), expiresAt = opened + LIMITS.ttlMs;
   const summary = freeze(value), total = complete ? rows.length : null;
-  const close = () => { if (!closed) { closed = true; rows.length = 0; rows = []; secret.fill(0); secret = null; } };
+  const close = () => { if (!closed) { closed = true; if (Array.isArray(rows)) rows.length = 0; rows = []; secret.fill(0); secret = null; } };
   const token = (offset, fields, limit) => {
     const prefix = Buffer.alloc(4); prefix.writeUInt32BE(offset);
     const mac = createHmac('sha256', secret).update(prefix).update(JSON.stringify([fields, limit])).digest();
@@ -322,7 +322,8 @@ export function pagedReport({summary:value,rows:selectedRows,complete},allowedFi
     }
     const page = { rows: [], next: null, returned: 0, total, complete };
     for (let i = offset; i < rows.length && page.rows.length < limit; i++) {
-      page.rows.push(Object.fromEntries(fields.map(f => [f, f === 'trace' ? structuredClone(rows[i][f]) : rows[i][f]])));
+      const row=rows.at(i);
+      page.rows.push(Object.fromEntries(fields.map(f => [f, f === 'trace' ? structuredClone(row[f]) : row[f]])));
       page.returned = page.rows.length;
       page.next = i + 1 < rows.length ? token(i + 1, fields, limit) : null;
       if (bytes(page) > LIMITS.pageBytes) { page.rows.pop(); page.returned--; page.next = token(i, fields, limit); break; }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Source checkout only. No file path, endpoint or secret is an MCP argument.
-import { isAbsolute } from 'node:path';
+import { isAbsolute, dirname } from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { readDeclaration, readHost } from '../providers/pilot/host/declaration.mjs';
 await import('tsx');
@@ -23,7 +23,7 @@ try {
 async function execute() {
   if (!['plan','run','save','serve'].includes(mode) || !isAbsolute(host) || !isAbsolute(file) ||
       extra.length || !/^(0|[1-9][0-9]{0,2})$/.test(limit) || Number(limit)>192) throw Error();
-  const candidate = preparePilot(await readHost(host),await readDeclaration(file),Number(limit));
+  const candidate = preparePilot(await readHost(host),await readDeclaration(file),Number(limit),{directory:dirname(host)});
   if (mode==='plan') {
     write(candidate.plan);
     if (!candidate.plan.ready) process.exitCode=1;

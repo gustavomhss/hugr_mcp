@@ -103,7 +103,7 @@ export const coincidenceCatalog = roles.flatMap((key) =>
     unit: signals[key].unit,
   })),
 );
-function selectedHost(selection, now) {
+export function selectedHost(selection, now) {
   const online = selection?.asOf === "now";
   const parsed = (
     online ? z.union([apiHostSchema, rollingHostSchema]) : hostSchema

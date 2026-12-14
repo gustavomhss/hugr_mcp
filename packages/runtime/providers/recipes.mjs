@@ -265,8 +265,8 @@ const costResult = resultSchema.extend({
   ),
 });
 
-export async function snapshot(raw, selection, directory, deps) {
-  const plan = planRecipe(raw, selection);
+export async function snapshot(raw, selection, directory, deps, now) {
+  const plan = planRecipe(raw, selection, now);
   need(plan.online === (deps !== undefined), "collection_mode_mismatch");
   if (raw.version === 2) return checkoutSnapshot(plan, directory, deps);
   const {

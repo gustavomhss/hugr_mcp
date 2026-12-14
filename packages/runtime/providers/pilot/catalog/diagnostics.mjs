@@ -1,9 +1,12 @@
 // Discover the public diagnostic answer surface without opening a selection.
 import { diagnosticContracts, diagnosticFields } from '../../composition/contracts.mjs';
 
+import { portable } from './portable.mjs';
+
 export function catalogEntry(id) {
   const contracts=diagnosticContracts();
-  if (id===undefined) return {sources:[...contracts.keys()].sort()};
+  if (id===undefined) return {sources:[...contracts.keys()].sort(),capabilities:[...portable.keys()]};
+  if (portable.has(id)) return structuredClone(portable.get(id));
   const contract=contracts.get(id);
   if (!contract) throw TypeError('unknown_source');
   const {fields}=diagnosticFields([id])[id];

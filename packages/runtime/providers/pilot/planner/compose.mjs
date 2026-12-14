@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { diagnosticContracts } from '../../composition/contracts.mjs';
 import { catalogEntry } from '../catalog/diagnostics.mjs';
+import { portable } from '../catalog/portable.mjs';
 import { digest } from './index.mjs';
 
 const name=z.string().regex(/^[a-z][a-zA-Z0-9_]{0,31}$/).refine(k=>!Object.hasOwn(Object.prototype,k));
@@ -11,10 +12,11 @@ const input=z.strictObject({
   as:name,source:z.string().max(100),
   args:z.record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/),z.union([value,z.array(value).max(64)])).optional(),
   where:predicates.optional(),require:predicates.optional(),
-  on:z.array(field).min(1).max(4).optional(),
+  on:z.array(field).min(1).max(8).optional(),
 });
 const declaration=z.strictObject({
-  operation:z.literal('compose'),from:z.array(input).min(2).max(38),
+  operation:z.literal('compose'),from:z.array(input).min(1).max(38),
+  join:z.strictObject({mode:z.literal('many_to_many'),maxRows:z.int().min(1).max(1_000_000)}).optional(),
   select:z.record(name,z.string().max(129)),limit:z.int().min(1).max(100),
 });
 const need=(ok,code)=>{if (!ok) throw TypeError(code);};
@@ -26,6 +28,7 @@ const pin=z.strictObject({version:z.literal(1),intent:declaration,contracts:hash
 export function compileProjection(raw) {
   const pinned=Object.hasOwn(raw,'contracts') ? pin.parse(raw) : null;
   const intent=pinned?.intent??declaration.parse(raw);
+  need(intent.from.length>=2 || portable.has(intent.from[0].source),'missing_input');
   const columns=Object.entries(intent.select);
   need(!Object.hasOwn(intent.select,'trace') && columns.length>0 && columns.length<=24,'projection_size');
   const contracts=diagnosticContracts(), inputs=new Map();
@@ -52,6 +55,8 @@ export function compileProjection(raw) {
     // validates the complete invocation before it can return an answer.
     need(Object.keys(args).every(k=>Object.hasOwn(input.properties,k)) &&
       z.fromJSONSchema({...input,required:[]}).safeParse(args).success,'invalid_arguments');
+    if (portable.get(source)?.profile==='focus')
+      need(guards.some(g=>g.field==='currency' && g.op==='eq' && /^[A-Z]{3}$/.test(g.value)),'currency_required');
     inputs.set(as,{...step,fields});
     need(guards.every(g=>!g.field.includes('[]')),'invalid_guard');
     for (const rule of [...where,...guards]) {
@@ -74,8 +79,9 @@ export function compileProjection(raw) {
   need(used.size===steps.length,'unused_source');
   need(keyed.length!==1,'unpaired_key');
   const arrays=steps.filter(s=>s.rows);
+  if (intent.join) need(arrays.length>=2 && keyed.length>=2,'many_requires_keyed_arrays');
   need(keyed.length ? arrays.every(s=>s.on) : arrays.length<=1,'explicit_key_required');
-  const body={version:1,intent,contracts:digest(ids.map(id=>[id,contracts.get(id)]))};
+  const body={version:1,intent,contracts:digest(ids.map(id=>[id,contracts.get(id)??portable.get(id)]))};
   const saved={...body,digest:digest(body)};
   if (pinned) {
     need(pinned.contracts===body.contracts,'changed_contract');

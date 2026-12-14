@@ -1,0 +1,17 @@
+operation: compose
+from:
+  - as: build
+    source: vercel/build_cache_health
+    on: [project]
+  - as: artifact
+    source: vercel/artifact_storage_audit
+    require:
+      - {field: complete, op: eq, value: true}
+    on: [project]
+join: {mode: many_to_many, maxRows: 1000}
+select:
+  project: build.project
+  stage: build.rows[].stage
+  artifact: artifact.rows[].key
+  change: artifact.rows[].state
+limit: 3

@@ -1,0 +1,10 @@
+operation: compose
+from:
+  - as: paid
+    source: commerce.order.fully_paid_face_value.v1
+select:
+  provider: paid.provider
+  currency: paid.currency
+  beforeMinor: paid.before
+  afterMinor: paid.after
+limit: 1

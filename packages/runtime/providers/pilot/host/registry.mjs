@@ -6,6 +6,8 @@ import { checkoutSources, checkoutConfig, checkoutCollector } from './checkout.m
 import { correlationContract, entities, relation, sourcesFor, mappedEntities, evidenceEntity, queryStreams } from '../catalog/relations.mjs';
 import { mappedSchemas } from '../evidence/mapped.mjs';
 import { historyConfig, historyCollector } from './history.mjs';
+import { measurements } from './portable.mjs';
+import { portable } from '../catalog/portable.mjs';
 import { prepareComposition } from './compose.mjs';
 import { findDiagnostics } from '../catalog/diagnostics.mjs';
 import { bindPilot } from './index.mjs';
@@ -125,6 +127,16 @@ function reportRegistry(host,saved,collect) {
 // Host input is private. A client invoking a reviewed declaration cannot edit
 // the requested fields, provider selection, predicates or read allowance.
 function bindSelection(raw) {
+  if (raw.version===2 && raw.profile==='checkout')
+    return bindSelection({version:1,measurements:{checkout:raw}});
+  if (Object.hasOwn(raw,'measurements')) {
+    const {measurements:groups,...rest}=raw;
+    const config=rest.sources===undefined || (Array.isArray(rest.sources) && rest.sources.length===0) ?
+      object({version:z.literal(1),sources:z.tuple([]).default([]),bindScope:z.boolean().optional()}).parse(rest) :
+      demandSelection(rest);
+    config.measurements=measurements.parse(groups);
+    return {linked:false,host:bindPilot({selected:config.sources.map(s=>s.id)}),config};
+  }
   const entity=mappedEntities.find(by=>Object.hasOwn(raw,by+'History'));
   if (entity) {
     const config=historyConfig(entity,raw);
@@ -160,6 +172,10 @@ export function findCapabilities(raw, text) {
   const {host,entity,streams,config} = bindSelection(raw);
   const found = host.discover(text);
   if (config.sources) {
+    if (config.measurements) {
+      found.capabilities=[...portable.values()].filter(s=>config.measurements[s.profile] &&
+        (!s.role || config.measurements[s.profile].sources?.[s.role])).map(s=>s.source);
+    }
     found.diagnostics=findDiagnostics(config.sources,text);
     if (found.diagnostics.length) found.missing=found.missing.filter(m=>m!=='no_matching_capability' && m!=='no_matching_selected_capability');
   }
@@ -195,6 +211,7 @@ export function preparePilot(raw, declaration, maxReads = 0, deps = {}) {
     if (linked) throw TypeError('wrong_host_kind');
     return prepareComposition(config,declaration,maxReads,deps);
   }
+  if (config.measurements) throw TypeError('wrong_host_kind');
   const pinned = Object.hasOwn(declaration,'capabilities');
   const native = Object.hasOwn(declaration,'plan');
   const result = native ? {route:'composition',request:declaration,status:'ready'} :

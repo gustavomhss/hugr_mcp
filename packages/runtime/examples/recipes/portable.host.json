@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "measurements": {
+    "payments": {
+      "version": 1,
+      "profile": "payments",
+      "synthetic": true,
+      "scope": "synthetic-shop",
+      "before": [
+        1700000000,
+        1700000060
+      ],
+      "after": [
+        1700000060,
+        1700000120
+      ],
+      "asOf": 1700000180,
+      "live": false,
+      "brlAttested": true,
+      "oneTimeAttested": true,
+      "noAdjustmentsAttested": true,
+      "orders": [
+        {
+          "alias": "order-A",
+          "created": 1700000001,
+          "reference": "paid",
+          "expectedMinor": 1200,
+          "ids": {
+            "stripe": "ch_A",
+            "abacatepay": "bill_A"
+          }
+        },
+        {
+          "alias": "order-B",
+          "created": 1700000061,
+          "reference": "paid",
+          "expectedMinor": 2300,
+          "ids": {
+            "stripe": "ch_B",
+            "abacatepay": "bill_B"
+          }
+        }
+      ],
+      "sources": {
+        "stripe": {
+          "file": "stripe.json",
+          "coverage": "complete"
+        },
+        "abacatepay": {
+          "file": "abacatepay.json",
+          "coverage": "complete"
+        }
+      },
+      "prefer": "abacatepay"
+    }
+  }
+}

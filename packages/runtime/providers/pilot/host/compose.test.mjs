@@ -183,3 +183,60 @@ test('a second use of a remote source does not refetch it or join an unrelated r
   assert.equal((await result(invoke(run))).matchedRows,0);
   assert.equal(counter.length,3);
 });
+
+test('many-to-many expands only by explicit request, counts before paging and preserves both offsets',async()=>{
+  const q=example('many'), raw=build();
+  const saved=preparePilot(raw,q).save();
+  const run=preparePilot(raw,saved).open();
+  const summary=await result(invoke(run));
+  assert.equal(summary.matchedRows,4);
+  assert.deepEqual(summary.join,q.join);
+  const first=await result(invoke(run,'smart_query_page'));
+  const last=await result(invoke(run,'smart_query_page',{cursor:first.next}));
+  assert.equal(first.returned,3);
+  assert.equal(last.next,null);
+  assert.deepEqual([...first.rows,...last.rows].map(r=>r.trace),[
+    {build:0,artifact:0},{build:0,artifact:1},{build:1,artifact:0},{build:1,artifact:1},
+  ]);
+  q.join.maxRows=4;
+  assert.equal((await result(invoke(preparePilot(raw,q).open()))).matchedRows,4);
+  q.join.maxRows=3;
+  const limited=preparePilot(raw,q).open();
+  const summary2=await result(invoke(limited));
+  assert.equal(summary2.matchedRows,null);
+  assert.deepEqual(summary2.gaps,['join.max_rows']);
+  assert.deepEqual((await result(invoke(limited,'smart_query_page'))).rows,[]);
+  delete q.join;
+  assert.deepEqual((await result(invoke(preparePilot(raw,q).open()))).gaps,['artifact.ambiguous_key']);
+  for (const maxRows of [0,-1,1.5,1000001]) {
+    q.join={mode:'many_to_many',maxRows};
+    assert.throws(()=>preparePilot(raw,q));
+  }
+});
+test('three-way expansion is lazy, bounded, stable, and limited to exact compound keys',()=>{
+  const q=example('many');
+  q.from.push({...structuredClone(q.from[1]),as:'later'});
+  q.from[0].on.push('rows[].stage');
+  for (const source of q.from.slice(1)) source.on.push('rows[].label');
+  q.select.other='later.rows[].key';
+  q.join.maxRows=1_000_000;
+  const compiled=compileProjection(q);
+  const source=n=>({answer:{project:'a',complete:true,rows:Array.from({length:n},(_,i)=>({
+    key:'k'+i,label:'compile',stage:'compile',state:'new',
+  }))}});
+  const x=source(100);
+  const run=project(compiled,[x,x,x],0);
+  assert.equal(run.summary.matchedRows,1_000_000);
+  assert.deepEqual(run.readPage({fields:['trace'],limit:2}).rows.map(r=>r.trace),
+    [{build:0,artifact:0,later:0},{build:0,artifact:0,later:1}]);
+  run.close();
+  const y=source(101);
+  assert.deepEqual(project(compiled,[x,x,y],0).summary.gaps,['join.max_rows']);
+  y.answer.project='b';
+  assert.equal(project(compiled,[x,x,y],0).summary.matchedRows,0);
+  y.answer.project='a';
+  for (const row of y.answer.rows) row.label='test';
+  assert.equal(project(compiled,[x,x,y],0).summary.matchedRows,0);
+  y.answer.rows[0].label=null;
+  assert.equal(project(compiled,[x,x,y],0).summary.matchedRows,null);
+});

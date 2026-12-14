@@ -1,6 +1,6 @@
 # Compose diagnostics from the catalog
 
-Use `operation: compose` to filter and combine answers from any of the 108 registered diagnostics. A query can reference 2–38 aliases. One host selection can authorize up to 38 distinct sources. Reusing the same diagnostic under different aliases reuses its collection. The YAML can change the question, predicates, arguments and output without changing the provider adapters.
+Use `operation: compose` to filter and combine answers from any of the 108 registered diagnostics. A query can reference 2–38 aliases or one [portable measurement](portable.md). One host selection can authorize up to 38 distinct sources. Reusing the same diagnostic under different aliases reuses its collection. The YAML can change the question, predicates, arguments and output without changing the provider adapters.
 
 ## Try a saved query locally
 
@@ -56,14 +56,28 @@ The [MCP test](../../packages/runtime/providers/pilot/host/compose.test.mjs) sup
 
 ### Authoring rules
 
-- `catalog` lists the public source IDs. Pass one ID to see its published input schema and projectable scalar fields. A path such as `rows[].stage` refers to a single row in a collection. `find` searches selected IDs and fields alongside the curated capabilities. A catalog listing grants no access.
+- `catalog` lists the public source IDs and [portable measurements](portable.md). Pass one ID to see its published input schema and projectable scalar fields. A path such as `rows[].stage` refers to a single row in a collection. `find` searches selected IDs and fields alongside the curated capabilities. A catalog listing grants no access.
 - Give each entry in `from` a unique `as` name and a registered `source`. Optional `args` are literal diagnostic arguments. The host supplies authorized projects, accounts, provider options and credentials through a normal [provider selection](../../packages/runtime/providers/README.md). Set `bindScope: true` when the host should bind scope arguments. The bound diagnostic enforces actual arguments at invocation. Automatic history, scheduled refresh and isolated provider sessions are outside this launcher.
 - `require` applies to scalar answer fields before filtering. A failed or unknown requirement withholds matches. Use it for diagnostic-specific completeness conditions. `where` filters by `eq`, numeric `gt` or numeric `lt`. All predicates on one alias apply to the same row. Reference one array per alias. A second alias can address another array in the same answer.
-- `on` lists one to four fields for exact equality in order. The first keyed alias drives the inner join and may contain repeated keys. Later keyed aliases must have at most one qualifying row per key. Missing or ambiguous keys withhold all rows and report a gap. Unmatched valid keys produce no match. Multiple arrays require explicit keys. Scalar inputs without keys supply context. Without any arrays or keys, matching scalar answers produce one projected row.
+- `on` lists one to eight fields for exact equality in order. The first keyed alias drives the inner join and may contain repeated keys. By default later keyed aliases must have at most one qualifying row per key. Use the explicit many-to-many mode below to retain duplicates. Missing or ambiguous keys withhold all rows and report a gap. Unmatched valid keys produce no match. Multiple arrays require explicit keys. Scalar inputs without keys supply context. Without any arrays or keys, matching scalar answers produce one projected row.
 - Map aliases to the same real identity, scope, units and time basis before joining. Include tenant and time in a compound key when needed. Matching types and values alone cannot verify those semantics. For shared event histories and ordered gaps, use [application correlation](applications.md).
 - `select` names up to 24 typed columns. Values come from public answer paths only. Missing optional values are null. The reserved `trace` column gives zero-based source row offsets per alias, or null for scalar answers. Each source receipt carries the diagnostic ID, collection time and evidence and result digests.
 - `limit` sets a page size of 1–100, also bounded by bytes. `run` prints the summary and first page with `hasMore`. For all pages, use `serve`, call `smart_query_saved` and then `smart_query_page` with each returned cursor. A session reuses one snapshot for at most five minutes, subject to earlier evidence expiry. A failed collection needs a new session.
 - `plan` and `save` make no provider calls. A saved query pins the declaration and input/output contracts. It contains any literal arguments and filters, so treat it as private. Authorization is rechecked on reuse. Append a read allowance for remote sources. Default zero, maximum 192 across the query and at most 32 times the number of remote sources in total. Provider usage may incur costs.
+
+## Retain every matching combination
+
+The [many-to-many example](../../packages/runtime/providers/pilot/planner/examples/compose-many.yaml) pairs each build stage with each artifact in the same project for review. Try it from `packages/runtime` with the synthetic build reports.
+
+```sh
+node bin/local-pilot.mjs run "$PWD/examples/build-growth.json" "$PWD/providers/pilot/planner/examples/compose-many.yaml"
+```
+
+Add `join: {mode: many_to_many, maxRows: 1000}` only when you want combinations. Two stages and two artifacts produce four pairs. Each pair carries both source row offsets. The first page contains three pairs. With `serve`, use the cursor for the last one. A shared project alone cannot identify which stage produced an artifact.
+
+The engine filters first, indexes exact ordered keys, and counts matching combinations before returning any rows. The first keyed alias determines anchor order. For each anchor, the last keyed alias advances fastest. Page access decodes those offsets without materializing the full result. `maxRows` is a required ceiling from 1 to 1,000,000 across all keys. `limit` controls just the page size. Exceeding the ceiling yields `join.max_rows`, an inconclusive count and no partial rows. Missing keys and unknown filter outcomes still block a complete result.
+
+**Count combinations separately from entities.** Never sum a repeated payment amount, count repeated context values as separate incidents or treat duplicate matches as proof of causation. Keep the default unique lookup when each source should have only one row per key.
 
 ### Interpretation
 

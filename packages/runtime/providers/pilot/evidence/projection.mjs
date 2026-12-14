@@ -6,8 +6,34 @@ const keyPart=x=>Number.isSafeInteger(x) ||
   (typeof x==='string' && x.trim().length>0 && !missing.has(x.trim().toLowerCase()));
 const cell=(item,path)=>path.includes('[].') ? read(item.row,path.split('[].')[1]) : read(item.answer,path);
 
-// Join only returned diagnostic records. A right-hand key must identify at
-// most one qualifying row. Never silently choose a duplicate or multiply rows.
+// Each block describes a range of output positions for one anchor row.
+// Decode an offset in mixed radix so even a large join retains only the
+// returned input records and indexes, never its entire Cartesian product.
+function indexedRows(blocks,length,context,steps,projection) {
+  return {length,at(position) {
+    let lo=0, hi=blocks.length;
+    while (lo<hi) {
+      const mid=(lo+hi)>>>1;
+      if (position<blocks[mid].end) hi=mid;
+      else lo=mid+1;
+    }
+    const {groups,start}=blocks[lo], selected=new Map(context);
+    let offset=position-start;
+    for (let i=groups.length-1;i>=0;i--) {
+      const {as,items}=groups[i];
+      selected.set(as,items[offset%items.length]);
+      offset=Math.floor(offset/items.length);
+    }
+    const row={trace:Object.fromEntries(steps.map(({as})=>[as,selected.get(as).index]))};
+    for (const {name,as,path,type} of projection) {
+      const value=cell(selected.get(as),path);
+      if (value!=null && typeof value!==type) throw Error('contract_drift');
+      row[name]=value??null;
+    }
+    return row;
+  }};
+}
+
 export function project({steps,projection,saved},results,providerReads) {
   const gaps=new Set(), sources=[], sets=[];
   for (const [i,step] of steps.entries()) {
@@ -37,33 +63,39 @@ export function project({steps,projection,saved},results,providerReads) {
   }
   const keyed=sets.filter(s=>s.on);
   const base=keyed[0]??sets.find(s=>s.rows)??sets[0];
+  const many=saved.intent.join;
   const lookups=keyed.slice(1).map(({as,items})=>{
     const index=new Map();
     for (const item of items) {
-      if (index.has(item.key)) gaps.add(as+'.ambiguous_key');
-      index.set(item.key,item);
+      if (!index.has(item.key)) index.set(item.key,[]);
+      else if (!many) gaps.add(as+'.ambiguous_key');
+      index.get(item.key).push(item);
     }
     return {as,index};
   });
-  const joined=[], context=sets.filter(s=>!s.on && s!==base);
+  const blocks=[], context=sets.filter(s=>!s.on && s!==base);
+  let count=0;
   if (!gaps.size && context.every(s=>s.items.length)) {
-    const selected=new Map(context.map(s=>[s.as,s.items[0]]));
     for (const item of base.items) {
-      selected.set(base.as,item);
       if (!lookups.every(({index})=>index.has(item.key))) continue;
-      for (const {as,index} of lookups) selected.set(as,index.get(item.key));
-      const row={trace:Object.fromEntries(steps.map(({as})=>[as,selected.get(as).index]))};
-      for (const {name,as,path,type} of projection) {
-        const value=cell(selected.get(as),path);
-        if (value!=null && typeof value!==type) throw Error('contract_drift');
-        row[name]=value??null;
+      const groups=[{as:base.as,items:[item]},...lookups.map(({as,index})=>({as,items:index.get(item.key)}))];
+      let size=1;
+      for (const {items} of groups) {
+        if (many && size>Math.floor((many.maxRows-count)/items.length)) {
+          gaps.add('join.max_rows');
+          break;
+        }
+        size*=items.length;
       }
-      joined.push(row);
+      if (gaps.size) break;
+      blocks.push({start:count,end:count+size,groups});
+      count+=size;
     }
   }
+  const joined=indexedRows(blocks,gaps.size?0:count,context.map(s=>[s.as,s.items[0]]),steps,projection);
   const complete=!gaps.size;
   const summary={scope:'returned_answers',context:sets.filter(s=>!s.on && !s.rows).map(s=>s.as),
-    digest:saved.digest,providerReads,sources,
+    ...(many?{join:many}:{}),digest:saved.digest,providerReads,sources,
     status:complete?'evaluated':'inconclusive',gaps:[...gaps],matchedRows:complete?joined.length:null};
   return pagedReport({summary,rows:joined,complete},[...projection.map(p=>p.name),'trace']);
 }

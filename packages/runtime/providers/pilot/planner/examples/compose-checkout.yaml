@@ -1,0 +1,16 @@
+operation: compose
+from:
+  - {as: sales, source: commerce.posted_brl_sales.v1, on: [scope, environment, route, start, split, end]}
+  - {as: deploy, source: release.success_report.v1, on: [scope, environment, route, start, split, end]}
+  - {as: latency, source: http.route_sample_p95.v1, on: [scope, environment, route, start, split, end]}
+  - {as: failures, source: payments.terminal_failure_share.v1, on: [scope, environment, route, start, split, end]}
+select:
+  salesBefore: sales.before
+  salesAfter: sales.after
+  deployments: deploy.after
+  p95BeforeMs: latency.before
+  p95AfterMs: latency.after
+  failureShareBefore: failures.before
+  failureShareAfter: failures.after
+  attemptsAfter: failures.afterCount
+limit: 1
