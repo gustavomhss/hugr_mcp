@@ -197,6 +197,18 @@ The same launcher preserves `--evidence-templates`. Within the original 38 analy
 
 Provider guide commands that name `packages/runtime/bin/local-decisions.mjs` can use the absolute packaged launcher path instead. Follow each question's guide for evidence fields, checkpoint behavior and provider-only modes. An available mode may answer a narrower question and does not establish missing business records.
 
+## Opt-in incident and operations questions
+
+This candidate archive includes five host-bound OPS questions separately from the 108 existing diagnostic contracts. Discover the exact plan schema without contacting providers:
+
+```sh
+node /absolute/path/to/package/bin/hugr-mcp.mjs --ops-catalog
+node /absolute/path/to/package/bin/hugr-mcp.mjs --ops-schema
+node /absolute/path/to/package/bin/hugr-mcp.mjs --ops-plan /absolute/private/ops-plan.json
+```
+
+For a credential-free synthetic MCP demonstration, launch with `--ops-demo OPS-11` (also OPS-01, OPS-04, OPS-10 or OPS-12). For a private authorized plan, use `--investigate-ops /absolute/private/ops-plan.json`. Only the selected question is registered; it takes `{}` and returns a scoped read-only snapshot with evidence. Restart to collect a new snapshot. No closure, paging, posting, escalation, suppression or remediation is executed. Plans require independently certified histories, policies, ledgers or explicit crosswalks as described by the catalog and schema. Missing credentials or mandatory evidence cannot establish a positive decision. Building this candidate does not publish or replace an existing release. No live-account or utility qualification is claimed.
+
 ## Troubleshooting
 
 | Symptom | What to check |

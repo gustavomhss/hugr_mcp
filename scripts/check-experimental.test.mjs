@@ -95,6 +95,10 @@ test("rejects source loaders, production registry, legacy handlers and fixture i
   checkProjectInput([...decisions][0], decisions);
   checkProjectInput("packages/runtime/bin/local-decisions-bundle.mjs", decisions);
   for(const path of ["catalog/release-intelligence.json","packages/runtime/examples/release-intelligence.json",...["release-intelligence","release-collection","release-mcp"].map(x=>"packages/runtime/providers/"+x+".mjs")])checkProjectInput(path,decisions);
+  for(const path of ["catalog/ops-intelligence.json","packages/runtime/examples/ops-intelligence.json","packages/runtime/providers/ops-mcp.mjs",
+    ...["01","04","10","11","12"].flatMap(id=>["analyze","collect"].map(file=>`packages/runtime/experiments/ops-${id}/${file}.mjs`))])checkProjectInput(path,decisions);
+  for(const path of ["packages/runtime/experiments/ops-01/analyze.test.mjs","packages/runtime/experiments/ops-99/collect.mjs",
+    "packages/runtime/experiments/ops-04/unreviewed.mjs"])assert.throws(()=>checkProjectInput(path,decisions));
   checkProjectInput("packages/runtime/bin/configure.mjs", decisions);
   checkProjectInput("packages/runtime/bin/release.mjs", decisions);
   for (const name of ["refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "investigation-review", "revenue", "revenue-collector", "revenue-decisions", "artifacts", "sentry.pagination", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",

@@ -151,3 +151,7 @@ Use an absolute path to `packages/runtime/bin/hugr-mcp.mjs` as the Node argument
 ## Release Intelligence
 
 Four opt-in release questions in the package cover canary identity/check evidence, comparable retry evidence recovery, bounded rollout exposure and release obligation reconciliation. See [REL qualification and commands](docs/smart-queries/03-releases/QUALIFICATION.md). Run `npx --yes --ignore-scripts hugr-mcp@1.3.0 --release-catalog` for the questions, sources and validation limits.
+
+## Incident & Operations Intelligence — opt-in archive candidate
+
+Five read-only questions are available in the operational checkout through `--ops-catalog`, `--ops-schema`, `--ops-plan`, `--investigate-ops` and `--ops-demo`. See the [OPS integration guide](docs/smart-queries/04-incidents/INTEGRATION.md) for the exact contract, synthetic examples, independent data prerequisites and qualification boundaries. These are not additions to the stable 108-diagnostic registry, and the published v1.3.0 archive is unchanged by this candidate. Live-account acceptance and comparative utility are not established.

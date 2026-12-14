@@ -1,0 +1,21 @@
+# OPS-01 — sustained recovery gate (isolated candidate)
+
+**Current lifecycle:** host-bound opt-in OPS candidate in the operational launcher and next experimental archive. See [integration and qualification](../../../../docs/smart-queries/04-incidents/INTEGRATION.md). The published archive and stable registry remain unchanged; no live-account or independent-review acceptance is claimed.
+
+The following text records the original isolated implementation scope:
+
+**Experimental, host-only, not registered or packaged.** Design revision 3 and all 94 frozen fixtures remain unchanged. No new runtime, provider transport, MCP registration, distribution entry, release, merge or incident action. Eligibility means only "present for human review", not resolution.
+
+## Contract and data requirements
+
+The pure analyzer is `analyzeClosure(normalizedEvidence)`. It partitions certified intervals at all boundaries, treats conflicting overlap and unknown coverage as unknown, and calculates the minimum uninterrupted operational suffix across the required business-service gates and optional required monitor. No summation across services. The policy explicitly selects whether prior impact must be proven **for each business member**. Zero reported current impacts is insufficient without explicit not_impacted rows for every required member. ACK is independent and never modifies eligibility.
+
+`collectClosure(config, dependencies?)` is an isolated, trusted-host function using the existing PagerDuty collector, transport and observation binding, plus the existing local monitor/handoff tasks. Example configuration is in collect.test.mjs. The host supplies explicit account aliases, incident and technical ID, authorized business IDs and stable aliases, versioned policy, scope window, independent certified history (not poll points), membership and history completeness, optional monitor coverage/interruptions and a bound handoff ledger. Credentials come only from the existing transport environment. The real collector's deterministic business aliases are mapped only after validating the union cardinality and domain; an unexpected impacted business member invalidates scope, rather than guessing which ID corresponds to an alias. No raw provider IDs, free text, or credentials are published.
+
+At most 8 business members / 32 history intervals / 64 monitor coverage and interruption intervals each / 48 handoff events. PagerDuty uses 2 GETs for the incident and its impacts; monitor and handoff are local-only. Reuse the original per-read/per-source bounds, global 180-second cancellation, no retries and 20,000-byte output cap. PagerDuty account association remains host-attested. The monitor does not provide a remote status-history API. The adapter cannot reconstruct missing history from live polling; a missing source blocks the composite while retaining any safely observed positive blocker. Unknown handoff does not block technical review.
+
+**Time limitation:** history cutoff is fixed by the certified ledger. The current collector reports the collection start as observedAt. The adapter preserves start and finish, requires both to align to the ledger's cutoff at second resolution for positive eligibility, and checks freshness at evaluation. This is deliberately conservative: real calls crossing the cutoff can often return inconclusive. It is not proof of an atomic provider snapshot. A subsequent live run cannot backdate the point to the ledger. An environment without an independently certified, sufficiently aligned ledger is C for this candidate and not ready for promotion. No live usability or recovery-time guarantee follows from synthetic fixtures.
+
+## Reproduce
+
+From repo root, Node 22: `node --test packages/runtime/experiments/ops-01/analyze.test.mjs`. After frozen pnpm install, from packages/runtime: `node --import tsx --test experiments/ops-01/collect.test.mjs`. The second suite uses reviewed provider collectors and mock HTTP responses, not real accounts. The branch-specific Linux workflow runs the frozen 24 OPS-01 cases, invariants, collection tests, relevant stable regressions and prior OPS-11 candidate tests. Review actual CI logs before claiming qualification. The user-requested incident status is never changed.

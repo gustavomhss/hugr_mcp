@@ -1,0 +1,42 @@
+name: OPS product qualification
+on:
+  push:
+    branches: ['codex/sq-04-incidents']
+    paths:
+      - 'packages/runtime/experiments/ops-*/**'
+      - 'packages/runtime/providers/ops-mcp.mjs'
+      - 'packages/runtime/examples/ops-intelligence.json'
+      - 'catalog/ops-intelligence.json'
+      - 'packages/runtime/bin/local-decisions-main.mjs'
+      - 'packages/runtime/test/ops-intelligence-smoke.mjs'
+      - 'scripts/build-experimental.mjs'
+      - 'scripts/check-experimental*.mjs'
+      - '.github/workflows/ops-product-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  integration:
+    name: OPS integrated MCP and package gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Candidate suite including host-bound product registry
+        run: pnpm --filter @hugr/mcp-runtime run test:ops
+      - name: Archive provenance rejection tests
+        run: node --test scripts/check-experimental.test.mjs
+      - name: Build next experimental candidate archive
+        run: pnpm build:experimental
+      - name: Verify source and package OPS stdio parity outside checkout
+        run: node packages/runtime/test/ops-intelligence-smoke.mjs "$PWD/dist/experimental/package/bin/hugr-mcp.mjs"
+      - name: Regress reviewed providers and existing investigations
+        working-directory: packages/runtime
+        run: node --import tsx --test providers/pagerduty.test.mjs providers/pagerduty.discovery.test.mjs providers/tasks/pagerduty.test.mjs providers/tasks/cloudflare.test.mjs providers/cloudflare.test.mjs providers/aws-metrics.test.mjs providers/aws-metrics.discovery.test.mjs providers/sentry.test.mjs providers/investigations.test.mjs

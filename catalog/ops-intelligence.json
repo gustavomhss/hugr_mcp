@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "lane": "OPS",
+  "lifecycle": "opt_in_candidate",
+  "qualificationScope": "synthetic_offline_and_mocked_provider",
+  "liveAccountAcceptance": "NOT_RUN",
+  "published": false,
+  "command": "--investigate-ops",
+  "queries": [
+    {
+      "id": "ops-intelligence/investigate_sustained_recovery",
+      "candidate": "OPS-01",
+      "name": "investigate_sustained_recovery",
+      "question": "Is the selected service's recovery evidence sufficient for human closure review?",
+      "demo": "controle_gap_sem_ack",
+      "requiredProviders": [
+        "pagerduty"
+      ],
+      "optionalProviders": [
+        "cloudflare"
+      ],
+      "prerequisites": "Certified business-service interval history and aligned current impact evidence; required monitor and optional handoff as configured."
+    },
+    {
+      "id": "ops-intelligence/investigate_alert_grouping_vs_cadence",
+      "candidate": "OPS-04",
+      "name": "investigate_alert_grouping_vs_cadence",
+      "question": "Should the reviewed alert cohort prompt a grouping review or a cadence review?",
+      "demo": "dois_grupos_homogeneos",
+      "requiredProviders": [
+        "sentry",
+        "pagerduty"
+      ],
+      "optionalProviders": [],
+      "prerequisites": "Independent effective-dated sender policy, complete emission and alert reviews, and exact incident crosswalk."
+    },
+    {
+      "id": "ops-intelligence/investigate_operational_handoff",
+      "candidate": "OPS-10",
+      "name": "investigate_operational_handoff",
+      "question": "Which documented handoff or communication obligation should be reviewed next?",
+      "demo": "handoff_e_publicacao_vencidos",
+      "requiredProviders": [
+        "pagerduty"
+      ],
+      "optionalProviders": [
+        "cloudflare"
+      ],
+      "prerequisites": "Complete shift, transfer and publication ledgers; exact independent destination receipts if delivery is required."
+    },
+    {
+      "id": "ops-intelligence/investigate_dependency_frontier",
+      "candidate": "OPS-11",
+      "name": "investigate_dependency_frontier",
+      "question": "Which authorized, unchecked dependency should be investigated next?",
+      "demo": "fronteira_compartilhada",
+      "requiredProviders": [
+        "pagerduty",
+        "aws"
+      ],
+      "optionalProviders": [],
+      "prerequisites": "Scoped graph, explicit service-to-log binding and complete selected signature observations."
+    },
+    {
+      "id": "ops-intelligence/investigate_certified_recurrence",
+      "candidate": "OPS-12",
+      "name": "investigate_certified_recurrence",
+      "question": "Which recurring error signature is associated with the greatest certified impact duration?",
+      "demo": "recorrencia_certificada",
+      "requiredProviders": [
+        "pagerduty",
+        "aws"
+      ],
+      "optionalProviders": [],
+      "prerequisites": "Certified historical cohort anchored to one incident and one business service; equal complete paired error windows."
+    }
+  ]
+}

@@ -1,0 +1,685 @@
+{
+  "synthetic": true,
+  "cases": [
+    {
+      "candidate": "OPS-01",
+      "scenario": "controle_gap_sem_ack",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200,
+          "authorizedAccounts": [
+            "pd-a",
+            "aws-a",
+            "cf-a",
+            "sentry-a"
+          ],
+          "authorizedBusinessServices": [
+            "checkout"
+          ],
+          "policyId": "closure-policy-v1"
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60,
+          "requirePriorImpact": false
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": true,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163200,
+          "count": 0,
+          "coverage": "complete",
+          "serviceIds": [],
+          "rows": [
+            {
+              "service": "checkout",
+              "state": "not_impacted"
+            }
+          ],
+          "kind": "business_service",
+          "incidentId": "inc1",
+          "account": "pd-a"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "H1",
+              "start": 1797162000,
+              "end": 1797162540,
+              "state": "operational"
+            },
+            {
+              "id": "H2",
+              "start": 1797162720,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            }
+          ],
+          "binding": {
+            "incidentId": "inc1",
+            "shiftId": "shift1",
+            "transfer": "handoff-1"
+          },
+          "shift": {
+            "id": "shift1",
+            "start": 1797159600,
+            "end": 1797164100,
+            "cutoff": 1797163200
+          }
+        },
+        "sourceStatus": {
+          "pd": "complete",
+          "history": "complete"
+        },
+        "incidentId": "inc1",
+        "openedAt": 1797162000,
+        "historyBasis": "certified_intervals"
+      }
+    },
+    {
+      "candidate": "OPS-04",
+      "scenario": "dois_grupos_homogeneos",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200,
+          "authorizedAccounts": [
+            "pd-a",
+            "aws-a",
+            "cf-a",
+            "sentry-a"
+          ],
+          "authorizedTechnicalServices": [
+            "checkout"
+          ],
+          "policyId": "cadence-policy-v1"
+        },
+        "asOf": 1797163200,
+        "sends": [
+          {
+            "id": "N1",
+            "incident": "I1",
+            "at": 1797162480,
+            "rule": "r1",
+            "channel": "page",
+            "stage": 1,
+            "version": "v1",
+            "subsecondNanos": 0
+          },
+          {
+            "id": "N2",
+            "incident": "I1",
+            "at": 1797162540,
+            "rule": "r1",
+            "channel": "page",
+            "stage": 1,
+            "version": "v1",
+            "subsecondNanos": 0
+          },
+          {
+            "id": "N3",
+            "incident": "I2",
+            "at": 1797162720,
+            "rule": "r1",
+            "channel": "page",
+            "stage": 1,
+            "version": "v1",
+            "subsecondNanos": 0
+          },
+          {
+            "id": "N4",
+            "incident": "I2",
+            "at": 1797162780,
+            "rule": "r1",
+            "channel": "page",
+            "stage": 1,
+            "version": "v1",
+            "subsecondNanos": 0
+          }
+        ],
+        "groups": [
+          {
+            "incident": "I1",
+            "state": "homogeneous",
+            "reviewed": true,
+            "groupingRevision": "g1",
+            "parentageAt": 1797163200
+          },
+          {
+            "incident": "I2",
+            "state": "homogeneous",
+            "reviewed": true,
+            "groupingRevision": "g1",
+            "parentageAt": 1797163200
+          }
+        ],
+        "coverage": "complete",
+        "crosswalkComplete": true,
+        "versionsComplete": true,
+        "cadenceSeconds": 120,
+        "minimumHomogeneousGroups": 2,
+        "sourceStatus": {
+          "sender": "complete",
+          "grouping": "complete"
+        },
+        "ruleKey": {
+          "rule": "r1",
+          "channel": "page",
+          "stage": 1,
+          "version": "v1"
+        },
+        "policyLedger": [
+          {
+            "id": "policy-v1",
+            "rule": "r1",
+            "channel": "page",
+            "stage": 1,
+            "version": "v1",
+            "start": 1797156000,
+            "end": 1797163200,
+            "cadenceSeconds": 120
+          }
+        ],
+        "groupingRevision": "g1",
+        "groupingCohortComplete": true,
+        "incidentBindings": [
+          {
+            "incident": "I1",
+            "pdGroup": "pd-I1",
+            "senderIncident": "sentry-I1",
+            "senderAccount": "sentry-a",
+            "groupingAccount": "pd-a"
+          },
+          {
+            "incident": "I2",
+            "pdGroup": "pd-I2",
+            "senderIncident": "sentry-I2",
+            "senderAccount": "sentry-a",
+            "groupingAccount": "pd-a"
+          }
+        ],
+        "pairBasis": "both_sends_inside_selected_window_and_revision",
+        "groupingBasis": "current_observed_parentage_reviewed_for_selected_cohort",
+        "senderAccount": "sentry-a",
+        "groupingAccount": "pd-a"
+      }
+    },
+    {
+      "candidate": "OPS-10",
+      "scenario": "handoff_e_publicacao_vencidos",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200,
+          "authorizedAccounts": [
+            "pd-a",
+            "aws-a",
+            "cf-a",
+            "sentry-a"
+          ],
+          "policyId": "handoff-policy-v1"
+        },
+        "asOf": 1797163200,
+        "incidentId": "inc1",
+        "shiftId": "shift1",
+        "transferBinding": {
+          "transfer": "handoff-1",
+          "incidentId": "inc1",
+          "shiftId": "shift1"
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            }
+          ],
+          "shift": {
+            "id": "shift1",
+            "start": 1797159600,
+            "end": 1797164100,
+            "cutoff": 1797163200,
+            "account": "pd-a"
+          }
+        },
+        "communications": {
+          "schedule": [
+            {
+              "id": "c1",
+              "channel": "status",
+              "due": 1797162900
+            },
+            {
+              "id": "c2",
+              "channel": "internal",
+              "due": 1797163800
+            }
+          ],
+          "records": [],
+          "coverage": {
+            "status": "complete",
+            "internal": "complete"
+          },
+          "incidentId": "inc1",
+          "cutoff": 1797163200
+        },
+        "nextShiftAt": 1797164100,
+        "sourceStatus": {
+          "handoff": "complete",
+          "publications": "complete"
+        },
+        "openedAt": 1797161400,
+        "scheduleComplete": true
+      }
+    },
+    {
+      "candidate": "OPS-11",
+      "scenario": "fronteira_compartilhada",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200,
+          "authorizedAccounts": [
+            "pd-a",
+            "aws-a",
+            "cf-a",
+            "sentry-a"
+          ],
+          "authorizedTechnicalServices": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "policyId": "frontier-policy-v1"
+        },
+        "asOf": 1797163200,
+        "graph": {
+          "observedAt": 1797163200,
+          "complete": true,
+          "edges": [
+            {
+              "id": "E1",
+              "from": "A",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E2",
+              "from": "B",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E3",
+              "from": "A",
+              "to": "D",
+              "bilateral": true
+            },
+            {
+              "id": "E4",
+              "from": "C",
+              "to": "A",
+              "bilateral": true
+            }
+          ],
+          "nodes": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "outsideSelection": 0,
+          "account": "pd-a",
+          "collectionStartedAt": 1797163199,
+          "collectionFinishedAt": 1797163200
+        },
+        "origins": [
+          "A",
+          "B"
+        ],
+        "signature": {
+          "operation": "checkout",
+          "code": "timeout"
+        },
+        "window": {
+          "start": 1797163140,
+          "end": 1797163200
+        },
+        "checks": [
+          {
+            "id": "LA",
+            "service": "A",
+            "state": "match",
+            "complete": true,
+            "window": {
+              "start": 1797163140,
+              "end": 1797163200
+            },
+            "signature": {
+              "operation": "checkout",
+              "code": "timeout"
+            },
+            "before": 0,
+            "after": 3,
+            "emissionAttested": true,
+            "normalization": "operation_code_v1",
+            "identityMode": "explicit",
+            "account": "aws-a"
+          },
+          {
+            "id": "LB",
+            "service": "B",
+            "state": "match",
+            "complete": true,
+            "window": {
+              "start": 1797163140,
+              "end": 1797163200
+            },
+            "signature": {
+              "operation": "checkout",
+              "code": "timeout"
+            },
+            "before": 0,
+            "after": 3,
+            "emissionAttested": true,
+            "normalization": "operation_code_v1",
+            "identityMode": "explicit",
+            "account": "aws-a"
+          }
+        ],
+        "policy": {
+          "maxGraphAgeSeconds": 60,
+          "minAfter": 1
+        },
+        "sourceStatus": {
+          "topology": "complete",
+          "originChecks": "complete"
+        },
+        "logBindings": [
+          {
+            "service": "A",
+            "account": "aws-a",
+            "logGroupAlias": "logs-A",
+            "operations": [
+              "checkout"
+            ],
+            "codes": [
+              "timeout"
+            ],
+            "mode": "explicit",
+            "normalization": "operation_code_v1",
+            "emissionAttested": true
+          },
+          {
+            "service": "B",
+            "account": "aws-a",
+            "logGroupAlias": "logs-B",
+            "operations": [
+              "checkout"
+            ],
+            "codes": [
+              "timeout"
+            ],
+            "mode": "explicit",
+            "normalization": "operation_code_v1",
+            "emissionAttested": true
+          },
+          {
+            "service": "C",
+            "account": "aws-a",
+            "logGroupAlias": "logs-C",
+            "operations": [
+              "checkout"
+            ],
+            "codes": [
+              "timeout"
+            ],
+            "mode": "explicit",
+            "normalization": "operation_code_v1",
+            "emissionAttested": true
+          },
+          {
+            "service": "D",
+            "account": "aws-a",
+            "logGroupAlias": "logs-D",
+            "operations": [
+              "checkout"
+            ],
+            "codes": [
+              "timeout"
+            ],
+            "mode": "explicit",
+            "normalization": "operation_code_v1",
+            "emissionAttested": true
+          }
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-12",
+      "scenario": "recorrencia_certificada",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200,
+          "authorizedAccounts": [
+            "pd-a",
+            "aws-a",
+            "cf-a",
+            "sentry-a"
+          ],
+          "authorizedBusinessServices": [
+            "checkout"
+          ],
+          "policyId": "recurrence-policy-v1"
+        },
+        "asOf": 1797163200,
+        "episodes": [
+          {
+            "id": "E1",
+            "start": 1797157800,
+            "end": 1797158400,
+            "impactCertified": true
+          },
+          {
+            "id": "E2",
+            "start": 1797160800,
+            "end": 1797162000,
+            "impactCertified": true
+          },
+          {
+            "id": "E3",
+            "start": 1797162480,
+            "end": 1797162600,
+            "impactCertified": true
+          }
+        ],
+        "observations": [
+          {
+            "id": "L-E1-timeout",
+            "episode": "E1",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 1,
+            "after": 6,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1"
+          },
+          {
+            "id": "L-E2-timeout",
+            "episode": "E2",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 0,
+            "after": 5,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1"
+          },
+          {
+            "id": "L-E1-busy",
+            "episode": "E1",
+            "operation": "checkout",
+            "code": "busy",
+            "before": 0,
+            "after": 4,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1"
+          },
+          {
+            "id": "L-E3-busy",
+            "episode": "E3",
+            "operation": "checkout",
+            "code": "busy",
+            "before": 0,
+            "after": 6,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1"
+          }
+        ],
+        "policy": {
+          "minimumSeparationSeconds": 300,
+          "windowSeconds": 60,
+          "minAfter": 3,
+          "minDelta": 2,
+          "minEpisodes": 2
+        },
+        "cohortComplete": true,
+        "sourceStatus": {
+          "impactLedger": "complete",
+          "logs": "complete"
+        },
+        "logBinding": {
+          "service": "checkout",
+          "account": "aws-a",
+          "logGroupAlias": "logs-checkout",
+          "operations": [
+            "checkout"
+          ],
+          "codes": [
+            "busy",
+            "timeout"
+          ],
+          "mode": "explicit",
+          "normalization": "operation_code_v1",
+          "emissionAttested": true,
+          "population": "all_structured_error_events_in_selected_log_group",
+          "labelBasis": "explicit_case_sensitive_codes_and_operation_allowlist"
+        },
+        "operational": [
+          {
+            "id": "H0",
+            "start": 1797157200,
+            "end": 1797157800,
+            "state": "operational"
+          },
+          {
+            "id": "S1",
+            "start": 1797158400,
+            "end": 1797160800,
+            "state": "operational"
+          },
+          {
+            "id": "S2",
+            "start": 1797162000,
+            "end": 1797162480,
+            "state": "operational"
+          }
+        ],
+        "logPairs": [
+          {
+            "id": "pair-E1",
+            "episode": "E1",
+            "start": 1797157740,
+            "changeAt": 1797157800,
+            "end": 1797157860,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "emissionAttested": true,
+            "populationComplete": true,
+            "identityMode": "explicit",
+            "account": "aws-a",
+            "observedAt": 1797163200,
+            "unresolvedCount": 0,
+            "conflictCount": 0
+          },
+          {
+            "id": "pair-E2",
+            "episode": "E2",
+            "start": 1797160740,
+            "changeAt": 1797160800,
+            "end": 1797160860,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "emissionAttested": true,
+            "populationComplete": true,
+            "identityMode": "explicit",
+            "account": "aws-a",
+            "observedAt": 1797163200,
+            "unresolvedCount": 0,
+            "conflictCount": 0
+          },
+          {
+            "id": "pair-E3",
+            "episode": "E3",
+            "start": 1797162420,
+            "changeAt": 1797162480,
+            "end": 1797162540,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "emissionAttested": true,
+            "populationComplete": true,
+            "identityMode": "explicit",
+            "account": "aws-a",
+            "observedAt": 1797163200,
+            "unresolvedCount": 0,
+            "conflictCount": 0
+          }
+        ]
+      }
+    }
+  ]
+}
