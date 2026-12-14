@@ -1,8 +1,9 @@
 # Qualificação complementar de 01-data
 
+**Estado atual: PASS — qualificação sintética concluída e merges confirmados.** Este arquivo preserva tentativas históricas e identifica as evidências atuais separadamente. O gate é a lane dedicada, não uma inferência de sucesso a partir do Foundation.
+
 O PR #87 já foi incorporado à main com Foundation 21/21 (49197054668).
-A suíte de candidatos não é coberta pelos globs atuais do Foundation; não
-confundir regressão verde com homologação integral de drivers.
+A suíte dedicada dos drivers não é substituída pelos globs do Foundation; não confundir regressão verde com homologação integral de drivers.
 
 ## Nova execução Linux efetiva
 
@@ -46,7 +47,7 @@ seguir substituem o estado inicial. Sem promoção ao catálogo estável.
 
 ### Primeira execução da lane dedicada
 
-[Run 49200151807](https://github.com/gustavomhss/hugr_mcp/actions/runs/49200151807): 68 testes, 67 aprovados, 1 falha, zero skips. PostgreSQL, MongoDB, ClickHouse, Parquet real, S3 SDK em loopback e binder MCP oficial passaram. MySQL falhou exclusivamente na prontidão da instância descartável, antes da consulta. O teste agora usa o usuário inicializado pelo container para a base sintética, root somente pelo socket local dentro do container para grants, diagnóstico sanitizado de prontidão e identificação da imagem usada. A suíte inteira deve ser reexecutada, sem relaxar os asserts de leitura e recusa de escrita.
+[Run 49200151807](https://github.com/gustavomhss/hugr_mcp/actions/runs/49200151807): 68 testes, 67 aprovados, 1 falha, zero skips. PostgreSQL, MongoDB, ClickHouse, Parquet real, S3 SDK em loopback e binder MCP oficial passaram. MySQL falhou exclusivamente na prontidão da instância descartável, antes da consulta. O teste agora usa o usuário inicializado pelo container para a base sintética, root somente pelo socket local dentro do container para grants, diagnóstico sanitizado de prontidão e identificação da imagem usada. A suíte inteira foi reexecutada nas etapas abaixo, sem relaxar os asserts de leitura e recusa de escrita.
 
 ### Diagnóstico da segunda execução
 
@@ -67,3 +68,13 @@ seguir substituem o estado inicial. Sem promoção ao catálogo estável.
   - clickhouse/clickhouse-server:24.8 — `sha256:1ffa82edee000a42c09313bd9f1293d94c570aee74babc1b3ca9983a35fa597b`.
 
 A proteção de autenticação do MySQL permaneceu ativa e a leitura com usuário restrito e recusa de escrita passaram. BigQuery e Snowflake permanecem fixture-only por decisão de escopo original; nenhuma conta ou credencial real, nem acesso a serviços cobrados. A qualificação sintética não representa homologação live nem promoção ao catálogo estável.
+
+## Fechamento do PR #92 e reconciliação com a evolução posterior
+
+- PR [#87](https://github.com/gustavomhss/hugr_mcp/pull/87), merge `4a7e98b73e3c30f77fe0561a3134acecc9831745`.
+- PR [#92](https://github.com/gustavomhss/hugr_mcp/pull/92), merge `1b8a59c58bbdf06b0caef42f76a36d3daad40bcb`, head documental `0a78f9a58c977c653684f93dfd7713c63a39a3cb`: [qualificação final do PR](https://github.com/gustavomhss/hugr_mcp/actions/runs/49205383618) e [Foundation final do PR](https://github.com/gustavomhss/hugr_mcp/actions/runs/49205364816), ambos aprovados (21/21 jobs no Foundation).
+- Após os merges, o trabalho do Studio evoluiu os candidatos: extração do parser JSON estrito para `json.mjs`, leitor CSV reutilizável, recusa de resposta HTTP parcial, contabilidade opcional por fonte imutável no compositor e separação do gate descartável em `drivers-local.qualify.mjs`. O pacote Studio limita este grupo a REST, GraphQL, CSV e JSON; o checkout mantém 12 candidatos. Essas alterações pertencem a integrações posteriores, não aos dois PRs originais.
+- Evidência posterior mais recente conferida: [qualificação 49339800039](https://github.com/gustavomhss/hugr_mcp/actions/runs/49339800039), job 151831576119, head `17c2c1bb15b20e3eab72b8f23a1275cc0c3538ef`, checkout `8ea05370960d1db055f26cc6e59c05b87622e8e4`: **68/68, 0 falhas, 0 skips, 0 cancelados**. [Foundation 49332492981](https://github.com/gustavomhss/hugr_mcp/actions/runs/49332492981) no mesmo head: 21/21 jobs aprovados. Os logs confirmam PostgreSQL/MySQL/MongoDB/ClickHouse, Parquet binário, S3 SDK, HTTPS e binder.
+- Higiene: em `8f48202ff39de92319e6b71098a2261e073c418f` na main foram comparados 22 itens de árvore Git (diretório 01-data e seus arquivos, workflow dedicado, binder, servidor, observation-tool, manifest runtime e lockfile) com o checkout `8ea05370960d1db055f26cc6e59c05b87622e8e4`: todos os SHAs idênticos, sem itens faltantes. Não se extrapola essa igualdade para mudanças futuras nem para a árvore completa do repositório.
+
+O escopo de aceitação da campanha está concluído. BigQuery e Snowflake são fixture-only por desenho; S3 usa SDK real contra servidor sintético, não conta AWS. Não há alegação de produção/live. As limitações de configuração do host e de pinagem transitiva/imagens continuam documentadas como fronteiras de promoção, não como falhas de implementação da rodada.

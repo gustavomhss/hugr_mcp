@@ -1,4 +1,6 @@
-# Verificação executada — candidatos 01-data
+# Verificação executada — candidatos 01-data (recibo histórico inicial)
+
+> Este documento preserva a primeira execução local e seus hashes. Não representa pendências atuais. A qualificação posterior em Linux executou 68/68 testes, sem falhas, skips ou cancelamentos, incluindo bancos descartáveis, Parquet binário e binder MCP. Consulte [QUALIFICACAO.md](QUALIFICACAO.md) para o estado atual e as evidências do merge.
 
 ## Execução
 - Ambiente: sandbox Linux, Node.js v22.16.0; sem credenciais, sem contas de provedores, sem acesso a serviços externos.
@@ -21,7 +23,7 @@
 | fixtures.mjs | 92c9795a9214666c9db7fc09348eaf14bf27a748 |
 | recipes.json | 47927d150dfbe82b8cfa0ca7edc2dbfc65ca90b8 |
 
-## Resultados
+## Resultados da execução inicial
 - Doze caminhos positivos de adaptadores: PostgreSQL, MySQL, REST, GraphQL, CSV, JSON, Parquet, S3, BigQuery, Snowflake, ClickHouse e MongoDB; CSV/JSON também exercitam arquivos locais reais; Parquet usa cursor simulado; REST/GraphQL usam respostas sintéticas; drivers remotos são simulados.
 - A mesma receita retorna delta -34 com PostgreSQL, CSV e binding misto. Reconciliação equivalente retorna 0 e divergência retorna -1. Billing sintético -500 unidades monetárias menores; reconciliação cloud sintética 0.
 - Recusas e estados inconclusivos exercitados: capacidade/versão, unidade, granularidade, base temporal, agregação, moeda, população, escopo, janelas, orçamento, metadados ausentes, cobertura/evidências, duplicatas, denominador desconhecido/zero, truncamento, falhas upstream, limites, paginação, concorrência e timeout.
@@ -29,5 +31,5 @@
 - `binder.test.mjs` não executado: checkout completo e dependências do runtime (incluindo SDK, Zod, tsx) indisponíveis neste ambiente. O código de integração permanece candidato.
 - Não executado: CI oficial, servidores SQL reais, SDKs oficiais conectados a serviços, testes de integração com contas. Não há alegação de homologação desses caminhos.
 
-## Critério de promoção
-Manter os candidatos fora do catálogo estável. Rodar a suíte do runtime e o binder com dependências do repositório; instalar os drivers opcionais permitidos e executar Parquet real e testes locais de bancos; validar contratos, limites e comportamento real dos SDKs por alvo em ambiente autorizado. Nenhum merge/publicação foi realizado.
+## Critério registrado na etapa inicial
+Manter os candidatos fora do catálogo estável e executar a suíte do runtime, binder, drivers opcionais, Parquet real e bancos locais sintéticos. Esses gates de implementação foram posteriormente aprovados e o código incorporado à main (PRs #87 e #92). As condições de promoção individual e acesso a contas live são separadas e não autorizadas nesta campanha; não houve publicação de pacote por esta frente.
