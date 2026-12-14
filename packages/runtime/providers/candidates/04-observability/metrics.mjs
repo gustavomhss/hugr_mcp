@@ -73,7 +73,7 @@ const loki=metric("loki","Is recorded error-log volume elevated, or are log deli
   return series(o,samples,{unit:"count",aggregation:"log_count",warnings:[...warnings,"log_delivery_unknown"]});
 });
 const newrelic=metric("newrelic","Does the sampled Transaction mean exceed threshold repeatedly, with nonzero sample counts?",base.extend({account:z.int().positive()}),async(o,io)=>{
-  const q="FROM Transaction SELECT average(duration) AS latency, count(*) AS n WHERE appName = '"+o.scope+"' SINCE "+o.start+" UNTIL "+o.end+" TIMESERIES "+o.step+" seconds";
+  const q="FROM Transaction SELECT average(duration) AS latency, count(*) AS n WHERE appName = '"+o.scope+"' SINCE "+(o.start*1000)+" UNTIL "+(o.end*1000)+" TIMESERIES "+o.step+" seconds";
   const body=await post(io,"/graphql",{query:"query($account: Int!, $nrql: Nrql!) { actor { account(id: $account) { id nrql(query: $nrql) { results } } } }",variables:{account:o.account,nrql:q}});
   const acc=body?.data?.actor?.account;
   check(!body?.errors?.length&&acc?.id===o.account&&Array.isArray(acc.nrql?.results),"scope_mismatch");
