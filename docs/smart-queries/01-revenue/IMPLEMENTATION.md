@@ -1,6 +1,6 @@
 # Revenue Smart Queries — opt-in implementation candidate
 
-Merged into `main` through [PR #91](https://github.com/gustavomhss/hugr_mcp/pull/91). The implementation of the four R3 decisions as read-only, scoped Stripe investigations is available in a source checkout containing [e5314020](https://github.com/gustavomhss/hugr_mcp/commit/e53140207e67db3e6f96f8cf425519d80702f4b0) and was qualified in an experimental package built by CI. Version 1.3.0 ships these opt-in commands. The six existing investigation profiles and the 108 diagnostic IDs retain their contracts.
+Merged into `main` through [PR #91](https://github.com/gustavomhss/hugr_mcp/pull/91). The implementation of the four R3 decisions as read-only, scoped Stripe investigations is available in a source checkout containing [e5314020](https://github.com/gustavomhss/hugr_mcp/commit/e53140207e67db3e6f96f8cf425519d80702f4b0) and was qualified in an experimental package built by CI. Version 1.4.0 ships these opt-in commands. The six existing investigation profiles and the 108 diagnostic IDs retain their contracts.
 
 Host selects one query in a local JSON case. Example (replace synthetic identifiers and timestamps with your authorized scope; never put the key in JSON):
 

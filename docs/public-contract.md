@@ -16,9 +16,13 @@ Invoke one form per process. Use absolute paths. Stdio servers reserve stdout fo
 | --- | --- |
 | `--help`, `--version` | Print usage or the installed version |
 | `studio` | Start [Smart Queries Studio](smart-queries/README.md) on loopback. Keep the printed link private and stop with Ctrl+C |
-| `--query-catalog`, `--query-demo ID` | Inspect the 32 questions or replay a synthetic Studio template |
-| `--query-list`, `--query-run ID`, `--query-serve ID [SHA256]` | List [private profiles](smart-queries/saved.md), run one or expose it through stdio |
-| `--query-watch ID SECONDS COUNT [--rolling]`, `--query-history ID` | Record finite foreground runs or inspect [local history](smart-queries/history.md) |
+| `--query-catalog`, `--query-demo ID` | Inspect the 47 questions or replay a synthetic Studio template |
+| `--query-suggest SELECTION [KEYWORDS]`, `--query-plan SELECTION TEMPLATE_OR_REQUEST_PATH` | Rank or validate diagnostic plans offline |
+| `--query-execute QUESTION [HOST_OR_SELECTION]` | Run a portable recipe or a composition with a host selection |
+| `--compose-demand SELECTION [MAX_READS]` | Serve [on-demand queries](smart-queries/1.4.md) with a per-session limit of 0–192 reads, default 64 |
+| `--ops-catalog`, `--ops-schema`, `--ops-plan PLAN`, `--ops-demo ID`, `--investigate-ops PLAN` | Inspect, validate or serve [incident and operations queries](smart-queries/04-incidents/INTEGRATION.md) |
+| `--query-list`, `--query-run ID [SELECTION]`, `--query-serve ID [SHA256 [SELECTION]]` | List [private profiles](smart-queries/saved.md), run one or expose it through stdio |
+| `--query-watch ID SECONDS COUNT [--rolling or SELECTION]`, `--query-history ID` | Record finite foreground runs or inspect [local history](smart-queries/history.md) |
 | `--compose SELECTION [TEMPLATE_OR_REQUEST_PATH]` | Serve [interactive composition](smart-queries/composition.md) or one fixed plan over a host-selected snapshot |
 | `--release-catalog`, `--release-schema`, `--release-plan PLAN` | Inspect [Release Intelligence](smart-queries/03-releases/QUALIFICATION.md) without contacting providers |
 | `--release-demo ID`, `--investigate-release PLAN` | Serve one synthetic or explicitly selected release question over stdio |
@@ -32,7 +36,7 @@ Invoke one form per process. Use absolute paths. Stdio servers reserve stdout fo
 | `--providers SELECTION`, `--replay SELECTION` | Serve selected snapshots from collection or from matching unexpired encrypted history |
 | `--investigate CASE` | Serve only eligible [investigations](investigations.md) |
 
-The 1.3 launcher also accepts [Revenue cases](smart-queries/01-revenue/IMPLEMENTATION.md) through `--investigation-plan` and `--investigate`. Studio runs separately from stdio. Studio recipe versions describe question formats and are independent of the CLI release number.
+The 1.4 launcher also accepts [Revenue cases](smart-queries/01-revenue/IMPLEMENTATION.md) through `--investigation-plan` and `--investigate`. Studio runs separately from stdio. Studio recipe versions describe question formats and are independent of the CLI release number.
 
 ## Discovery and results
 

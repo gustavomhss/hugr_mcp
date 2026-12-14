@@ -169,8 +169,8 @@ export async function promote(api, run, tree, files, body, publish) {
 }
 
 async function main(request) {
-  assert.equal(tag, "v1.3.0");
-  assert.equal(archiveName, "hugr-mcp-1.3.0.tgz");
+  assert.equal(tag, "v1.4.0");
+  assert.equal(archiveName, "hugr-mcp-1.4.0.tgz");
   assert.equal(git("rev-parse", "HEAD"), request.sha);
   assert.equal(git("status", "--porcelain"), "", "Require a clean checkout");
   const tree = git("rev-parse", "HEAD^{tree}");

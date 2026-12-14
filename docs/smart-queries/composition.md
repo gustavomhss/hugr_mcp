@@ -1,6 +1,6 @@
 # Compose Smart Queries with an MCP agent
 
-Use the [1.3 guide](preview.md) and its credential-free build example. The local Studio Exchange lists **24 agent queries** under **Agent queries**. Each card includes the question, required source IDs, interpretation limits and editable JSON. **Copy request** copies a template request. **Copy MCP config** formats the absolute selection file path you enter for a fixed server. That configuration requires the 1.3 executable `hugr-mcp` on the client's PATH.
+Try the [credential-free build example](preview.md). In Studio, open **Exchange** to search 39 agent queries. Open a plan to [edit its checks](studio-composer.md) or choose **Copy request**. For deferred reads, see [collection on demand](1.4.md). The snapshot commands below retain startup collection.
 
 ## Select the authorized sources
 
@@ -12,7 +12,7 @@ An operator prepares a [provider selection](../../packages/runtime/providers/REA
 | `--compose /absolute/selection.json build_growth` | Only `smart_query_saved` with `{}` |
 | `--compose /absolute/selection.json /absolute/request.json` | Only `smart_query_saved` for the reviewed request, with `{}` |
 
-Use `--query-catalog` for all templates and their plans before selecting a provider. The eight Studio recipes use a separate schema. The 24 diagnostic compositions reuse qualified tools. Neither mode adds entries to the offline inventory.
+Use `--query-catalog` for all templates and their plans before selecting a provider. The eight Studio recipes use a separate schema. The 39 diagnostic compositions reuse qualified tools. Neither mode adds entries to the offline inventory.
 
 ## Agent workflow
 
@@ -45,7 +45,9 @@ For example, this request checks whether artifact growth exceeded 20 bytes and a
 }
 ```
 
-## Semantics and limits
+## Version 1 semantics and limits
+
+[Version 2](engine-v2.md) supports two to six sources, same-row filters, aggregates, dependencies and explicit alignment. Version 1 checks on one array may match different rows.
 
 - Select two to four distinct source IDs from the startup registry. Each step accepts up to four checks and optional `args` matching the selected diagnostic's input schema. Leave host-bound fields out. Each step needs at least one non-guard check.
 - Use field names from `findings.answer`. Compare scalar values with `eq`, numbers with `gt` or `lt`, and array sizes with `count_gt`. Use `rows[].field` for an existential check. Two such checks may match different rows. Replace a numeric `value` with `"than":"baseline.declineRate"` to compare `recent.declineRate` with the same metric in another group of the same answer.

@@ -1,10 +1,10 @@
 # Build a Smart Query in Studio or JSON
 
-**HuGR MCP 1.3.0** · Node 22.12+ · synthetic examples · no accounts required
+**HuGR MCP 1.4.0** · Node 22.12+ · synthetic examples · no accounts required
 
-For the [1.4 source preview](1.4.md), try the composer, the expanded catalog and collection on demand.
+Start with [the visual composer and collection on demand](1.4.md).
 
-For **1.3**, see [32 questions and two ways to use them](preview.md), [private profiles](saved.md), [provider discovery](discovery.md), [composition](composition.md) and [history](history.md). The pinned 1.2.0 package uses the earlier browser-only save flow.
+For **1.4**, see [the catalog and startup snapshot example](preview.md), [private profiles](saved.md), [provider discovery](discovery.md), [composition](composition.md) and [history](history.md). The pinned 1.2.0 package uses the earlier browser-only save flow.
 
 A recipe describes a question with named inputs and checks. The operator selects files or read-only APIs and binds each input to a tool and period. Share the recipe alone. Keep the host selection and actual records private.
 
@@ -12,7 +12,7 @@ A recipe describes a question with named inputs and checks. The operator selects
 
 ## Run Studio with local providers
 
-Run `npx --yes --ignore-scripts hugr-mcp@1.3.0 studio` in a terminal. No checkout is required. For live reads, set the [selected environment variables](live-sources.md) before launch.
+Run `npx --yes --ignore-scripts hugr-mcp@1.4.0 studio` in a terminal. No checkout is required. For live reads, set the [selected environment variables](live-sources.md) before launch.
 
 From the source checkout, run `pnpm install --frozen-lockfile` at the repository root. Set only the [environment variables for the selected providers](live-sources.md) in the terminal. Use scoped, read-only credentials. The public page and standalone HTML remain offline.
 
@@ -182,15 +182,15 @@ Version 1 supports 2–8 named inputs and 1–8 steps. Each step uses source rol
 
 ## Revenue investigations (separate opt-in commands)
 
-The [four Revenue Smart Queries](01-revenue/IMPLEMENTATION.md) use the existing investigation launcher with `kind: "revenue"`, rather than the portable Studio recipe compiler. They cover dispute/refund review, card-decline mix and recovery, billing/entitlement migration, and early-warning loss concentration. Implemented and merged in PR #91, with offline provider simulation and extracted-package MCP qualification. They ship in 1.3.0 as opt-in investigations. The 108 diagnostic IDs remain unchanged. See the [qualification receipt](01-revenue/IMPLEMENTATION.md#qualification-receipt--merged-2026-12-14).
+The [four Revenue Smart Queries](01-revenue/IMPLEMENTATION.md) use the existing investigation launcher with `kind: "revenue"`, rather than the portable Studio recipe compiler. They cover dispute/refund review, card-decline mix and recovery, billing/entitlement migration, and early-warning loss concentration. Implemented and merged in PR #91, with offline provider simulation and extracted-package MCP qualification. They ship in 1.4.0 as opt-in investigations. The 108 diagnostic IDs remain unchanged. See the [qualification receipt](01-revenue/IMPLEMENTATION.md#qualification-receipt--merged-2026-12-14).
 
 ## Performance & Availability (source checkout)
 
-The [four PERF Smart Queries](02-performance/IMPLEMENTATION.md) use the checkout launcher (`--performance-plan` and `--investigate-performance`), not the Studio recipe compiler or the published v1.3.0 archive. They compare availability under missing observations, prioritize modeled latency exposure, review sustained recovery with historical membership, and decompose queue growth by partition. Merged in [PR #111](https://github.com/gustavomhss/hugr_mcp/pull/111), with 76 frozen decision cases, simulated CloudWatch/EC2 and local evidence qualification through MCP. They retain scope/coverage limits and do not establish causality or validate live accounts. See the [implementation and qualification receipt](02-performance/IMPLEMENTATION.md#recibo-de-integracao--merged-2026-12-14).
+The [four PERF Smart Queries](02-performance/IMPLEMENTATION.md) use the checkout launcher (`--performance-plan` and `--investigate-performance`), not the Studio recipe compiler or the published v1.4.0 archive. They compare availability under missing observations, prioritize modeled latency exposure, review sustained recovery with historical membership, and decompose queue growth by partition. Merged in [PR #111](https://github.com/gustavomhss/hugr_mcp/pull/111), with 76 frozen decision cases, simulated CloudWatch/EC2 and local evidence qualification through MCP. They retain scope/coverage limits and do not establish causality or validate live accounts. See the [implementation and qualification receipt](02-performance/IMPLEMENTATION.md#recibo-de-integracao--merged-2026-12-14).
 
 ## FinOps & Capacity (source checkout)
 
-The [two EFF Smart Queries](05-efficiency/IMPLEMENTATION.md) use the separate checkout launcher `packages/runtime/bin/local-efficiency.mjs` (`--plan` and `--serve`), not the Studio recipe compiler or the published v1.3.0 archive. EFF-03 evaluates simultaneous Lambda reserved-concurrency and Supabase pool constraints under an attested plan. EFF-02 prioritizes RDS storage-risk review before economic review based on daily CPU and optional selected resource-tagged costs. Results carry scoped replay inputs and explicit evidence limitations; they do not estimate savings, establish causality, validate live accounts or authorize remediation. Merged in [PR #97](https://github.com/gustavomhss/hugr_mcp/pull/97), with 60 frozen selected-decision oracles, simulated collection and MCP qualification. See the [integration receipt](05-efficiency/IMPLEMENTATION.md#integration-receipt--merged-2026-12-14).
+The [two EFF Smart Queries](05-efficiency/IMPLEMENTATION.md) use the separate checkout launcher `packages/runtime/bin/local-efficiency.mjs` (`--plan` and `--serve`), not the Studio recipe compiler or the published v1.4.0 archive. EFF-03 evaluates simultaneous Lambda reserved-concurrency and Supabase pool constraints under an attested plan. EFF-02 prioritizes RDS storage-risk review before economic review based on daily CPU and optional selected resource-tagged costs. Results carry scoped replay inputs and explicit evidence limitations; they do not estimate savings, establish causality, validate live accounts or authorize remediation. Merged in [PR #97](https://github.com/gustavomhss/hugr_mcp/pull/97), with 60 frozen selected-decision oracles, simulated collection and MCP qualification. See the [integration receipt](05-efficiency/IMPLEMENTATION.md#integration-receipt--merged-2026-12-14).
 
 ## Contribute a question
 
