@@ -4,8 +4,8 @@ import { runLocalDecisions } from "./local-decisions-main.mjs";
 
 const [flag,path,...extra]=process.argv.slice(2);
 if(flag==="--investigate-performance"||flag==="--performance-plan"){
-  // Opt-in development candidate. The released bundle still exposes only
-  // the six reviewed 1.x investigation names and its original command forms.
+  // Opt-in development candidate. Preserve the released command forms and
+  // the Studio loader on the default path; do not register PERF in the archive.
   try{
     const {isAbsolute}=await import("node:path");
     if(!path||!isAbsolute(path)||extra.length)throw Error("invalid_selection");
