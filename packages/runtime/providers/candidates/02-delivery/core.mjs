@@ -71,7 +71,7 @@ const core = (function deliveryCore(){
     unique(statuses,s=>numid(s.id));
     const sr=statuses.map(s=>row("deploy:"+d.id+":"+numid(s.id),states(s.state,["error","failure","inactive","in_progress","queued","pending","success"]),sha(d.sha),time(s.created_at)));
     const ordered=sr.filter(s=>s.at<o.end).sort((a,b)=>b.at-a.at);
-    if(ordered.length>1&&ordered[0].at===ordered[1].at&&ordered[0].state!==ordered[1].state)return report(o,"conflicting_evidence",[...attempts,...sr],["deployment_status_time_conflict"],"partial");
+    if(ordered.length>1&&ordered.some(s=>s.at===ordered[0].at&&s.state!==ordered[0].state))return report(o,"conflicting_evidence",[...attempts,...sr],["deployment_status_time_conflict"],"partial");
     const latest=ordered[0]??row("deploy:"+d.id,"unknown",sha(d.sha));
     return ciDecision(o,attempts,sr.length?sr:[latest],latest);
   }
@@ -162,27 +162,50 @@ const core = (function deliveryCore(){
     const x=await body(io,"/v2/"+name);identity(x.name,name);
     const gen=sid(x.generation), observed=nullable(x.observedGeneration,sid);
     check(/^\d+$/.test(gen)&&(observed===null||/^\d+$/.test(observed)));
-    const latest=nullable(x.latestCreatedRevision,sid), ready=nullable(x.latestReadyRevision,sid);
-    const e=[row("latest",latest===o.expectedRevision?"expected":"other",null,null,null,latest),row("ready",ready===o.expectedRevision?"expected":"other",null,null,null,ready)];
-    const reconciling=bool(x.reconciling);
-    if(reconciling||gen!==observed)return report(o,"rollout_unverified",e,["reconciliation_or_stale_generation"],"partial");
-    if(latest!==o.expectedRevision||ready!==o.expectedRevision)return report(o,"expected_revision_not_ready",e);
+    // The service may report a short revision name or a fully qualified name.
+    // Never accept a qualified revision from another service.
+    const revision=value=>{
+      const v=sid(value),prefix=name+"/revisions/";
+      if(v.includes("/")){check(v.startsWith(prefix),"scope_mismatch");const short=v.slice(prefix.length);check(/^[a-z0-9-]+$/.test(short));return short}
+      check(/^[a-z0-9-]+$/.test(v));return v;
+    };
+    const expectedRevision=revision(o.expectedRevision);
+    const latest=nullable(x.latestCreatedRevision,revision),ready=nullable(x.latestReadyRevision,revision);
+    const e=[row("latest",latest===expectedRevision?"expected":"other",null,null,null,latest),row("ready",ready===expectedRevision?"expected":"other",null,null,null,ready)];
+    const reconciling=nullable(x.reconciling,bool);
+    if(reconciling!==false||gen!==observed)return report(o,"rollout_unverified",e,["reconciliation_or_stale_generation"],"partial");
+    const expectedIsLatest=latest===expectedRevision&&ready===expectedRevision;
     if(x.trafficStatuses==null)return report(o,"traffic_unverified",e,["traffic_status_missing"],"partial");
-    const traffic=unique(arr(x.trafficStatuses,20),t=>[t.revision,t.tag??"",t.type??""].join("|"));
+    const traffic=arr(x.trafficStatuses,20).map(t=>({rev:revision(t.revision),tag:nullable(t.tag,sid),percent:integer(t.percent??0)}));
+    unique(traffic,t=>[t.rev,t.tag??""].join("|"));
     let sum=0,expected=0;
-    for(const t of traffic){const rev=sid(t.revision),p=integer(t.percent);check(p<=100);sum+=p;if(rev===o.expectedRevision)expected+=p;e.push(row(rev,"reported_traffic_percent",null,null,p))}
+    for(const t of traffic){check(t.percent<=100);sum+=t.percent;if(t.rev===expectedRevision)expected+=t.percent;e.push(row(t.rev,"reported_traffic_percent",null,null,t.percent,t.tag))}
     if(sum!==100)return report(o,"traffic_unverified",e,["traffic_allocation_not_complete"],"partial");
+    if(!expectedIsLatest)return report(o,expected>0?"expected_revision_nonlatest_reported_traffic":"expected_revision_nonlatest_no_reported_traffic",e,["latest_revision_not_proof_of_readiness","allocation_not_measured_requests"]);
     return report(o,expected===100?"expected_revision_full_reported_traffic":expected===0?"expected_revision_ready_no_traffic":"expected_revision_partial_reported_traffic",e,["allocation_not_measured_requests"]);
   }
   async function azure(o,io){
     const path="/subscriptions/"+o.subscription+"/resourceGroups/"+o.group+"/providers/Microsoft.App/containerApps/"+o.app;
-    const x=await body(io,path,{"api-version":"2025-07-01"});identity(x.id?.toLowerCase(),path.toLowerCase());
-    const p=x.properties, latest=nullable(p?.latestRevisionName,sid), ready=nullable(p?.latestReadyRevisionName,sid);
-    const running=sid(p?.runningStatus), provision=sid(p?.provisioningState);
-    const e=[row("latest",latest===o.expectedRevision?"expected":"other",null,null,null,latest),row("ready",ready===o.expectedRevision?"expected":"other",null,null,null,ready),row("app",running),row("provisioning",provision)];
-    if(latest!==o.expectedRevision||ready!==o.expectedRevision)return report(o,"expected_revision_not_ready",e);
-    if(running!=="Running"||provision!=="Succeeded")return report(o,"app_not_confirmed_running",e);
-    return report(o,"expected_revision_reported_ready",e,["traffic_and_replica_health_unverified"],"partial");
+    const query={"api-version":"2025-07-01"};
+    const x=await body(io,path,query);identity(x.id?.toLowerCase(),path.toLowerCase());
+    const p=x.properties,latest=nullable(p?.latestRevisionName,sid),ready=nullable(p?.latestReadyRevisionName,sid);
+    const running=nullable(p?.runningStatus,sid),provision=nullable(p?.provisioningState,sid);
+    const e=[row("latest",latest===o.expectedRevision?"expected":"other",null,null,null,latest),row("ready",ready===o.expectedRevision?"expected":"other",null,null,null,ready),row("app",running??"unknown"),row("provisioning",provision??"unknown")];
+    const rp=path+"/revisions/"+seg(o.expectedRevision);
+    const revision=await body(io,rp,query);identity(revision.id?.toLowerCase(),rp.toLowerCase());identity(revision.name,o.expectedRevision);
+    const q=revision.properties,active=nullable(q?.active,bool),replicas=nullable(q?.replicas,integer),traffic=nullable(q?.trafficWeight,integer);
+    const health=nullable(q?.healthState,sid),state=nullable(q?.runningState,sid),provisioned=nullable(q?.provisioningState,sid);
+    if(traffic!==null)check(traffic<=100);
+    e.push(row("revision",active===null?"unknown":active?"active":"inactive",null,null,replicas,o.expectedRevision),row("traffic","reported_weight",null,null,traffic),row("health",health??"unknown"),row("running",state??"unknown"),row("revision_provisioning",provisioned??"unknown"),row("minimum","host_requirement",null,null,o.minimumReplicas));
+    if(active===false&&traffic>0)return report(o,"conflicting_evidence",e,["inactive_with_traffic"],"partial");
+    if(active===false)return report(o,"expected_revision_inactive",e);
+    if(health==="Unhealthy"||state==="Failed"||state==="Degraded"||provisioned==="Failed")return report(o,"expected_revision_unhealthy",e);
+    if([active,replicas,traffic,health,state,provisioned,running,provision].includes(null))return report(o,"revision_capacity_unverified",e,["missing_revision_state"],"partial");
+    if(provisioned!=="Provisioned"||provision!=="Succeeded")return report(o,"revision_provisioning_unverified",e,["not_provisioned"],"partial");
+    if(replicas<o.minimumReplicas)return report(o,"expected_revision_capacity_below_minimum",e);
+    if(replicas===0&&o.minimumReplicas===0)return report(o,"expected_revision_reported_zero_replicas",e,["scale_to_zero_or_no_ready_pods","allocation_not_measured_requests"],"partial");
+    if(health!=="Healthy"||state!=="Running"||running!=="Running")return report(o,"revision_health_unverified",e,["health_or_running_not_confirmed"],"partial");
+    return report(o,traffic===0?"expected_revision_ready_no_traffic":"expected_revision_reported_capacity_and_traffic",e,["revision_health_not_per_pod_probe","allocation_not_measured_requests"]);
   }
   async function digitalocean(o,io){
     const path="/v2/apps/"+seg(o.app),a=(await body(io,path)).app;

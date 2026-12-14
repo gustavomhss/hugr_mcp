@@ -28,7 +28,7 @@ const raw={
   teams:z.strictObject({...communication,team:uuid,channel:z.string().regex(/^19:[A-Za-z0-9_-]+@thread\.(?:tacv2|skype)$/).max(128)}).refine(validComm),
   kubernetes:z.strictObject({scope:alias,namespace:segment,deployment:segment,uid:uuid,generation:pos}),
   google:z.strictObject({scope:alias,project:segment,location:segment,service:segment,expectedRevision:alias}),
-  azure:z.strictObject({scope:alias,subscription:uuid,group:segment,app:segment,expectedRevision:segment}),
+  azure:z.strictObject({scope:alias,subscription:uuid,group:segment,app:segment,expectedRevision:segment,minimumReplicas:count}),
   digitalocean:z.strictObject({scope:alias,app:uuid,expectedDeployment:uuid}),
   railway:z.strictObject({scope:alias,project:uuid,service:uuid,environment:uuid,instance:uuid,expectedDeployment:uuid}),
   render:z.strictObject({scope:alias,service:segment,expectedRevision:revision,expectedDeployment:segment,deployments:select(segment,x=>x)}).refine(o=>o.deployments.includes(o.expectedDeployment)),

@@ -1,5 +1,8 @@
 // Normalized, host-selected FOCUS 1.0 line items. No file paths or account queries.
 // recordId is host provenance (immutable export identity + row number), not a FOCUS column.
+export function focusCatalog(o){
+ return {id:"02-delivery/"+o.provider+"_focus",capability:"cost.selected_resource_usage_billed.v1",unit:"microcurrency",grain:"selected_resource_usage_charge",timeBasis:"charge_period_utc",aggregation:"sum_billed_cost_usage",scope:o.scope,currency:o.currency};
+}
 export function focusCost(o){
  const fail=(code)=>{throw Error(code)};
  if(!["aws","azure"].includes(o.provider)||o.focusVersion!=="1.0"||o.basis!=="BilledCost")fail("incompatible_basis");
@@ -22,7 +25,7 @@ export function focusCost(o){
  const complete=o.coverage==="complete"&&(o.records.length>0||o.confirmedZero===true);
  if(total>BigInt(Number.MAX_SAFE_INTEGER)||total<BigInt(Number.MIN_SAFE_INTEGER))fail("amount_overflow");
  return {
-  catalog:{id:"02-delivery/"+o.provider+"_focus",capability:"cost.selected_resource_usage_billed.v1",unit:"microcurrency",grain:"selected_resource_usage_charge",timeBasis:"charge_period_utc",aggregation:"sum_billed_cost_usage",scope:o.scope,currency:o.currency},
+  catalog:focusCatalog(o),
   observation:{window:o.window,value:complete?Number(total):null,coverage:complete?"complete":"partial",evidence:[o.exportId,...seen]},
  };
 }
