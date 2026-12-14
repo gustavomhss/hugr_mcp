@@ -39,12 +39,10 @@ ao final. Os serviços cobrados BigQuery e Snowflake permanecem
 deliberadamente em fixtures, como exigido pelo briefing. Nenhum teste
 acessa conta de cliente ou serviço cobrado.
 
-**Ainda não executado:** runner integral, pois o sandbox atual não possui
-Docker, instalação do runtime ou resolução de GitHub/npm. Não há
-workflow autorizado que execute essa pasta. A inclusão de uma lane Linux
-isolada de qualificação exige extensão explícita do escopo original
-(que proíbe alterações de workflows). Sem essa execução não se afirma
-homologação integral. Sem promoção ao catálogo estável.
+**Limitação anterior à lane dedicada:** runner integral ainda não executado naquele momento, pois o sandbox não possuía
+Docker, instalação do runtime ou resolução de GitHub/npm. A autorização posterior do usuário permitiu adicionar a lane Linux
+isolada `.github/workflows/sq-data-qualification.yml`. Os resultados a
+seguir substituem o estado inicial. Sem promoção ao catálogo estável.
 
 ### Primeira execução da lane dedicada
 
@@ -53,3 +51,19 @@ homologação integral. Sem promoção ao catálogo estável.
 ### Diagnóstico da segunda execução
 
 [Run 49200487784](https://github.com/gustavomhss/hugr_mcp/actions/runs/49200487784): 67/68, zero skips; a falha MySQL foi `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` (mysql2 3.26.6), não uma regressão na consulta. O driver mantém a proteção introduzida em 3.26.0 ([aviso oficial](https://github.com/sidorares/node-mysql2/security/advisories/GHSA-cc6q-ch5m-cffx)). O teste usa a chave pública RSA do container recém-criado, lida pelo plano de controle Docker, com `allowPublicKeyRetrieval:false`. Nenhum downgrade nem recuperação de chave pela conexão de rede. A chave privada nunca é lida. Os testes de permissão continuam obrigatórios.
+
+### Resultado final da qualificação sintética
+
+**PASS — 68/68 testes, 0 falhas, 0 skips, 0 cancelados.**
+
+- Head qualificado: `d58697e080e54707e63ed062b37fa00a22403c1c`.
+- Checkout da lane: `db7d89d1dd81e7f886b2832c5789710bf352b847` (merge de `af7c102e449b818efce1d5c54443db4887fd0e55` com o head).
+- [Qualificação Linux 49200945785](https://github.com/gustavomhss/hugr_mcp/actions/runs/49200945785), job 151358133670: binder MCP/SDK oficial, 12 candidatos em fixtures, PostgreSQL/MySQL/MongoDB/ClickHouse reais e descartáveis, Parquet binário, S3 SDK em loopback e HTTPS nativo aprovados.
+- [Foundation 49200945789](https://github.com/gustavomhss/hugr_mcp/actions/runs/49200945789): 21/21 jobs aprovados.
+- Identidades locais de imagens registradas no log (image IDs SHA-256, não manifest digests):
+  - postgres:16 — `sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`.
+  - mysql:8.4 — `sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378`.
+  - mongo:7.0 — `sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02`.
+  - clickhouse/clickhouse-server:24.8 — `sha256:1ffa82edee000a42c09313bd9f1293d94c570aee74babc1b3ca9983a35fa597b`.
+
+A proteção de autenticação do MySQL permaneceu ativa e a leitura com usuário restrito e recusa de escrita passaram. BigQuery e Snowflake permanecem fixture-only por decisão de escopo original; nenhuma conta ou credencial real, nem acesso a serviços cobrados. A qualificação sintética não representa homologação live nem promoção ao catálogo estável.
