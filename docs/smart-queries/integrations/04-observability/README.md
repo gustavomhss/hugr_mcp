@@ -1,5 +1,7 @@
 # HuGR Smart Queries · 04-observability · Observabilidade e consumo de IA
 
+> **Briefing histórico — implementação experimental integrada.** A [PR #90](https://github.com/gustavomhss/hugr_mcp/pull/90) foi merged em 14/12/2026. Consulte [ENTREGA.md](ENTREGA.md#fechamento-da-implementação-experimental--2026-12-14) para SHAs, evidências, estado de qualificação e limites. As instruções abaixo preservam o mandato original; não são uma fila ativa nem autorizam promoção ao catálogo estável.
+
 Branch exclusiva `codex/sq-integrations-04-observability` no repositório [gustavomhss/hugr_mcp](https://github.com/gustavomhss/hugr_mcp/tree/codex/sq-integrations-04-observability). Base comum `fa9ce637cb6c6302f384211a6dc7214c5e24b0a9`. Cada sessão trabalha em uma branch independente. O ambiente é remoto e não exige acesso a um Mac.
 
 ## Missão de implementação
