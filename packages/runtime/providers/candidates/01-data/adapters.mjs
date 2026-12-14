@@ -79,7 +79,7 @@ async function localBytes(s,signal) {
   return streamBytes(createReadStream(s.path,{signal}),signal);
 }
 const utf8=b=>{try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch{fail("invalid_response");}};
-function json(text) {
+export function parseUniqueJSON(text) {
   try {
     const value=JSON.parse(text);
     // JSON.parse normally keeps the last repeated object member. Detect and
@@ -135,7 +135,7 @@ export function readCSV(bytes) {
   return {rows,truncated:rows.length>MAX_ROWS};
 }
 export function readJSON(bytes) {
-  const rows=json(utf8(bytes));need(Array.isArray(rows),"invalid_response");
+  const rows=parseUniqueJSON(utf8(bytes));need(Array.isArray(rows),"invalid_response");
   return {rows:rows.slice(0,N),truncated:rows.length>MAX_ROWS};
 }
 async function readParquet(bytes,s,signal) {
@@ -253,7 +253,7 @@ async function http(s,o,signal,graphql){
     if(!r.ok){await r.body?.cancel?.();throw Object.assign(new Error("upstream_failed"),{status:r.status});}
     if(Number(r.headers?.get("content-length"))>remaining){await r.body?.cancel?.();fail("response_too_large");}
     const bytes=await streamBytes(r.body,signal,remaining);remaining-=bytes.length;
-    let p=json(utf8(bytes));
+    let p=parseUniqueJSON(utf8(bytes));
     if(graphql){need(!Object.hasOwn(p,"errors")&&p.data?.cohortEvidence,"invalid_response");p=p.data.cohortEvidence;}
     exact(p,["rows","nextCursor"]);
     need(Array.isArray(p.rows)&&p.rows.length<=first,"invalid_response");

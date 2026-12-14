@@ -1,0 +1,303 @@
+// Checkout-only composition over reviewed, host-selected projections. A recipe
+// never supplies an adapter, file, description, endpoint or executable expression.
+import {
+  paymentCatalog,
+  paymentHost,
+  paymentSource,
+} from "./recipe-payments.mjs";
+import { z } from "zod";
+import { resolve } from "node:path";
+import { loadBytes } from "./files.mjs";
+import { bindTask, collectTask } from "./tasks/bind.mjs";
+import { defineObservationTool } from "../src/observation-tool.ts";
+import { collectors, config, answer } from "./candidates/01-data/index.mjs";
+import {
+  declaration,
+  parseUniqueJSON,
+} from "./candidates/01-data/adapters.mjs";
+import { digest, MAX_BYTES } from "./candidates/01-data/cohort.mjs";
+import {
+  compile,
+  evaluate,
+  need,
+  projectCatalog,
+} from "./candidates/01-data/composer.mjs";
+
+const role = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
+const capability = z
+  .string()
+  .max(96)
+  .regex(/^[a-z][a-z0-9_.]*\.v[1-9][0-9]*$/);
+const step = z.strictObject({
+  op: z.enum(["compare", "reconcile"]),
+  left: role,
+  right: role,
+  as: role,
+});
+export const recipeSchema = z.strictObject({
+  version: z.literal(1),
+  id: role,
+  inputs: z.record(role, capability),
+  steps: z.array(step).min(1).max(8),
+  output: role,
+});
+const format = z.enum(["csv", "json"]);
+const hostSchema = z.strictObject({
+  version: z.literal(1),
+  synthetic: z.boolean(),
+  scope: z.string(),
+  cohorts: z.array(z.string()).min(1).max(16),
+  before: config.shape.before,
+  after: config.shape.after,
+  sources: z.partialRecord(
+    format,
+    z.strictObject({
+      file: z.string().min(1).max(4096),
+      coverage: z.enum(["complete", "partial"]),
+    }),
+  ),
+  bindings: z.record(role, z.tuple([format, z.enum(["before", "after"])])),
+});
+const semantic = {
+  capability: "work.completed.v1",
+  unit: "count",
+  grain: "cohort_record",
+  timeBasis: "completed_at_utc",
+  aggregation: "sum_disjoint_records",
+  currency: null,
+};
+const budget = {
+  requests: 8,
+  bytes: 8 * MAX_BYTES,
+  millis: 80000,
+  chargeMinor: 0,
+};
+const sourceId = (provider) => "01-data/" + provider + "_cohort";
+
+export const catalog = format.options
+  .map((provider) => ({
+    provider,
+    id: sourceId(provider),
+    name: collectors[sourceId(provider)].name,
+    ...semantic,
+  }))
+  .concat(paymentCatalog);
+
+export async function readDocument(file) {
+  const bytes = await loadBytes(file, 32768);
+  return parseUniqueJSON(
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+  );
+}
+
+export function planRecipe(
+  raw,
+  selection,
+  now = Math.floor(Date.now() / 1000),
+) {
+  const r = recipeSchema.safeParse(raw),
+    h = z.union([hostSchema, paymentHost]).safeParse(selection);
+  need(r.success, "invalid_recipe");
+  need(h.success, "invalid_host");
+  const recipe = r.data,
+    host = h.data;
+  const { scope, before, after, cohorts } = host;
+  const sources = new Map();
+  for (const [provider, source] of Object.entries(host.sources)) {
+    if (host.profile === "payments") {
+      sources.set(provider, paymentSource(provider, host, now));
+      continue;
+    }
+    const id = sourceId(provider),
+      entry = collectors[id];
+    const options = config.parse({
+      source: provider,
+      semantic: { ...semantic, scope },
+      before,
+      after,
+      cohorts,
+      coverage: source.coverage,
+    });
+    const io = { now, source: { provider, selection: options } };
+    sources.set(provider, {
+      id,
+      entry,
+      options,
+      decl: declaration(provider, options, io),
+      input: (bytes) => ({ ...io, source: { ...io.source, bytes } }),
+      project(a) {
+        const valid = a.comparison.status === "comparable";
+        return {
+          observations: a.observations,
+          analysis: {
+            tool: id,
+            beforeRate: valid ? a.before.rate : null,
+            afterRate: valid ? a.after.rate : null,
+            fixedMixAfterRate: a.comparison.fixedMixAfterRate,
+            gaps: a.gaps,
+          },
+        };
+      },
+    });
+  }
+  const bindings = Object.create(null),
+    windows = Object.create(null);
+  const used = new Set();
+  for (const [key, [provider, period]] of Object.entries(host.bindings)) {
+    need(sources.has(provider), "missing_source");
+    bindings[key] = sources.get(provider).id;
+    windows[key] = period === "all" ? [before[0], after[1]] : host[period];
+    used.add(provider);
+  }
+  need(used.size === sources.size, "unused_source");
+  const declarations = [...sources.values()].map((s) => s.decl);
+  const entries = declarations.map(({ name, ...entry }) => entry);
+  const compiled = compile(recipe, bindings, entries, budget, windows);
+  // Extra steps are explicit cross-checks. A dead or unrelated check cannot
+  // authorize a conclusion and comparing a file to itself proves nothing.
+  const main = recipe.steps.find((s) => s.as === recipe.output);
+  for (const s of recipe.steps) {
+    if (s.op === "reconcile")
+      need(bindings[s.left] !== bindings[s.right], "same_source");
+    if (s === main) continue;
+    need(
+      s.op === "reconcile" &&
+        [s.left, s.right].some((k) => k === main.left || k === main.right),
+      "unrelated_check",
+    );
+  }
+  const summary = {
+    id: recipe.id,
+    recipeSha256: digest(recipe),
+    synthetic: host.synthetic,
+    bindings: { ...bindings },
+    windows: { ...windows },
+    scope,
+    cohorts: cohorts ?? [],
+    reads: sources.size,
+    budgetUpperBound: compiled.spent,
+  };
+  return { recipe, host, bindings, sources, declarations, summary };
+}
+
+const status = z.enum(["equal", "different", "inconclusive"]);
+const resultSchema = z.strictObject({
+  recipeSha256: z.string().regex(/^[a-f0-9]{64}$/),
+  synthetic: z.boolean(),
+  scope: z.string(),
+  cohorts: z.array(z.string()),
+  output: role,
+  status: z.enum(["equal", "different", "inconclusive", "conflict"]),
+  delta: z.int().nullable(),
+  unit: z.enum(["count", "minor"]),
+  currency: z.literal("BRL").nullable(),
+  capability,
+  steps: z.array(step.extend({ status, delta: z.int().nullable() })),
+  inputs: z.array(
+    z.strictObject({
+      role,
+      tool: z.string(),
+      ...answer.shape.observations.shape.before.shape,
+    }),
+  ),
+  analysis: z.array(
+    z.union([
+      z.strictObject({ tool: z.string(), asOf: z.int(), decision: z.string() }),
+      z.strictObject({
+        tool: z.string(),
+        beforeRate: z.number().nullable(),
+        afterRate: z.number().nullable(),
+        fixedMixAfterRate: z.number().nullable(),
+        gaps: answer.shape.gaps,
+      }),
+    ]),
+  ),
+});
+
+export async function snapshot(raw, selection, directory) {
+  const { recipe, host, bindings, sources, declarations, summary } = planRecipe(
+    raw,
+    selection,
+  );
+  const tools = [],
+    reports = new Map(),
+    analysis = [];
+  for (const [provider, { id, entry, options, input, project }] of sources) {
+    const io = input(
+      await loadBytes(
+        resolve(directory, host.sources[provider].file),
+        MAX_BYTES,
+      ),
+    );
+    const data = await collectTask(
+      { id, entry, kind: "local", options, connection: {} },
+      io,
+    );
+    const tool = bindTask(id, entry, data);
+    tools.push(tool.descriptor);
+    const response = await tool.invoke({}, new AbortController().signal);
+    need(!response.isError, "source_failed");
+    const a = response.structuredContent.findings.answer;
+    const report = project(a);
+    reports.set(provider, report.observations);
+    analysis.push(report.analysis);
+  }
+  const projected = projectCatalog(tools, declarations);
+  const observations = Object.fromEntries(
+    Object.entries(host.bindings).map(([key, [provider, period]]) => [
+      key,
+      reports.get(provider)[period],
+    ]),
+  );
+  const { steps, result } = evaluate(
+    recipe,
+    bindings,
+    projected,
+    budget,
+    observations,
+  );
+  const checks = Object.entries(steps)
+    .filter(([k]) => k !== recipe.output)
+    .map(([, v]) => v.status);
+  const verdict = checks.includes("different")
+    ? "conflict"
+    : checks.includes("inconclusive")
+      ? "inconclusive"
+      : result.status;
+  const blocked = verdict === "conflict" || verdict === "inconclusive";
+  const findings = resultSchema.parse({
+    synthetic: host.synthetic,
+    recipeSha256: summary.recipeSha256,
+    scope: host.scope,
+    cohorts: summary.cohorts,
+    output: recipe.output,
+    status: verdict,
+    delta: blocked ? null : result.delta,
+    unit: result.semantic.unit,
+    currency: result.semantic.currency,
+    capability: result.semantic.capability,
+    steps: recipe.steps.map((s) =>
+      s.as === recipe.output && blocked
+        ? { ...s, status: "inconclusive", delta: null }
+        : { ...s, status: steps[s.as].status, delta: steps[s.as].delta },
+    ),
+    inputs: Object.entries(observations).map(([role, o]) => ({
+      role,
+      tool: bindings[role],
+      ...o,
+    })),
+    analysis,
+  });
+  return defineObservationTool({
+    id: "recipes/" + recipe.id,
+    name: "sq_" + recipe.id,
+    input: z.strictObject({}),
+    findings: resultSchema,
+    description:
+      (host.synthetic ? "Synthetic example. " : "") +
+      (host.profile === "payments"
+        ? "Check the face value of selected fully paid one-time BRL orders by creation time. No settlement or revenue inference."
+        : "Compare completed work counts. Conflicts or evidence gaps block the conclusion. Rates are per source. No causal inference."),
+    run: async () => findings,
+  });
+}

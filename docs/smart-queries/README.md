@@ -1,0 +1,77 @@
+# Write a Smart Query in JSON
+
+**Source preview** · Node 22.12+ · synthetic examples · no accounts required
+
+A recipe describes a question with named inputs and checks. The operator selects the files and binds each input to a tool and period. Share the recipe alone. Keep the host selection and actual records private.
+
+## Try two questions
+
+Run `pnpm install --frozen-lockfile` at the repository root first. Then run the following commands.
+
+```sh
+cd packages/runtime
+node --import tsx bin/smart-queries.mjs catalog
+node --import tsx bin/smart-queries.mjs init > my-query.json
+node --import tsx bin/smart-queries.mjs check my-query.json examples/recipes/shop.host.json
+node --import tsx bin/smart-queries.mjs run my-query.json examples/recipes/shop.host.json
+node --import tsx bin/smart-queries.mjs run examples/recipes/paid-orders.json examples/recipes/orders.host.json
+```
+
+### Did completed work fall, and do both exports agree?
+
+[Verified change](../../packages/runtime/examples/recipes/verified-change.json) reconciles CSV and JSON counts in each interval before reporting the change. Both exports show 100 completions followed by 66. The rate fell from 50% to 22%. Holding cohort weights fixed, the second rate is 50%. The mix shifted toward a group with a lower completion rate. These are two serializations of the same synthetic rows. Matching totals alone establish neither independence nor agreement of the underlying records or rates.
+
+Edit the [example selection](../../packages/runtime/examples/recipes/shop.host.json) to mark the JSON source partial. The result should now be `inconclusive` with a null delta. Restore coverage and change a single numerator in a copy of the JSON export to see `conflict`. A failed cross-check suppresses the headline comparison. Individual observations remain visible for review.
+
+### Can a payment source change without rewriting the question?
+
+[Paid orders](../../packages/runtime/examples/recipes/paid-orders.json) compares the face value of selected, independently linked, fully paid one-time BRL orders by **creation** time. The [example host](../../packages/runtime/examples/recipes/orders.host.json) binds the first interval to Stripe and the second to AbacatePay. It sees 1,200 and 2,300 centavos. The change is +1,100 centavos, or R$11.00.
+
+In a copy of the host file beside the example, change both bindings to Stripe and remove the unused AbacatePay entry from `sources`. Repeat with AbacatePay alone. In all three runs the recipe digest and result agree. Each synthetic file covers the whole selected population. In a real migration, disjoint provider populations would require a separate selection and coverage model. Never assume that missing orders have zero value.
+
+The host attests BRL, a common cutoff, one-time orders, no adjustments and explicit order mappings. Every selected provider must independently cover every selected order. The adapter checks expected amounts, modes, timestamps, status and linkage. Partial captures and pending payments block the answer. This measure excludes settlement, net revenue, currency conversion and capture-time reporting. The fixtures exercise **local snapshots** only. No live API call is made by the recipe launcher.
+
+## Author and review a recipe
+
+Generate an editor schema with `node --import tsx bin/smart-queries.mjs schema > recipe.schema.json`. Start from `init`, rename the ID and edit the inputs and steps. The recipe contains no provider names, file paths, credentials or code.
+
+```json
+{
+  "version": 1,
+  "id": "change_in_completions",
+  "inputs": {
+    "earlier": "work.completed.v1",
+    "later": "work.completed.v1"
+  },
+  "steps": [
+    { "op": "compare", "left": "earlier", "right": "later", "as": "change" }
+  ],
+  "output": "change"
+}
+```
+
+For this example keep only CSV in the shop selection and set `bindings` to `{"earlier":["csv","before"],"later":["csv","after"]}`. All roles must be bound exactly once. The host resolves file paths relative to its own directory. Only use a host file that you have reviewed and control. The recipe digest identifies the parsed content and does not authenticate the publisher.
+
+| Rule | Meaning |
+| --- | --- |
+| `catalog` | Lists the four local projections currently enabled in this launcher. Only declared capability versions are eligible. The rest of the MCP catalog stays out of scope. |
+| `check` | Validates the recipe, host, roles, semantic constraints, window alignment and budget without opening source files. It cannot verify data quality. |
+| `compare` | Right minus left across consecutive equal-length UTC windows in Unix seconds, start inclusive and end exclusive. |
+| `reconcile` | Right minus left over the same interval on two different selected adapters. Payment inputs may also use `all` for the union of the two windows. |
+| `output` | Names the single headline step. All other steps must reconcile an input to that step. Unknown coverage blocks the headline. A known disagreement takes precedence. |
+| `run` | Reads each selected file once, invokes the bound diagnostics and publishes a typed observation with a digest, provenance and limitations. |
+| `serve` | Uses the same arguments as run and starts the existing MCP stdio server with only `sq_<id>`. Call with `{}`. Restart to load a different snapshot. |
+
+For an MCP client, set its working directory to `packages/runtime`, command to `node` and arguments to `["--import","tsx","bin/smart-queries.mjs","serve","examples/recipes/verified-change.json","examples/recipes/shop.host.json"]`. Run from a checkout with the runtime dependencies installed. This preview does not change the released npm command, the offline registry or existing investigations.
+
+Version 1 supports 2–8 named inputs and 1–8 steps. Each step uses source roles directly. No arbitrary expressions, step chaining or widening access from a recipe. One profile per selection. The launcher caps each recipe and host at 32 KiB and each evidence file at 1 MiB. It rejects ambiguous JSON members and incomplete bindings. The existing 20,000-byte observation limit applies. A tool name or a compatible JSON shape alone cannot establish accounting, population or timing equivalence.
+
+## Contribute a question
+
+Submit a recipe, a separate synthetic host and small synthetic fixtures, plus the expected answer, a counterexample and a missing-data case. Explain the decision and which change in evidence reverses it. Link any additional capability to the [qualification standard](../tool-standard.md). Test through the checkout and MCP with the commands below. No community registry or automatic execution of downloaded recipes is enabled.
+
+```sh
+node --import tsx --test providers/recipes.test.mjs providers/candidates/01-data/*.test.mjs providers/candidates/03-commerce/*.test.mjs
+```
+
+The [data candidates](integrations/01-data/ENTREGA.md) and [commerce candidates](integrations/03-commerce/ENTREGA.md) describe the separate adapter work. Additional drivers and transports in those candidates are outside this launcher's allowlist.

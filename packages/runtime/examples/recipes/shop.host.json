@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "scope": "shop",
+  "cohorts": ["fast", "slow"],
+  "before": [0, 60],
+  "after": [60, 120],
+  "sources": {
+    "csv": { "file": "../../providers/candidates/01-data/cohorts.csv", "coverage": "complete" },
+    "json": { "file": "../../providers/candidates/01-data/cohorts.json", "coverage": "complete" }
+  },
+  "bindings": {
+    "baseline": ["csv", "before"],
+    "recent": ["csv", "after"],
+    "audit_baseline": ["json", "before"],
+    "audit_recent": ["json", "after"]
+  }
+}

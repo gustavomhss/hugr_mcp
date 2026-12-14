@@ -1,7 +1,7 @@
 # 03-commerce — entrega experimental
 Base fixada: e8e884f7e2c6eb9217bbda4c76d90425a819c84e. Branch exclusiva: codex/sq-integrations-03-commerce.
 Nenhum catálogo estável, registry, release ou branch alheia alterado. Nenhuma conta de provedor acessada. Dados exclusivamente sintéticos.
- 
+
 ## Cobertura e decisões
 Todos os 12 alvos têm contrato estrito, normalização, diagnóstico e fixture. Oito têm coleta API implementada com seleção explícita do host; quatro são exclusivamente importações locais selecionadas nesta rodada. A Stripe é uma referência adicional (coleta e contrato estreito), totalizando 15 candidatos no mapa experimental, não 15 integrações certificadas.
 
@@ -31,10 +31,10 @@ A documentação oficial fundamenta a seleção de operações/campos, mas não 
 
 ## Portabilidade Stripe ↔ AbacatePay
 Capacidade experimental: commerce.order.fully_paid_face_value.v1; unidade centavos BRL; grão pedido comercial; soma; base temporal created_at; escopo e cutoff atestados, universo de pedidos vinculados um a um.
-Requer pedido avulso, valor esperado positivo e independente, referência de pagamento positiva, associação externa explícita, timestamp de criação correspondente e ausência atestada de ajustes. Stripe: currency=brl, succeeded, paid/captured verdadeiros, amount=amount_captured=valor esperado, amount_refunded=0, disputed=false. AbacatePay: PAID, amount=paidAmount=valor esperado, customerFee=null e BRL atestado. Não se infere BRL de paidAmount sozinho. Não se infere data de captura de createdAt. 
+Requer pedido avulso, valor esperado positivo e independente, referência de pagamento positiva, associação externa explícita, timestamp de criação correspondente e ausência atestada de ajustes. Stripe: currency=brl, succeeded, paid/captured verdadeiros, amount=amount_captured=valor esperado, amount_refunded=0, disputed=false. AbacatePay: PAID, amount=paidAmount=valor esperado, customerFee=null e BRL atestado. Não se infere BRL de paidAmount sozinho. Não se infere data de captura de createdAt.
 A métrica é o valor nominal dos pedidos integralmente pagos no recorte selecionado, **não** receita, captura bruta genérica, receita líquida, data de pagamento ou saldo liquidado. O contrato recusa captura parcial, cobrança/checkout não vinculado, pagamento pendente, moeda divergente, ajustes, universo vazio sem prova, ausência e cobertura incompleta. Uma igualdade numérica não basta.
 
-Fixture: order-A 1200 e order-B 2300, ambos integralmente pagos. Os dois adaptadores retornam 3500 centavos. A troca de bindings mantém o contrato e diferença 0. Captura Stripe de 600 para order-A recusa a projeção; checkout pendente com paidAmount=null também. A capacidade com paid_at é incompatível mesmo que o escalar seja igual. Arquivos recipes.json e bindings.synthetic.json são exemplos declarativos para o futuro executor comum (frente 01), não um novo executor. 
+Fixture: order-A 1200 e order-B 2300, ambos integralmente pagos. Os dois adaptadores retornam 3500 centavos. A troca de bindings mantém o contrato e diferença 0. Captura Stripe de 600 para order-A recusa a projeção; checkout pendente com paidAmount=null também. A capacidade com paid_at é incompatível mesmo que o escalar seja igual. Arquivos recipes.json e bindings.synthetic.json são exemplos declarativos para o futuro executor comum (frente 01), não um novo executor.
 A implementação existente de investigation-billing.mjs continua intacta; teste adicional compara sua métrica de captura parcial com a recusa do contrato estreito.
 
 ## Limites
