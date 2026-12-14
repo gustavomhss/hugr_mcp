@@ -64,6 +64,8 @@ test("local monitor raw intervals, bounded comparison and optional mapping",asyn
  const reg=await createPerformanceRegistry(c,host(now));
  const r=await invoke(reg);assert.deepEqual(core(r),fixture("control_two_blind_minutes").expected);
  assert.equal(r.coverage,"partial");assert.equal(r.details.primary.length,2);
+ assert.equal(r.review.kind,"availability_margin");assert.equal(r.review.secondsForStrictImprovement,0);
+ assert.deepEqual(r.window,{start:c.source.windows[0].start,end:c.source.windows[1].end});
  assert.equal(r.evidence[0].sourceId,"cloudflare/incident_triage");assert(r.synthetic);
  assert.equal((await invoke(reg,{})).details,null);
  const tool=[...reg.values()][0];assert((await tool.invoke({path:"/not-authorized"},signal())).isError);
@@ -75,6 +77,7 @@ test("raw AWS metric collection matches fixture, one STS plus one read per windo
  const registry=await createPerformanceRegistry(c,deps),r=await invoke(registry);
  assert.deepEqual(core(r),fixture("peak_is_not_largest_robust_exposure").expected);
  assert.equal(calls.length,5);assert.equal(r.details.windows.length,4);
+ assert.deepEqual(r.details.support.map(s=>s.eligibleStarts.length),[3,3]);
  assert.equal(r.evidence[0].sourceId,"aws-cloudwatch/get_metric_statistics");
  assert(!JSON.stringify(r).includes(connection.accountId));assert(!JSON.stringify(r).includes("test-secret"));
  await invoke(registry,{});assert.equal(calls.length,5);
@@ -119,7 +122,7 @@ test("EC2 collector and historical membership produce recovery; stale snapshot a
   return reply({Label:p.MetricName,Datapoints:Array.from({length:5},(_,i)=>({Timestamp:new Date((s+60*i)*1000).toISOString(),Unit:"Count",Maximum:p.MetricName.endsWith("_System")&&i<2?1:0}))});
  }};
  const reg=await createPerformanceRegistry(c,deps),r=await invoke(reg);
- assert.deepEqual(core(r),fixture("sustained_two_planes").expected);assert.equal(reads,3);
+ assert.deepEqual(core(r),fixture("sustained_two_planes").expected);assert.equal(reads,3);assert.equal(r.validThrough,e+120);
  assert(!JSON.stringify(r).includes("i-12345678"));
  clock=e+121;assert.equal((await invoke(reg)).reason,"stale_evidence");assert.equal(reads,3);
  const bad=recoveryCase();bad.source.serviceMonitor.mappingVerified=false;clock=e+2;
@@ -157,4 +160,34 @@ test("checkout-only stdio uses official client, one selected tool and strict arg
   assert.equal(r.structuredContent.findings.state,"improved");
   const invalid=await client.callTool({name,arguments:{connection:{}}});assert(invalid.isError);
  }finally{await client.close();await rm(dir,{recursive:true,force:true})}
+});
+
+test("availability review quantifies the exact evidence needed to change a decision",async()=>{
+ const c=availabilityCase(),i=fixture("control_ten_blind_minutes").input;
+ c.source.windows=i.windows;c.policy=i.policy;
+ const r=await invoke(await createPerformanceRegistry(c,host(1700000000)));
+ assert.equal(r.state,"indeterminate");assert.equal(r.review.secondsForStrictImprovement,301);
+ assert.equal(r.review.secondsForStrictWorsening,301);assert.equal(r.review.unknownAfterSeconds,600);
+ assert.equal(r.review.improvementEvidencePossible,true);assert.match(r.nextCheck,/301 additional confirmed up seconds/);
+});
+test("raw multi-partition queue cannot hide accumulating work in a zero aggregate scenario",async()=>{
+ const c=queueCase(),t=c.source.sources[0].before.start,w=t+60;
+ const event=(job,at,kind)=>({job,at,kind});
+ const sequence=(prefix,n)=>Array.from({length:n},(_,i)=>prefix+(i+1));
+ const log=(start,opening,closing,arrivals,terminals)=>({start,end:start+60,complete:true,opening,closing,
+   events:[...arrivals.map(job=>event(job,start+1,"admitted")),...terminals.map(job=>event(job,start+2,"completed"))]});
+ c.source.manifest.partitions=["p1","p2"];
+ c.source.sources=[
+  {id:"queue1",partition:"p1",unit:"jobs",before:log(t,10,10,sequence("aB",10),sequence("aOld",10)),
+    after:log(w,10,16,sequence("aR",10),sequence("aB",4))},
+  {id:"queue2",partition:"p2",unit:"jobs",before:log(t,16,10,sequence("bB",4),sequence("bOld",10)),
+    after:log(w,10,10,sequence("bR",10),[...sequence("bOther",6),...sequence("bB",4)])},
+ ];
+ const r=await invoke(await createPerformanceRegistry(c,host(1700000000)));
+ assert.equal(r.state,"completions");
+ assert.equal(r.metrics.counterfactualGrowth.restoreArrivals,0);
+ assert.equal(r.metrics.counterfactualGrowth.restoreCompletions,0);
+ assert.equal(r.review.restoredArrivalsAllPartitions,false);
+ assert.equal(r.review.restoredCompletionsAllPartitions,true);
+ assert.deepEqual(r.details.partitions.map(p=>p.scenario.counterfactualGrowth.restoreArrivals),[6,-6]);
 });
