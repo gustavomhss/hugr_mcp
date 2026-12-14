@@ -13,7 +13,7 @@ const usageRow=z.strictObject({key:z.string().regex(/^[a-f0-9]{64}$/),window:int
   costUSD:num,costKind:z.enum(["none","provider_reported","gateway_reported","trace_estimate"]),byok:z.boolean().nullable()});
 const reportAnswer=z.strictObject({scope:id,window:interval,layer:z.enum(["provider","gateway","trace"]),
   usageCoverage:cov,costCoverage:cov,rows:z.array(usageRow).max(64),duplicates:z.int().nonnegative(),
-  distinctTraces:count,unattributedReportedUSD:num,decision:z.enum(["review_coverage","compare_usage","review_cache","no_data"]),
+  distinctTraces:count,unattributedReportedUSD:num,decision:z.enum(["review_coverage","compare_usage","review_cache","no_data","review_duplicates","review_byok"]),
   limitations:z.array(z.enum(["not_invoice","completions_only","legacy_priority_cost_excluded","selected_ids_only",
     "byok_upstream_cost_unknown","trace_estimate_not_billed","no_customer_attribution","finality_host_attested","no_model_cost_join"])).max(8)});
 const daily=base.extend({step:z.literal(86400),closedThrough:time});
@@ -33,7 +33,7 @@ function report(o,layer,rows,usageCoverage,costCoverage,limitations,duplicates=0
   const unassigned=rows.filter(r=>r.costKind==="provider_reported"&&r.model===null&&r.costUSD!==null);
   return {scope:o.scope,window:[o.start,o.end],layer,usageCoverage,costCoverage,rows,duplicates,distinctTraces,
     unattributedReportedUSD:unassigned.length?sum(unassigned.map(r=>r.costUSD)):null,
-    decision:!rows.length?"no_data":usageCoverage!=="complete"||costCoverage!=="complete"?"review_coverage":
+    decision:!rows.length?"no_data":duplicates?"review_duplicates":rows.some(r=>r.byok===true)?"review_byok":usageCoverage!=="complete"||costCoverage!=="complete"?"review_coverage":
       rows.some(r=>r.cacheRead!==null&&r.input>0&&r.cacheRead/r.input<0.1)?"review_cache":"compare_usage",
     limitations};
 }
@@ -105,9 +105,11 @@ async function anthropic(o,io) {
     check(natural(x.input)&&natural(x.cacheWrite));
     return x;
   });
-  const cost=dailyRows(o,await pages(io,"/v1/organizations/cost_report",params),true,(r,w)=>{
+  const cost=dailyRows(o,await pages(io,"/v1/organizations/cost_report",{...params,"group_by[]":"description"}),true,(r,w)=>{
     check(r.currency==="usd"||r.currency==="USD","incompatible_contract");
-    return {...blank(["cost",w],w),costUSD:centsToUSD(r.amount),costKind:"provider_reported"};
+    check(r.description===null||typeof r.description==="string"&&r.description.length<=512);
+    const m=model.parse(r.model??null);
+    return {...blank(["cost",w,r.description??null],w,m),costUSD:centsToUSD(r.amount),costKind:"provider_reported"};
   });
   // The legacy cost endpoint omits Priority Tier, even if pagination finishes.
   return report(o,"provider",[...usage.rows,...cost.rows],usage.coverage,cost.coverage==="absent"?"absent":"partial",
@@ -158,13 +160,16 @@ export const ai={
   langfuse:entry("langfuse","Review generation trace coverage and observed usage; estimates cannot substitute for bills.",traceConfig,reportAnswer,langfuse)
 };
 const reconciliationRow=z.strictObject({scope:id,start:time,end:time,layer:z.enum(["provider","gateway","trace","estimate"]),
-  kind:z.enum(["usage","cost"]),id:z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/),unit:z.enum(["USD","token","request"]),value:z.number().nonnegative()});
+  kind:z.enum(["usage","cost"]),id:z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/),unit:z.enum(["USD","token","request"]),value:z.number(),billed:z.boolean()});
 const reconciliationInput=z.strictObject({scope:id,start:time,end:time,work:z.int().nonnegative(),workComplete:z.boolean(),costComplete:z.boolean(),
   ledgerId:z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/),rows:z.array(reconciliationRow).max(128)});
 const reconcileAnswer=z.strictObject({scope:id,window:interval,duplicates:z.int(),conflicts:z.int(),
-  byLayer:z.array(z.strictObject({layer:z.enum(["provider","gateway","trace","estimate"]),rows:z.int(),
-    totals:z.array(z.strictObject({kind:z.enum(["usage","cost"]),unit:z.enum(["USD","token","request"]),start:time,end:time,value:z.number()})).max(128)})).length(4),
-  billedUSD:num,costPerWork:num,work:z.int(),decision:z.enum(["conflict","inconclusive","matched_ledger"]),limitations:z.array(z.string()).length(3)});
+  byLayer:z.array(z.strictObject({layer:z.enum(["provider","gateway","trace","estimate"]),
+    rows:z.array(z.strictObject({id:z.string().max(128),kind:z.enum(["usage","cost"]),unit:z.enum(["USD","token","request"]),
+      start:time,end:time,value:z.number(),billed:z.boolean()})).max(128)})).length(4),
+  billedUSD:num,costPerWork:num,work:z.int(),matched:z.int(),tokenMismatch:z.int(),windowMismatch:z.int(),
+  unmatchedGateway:z.int(),unmatchedTrace:z.int(),decision:z.enum(["conflict","inconclusive","matched_ledger"]),
+  limitations:z.array(z.enum(["layers_not_additive","no_customer_attribution","trace_count_not_invoice"])).length(3)});
 const changeAnswer=z.strictObject({decision:z.enum(["refused","inconclusive","unit_cost_increased","unit_cost_decreased","unit_cost_unchanged"]),delta:num,volumeOnly:num});
 const compositeConfig=base.extend({before:reconciliationInput,after:reconciliationInput});
 export const costPerWork=entry("ai_cost_per_work","Does cost per completed work unit rise after excluding duplicate evidence and missing ledger windows?",compositeConfig,
