@@ -1,5 +1,9 @@
 # OPS-04 — Alert Grouping vs Cadence (isolated candidate)
 
+**Current lifecycle:** host-bound opt-in OPS candidate in the operational launcher and next experimental archive. See [integration and qualification](../../../../docs/smart-queries/04-incidents/INTEGRATION.md). The published archive and stable registry remain unchanged; no live-account or independent-review acceptance is claimed.
+
+The following text records the original isolated implementation scope:
+
 **Experimental, trusted host only; not registered or packaged.** Revision 3 at 41b101cf7aa1c22aa4ca520e0016e63ec1f3d37e and all 94 frozen cases remain unchanged. No new provider, runtime registry, public investigation, write path or deployment.
 
 `analyzeCadence(normalizedEvidence)` classifies consecutive sends inside one selected rule/channel/stage/effective revision and window, with exact subsecond comparison. Grouping comes from independently reviewed problem labels within the observed selected alert cohort. One-to-one sender incident / PagerDuty group identity is required. Mixed groups with early sends prioritize grouping review; sufficient distinct reviewed homogeneous groups with early sends prioritize cadence review; one group below the policy threshold calls for more evidence. Negative results do not establish global cadence compliance: no predecessor outside the window or revision is inferred. The denominator includes eligible single-send groups and is null at zero. Sender records are neither delivery nor human acknowledgment, necessity, or fatigue.

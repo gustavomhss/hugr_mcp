@@ -37,3 +37,5 @@ Historical cutoffs and acquisition times are distinct. OPS-01 is particularly co
 ## Qualification
 
 The initial isolated suite covers 94 frozen cases with 394 minimum assertions, 219 candidate tests, and 146 selected existing regressions (365 total in the final isolated CI). Product integration adds tests for the typed envelope, scope immutability, credentials absent, expiration, source/package parity, and strict packaging provenance. These results are separate from live-account acceptance, independent reviewer acceptance and blinded manual-versus-product utility measurements. Consult the exact-head CI and integration receipt before promoting any artifact. No release or production go-live is implied.
+
+The [product integration qualification receipt](QUALIFICATION.md) records the integrated CI evidence separately from Foundation and live-account acceptance.

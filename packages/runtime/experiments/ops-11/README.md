@@ -1,5 +1,9 @@
 # OPS-11 isolated candidate — implementation round 1
 
+**Current lifecycle:** host-bound opt-in OPS candidate in the operational launcher and next experimental archive. See [integration and qualification](../../../../docs/smart-queries/04-incidents/INTEGRATION.md). The published archive and stable registry remain unchanged; no live-account or independent-review acceptance is claimed.
+
+The following text records the original isolated implementation scope:
+
 **Status: experimental; not registered, not packaged, not promoted.** Base design is frozen in `docs/smart-queries/04-incidents/propostas.md` and `casos.json`, revision 3 at 41b101cf7aa1c22aa4ca520e0016e63ec1f3d37e. This directory is not imported by the stable registry or the published launcher. No change to the 108 existing diagnostic IDs, six investigations, inventory, runtime session or distribution manifest. No automatic follow-up collection, remediation or deployment.
 
 ## Scope

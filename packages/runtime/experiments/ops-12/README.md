@@ -1,5 +1,9 @@
 # OPS-12 — Certified Recurrence Intelligence (isolated candidate)
 
+**Current lifecycle:** host-bound opt-in OPS candidate in the operational launcher and next experimental archive. See [integration and qualification](../../../../docs/smart-queries/04-incidents/INTEGRATION.md). The published archive and stable registry remain unchanged; no live-account or independent-review acceptance is claimed.
+
+The following text records the original isolated implementation scope:
+
 **Experimental, trusted host only, not registered or packaged.** The frozen revision 3 and 94 fixtures remain unchanged. No provider, transport, runtime registry, public investigation, write path or deployment is added.
 
 `analyzeRecurrence(normalizedEvidence)` unions overlapping/touching certified impact intervals of one business service, checks independently certified operational separation and immediate equal-length control windows, then evaluates each literal operation/code signature. An occurrence qualifies only when after >= minAfter and after-before >= minDelta. Rank by associated seconds of complete certified episodes, number of distinct qualifying episodes, latest qualifying onset, and stable signature. These seconds are associated, not a counterfactual, avoidable impact, or a rate. Different signatures may share the same episode. Unknown, unbound or incomplete evidence blocks the entire ranking. Empty complete pairs mean observed zero; absent pairs do not.

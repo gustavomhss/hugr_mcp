@@ -1,5 +1,9 @@
 # OPS-01 — sustained recovery gate (isolated candidate)
 
+**Current lifecycle:** host-bound opt-in OPS candidate in the operational launcher and next experimental archive. See [integration and qualification](../../../../docs/smart-queries/04-incidents/INTEGRATION.md). The published archive and stable registry remain unchanged; no live-account or independent-review acceptance is claimed.
+
+The following text records the original isolated implementation scope:
+
 **Experimental, host-only, not registered or packaged.** Design revision 3 and all 94 frozen fixtures remain unchanged. No new runtime, provider transport, MCP registration, distribution entry, release, merge or incident action. Eligibility means only "present for human review", not resolution.
 
 ## Contract and data requirements

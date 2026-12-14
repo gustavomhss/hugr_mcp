@@ -1,5 +1,9 @@
 # OPS-10 — Operational Handoff Intelligence (isolated candidate)
 
+**Current lifecycle:** host-bound opt-in OPS candidate in the operational launcher and next experimental archive. See [integration and qualification](../../../../docs/smart-queries/04-incidents/INTEGRATION.md). The published archive and stable registry remain unchanged; no live-account or independent-review acceptance is claimed.
+
+The following text records the original isolated implementation scope:
+
 **Experimental, host-only, not registered or packaged.** The frozen specification at 41b101cf7aa1c22aa4ca520e0016e63ec1f3d37e and all 94 cases remain unchanged. No new public tool, provider, transport, package, write path or action on an incident.
 
 The pure function `analyzeHandoff(normalizedEvidence)` ranks documented open commitments at or before the cutoff, then upcoming commitments through the next shift boundary. Transfer precedes publication for equal due times; stable composite keys distinguish the same commitment in two channels. It treats completion, observed but untimed publication, an unobserved request and partial coverage differently. Publication, destination receipt, human ACK, human acceptance and actual incident response are independent facts. An unknown mandatory input prevents a global ranking while verified standalone obligations remain visible. Due-now is pending, not overdue.
