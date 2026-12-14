@@ -1,3 +1,4 @@
+import { entities, relation, correlationContract } from './relations.mjs';
 import { definitions } from './definitions.mjs';
 
 const normalize = text => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
@@ -57,9 +58,13 @@ export function buildCatalog(registryIds, published, entries = definitions) {
     const requires = d.requires ?? [];
     const card = { id: d.id, source: d.source, measure: d.measure, grain: d.grain, unit: d.unit,
       clock: d.clock, keys: clone(d.keys), fields: clone(d.fields), modes: requires.length ? ['diagnostic', 'linked'] : ['diagnostic'], requires: clone(requires) };
+    const correlations = entities.filter(by=>relation(by).capabilities.some(c=>
+      c.measure===d.measure && c.source===d.source)).map(by=>({
+        ...correlationContract(by), requiresHost:relation(by).capabilities,
+      }));
     const kind = d.id === 'dependency_path' ? 'possible_link' : d.rows ? 'entity_evidence' : d.id === 'charge_capture' ? 'entity_summary' : 'aggregate';
     const summary = Object.fromEntries(Object.entries(d.fields).filter(([path]) => !path.includes('[]')));
-    outputs.set(d.id, { available: true, id: d.id, source: d.source, kind, grain: d.grain, unit: d.unit, clock: d.clock,
+    outputs.set(d.id, { available: true, correlations, id: d.id, source: d.source, kind, grain: d.grain, unit: d.unit, clock: d.clock,
       description: clone(d.description), input: { args: clone(args), binding: 'host_only', schema: 'v1.4_diagnostic_input' },
       summary: { fields: summary, completeness: clone(d.completeness), nullMeansUnknown: true },
       rows: projection(d.rows), groups: projection(d.groups), missing: clone(d.missing),

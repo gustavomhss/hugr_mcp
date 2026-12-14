@@ -48,6 +48,14 @@ async function list(io, path, query, field, row, max) {
   }
 }
 
+// Incident creation history is distinct from the point-in-time impact snapshot.
+export async function incidentOpenings(io, serviceId, start, end, max) {
+  const service = z.object({ id: z.literal(id.parse(serviceId)) });
+  return list(io, "/incidents", {
+    "service_ids[]": [serviceId], since: iso(start), until: iso(end),
+  }, "incidents", z.object({ id, service, created_at: z.iso.datetime({ offset: true }) }), max);
+}
+
 const incidentOptions = {
   incidentId: alias, incident: id,
   serviceId: z.union([id, z.strictObject({ fromIncident: z.literal(true) })]),

@@ -1,14 +1,16 @@
 // A private binding for one dedicated checkout. Only the host selects scope,
 // account, project and coverage. Neither provider receives the other's IDs.
 import { z } from 'zod';
-import { connectionSchema, prepareConnection } from '../../transport.mjs';
+import { connectionSchema } from '../../transport.mjs';
 import { list } from '../../stripe.mjs';
 import { logs } from '../../sentry.mjs';
 import { digest } from '../planner/index.mjs';
 import { validateEvidence } from '../evidence/index.mjs';
 
-const [payments,deployments] = ['stripe/payment_failure_triage','sentry/deploy_regression_report'];
-export const checkoutSources = Object.freeze([payments,deployments]);
+import { collection } from './collection.mjs';
+import { sourcesFor } from '../catalog/relations.mjs';
+export const checkoutSources = Object.freeze(sourcesFor('order'));
+const [payments,deployments] = checkoutSources;
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/);
 const key = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/);
 const time = z.int().min(0).max(4102444799);
@@ -19,7 +21,7 @@ const schema = z.strictObject({
 });
 const requireFact = valid => { if (!valid) throw Error('invalid_checkout_evidence'); };
 const ref = (kind,value) => kind + digest(value).slice(0,32);
-const now = deps => Math.floor((deps.clock ?? Date.now)()/1000);
+
 function checkWindow(s,t) {
   // Sentry's end is exclusive. Stripe's event cutoff is inclusive.
   requireFact(s.cutoff < t && s.start >= t-30*86400 && s.cutoff+1-s.start <= 14*86400);
@@ -107,41 +109,16 @@ async function sentryFacts(io,{scope:s,sentry}) {
 
 export function checkoutCollector(config, maxReads, deps) {
   const {scope,stripe,sentry} = config;
-  checkWindow(scope,now(deps));
-  const cap = Math.min(32,z.int().min(0).max(192).parse(maxReads));
-  const plan = {providerSources:checkoutSources,minProviderReads:3,maxProviderReads:cap,
-    ready:cap>=3,scope:structuredClone(scope)};
-  let reads = 0;
-  const byProvider = {stripe:0,sentry:0};
-  async function collect(signal) {
-    const t = now(deps);
-    checkWindow(scope,t);
-    requireFact(plan.ready);
-    const controller = new AbortController();
-    const active = AbortSignal.any([signal,controller.signal]);
-    const options = provider => ({...deps,reserveRead(){
-      if (reads >= cap) throw Error('read_limit');
-      reads++;
-      byProvider[provider]++;
-    }});
-    // Both credentials must be present before starting either branch.
-    const stripeIO = prepareConnection(payments,stripe.connectedAccount ?
-      {connectedAccount:stripe.connectedAccount}:{},options('stripe'));
-    const sentryIO = prepareConnection(deployments,{region:sentry.region},options('sentry'));
-    const jobs = [stripeIO(t,active).then(io=>stripeAttempts(io,config)),
-      sentryIO(t,active).then(io=>sentryFacts(io,config))];
-    try {
-      const [attempts,{orders,requests}] = await Promise.all(jobs);
-      active.throwIfAborted();
+  return collection({scope,minimum:3,validateTime:t=>checkWindow(scope,t),
+    branches:[
+      {source:payments,connection:stripe.connectedAccount ? {connectedAccount:stripe.connectedAccount}:{},
+        read:io=>stripeAttempts(io,config)},
+      {source:deployments,connection:{region:sentry.region},read:io=>sentryFacts(io,config)},
+    ],
+    assemble(attempts,{orders,requests}) {
       const evidence = {scope,orders,attempts,requests};
       validateEvidence({question:'investigate_deployment_regression',...evidence});
-      return {evidence,collection:{providerReads:reads,byProvider:{...byProvider},orders:orders.length,attempts:attempts.length,
-        requests:requests.length,evidenceSha256:digest(evidence)}};
-    } catch (error) {
-      controller.abort();
-      await Promise.allSettled(jobs);
-      throw error;
-    }
-  }
-  return {plan,collect};
+      return evidence;
+    },
+  },maxReads,deps);
 }

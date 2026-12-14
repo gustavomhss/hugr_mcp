@@ -3,7 +3,9 @@ import { defineObservationTool } from '../../../src/observation-tool.ts';
 import { compositionFindings } from '../../composition/index.mjs';
 import { demandSelection, planner } from '../../composition/planner.mjs';
 import { checkoutSources, checkoutConfig, checkoutCollector } from './checkout.mjs';
-import { correlationContract } from '../correlation.mjs';
+import { correlationContract, entities, relation, sourcesFor } from '../catalog/relations.mjs';
+import { serviceEvidence, serviceFields, serviceScope } from '../evidence/service.mjs';
+import { serviceConfig, serviceCollector } from './service.mjs';
 import { bindPilot } from './index.mjs';
 import { LIMITS, validateEvidence } from '../evidence/index.mjs';
 
@@ -29,16 +31,22 @@ const summary = object({
   status:z.enum(['observed','partial','inconclusive']), action:text, decision:text, metrics,
   against:z.array(text), gaps:z.array(text), refs:z.array(text).max(12),
 });
-const contract = correlationContract();
-const step = z.union([
-  object({from:z.literal('requests'),revision:z.enum(contract.sequence.requests.revision),withinSeconds:count.optional()}),
-  object({from:z.literal('attempts'),state:z.enum(contract.sequence.attempts.state),withinSeconds:count.optional()}),
-]);
+function matchSchema(by) {
+  const {events,outcome,groupBy} = relation(by);
+  const step = z.union(Object.entries(events).map(([from,{field,values}])=>
+    object({from:z.literal(from),[field]:z.enum(values),withinSeconds:count.optional()})));
+  return object({by:z.literal(by),sequence:z.array(step).min(2).max(4),
+    outcome:z.enum(outcome),groupBy:z.enum(groupBy)});
+}
+const serviceSummary = object({
+  status:z.enum(['observed','inconclusive']),scope:serviceScope,match:matchSchema('service'),
+  selectedServices:count,matchedServices:nullable,gaps:z.array(text),omittedGroups:count,
+  groups:z.array(object({key:text,services:count})).max(12),limits:text,
+});
 const correlated = object({
   status:summary.shape.status,scope:metrics.shape.scope,currency:text,coverage:metrics.shape.coverage,
   counters:metrics.shape.counters,gaps:z.array(text),observedOrders:count,matchedOrders:nullable,orderValueMinor:nullable,
-  match:object({by:z.literal('order'),sequence:z.array(step).min(2).max(4),
-    outcome:z.enum(contract.outcome),groupBy:z.enum(contract.groupBy)}),
+  match:matchSchema('order'),
   groups:z.array(object({key:text,orders:count,orderValueMinor:nullable})).max(12),omittedGroups:count,limits:text,
 });
 const cursor = z.string().regex(/^[A-Za-z0-9_-]{48}$/);
@@ -50,9 +58,13 @@ const savedName = 'smart_query_saved';
 const receipt = object({providerReads:count,byProvider:object({stripe:count,sentry:count}),orders:count,attempts:count,requests:count,
   evidenceSha256:z.string().regex(/^[a-f0-9]{64}$/)});
 
+const serviceReceipt = object({providerReads:count,byProvider:object({vercel:count,pagerduty:count}),
+  services:count,deployments:count,incidents:count,evidenceSha256:receipt.shape.evidenceSha256});
+
 function reportRegistry(host,saved,collect) {
   const correlate = saved.intent.operation === "correlate";
-  const schema = correlate ? correlated : summary;
+  const entity = saved.intent.by ?? 'order';
+  const schema = entity==='service' ? serviceSummary : correlate ? correlated : summary;
   let report, collection, expires, started = false;
   const lifetime = new AbortController();
   const close = () => { lifetime.abort(); report?.close?.(); };
@@ -62,15 +74,15 @@ function reportRegistry(host,saved,collect) {
   }
   if (!collect) attach(host.open(saved));
   const tools = new Map([tool(savedName,collect ?
-    'Collect one checkout snapshot on first use. Further calls reuse the same report until expiry.' :
-    'Review the selected checkout snapshot, coverage and decision.',
-    object({}),collect ? schema.extend({collection:receipt}) : schema, async (_,signal) => {
+    'Collect one linked snapshot on first use. Further calls reuse the same report until expiry.' :
+    'Review the selected snapshot, coverage and decision.',
+    object({}),collect ? schema.extend({collection:entity==='service'?serviceReceipt:receipt}) : schema, async (_,signal) => {
       if (!report && !started && !lifetime.signal.aborted) {
         started = true;
         const active = AbortSignal.any([signal,lifetime.signal]);
         const batch = await collect(active);
         active.throwIfAborted();
-        attach(bindPilot({selected:checkoutSources,evidence:batch.evidence}).open(saved));
+        attach(bindPilot({selected:sourcesFor(entity),evidence:batch.evidence,entity}).open(saved));
         collection = batch.collection;
       }
       if (!report) throw Error('report_unavailable');
@@ -81,11 +93,11 @@ function reportRegistry(host,saved,collect) {
       return collection ? {...report.summary,collection} : report.summary;
     })]);
   if (saved.intent.output.view === 'rows') {
-    const types = {ref:text,amountMinor:count,currency:text,revision:text,route:text,
+    const types = {...serviceFields,ref:text,amountMinor:count,currency:text,revision:text,route:text,
       trace:z.array(object({ref:text,at:count})).min(2).max(4)};
     const {fields,limit} = saved.intent.output;
     const row = object(Object.fromEntries(fields.map(k=>[k,types[k]])));
-    tools.set(...tool('smart_query_page','Read matching orders from this snapshot. Omit cursor for the first page.',
+    tools.set(...tool('smart_query_page','Read matching entities from this snapshot. Omit cursor for the first page.',
       object({cursor:cursor.optional()}),object({rows:z.array(row).max(limit),next:cursor.nullable(),
         returned:count,total:nullable,complete:z.boolean()}),async args=>{
         if (!report) throw Error('summary_required');
@@ -98,10 +110,19 @@ function reportRegistry(host,saved,collect) {
 // Host input is private. A client invoking a reviewed declaration cannot edit
 // the requested fields, provider selection, predicates or read allowance.
 function bindSelection(raw) {
+  if (Object.hasOwn(raw,'serviceHistory')) {
+    const config=serviceConfig(raw);
+    const host=bindPilot({selected:sourcesFor('service'),deferred:true,entity:'service'});
+    return {linked:true,deferred:serviceCollector,host,config};
+  }
   if (Object.hasOwn(raw,'checkout')) {
     const config = checkoutConfig(raw);
     const host = bindPilot({selected:checkoutSources,deferred:true});
-    return {linked:true,deferred:true,host,config};
+    return {linked:true,deferred:checkoutCollector,host,config};
+  }
+  if (Object.hasOwn(raw?.evidence ?? {},'services')) {
+    const config=object({selected:z.array(z.string()).min(1).max(38),evidence:serviceEvidence}).parse(raw);
+    return {linked:true,host:bindPilot(config),config};
   }
   const linked = Object.hasOwn(raw,'evidence');
   const config = linked ? object({
@@ -119,9 +140,14 @@ function bindSelection(raw) {
 export function findCapabilities(raw, text) {
   const {host} = bindSelection(raw);
   const found = host.discover(text);
-  if (['payment_outcome','release_exposure'].every(id=>found.cards.some(card=>card.id===id))) {
-    found.correlation = correlationContract();
-  }
+  const compatible=entities.filter(by=>relation(by).capabilities.every(capability=>
+    found.cards.some(card=>card.measure===capability.measure && card.source===capability.source)));
+  const contracts=compatible.map(by=>{
+    const {questions,capabilities}=relation(by);
+    return {...correlationContract(by),questions,requiresHost:capabilities};
+  });
+  if (contracts.length===1) found.correlation=contracts[0];
+  if (contracts.length>1) found.correlations=contracts;
   return found;
 }
 
@@ -141,12 +167,12 @@ export function preparePilot(raw, declaration, maxReads = 0, deps = {}) {
     const saved = save();
     const match = result.request.match ? {match:structuredClone(result.request.match)} : {};
     if (deferred) {
-      const {plan,collect} = checkoutCollector(config,maxReads,deps);
+      const {plan,collect} = deferred(config,maxReads,deps);
       const details = {route:'linked',...match,...plan,digest:saved.digest,output:structuredClone(saved.intent.output)};
       if (!plan.ready) return {plan:details};
       return {plan:details,save,open:()=>reportRegistry(host,saved,collect)};
     }
-    validateEvidence({question:saved.intent.question,...config.evidence});
+    if (saved.intent.by!=='service') validateEvidence({question:saved.intent.question,...config.evidence});
     return {
       plan:{route:'linked',...match,ready:true,providerReads:0,digest:saved.digest,output:structuredClone(saved.intent.output)},
       save, open:()=>reportRegistry(host,saved),

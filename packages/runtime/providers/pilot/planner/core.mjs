@@ -1,10 +1,11 @@
 // Pure pilot compiler; no provider I/O or user-code evaluation.
 import { correlationSpec, correlationContract } from "../correlation.mjs";
 
+import { entities, relation, collectionsFor } from "../catalog/relations.mjs";
+
 export function makePlanner({contracts,preflight,digest}) {
   const questions=new Set(["investigate_deployment_regression","investigate_payment_failure","investigate_revenue_drop","investigate_latency_spike","investigate_incident_blast_radius","investigate_cost_anomaly"]);
-  const collections=["orders","attempts","requests"];
-  const linked=new Map([["stripe/payment_failure_triage",{measure:"payment_outcome",requires:["orders","attempts"]}],["sentry/deploy_regression_report",{measure:"release_exposure",requires:["requests"]}]]);
+  const collections=entities.flatMap(collectionsFor);
   const rowFields=["ref","amountMinor","currency"];
   const types=["number","string","boolean"];
   const own=(o,k)=>Object.hasOwn(o,k);
@@ -36,7 +37,7 @@ export function makePlanner({contracts,preflight,digest}) {
     }
   }
   function validateHost(cards,selected,available){
-    unique(selected,38,source);unique(available,3,x=>collections.includes(x));list(cards,38,()=>true);
+    unique(selected,38,source);unique(available,collections.length,x=>collections.includes(x));list(cards,38,()=>true);
     const map=new Map();
     for(const c of cards){
       exact(c,["id","source","measure","grain","unit","clock","keys","fields","modes","requires"]);
@@ -89,18 +90,21 @@ export function makePlanner({contracts,preflight,digest}) {
     if(new Set(chosen.map(x=>x.card.source)).size!==chosen.length)bad.push("duplicate_source");
     const rows=intent.output?.view==="rows";
     const correlate=intent.operation==="correlate";
-    const projection=correlate?correlationContract().fields:rowFields;
+    const projection=correlate?correlationContract(intent.by).fields:rowFields;
     if(rows&&intent.output.fields.some(f=>!projection.includes(f)))bad.push("unsupported_row_projection");
     if(intent.operation==="compare_exposure"||correlate){
-      if(intent.question!=="investigate_deployment_regression"&&!(correlate&&intent.question==="investigate_payment_failure"))bad.push("unsupported_linked_question");
-      if(intent.use.length!==2)bad.push("linked_requires_exactly_two_cards");
-      for(const [id,expected] of linked){
-        const found=chosen.find(({card})=>card.source===id&&card.measure===expected.measure);
-        if(!found)absent.push("missing_measure:"+expected.measure);
-        else if(!found.card.modes.includes("linked")||found.card.requires.length!==expected.requires.length||!expected.requires.every(x=>found.card.requires.includes(x)))bad.push("incompatible_linked_capability:"+found.card.id);
+      const by=correlate?intent.by:'order';
+      const {capabilities,questions,hostEvents}=relation(by);
+      if(!(correlate?questions.includes(intent.question):intent.question==='investigate_deployment_regression'))bad.push("unsupported_linked_question");
+      if(intent.use.length!==capabilities.length)bad.push("linked_requires_exactly_two_cards");
+      for(const {source,measure,requires} of capabilities){
+        const found=chosen.find(({card})=>card.source===source&&card.measure===measure);
+        if(!found)absent.push("missing_measure:"+measure);
+        else if(hostEvents ? !found.card.modes.includes("diagnostic") :
+          !found.card.modes.includes("linked")||found.card.requires.length!==requires.length||!requires.every(x=>found.card.requires.includes(x)))bad.push("incompatible_linked_capability:"+found.card.id);
       }
-      for(const {card} of chosen)if(linked.get(card.source)?.measure!==card.measure)bad.push("incompatible_linked_measure:"+card.id);
-      for(const x of collections)if(!available.includes(x))absent.push("missing_collection:"+x);
+      for(const {card} of chosen)if(!capabilities.some(c=>c.source===card.source&&c.measure===card.measure))bad.push("incompatible_linked_measure:"+card.id);
+      for(const x of collectionsFor(by))if(!available.includes(x))absent.push("missing_collection:"+x);
       if(!absent.length&&!bad.length)return ready("linked",{question:intent.question,operation:intent.operation,use:[...intent.use],...(correlate?{match:correlationSpec(intent)}:{})});
     }else{
       if(rows)bad.push("rows_unsupported_for_diagnostic_or_composition");
@@ -131,7 +135,7 @@ export function makePlanner({contracts,preflight,digest}) {
     return blocked(bad.length?"unsupported":"missing",[...bad,...absent]);
   }
   function fingerprint(card,contract,intent){
-    const extra=intent.operation==="correlate"?{correlation:correlationContract()}:{};
+    const extra=intent.operation==="correlate"?{correlation:correlationContract(intent.by)}:{};
     return digest({...extra,card:{...card,keys:[...card.keys].sort(),modes:[...card.modes].sort(),requires:[...card.requires].sort()},contract});
   }
   function portable(intent,map){

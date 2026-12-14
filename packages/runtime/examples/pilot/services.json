@@ -1,0 +1,23 @@
+{
+  "selected": ["vercel/deployment_failure_triage","pagerduty/incident_health_snapshot"],
+  "evidence": {
+    "scope": {"environment":"production","start":1000,"end":4600,"complete":{"deployments":true,"incidents":true}},
+    "services": [
+      {"ref":"catalog","team":"store","tier":"critical"},
+      {"ref":"search","team":"store","tier":"standard"},
+      {"ref":"billing","team":"finance","tier":"critical"}
+    ],
+    "deployments": [
+      {"ref":"d1","service":"catalog","at":1100,"outcome":"failed"},
+      {"ref":"d2","service":"catalog","at":1400,"outcome":"succeeded"},
+      {"ref":"d3","service":"search","at":2200,"outcome":"succeeded"},
+      {"ref":"d4","service":"billing","at":2800,"outcome":"succeeded"}
+    ],
+    "incidents": [
+      {"ref":"i1","service":"catalog","at":1420,"event":"opened"},
+      {"ref":"i2","service":"catalog","at":1430,"event":"opened"},
+      {"ref":"i3","service":"search","at":2150,"event":"opened"},
+      {"ref":"i4","service":"billing","at":3700,"event":"opened"}
+    ]
+  }
+}

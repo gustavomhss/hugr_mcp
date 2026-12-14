@@ -50,4 +50,8 @@ The matcher keeps reachable event paths for each order so an early dead end cann
 
 The summary includes the plan, scope, declared coverage, counters, total matches and up to 12 groups with an omitted count. Choose a row projection to retrieve all matched orders via `smart_query_page`. The optional `trace` contains one deterministic sequence of opaque references and UTC seconds per match. The order's final outcome uses its full history through cutoff. Pages expose only the selected fields.
 
-Incomplete coverage or ambiguous order linkage withholds totals and rows. An unrepresentable amount becomes null with an overflow gap. Unknown sources, joins on time alone, arbitrary fields and free-form expressions are rejected. The current catalog binds these operators to checkout orders, payment attempts and served requests. A new domain still requires validated identities, time semantics, coverage rules and a source binding.
+Incomplete coverage or ambiguous order linkage withholds totals and rows. An unrepresentable amount becomes null with an overflow gap. Unknown sources, joins on time alone, arbitrary fields and free-form expressions are rejected. The [service example](services.md) uses the same operator with Vercel deployments and PagerDuty incident openings.
+
+## Adding a domain
+
+The [relation catalog](../../packages/runtime/providers/pilot/catalog/relations.mjs) defines an entity, approved capabilities, required collections, event fields and values, grouping keys, projections and allowed questions. Discovery, validation, saved fingerprints and the matcher read those definitions. Keep the meaning of an existing contract stable or change its version. Each domain adapter must still verify identity, clock, coverage and outcome semantics, then prepare sorted streams per entity. The shared matcher yields at most one witness path per entity. Domain reports own the units and interpretation of their totals.

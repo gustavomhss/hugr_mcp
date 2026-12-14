@@ -1,4 +1,4 @@
-import { correlationContract, correlationReport, correlationSpec } from '../correlation.mjs';
+import { correlationContract, matches, correlationSpec } from '../correlation.mjs';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const LIMITS = Object.freeze({ orders: 20000, attempts: 80000, requests: 80000,
@@ -134,7 +134,7 @@ function reconcile(input, records) {
     if (revs.has(null) || revs.size !== 1 || routeNames.size !== 1) { addRef(o); rr.slice(0, 2).forEach(addRef); continue; }
     const revision = [...revs][0], route = [...routeNames][0];
     if (revision !== s.baseline && revision !== s.candidate) { counters.otherRevision++; addRef(o); continue; }
-    if (records) records.push({order:o,attempts:aa,requests:rr,revision,route,
+    if (records) records.push({order:o,attempts:aa,requests:rr.sort((a,b)=>a.at-b.at || cmp(a.ref,b.ref)),revision,route,
       outcome:failed?'failed_only':fullAt===null?'unresolved':firstFailure<fullAt?'recovered':'paid'});
     if (!routes.has(route)) routes.set(route, { baseline: { orders: 0, failed: 0 }, candidate: { orders: 0, failed: 0 } });
     const candidate = revision === s.candidate, g = routes.get(route)[candidate ? 'candidate' : 'baseline'];
@@ -250,14 +250,53 @@ function reconcile(input, records) {
 
 export function analyze(input) { return reconcile(input).summary; }
 
+// Reconciliation owns financial semantics and eligibility. The matcher sees
+// only one validated order's events and never an account-wide cross product.
+function orderCorrelation(spec, records, metrics) {
+  const {scope,currency,coverage,counters} = metrics;
+  const gaps = [];
+  if (!coverage.financialComplete) gaps.push('incomplete_financial_coverage');
+  if (!coverage.linkComplete) gaps.push('incomplete_revision_attribution');
+  if (spec.outcome === 'recovered' && counters.recoveryAmbiguous) gaps.push('ambiguous_recovery');
+  const complete = gaps.length===0;
+  const rows = [], groups = new Map();
+  let value = 0n;
+  if (complete) for (const {record,trace,key} of matches(spec,records,scope)) {
+    const {ref,amountMinor} = record.order;
+    rows.push({ref,amountMinor,currency,revision:record.revision,route:record.route,trace});
+    const group = groups.get(key) ?? {key,orders:0,value:0n};
+    group.orders++;
+    group.value+=BigInt(amountMinor);
+    groups.set(key,group);
+    value+=BigInt(amountMinor);
+  }
+  const safe = n=>n<=BigInt(Number.MAX_SAFE_INTEGER) ? Number(n) : null;
+  if (safe(value)===null) gaps.push('minor_sum_overflow');
+  const breakdown = [...groups.values()].sort((a,b)=>b.orders-a.orders || (a.key<b.key?-1:1))
+    .slice(0,12).map(g=>({key:g.key,orders:g.orders,orderValueMinor:safe(g.value)}));
+  const summary = {
+    status:!complete?'inconclusive':gaps.length?'partial':'observed',
+    scope,currency,coverage,counters,gaps,match:spec,observedOrders:metrics.observedOrders,
+    matchedOrders:complete?rows.length:null,orderValueMinor:complete?safe(value):null,
+    groups:breakdown,omittedGroups:groups.size-breakdown.length,
+    limits:'One order per match. Steps require increasing UTC seconds. Same-second events cannot establish sequence. Original order value does not measure loss or causation.',
+  };
+  return {summary,rows,complete};
+}
+
 // The host owns this handle, not the MCP caller. No provider I/O or persistent data.
 export function openReport(input, match) {
   check(supported.includes(input?.question), 'unsupported_report_question');
+  if (match) check(match.by==='order','invalid_correlation');
   const records = match ? [] : undefined;
   const base = reconcile(input,records);
   const { summary: value, rows: selectedRows, complete } = match ?
-    correlationReport(correlationSpec(match),records,base.summary.metrics) : base;
+    orderCorrelation(correlationSpec(match),records,base.summary.metrics) : base;
   const allowedFields = match ? correlationContract().fields : pageFields;
+  return pagedReport({summary:value,rows:selectedRows,complete},allowedFields);
+}
+
+export function pagedReport({summary:value,rows:selectedRows,complete},allowedFields) {
   check(bytes(value)<=LIMITS.summaryBytes,'summary_size_limit');
   let rows = selectedRows, secret = randomBytes(32), closed = false;
   const opened = Date.now(), expiresAt = opened + LIMITS.ttlMs;

@@ -1,0 +1,13 @@
+question: investigate_incident_blast_radius
+use: [deployment_outcome, service_impact]
+operation: correlate
+by: service
+sequence:
+  - {from: deployments, outcome: succeeded}
+  - {from: incidents, event: opened, withinSeconds: 900}
+outcome: any
+groupBy: team
+output:
+  view: rows
+  fields: [ref, tier, trace]
+  limit: 50
