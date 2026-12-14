@@ -10,7 +10,7 @@ Exemplo sintético (75 palavras, não observação de produção). **Recomendaç
 - Briefing integral: [be562b00](https://github.com/gustavomhss/hugr_mcp/blob/be562b00cb177af9d1459909c39f513d58c30e2d/docs/smart-queries/02-performance/README.md).
 - Base de contratos: [fa9ce637cb6c6302f384211a6dc7214c5e24b0a9](https://github.com/gustavomhss/hugr_mcp/tree/fa9ce637cb6c6302f384211a6dc7214c5e24b0a9), referência **hugr-mcp 1.1.0**. Os caminhos relativos abaixo são relativos ao repositório; o documento não depende da existência de outra frente.
 - Esta entrega é de descoberta e especificação, não de promoção, alteração de runtime, credenciais, release ou merge. Os identificadores PERF e nomes sugeridos não estão registrados no MCP.
-- Casos sintéticos autocontidos: [casos.json](./casos.json). 43 casos; 11 PERF-01, 9 PERF-03, 11 PERF-08, 12 PERF-02.
+- Casos sintéticos autocontidos: [casos.json](./casos.json). 73 casos; 17 PERF-01, 17 PERF-03, 18 PERF-08, 21 PERF-02.
 
 ## 1. Controle obrigatório, calculado à mão
 
@@ -230,10 +230,12 @@ deltaLower = L_recent - U_before
 deltaUpper = U_recent - L_before
 if deltaUpper < -M: improved / strict_separation
 else if deltaLower > M: worse / strict_separation
+else if deltaLower >= -M and deltaUpper <= M:
+    no_material_change / bounds_within_margin / report_no_material_change
 else: indeterminate / overlapping_bounds
 ~~~
 
-As decisões usam desigualdade estrita: empate, limites que se tocam ou diferença menor que M não demonstram mudança material. Para uma observação confirmada, mesmo M=0 e ambos exatamente iguais resultam em ausência de separação, nunca melhora. Na apresentação: seconds inteiros, % sobre W, nunca misturar percentOfCoverage. A saída específica metrics.{beforeBoundsSeconds:[L,U],afterBoundsSeconds:[L,U],deltaBoundsSeconds:[lo,hi],ignoredSecondary?}, evidence intervalos normalizados por monitor, gaps, definição, horas, origem de cada duração e caminhos findings.answer.gaps, observedInterruptions, interruptionsComplete. Mostrar a lacuna temporal, e não só sua quantidade.
+As decisões direcionais usam desigualdade estrita. Quando todo o intervalo de delta está dentro da banda inclusiva [−M,+M], a decisão é no_material_change; não pedir nova coleta para demonstrar uma mudança que já está limitada pela política. Inclui igualdade exata com M=0. Se apenas um extremo toca a banda e o outro permite mudança material, continua indeterminate. No MVP as janelas devem ser adjacentes, iguais, fechadas e do mesmo monitor primário; troca de monitor ou janela inválida → invalid. Um segundo monitor equivalente cujo intervalo apenas toca a lacuna não a preenche. Uma fonte opcional indisponível não altera uma decisão já demonstrada. Na apresentação: seconds inteiros, % sobre W, nunca misturar percentOfCoverage. A saída específica metrics.{beforeBoundsSeconds:[L,U],afterBoundsSeconds:[L,U],deltaBoundsSeconds:[lo,hi],ignoredSecondary?}, evidence intervalos normalizados por monitor, gaps, definição, horas, origem de cada duração e caminhos findings.answer.gaps, observedInterruptions, interruptionsComplete. Mostrar a lacuna temporal, e não só sua quantidade.
 
 **Valor da informação:** quando a referência está pontualmente definida como B, para demonstrar melhora com margem M é preciso confirmar up em duração s tal que U_recent−s < B−M; piora se confirmar down em s tal que L_recent+s > B+M. Inteiros de segundos: s_min_up = max(0,U_recent−B+M+1), s_min_down = max(0,B+M−L_recent+1). Para referência com intervalo, substituir B por L_before na prova de melhora e por U_before na prova de piora. Em 3–13 vs 8, são 301 s (mais de 5 min) em qualquer direção. Se não há essa duração desconhecida na janela recente, testar se a referência pode ser estreitada: up recente e down anterior apertam a prova de melhora; down recente e up anterior apertam a de piora. Mostrar o déficit restante, localizar os intervalos e listar quais planos de coleta realmente podem cobri-los. Não estimar probabilidade de sucesso nem pedir fontes que não atingem a margem. Qualquer redução é cenário informacional, não previsão de recuperação.
 
@@ -241,7 +243,7 @@ As decisões usam desigualdade estrita: empate, limites que se tocam ou diferen�
 
 **Exemplo humano:** “A melhora é de 3 a 5 minutos mesmo se os 2 minutos cegos estiverem indisponíveis. Não declare serviço 100% recuperado; confirme a última lacuna se for encerrar. Evidência: cf_observed_interruption_time, windowBounds e gaps de ambas as janelas.”
 
-**Teste e comparação cega:** mesmos exports e mesmas opções, manual consulta cada janela, segunda fonte quando presente e probe contextual, sem mostrar oráculo. Incluir gaps de 2/10 min, conflitos e limiar exato; medir classificação, bounds e ação, erro de falso verde, preparo, aquisição, número de ferramentas e chamadas internas, tempo e tokens. Casos PERF-01 em casos.json (11). Gate futuro: zero falso verde nos casos de referência/conflito; todos os limites exatos; produto não recebe crédito por uma resposta que confunde melhora e recuperação. Sem benchmark executado nesta sessão.
+**Teste e comparação cega:** mesmos exports e mesmas opções, manual consulta cada janela, segunda fonte quando presente e probe contextual, sem mostrar oráculo. Incluir gaps de 2/10 min, conflitos e limiar exato; medir classificação, bounds e ação, erro de falso verde, preparo, aquisição, número de ferramentas e chamadas internas, tempo e tokens. Casos PERF-01 em casos.json (17). Gate futuro: zero falso verde nos casos de referência/conflito; todos os limites exatos; produto não recebe crédito por uma resposta que confunde melhora e recuperação. Sem benchmark executado nesta sessão.
 
 ## 6. PERF-03 — Primeiro intervalo de traces sob referências concorrentes (prioridade 2)
 
@@ -271,10 +273,12 @@ Para cada slot i, conjunto R_i = médias dos dias com calendário e volume compa
 
 - E_i(r) = n_i × max(0, m_i − r) (sample-ms de **parte positiva do excesso líquido de média** do intervalo, não soma de atrasos positivos individuais).
 - L_i = min dos E_i(r); U_i = max dos E_i(r). Equivalentemente L_i = n_i×max(0,m_i−max R_i) e U_i = n_i×max(0,m_i−min R_i). Válido para todas as referências escolhidas e para o envelope, não intervalo de confiança, não efeito causal.
-- Se existe i com L_i ≥ mínimo positivo da política e L_i > U_j para todos j≠i, i é líder robusto (suficiente, deliberadamente conservador). Se todos U_i = 0, não há excesso médio positivo frente a nenhuma referência selecionada; não declarar SLO/cauda saudáveis. Caso contrário, shortlist i com U_i ≥ max_j L_j (inclui empates). Como dias podem induzir dependência entre slots, shortlist é um **superset conservador** de vencedores, não probabilidade. Opcionalmente enumerar cada dia comum completo e registrar se de fato vence; nunca reduzir o conjunto sem declarar hipótese de referência compartilhada. Não somar excesso entre janelas sobrepostas.
+- Se existe i com L_i ≥ mínimo positivo da política e L_i > U_j para todos j≠i, i é líder robusto (suficiente, deliberadamente conservador). Se todos U_i = 0, não há excesso médio positivo frente a nenhuma referência selecionada; não declarar SLO/cauda saudáveis. Se max U_i < o mínimo positivo da política, no_material_excess (há excesso, mas nenhum cenário material). Caso contrário, shortlist i com U_i ≥ max(max_j L_j, mínimo da política), incluindo empates. Se max L_i ainda está abaixo do mínimo, materiality_unresolved. Não confundir a ausência de excesso material com ausência de excesso ou de degradação. As datas do plano precisam ser únicas, e todo dia pré-selecionado precisa ter sua grade completa antes do filtro de volume. A declaração calendarVerified=false torna a comparação inconclusiva. Ordenar pelo timestamp, independentemente da ordem dos datapoints. Como dias podem induzir dependência entre slots, shortlist é um **superset conservador** de vencedores, não probabilidade. Opcionalmente enumerar cada dia comum completo e registrar se de fato vence; nunca reduzir o conjunto sem declarar hipótese de referência compartilhada. Não somar excesso entre janelas sobrepostas.
 
 ~~~text
-validate identity, finite means, sample basis, policy, complete grids
+validate identity, finite means, sample basis, policy and preselected operational calendar
+reject duplicate reference starts, duplicate slots and wrong metric unit
+require complete current grid and every preselected reference grid before support filtering
 for each current slot i:
   refs = same offset on every preselected date
   eligible = refs with matching basis and n within tolerance and minSamples
@@ -282,9 +286,11 @@ for each current slot i:
       return indeterminate, preserve rejected refs and reasons
   compute scenarios E_i per eligible reference, lower/upper
 if all upper == 0: no_excess
+else if max upper < policy minimum: no_material_excess
 else if unique strictly dominant lower >= policy minimum:
     prioritize interval
-else: ambiguous, shortlist of possible leaders
+else: ambiguous, shortlist of possible material leaders
+    reason = materiality_unresolved if max lower < policy minimum else overlapping_scenarios
 sort outputs by start UTC; display shortlist with lower desc, upper desc, start asc
 ~~~
 
@@ -303,7 +309,7 @@ Hipóteses rivais: ciclo operacional normal (dias equivalentes cobrem o pico); c
 
 **Exemplo humano:** “Revise B antes do pico A. Sob os três dias de volume comparável, o excesso líquido de média de B fica entre 60 e 80 mil sample-ms; A entre 18 e 20 mil. A diferença é robusta à referência selecionada. Não é uma estimativa de p95 nem de causa; confirme instrumentação e traces do intervalo B.”
 
-**Teste cego:** mesmo plano de métrica, mesmos pontos, dias, política e retenção; manual pode consultar APIs e usar planilha/código, sem oráculo e com custo de preparação computado. Medir líder/shortlist, limites, abstenção em falta de suporte, falso líder de alto impacto, custo e latência. Casos PERF-03 (9) incluem inversão, overlap, falta de amostra, duplicate, partial e zero de excesso. Futuro gate: ranking invariante a ordenação de resposta, nenhum líder com intervalo ausente ou sem suporte, cálculo exato de cenários; testar também DST/feriados, overflow, unidade e jitter no coletor. Não há medição de performance nesta entrega.
+**Teste cego:** mesmo plano de métrica, mesmos pontos, dias, política e retenção; manual pode consultar APIs e usar planilha/código, sem oráculo e com custo de preparação computado. Medir líder/shortlist, limites, abstenção em falta de suporte, falso líder de alto impacto, custo e latência. Casos PERF-03 (17) incluem inversão, overlap, falta de amostra, duplicate, partial e zero de excesso. Futuro gate: ranking invariante a ordenação de resposta, nenhum líder com intervalo ausente ou sem suporte, cálculo exato de cenários; testar também DST/feriados, overflow, unidade e jitter no coletor. Não há medição de performance nesta entrega.
 
 ## 7. PERF-08 — Recuperação sustentada sem viés de sobrevivência (integra PERF-10)
 
@@ -322,7 +328,10 @@ Fontes AWS: STS GetCallerIdentity, cloudwatch:GetMetricStatistics com AWS/EC2, D
 Contrato interno: scope, group, gridStart, periodSeconds=60, periods, checks (seleção exigida pela política), inventory:{complete,kind:"historical",selectedAt,members:[{instance,intervals}]}, health:[{instance,check,timeline}], healthCoverage, serviceMonitor:{mappingVerified,observations}, policy:{stableMinutes:K,minMembers}. Política host define K e piso ≥1 antes da coleta (exemplo K=3; não é um SLO universal). As linhas de EC2 são observações por minuto, não monitoramento contínuo subminuto. Hora de coleta e grid fechado; selectedAt entre fim e coleta. O piso indica população mínima exigida para esta revisão, não capacidade. A saúde dos membros não é probabilidade de serviço.
 
 ~~~text
+validate freshness and availability of required sources
+verify service monitor mapping before using any up/down witness
 validate inventory complete and mapped for entire closed grid
+require 1 <= K <= periods and minMembers >= 1
 reject duplicate member/check or inconsistent timeline/grid/membership
 tail = last K closed consecutive minutes
 for each minute and member in inventory:
@@ -333,12 +342,13 @@ for each minute and member in inventory:
 evaluate minMembers per tail minute
 identify members whose last known failure remains unresolved on leaving group
 if missing mandatory source: indeterminate
+if invalid service mapping: indeterminate / service_monitor_scope_unverified
 if member floor missed: not_stable / verify_capacity_and_membership
 if observed failure in tail: not_stable / continue_mitigation
 if service monitor has down in tail: not_stable / continue_mitigation
 if health coverage not complete or any required check missing:
     indeterminate / restore_observation
-if monitor mapping invalid, interrupted history partial or any unknown in tail:
+if interrupted history partial or any unknown in tail:
     indeterminate / restore_observation
 if unresolved failed exit: stable_with_turnover / verify_exit_before_close
 if no observed member failure or service interruption before tail:
@@ -346,7 +356,7 @@ if no observed member failure or service interruption before tail:
 else stable / candidate_close_review
 ~~~
 
-Requisito estrito para essa versão: grade inteira EC2 completa (não apenas cauda) para distinguir antecedente e saídas. A janela de monitor deve cobrir a cauda de forma integral, lista de interrupções completa ou estado up conhecido; gaps anteriores podem limitar o antecedente. Exit unresolved se último estado conhecido de um membro antes de saída é failed sem posterior slot completo ok; se retornar e se recuperar, distinguir novo período de membership e revisão, não apagar fato de que saiu falho. O teste inicial usa uma saída por membro. Uma saída deliberada pode fazer o serviço recuperar, mas o membro não se torna saudável por desaparecer. Estado stable_with_turnover indica critério de cauda dos membros presentes e serviço satisfeito; revisão do destino da falha ainda é necessária antes de encerrar. Saídas de membros saudáveis não inferem capacidade adequada; piso e monitor apenas. Um dado positivo conhecido em cauda permite recomendar manter mitigação se outras fontes estão presentes; se fonte obrigatória indisponível, indeterminate, preservando o fato negativo conhecido. Checks de métricas EC2 e monitor com predicados distintos não são contradição de dados, são critérios diferentes; mesma chave divergente é conflito. Sem monitor válido não encerrar. No cenário sem âncora de falha não usar palavra recuperação.
+Requisito estrito para essa versão: grade inteira EC2 completa (não apenas cauda) para distinguir antecedente e saídas. A janela de monitor deve cobrir a cauda de forma integral, lista de interrupções completa ou estado up conhecido; gaps anteriores podem limitar o antecedente. Exit unresolved se último estado conhecido de um membro antes de saída é failed sem posterior slot completo ok da mesma identidade estável; se retornar e tiver slot com todos os checks OK, encerrar apenas a pendência daquele membro, preservar separadamente a testemunha histórica da saída. Uma nova identidade não fecha a pendência da antiga. Fora do membership, check OK/failed é conflito; dentro do membership, outside_group é conflito. Valide o mapeamento do monitor antes de usar inclusive evidência down, e o frescor/cutoff antes de recomendar qualquer ação. A marca complete nunca substitui uma linha de check obrigatório ausente. O teste inicial usa uma saída por membro. Uma saída deliberada pode fazer o serviço recuperar, mas o membro não se torna saudável por desaparecer. Estado stable_with_turnover indica critério de cauda dos membros presentes e serviço satisfeito; revisão do destino da falha ainda é necessária antes de encerrar. Saídas de membros saudáveis não inferem capacidade adequada; piso e monitor apenas. Um dado positivo conhecido em cauda permite recomendar manter mitigação se outras fontes estão presentes; se fonte obrigatória indisponível, indeterminate, preservando o fato negativo conhecido. Checks de métricas EC2 e monitor com predicados distintos não são contradição de dados, são critérios diferentes; mesma chave divergente é conflito. Sem monitor válido não encerrar. No cenário sem âncora de falha não usar palavra recuperação.
 
 Chave (accountId,region,group,instance estável,check,minute), cardinalidade 1 por membro elegível por check×slot. Nunca juntar node1 entre sessões sem mapping. Registrar members, saída/entrada, minutos elegíveis, saudáveis, faltantes e failed, monitor down/gap, tail [start,end). Output metrics.tail, healthyMemberMinutes, failedExits e evidências findings.answer.lines[].timeline/latest, raw/projection membership; findings.answer.gaps, observedInterruptions, interruptionsComplete do monitor. Não multiplicar número de checks para contar membros. Empates de último evento preservam todos membros, ordenados por alias/tempo. Não inferir service-seconds de EC2.
 
@@ -354,7 +364,7 @@ Chave (accountId,region,group,instance estável,check,minute), cardinalidade 1 p
 
 **Exemplo humano:** “Os três minutos finais estão saudáveis no monitor e nos checks dos membros presentes. Entretanto A saiu após falha e B passou a compor o grupo. Não conte A como recuperada; verifique a substituição antes de encerrar.”
 
-**Teste cego:** mesmas leituras, inventário e monitor; manual precisa reconciliar snapshots e não contar outside_group como healthy. Casos PERF-08 (11): falha em cauda, monitor, membership, troca, vazio, ausência de âncora, duplicate e falta de fonte. Medir falso encerramento, acerto da causa da abstenção, contagem member-minute, tempo de preparação/inventário, leituras e tokens. Futura validação exige casos de saída/reentrada, check storage não suportado, histórico expirado, instante na fronteira, transição do último minuto. Não executado aqui.
+**Teste cego:** mesmas leituras, inventário e monitor; manual precisa reconciliar snapshots e não contar outside_group como healthy. Casos PERF-08 (18): falha em cauda, monitor, membership, troca, vazio, ausência de âncora, duplicate e falta de fonte. Medir falso encerramento, acerto da causa da abstenção, contagem member-minute, tempo de preparação/inventário, leituras e tokens. Futura validação exige casos de saída/reentrada, check storage não suportado, histórico expirado, instante na fronteira, transição do último minuto. Não executado aqui.
 
 ## 8. PERF-02 — Decomposição de crescimento de fila com contrafactuais factíveis (integra PERF-13)
 
@@ -372,13 +382,13 @@ Usuário: SRE de processamento assíncrono diante de fila crescendo. Escolha: re
 
 Sem credenciais AWS/Cloudflare, zero API reads nas fontes obrigatórias. O nome Lambda não significa API Lambda para esses ledgers. O catálogo atual não fornece SQS/Kafka job IDs, ingress/completions, time-in-queue por job ou capacidade saturada por minuto; não inventar coletor. Se uma aplicação já mantém ledgers/exports, o host pode importar via source.evidence fields sources e ledger. Contadores independentes precisam de epoch estável, não extrapolar por reset. O caminho de aquisição automático futuro requer contrato separado; não prometer nesta seleção. Se o job volume não couber nos limites, escolher partição autorizada e declarar subescopo ou abster. Até 20 pares, até 500 eventos por janela/partição e limite global de 1 MiB; teto de resposta 20k. Não somar contagens de partições sobrepostas; manifest obrigatório para escopo completo. Opcional independente com conflito de saldo/identidade → reconcile, não fazer votação.
 
-Contrato interno: scope, queue, manifest:{partitions,complete,disjoint,definition}, pairs[{id,before,after,identityCheck,duplicateTerminalCount}], policy.auditNonCompletionAtOrAbove ≥1, ledger opcional. Cada janela normalizada tem partition,unit,start,end,complete,opening,admitted,completed,otherTerminal,closing. Janelas adjacentes iguais, UTC, inteiros não negativos, sem lacunas/overlap. Chave job de execução única global na população, partição estável ou transferências explícitas fora do MVP. O diagnóstico existente verifica duplicatas dentro e entre janelas por par; **não garante unicidade entre partições**. Exigir validação da projeção do raw loggedPair contra todos os pares, não apenas confiar em rows.identityCheck; atestar ausência de transferências/deduplicação global. A fixture representa essa fase normalizada com manifest e identityCheck (não raw event export). Um job pode ter sido admitido antes do intervalo; opening independente preserva esse estoque, sem inferir identidade dos jobs que compõem opening. Admissões e terminais de um mesmo job após fechamento são casos distintos; requeue/attempts precisam de definição diferente, não misturar com jobs. Não comparar workers, requests ou mensagens com jobs. Se um terminal aparece sem admissão no intervalo e pertence ao estoque anterior, só contagem compatível; não inferir causalidade ou tempo de espera.
+Contrato interno: scope, queue, manifest:{partitions,complete,disjoint,definition,globalIdentityVerified,globalDuplicateTerminalCount}, pairs[{id,before,after,identityCheck,duplicateTerminalCount}], policy.auditNonCompletionAtOrAbove ≥1, ledger opcional. Cada janela normalizada tem partition,unit,start,end,complete,opening,admitted,completed,otherTerminal,closing. Janelas adjacentes iguais, UTC, inteiros não negativos, sem lacunas/overlap. Chave job de execução única global na população, partição estável ou transferências explícitas fora do MVP. O diagnóstico existente verifica duplicatas dentro e entre janelas por par; **não garante unicidade entre partições**. Exigir validação da projeção do raw loggedPair contra todos os pares, não apenas confiar em rows.identityCheck; atestar ausência de transferências/deduplicação global. A fixture representa essa fase normalizada com manifest e identityCheck (não raw event export). O conjunto de partições no manifest deve corresponder exatamente aos pares presentes. globalIdentityVerified é obrigatório e globalDuplicateTerminalCount deve ser zero comprovado; uma duplicata global confirmada bloqueia a atribuição mesmo que cada par esteja correto. Um job pode ter sido admitido antes do intervalo; opening independente preserva esse estoque, sem inferir identidade dos jobs que compõem opening. Admissões e terminais de um mesmo job após fechamento são casos distintos; requeue/attempts precisam de definição diferente, não misturar com jobs. Não comparar workers, requests ou mensagens com jobs. Se um terminal aparece sem admissão no intervalo e pertence ao estoque anterior, só contagem compatível; não inferir causalidade ou tempo de espera.
 
 Definir por partição e janela g = closing − opening; deve ser igual a A − C − X (admitted, completed, otherTerminal). Resíduos internos 0 e before.closing == after.opening para cada partição. Identidade checked e duplicateTerminalCount=0, manifest comprovado. Se g1 − g0 = dA + dC + dX com dA = A1−A0, dC = C0−C1, dX = X0−X1, os três termos são **contribuições contábeis assinadas**, não causalidade. Somar só partições disjuntas. Relatar por partição, inclusive sinais opostos. Para cada fator, contrafactual de manter os demais fluxos e o estoque inicial recente: g1−dA, g1−dC, g1−dX. Checar saldo final ≥0 em cada partição; se violar, cenário null. Essa é condição necessária, não suficiente (ordem intrajanela, disponibilidade de jobs, retries, dependências e dinâmica de serviço podem torná-lo inviável mesmo com saldo não negativo). Nunca converter g em tempo de drenagem ou inferir vazão máxima.
 
 ~~~text
-validate manifest, periods, semantics, source completeness
-if residual != 0 or boundary mismatch or duplicate terminal:
+validate manifest, exact partition set, periods, semantics, source completeness
+if residual != 0 or boundary mismatch or duplicate terminal (local or global):
     reconcile / reconcile_job_ledger
 if identityCheck != checked or global uniqueness cannot be certified:
     indeterminate / collect_complete_job_ledger
@@ -387,21 +397,26 @@ compute three one-factor scenarios per partition
 if a scenario stock impossible: scenario null
 if sum(after.otherTerminal) >= policy threshold:
     audit_exits / reconcile_non_completion_outcomes
-else if total growth <= 0 and some partition grows:
+else if any partition grows and another drains (even if total > 0):
     partition_divergence / inspect_growing_partitions
 else if total growth <= 0:
     no_growth / monitor_without_capacity_claim
+else if dX > 0:
+    terminal_shift / fewer_other_terminals_contribute / review_terminal_policy_and_outcomes
 else if arrivals or completions scenario null:
     indeterminate / inspect_feasible_flow_scenarios
 else:
     ia = dA>0 and restoreArrivalsGrowth<=0
     ic = dC>0 and restoreCompletionsGrowth<=0
     if ia and not ic: arrivals / inspect_ingress
-    if ic and not ia: completions / inspect_processing
-    if both or neither: mixed / inspect_ingress_and_processing
+    else if ic and not ia: completions / inspect_processing
+    else if dA<=0 and dC<=0: persistent_growth / inspect_existing_imbalance
+    else if dA>0 and dC<=0: arrivals / inspect_ingress_and_existing_imbalance
+    else if dC>0 and dA<=0: completions / inspect_processing_and_existing_imbalance
+    else: mixed / inspect_ingress_and_processing
 ~~~
 
-Threshold de otherTerminal é default 1 nos casos, não regra universal. Prioridade de auditoria de saídas explicitamente escolhida por risco de confundir descartar com concluir; diferença de otherTerminal também aparece nas contribuições, mesmo quando não aciona. Se crescimento total >0, devolver lista de todas partições que crescem; se ranking local diverge do agregado, sinalizar partição prioritária e não agir globalmente a partir de soma. Ordenar partições por g1 descendente, id ascendente em empates, preservar todos empatados. Contrafactuais não são prescrições: manter admissões recentes não é ação executável; “inspect_ingress” significa rever demanda admitida e backpressure, não cortar tráfego. “inspect_processing” significa investigar conclusão observada, retries, dependências, disponibilidade de trabalho e recursos, não afirmar perda de capacidade. Para provar vazão de serviço condicional a fila não vazia, seriam necessários subintervalos de ocupação e processamento completo com trabalho disponível/worker-state; C. Saldos positivos nas pontas não provam saturação contínua.
+Threshold de otherTerminal é default 1 nos casos, não regra universal. Prioridade de auditoria de saídas explicitamente escolhida por risco de confundir descartar com concluir; diferença de otherTerminal também aparece nas contribuições, mesmo quando não aciona. Se há partições simultaneamente crescendo e drenando, priorizar as que crescem mesmo com total positivo. Uma fila que já acumulava e não mudou seus fluxos é persistent_growth, não mixed. Se só um fluxo adverso piorou a acumulação, mas restaurá-lo não resolve o desequilíbrio anterior, atribuir a contribuição incremental separadamente e orientar revisão do desequilíbrio anterior. Se dX>0 (menos terminais não concluídos) contribui para crescimento, terminal_shift: revisar a definição e política de saída, incluindo os outros termos; jamais recomendar mais descartes para zerar o saldo. O limiar de auditoria de saídas atuais tem prioridade; preservar métricas por partição. Se crescimento total >0, devolver lista de todas partições que crescem; se ranking local diverge do agregado, sinalizar partição prioritária e não agir globalmente a partir de soma. Ordenar partições por g1 descendente, id ascendente em empates, preservar todos empatados. Contrafactuais não são prescrições: manter admissões recentes não é ação executável; “inspect_ingress” significa rever demanda admitida e backpressure, não cortar tráfego. “inspect_processing” significa investigar conclusão observada, retries, dependências, disponibilidade de trabalho e recursos, não afirmar perda de capacidade. Para provar vazão de serviço condicional a fila não vazia, seriam necessários subintervalos de ocupação e processamento completo com trabalho disponível/worker-state; C. Saldos positivos nas pontas não provam saturação contínua.
 
 Saída metrics.{growthBefore,growthAfter,contributions:{arrivals,completions,otherTerminal},counterfactualGrowth:{restoreArrivals,restoreCompletions,restoreOtherTerminal}}; detalhamento adicional perPartition, residuals, boundaryDifference, duplicate terminal IDs pseudônimos, identityCheck, units/jobs, excluded, reason de cenário inválido. Path findings.answer.rows[].before/after/beforeResidual/afterResidual/boundaryDifference/identityCheck/duplicateTerminalCount, projeção raw de job→partition, manifest. Opcional cf_queue_balance.findings.answer.ledger/residual. Denominador jobs por janela igual; dividir por duração apenas se apresentar rate em jobs/s, não inferir taxa de serviço máxima.
 
@@ -417,7 +432,7 @@ Contraprova de viabilidade: antes estoque 10, admitidos 100, concluídos 90, fin
 
 **Exemplo humano:** “A fila de orders cresceu 60 jobs. Com os mesmos completados, as admissões extras explicam a contribuição +60; restaurá-las no modelo deixaria crescimento zero. Não é prova de capacidade nem recomendação de limitar tráfego. Confirme padrão de ingress e ausência de reprocessamento.”
 
-**Teste cego:** mesmos ledgers brutos (em implementação futura; fixtures atuais normalizadas), partições, saldos e política. Manual pode usar SQL/planilha sobre arquivos autorizados. Medir reconciliação, atribuição, contrafactuais factíveis, classificação mista e falsos diagnósticos de capacidade; 12 casos em casos.json. Futuras variantes raw: terminal duplicado entre partições, transferências, epoch reset, job admitido antes de W, relógio inválido, ausência de opening, stock feasibility e grande ledger. Sem benchmark nesta rodada.
+**Teste cego:** mesmos ledgers brutos (em implementação futura; fixtures atuais normalizadas), partições, saldos e política. Manual pode usar SQL/planilha sobre arquivos autorizados. Medir reconciliação, atribuição, contrafactuais factíveis, classificação mista e falsos diagnósticos de capacidade; 21 casos em casos.json. Futuras variantes raw: terminal duplicado entre partições, transferências, epoch reset, job admitido antes de W, relógio inválido, ausência de opening, stock feasibility e grande ledger. Sem benchmark nesta rodada.
 
 ## 9. Backlog de pesquisa — não promover C por entusiasmo
 
@@ -443,23 +458,23 @@ O motor 1.1 já tem release_exposure (predecessor rate aplicado aos requests da 
 
 ## 10. Qualificação futura: qualidade antes de volume
 
-**Estado nesta rodada:** especificação B das quatro candidatas, nenhum contrato novo publicado. Não acessar contas reais, não modificar runtime, não executar produto, não declarar CI verde. Nenhum benchmark novo de modelos foi executado. Os exemplos são simulados. 43 casos têm resultados literais calculados à mão/construídos independentemente e foram comparados com um verificador separado em memória (JavaScript). Para PERF-01, a verificação enumera os segundos, não usa a união de intervalos proposta; para PERF-03 enumera os cenários por referência; para PERF-08 enumera membership por minuto e monitor por segundo; para PERF-02 recomputa balanços e factibilidade. A verificação é do design, não do software futuro; não é revisão independente por outra pessoa e não certifica APIs. A JSON foi serializada e parseada de volta com igualdade estrutural. Os valores esperados não vêm de resposta do runtime. Os oráculos exercitam as fixtures específicas, não validam todos os erros de coleta possíveis. A matriz abaixo precisa de testes de implementação adicionais.
+**Estado nesta rodada:** especificação B das quatro candidatas, nenhum contrato novo publicado. Não acessar contas reais, não modificar runtime, não executar produto, não declarar CI verde. Nenhum benchmark novo de modelos foi executado. Os exemplos são simulados. 73 casos têm resultados literais calculados à mão/construídos independentemente e foram comparados com um verificador separado em memória (JavaScript). Para PERF-01, a verificação enumera os segundos, não usa a união de intervalos proposta; para PERF-03 enumera os cenários por referência; para PERF-08 enumera membership por minuto e monitor por segundo; para PERF-02 recomputa balanços e factibilidade. A verificação é do design, não do software futuro; não é revisão independente por outra pessoa e não certifica APIs. A JSON foi serializada e parseada de volta com igualdade estrutural. Os valores esperados não vêm de resposta do runtime. Os oráculos exercitam as fixtures específicas, não validam todos os erros de coleta possíveis. A matriz abaixo precisa de testes de implementação adicionais.
 
 ### 10.1 Protocolo de qualificação e avaliação cega
 
 1. **Congelar pergunta, contrato, fixtures e oráculos antes da implementação.** Revisor distinto escreve/verifica literal key sem ler as respostas dos dois braços. Estender fixtures de raw provider nos caminhos já existentes e validar projeções com os schemas reais (sem usar saídas precomputadas como inputs). Casos normalizados desta rodada não substituem raw fixtures. Exercitar limites 64/6/30/500 etc. e invariância à ordenação, fronteiras exatas, joins ambíguos e ausência de optional.
 2. **Coleta simulada com SDK oficial e replay offline.** Mesmos registros/escopo/identidade/clock e falhas em ambos os braços; API fixtures, host evidence templates, paginação terminal/erro, timeout/429, access_denied, stale, malformed, missing, excesso, 1 MiB/2 MiB/20k, cancellation e scope. Usar o launcher packages/runtime/bin/local-decisions.mjs para desenvolvimento e o pacote versionado hugr-mcp após gate de distribuição. Exigir build/typecheck/testes, MCP discovery/invocation e Linux CI separados para qualquer futura seleção. Não misturar qualificação offline com conta real.
 3. **A/B cego:** braço manual recebe as mesmas APIs/tools individuais e configuração possível (ou raw MCP equivalente, sem penalidade artificial de paginação), pode usar script/planilha e consultar registros necessários. Braço HuGR recebe Smart Query sob mesmo escopo e dados. Mesma tarefa, budget de chamadas, modelo/versão, temperatura/seed, tempo, acesso e condições de aquisição; alternar/randomizar ordem, sessões isoladas, nenhum oráculo visível, nenhum crédito parcial escondido. Para avaliação humana, operadores com experiência comparável e crossover contrabalanceado, sem mostrar solução. Medir cold-start e warm-cache separadamente. Relatar configuração, aquisição e preparação, tanto no primeiro uso quanto recorrência; custo de desenvolvimento manual separado e explicitado.
-4. **Métricas primárias:** acerto exato de estado/action, bounds e ranking/empates, evidência auditável e razões; abstenções justificadas sobre casos cuja chave exige abstenção; falso positivo e falso negativo de alto impacto separados. Erros críticos definidos antes: declarar melhora em PERF-01 sem prova; líder robusto sem suporte em PERF-03; falso encerramento em PERF-08; atribuir perda de capacidade ou esconder descarte/partição em PERF-02. Exigir zero desses erros críticos nos controles fixados, todos os 43 casos de contrato corretos (mais casos adversariais futuros); nenhuma compensação por token saving. Reportar se modelo contradiz resultado determinístico; não confundir desempenho do engine com interpretação do agente.
+4. **Métricas primárias:** acerto exato de estado/action, bounds e ranking/empates, evidência auditável e razões; abstenções justificadas sobre casos cuja chave exige abstenção; falso positivo e falso negativo de alto impacto separados. Erros críticos definidos antes: declarar melhora em PERF-01 sem prova; líder robusto sem suporte em PERF-03; falso encerramento em PERF-08; atribuir perda de capacidade ou esconder descarte/partição em PERF-02. Exigir zero desses erros críticos nos controles fixados, todos os 73 casos de contrato corretos (mais casos adversariais futuros); nenhuma compensação por token saving. Reportar se modelo contradiz resultado determinístico; não confundir desempenho do engine com interpretação do agente.
 5. **Métricas secundárias:** tempo e esforço humano de setup e preparo, número de reads reais inclusive STS e paginação, tool calls/invalid calls, latência end-to-end p50/p95 e falhas, bytes, tokens input+output e custo de modelo/API incluindo reconsultas. Comparar com fluxo manual realista, não um baseline deliberadamente pior. Hipótese de produto: menos decisões incorretas e menos trabalho de reconciliação, não necessariamente menos tokens em exemplos pequenos. Para 82 modos API, não contar mock como economia de coleta real. Resultados empíricos só depois de experimento.
 6. **Testes de sensibilidade e adversariais:** explorar limites estreitos vs largos, empates, pequena amostra, estabilidade com falha antiga/saída recente, alteração de política antes/depois, mudança de relógio, população e instrumentação, cenários de alto volume, limitação de resposta e conflitos reais. Expandir para dados públicos/fixtures anonimizadas autorizadas, só depois pilotar contas opt-in, sem telemetria obrigatória. A promoção é uma decisão independente do resultado desta descoberta.
 
 | Candidata | Mínimo de validação sintética nesta entrega | Risco de alto impacto a zerar no gate | Experimento posterior necessário |
 |---|---|---|---|
-| PERF-01 | 11 controles e contraprovas | Falso verde sob lacuna/confusão de predicado | Coleta de dois monitores equivalentes, watermark, conflitos e operação com SRE |
-| PERF-03 | 9 controles e contraprovas | Líder sem suporte comum, média interpretada como p95 | Replay de Average/SampleCount em ≥3 dias equivalentes, prova de basis, revisão manual de traces |
-| PERF-08 | 11 controles e contraprovas | Fechar incidente por status pontual/saída de membro | Histórico real de membership, checks e monitor de serviço |
-| PERF-02 | 12 controles e contraprovas | Causa de capacidade sem dado, cenário negativo, ocultar descarte | Ledgers de jobs independentes, volumes e transferências; confirmar esforço de preparo |
+| PERF-01 | 17 controles e contraprovas | Falso verde sob lacuna/confusão de predicado | Coleta de dois monitores equivalentes, watermark, conflitos e operação com SRE |
+| PERF-03 | 17 controles e contraprovas | Líder sem suporte comum, média interpretada como p95 | Replay de Average/SampleCount em ≥3 dias equivalentes, prova de basis, revisão manual de traces |
+| PERF-08 | 18 controles e contraprovas | Fechar incidente por status pontual/saída de membro | Histórico real de membership, checks e monitor de serviço |
+| PERF-02 | 21 controles e contraprovas | Causa de capacidade sem dado, cenário negativo, ocultar descarte | Ledgers de jobs independentes, volumes e transferências; confirmar esforço de preparo |
 
 Leitura dos benchmarks anteriores: benchmarks/decisions/README.md relata 13/15 corretas em ambos os braços no conjunto inicial e 18% mais tokens para HuGR; cinco follow-ups exploratórios, 5/5 vs 3/5 e 35% menos tokens. benchmarks/latency/README.md relata 8/8 em ambos, 3,7% mais tokens ao todo para HuGR, e o caso maior com economia; dataset público de 300 durações de jobs em workflows bem-sucedidos, não request latency, exclui filas antes do início. Nem um nem outro inclui a coleta real completa. Esses resultados apoiam testar decisões complexas com evidência, não afirmar vantagem universal.
 
@@ -487,3 +502,19 @@ Links para inspeção (todos na base fixada):
 - [Decisions benchmark](https://github.com/gustavomhss/hugr_mcp/blob/fa9ce637cb6c6302f384211a6dc7214c5e24b0a9/benchmarks/decisions/README.md), [latency benchmark](https://github.com/gustavomhss/hugr_mcp/blob/fa9ce637cb6c6302f384211a6dc7214c5e24b0a9/benchmarks/latency/README.md).
 
 **Conclusão editorial:** o diferencial de produto não é uma lista de endpoints. É impedir que o operador tome a ação errada por uma medição incompleta, um pico sem exposição, uma recuperação enviesada pela população ou uma fila cujo saldo esconde a história. As quatro propostas devem competir por mérito e por disponibilidade real de dados; se uma falhar nos gates, reduzir a seleção, nunca os requisitos.
+
+
+## 12. Segunda revisão adversarial — contrato refinado
+
+Esta revisão preserva as quatro seleções e os 43 resultados originais. Foram adicionados **30 casos**, totalizando **73**, e as quatro regras foram endurecidas antes de qualquer implementação. Não é uma revisão externa nem qualificação do software.
+
+| Decisão | Defeito de fronteira identificado | Correção e caso adversarial |
+|---|---|---|
+| PERF-01 | Igualdade conhecida ou todo o intervalo dentro da margem eram tratados como incerteza que exigia nova coleta. | no_material_change; igualdade exata, margem inclusiva, troca de monitor, janela não adjacente, fronteira que toca gap, falha de fonte opcional. |
+| PERF-03 | Materialidade impossível ou incerta não estava separada de empate; datas duplicadas e grade histórica incompleta poderiam inflar suporte. | no_material_excess e materiality_unresolved, calendário verificado, grade planejada integral, referência única, unidade e ordem de datapoints, tolerância inclusiva. |
+| PERF-08 | Down de monitor sem mapeamento poderia sustentar uma conclusão; cauda inválida ou saída/reentrada precisava de semântica explícita. | Verificar escopo/frescor antes de qualquer witness; K limitado à grade, inconsistência outside_group, check ausente, retorno saudável da mesma identidade, timeout. |
+| PERF-02 | Crescimento preexistente, queda de terminais não concluídos e compensação parcial entre filas eram confundidos com novos problemas de entrada/processamento. | persistent_growth, contribuições incrementais, terminal_shift, divergência de partições mesmo com agregado positivo, identidade global e residual. |
+
+A verificação de design comparou todos os resultados literais aos quatro verificadores em memória. Nenhum resultado veio de um runtime implementado. Os 43 casos originais mantêm suas expectativas; nos casos de fila, o contrato de entrada normalizado ganhou a declaração explícita de identidade global para não confundir verificação por partição com verificação da população completa. Uma eventual fase de implementação precisa demonstrar essa declaração nos dados brutos, e não apenas confiar no booleano. Casos com flags de coleta (timeout, stale, rate_limited etc.) são injeções de estado, não comprovação de comportamento do transporte.
+
+**Gate de seleção:** aprovar apenas o desenho para a próxima revisão. Não registrar novos nomes no MCP, não modificar runtime, não abrir merge. Se a coleta não conseguir preencher os campos projetados no escopo e orçamento descritos, manter a candidata como não disponível em vez de enfraquecer a semântica.
