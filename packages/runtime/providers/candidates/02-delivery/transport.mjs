@@ -27,12 +27,14 @@ const queries={
  railwayInstance:["railway","/graphql/v2","query Instance($serviceId:String!,$environmentId:String!){serviceInstance(serviceId:$serviceId,environmentId:$environmentId){id numReplicas latestDeployment{id status createdAt}}}",["serviceId","environmentId"]],
 };
 const fail=code=>{throw Error(code)};
-export function createIO(provider,{token,kubernetesOrigin,signal}={}, {fetchImpl=fetch,now=Math.floor(Date.now()/1000),requestTimeout=10000,totalTimeout=45000}={}){
- if(typeof token!=="string"||!/^[!-~]{1,4096}$/.test(token))fail("not_configured");
+export function createIO(provider,{token,kubernetesOrigin,signal,publicGitHub=false}={}, {fetchImpl=fetch,now=Math.floor(Date.now()/1000),requestTimeout=10000,totalTimeout=45000}={}){
+ if(typeof publicGitHub!=="boolean" || (publicGitHub && (provider!=="github"||token!==undefined)))fail("invalid_config");
+ if(!publicGitHub && (typeof token!=="string"||!/^[!-~]{1,4096}$/.test(token)))fail("not_configured");
  const base=provider==="kubernetes"?kubernetesOrigin:endpoints[provider];
  let origin;try{origin=new URL(base)}catch{fail("invalid_config")}
  if(origin.protocol!=="https:"||origin.username||origin.password||origin.pathname!=="/"||origin.search||origin.hash)fail("invalid_config");
- const headers={accept:"application/json",authorization:"Bearer "+token};
+ const headers={accept:"application/json"};
+ if(!publicGitHub)headers.authorization="Bearer "+token;
  if(provider==="github"){headers.accept="application/vnd.github+json";headers["X-GitHub-Api-Version"]="2022-11-28"}
  if(provider==="gitlab"){delete headers.authorization;headers["PRIVATE-TOKEN"]=token}
  if(provider==="circleci"){delete headers.authorization;headers["Circle-Token"]=token}
