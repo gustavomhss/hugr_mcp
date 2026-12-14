@@ -1,0 +1,14 @@
+question: investigate_payment_failure
+use: [payment_outcome, release_exposure]
+operation: correlate
+by: order
+sequence:
+  - {from: requests, revision: any}
+  - {from: attempts, state: failed, withinSeconds: 30}
+  - {from: attempts, state: captured, withinSeconds: 120}
+outcome: recovered
+groupBy: revision
+output:
+  view: rows
+  fields: [ref, revision, trace]
+  limit: 50

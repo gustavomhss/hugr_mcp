@@ -3,6 +3,7 @@ import { defineObservationTool } from '../../../src/observation-tool.ts';
 import { compositionFindings } from '../../composition/index.mjs';
 import { demandSelection, planner } from '../../composition/planner.mjs';
 import { checkoutSources, checkoutConfig, checkoutCollector } from './checkout.mjs';
+import { correlationContract } from '../correlation.mjs';
 import { bindPilot } from './index.mjs';
 import { LIMITS, validateEvidence } from '../evidence/index.mjs';
 
@@ -28,6 +29,18 @@ const summary = object({
   status:z.enum(['observed','partial','inconclusive']), action:text, decision:text, metrics,
   against:z.array(text), gaps:z.array(text), refs:z.array(text).max(12),
 });
+const contract = correlationContract();
+const step = z.union([
+  object({from:z.literal('requests'),revision:z.enum(contract.sequence.requests.revision),withinSeconds:count.optional()}),
+  object({from:z.literal('attempts'),state:z.enum(contract.sequence.attempts.state),withinSeconds:count.optional()}),
+]);
+const correlated = object({
+  status:summary.shape.status,scope:metrics.shape.scope,currency:text,coverage:metrics.shape.coverage,
+  counters:metrics.shape.counters,gaps:z.array(text),observedOrders:count,matchedOrders:nullable,orderValueMinor:nullable,
+  match:object({by:z.literal('order'),sequence:z.array(step).min(2).max(4),
+    outcome:z.enum(contract.outcome),groupBy:z.enum(contract.groupBy)}),
+  groups:z.array(object({key:text,orders:count,orderValueMinor:nullable})).max(12),omittedGroups:count,limits:text,
+});
 const cursor = z.string().regex(/^[A-Za-z0-9_-]{48}$/);
 function tool(name, description, input, findings, run) {
   return [name,defineObservationTool({id:'pilot/'+name,name,description,input,findings,run})];
@@ -38,6 +51,8 @@ const receipt = object({providerReads:count,byProvider:object({stripe:count,sent
   evidenceSha256:z.string().regex(/^[a-f0-9]{64}$/)});
 
 function reportRegistry(host,saved,collect) {
+  const correlate = saved.intent.operation === "correlate";
+  const schema = correlate ? correlated : summary;
   let report, collection, expires, started = false;
   const lifetime = new AbortController();
   const close = () => { lifetime.abort(); report?.close?.(); };
@@ -49,7 +64,7 @@ function reportRegistry(host,saved,collect) {
   const tools = new Map([tool(savedName,collect ?
     'Collect one checkout snapshot on first use. Further calls reuse the same report until expiry.' :
     'Review the selected checkout snapshot, coverage and decision.',
-    object({}),collect ? summary.extend({collection:receipt}) : summary, async (_,signal) => {
+    object({}),collect ? schema.extend({collection:receipt}) : schema, async (_,signal) => {
       if (!report && !started && !lifetime.signal.aborted) {
         started = true;
         const active = AbortSignal.any([signal,lifetime.signal]);
@@ -66,10 +81,11 @@ function reportRegistry(host,saved,collect) {
       return collection ? {...report.summary,collection} : report.summary;
     })]);
   if (saved.intent.output.view === 'rows') {
-    const types = {ref:text,amountMinor:count,currency:text};
+    const types = {ref:text,amountMinor:count,currency:text,revision:text,route:text,
+      trace:z.array(object({ref:text,at:count})).min(2).max(4)};
     const {fields,limit} = saved.intent.output;
     const row = object(Object.fromEntries(fields.map(k=>[k,types[k]])));
-    tools.set(...tool('smart_query_page','Read failed-only orders from this snapshot. Omit cursor for the first page.',
+    tools.set(...tool('smart_query_page','Read matching orders from this snapshot. Omit cursor for the first page.',
       object({cursor:cursor.optional()}),object({rows:z.array(row).max(limit),next:cursor.nullable(),
         returned:count,total:nullable,complete:z.boolean()}),async args=>{
         if (!report) throw Error('summary_required');
@@ -102,7 +118,11 @@ function bindSelection(raw) {
 
 export function findCapabilities(raw, text) {
   const {host} = bindSelection(raw);
-  return host.discover(text);
+  const found = host.discover(text);
+  if (['payment_outcome','release_exposure'].every(id=>found.cards.some(card=>card.id===id))) {
+    found.correlation = correlationContract();
+  }
+  return found;
 }
 
 export function preparePilot(raw, declaration, maxReads = 0, deps = {}) {
@@ -119,15 +139,16 @@ export function preparePilot(raw, declaration, maxReads = 0, deps = {}) {
   const save = () => native || pinned ? structuredClone(declaration) : host.save(declaration);
   if (linked) {
     const saved = save();
+    const match = result.request.match ? {match:structuredClone(result.request.match)} : {};
     if (deferred) {
       const {plan,collect} = checkoutCollector(config,maxReads,deps);
-      const details = {route:'linked',...plan,digest:saved.digest,output:structuredClone(saved.intent.output)};
+      const details = {route:'linked',...match,...plan,digest:saved.digest,output:structuredClone(saved.intent.output)};
       if (!plan.ready) return {plan:details};
       return {plan:details,save,open:()=>reportRegistry(host,saved,collect)};
     }
     validateEvidence({question:saved.intent.question,...config.evidence});
     return {
-      plan:{route:'linked',ready:true,providerReads:0,digest:saved.digest,output:saved.intent.output},
+      plan:{route:'linked',...match,ready:true,providerReads:0,digest:saved.digest,output:structuredClone(saved.intent.output)},
       save, open:()=>reportRegistry(host,saved),
     };
   }

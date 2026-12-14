@@ -1,3 +1,4 @@
+import { correlationContract, correlationReport, correlationSpec } from '../correlation.mjs';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const LIMITS = Object.freeze({ orders: 20000, attempts: 80000, requests: 80000,
@@ -60,7 +61,7 @@ function distinct(input, counters, bad) {
   return result;
 }
 
-function reconcile(input) {
+function reconcile(input, records) {
   validateEvidence(input);
   const { question, scope: s } = input;
   if (!supported.includes(question)) return { summary: { status: 'inconclusive',
@@ -133,6 +134,8 @@ function reconcile(input) {
     if (revs.has(null) || revs.size !== 1 || routeNames.size !== 1) { addRef(o); rr.slice(0, 2).forEach(addRef); continue; }
     const revision = [...revs][0], route = [...routeNames][0];
     if (revision !== s.baseline && revision !== s.candidate) { counters.otherRevision++; addRef(o); continue; }
+    if (records) records.push({order:o,attempts:aa,requests:rr,revision,route,
+      outcome:failed?'failed_only':fullAt===null?'unresolved':firstFailure<fullAt?'recovered':'paid'});
     if (!routes.has(route)) routes.set(route, { baseline: { orders: 0, failed: 0 }, candidate: { orders: 0, failed: 0 } });
     const candidate = revision === s.candidate, g = routes.get(route)[candidate ? 'candidate' : 'baseline'];
     g.orders++; g.failed += Number(failed);
@@ -248,9 +251,14 @@ function reconcile(input) {
 export function analyze(input) { return reconcile(input).summary; }
 
 // The host owns this handle, not the MCP caller. No provider I/O or persistent data.
-export function openReport(input) {
+export function openReport(input, match) {
   check(supported.includes(input?.question), 'unsupported_report_question');
-  const { summary: value, rows: selectedRows, complete } = reconcile(input);
+  const records = match ? [] : undefined;
+  const base = reconcile(input,records);
+  const { summary: value, rows: selectedRows, complete } = match ?
+    correlationReport(correlationSpec(match),records,base.summary.metrics) : base;
+  const allowedFields = match ? correlationContract().fields : pageFields;
+  check(bytes(value)<=LIMITS.summaryBytes,'summary_size_limit');
   let rows = selectedRows, secret = randomBytes(32), closed = false;
   const opened = Date.now(), expiresAt = opened + LIMITS.ttlMs;
   const summary = freeze(value), total = complete ? rows.length : null;
@@ -264,8 +272,8 @@ export function openReport(input) {
     if (closed || Date.now() < opened || Date.now() >= expiresAt) { close(); throw new TypeError('report_closed_or_expired'); }
     check(shape(args, Object.hasOwn(args ?? {}, 'cursor') ? ['fields', 'limit', 'cursor'] : ['fields', 'limit']), 'invalid_page_request');
     const { fields, limit, cursor } = args;
-    check(Array.isArray(fields) && fields.length > 0 && fields.length <= pageFields.length &&
-      new Set(fields).size === fields.length && fields.every(f => pageFields.includes(f)) &&
+    check(Array.isArray(fields) && fields.length > 0 && fields.length <= allowedFields.length &&
+      new Set(fields).size === fields.length && fields.every(f => allowedFields.includes(f)) &&
       natural(limit) && limit > 0 && limit <= LIMITS.pageRows, 'invalid_page_projection_or_limit');
     let offset = 0;
     if (Object.hasOwn(args, 'cursor')) {
@@ -275,7 +283,7 @@ export function openReport(input) {
     }
     const page = { rows: [], next: null, returned: 0, total, complete };
     for (let i = offset; i < rows.length && page.rows.length < limit; i++) {
-      page.rows.push(Object.fromEntries(fields.map(f => [f, rows[i][f]])));
+      page.rows.push(Object.fromEntries(fields.map(f => [f, f === 'trace' ? structuredClone(rows[i][f]) : rows[i][f]])));
       page.returned = page.rows.length;
       page.next = i + 1 < rows.length ? token(i + 1, fields, limit) : null;
       if (bytes(page) > LIMITS.pageBytes) { page.rows.pop(); page.returned--; page.next = token(i, fields, limit); break; }

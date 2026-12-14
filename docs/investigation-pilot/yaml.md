@@ -38,6 +38,10 @@ Expect `review_candidate` with four failed-only orders, one recovery and 40,000 
 - `run` accepts either the original declaration or the saved JSON and prints the structured result. It omits individual order pages.
 - `serve` starts a stdio MCP server. Supply the same absolute paths as for `run`. Invoke `smart_query_saved` with `{}`. When rows were requested, call `smart_query_page` with `{}` and then `{"cursor":"<next>"}` until `next` is null. Fields and page size stay fixed. A summary-only intent exposes one tool. The linked snapshot expires after five minutes. Restart with fresh host data to refresh it.
 
+## Correlate events by order
+
+[Compose a sequence](correlation.md) to find candidate failures or recoveries, group distinct orders and retrieve the supporting events. The examples use the same shop fixture.
+
 ## Use provider APIs with the same declaration
 
 [Bind Stripe events and Sentry logs](checkout-api.md) to collect orders, payment outcomes and served revisions on the first summary call. This requires a common order key and structured logging. Local snapshot mode remains available.
@@ -58,4 +62,4 @@ A final integer argument sets a session ceiling of 0 to 192 provider reads, defa
 
 The declaration is one UTF-8 YAML 1.2 core or JSON mapping up to 32 KiB. Duplicate keys, tags, aliases and merge keys are rejected. Host JSON is separate and limited to 1 MiB in this launcher. MCP callers cannot change the host, budget, projection or plan. Provider credentials stay with the host.
 
-Only the deployment comparison currently compiles to a linked report. Other graph checks keep their original measurements and scopes. Inferring missing identities, arbitrary joins, Datadog and streaming large host inputs are outside this pilot. See [integration results](integration.md) for the separate in-memory scale exercise.
+Linked reports support the deployment comparison and checkout sequences for payment and deployment questions. Other graph checks keep their original measurements and scopes. Inferring missing identities, arbitrary joins, Datadog and streaming large host inputs are outside this pilot. See [integration results](integration.md) for the separate in-memory scale exercise.

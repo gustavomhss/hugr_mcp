@@ -227,3 +227,22 @@ test('MCP validates the live receipt and keeps provider options out of client in
     await server.close();
   }
 });
+
+test('the same provider binding runs either declared sequence without changing the adapters',async()=>{
+  for (const [name,matchedOrders,orderValueMinor] of [['failed-after-release',2,20000],['recovered-after-retry',1,10000]]) {
+    const query=parseDeclaration(readFileSync(new URL('../planner/examples/'+name+'.yaml',import.meta.url),'utf8'));
+    if (name==='recovered-after-retry') query.sequence[2].withinSeconds=278;
+    const {deps,calls}=fixture();
+    const api=tools(preparePilot(host(),query,5,deps));
+    const f=(await api.summary()).structuredContent.findings;
+    assert.equal(f.matchedOrders,matchedOrders);
+    assert.equal(f.orderValueMinor,orderValueMinor);
+    assert.equal(f.collection.providerReads,5);
+    const page=(await api.page()).structuredContent.findings;
+    assert.equal(page.total,matchedOrders);
+    assert.equal(page.rows[0].trace.length,query.sequence.length);
+    assert.doesNotMatch(JSON.stringify(page),/private-|evt_|pi_/);
+    assert.equal(calls.length,5);
+    api.close();
+  }
+});

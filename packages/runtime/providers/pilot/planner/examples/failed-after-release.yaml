@@ -1,0 +1,13 @@
+question: investigate_deployment_regression
+use: [payment_outcome, release_exposure]
+operation: correlate
+by: order
+sequence:
+  - {from: requests, revision: candidate}
+  - {from: attempts, state: failed, withinSeconds: 30}
+outcome: failed_only
+groupBy: route
+output:
+  view: rows
+  fields: [ref, amountMinor, currency, trace]
+  limit: 50

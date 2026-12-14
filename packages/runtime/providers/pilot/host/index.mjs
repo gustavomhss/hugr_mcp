@@ -23,7 +23,7 @@ export function bindPilot({ selected, evidence = {}, deferred = false }) {
     // Plain checks still use the existing diagnostic/composition executors.
     if (result.route !== 'linked') throw new TypeError('linked_report_required');
     const { question, output } = saved.intent;
-    const { summary, readPage, close, expiresAt } = openReport({ question, ...snapshot });
+    const { summary, readPage, close, expiresAt } = openReport({ question, ...snapshot },result.request.match);
     if (output.view === 'summary') {
       close();
       return { summary };

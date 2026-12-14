@@ -1,4 +1,6 @@
 // Pure pilot compiler; no provider I/O or user-code evaluation.
+import { correlationSpec, correlationContract } from "../correlation.mjs";
+
 export function makePlanner({contracts,preflight,digest}) {
   const questions=new Set(["investigate_deployment_regression","investigate_payment_failure","investigate_revenue_drop","investigate_latency_spike","investigate_incident_blast_radius","investigate_cost_anomaly"]);
   const collections=["orders","attempts","requests"];
@@ -18,8 +20,10 @@ export function makePlanner({contracts,preflight,digest}) {
   function list(v,max,check,min=0){need(Array.isArray(v)&&v.length>=min&&v.length<=max);for(const x of v)need(check(x));}
   function unique(v,max,check,min=0){list(v,max,check,min);need(new Set(v).size===v.length);}
   function validateIntent(i){
-    exact(i,["question","use","operation"],["checks","output"]);
-    need(questions.has(i.question));unique(i.use,6,token,1);need(["check","compare_exposure"].includes(i.operation));
+    const correlate=i?.operation==="correlate";
+    exact(i,["question","use","operation"],correlate?["by","sequence","outcome","groupBy","output"]:["checks","output"]);
+    if(correlate)correlationSpec(i);
+    need(questions.has(i.question));unique(i.use,6,token,1);need(["check","compare_exposure","correlate"].includes(i.operation));
     if(i.operation==="check"){
       list(i.checks,24,()=>true,1);
       for(const c of i.checks){exact(c,["card","field","op","value"]);need(i.use.includes(c.card)&&path(c.field)&&["eq","gt","lt","count_gt"].includes(c.op)&&scalar(c.value));}
@@ -84,9 +88,11 @@ export function makePlanner({contracts,preflight,digest}) {
     }
     if(new Set(chosen.map(x=>x.card.source)).size!==chosen.length)bad.push("duplicate_source");
     const rows=intent.output?.view==="rows";
-    if(rows&&intent.output.fields.some(f=>!rowFields.includes(f)))bad.push("unsupported_row_projection");
-    if(intent.operation==="compare_exposure"){
-      if(intent.question!=="investigate_deployment_regression")bad.push("unsupported_linked_question");
+    const correlate=intent.operation==="correlate";
+    const projection=correlate?correlationContract().fields:rowFields;
+    if(rows&&intent.output.fields.some(f=>!projection.includes(f)))bad.push("unsupported_row_projection");
+    if(intent.operation==="compare_exposure"||correlate){
+      if(intent.question!=="investigate_deployment_regression"&&!(correlate&&intent.question==="investigate_payment_failure"))bad.push("unsupported_linked_question");
       if(intent.use.length!==2)bad.push("linked_requires_exactly_two_cards");
       for(const [id,expected] of linked){
         const found=chosen.find(({card})=>card.source===id&&card.measure===expected.measure);
@@ -95,7 +101,7 @@ export function makePlanner({contracts,preflight,digest}) {
       }
       for(const {card} of chosen)if(linked.get(card.source)?.measure!==card.measure)bad.push("incompatible_linked_measure:"+card.id);
       for(const x of collections)if(!available.includes(x))absent.push("missing_collection:"+x);
-      if(!absent.length&&!bad.length)return ready("linked",{question:intent.question,operation:intent.operation,use:[...intent.use]});
+      if(!absent.length&&!bad.length)return ready("linked",{question:intent.question,operation:intent.operation,use:[...intent.use],...(correlate?{match:correlationSpec(intent)}:{})});
     }else{
       if(rows)bad.push("rows_unsupported_for_diagnostic_or_composition");
       const steps=[];
@@ -124,8 +130,9 @@ export function makePlanner({contracts,preflight,digest}) {
     }
     return blocked(bad.length?"unsupported":"missing",[...bad,...absent]);
   }
-  function fingerprint(card,contract){
-    return digest({card:{...card,keys:[...card.keys].sort(),modes:[...card.modes].sort(),requires:[...card.requires].sort()},contract});
+  function fingerprint(card,contract,intent){
+    const extra=intent.operation==="correlate"?{correlation:correlationContract()}:{};
+    return digest({...extra,card:{...card,keys:[...card.keys].sort(),modes:[...card.modes].sort(),requires:[...card.requires].sort()},contract});
   }
   function portable(intent,map){
     for(const c of intent.checks??[])if(typeof c.value==="string"){
@@ -138,7 +145,7 @@ export function makePlanner({contracts,preflight,digest}) {
     need(compile(raw).status==="ready","intent_not_ready");
     const map=validateHost(raw.cards,raw.selected,raw.available);
     const intent=portable(raw.intent,map);
-    const capabilities=intent.use.map(id=>{const card=map.get(id);return{id,source:card.source,semantics:fingerprint(card,contracts().get(card.source))};});
+    const capabilities=intent.use.map(id=>{const card=map.get(id);return{id,source:card.source,semantics:fingerprint(card,contracts().get(card.source),intent)};});
     const body={version:1,intent,capabilities};
     return {...body,digest:digest(body)};
   }
@@ -155,7 +162,7 @@ export function makePlanner({contracts,preflight,digest}) {
     const map=validateHost(cards,selected,available),stale=[];
     for(const pin of saved.capabilities){
       const card=map.get(pin.id),contract=card&&contracts().get(card.source);
-      if(card&&(!contract||card.source!==pin.source||fingerprint(card,contract)!==pin.semantics))stale.push("changed_capability:"+pin.id);
+      if(card&&(!contract||card.source!==pin.source||fingerprint(card,contract,saved.intent)!==pin.semantics))stale.push("changed_capability:"+pin.id);
     }
     const result=compile({intent:saved.intent,cards,selected,available});
     if(stale.length)return blocked("unsupported",[...stale,...result.needs]);
