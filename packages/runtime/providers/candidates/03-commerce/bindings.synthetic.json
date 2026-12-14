@@ -1,0 +1,294 @@
+{
+  "synthetic": true,
+  "examples": [
+    {
+      "recipe": "commerce_fully_paid_face_value_reconcile",
+      "bindings": {
+        "left": "03-commerce/stripe_fully_paid",
+        "right": "03-commerce/abacatepay_fully_paid"
+      },
+      "catalog": [
+        {
+          "id": "03-commerce/stripe_fully_paid",
+          "capability": "commerce.order.fully_paid_face_value.v1",
+          "unit": "minor",
+          "grain": "commercial_order",
+          "timeBasis": "created_at",
+          "aggregation": "sum",
+          "scope": "synthetic-shop-order-universe-asof-1700000180",
+          "currency": "BRL"
+        },
+        {
+          "id": "03-commerce/abacatepay_fully_paid",
+          "capability": "commerce.order.fully_paid_face_value.v1",
+          "unit": "minor",
+          "grain": "commercial_order",
+          "timeBasis": "created_at",
+          "aggregation": "sum",
+          "scope": "synthetic-shop-order-universe-asof-1700000180",
+          "currency": "BRL"
+        }
+      ],
+      "observations": {
+        "left": {
+          "window": [
+            1700000000,
+            1700000120
+          ],
+          "value": 3500,
+          "coverage": "complete",
+          "evidence": [
+            "order-A",
+            "order-B"
+          ]
+        },
+        "right": {
+          "window": [
+            1700000000,
+            1700000120
+          ],
+          "value": 3500,
+          "coverage": "complete",
+          "evidence": [
+            "order-A",
+            "order-B"
+          ]
+        }
+      },
+      "expected": {
+        "status": "comparable",
+        "difference": 0
+      }
+    },
+    {
+      "recipe": "commerce_fully_paid_face_value_reconcile",
+      "bindings": {
+        "left": "03-commerce/abacatepay_fully_paid",
+        "right": "03-commerce/stripe_fully_paid"
+      },
+      "catalog": [
+        {
+          "id": "03-commerce/abacatepay_fully_paid",
+          "capability": "commerce.order.fully_paid_face_value.v1",
+          "unit": "minor",
+          "grain": "commercial_order",
+          "timeBasis": "created_at",
+          "aggregation": "sum",
+          "scope": "synthetic-shop-order-universe-asof-1700000180",
+          "currency": "BRL"
+        },
+        {
+          "id": "03-commerce/stripe_fully_paid",
+          "capability": "commerce.order.fully_paid_face_value.v1",
+          "unit": "minor",
+          "grain": "commercial_order",
+          "timeBasis": "created_at",
+          "aggregation": "sum",
+          "scope": "synthetic-shop-order-universe-asof-1700000180",
+          "currency": "BRL"
+        }
+      ],
+      "observations": {
+        "left": {
+          "window": [
+            1700000000,
+            1700000120
+          ],
+          "value": 3500,
+          "coverage": "complete",
+          "evidence": [
+            "order-A",
+            "order-B"
+          ]
+        },
+        "right": {
+          "window": [
+            1700000000,
+            1700000120
+          ],
+          "value": 3500,
+          "coverage": "complete",
+          "evidence": [
+            "order-A",
+            "order-B"
+          ]
+        }
+      },
+      "expected": {
+        "status": "comparable",
+        "difference": 0
+      }
+    },
+    {
+      "recipe": "commerce_fully_paid_face_value_reconcile",
+      "bindings": {
+        "left": "03-commerce/stripe_fully_paid",
+        "right": "fixture/paid_at_not_creation"
+      },
+      "catalog": [
+        {
+          "id": "03-commerce/stripe_fully_paid",
+          "capability": "commerce.order.fully_paid_face_value.v1",
+          "unit": "minor",
+          "grain": "commercial_order",
+          "timeBasis": "created_at",
+          "aggregation": "sum",
+          "scope": "synthetic-shop-order-universe-asof-1700000180",
+          "currency": "BRL"
+        },
+        {
+          "id": "fixture/paid_at_not_creation",
+          "capability": "commerce.order.fully_paid_face_value.v1",
+          "unit": "minor",
+          "grain": "commercial_order",
+          "timeBasis": "paid_at",
+          "aggregation": "sum",
+          "scope": "synthetic-shop-order-universe-asof-1700000180",
+          "currency": "BRL"
+        }
+      ],
+      "observations": {
+        "left": {
+          "window": [
+            1700000000,
+            1700000120
+          ],
+          "value": 3500,
+          "coverage": "complete",
+          "evidence": [
+            "order-A",
+            "order-B"
+          ]
+        },
+        "right": {
+          "window": [
+            1700000000,
+            1700000120
+          ],
+          "value": 3500,
+          "coverage": "complete",
+          "evidence": [
+            "order-A",
+            "order-B"
+          ]
+        }
+      },
+      "expected": {
+        "status": "incompatible",
+        "reason": "timeBasis"
+      }
+    },
+    {
+      "recipe": "commerce_fully_paid_face_value_reconcile",
+      "bindings": {
+        "left": "03-commerce/stripe_fully_paid",
+        "right": "03-commerce/abacatepay_fully_paid"
+      },
+      "catalog": [
+        {
+          "id": "03-commerce/stripe_fully_paid",
+          "capability": "commerce.order.fully_paid_face_value.v1",
+          "unit": "minor",
+          "grain": "commercial_order",
+          "timeBasis": "created_at",
+          "aggregation": "sum",
+          "scope": "synthetic-shop-order-universe-asof-1700000180",
+          "currency": "BRL"
+        },
+        {
+          "id": "03-commerce/abacatepay_fully_paid",
+          "capability": "commerce.order.fully_paid_face_value.v1",
+          "unit": "minor",
+          "grain": "commercial_order",
+          "timeBasis": "created_at",
+          "aggregation": "sum",
+          "scope": "synthetic-shop-order-universe-asof-1700000180",
+          "currency": "BRL"
+        }
+      ],
+      "observations": {
+        "left": {
+          "window": [
+            1700000000,
+            1700000120
+          ],
+          "value": 3500,
+          "coverage": "complete",
+          "evidence": [
+            "order-A",
+            "order-B"
+          ]
+        },
+        "right": {
+          "window": [
+            1700000000,
+            1700000120
+          ],
+          "value": null,
+          "coverage": "partial",
+          "evidence": []
+        }
+      },
+      "expected": {
+        "status": "inconclusive"
+      }
+    },
+    {
+      "recipe": "commerce_fully_paid_face_value_compare",
+      "bindings": {
+        "before": "03-commerce/stripe_fully_paid",
+        "after": "03-commerce/abacatepay_fully_paid"
+      },
+      "catalog": [
+        {
+          "id": "03-commerce/stripe_fully_paid",
+          "capability": "commerce.order.fully_paid_face_value.v1",
+          "unit": "minor",
+          "grain": "commercial_order",
+          "timeBasis": "created_at",
+          "aggregation": "sum",
+          "scope": "synthetic-shop-order-universe-asof-1700000180",
+          "currency": "BRL"
+        },
+        {
+          "id": "03-commerce/abacatepay_fully_paid",
+          "capability": "commerce.order.fully_paid_face_value.v1",
+          "unit": "minor",
+          "grain": "commercial_order",
+          "timeBasis": "created_at",
+          "aggregation": "sum",
+          "scope": "synthetic-shop-order-universe-asof-1700000180",
+          "currency": "BRL"
+        }
+      ],
+      "observations": {
+        "before": {
+          "window": [
+            1700000000,
+            1700000060
+          ],
+          "value": 1200,
+          "coverage": "complete",
+          "evidence": [
+            "order-A"
+          ]
+        },
+        "after": {
+          "window": [
+            1700000060,
+            1700000120
+          ],
+          "value": 2300,
+          "coverage": "complete",
+          "evidence": [
+            "order-B"
+          ]
+        }
+      },
+      "expected": {
+        "status": "comparable",
+        "difference": 1100
+      }
+    }
+  ]
+}
