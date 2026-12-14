@@ -55,7 +55,7 @@ Ask your agent the following question.
 
 The compile stage took 90 seconds against a median of 40. App bytes grew by 30 while another file disappeared, leaving the total unchanged. The initial conditions hold. A threshold of 60 seconds fails. Neither comparison shows that larger files caused slower builds.
 
-For a fixed server, append `"build_growth"` or the absolute path to a reviewed request JSON to the args array. Only `smart_query_saved` is exposed. In both modes the selection controls all startup reads. Keep it as narrow as possible. The [composition guide](composition.md) explains guards, alignment and limits. Version 1 plans combine two to four distinct selected diagnostics. [Version 2 plans](engine-v2.md) support up to six. Both kinds of question use a [portable envelope](1.4.md).
+For a fixed server, append `"build_growth"` or the absolute path to a reviewed request JSON to the args array. The default exposes only `smart_query_saved`. Append `--with-details` to a fixed plan if the agent may also inspect its individual diagnostics. In both modes the selection controls all startup reads. Keep it as narrow as possible. The [composition guide](composition.md) explains guards, alignment and limits. Version 1 plans combine two to four distinct selected diagnostics. [Version 2 plans](engine-v2.md) support up to six. Both kinds of question use a [portable envelope](1.4.md).
 
 ## Run the archive
 

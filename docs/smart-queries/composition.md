@@ -1,6 +1,6 @@
 # Compose Smart Queries with an MCP agent
 
-Try the [credential-free build example](preview.md). In Studio, open **Exchange** to search 39 agent queries. Open a plan to [edit its checks](studio-composer.md) or choose **Copy request**. For deferred reads, see [collection on demand](1.4.md). The snapshot commands below retain startup collection.
+Try the [credential-free build example](preview.md). In Studio, open **Exchange** to search agent queries. Open a plan to [edit its checks](studio-composer.md) or choose **Copy request**. For deferred reads, see [collection on demand](1.4.md). The snapshot commands below retain startup collection.
 
 ## Select the authorized sources
 
@@ -11,14 +11,19 @@ An operator prepares a [provider selection](../../packages/runtime/providers/REA
 | `--compose /absolute/selection.json` | Selected diagnostics and the catalog, validation and execution tools |
 | `--compose /absolute/selection.json build_growth` | Only `smart_query_saved` with `{}` |
 | `--compose /absolute/selection.json /absolute/request.json` | Only `smart_query_saved` for the reviewed request, with `{}` |
+| `--compose /absolute/selection.json build_growth --with-details` | The saved query and its individual diagnostics. Also accepts a request path in place of the template. |
 
-Use `--query-catalog` for all templates and their plans before selecting a provider. The eight Studio recipes use a separate schema. The 39 diagnostic compositions reuse qualified tools. Neither mode adds entries to the offline inventory.
+For a fixed question, call `smart_query_saved` once and compare the returned checks and scope with the request. Discovery lists the component diagnostics and, for custom plans, a summary of the fields. Filter values appear in the result. A match on field names alone does not establish matching criteria.
+
+Enable `--with-details` only when the client may inspect the individual reports and use their allowed arguments independently, including steps skipped by a condition. For example, if the result already shows that the build slowed, open the build diagnostic only when you need the full stage breakdown. Repeating the same snapshot cannot close a gap in source coverage.
+
+Use `--query-catalog` for all templates and their plans before selecting a provider. The eight Studio recipes use a separate schema. The diagnostic compositions reuse qualified tools. Neither mode adds entries to the offline inventory.
 
 ## Agent workflow
 
 1. Call `smart_query_catalog` with `{}`. It lists selected IDs and MCP names and filters templates to the available sources. Pass `{"template":"build_growth"}` to inspect that plan.
 2. Call `smart_query_validate` with a template request or a plan. Check `findings.valid`, `reason` and the zero-based `step`. Validation checks the advertised contracts without invoking a diagnostic. A diagnostic can still reject a query at execution when evidence is insufficient.
-3. Call `smart_query_run` with the same request. Check the plan digest, outcome, alignment and per-source evidence. In agent mode call the underlying diagnostics for the complete rows and coverage.
+3. Call `smart_query_run` with the same request. Check the plan digest, outcome, alignment and per-source evidence. Request a specific diagnostic only if a detail you need is missing.
 
 For example, this request checks whether artifact growth exceeded 20 bytes and any stage slowed by more than 60 seconds in the same project. The synthetic fixture has 30 bytes of growth and a maximum slowdown of 50 seconds, so the combined condition is `not_observed`.
 

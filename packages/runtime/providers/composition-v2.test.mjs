@@ -6,7 +6,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createLocalServer } from "../src/server.ts";
 import { collectDecisions } from "./session.mjs";
 import {
-  allCompositions, collectionRequirements, compositionRegistry, executeOnDemand, fixedCompositionRegistry,
+  allCompositions, collectionRequirements, compositionRegistry, executeOnDemand, fixedCompositionRegistry, savedQueryDescription,
 } from "./composition/index.mjs";
 import { evaluateAggregate, evaluateAlignment } from "./composition/v2.mjs";
 
@@ -30,6 +30,52 @@ async function run(selection, request) {
   assert.equal(reply.isError, undefined, JSON.stringify(reply.content));
   return reply.structuredContent.findings;
 }
+
+test("saved discovery identifies same-snapshot coverage without publishing plan values or hiding details", async () => {
+  const selection = await collectDecisions(fixture);
+  const request = query("private-filter");
+  request.plan.steps[1].checks[0].where[1].value = 7654321;
+  const saved = fixedCompositionRegistry(selection, request);
+  const fixed = saved.get("smart_query_saved");
+  assert.deepEqual([...saved.keys()], ["smart_query_saved"]);
+  const description = fixed.descriptor.description;
+  assert.equal(description, savedQueryDescription(request));
+  assert.match(description, /stage, deltaSeconds/);
+  assert.match(description, /Alignment on project/);
+  assert.doesNotMatch(description, /private-filter|7654321/);
+  const descriptions = registry => new Map([...registry].map(([name, t]) => [name, t.descriptor.description]));
+  const original = descriptions(selection);
+  const mixed = fixedCompositionRegistry(selection, request, { withDetails: true });
+  assert.equal(mixed.size, selection.size + 1);
+  async function inspect(registry, covered, expected = original) {
+    const server = createLocalServer(registry);
+    const client = new Client({ name: "coverage", version: "1" });
+    const [left, right] = InMemoryTransport.createLinkedPair();
+    try {
+      await server.connect(right);
+      await client.connect(left);
+      const { tools } = await client.listTools();
+      assert.deepEqual(tools.map(t => t.name), [...registry.keys()].sort());
+      for (const [name, text] of expected) {
+        assert(description.includes(name));
+        const detail = tools.find(t => t.name === name);
+        if (covered) {
+          assert.match(detail.description, /smart_query_saved alone first/);
+          assert(detail.description.endsWith(text));
+        } else assert.equal(detail.description, text);
+        const reply = await client.callTool({ name, arguments: {} });
+        assert(reply.structuredContent.findings.answer);
+      }
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  }
+  await inspect(mixed, true);
+  await inspect(selection, false);
+  const other = await collectDecisions(fixture);
+  await inspect(new Map([...other, ...saved]), false, descriptions(other));
+});
 
 test("MCP distinguishes an install step from a compile regression on a different row", async () => {
   const selection = await collectDecisions(fixture);

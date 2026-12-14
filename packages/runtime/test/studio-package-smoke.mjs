@@ -268,6 +268,11 @@ async function queryChecks(launcher, sample, { live, custom }) {
       assert.equal((await call(names[0])).outcome, "observed");
     });
   }
+  await clientSession({ ...config, args: [...config.args, question, "--with-details"] }, async (names, call) => {
+    assert.deepEqual(names.sort(), ["smart_query_saved", "vercel_artifact_growth_by_label", "vercel_build_stage_regression"]);
+    assert.equal((await call("smart_query_saved")).planSha256, preview.planSha256);
+    assert.equal((await call("vercel_artifact_growth_by_label")).answer.knownGrowth, 30);
+  });
 }
 
 try {

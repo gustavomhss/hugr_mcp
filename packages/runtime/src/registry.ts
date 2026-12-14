@@ -52,6 +52,8 @@ export class UnscoredSnapshotFailure extends LocalToolFailure {
 export interface LocalTool {
   readonly id: string;
   readonly descriptor: Tool;
+  /** Same-snapshot dependencies. Used only for discovery within this server. */
+  readonly diagnostics?: readonly LocalTool[];
   invoke(raw: unknown, signal: AbortSignal): Promise<CallToolResult>;
 }
 

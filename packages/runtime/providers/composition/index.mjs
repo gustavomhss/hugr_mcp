@@ -271,7 +271,7 @@ async function execute(sources, { selected, item, planSha256 }, signal, resolve)
     scope: item?.scope ?? "Confirm the selected populations, units and windows before interpretation.",
     ...(selected.linked && { linked }), ...(sets && { sets }), ...(hypotheses && { hypotheses }),
     outcome: unknown ? "inconclusive" : matched ? "observed" : "not_observed",
-    limits: "Predicates describe only the selected records. Check original diagnostics for omissions. Alignment covers listed fields only. No causal inference." +
+    limits: "Selected records and listed alignment fields only. Inspect a diagnostic only for missing detail. No causal inference." +
       (hypotheses ? " Rank orders unopposed support fractions for review only." : ""),
   };
 }
@@ -313,7 +313,7 @@ export function compositionRegistry(registry) {
       const { selected, item, ...report } = compile(sources, args);
       return report;
     }));
-  add(bind("smart_query_run", "Execute a validated template or declarative plan over the selected read-only startup snapshot.",
+  add(bind("smart_query_run", "Execute a validated template or plan over the read-only startup snapshot. Returns the outcome and check evidence. Run it alone first. Use individual diagnostics only for uncovered details.",
     request, result, (args, signal) => execute(sources, compile(sources, args), signal),
     (args) => {
       const report = compile(sources, args);
@@ -366,13 +366,42 @@ export function checkFixedSources(raw, selection) {
   if (collectionRequirements(raw).sources.some(id => !ids.has(id))) throw Error("invalid_config");
 }
 
-export function fixedCompositionRegistry(registry, raw) {
+// Only use schema-checked field names and built-in catalog text in discovery.
+// Filter values, arguments, aliases and host review data stay out of tools/list.
+function describeQuery({ item, selected }, names) {
+  const fields = new Set();
+  for (const { checks } of selected.steps) {
+    for (const check of checks) {
+      for (const key of [check.field, check.than, check.rows]) if (key) fields.add(key);
+      for (const { field } of check.where ?? []) fields.add(field);
+    }
+  }
+  const aligned = new Set((selected.align ?? []).flatMap(key =>
+    typeof key === "string" ? [key] : key.fields.map(ref => ref.field)));
+  const scope = item?.question ?? "Saved checks on " + [...fields].slice(0, 12).join(", ") +
+    (fields.size > 12 ? " and more" : "") + (aligned.size ? ". Alignment on " + [...aligned].join(", ") : "") + ".";
+  return scope + " For this combined question call this tool alone first. It already evaluates " +
+    names.join(", ") + " and returns the outcome and per-check evidence. Verify the criteria in the result. " +
+    "Do not call those diagnostics in parallel. Request only missing detail afterward.";
+}
+
+export function savedQueryDescription(raw) {
+  const { compiled } = prevalidate(raw);
+  return describeQuery(compiled, compiled.sources.map(id => diagnosticContracts().get(id).name));
+}
+
+export function fixedCompositionRegistry(registry, raw, { withDetails = false } = {}) {
   const parsed = request.safeParse(raw);
   if (!parsed.success) throw Error("invalid_config");
   const sources = bindings(registry);
   const compiled = compile(sources, parsed.data);
   if (!compiled.valid) throw Error("invalid_config");
-  const tool = bind("smart_query_saved", compiled.item?.question ?? "Check the host's fixed read-only Smart Query.",
+  const diagnostics = compiled.sources.map(id => sources.get(id).tool);
+  const tool = bind("smart_query_saved", describeQuery(compiled, diagnostics.map(d => d.descriptor.name)),
     z.strictObject({}), result, (_, signal) => execute(sources, compiled, signal));
-  return new Map([[tool.descriptor.name, tool]]);
+  const tools = new Map([[tool.descriptor.name, { ...tool, diagnostics }]]);
+  if (withDetails === true) {
+    for (const diagnostic of diagnostics) tools.set(diagnostic.descriptor.name, diagnostic);
+  }
+  return tools;
 }

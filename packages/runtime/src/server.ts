@@ -30,12 +30,29 @@ export function createLocalServer(registry: ReadonlyMap<string, LocalTool>, opti
     throw new Error("invalid runtime limits");
   }
   const tools = new Map(registry);
+  // Match by instance so a different snapshot with the same tool name never
+  // inherits a routing hint. Keep shared descriptors unchanged for other sessions.
+  const coveredBy = new Map<LocalTool, string[]>();
+  for (const query of tools.values()) {
+    for (const diagnostic of query.diagnostics ?? []) {
+      const names = coveredBy.get(diagnostic) ?? [];
+      names.push(query.descriptor.name);
+      coveredBy.set(diagnostic, names);
+    }
+  }
+  const descriptors = [...tools.values()].map(tool => {
+    const queries = coveredBy.get(tool);
+    if (!queries) return tool.descriptor;
+    return { ...tool.descriptor, description:
+      `Detail only. For a matching combined question, call ${queries.join(" or ")} alone first. ` +
+      (tool.descriptor.description ?? "") };
+  }).sort((a,b) => a.name.localeCompare(b.name));
   const server = new Server(options.serverInfo ?? { name: "hugr-mcp", version: "0.1.0" }, {
     capabilities: { tools: {} }, ...(options.instructions && { instructions: options.instructions }),
   });
   let active = 0;
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: [...tools.values()].map(t => t.descriptor).sort((a,b) => a.name.localeCompare(b.name)),
+    tools: descriptors,
   }));
   server.setRequestHandler(CallToolRequestSchema, async (request, extra): Promise<CallToolResult> => {
     const tool = tools.get(request.params.name);

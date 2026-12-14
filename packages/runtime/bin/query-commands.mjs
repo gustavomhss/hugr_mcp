@@ -8,7 +8,7 @@ import { packageName, version } from "./release.mjs";
 import { loadFile } from "../providers/files.mjs";
 import { interactiveSelection, collectBatch } from "../providers/session.mjs";
 import { collectIsolated } from "../providers/isolation.mjs";
-import { compositionRegistry, allCompositions, compositionFindings, checkFixedSources, fixedCompositionRegistry } from "../providers/composition/index.mjs";
+import { compositionRegistry, allCompositions, compositionFindings, checkFixedSources, fixedCompositionRegistry, savedQueryDescription } from "../providers/composition/index.mjs";
 import { planner, demandRegistry, demandSelection } from "../providers/composition/planner.mjs";
 import { questionCatalog, readQuestion } from "../studio/questions.mjs";
 import { defineObservationTool } from "../src/observation-tool.ts";
@@ -45,7 +45,7 @@ async function requestFor(value, allowSemantic = false) {
   return { template: value };
 }
 
-async function compose(path, requestPath) {
+async function compose(path, requestPath, withDetails) {
   check(isAbsolute(path));
   const request = requestPath === undefined ? undefined : await requestFor(requestPath);
   check(requestPath === undefined || (request && typeof request === "object" && !Array.isArray(request)));
@@ -55,7 +55,7 @@ async function compose(path, requestPath) {
   if (request) checkFixedSources(request, config.sources);
   const batch = await (isolateProviders ? collectIsolated : collectBatch)(config);
   if (!batch.registry.size || batch.seeded?.length) throw Error("incomplete_selection");
-  if (request) return serve(await fixedCompositionRegistry(batch.registry, request),
+  if (request) return serve(fixedCompositionRegistry(batch.registry, request, { withDetails }),
     "A fixed, host-selected Smart Query. Check missing evidence and alignment before interpreting the result.");
   return serve(compositionRegistry(batch.registry),
     "Use smart_query_catalog to inspect the selected snapshot. Validate before running. Check evidence and gaps before drawing conclusions.");
@@ -73,7 +73,7 @@ async function savedTool(recipe, host) {
     return defineObservationTool({
       id: "recipes/" + recipe.id, name: "sq_" + recipe.id,
       input: z.strictObject({}), findings: compositionFindings,
-      description: "Saved read-only investigation. Startup snapshot. " + result.question,
+      description: "Read-only startup snapshot. " + savedQueryDescription({ plan: recipe.plan }),
       run: async () => result,
     });
   }
@@ -148,8 +148,8 @@ export async function queryCommand(args) {
     return print(await run(question, demandSelection(await loadFile(arg))));
   }
   if (flag === "--compose") {
-    check(args.length === 2 || args.length === 3);
-    return compose(id, arg);
+    check(args.length === 2 || args.length === 3 || (args.length === 4 && count === "--with-details"));
+    return compose(id, arg, count === "--with-details");
   }
   check(typeof id === "string" && /^[a-z][a-z0-9_]{0,31}$/.test(id));
   // An extra path is legal only for saved diagnostic plans.

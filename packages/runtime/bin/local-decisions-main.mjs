@@ -180,6 +180,7 @@ Launch through an MCP client. Stdio servers wait for requests.
   --compose-demand SELECTION [MAX_READS]  Plan first, collect on execution (default 64 reads)
   --query-serve ID [SHA256 [SELECTION]]  Serve a saved Studio query, optionally pinned
   --compose /path/selection.json [TEMPLATE_ID|REQUEST_PATH]  Compose over a snapshot or serve one fixed plan
+    Append --with-details to a fixed plan to expose its individual diagnostics too
   --providers /path/selection.json  Collect and serve selected diagnostics
   --investigate /path/case.json  Serve only the selected investigations (including opt-in revenue candidates)
   --investigate-release /path/plan.json  Serve one scoped Release Intelligence question
