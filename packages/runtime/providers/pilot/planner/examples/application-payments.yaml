@@ -1,0 +1,16 @@
+question: investigate_payment_failure
+use: [deployment_outcome, release_exposure, payment_outcome, service_impact]
+operation: correlate
+by: application
+sequence:
+  - {from: deployments, outcome: succeeded}
+  - {from: traffic, result: ok, withinSeconds: 120}
+  - {from: traffic, result: error, withinSeconds: 300}
+  - {from: payments, state: failed, withinSeconds: 60}
+  - {from: incidents, event: opened, withinSeconds: 900}
+outcome: any
+groupBy: tier
+output:
+  view: rows
+  fields: [ref, tier, trace]
+  limit: 50

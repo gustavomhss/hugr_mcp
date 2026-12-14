@@ -1,0 +1,41 @@
+{
+  "selected": [
+    "vercel/deployment_failure_triage",
+    "sentry/deploy_regression_report",
+    "pagerduty/incident_health_snapshot",
+    "stripe/payment_failure_triage"
+  ],
+  "evidence": {
+    "scope": {
+      "environment": "production", "start": 1000, "end": 4600,
+      "complete": {"deployments":true,"traffic":true,"incidents":true,"payments":true}
+    },
+    "applications": [
+      {"ref":"shop","team":"sales","tier":"critical"},
+      {"ref":"billing","team":"finance","tier":"critical"},
+      {"ref":"portal","team":"sales","tier":"standard"}
+    ],
+    "deployments": [
+      {"ref":"d1","application":"shop","at":1100,"outcome":"succeeded","revision":"rev-a"},
+      {"ref":"d2","application":"billing","at":1100,"outcome":"succeeded","revision":"rev-b"},
+      {"ref":"d3","application":"portal","at":1100,"outcome":"succeeded","revision":"rev-c"}
+    ],
+    "traffic": [
+      {"ref":"q1","application":"shop","at":1120,"result":"ok","revision":"rev-a"},
+      {"ref":"q2","application":"shop","at":1160,"result":"error","revision":"rev-a"},
+      {"ref":"q3","application":"billing","at":1140,"result":"ok","revision":"rev-b"},
+      {"ref":"q4","application":"billing","at":1160,"result":"error","revision":"rev-b"},
+      {"ref":"q5","application":"portal","at":1160,"result":"error","revision":"rev-old"}
+    ],
+    "incidents": [
+      {"ref":"i1","application":"shop","at":1250,"event":"opened"},
+      {"ref":"i2","application":"billing","at":1300,"event":"opened"},
+      {"ref":"i3","application":"portal","at":1300,"event":"opened"}
+    ],
+    "payments": [
+      {"ref":"p1","application":"shop","at":1170,"state":"failed"},
+      {"ref":"p2","application":"shop","at":1180,"state":"failed"},
+      {"ref":"p3","application":"billing","at":1221,"state":"failed"}
+    ]
+  }
+}

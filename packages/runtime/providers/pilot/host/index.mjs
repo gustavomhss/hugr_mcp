@@ -6,12 +6,12 @@ import { openReport } from '../evidence/index.mjs';
 import { collectionsFor, evidenceEntity } from '../catalog/relations.mjs';
 import { openMappedReport } from '../evidence/mapped.mjs';
 
-export function bindPilot({ selected, evidence = {}, deferred = false, entity = evidenceEntity(evidence) }) {
+export function bindPilot({ selected, evidence = {}, deferred = false, streams, entity = evidenceEntity(evidence) }) {
   if (!Array.isArray(selected) || selected.length > 38 ||
       !evidence || typeof evidence !== 'object' || Array.isArray(evidence))
     throw new TypeError('invalid_host');
   const sources = [...selected];
-  const collections = collectionsFor(entity);
+  const collections = collectionsFor(entity,streams);
   const snapshot = { scope: evidence.scope };
   const available = collections.filter(key => Array.isArray(evidence[key]));
   for (const key of available) snapshot[key] = evidence[key];

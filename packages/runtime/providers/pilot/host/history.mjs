@@ -7,6 +7,7 @@ import { incidentOpenings } from '../../pagerduty.mjs';
 import { logs } from '../../sentry.mjs';
 import { connectionSchema } from '../../transport.mjs';
 import { collection } from './collection.mjs';
+import { paymentEvents } from './checkout.mjs';
 
 // Each reader owns a fixed provider API, scope checks and normalization.
 // A catalog entry can select a reader but cannot change the request.
@@ -40,6 +41,19 @@ const readers={
       return {complete:true,events};
     },
   },
+  payments:{
+    fields:{stripe:connectionSchema('stripe').extend({live:z.literal(true),
+      dedicatedCheckout:z.literal(true),currency:z.string().regex(/^[A-Z]{3}$/)})},
+    identity:m=>m.stripe.connectedAccount??'direct',
+    connection:m=>m.stripe.connectedAccount?{connectedAccount:m.stripe.connectedAccount}:{},
+    validateTime(scope,t) {
+      if (scope.start<t-30*86400 || scope.end-scope.start>14*86400) throw Error('invalid_window');
+    },
+    async read(io,source,{stripe},scope) {
+      const events=await paymentEvents(io,stripe,scope);
+      return {events,complete:true};
+    },
+  },
   traffic:{
     fields:{organization:slug,sentryProjectId:z.string().regex(/^[1-9]\d{0,19}$/),projectSlug:slug},
     identity:m=>m.organization+'/'+m.sentryProjectId,
@@ -59,41 +73,51 @@ const readers={
   },
 };
 const distinct=(rows,key)=>new Set(rows.map(key)).size===rows.length;
-const entries=by=>{
-  const {capabilities,events,mapping}=relation(by);
+const entries=(by,streams)=>{
+  const {capabilities,events,mapping}=relation(by,streams);
   return Object.keys(events).map((stream,i)=>({
     stream,reader:readers[stream],source:capabilities[i].source,provider:mapping.providers[i],
   }));
 };
 export function historyConfig(by,raw) {
-  const {mapping}=relation(by);
-  const {scope,fields}=mappedSchemas(by);
-  const inputs=entries(by);
+  const name=by+'History';
+  const streams=Object.keys(raw[name]?.scope?.complete??{});
+  const {mapping}=relation(by,streams);
+  const {scope,fields}=mappedSchemas(by,streams);
+  const inputs=entries(by,streams);
   const columns={...fields};
   if (mapping.identity!=='mapping') delete columns.ref;
   const connections={};
   for (const {reader,provider} of inputs) {
     Object.assign(columns,reader.fields);
-    if (provider!=='vercel') connections[provider]=connectionSchema(provider);
+    if (!reader.connection && provider!=='vercel') connections[provider]=connectionSchema(provider);
   }
   const mappings=z.array(z.strictObject(columns)).min(1).max(8).refine(rows=>
     distinct(rows,row=>mapping.identity==='mapping'?row.ref:row.project) &&
     inputs.every(({reader})=>distinct(rows,reader.identity) && (!reader.alternate || distinct(rows,reader.alternate))));
-  const name=by+'History';
   return z.strictObject({[name]:z.strictObject({scope,mappings,...connections})}).parse(raw)[name];
 }
 
-export function historyCollector(by,config,maxReads,deps) {
-  const {scope,mappings}=config;
-  const {mapping}=relation(by);
-  const inputs=entries(by);
+export function historyCollector(by,config,maxReads,deps,streams) {
+  const {mappings}=config;
+  const {mapping,events:definitions}=relation(by,streams);
+  const inputs=entries(by,streams);
+  const complete=Object.fromEntries(inputs.map(({stream})=>[stream,config.scope.complete[stream]]));
+  const scope={...config.scope,complete};
   return collection({scope,minimum:mappings.length*inputs.length,
-    validateTime(t) { if (scope.end>t) throw Error('invalid_window'); },
+    validateTime(t) {
+      if (scope.end>t) throw Error('invalid_window');
+      for (const {reader} of inputs) reader.validateTime?.(scope,t);
+    },
     branches:inputs.map(({source,provider,reader})=>({
       source,connection:config[provider]??{},
+      connections:reader.connection?mappings.map(reader.connection):undefined,
       async read(io) {
         const batches=[];
-        for (const m of mappings) batches.push(await reader.read(io,source,m,scope));
+        for (const [i,m] of mappings.entries()) {
+          const client=reader.connection?await io(i):io;
+          batches.push(await reader.read(client,source,m,scope));
+        }
         return batches;
       },
     })),
@@ -111,11 +135,12 @@ export function historyCollector(by,config,maxReads,deps) {
       inputs.forEach(({stream},i)=>{
         evidence[stream]=results[i].flatMap(({complete:covered,events},j)=>{
           if (!covered) complete[stream]=false;
-          return events.map(({revision,...event})=>({...event,[by]:link(mappings[j],revision)}));
+          return events.map(({revision,...event})=>({...event,[by]:link(mappings[j],revision),
+            ...(definitions[stream].sameRevision?{revision}:{})}));
         });
       });
       evidence[mapping.population]=[...population.values()];
-      return mappedSchemas(by).evidence.parse(evidence);
+      return mappedSchemas(by,streams).evidence.parse(evidence);
     },
   },maxReads,deps);
 }

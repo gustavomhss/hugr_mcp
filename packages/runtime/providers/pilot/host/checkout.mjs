@@ -39,7 +39,14 @@ export function checkoutConfig(raw) {
 const transitions = ['created','payment_failed','succeeded','processing','requires_action',
   'amount_capturable_updated','partially_funded','canceled'].map(k=>'payment_intent.'+k);
 
-async function stripeAttempts(io, {scope:s,stripe}) {
+// The application binding needs transitions from a dedicated account only.
+// Keep commercial identity mandatory for checkout and out of application data.
+export async function paymentEvents(io,stripe,scope) {
+  const attempts=await stripeAttempts(io,{stripe,scope:{start:scope.start,cutoff:scope.end-1,currency:stripe.currency}},false);
+  return attempts.filter(a=>a.state!=='pending').map(({ref,at,state})=>({ref,at,state}));
+}
+
+async function stripeAttempts(io, {scope:s,stripe}, byOrder=true) {
   const events = await list(io,'/v1/events',{
     'types[]':transitions,'created[gte]':String(s.start),'created[lte]':String(s.cutoff),
   },{
@@ -48,7 +55,7 @@ async function stripeAttempts(io, {scope:s,stripe}) {
     account:z.string().optional(),
     data:z.object({object:z.object({
       object:z.literal('payment_intent'),id:z.string().regex(/^pi_[A-Za-z0-9_]{1,128}$/),
-      livemode:z.literal(stripe.live),metadata:z.object({order_id:key}),
+      livemode:z.literal(stripe.live),...(byOrder?{metadata:z.object({order_id:key})}:{}),
       currency:z.literal(s.currency.toLowerCase()),amount:z.int().positive(),
       amount_received:z.int().nonnegative(),status:z.string(),
     })}),
@@ -60,7 +67,7 @@ async function stripeAttempts(io, {scope:s,stripe}) {
     const p = event.data.object;
     requireFact(event.account === undefined || event.account === stripe.connectedAccount);
     requireFact(event.created >= s.start && event.created <= s.cutoff);
-    const order = p.metadata.order_id;
+    const order = byOrder ? p.metadata.order_id : undefined;
     if (!intents.has(p.id)) intents.set(p.id,{order,events:[]});
     const group = intents.get(p.id);
     requireFact(group.order === order);

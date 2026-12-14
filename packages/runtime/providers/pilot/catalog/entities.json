@@ -16,5 +16,15 @@
     "questions": ["investigate_deployment_regression"],
     "total": "Distinct project revisions observed in either stream with a matching sequence.",
     "limits": "One match per project and commit. Only events inside the selected interval with increasing UTC seconds count. The same commit may have multiple deployments. An observed error does not establish regression or causation."
+  },
+  "application": {
+    "population": "applications",
+    "identity": "mapping",
+    "dimensions": ["team", "tier"],
+    "streams": ["deployments", "traffic", "incidents", "payments"],
+    "minimumStreams": 3,
+    "questions": ["investigate_incident_blast_radius", "investigate_deployment_regression", "investigate_payment_failure"],
+    "total": "Distinct applications with a complete matching sequence in the production window.",
+    "limits": "One match per mapped application. Deployment and request events must share a revision. Incident and payment events are linked only by application and time. A match does not prove causation, individual customer impact or financial loss."
   }
 }

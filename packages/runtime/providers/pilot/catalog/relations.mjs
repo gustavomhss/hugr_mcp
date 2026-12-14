@@ -34,16 +34,41 @@ export function evidenceEntity(evidence) {
 }
 
 export const entities = Object.freeze(Object.keys(relations));
-export function relation(by) {
+export function relation(by, streams) {
   if (typeof by!=='string' || !Object.hasOwn(relations,by)) throw new TypeError('invalid_correlation');
-  return structuredClone(relations[by]);
+  const selected=structuredClone(relations[by]);
+  if (!streams || !selected.mapping) return selected;
+  const {mapping,events,capabilities}=selected;
+  const keys=Object.keys(events);
+  const requested=new Set(streams);
+  if (requested.size<mapping.minimum || [...requested].some(k=>!Object.hasOwn(events,k)))
+    throw TypeError('invalid_correlation_streams');
+  // Always use catalog order, independently of the order of events in YAML.
+  selected.capabilities=[];
+  mapping.providers=[];
+  for (const [i,key] of keys.entries()) {
+    if (!requested.has(key)) { delete events[key]; continue; }
+    const cap=capabilities[i];
+    cap.requires=selected.capabilities.length ? [key] : [mapping.population,key];
+    selected.capabilities.push(cap);
+    mapping.providers.push(cap.source.split('/')[0]);
+  }
+  return selected;
 }
-export const collectionsFor = by => relation(by).capabilities.flatMap(c=>c.requires);
-export const sourcesFor = by => relation(by).capabilities.map(c=>c.source);
+export const queryStreams = intent => intent?.sequence?.map(step=>step.from);
+export const collectionsFor = (by,streams) => relation(by,streams).capabilities.flatMap(c=>c.requires);
+export const sourcesFor = (by,streams) => relation(by,streams).capabilities.map(c=>c.source);
 
-export function correlationContract(by='order') {
-  const {events,outcome,groupBy,fields,total,mapping,capabilities} = relation(by);
+export function correlationContract(by='order',streams) {
+  const {events,outcome,groupBy,fields,total,mapping,capabilities} = relation(by,streams);
   const sequence={steps:[2,4],requiredSources:Object.keys(events)};
+  if (mapping?.minimum>=3) {
+    sequence.steps=[mapping.minimum,6];
+    sequence.minimumSources=mapping.minimum;
+    sequence.availableSources=Object.keys(events);
+    if (sequence.availableSources.length>mapping.minimum) delete sequence.requiredSources;
+    sequence.sameRevision=Object.keys(events).filter(k=>events[k].sameRevision);
+  }
   for (const [name,event] of Object.entries(events)) sequence[name]={[event.field]:event.values};
   sequence.withinSeconds='Each step after the first requires a gap of 1 to withinSeconds (max 2592000).';
   const contract={version:1,operation:'correlate',by,sequence,outcome,groupBy,fields,total};

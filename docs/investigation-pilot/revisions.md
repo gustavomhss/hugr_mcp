@@ -68,6 +68,6 @@ The automated API tests use simulated paginated responses. The local example req
 
 ## How the catalog provides the contract
 
-[entities.json](../../packages/runtime/providers/pilot/catalog/entities.json) is a reviewed file in the source tree. Each entry chooses a population, identity, dimensions, two compatible streams and allowed questions. The compiler uses these to build validation, discovery, group names, row projections and the MCP output schema. The service and revision entries use the same collection, matching and reporting code.
+[entities.json](../../packages/runtime/providers/pilot/catalog/entities.json) is a reviewed file in the source tree. Each entry chooses a population, identity, dimensions, two to four compatible streams and allowed questions. The compiler uses these to build validation, discovery, group names, row projections and the MCP output schema. The service, revision and [application](applications.md) entries use the same collection, matching and reporting code.
 
 Adding a combination of supported streams and keys can be a data change. A new event source still needs a bounded reader and an approved identity rule. The host owns project mappings. Query authors cannot supply URLs, code, credentials or alternate identity functions. Financial reconciliation remains specific to orders.

@@ -37,6 +37,8 @@ output:
 
 For order `o4`, the trace shows request `r4` at second 105, failed attempt `a4` at 110 and capture `retry_4` at 218. The capture arrived 108 seconds after the failure. Setting the final bound to 107 removes this order. Other attempts can occur between steps.
 
+For a single query spanning three or four providers, try [application sequences](applications.md).
+
 ## How to compose a query
 
 1. Use `find` with a checkout question. When both measurements are returned, `correlation` lists the supported steps, outcome filters, grouping keys and row projections. Choose either `investigate_deployment_regression` or `investigate_payment_failure`.

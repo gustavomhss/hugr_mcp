@@ -19,12 +19,17 @@ export function collection({scope,minimum,branches,validateTime,assemble}, maxRe
     const controller = new AbortController();
     const active = AbortSignal.any([signal,controller.signal]);
     // Preflight all connections before the first GET.
-    const start = branches.map(({source,connection,read})=>{
-      const open = prepareConnection(source,connection,{...deps,reserveRead(){
+    const start = branches.map(({source,connection,connections,read})=>{
+      const bind = config=>prepareConnection(source,config,{...deps,reserveRead(){
         if (reads>=cap) throw Error('read_limit');
         reads++;
         byProvider[providerFor(source)]++;
       }});
+      if (connections) {
+        const opens=connections.map(bind);
+        return async ()=>read(i=>opens[i](t,active));
+      }
+      const open=bind(connection);
       return ()=>open(t,active).then(read);
     });
     const jobs = start.map(run=>run());
