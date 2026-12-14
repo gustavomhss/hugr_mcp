@@ -1,0 +1,32 @@
+name: First investigation feedback
+description: Tell us where HuGR helped or what still needed manual work.
+title: "[First run] "
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Use synthetic examples. Omit credentials, logs, account IDs, file paths, private URLs and customer data. Report security issues privately through SECURITY.md.
+  - type: dropdown
+    id: question
+    attributes:
+      label: Which question did you try?
+      options: [Setup, Latency, Deployments, Service impact, Payments, Revenue, Costs, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Did you find a next step?
+      options: ["Yes", "Partly", "No", "Could not start"]
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: What did the answer help you decide? What did you still have to check?
+      placeholder: I knew which route to inspect. I still needed to find the related trace.
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client and operating system (optional)

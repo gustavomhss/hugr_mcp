@@ -1,0 +1,86 @@
+name: Checkout demo and MCP bundle
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "distribution/**"
+      - "server.json"
+      - ".github/workflows/launch.yml"
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        description: Publish the validated site or register the public desktop bundle
+        required: true
+        options: [site, registry]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build from the pinned release and compare all six MCP responses
+        run: |
+          curl -fsSL --retry 3 https://github.com/gustavomhss/hugr_mcp/releases/download/v1.1.0/hugr-mcp-1.1.0.tgz -o "$RUNNER_TEMP/server.tgz"
+          python3 distribution/bundle.py "$RUNNER_TEMP/server.tgz" "$RUNNER_TEMP/hugr-mcp.mcpb"
+          unzip -q "$RUNNER_TEMP/hugr-mcp.mcpb" -d "$RUNNER_TEMP/extension"
+          node distribution/capture.mjs "$RUNNER_TEMP/extension" > "$RUNNER_TEMP/findings.json"
+          diff -u site/findings.json "$RUNNER_TEMP/findings.json"
+          node distribution/scores.mjs > "$RUNNER_TEMP/scores.json"
+          diff -u site/scores.json "$RUNNER_TEMP/scores.json"
+          node --check site/app.js
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: hugr-desktop
+          path: ${{ runner.temp }}/hugr-mcp.mcpb
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.ref == 'refs/heads/main' && inputs.target == 'site'
+        with:
+          path: site
+  pages:
+    if: github.ref == 'refs/heads/main' && inputs.target == 'site'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  registry:
+    if: github.ref == 'refs/heads/main' && inputs.target == 'registry'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the published extension and register it with GitHub OIDC
+        run: |
+          url=$(jq -er '.packages[0].identifier' server.json)
+          curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/download.mcpb"
+          echo "$(jq -er '.packages[0].fileSha256' server.json)  $RUNNER_TEMP/download.mcpb" | sha256sum -c -
+          curl -fsSL --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.30/mcp-publisher_linux_amd64.tar.gz -o "$RUNNER_TEMP/publisher.tgz"
+          echo "a0d546ee7d174b8c47465be5053df11992faf805cc13fb76720cb5c7b446247f  $RUNNER_TEMP/publisher.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/publisher.tgz" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish --skip-existing server.json
