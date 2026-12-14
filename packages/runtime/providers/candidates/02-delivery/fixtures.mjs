@@ -6,7 +6,9 @@ const fixtures = (function makeFixtures(){
  const hr=(attempt,conclusion,rev=a)=>({id:1,run_attempt:attempt,workflow_id:7,repository:{full_name:"demo/app"},head_sha:rev,status:"completed",conclusion,updated_at:t(100+attempt*10)});
  const gh={[p1]:hr(1,"failure"),[p2]:hr(2,"success"),[dp]:{id:10,environment:"prod",sha:a},[sp]:[{id:11,state:"success",created_at:t(130)}]};
  add("github","same revision recovery",h,gh,"same_revision_recovered");
- add("github","later other revision",h,{...gh,[p2]:hr(2,"success",b),[dp]:{...gh[dp],sha:b}},"later_other_revision_not_recovery");
+ add("github","later other revision",{...h,attempts:[{run:1,attempt:1},{run:2,attempt:1}]},{...gh,[hp+"/actions/runs/2/attempts/1"]:{...hr(1,"success",b),id:2,updated_at:t(150)},[dp]:{...gh[dp],sha:b}},"later_other_revision_not_recovery");
+ add("github","same run changed revision rejected",h,{...gh,[p2]:hr(2,"success",b)},null,{error:"conflicting_evidence"});
+ add("github","failed revision deployment reported",h,{...gh,[p2]:hr(2,"failure")},"failed_revision_deployment_reported");
  add("github","green but deployment differs",h,{...gh,[dp]:{...gh[dp],sha:b}},"ci_green_deployment_other_revision");
  add("github","pagination",h,{...gh,[sp+"?page=1"]:[{id:11,state:"pending",created_at:t(125)}],[sp+"?page=2"]:[{id:12,state:"success",created_at:t(130)}]},"same_revision_recovered",{links:{[sp+"?page=1"]:'<https://api.github.com/ignored>; rel="next"'}});
  add("github","truncation",h,gh,"deployment_unconfirmed",{links:{[sp]:'<https://api.github.com/ignored>; rel="next"'}});
@@ -14,9 +16,10 @@ const fixtures = (function makeFixtures(){
  add("github","time conflict",h,{...gh,[p2]:{...hr(2,"success"),updated_at:t(110)}},"conflicting_evidence");
  add("github","wrong scope",h,{...gh,[dp]:{...gh[dp],environment:"staging"}},null,{error:"scope_mismatch"});
  add("github","missing statuses",h,{...gh,[sp]:[]},"ci_green_deployment_unconfirmed");
- const gl={...ci,project:9,ref:"main",pipelines:[1,2]},gp="/api/v4/projects/9/pipelines/",gr=(id,status,rev=a)=>({id,project_id:9,ref:"main",sha:rev,status,finished_at:t(110+id*10)});
+ const gl={...ci,project:9,ref:"main",pipelineSource:"push",pipelines:[1,2]},gp="/api/v4/projects/9/pipelines/",gr=(id,status,rev=a)=>({id,project_id:9,ref:"main",source:"push",sha:rev,status,finished_at:t(110+id*10)});
  add("gitlab","recovery",gl,{[gp+1]:gr(1,"failed"),[gp+2]:gr(2,"success")},"same_revision_recovered");
  add("gitlab","other revision",gl,{[gp+1]:gr(1,"failed"),[gp+2]:gr(2,"success",b)},"later_other_revision_not_recovery");
+ add("gitlab","missing terminal timestamp",gl,{[gp+1]:gr(1,"failed"),[gp+2]:{...gr(2,"success"),finished_at:null}},"expected_revision_pending");
  add("gitlab","short SHA",gl,{[gp+1]:gr(1,"failed"),[gp+2]:gr(2,"success","aaaaaaa")},null,{error:"invalid_response"});
  const cc={...ci,projectSlug:"gh/demo/app",workflowName:"build",workflows:[{pipeline:u(1),workflow:u(2)},{pipeline:u(3),workflow:u(4)}]},cp=(id,revision)=>({id,project_slug:cc.projectSlug,vcs:{revision}}),cw=(id,pipeline_id,status,at)=>({id,pipeline_id,project_slug:cc.projectSlug,name:"build",status,stopped_at:t(at)}),c1="/api/v2/pipeline/"+u(1),c2="/api/v2/pipeline/"+u(3),w1="/api/v2/workflow/"+u(2),w2="/api/v2/workflow/"+u(4),cr={[c1]:cp(u(1),a),[c2]:cp(u(3),a),[w1]:cw(u(2),u(1),"failed",110),[w2]:cw(u(4),u(3),"success",120)};
  add("circleci","recovery",cc,cr,"same_revision_recovered");

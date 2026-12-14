@@ -14,10 +14,10 @@ const core = (function deliveryCore(){
   const states=(value,choices)=>{check(choices.includes(value));return value};
   const seg=x=>encodeURIComponent(sid(x));
   const nullable=(x,fn)=>x==null?null:fn(x);
-  const row=(id,state,revision=null,at=null,count=null)=>({id:sid(id),state:sid(state),revision,at,count});
+  const row=(id,state,revision=null,at=null,count=null,reference=null)=>({id:sid(id),state:sid(state),revision,at,count,reference:nullable(reference,sid)});
   const report=(o,decision,evidence,gaps=[],coverage="complete")=>{
     check(evidence.length<=48,"read_limit");
-    const answer={scope:o.scope,decision,coverage,gaps,evidence};
+    const answer={scope:o.scope,window:o.start===undefined?null:[o.start,o.end],decision,coverage,gaps,evidence};
     check(JSON.stringify(answer).length<=17500,"response_too_large");return answer;
   };
   const body=async(io,path,query={})=>(await io.get(path,query)).body;
@@ -36,11 +36,11 @@ const core = (function deliveryCore(){
     if(!known.length)return report(o,"expected_revision_unverified",evidence,["no_completed_expected_revision"],"partial");
     if(known.some((a,i)=>i>0&&a.at===known[i-1].at&&a.state!==known[i-1].state))return report(o,"conflicting_evidence",evidence,["same_time_opposite_outcomes"],"partial");
     const last=known.at(-1), failed=known.some(x=>x.state==="failure"&&x.at<last.at);
-    const unresolved=own.some(x=>!["success","failure"].includes(x.state)&&x.at>=last.at);
+    const unresolved=attempts.some(x=>x.revision===o.expectedRevision&&x.at===null)||own.some(x=>!["success","failure"].includes(x.state)&&x.at>=last.at);
     if(unresolved)return report(o,"expected_revision_pending",evidence,["later_attempt_unresolved"],"partial");
     if(last.state==="failure"){
       if(deployment?.state==="success"&&deployment.revision===o.expectedRevision)return report(o,"failed_revision_deployment_reported",evidence,["deployment_status_not_traffic"]);
-      return report(o,others.some(x=>x.at>last.at)?"later_other_revision_not_recovery":"expected_revision_failed",evidence);
+      return report(o,others.some(x=>x.at>last.at)?"later_other_revision_not_recovery":"expected_revision_failed",evidence,deployment&&deployment.state==="unknown"?["deployment_status_missing"]:[],deployment&&deployment.state==="unknown"?"partial":"complete");
     }
     if(deployment&&deployment.revision!==o.expectedRevision)return report(o,"ci_green_deployment_other_revision",evidence);
     if(deployment&&deployment.state!=="success")return report(o,"ci_green_deployment_unconfirmed",evidence,["deployment_success_not_observed"],"partial");
@@ -55,6 +55,7 @@ const core = (function deliveryCore(){
       const state=ghState(x), at=time(x.updated_at);
       attempts.push(row(a.run+"."+a.attempt,state,sha(x.head_sha),at));
     }
+    for(const a of attempts){const run=a.id.split(".")[0];check(attempts.filter(b=>b.id.split(".")[0]===run).every(b=>b.revision===a.revision),"conflicting_evidence");}
     const d=await body(io,root+"/deployments/"+o.deployment);
     identity(d.id,o.deployment);identity(d.environment,o.environment);
     const statuses=[];
@@ -78,9 +79,9 @@ const core = (function deliveryCore(){
     const attempts=[];
     for(const id of o.pipelines){
       const p=await body(io,"/api/v4/projects/"+o.project+"/pipelines/"+id);
-      identity(p.id,id);identity(p.project_id,o.project);identity(p.ref,o.ref);
+      identity(p.id,id);identity(p.project_id,o.project);identity(p.ref,o.ref);identity(p.source,o.pipelineSource);
       const state=glState(p.status);
-      attempts.push(row("pipeline:"+id,state,sha(p.sha),time(p.finished_at??p.updated_at)));
+      attempts.push(row("pipeline:"+id,state,sha(p.sha),nullable(["success","failure"].includes(state)?p.finished_at:p.updated_at,time)));
     }
     return ciDecision(o,attempts);
   }
@@ -92,7 +93,7 @@ const core = (function deliveryCore(){
       const w=await body(io,"/api/v2/workflow/"+seg(selected.workflow));
       identity(w.id,selected.workflow);identity(w.pipeline_id,p.id);identity(w.project_slug,o.projectSlug);identity(w.name,o.workflowName);
       const state=ciState(w.status);
-      attempts.push(row("workflow:"+w.id,state,sha(p.vcs?.revision),time(w.stopped_at??w.created_at)));
+      attempts.push(row("workflow:"+w.id,state,sha(p.vcs?.revision),nullable(["success","failure"].includes(state)?w.stopped_at:w.created_at,time)));
     }
     return ciDecision(o,attempts);
   }
@@ -162,11 +163,12 @@ const core = (function deliveryCore(){
     const gen=sid(x.generation), observed=nullable(x.observedGeneration,sid);
     check(/^\d+$/.test(gen)&&(observed===null||/^\d+$/.test(observed)));
     const latest=nullable(x.latestCreatedRevision,sid), ready=nullable(x.latestReadyRevision,sid);
-    const e=[row("latest",latest===o.expectedRevision?"expected":"other",null),row("ready",ready===o.expectedRevision?"expected":"other")];
+    const e=[row("latest",latest===o.expectedRevision?"expected":"other",null,null,null,latest),row("ready",ready===o.expectedRevision?"expected":"other",null,null,null,ready)];
     const reconciling=bool(x.reconciling);
     if(reconciling||gen!==observed)return report(o,"rollout_unverified",e,["reconciliation_or_stale_generation"],"partial");
     if(latest!==o.expectedRevision||ready!==o.expectedRevision)return report(o,"expected_revision_not_ready",e);
-    const traffic=arr(x.trafficStatuses,20);
+    if(x.trafficStatuses==null)return report(o,"traffic_unverified",e,["traffic_status_missing"],"partial");
+    const traffic=unique(arr(x.trafficStatuses,20),t=>[t.revision,t.tag??"",t.type??""].join("|"));
     let sum=0,expected=0;
     for(const t of traffic){const rev=sid(t.revision),p=integer(t.percent);check(p<=100);sum+=p;if(rev===o.expectedRevision)expected+=p;e.push(row(rev,"reported_traffic_percent",null,null,p))}
     if(sum!==100)return report(o,"traffic_unverified",e,["traffic_allocation_not_complete"],"partial");
@@ -177,7 +179,7 @@ const core = (function deliveryCore(){
     const x=await body(io,path,{"api-version":"2025-07-01"});identity(x.id?.toLowerCase(),path.toLowerCase());
     const p=x.properties, latest=nullable(p?.latestRevisionName,sid), ready=nullable(p?.latestReadyRevisionName,sid);
     const running=sid(p?.runningStatus), provision=sid(p?.provisioningState);
-    const e=[row("latest",latest===o.expectedRevision?"expected":"other"),row("ready",ready===o.expectedRevision?"expected":"other"),row("app",running),row("provisioning",provision)];
+    const e=[row("latest",latest===o.expectedRevision?"expected":"other",null,null,null,latest),row("ready",ready===o.expectedRevision?"expected":"other",null,null,null,ready),row("app",running),row("provisioning",provision)];
     if(latest!==o.expectedRevision||ready!==o.expectedRevision)return report(o,"expected_revision_not_ready",e);
     if(running!=="Running"||provision!=="Succeeded")return report(o,"app_not_confirmed_running",e);
     return report(o,"expected_revision_reported_ready",e,["traffic_and_replica_health_unverified"],"partial");
@@ -231,7 +233,7 @@ const core = (function deliveryCore(){
       const state=sid(x.state), checks=x.checks==null?null:arr(x.checks,20);
       const match=digest===o.image;
       e.push(row(id,state,null,null,checks===null?null:checks.filter(c=>c.status==="passing").length));
-      e.push(row(id+":image",digest==null?"unknown":match?"expected":"other"));
+      e.push(row(id+":image",digest==null?"unknown":match?"expected":"other",null,null,null,digest??null));
       if(checks?.length)e.push(row(id+":checks",checks.every(c=>c.status==="passing")?"all_passing":"not_all_passing",null,null,checks.length));
     }
     const healthy=o.machines.filter(id=>e.find(r=>r.id===id)?.state==="started"&&e.find(r=>r.id===id+":image")?.state==="expected"&&e.find(r=>r.id===id+":checks")?.state==="all_passing").length;

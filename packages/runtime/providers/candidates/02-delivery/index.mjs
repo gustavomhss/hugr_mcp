@@ -20,7 +20,7 @@ const communication={scope:alias,channel:alias,change:alias,receipt:receipt.null
 const validComm=o=>validWindow(o)&&o.deadline>=o.start&&o.deadline<o.end;
 const raw={
   github:z.strictObject({...ci,owner:segment,repo:segment,workflow:pos,attempts:select(z.strictObject({run:pos,attempt:pos.max(100)}),x=>x.run+"."+x.attempt),deployment:pos,environment:segment}).refine(validWindow),
-  gitlab:z.strictObject({...ci,project:pos,ref:alias,pipelines:select(pos,x=>x)}).refine(validWindow),
+  gitlab:z.strictObject({...ci,project:pos,ref:alias,pipelineSource:segment,pipelines:select(pos,x=>x)}).refine(validWindow),
   circleci:z.strictObject({...ci,projectSlug:z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/).max(180),workflowName:alias,workflows:select(z.strictObject({pipeline:uuid,workflow:uuid}),x=>x.workflow)}).refine(validWindow),
   linear:z.strictObject({scope:alias,team:uuid,expectedRevision:revision,issues:select(issue,x=>x.id)}),
   jira:z.strictObject({scope:alias,cloud:uuid,project:segment,expectedRevision:revision,issues:select(issue,x=>x.id)}),
@@ -34,8 +34,8 @@ const raw={
   render:z.strictObject({scope:alias,service:segment,expectedRevision:revision,expectedDeployment:segment,deployments:select(segment,x=>x)}).refine(o=>o.deployments.includes(o.expectedDeployment)),
   fly:z.strictObject({scope:alias,app:segment,machines:select(segment,x=>x),image:digest,minimum:count}).refine(o=>o.minimum<=o.machines.length),
 };
-const evidence=z.strictObject({id:alias,state:alias,revision:revision.nullable(),at:time.nullable(),count:count.nullable()});
-const answer=z.strictObject({scope:alias,decision:alias,coverage:z.enum(["complete","partial"]),gaps:z.array(alias).max(12),evidence:z.array(evidence).max(48)});
+const evidence=z.strictObject({id:alias,state:alias,revision:revision.nullable(),at:time.nullable(),count:count.nullable(),reference:alias.nullable()});
+const answer=z.strictObject({scope:alias,window:z.tuple([time,time]).nullable(),observedAt:time,decision:alias,coverage:z.enum(["complete","partial"]),gaps:z.array(alias).max(12),evidence:z.array(evidence).max(48)});
 const questions={
  github:"Did the expected revision recover in the selected workflow, or did only another revision pass? Check the selected deployment report.",
  gitlab:"Did selected pipelines for the expected full revision recover, or did a later different revision pass?",
@@ -56,7 +56,7 @@ export const collectors=Object.fromEntries(Object.entries(raw).map(([provider,co
  const id="02-delivery/"+provider;
  return [id,{name:"delivery_"+provider,description:questions[provider],kind:"hybrid",config,answer,reportSizeFailure:true,async collect(options,io){
    const o=config.parse(options);
-   const result=answer.parse(await operations[provider](o,io));
+   const result=answer.parse({...await operations[provider](o,io),observedAt:io.now});
    if(Buffer.byteLength(JSON.stringify(result))>17500)throw Error("response_too_large");
    return result;
  }}];
