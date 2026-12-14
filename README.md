@@ -92,6 +92,9 @@ HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR accou
 
 ## Explore and contribute
 
+- [Build a Smart Query in Studio or JSON](docs/smart-queries/README.md) — source preview with an offline recipe library, synthetic replay and [opt-in API collection for all eight templates](docs/smart-queries/live-sources.md).
+- [Revenue Smart Queries](docs/smart-queries/01-revenue/IMPLEMENTATION.md) — four additional opt-in source investigations, merged and offline-qualified; not in the published v1.1.0 archive.
+
 - [When do investigation results help an agent?](benchmarks/decisions/README.md) In a paired study with Muse Ember, both paths scored 13/15 on small synthetic decisions. On five larger follow-ups, HuGR scored 5/5 and raw MCP scored 3/5 under the same response limit.
 
 - [Which route would bring p95 back?](benchmarks/latency/README.md) The latency study uses 300 real Linux job timings and seven synthetic controls. The model answered all eight tasks correctly through either MCP. Token usage depended on the workload.
@@ -127,3 +130,7 @@ node packages/runtime/bin/hugr-mcp.mjs --catalog
 ```
 
 Use an absolute path to `packages/runtime/bin/hugr-mcp.mjs` as the Node argument in your MCP client. See [standalone runtime and client configuration](packages/runtime/README.md). The explicit registry exposes only the reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2, Cloudflare, IAM, AWS Security and AWS Security Ext snapshots (108 tools). No live provider access or synthetic fixture is exposed.
+
+## Release Intelligence — next archive candidate
+
+Four opt-in release questions are integrated in the operational checkout: canary identity/check evidence, comparable retry evidence recovery, bounded rollout exposure and release obligation reconciliation. See [REL qualification and commands](docs/smart-queries/03-releases/QUALIFICATION.md). The existing published v1.1.0 archive is unchanged; the new discovery manifest explicitly records synthetic qualification and live-account acceptance as not run.

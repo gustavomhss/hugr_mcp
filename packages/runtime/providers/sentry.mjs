@@ -53,7 +53,7 @@ function at(value, o) {
 }
 
 // Keep the original scope on every request. Never follow a server URL.
-async function rows(io, o, resource, filters, limit) {
+export async function rows(io, o, resource, filters, limit) {
   check(o.end <= io.now);
   const path = '/api/0/organizations/' + o.organization + '/' + resource + '/';
   const result = [], seen = new Set();
@@ -352,6 +352,28 @@ const recurrence = {
     return data;
   }
 };
+// REL-06 independent census. Count each final request once across the entire
+// closed window, not once per bucket. The host must attest that both versions
+// and the independent total describe the same final-request population.
+export async function collectReleaseCensus(raw,period,io) {
+  const o=deployment.config.parse(raw);
+  check(o.coverage==="complete" && Number.isSafeInteger(period) && period>=60 && period<=3600 &&
+    period%60===0 && o.start%period===0 && o.end%period===0 && (o.end-o.start)/period<=48);
+  check(o.versions!=="aliases" && o.versions.length===2 &&
+    o.versions.some(v=>v.alias===o.release) && o.versions.some(v=>v.alias===o.previous));
+  const buckets=new Map(),seen=new Set();
+  for(let at=o.start;at<o.end;at+=period)buckets.set(at,{at,a:0,b:0,total:0});
+  for(const r of await logs(o,io,800)){
+    check(!seen.has(r.request) && ["true","false"].includes(r.withError));
+    seen.add(r.request);
+    const v=lookup(o.versions,r.version);
+    const bucket=buckets.get(o.start+Math.floor((r.at-o.start)/period)*period);
+    check(bucket && (v===o.previous || v===o.release));
+    bucket[v===o.previous?"a":"b"]++;
+    bucket.total++;
+  }
+  return [...buckets.values()];
+}
 export const collectors = {
   "sentry/alert_noise_audit":alerts,
   "sentry/deploy_regression_report":deployment,

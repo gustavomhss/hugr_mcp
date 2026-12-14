@@ -1,0 +1,80 @@
+{
+  "version": 2,
+  "profile": "checkout",
+  "synthetic": true,
+  "scope": "synthetic-shop",
+  "environment": "production",
+  "route": "checkout",
+  "before": [
+    1700000100,
+    1700000220
+  ],
+  "after": [
+    1700000220,
+    1700000340
+  ],
+  "asOf": 1700000400,
+  "live": false,
+  "sameCheckoutAttested": true,
+  "ledger": {
+    "brlAttested": true,
+    "oneTimeAttested": true,
+    "noAdjustmentsAttested": true,
+    "orders": [
+      {
+        "alias": "order-A",
+        "created": 1700000110,
+        "reference": "paid",
+        "expectedMinor": 145000,
+        "ids": {
+          "stripe": "ch_A",
+          "abacatepay": "bill_A"
+        }
+      },
+      {
+        "alias": "order-B",
+        "created": 1700000238,
+        "reference": "paid",
+        "expectedMinor": 98000,
+        "ids": {
+          "stripe": "ch_B",
+          "abacatepay": "bill_B"
+        }
+      }
+    ],
+    "postings": [
+      {
+        "order": "order-A",
+        "at": 1700000116,
+        "postedMinor": 120000
+      },
+      {
+        "order": "order-B",
+        "at": 1700000244,
+        "postedMinor": 84000
+      }
+    ]
+  },
+  "sources": {
+    "revenue": {
+      "provider": "stripe",
+      "coverage": "complete",
+      "file": "checkout/revenue-stripe.json"
+    },
+    "deploy": {
+      "provider": "vercel",
+      "coverage": "complete",
+      "file": "checkout/deploy-vercel.json"
+    },
+    "latency": {
+      "provider": "sentry",
+      "coverage": "complete",
+      "file": "checkout/latency-sentry.json"
+    },
+    "failures": {
+      "provider": "mercadopago",
+      "coverage": "complete",
+      "file": "checkout/failures-mercadopago.json"
+    }
+  }
+}

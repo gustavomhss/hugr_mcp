@@ -116,7 +116,7 @@ async function jsonBody(response, jsonLines = false) {
   }
 }
 
-function awsEnvironment(env) {
+export function awsEnvironment(env) {
   // No profiles, endpoint overrides, instance metadata, plugins or inherited secrets.
   const selected = {
     PATH: env.PATH, AWS_CONFIG_FILE: "/dev/null", AWS_SHARED_CREDENTIALS_FILE: "/dev/null",

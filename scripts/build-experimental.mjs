@@ -100,9 +100,11 @@ const taskFiles = new Set([
 ].map(path => `packages/runtime/providers/${path}`));
 const allowedRuntime = new Set([
   "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs", "bin/configure.mjs", "bin/release.mjs",
-  "bin/configure-search.mjs", "bin/configure-investigations.mjs", "examples/investigation.json",
+  "bin/configure-search.mjs", "bin/configure-investigations.mjs", "examples/investigation.json", "examples/release-intelligence.json",
+  "providers/release-intelligence.mjs", "providers/release-collection.mjs", "providers/release-mcp.mjs",
   "providers/refresh.mjs", "providers/isolation.mjs",
   "providers/investigations.mjs", "providers/investigation-signals.mjs", "providers/investigation-billing.mjs", "providers/investigation-review.mjs",
+  "providers/revenue.mjs", "providers/revenue-collector.mjs", "providers/revenue-decisions.mjs",
   "src/candidates/operational-decisions.ts", "src/observation-tool.ts", "src/server.ts",
   "src/registry.ts", "src/result-text.ts", "src/output-schema.ts", "src/unscored-evidence.ts",
   "src/summary-observations.ts",
@@ -146,6 +148,7 @@ async function filesUnder(base, prefix = "") {
   return files;
 }
 function assertExperimentalSource(path) {
+  if (path === "catalog/release-intelligence.json") return;
   if (allowedProtocol.has(path)) return;
   if (path.startsWith("packages/runtime/") && allowedRuntime.has(path.slice("packages/runtime/".length))) return;
   if (decisionFiles.has(path)) return;

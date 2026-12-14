@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "recipe": "compare_delivery_billed_cost",
+  "bindings": {
+    "before": {
+      "provider": "aws",
+      "population": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "options": {
+        "provider": "aws",
+        "focusVersion": "1.0",
+        "basis": "BilledCost",
+        "scope": "checkout:prod:logical-compute-slot",
+        "account": "aws-account",
+        "resource": "aws-resource",
+        "currency": "USD",
+        "window": [
+          0,
+          60
+        ],
+        "coverage": "complete",
+        "confirmedZero": false,
+        "exportId": "aws-export-0",
+        "records": [
+          {
+            "recordId": "aws-row-0",
+            "BillingAccountId": "aws-account",
+            "ResourceId": "aws-resource",
+            "BillingCurrency": "USD",
+            "ChargePeriodStart": 0,
+            "ChargePeriodEnd": 60,
+            "ChargeCategory": "Usage",
+            "ChargeClass": null,
+            "BilledCost": "10"
+          }
+        ]
+      }
+    },
+    "after": {
+      "provider": "azure",
+      "population": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "options": {
+        "provider": "azure",
+        "focusVersion": "1.0",
+        "basis": "BilledCost",
+        "scope": "checkout:prod:logical-compute-slot",
+        "account": "azure-account",
+        "resource": "azure-resource",
+        "currency": "USD",
+        "window": [
+          60,
+          120
+        ],
+        "coverage": "complete",
+        "confirmedZero": false,
+        "exportId": "azure-export-60",
+        "records": [
+          {
+            "recordId": "azure-row-60",
+            "BillingAccountId": "azure-account",
+            "ResourceId": "azure-resource",
+            "BillingCurrency": "USD",
+            "ChargePeriodStart": 60,
+            "ChargePeriodEnd": 120,
+            "ChargeCategory": "Usage",
+            "ChargeClass": null,
+            "BilledCost": "11"
+          }
+        ]
+      }
+    }
+  },
+  "budget": {
+    "requests": 2,
+    "bytes": 40000,
+    "millis": 2000,
+    "chargeMinor": 0
+  }
+}
