@@ -162,3 +162,19 @@ test('discovery stays host scoped and summary-only declarations cannot open a pa
   assert.equal((await tool.invoke({},signal)).isError,true);
   assert.throws(()=>preparePilot({...raw,evidence:{...raw.evidence,question:'investigate_payment_failure'}},intent));
 });
+
+test('one-shot CLI passes a separate JSON input file and pairs the checkout summary with its page', async () => {
+  const {execFile}=await import('node:child_process');
+  const {promisify}=await import('node:util');
+  const {stdout}=await promisify(execFile)(process.execPath,[
+    path('../../../bin/local-pilot.mjs'),'run',path('../../../examples/recipes/checkout.host.json'),
+    example('compose-thresholds'),'0','--inputs',path('../../../examples/pilot/thresholds.json'),
+  ]);
+  const {summary,page}=JSON.parse(stdout);
+  assert.equal(summary.matchedRows,1);
+  assert.equal(summary.providerReads,0);
+  assert.ok(summary.reportId);
+  assert.equal(page.reportId,summary.reportId);
+  assert.equal(page.rows[0].p95AfterMs,720);
+  assert.equal(page.hasMore,false);
+});

@@ -193,3 +193,27 @@ test('portable measurements and fixed diagnostics share a single paginated compo
   assert.deepEqual(summary.context,['paid']);
   assert.equal(page.rows[0].paidContext,2300);
 });
+
+test('saved four-provider thresholds compare the same checkout at different tolerances',async()=>{
+  const q=parseDeclaration(readFileSync(new URL('../planner/examples/compose-thresholds.yaml',import.meta.url),'utf8'));
+  const values=JSON.parse(readFileSync(new URL('../../../examples/pilot/thresholds.json',import.meta.url)));
+  const raw=read('checkout.host');
+  const saved=preparePilot(raw,q,0,{directory}).save();
+  const run=preparePilot(raw,saved,0,{directory}).open();
+  const invoke=async (args,tool='smart_query_saved')=>{
+    const reply=await run.tools.get(tool).invoke(args,new AbortController().signal);
+    assert.equal(reply.isError,undefined,JSON.stringify(reply.content));
+    return reply.structuredContent.findings;
+  };
+  try {
+    const first=await invoke(values);
+    assert.equal(first.matchedRows,1);
+    const {rows:[row]}=await invoke({reportId:first.reportId},'smart_query_page');
+    assert.deepEqual([row.p95AfterMs,row.failureShareAfter,row.attemptsAfter],[720,0.2,20]);
+    for (const change of [{failureShare:0.2},{latencyMs:720}]) {
+      const second=await invoke({...values,...change});
+      assert.equal(second.matchedRows,0);
+      assert.deepEqual(second.sources.map(s=>s.sourceSha256),first.sources.map(s=>s.sourceSha256));
+    }
+  } finally { run.close(); }
+});

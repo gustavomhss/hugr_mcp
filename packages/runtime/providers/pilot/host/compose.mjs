@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { collectBatch } from '../../session.mjs';
 import { remote } from '../../composition/planner.mjs';
+import { bindInputs } from '../planner/inputs.mjs';
+import { LIMITS } from '../evidence/index.mjs';
 import { compileProjection } from '../planner/compose.mjs';
 import { portable } from '../catalog/portable.mjs';
 import { resolveAll, readMeasurements } from './portable.mjs';
@@ -23,35 +26,64 @@ function registry(compiled,collect) {
   const shape=Object.fromEntries(projection.map(({name,type})=>[name,z[type]().nullable()]));
   shape.trace=object(Object.fromEntries(steps.map(({as})=>[as,count.nullable()])));
   const fields=Object.keys(shape);
-  let report,started=false,validUntil;
+  const dynamic=!!compiled.saved.intent.inputs;
+  const reportId=z.uuid();
+  const reference=dynamic?{reportId}:{};
+  let report,started=false,snapshot,validUntil,opened,busy=false,lastKey;
+  let currentId;
   const lifetime=new AbortController();
-  const close=()=>{lifetime.abort();report?.close();};
+  const close=()=>{lifetime.abort();report?.close();snapshot=undefined;};
   const tools=new Map();
   const add=(name,description,input,findings,run)=>tools.set(name,defineObservationTool({
     id:'pilot/'+name,name,description,input,findings,run,
   }));
   function active() {
-    if (!report || lifetime.signal.aborted) throw Error('report_unavailable');
-    if (Date.now()>=validUntil) { close(); throw Error('report_expired'); }
-    return report;
+    if (!snapshot || lifetime.signal.aborted) throw Error('report_unavailable');
+    const now=Date.now();
+    if (now<opened || now>=validUntil) { close(); throw Error('report_expired'); }
   }
-  add('smart_query_saved','Collect selected diagnostics once and summarize matches within returned answers.',
-    object({}),summary,async (_,signal)=>{
+  const description=dynamic?
+    'Run with the declared inputs against one snapshot. Changed inputs replace the active report. Pass its reportId to smart_query_page.':
+    'Collect selected diagnostics once and summarize matches within returned answers.';
+  add('smart_query_saved',description,compiled.input,dynamic?summary.extend(reference):summary,async (values,signal)=>{
+    if (busy) throw Error('busy');
+    busy=true;
+    try {
+      const key=digest(values);
+      const linked=AbortSignal.any([signal,lifetime.signal]);
+      linked.throwIfAborted();
       if (!started) {
         started=true;
-        const linked=AbortSignal.any([signal,lifetime.signal]);
+        const collected=await collect(linked);
         linked.throwIfAborted();
-        const result=await collect(linked);
-        linked.throwIfAborted();
-        report=result.report;
-        validUntil=Math.min(result.validUntil*1000,report.expiresAt);
+        snapshot=collected;
+        opened=Date.now();
+        validUntil=Math.min(snapshot.validUntil*1000,opened+LIMITS.ttlMs);
       }
-      return active().summary;
-    });
+      active();
+      if (key!==lastKey) {
+        const bound=dynamic?{...compiled,steps:bindInputs(steps,values)}:compiled;
+        const results=await snapshot.evaluate(bound.steps,linked);
+        linked.throwIfAborted();
+        active();
+        const next=project(bound,results,snapshot.reads);
+        report?.close();
+        report=next;
+        if (dynamic) currentId=randomUUID();
+        lastKey=key;
+      }
+      return dynamic?{...report.summary,reportId:currentId}:report.summary;
+    } finally { busy=false; }
+  });
   add('smart_query_page','Read projected matches. Trace indexes refer to returned diagnostic rows, starting at zero.',
-    object({cursor:cursor.optional()}),object({rows:z.array(object(shape)).max(limit),
+    object({...reference,cursor:cursor.optional()}),object({...reference,rows:z.array(object(shape)).max(limit),
       next:cursor.nullable(),returned:count,total:count.nullable(),complete:z.boolean()}),
-    async args=>active().readPage({fields,limit,...args}));
+    async ({reportId,...args})=>{
+      active();
+      if (!report || (dynamic && reportId!==currentId)) throw Error('report_unavailable');
+      const page=report.readPage({fields,limit,...args});
+      return dynamic?{...page,reportId}:page;
+    });
   return {tools,close};
 }
 
@@ -69,6 +101,7 @@ export function prepareComposition(config,raw,maxReads,deps) {
   const cap=Math.min(z.int().min(0).max(192).parse(maxReads),providerSources.length*32);
   const plan={route:'compose',digest:saved.digest,sources:ids,missing,providerSources,maxProviderReads:cap,
     ...(ids.some(id=>portable.has(id))?{bindings,issues}:{}),
+    ...(saved.intent.inputs?{inputSchema:z.toJSONSchema(compiled.input,{io:'input'})}:{}),
     ...(saved.intent.join?{expansion:{...saved.intent.join}}:{}),
     join:steps.filter(s=>s.on).map(({as,on})=>({as,on:[...on]})),
     context:steps.filter(s=>!s.on && !s.rows).map(s=>s.as),
@@ -87,24 +120,40 @@ export function prepareComposition(config,raw,maxReads,deps) {
     const batch=sources.length?await collectBatch({...base,sources},{...deps,signal,reserveRead}):null;
     const tools=new Map([...(batch?.registry.values()??[])].map(t=>[t.id,t]));
     const observations=await readMeasurements(resolved,deps,signal,reserveRead);
-    const results=[];
-    let validUntil=Infinity;
-    for (const {source,args={}} of steps) {
-      signal.throwIfAborted();
-      if (resolved.has(source)) {
-        results.push(observations.get(source));
-        continue;
+    const validUntil=Math.min(...[...tools.values()].map(t=>t.snapshot.validUntil));
+    // Cache only the last answer per alias. Changing a filter alone never
+    // re-runs a diagnostic. Changing an argument uses the local snapshot.
+    const previous=new Map();
+    return {reads:reads-before,validUntil,async evaluate(bound,signal) {
+      const results=[];
+      for (const {as,source,args={}} of bound) {
+        signal.throwIfAborted();
+        if (resolved.has(source)) {
+          results.push(observations.get(source));
+          continue;
+        }
+        const key=digest(args);
+        const last=previous.get(as);
+        if (last?.key===key) {
+          results.push(last.result);
+          continue;
+        }
+        const tool=tools.get(source);
+        if (!tool?.snapshot) throw Error('incomplete_selection');
+        const {isError,structuredContent:reply}=await tool.invoke(args,signal);
+        if (isError || reply?.tool!==tool.descriptor.name) throw Error('invalid_report');
+        const {answer,sourceSha256}=reply.findings;
+        const result={answer,sourceSha256,startedAt:tool.snapshot.startedAt,resultSha256:digest(reply)};
+        previous.set(as,{key,result});
+        results.push(result);
       }
-      const tool=tools.get(source);
-      if (!tool?.snapshot) throw Error('incomplete_selection');
-      validUntil=Math.min(validUntil,tool.snapshot.validUntil);
-      const {isError,structuredContent:reply}=await tool.invoke(args,signal);
-      if (isError || reply?.tool!==tool.descriptor.name) throw Error('invalid_report');
-      const {answer,sourceSha256}=reply.findings;
-      results.push({answer,sourceSha256,startedAt:tool.snapshot.startedAt,resultSha256:digest(reply)});
-    }
-    signal.throwIfAborted();
-    return {report:project(compiled,results,reads-before),validUntil};
+      if (!saved.intent.inputs) {
+        tools.clear();
+        previous.clear();
+        observations.clear();
+      }
+      return results;
+    }};
   }
   return {plan,save:()=>structuredClone(saved),open:()=>registry(compiled,collect)};
 }

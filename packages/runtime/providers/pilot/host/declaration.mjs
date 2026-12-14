@@ -43,3 +43,6 @@ export async function readDeclaration(path) {
 export async function readHost(path) {
   return parseUniqueJSON(utf8.decode(await loadBytes(path)));
 }
+export async function readInputs(path) {
+  return parseUniqueJSON(utf8.decode(await loadBytes(path,maxBytes)));
+}

@@ -3,19 +3,19 @@ import { diagnosticContracts } from '../../composition/contracts.mjs';
 import { catalogEntry } from '../catalog/diagnostics.mjs';
 import { portable } from '../catalog/portable.mjs';
 import { digest } from './index.mjs';
+import { name, reference, definitions, compileInputs } from './inputs.mjs';
 
-const name=z.string().regex(/^[a-z][a-zA-Z0-9_]{0,31}$/).refine(k=>!Object.hasOwn(Object.prototype,k));
 const field=z.string().min(1).max(96);
 const value=z.union([z.number(),z.boolean(),z.string().max(160)]);
-const predicates=z.array(z.strictObject({field,op:z.enum(['eq','lt','gt']),value})).min(1).max(8);
+const predicates=operand=>z.array(z.strictObject({field,op:z.enum(['eq','lt','gt']),value:operand})).min(1).max(8);
 const input=z.strictObject({
   as:name,source:z.string().max(100),
-  args:z.record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/),z.union([value,z.array(value).max(64)])).optional(),
-  where:predicates.optional(),require:predicates.optional(),
+  args:z.record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/),z.union([value,z.array(value).max(64),reference])).optional(),
+  where:predicates(z.union([value,reference])).optional(),require:predicates(value).optional(),
   on:z.array(field).min(1).max(8).optional(),
 });
 const declaration=z.strictObject({
-  operation:z.literal('compose'),from:z.array(input).min(1).max(38),
+  operation:z.literal('compose'),inputs:definitions.optional(),from:z.array(input).min(1).max(38),
   join:z.strictObject({mode:z.literal('many_to_many'),maxRows:z.int().min(1).max(1_000_000)}).optional(),
   select:z.record(name,z.string().max(129)),limit:z.int().min(1).max(100),
 });
@@ -29,6 +29,7 @@ export function compileProjection(raw) {
   const pinned=Object.hasOwn(raw,'contracts') ? pin.parse(raw) : null;
   const intent=pinned?.intent??declaration.parse(raw);
   need(intent.from.length>=2 || portable.has(intent.from[0].source),'missing_input');
+  const slots=compileInputs(intent.inputs);
   const columns=Object.entries(intent.select);
   need(!Object.hasOwn(intent.select,'trace') && columns.length>0 && columns.length<=24,'projection_size');
   const contracts=diagnosticContracts(), inputs=new Map();
@@ -53,15 +54,20 @@ export function compileProjection(raw) {
     const {input,fields}=catalogEntry(source);
     // The host may bind required scope arguments. The actual bound tool
     // validates the complete invocation before it can return an answer.
-    need(Object.keys(args).every(k=>Object.hasOwn(input.properties,k)) &&
-      z.fromJSONSchema({...input,required:[]}).safeParse(args).success,'invalid_arguments');
+    const literals={};
+    for (const [key,v] of Object.entries(args)) {
+      need(Object.hasOwn(input.properties,key),'invalid_arguments');
+      if (typeof v==='object' && !Array.isArray(v)) slots.checkArgument(v.input,input.properties[key]);
+      else literals[key]=v;
+    }
+    need(z.fromJSONSchema({...input,required:[]}).safeParse(literals).success,'invalid_arguments');
     if (portable.get(source)?.profile==='focus')
       need(guards.some(g=>g.field==='currency' && g.op==='eq' && /^[A-Z]{3}$/.test(g.value)),'currency_required');
     inputs.set(as,{...step,fields});
     need(guards.every(g=>!g.field.includes('[]')),'invalid_guard');
     for (const rule of [...where,...guards]) {
       const type=resolve(as,rule.field);
-      need(type===typeof rule.value && (rule.op==='eq'||type==='number'),'invalid_predicate');
+      need(type===slots.predicateType(rule.value) && (rule.op==='eq'||type==='number'),'invalid_predicate');
     }
     if (on) {
       const types=on.map(path=>resolve(as,path));
@@ -88,5 +94,5 @@ export function compileProjection(raw) {
     need(pinned.digest===saved.digest,'saved_digest_mismatch');
   }
   need(Buffer.byteLength(JSON.stringify(saved,null,2))+1<=32768,'saved_query_too_large');
-  return {ids,steps,projection,saved};
+  return {ids,steps,projection,saved,input:slots.finish()};
 }

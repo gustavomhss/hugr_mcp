@@ -44,6 +44,41 @@ limit: 25
 
 For project `store`, compilation took 50 seconds longer than its baseline. Some files grew by 30 bytes while the total stayed unchanged. The query selects these signals for investigation. It cannot tell whether the file changes caused the slowdown.
 
+## Reuse the same query with different inputs
+
+Which checkout had a deployment, slow responses and a high share of failed payments in the same window? The [threshold query](../../packages/runtime/providers/pilot/planner/examples/compose-thresholds.yaml) joins four portable measurements and includes sales for comparison. The operator sets two thresholds. From `packages/runtime`, use the [synthetic values](../../packages/runtime/examples/pilot/thresholds.json).
+
+```sh
+host="$PWD/examples/recipes/checkout.host.json"
+query="$PWD/providers/pilot/planner/examples/compose-thresholds.yaml"
+node bin/local-pilot.mjs plan "$host" "$query"
+saved="$(mktemp)"
+node bin/local-pilot.mjs save "$host" "$query" > "$saved"
+node bin/local-pilot.mjs run "$host" "$saved" --inputs "$PWD/examples/pilot/thresholds.json"
+```
+
+With `{"latencyMs":500,"failureShare":0.1}`, the synthetic checkout matches. Its p95 reached 720 ms and 20% of 20 terminal attempts failed. At a threshold of exactly 720 ms or 0.2, the strict greater-than filter excludes it. These signals alone cannot explain the drop in sales.
+
+Declare up to 16 required inputs. Use `{input: latencyMs}` in place of a whole `where` value or a scalar diagnostic argument such as `args: {minimumRequests: {input: sampleFloor}}`. A single input can feed several filters or arguments. Each reference must agree with the catalog type. For arguments the whole allowed domain must fit the diagnostic schema. The host still binds and enforces its own scope.
+
+| Type | Required constraints |
+| --- | --- |
+| `integer`, `number` | Inclusive `min` and `max` |
+| `string` | `enum` with 1–32 distinct nonempty strings |
+| `boolean` | Either JSON boolean |
+
+An optional `description` explains units or intent. No defaults, coercion or text interpolation. The saved digest covers input definitions, references and fixed literals. The values supplied at execution stay outside the saved file. Keep secrets out of all inputs. Fixed requirements, provider selection, keys, projection and limits stay under operator control. Only parameterize choices that callers may make. Keep mandatory constraints as literals.
+
+### Explore one snapshot over MCP
+
+Run `node bin/local-pilot.mjs serve "$host" "$saved"`. For a remote host, append the read allowance after the saved path. The same allowance goes before `--inputs` in a one-shot run. The input file is a UTF-8 JSON object with unique keys, up to 32 KiB.
+
+1. Inspect `smart_query_saved` through tool discovery or look at `inputSchema` in the plan. Call it with `{"latencyMs":500,"failureShare":0.1}`. Missing, extra or out-of-range inputs fail before collection.
+2. Call `smart_query_page` with `{"reportId":"<reportId>"}` from the summary. Include that ID and the returned cursor for subsequent pages.
+3. Call `smart_query_saved` with `{"latencyMs":800,"failureShare":0.1}`. Expect zero matches. A successful change replaces the report and invalidates old IDs and cursors. Unchanged inputs keep the current report. Wait for each summary before sending the next one.
+
+The first valid call collects once. Filter changes reuse diagnostic answers. Argument changes recalculate affected answers locally. `providerReads` counts the shared collection once across the session, so do not add this figure across reports. The session expires five minutes after collection or sooner if the evidence expires. Changing inputs does not refresh evidence. A new CLI process starts a new session.
+
 ## Combine provider answers
 
 The [route declaration](../../packages/runtime/providers/pilot/planner/examples/compose-routes.yaml) uses four diagnostic answers across three providers.
@@ -57,12 +92,12 @@ The [MCP test](../../packages/runtime/providers/pilot/host/compose.test.mjs) sup
 ### Authoring rules
 
 - `catalog` lists the public source IDs and [portable measurements](portable.md). Pass one ID to see its published input schema and projectable scalar fields. A path such as `rows[].stage` refers to a single row in a collection. `find` searches selected IDs and fields alongside the curated capabilities. A catalog listing grants no access.
-- Give each entry in `from` a unique `as` name and a registered `source`. Optional `args` are literal diagnostic arguments. The host supplies authorized projects, accounts, provider options and credentials through a normal [provider selection](../../packages/runtime/providers/README.md). Set `bindScope: true` when the host should bind scope arguments. The bound diagnostic enforces actual arguments at invocation. Automatic history, scheduled refresh and isolated provider sessions are outside this launcher.
+- Give each entry in `from` a unique `as` name and a registered `source`. Optional `args` accept literals and declared scalar inputs. The host supplies authorized projects, accounts, provider options and credentials through a normal [provider selection](../../packages/runtime/providers/README.md). Set `bindScope: true` when the host should bind scope arguments. The bound diagnostic enforces actual arguments at invocation. Automatic history, scheduled refresh and isolated provider sessions are outside this launcher.
 - `require` applies to scalar answer fields before filtering. A failed or unknown requirement withholds matches. Use it for diagnostic-specific completeness conditions. `where` filters by `eq`, numeric `gt` or numeric `lt`. All predicates on one alias apply to the same row. Reference one array per alias. A second alias can address another array in the same answer.
 - `on` lists one to eight fields for exact equality in order. The first keyed alias drives the inner join and may contain repeated keys. By default later keyed aliases must have at most one qualifying row per key. Use the explicit many-to-many mode below to retain duplicates. Missing or ambiguous keys withhold all rows and report a gap. Unmatched valid keys produce no match. Multiple arrays require explicit keys. Scalar inputs without keys supply context. Without any arrays or keys, matching scalar answers produce one projected row.
 - Map aliases to the same real identity, scope, units and time basis before joining. Include tenant and time in a compound key when needed. Matching types and values alone cannot verify those semantics. For shared event histories and ordered gaps, use [application correlation](applications.md).
 - `select` names up to 24 typed columns. Values come from public answer paths only. Missing optional values are null. The reserved `trace` column gives zero-based source row offsets per alias, or null for scalar answers. Each source receipt carries the diagnostic ID, collection time and evidence and result digests.
-- `limit` sets a page size of 1–100, also bounded by bytes. `run` prints the summary and first page with `hasMore`. For all pages, use `serve`, call `smart_query_saved` and then `smart_query_page` with each returned cursor. A session reuses one snapshot for at most five minutes, subject to earlier evidence expiry. A failed collection needs a new session.
+- `limit` sets a page size of 1–100, also bounded by bytes. `run` prints the summary and first page with `hasMore`. For queries without inputs, use `serve`, call `smart_query_saved` and then `smart_query_page` with each returned cursor. A session reuses one snapshot for at most five minutes, subject to earlier evidence expiry. A failed collection needs a new session.
 - `plan` and `save` make no provider calls. A saved query pins the declaration and input/output contracts. It contains any literal arguments and filters, so treat it as private. Authorization is rechecked on reuse. Append a read allowance for remote sources. Default zero, maximum 192 across the query and at most 32 times the number of remote sources in total. Provider usage may incur costs.
 
 ## Retain every matching combination

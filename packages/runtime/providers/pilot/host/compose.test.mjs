@@ -240,3 +240,144 @@ test('three-way expansion is lazy, bounded, stable, and limited to exact compoun
   y.answer.rows[0].label=null;
   assert.equal(project(compiled,[x,x,y],0).summary.matchedRows,null);
 });
+
+test('MCP publishes a pinned input schema, rejects bad values before reads and refilters the same snapshot',async()=>{
+  const {q,raw,deps,counter}=routes();
+  q.inputs={threshold:{type:'integer',min:0,max:500,description:'Minimum exclusive sample count'}};
+  q.from[1].where[0].value={input:'threshold'};
+  const candidate=preparePilot(raw,q,3,deps);
+  const saved=candidate.save();
+  const run=preparePilot(raw,saved,3,deps).open();
+  const server=createLocalServer(run.tools);
+  const client=new Client({name:'thresholds',version:'1'});
+  const [left,right]=InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(right); await client.connect(left);
+    const tools=(await client.listTools()).tools;
+    const schema=tools.find(t=>t.name==='smart_query_saved').inputSchema;
+    assert.equal(schema.properties.threshold.maximum,500);
+    assert.deepEqual(schema.required,['threshold']);
+    assert.deepEqual(schema.properties,candidate.plan.inputSchema.properties);
+    const call=args=>client.callTool({name:'smart_query_saved',arguments:args});
+    for (const args of [{},{threshold:'1'},{threshold:501},{threshold:0.5},{threshold:-1},{threshold:0,host:'x'}])
+      assert.equal((await call(args)).isError,true);
+    assert.equal(counter.length,0);
+    const first=await result(call({threshold:0}));
+    assert.equal(first.matchedRows,1);
+    const second=await result(call({threshold:1}));
+    assert.equal(second.matchedRows,0);
+    assert.notEqual(second.reportId,first.reportId);
+    assert.equal(first.digest,saved.digest);
+    assert.equal(second.digest,first.digest);
+    assert.deepEqual(await result(call({threshold:1})),second);
+    assert.equal(counter.length,3);
+    const page=reportId=>client.callTool({name:'smart_query_page',arguments:{reportId}});
+    assert.equal((await page(first.reportId)).isError,true);
+    assert.equal((await result(page(second.reportId))).total,0);
+  } finally { run.close(); await client.close(); await server.close(); }
+});
+
+test('changing a bound diagnostic argument recalculates from the same Vercel data within host scope',async()=>{
+  const {examples}=await import('../../vercel.examples.mjs');
+  const source='vercel/canary_health_snapshot';
+  const {options,now,mock}=examples[source];
+  const raw={version:1,bindScope:true,sources:[{id:source,options,connection:{}},build().sources[0]]};
+  const q={operation:'compose',inputs:{minimum:{type:'integer',min:1,max:1000}},
+    from:[{as:'rollout',source,args:{minimumRequests:{input:'minimum'}}},
+      {as:'files',source:raw.sources[1].id}],select:{result:'rollout.comparison',project:'files.project'},limit:2};
+  let reads=0;
+  const deps={env:{VERCEL_TOKEN:'synthetic'},clock:()=>now*1000,async fetchImpl(url) {
+    reads++;
+    const {body,headers}=await mock({path:url.pathname});
+    return Response.json(body,{headers});
+  }};
+  const run=preparePilot(raw,q,8,deps).open();
+  const check=async minimum=>{
+    const {reportId}=await result(invoke(run,'smart_query_saved',{minimum}));
+    return (await result(invoke(run,'smart_query_page',{reportId}))).rows[0].result;
+  };
+  const first=await check(100);
+  const count=reads;
+  assert.ok(count>0);
+  assert.notEqual(await check(300),first);
+  assert.equal(reads,count);
+  run.close();
+  for (const definition of [{type:'number',min:1,max:1000},{type:'integer',min:0,max:1000},
+    {type:'integer',min:1,max:16_000_001},{type:'boolean'}]) {
+    q.inputs.minimum=definition;
+    assert.throws(()=>preparePilot(raw,q,8,deps),/incompatible_argument/);
+  }
+});
+
+function filtered() {
+  const q=example('many');
+  q.inputs={stage:{type:'string',enum:['compile','install']},complete:{type:'boolean'}};
+  q.from[0].where=[{field:'rows[].stage',op:'eq',value:{input:'stage'}}];
+  q.from[1].where=[{field:'complete',op:'eq',value:{input:'complete'}}];
+  q.limit=1;
+  return q;
+}
+
+test('a report and its continuation stay paired through input changes, rejection and reuse',async()=>{
+  const run=preparePilot(build(),filtered()).open();
+  const call=(stage,complete=true)=>invoke(run,'smart_query_saved',{stage,complete});
+  const {reportId}=await result(call('compile'));
+  const page=args=>invoke(run,'smart_query_page',args);
+  const first=await result(page({reportId}));
+  assert.ok(first.next);
+  assert.equal(first.rows[0].stage,'compile');
+  assert.equal((await call('download')).isError,true);
+  assert.equal((await call('compile','true')).isError,true);
+  assert.equal((await result(page({reportId,cursor:first.next}))).next,null);
+  const next=await result(call('install'));
+  assert.equal((await page({reportId})).isError,true);
+  assert.equal((await page({reportId:next.reportId,cursor:first.next})).isError,true);
+  assert.equal((await result(page({reportId:next.reportId}))).rows[0].stage,'install');
+  assert.equal((await result(call('install',false))).matchedRows,0);
+  assert.notEqual((await result(call('compile'))).reportId,reportId);
+  run.close();
+  assert.equal((await call('compile')).isError,true);
+});
+
+test('the saved digest covers input domains, slots cannot change fixed policy or grammar',()=>{
+  const saved=preparePilot(build(),filtered()).save();
+  saved.intent.inputs.stage.enum.push('download');
+  assert.throws(()=>preparePilot(build(),saved),/saved_digest_mismatch/);
+  for (const edit of [
+    q=>q.inputs.stage.enum=[],q=>q.inputs.stage.enum.push('compile'),q=>q.inputs.stage={type:'boolean'},
+    q=>q.inputs.stage={type:'integer',min:4,max:2},q=>q.inputs.extra={type:'boolean'},
+    q=>q.inputs.complete.default=true,q=>q.from[0].where[0].value={input:'missing'},
+    q=>q.from[0].where[0].value.extra='x',q=>q.from[1].require[0].value={input:'complete'},
+    q=>q.from[0].source={input:'stage'},q=>q.select.project={input:'stage'},
+    q=>q.join.maxRows={input:'stage'},q=>q.from[0].on=[{input:'stage'}],
+  ]) {
+    const q=filtered(); edit(q);
+    assert.throws(()=>preparePilot(build(),q),undefined,String(edit));
+  }
+});
+
+test('re-evaluation cannot extend the original five-minute snapshot lifetime',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()});
+  const run=preparePilot(build(),filtered()).open();
+  const call=stage=>invoke(run,'smart_query_saved',{stage,complete:true});
+  await result(call('install'));
+  t.mock.timers.tick(299999);
+  const {reportId}=await result(call('compile'));
+  t.mock.timers.tick(1);
+  assert.equal((await invoke(run,'smart_query_page',{reportId})).isError,true);
+  assert.equal((await call('install')).isError,true);
+});
+
+test('overlapping calls cannot duplicate a collection or replace an in-flight report',async()=>{
+  const {q,raw,deps,counter}=routes();
+  q.inputs={minutes:{type:'integer',min:0,max:10}};
+  q.from[3].where[0].value={input:'minutes'};
+  const run=preparePilot(raw,q,3,deps).open();
+  const call=minutes=>invoke(run,'smart_query_saved',{minutes});
+  const first=call(0);
+  assert.equal((await call(1)).isError,true);
+  assert.equal((await result(first)).matchedRows,1);
+  assert.equal((await result(call(1))).matchedRows,0);
+  assert.equal(counter.length,3);
+  run.close();
+});
