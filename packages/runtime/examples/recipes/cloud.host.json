@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "profile": "focus",
+  "synthetic": true,
+  "scope": "checkout:compute",
+  "equivalentWorkloadAttested": true,
+  "currency": "USD",
+  "before": [
+    1704067200,
+    1704153600
+  ],
+  "after": [
+    1704153600,
+    1704240000
+  ],
+  "sources": {
+    "aws": {
+      "file": "focus-aws.json",
+      "account": "aws-demo-account",
+      "resource": "aws-demo-resource",
+      "coverage": "complete",
+      "confirmedZero": []
+    },
+    "azure": {
+      "file": "focus-azure.json",
+      "account": "azure-demo-account",
+      "resource": "azure-demo-resource",
+      "coverage": "complete",
+      "confirmedZero": []
+    }
+  },
+  "bindings": {
+    "before": [
+      "aws",
+      "before"
+    ],
+    "after": [
+      "azure",
+      "after"
+    ]
+  }
+}

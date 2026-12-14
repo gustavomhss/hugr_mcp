@@ -67,10 +67,19 @@ try {
     "unused_source",
     "unrelated_check",
     "scope_mismatch",
+    "missing_period",
+    "incompatible_currency",
+    "incompatible_window",
+    "conflicting_evidence",
+    "amount_overflow",
     "malformed_row",
     "budget_exceeded",
   ];
-  const reason = known.includes(error.code) ? error.code : "invalid_setup";
+  const reason = known.includes(error.code)
+    ? error.code
+    : known.includes(error.message)
+      ? error.message
+      : "invalid_setup";
   console.error("Smart Query failed (" + reason + "). " + usage);
   process.exitCode = 1;
 }

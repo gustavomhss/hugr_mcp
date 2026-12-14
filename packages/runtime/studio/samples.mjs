@@ -39,6 +39,10 @@ export async function makeSamples() {
         let bytes = await readFile(path);
         if (scenario && src !== "csv") {
           const records = JSON.parse(bytes);
+          if (key === "cloud") {
+            if (scenario === 1) records.periods.after.coverage = "partial";
+            else records.periods.after.records = [];
+          }
           if (src === "json") {
             if (scenario === 1) records[3].numerator--;
             else records.pop();

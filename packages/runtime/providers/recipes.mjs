@@ -5,6 +5,7 @@ import {
   paymentHost,
   paymentSource,
 } from "./recipe-payments.mjs";
+import { focusCatalog, focusHost, focusSource } from "./recipe-focus.mjs";
 import { z } from "zod";
 import { resolve } from "node:path";
 import { loadBytes } from "./files.mjs";
@@ -72,7 +73,7 @@ export const catalog = format.options
     name: collectors[sourceId(provider)].name,
     ...semantic,
   }))
-  .concat(paymentCatalog);
+  .concat(paymentCatalog, focusCatalog);
 
 export async function readDocument(file) {
   const bytes = await loadBytes(file, 32768);
@@ -87,7 +88,7 @@ export function planRecipe(
   now = Math.floor(Date.now() / 1000),
 ) {
   const r = recipeSchema.safeParse(raw),
-    h = z.union([hostSchema, paymentHost]).safeParse(selection);
+    h = z.union([hostSchema, paymentHost, focusHost]).safeParse(selection);
   need(r.success, "invalid_recipe");
   need(h.success, "invalid_host");
   const recipe = r.data,
@@ -95,6 +96,14 @@ export function planRecipe(
   const { scope, before, after, cohorts } = host;
   const sources = new Map();
   for (const [provider, source] of Object.entries(host.sources)) {
+    if (host.profile === "focus") {
+      need(
+        recipe.steps.length === 1 && recipe.steps[0].op === "compare",
+        "invalid_step",
+      );
+      sources.set(provider, focusSource(provider, host, now));
+      continue;
+    }
     if (host.profile === "payments") {
       sources.set(provider, paymentSource(provider, host, now));
       continue;
@@ -194,6 +203,23 @@ const resultSchema = z.strictObject({
   ),
 });
 
+// Keep the existing count and order contracts intact. FOCUS costs can be signed.
+const costResult = resultSchema.extend({
+  unit: z.literal("microcurrency"),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  inputs: z.array(
+    resultSchema.shape.inputs.element.extend({ value: z.int().nullable() }),
+  ),
+  analysis: z.array(
+    z.strictObject({
+      tool: z.string(),
+      basis: z.literal("BilledCost"),
+      category: z.literal("Usage"),
+      equivalence: z.literal("host_attested"),
+    }),
+  ),
+});
+
 export async function snapshot(raw, selection, directory) {
   const { recipe, host, bindings, sources, declarations, summary } = planRecipe(
     raw,
@@ -230,7 +256,8 @@ export async function snapshot(raw, selection, directory) {
     ]),
   );
   const decision = decide(recipe, bindings, projected, observations);
-  const findings = resultSchema.parse({
+  const schema = host.profile === "focus" ? costResult : resultSchema;
+  const findings = schema.parse({
     synthetic: host.synthetic,
     recipeSha256: summary.recipeSha256,
     populationSha256: summary.populationSha256,
@@ -249,12 +276,14 @@ export async function snapshot(raw, selection, directory) {
     id: "recipes/" + recipe.id,
     name: "sq_" + recipe.id,
     input: z.strictObject({}),
-    findings: resultSchema,
+    findings: schema,
     description:
       (host.synthetic ? "Synthetic example. " : "") +
-      (host.profile === "payments"
-        ? "Check the face value of selected fully paid one-time BRL orders by creation time. No settlement or revenue inference."
-        : "Compare completed work counts. Conflicts or evidence gaps block the conclusion. Rates are per source. No causal inference."),
+      (host.profile === "focus"
+        ? "Compare selected Usage BilledCost in millionths of the billing currency. Host-attested resource mapping. No causal savings or total invoice inference."
+        : host.profile === "payments"
+          ? "Check the face value of selected fully paid one-time BRL orders by creation time. No settlement or revenue inference."
+          : "Compare completed work counts. Conflicts or evidence gaps block the conclusion. Rates are per source. No causal inference."),
     run: async () => findings,
   });
 }

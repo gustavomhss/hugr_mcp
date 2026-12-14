@@ -750,3 +750,40 @@ article h2 {
 .viewer {
   min-width: 0;
 }
+
+.bottom {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+#shareExample {
+  margin-right: auto;
+  font-size: 14px;
+}
+#error,
+#alert {
+  overflow-wrap: anywhere;
+}
+#alert:not([hidden]) {
+  color: #873920;
+  margin: 16px 0;
+}
+@media (max-width: 500px) {
+  .values strong {
+    font-size: 17px;
+  }
+}
+
+.contribute {
+  margin-top: 24px;
+  font-size: 15px;
+}
+.contribute a {
+  color: var(--blue);
+  font-weight: 570;
+  display: inline-block;
+}
+.contribute small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}

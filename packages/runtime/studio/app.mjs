@@ -1,5 +1,8 @@
 import {
   metrics,
+  exampleFromHash,
+  exampleHash,
+  formatValue,
   names,
   library,
   simulate,
@@ -118,10 +121,13 @@ function update() {
  )}</select></div></div>`,
     )
     .join("");
-  $("checkRow").hidden = !comparing;
-  $("only").hidden = comparing;
-  $("only").textContent =
-    metric === "orders"
+  const cloud = metric === "cloud";
+  $("reconcile").disabled = cloud;
+  $("checkRow").hidden = !comparing || cloud;
+  $("only").hidden = comparing && !cloud;
+  $("only").textContent = cloud
+    ? "Compare consecutive days for the same mapped workload. Different cloud bills cannot verify each other."
+    : metric === "orders"
       ? "Check both sources against the same set of orders."
       : "Compare the same recent interval in both exports.";
   $("verify").checked = verify;
@@ -131,8 +137,6 @@ function update() {
   );
   preview();
 }
-const format = (x, currency) =>
-  x === null ? "Unknown" : currency ? "R$" + (x / 100).toFixed(2) : String(x);
 function preview() {
   const { metric, first, second, op, scenario } = config;
   const compare = op === "compare",
@@ -148,7 +152,7 @@ function preview() {
   const blocked = delta === null;
   for (const b of document.querySelectorAll("[data-view]"))
     b.setAttribute("aria-pressed", b.dataset.view === view);
-  const v = (x) => format(x, currency);
+  const v = (x) => formatValue(x, result.unit, currency);
   let outcome = blocked
     ? status === "conflict"
       ? "Records disagree"
@@ -162,10 +166,18 @@ function preview() {
         (compare
           ? financial
             ? " in paid orders"
-            : " completions"
+            : metric === "cloud"
+              ? " in usage charges"
+              : " completions"
           : " difference");
   let note;
-  if (blocked) {
+  if (metric === "cloud") {
+    note = blocked
+      ? scenario === 1
+        ? "The later export is partial. A subtotal cannot establish the change."
+        : "The later export has no usage rows. Zero cost has not been confirmed."
+      : "Billed usage for one mapped resource each day. A change in workload or rates could explain the difference.";
+  } else if (blocked) {
     note =
       status === "conflict"
         ? "The exports report different totals. Check the later period before drawing a conclusion."
@@ -192,7 +204,7 @@ function preview() {
       delta === 0
         ? "The latest totals agree. This check does not establish that individual rows match."
         : "The latest counts differ. Inspect the source rows before using either total.";
-  if (!blocked && scenario && !config.verify && compare) {
+  if (metric !== "cloud" && !blocked && scenario && !config.verify && compare) {
     const affected = financial
       ? scenario === 1
         ? second === "abacatepay"
@@ -275,7 +287,15 @@ function show(action) {
       : "Export recipe";
   $("body").innerHTML = importing
     ? '<p>Choose a Studio recipe or paste its JSON. Only the recipe is read. The preview uses synthetic records.</p><input type="file" id="file" accept=".json,application/json" aria-label="Recipe file"><textarea id="paste" spellcheck="false" aria-label="Recipe JSON" placeholder="Paste recipe JSON" required></textarea>'
-    : `<p>${saving ? "Save this question to your local Exchange. It will reopen with sample sources." : "Share the question and its checks. Source bindings, host settings and records stay out of the file."}</p><label for="name">Recipe ID</label><input id="name" value="${esc(config.id)}" maxlength="32" required spellcheck="false"><small>Start with a lowercase letter. Use a–z, digits and underscores.</small>`;
+    : `<p>${saving ? "Save this question to your local Exchange. It will reopen with sample sources." : "The file includes your ID, question and checks. Leave private details out of the ID. Source bindings and records stay local."}</p><label for="name">Recipe ID</label><input id="name" value="${esc(config.id)}" maxlength="32" required spellcheck="false"><small>Start with a lowercase letter. Use a–z, digits and underscores.</small>`;
+  $("shareExample").hidden =
+    action !== "export" || !["https:", "http:"].includes(location.protocol);
+  if (!$("shareExample").hidden) {
+    const note = document.createElement("p");
+    note.textContent =
+      "The example link works for people with access to this Studio host. Your ID and source choices stay private.";
+    $("body").append(note);
+  }
   $("submit").textContent = importing
     ? "Open in Studio"
     : saving
@@ -349,6 +369,16 @@ $("prompt").onsubmit = (e) => {
       "Unsupported recipe. Import an unchanged Studio v1 structure, without host data.";
   }
 };
+$("shareExample").onclick = async () => {
+  const url = new URL(location.origin + location.pathname);
+  url.hash = exampleHash(config);
+  try {
+    await navigator.clipboard.writeText(url.href);
+    $("error").textContent = "Example link copied.";
+  } catch {
+    $("error").textContent = url.href;
+  }
+};
 $("close").onclick = () => $("modal").close();
 document.onclick = async (e) => {
   const b = e.target.closest("button");
@@ -370,6 +400,10 @@ document.onclick = async (e) => {
 };
 $("metric").onchange = (e) => {
   config.metric = e.target.value;
+  if (config.metric === "cloud") {
+    config.op = "compare";
+    config.verify = false;
+  }
   config.scenario = 0;
   [config.first, config.second] = metrics[config.metric].sources;
   selectTemplate();
@@ -412,9 +446,16 @@ $("verify").onchange = (e) => {
   update();
 };
 $("search").oninput = $("filter").onchange = cards;
-window.onhashchange = () => {
+function route() {
+  const item = exampleFromHash(location.hash);
+  if (item) use(item);
+  $("alert").hidden = !location.hash.startsWith("#recipe=") || !!item;
+  $("alert").textContent = $("alert").hidden
+    ? ""
+    : "Unknown recipe. Choose an example in Exchange.";
   render();
   window.scrollTo(0, 0);
-};
+}
+window.onhashchange = route;
 use(library[0]);
-render();
+route();

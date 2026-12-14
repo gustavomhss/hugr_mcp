@@ -3,6 +3,12 @@ import { parseUniqueJSON } from "../providers/candidates/01-data/json.mjs";
 import { need } from "../providers/candidates/01-data/composer.mjs";
 
 export const metrics = {
+  cloud: {
+    name: "Cloud usage cost",
+    capability: "cost.selected_resource_usage_billed.v1",
+    sources: ["aws", "azure"],
+    cases: ["Complete exports", "Partial export", "Empty export"],
+  },
   orders: {
     name: "Paid order value",
     capability: "commerce.order.fully_paid_face_value.v1",
@@ -17,6 +23,8 @@ export const metrics = {
   },
 };
 export const names = {
+  aws: "AWS",
+  azure: "Azure",
   stripe: "Stripe",
   abacatepay: "AbacatePay",
   csv: "CSV",
@@ -75,6 +83,15 @@ export const library = [
     description:
       "Compare counts and inspect the rate at the original mix of cohorts.",
   },
+  {
+    id: "cloud_cost",
+    metric: "cloud",
+    op: "compare",
+    verify: false,
+    title: "How did billed usage change after a cloud move?",
+    description:
+      "Compare AWS and Azure usage charges for one mapped workload over two days.",
+  },
 ];
 export function recipeFor({ metric, op, verify, id }) {
   need(
@@ -83,6 +100,7 @@ export function recipeFor({ metric, op, verify, id }) {
       !["constructor", "prototype"].includes(id),
     "invalid_id",
   );
+  need(metric !== "cloud" || (op === "compare" && !verify), "invalid_step");
   const cap = metrics[metric].capability;
   const [left, right] =
     op === "reconcile"
@@ -176,4 +194,33 @@ export function simulate(config, samples) {
     result,
     analysis: selected.map((src) => sample[src].analysis),
   };
+}
+
+// Share only the canonical template, never a custom ID or a host selection.
+export function exampleHash(config) {
+  const item = library.find(
+    (x) =>
+      x.metric === config.metric &&
+      x.op === config.op &&
+      x.verify === config.verify,
+  );
+  need(item, "unsupported_shape");
+  return "#recipe=" + item.id;
+}
+export function exampleFromHash(hash) {
+  return library.find((x) => hash === "#recipe=" + x.id);
+}
+export function formatValue(x, unit, currency) {
+  if (x === null) return "Unknown";
+  if (unit === "count") return String(x);
+  const digits = unit === "microcurrency" ? 6 : 2;
+  const raw = String(Math.abs(x)).padStart(digits + 1, "0");
+  const fraction = raw.slice(-digits).replace(/0+$/, "").padEnd(2, "0");
+  return (
+    (x < 0 ? "−" : "") +
+    (currency === "BRL" ? "R$" : currency + " ") +
+    raw.slice(0, -digits) +
+    "." +
+    fraction
+  );
 }

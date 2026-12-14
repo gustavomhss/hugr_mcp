@@ -132,3 +132,17 @@ test("Standalone HTML bundles the browser runtime without host files", async (t)
   assert.ok(code.includes("commerce.order.fully_paid_face_value.v1"));
   new Script(code);
 });
+
+test("Both clouds withhold changes on partial and empty later exports", () => {
+  const entry = library.find((x) => x.metric === "cloud");
+  for (const first of metrics.cloud.sources)
+    for (const second of metrics.cloud.sources)
+      for (const scenario of [1, 2]) {
+        const { result } = simulate(
+          { ...entry, first, second, scenario },
+          samples,
+        );
+        assert.equal(result.status, "inconclusive");
+        assert.equal(result.delta, null);
+      }
+});
