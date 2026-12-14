@@ -184,7 +184,7 @@ function update() {
   $("checkRow").hidden = !comparing || cloud;
   $("only").hidden = comparing && !cloud;
   $("only").textContent = cloud
-    ? "Compare consecutive days for the same mapped workload. Different cloud bills cannot verify each other."
+    ? "Compare adjacent periods for the same mapped workload. Different cloud bills cannot verify each other."
     : metric === "orders"
       ? "Check both sources against the same set of orders."
       : live

@@ -1,8 +1,8 @@
 import { recipeFor, formatValue, names } from "./model.mjs";
 import { signals } from "../providers/coincidence.mjs";
 import { checkoutView } from "./checkout.mjs";
-import { mark } from "./diagram.mjs";
-import { fields, sourcesFor, selection } from "./selection.mjs";
+import { mark, diagram } from "./diagram.mjs";
+import { fields, sourcesFor, selection, liveName } from "./selection.mjs";
 
 const env = {
   stripe: "STRIPE_SECRET_KEY",
@@ -98,14 +98,16 @@ function formHTML(c) {
   <form id="selection" autocomplete="off" spellcheck="false">
   <section>${grid(
     input("scope", "Scope alias", "store"),
-    checkout || paid
+    paid || entries.some(([k]) => k === "failures")
       ? choose("mode", "Payment records", [
           ["test", "Test mode"],
           ["live", "Production"],
         ])
       : c.metric === "cloud"
         ? input("currency", "Billing currency", "USD", 'pattern="[A-Z]{3}"')
-        : input("cohorts", "Cohorts", "fast, slow"),
+        : checkout
+          ? ""
+          : input("cohorts", "Cohorts", "fast, slow"),
   )}
   ${grid(date("end", "End of later period · UTC"), number("minutes", "Minutes per period"))}
   <small id="interval"></small>
@@ -149,7 +151,14 @@ const errors = {
 };
 function showReport(root, r, c) {
   const when = iso(r.collection.asOf).replace("T", " ") + " UTC";
-  root.innerHTML = `<div class="liveHead"><h2>API result</h2><small>Collected ${when}</small></div>`;
+  const periods = r.checks
+    ? [r.before, r.after]
+    : r.inputs.map((i) => i.window);
+  const range = [...new Set(periods.flat())]
+    .sort((a, b) => a - b)
+    .map((t) => iso(t).replace("T", " "))
+    .join(" → ");
+  root.innerHTML = `<div class="liveHead"><h2>API result</h2><small>Collected ${when}</small><small>${range} UTC</small></div>`;
   if (r.checks)
     root.insertAdjacentHTML("beforeend", checkoutView(r, null, "answer"));
   else {
@@ -162,10 +171,25 @@ function showReport(root, r, c) {
         : (c.op === "compare" ? "Change · " : "Difference · ") +
           (r.delta > 0 ? "+" : "") +
           fmt(r.delta);
+    const step = r.steps.find((s) => s.as === r.output);
+    const value = (role) => fmt(r.inputs.find((i) => i.role === role).value);
+    const note =
+      r.delta === null
+        ? "Review coverage and cross-checks before interpreting the values."
+        : c.op === "reconcile"
+          ? "Second source minus first. Equal totals alone cannot establish a row-by-row match."
+          : c.metric === "orders"
+            ? "Later minus earlier, by order creation time. This measures fully paid orders only."
+            : c.metric === "shop"
+              ? "Later minus earlier, across the selected cohorts."
+              : "Later minus earlier, using billed usage for the mapped workload.";
+    root.insertAdjacentHTML(
+      "beforeend",
+      `<div class="answer"><div class="visual">${diagram(liveName(c.first), liveName(c.second), c.op, r.delta === null)}
+      <div class="values"><strong>${value(step.left)}</strong><strong>${value(step.right)}</strong></div></div>
+      <div class="outcome ${r.delta === null ? "blocked" : ""}"><h2>${outcome}</h2><p>${note}</p></div></div>`,
+    );
     const summary = document.createElement("section");
-    const h = document.createElement("h2");
-    h.textContent = outcome;
-    summary.append(h);
     for (const input of r.inputs) {
       const item = document.createElement("div");
       item.className = "proofline";

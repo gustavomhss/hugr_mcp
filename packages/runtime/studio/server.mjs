@@ -46,6 +46,9 @@ async function read(req) {
 
 export async function startStudio(html, deps = {}) {
   const key = nonce();
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map(([, code]) => "'sha256-" + createHash("sha256").update(code.replace(/\r\n?/g, "\n")).digest("base64") + "'")
+    .join(" ");
   let review,
     running = false;
   const server = createServer(
@@ -62,7 +65,7 @@ export async function startStudio(html, deps = {}) {
           "X-Content-Type-Options": "nosniff",
           "Cross-Origin-Resource-Policy": "same-origin",
           "Content-Security-Policy":
-            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            `default-src 'none'; script-src ${scripts || "'none'"}; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
         });
         res.end(typeof value === "string" ? value : JSON.stringify(value));
       };

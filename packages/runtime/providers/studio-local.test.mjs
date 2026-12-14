@@ -138,7 +138,7 @@ test("Operational checkout subsets work without orders, postings or payment veri
 const question = templates.find((t) => t.id === "verified_change");
 const config = { ...question, first: "csv", second: "json" };
 const body = { recipe: recipeFor(config), host: selection(config, values()) };
-async function session(t, html = "<p>Local</p>") {
+async function session(t, html = "<p>Local</p>", expectedPeriod = 300) {
   const calls = [];
   const secret = "private-secret";
   const { server, url } = await startStudio(html, {
@@ -151,12 +151,20 @@ async function session(t, html = "<p>Local</p>") {
     fetchImpl: async (url, init) => {
       calls.push(url.host);
       assert.equal(init.headers.authorization, "Bearer " + secret);
+      const query =
+        init.method === "POST"
+          ? JSON.parse(init.body).variables
+          : Object.fromEntries(url.searchParams);
+      const start = Number(query.start),
+        period = (Number(query.end) - start) / 2;
+      assert.equal(query.scope, "store");
+      assert.equal(period, expectedPeriod);
       const rows = ["slow", "fast"].flatMap((cohort) =>
         [0, 1].map((i) => ({
           id: cohort + i,
           scope: "store",
           cohort,
-          at: end - 600 + i * 300,
+          at: start + i * period,
           numerator: i ? 42 : 59,
           denominator: 100,
         })),
@@ -289,7 +297,7 @@ if (
       if (!form.checkValidity()) throw Error();
       const observe = new MutationObserver(() => {
         if (el("feedback").className === "problem") {
-          stage("problem");
+          stage("problem-" + el("feedback").textContent.slice(0, 100));
           observe.disconnect();
           return;
         }
@@ -321,6 +329,7 @@ if (
     const { url, calls } = await session(
       t,
       html + "<script>(" + exercise.toString() + ")()</script>",
+      86400,
     );
     for (const width of [1280, 390]) {
       const dir = await mkdtemp(join(tmpdir(), "studio-browser-"));
