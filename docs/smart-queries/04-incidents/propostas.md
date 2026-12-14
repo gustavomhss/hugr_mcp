@@ -65,7 +65,7 @@ Cutoff 12h00 UTC. Snapshot: impacto **reportado** = 0 no instante da observaçã
 
 Contraexemplo adicional: impacto comprovado até 11h52, depois operacional por 480 s. Agora é sustentado que a recuperação ficou aquém do limiar, não apenas inconclusivo por lacuna. Ambos impedem recomendar encerramento; razões e próximo passo distintos. Se um gate requerido ainda relata impacto, a decisão é manter, mesmo com histórico anterior estável.
 
-**Reprodução no contrato atual:** pagerduty_recovery_stability, modo histórico, minimumStableMinutes=15, cutoff=12h00, historicalServiceIds e intervals explícitos, servicesComplete e historyComplete conforme cobertura. findings.answer.services[].continuousSeconds, observedOperationalSince, uncertainIntervals, decision e currentImpact permitem reproduzir a cauda e a incerteza. O modo apenas current_impacts retorna currentImpacts.count e recovery unknown; não fabricar history. pd_shift_ack_deadlines permite obter transfers[].state, requestedAt, acknowledgedAt, ageSeconds, responseSeconds e lateSeconds para o repasse. Não há vínculo automático entre esse transfer e incident, nem um contrato existente que combine os dois gates; exige mapping B. Nenhum valor acima foi coletado de uma conta real.
+**Reprodução no contrato atual:** pagerduty_recovery_stability, modo histórico, minimumStableMinutes=15, cutoff=12h00, historicalServiceIds e intervals explícitos, servicesComplete e historyComplete conforme cobertura. findings.answer.services[].continuousSeconds, observedOperationalSince, uncertainIntervals, decision e currentImpact permitem reproduzir a cauda e a incerteza. O modo apenas current_impacts retorna currentImpacts.count e recovery unknown; não fabricar history. pd_shift_ack_deadlines permite obter transfers[].state, requestedAt, acknowledgedAt, ageSeconds, responseSeconds e lateSeconds para o repasse. Não há vínculo automático entre esse transfer e incident, nem um contrato existente que combine os dois gates; exige mapping B. Nenhum valor acima foi coletado de uma conta real. O próprio analisador histórico atual só retorna decision=stable quando historyComplete é verdadeiro, existe impacto anterior certificado e a cauda atinge o limiar. Sem impacto anterior documentado, continuousSeconds pode ser positivo enquanto decision permanece inconclusive. Por isso a variante contínua do controle demonstra elegibilidade sob política explícita requirePriorImpact=false (normalidade sustentada, não prova de transição de recuperação). Quando requirePriorImpact=true, ausência de impacto anterior torna a decisão composta inconclusiva. A variante positiva inclui, além do zero reportado, estado not_impacted explícito de todos os membros requeridos; a lista de impactos vazia sozinha não atesta status por membro.
 
 ## 3. Contrato transversal proposto — OPS spec 1
 
@@ -104,31 +104,36 @@ Limites existentes do motor: seleção explícita até 38 fontes/processo; 32 le
 
 Retirar snapshot perde teste do relato atual; retirar história perde gate de continuidade; retirar monitor exigido perde verificação independente. ACK não altera gate técnico: aparece somente quando ligado e útil ao IC, delegado a OPS-10 se não. Se histórico e ponto divergem, não reconciliar pelo mais conveniente: impacto atual reportado impede recomendar revisão, mas não data a recaída. Monitor positivo independente impede revisão; monitor verde não apaga lacuna do PD. Não prometer saúde de dependências ou transações fora dos gates. 
 
-**Contrato específico 1:** requiredServices, membershipCoverage, historyCoverage, perServiceEvidence, currentPoint, optional monitorRequired/monitorEvidence, minimumStableSeconds (mapeável para minutos inteiros da tool; política subminuto requer nova projeção exata, não arredondar), maxSnapshotAgeSeconds, asOf; outputs eligibility, perGate status, limitingGate, provenSuffixSeconds, requiredSeconds, shortfallSeconds, conditionalReviewAt, currentReportedImpactCount, independentHandoff. Um incidente por caso; chave serviço/monitor composta, exatamente uma série normalizada por gate requerido; um conjunto de membros certificados. Duplicatas idênticas removidas; conflito torna trecho desconhecido. Se ponto zero porém membership incompleto, ainda desconhecido. Denominador: conjunto de membros/gates requeridos, não população global. Limite 8 serviços, 32 intervalos, 1 monitor ou composição futura revisada, 1 repasse opcional; orçamento comum.
+**Contrato específico 1:** requiredServices, membershipCoverage, historyCoverage, perServiceEvidence, currentPoint, optional monitorRequired/monitorEvidence, minimumStableSeconds (mapeável para minutos inteiros da tool; política subminuto requer nova projeção exata, não arredondar), maxSnapshotAgeSeconds, asOf; outputs eligibility, perGate status, limitingGate, provenSuffixSeconds, requiredSeconds, shortfallSeconds, conditionalReviewAt, currentReportedImpactCount, independentHandoff. Campos normalizados em casos.json: incidentId, openedAt, requiredServices, servicesComplete, historyComplete, history por membro, point.{kind,observedAt,count,serviceIds,rows[],coverage}, policy.{minimumStableSeconds,maxSnapshotAgeSeconds,requirePriorImpact}, monitorRequired/monitor e handoff opcional. A lista histórica/membership é de business services; o incident.service técnico não é a mesma entidade. sourceStatus separa falha de leitura da cobertura do domínio. Um incidente por caso; chave serviço/monitor composta, exatamente uma série normalizada por gate requerido; um conjunto de membros certificados. Duplicatas idênticas removidas; conflito torna trecho desconhecido. Se ponto zero porém membership incompleto, ainda desconhecido. Denominador: conjunto de membros/gates requeridos, não população global. Limite 8 serviços, 32 intervalos, 1 monitor ou composição futura revisada, 1 repasse opcional; orçamento comum.
 
 ~~~text
-validate scope, explicit policy, bound incident/gates, required members, freshness
-if current point positively reports impact in scope: supported hold (retain historical contradiction)
-if required monitor positively reports impact at cutoff: supported hold
-if missing required membership or source or fresh point: inconclusive, verify/refresh
+validate scope, explicit policy, bound incident/gates, authorized membership
+if mandatory read fails or history export lacks required attestation:
+  inconclusive verify_required_source; preserve independently observed positive blockers
+if membership incomplete: inconclusive verify_scope
+if point age exceeds maxSnapshotAgeSeconds: inconclusive snapshot_stale
+if point observedAt != asOf: inconclusive as_of_not_aligned
+if aligned complete point positively reports impact in scope: supported hold
+if any required member lacks explicit not_impacted: inconclusive verify_current_membership
 for each required gate:
-  normalize certified operational/impacted/unknown intervals; clip to [start,asOf)
-  union touching operational intervals only with matching evidence and no conflict
-  suffix = length of uninterrupted, certified operational tail ending at asOf
-  if last segment unknown: suffix=0 (zero proved, not zero real)
-  retain reason for left boundary: impacted | unknown | observation_start
-joint = min(suffix across gates); limiting gates are all equal minima
-if joint >= required: supported eligible_for_human_review
-else if limiting gate has confirmed impact inside required horizon:
-  supported hold, stable_interval_too_short or required_gate_impacted
-else: inconclusive hold_and_verify, recovery_gap or insufficient_history
-if all tails end at cutoff and currently no positive impact:
-  earliest conditional review = asOf + max(0,required-joint), never ETA
-otherwise no projected review time
-report handoff separately using OPS-10; do not let ACK override eligibility
+  partition [openedAt,asOf) at all boundaries; conflicting states, unknown and gaps stay unknown
+  suffix = uninterrupted certified operational tail ending at asOf
+  if terminal state unknown: suffix=null; if terminal state impacted: suffix=0
+  retain provenance of left boundary and independently confirmed impact
+joint = null if any required suffix is null, else min(all suffixes)
+if policy.requirePriorImpact and no earlier impact is certified:
+  inconclusive prior_impact_unproven, no eligibility
+else if a required historical interval ends impacted: supported hold, required_gate_impacted
+else if joint != null and joint >= required: supported eligible_for_human_review
+else if confirmed impact intersects required horizon: supported hold, stable_interval_too_short
+else: inconclusive hold_and_verify, recovery_gap
+conditionalReviewAt = asOf + max(0,required-joint) only with known joint,
+  no current/terminal confirmed impact, aligned point and required membership;
+  not ETA, not a guarantee, does not waive missing sources
+report optional linked handoff independently; ACK never overrides technical gate
 ~~~
 
-Historical status can be partial overall and nevertheless prove the required suffix if every required gate/membership and the entire suffix are certified; missing prefix outside necessary horizon is disclosed. Contrarily, sampled normal points without certified continuous coverage do not create intervals. Eligibility isn't resolution; only human review. For tying gates show all blockers lexicographically by stable key. Hypotheses: true recovery vs intermittent recurrence or observation gap; only covered continuous history and independent required signals refute the latter. A later normal point alone never refutes. Interruption before cutoff is not proof of interruption at cutoff.
+A leitura pode ser completa quanto ao ledger entregue e ainda conter gaps declarados. A cobertura global da saída histórica pode ser partial e a cauda requerida demonstrável somente quando todos os membros, as fontes obrigatórias e o horizonte necessário foram certificados; historyComplete falso por exportação incompleta não é autorização para inferir elegibilidade. Um ponto io.now posterior ao cutoff histórico, mesmo fresco, é outro instante; para decisão atual exigir alinhamento e nova observação autorizada. No modo histórico, currentImpact.status=unobserved quando um membro não aparece, inclusive se a contagem agregada de impactos reportados é zero. Não converter ausência em not_impacted. O monitor Cloudflare fornece intervalos de cobertura/interrupção; inferir trecho operacional apenas dentro de cobertura certificada com interruptionsComplete=true, subtraindo interrupções. Terminal [a,asOf) impactado não prova ponto em asOf. Contrarily, sampled normal points without certified continuous coverage do not create intervals. Eligibility isn't resolution; only human review. For tying gates show all blockers lexicographically by stable key. Hypotheses: true recovery vs intermittent recurrence or observation gap; only covered continuous history and independent required signals refute the latter. A later normal point alone never refutes. Interruption before cutoff is not proof of interruption at cutoff.
 
 **Resposta curta:** “480/900 s comprovados, lacuna de 180 s; não recomendo encerramento. Reavalie às 12h07 sob cobertura contínua.” Evidence: PD services[].continuousSeconds/uncertainIntervals/decision, point currentImpacts.observedAt/count, required gates policy, optional CF gaps/observedInterruptions, optional transfers[].state. At least one witness per limiting gate; omitted evidence never changes decision.
 
@@ -151,13 +156,17 @@ Obrigação e transferência devem ter binding explícito incidente/turno/transf
 
 ~~~text
 validate incident/shift/transfer binding, deadlines and cutoff, dedup identical IDs
+require mandatory sourceStatus complete; preserve standalone facts on failure, no global rank
+require exact shift binding and one request plus at most one ack per transfer
+unpaired_ack, invalid_order, two distinct requests/acks: inconclusive, verify_transfer_request
 classify transfer according to original tool (age>deadline overdue, equality pending)
 for each scheduled commitment:
   exact incident+commitment+channel receipt, timestamp <=asOf
   if earliest valid receipt <= due: on_time even if coverage partial
   else if late receipt and coverage complete: late_completed (not open)
   else if no receipt and coverage complete: pending or overdue per cutoff
-  else: unknown (late receipt with partial coverage cannot prove first publication)
+  else: unknown (late receipt with partial coverage cannot prove first publication;
+        retain publicationObserved=true, never propose republication from uncertainty)
   if delivery required: independently resolve exact send/receipt binding;
      attempted or missing with incomplete coverage -> verify_destination_receipt
 if mandatory binding or relevant coverage missing:
@@ -183,17 +192,19 @@ Next shift boundary inclusive for preparing due obligations; occurrence windows 
 | Papel | Operação / ID | Entrada e origem | Saída / projeção |
 |---|---|---|---|
 | Obrigatória | pd_dependency_paths / pagerduty/service_topology_snapshot | API GET /service_dependencies/technical_services/{id}, leitura autorizada de serviços; services <=12, focus 1..4, conta explícita. | findings.answer.graph[].{service,dependsOn,outsideSelection}, paths[].{service,focus,path,partialLists}, noObservedPath, oneSidedEdges. Direção dependent -> supporting; projetar arestas do grafo completo e observação bilateral, não inferir caminhos além da seleção. |
-| Obrigatória para origens; checks de downstream conforme disponibilidade | cloudwatch_error_recurrence / aws-cloudwatch/log_error_investigation | API AWS CLI, STS get-caller-identity e logs:FilterLogEvents, conta/região/logGroupName, scopeAlias,service,changeAt,secondsPerWindow. Duas janelas adjacentes iguais; changeAt é âncora analítica, não deploy. | findings.answer.{status,normalization,secondsPerWindow,beforeComplete,afterComplete,conflicts,unresolved,groups[]}; groups[].{operation,code,before,after,examples,recurrence,distinctAfterAliases}. B: projetar check same-signature/same-window com completeness e emissão atestada; ausência de grupo sem leitura completa não é no_match. |
+| Obrigatória para origens; checks de downstream conforme disponibilidade | cloudwatch_error_recurrence / aws-cloudwatch/log_error_investigation | API AWS CLI, STS get-caller-identity e logs:FilterLogEvents, conta/região/logGroupName, scopeAlias,service,changeAt,secondsPerWindow. Duas janelas adjacentes iguais; changeAt é âncora analítica, não deploy. O coletor lê até 40 eventos no par, com filtro JSON level=ERROR e unmask=false; paginação excedida ou ID repetido aborta. Configurar operations e codes como allowlists literais idênticas para todos os checks, nunca o default aliases (locais a cada snapshot). operation normalizada em minúsculas, code sensível a caixa. Com emissão/escopo atestados, comparar after para a janela selecionada; não classificar status de serviço. | findings.answer.{status,normalization,secondsPerWindow,beforeComplete,afterComplete,conflicts,unresolved,groups[]}; groups[].{operation,code,before,after,examples,recurrence,distinctAfterAliases}. B: projetar check same-signature/same-window com completeness e emissão atestada; ausência de grupo sem leitura completa não é no_match. |
 
 Apoio opcional somente se já vinculado: sentry_latest_verified_event / sentry/issue_triage_and_forensics (API event:read; org/projectId/issueId/start/end/toleranceSeconds, até 20 events; findings.answer.events[].{event,listedUs,detailUs,offsetUs,reason}; ambiente exige confirmação, exemplo cruza ambientes). Perde hipótese de evento corroborante se ausente; não altera ranking. Não combinar códigos por texto semelhante. C se mapping serviço/log group/assinatura ausente ou se grafo histórico necessário. Snapshot de grafo atual não representa topologia no instante passado, só orientação para próxima consulta.
 
-**Contrato 1:** graph(nodes,edges{id,from,to,bilateral},complete,observedAt), origins únicos, checks{service,state:match|no_match|unknown,complete,id}, signature(operation,code), window, maxGraphAgeSeconds. Mapping de cada nó e log source host-bound; check 0..1 por nó/assinatura/janela com conflitos explicitamente unknown; multiple paths dedup por origem. <=12 nós, <=4 origens, <=12 checks, um grafo; usar orçamento real e nunca consultar fora do escopo. Grafo completo somente relativo à seleção, incluindo outsideSelection vazia para ranking total. Percentual opcional distinctOrigins / total origens verificadas; não percentual de afetados; se denominador zero, null. No output first,next candidate, rank, distinctOrigins, witnessed paths, graphObservedAt, frontierCoverage e outside-selection.
+**Contrato 1:** graph(nodes,edges{id,from,to,bilateral},complete,observedAt,outsideSelection), origins únicos, checks{service,state,complete,id,window,signature,before,after,emissionAttested,normalization,identityMode}, signature(operation,code), window, policy.{maxGraphAgeSeconds,minAfter}, logBindings por serviço. Checks são observações normalizadas do mesmo código literal e janela, não respostas pré-computadas aceitas pelo MCP. Mapping de cada nó e log source host-bound; check 0..1 por nó/assinatura/janela com conflitos explicitamente unknown; multiple paths dedup por origem. <=12 nós, <=4 origens, <=12 checks, um grafo; usar orçamento real e nunca consultar fora do escopo. Grafo completo somente relativo à seleção, incluindo outsideSelection vazia para ranking total. Percentual opcional distinctOrigins / total origens verificadas; não percentual de afetados; se denominador zero, null. No output first,next candidate, rank, distinctOrigins, witnessed paths, graphObservedAt, frontierCoverage e outside-selection.
 
 ~~~text
 require scope, fresh graph with bilateral observed edges, complete selected lists
-require each nominated origin matches exact signature in same window and complete read
-if missing -> inconclusive verify_topology or verify_origin
-for origin in origins sorted:
+require explicit stable code/operation bindings, exact windows and complete reads at all nominated origins
+if origin source/mapping/identity unknown -> inconclusive verify_origin
+O = nominated origins with after >= minAfter; complete no_match is not an observed origin
+if O empty: supported no_observed_origin_symptom, review_symptom_definition
+for origin in O sorted:
   BFS along dependent -> supporting, visited per origin, start at origin
   if neighbor outside authorized scope: graph incomplete; keep witness, no global rank
   if neighbor checked completely (match or no_match): traverse
@@ -201,12 +212,13 @@ for origin in origins sorted:
   record at most one witness shortest path per origin+candidate; ties lex stable IDs
 rank frontier candidates by number of distinct originating services desc, then stable key asc
 if empty: supported no_unchecked_frontier (not healthy)
+else if first frontier lacks authorized exact log mapping: inconclusive verify_log_binding
 else: supported inspect_next first
 ~~~
 
 Ciclo termina pelo visited; nó alcançado por duas rotas da mesma origem conta uma vez. Não confundir no_match de assinatura com saúde geral. Não imputar dependência ausente nem inferir propagação; evidência é exposição possível no grafo presente. Se check desconhecido, candidato a verificar, não evidência de falha. Rival: sintomas independentes em A e B, C apenas dependência compartilhada; checar logs autorizados de C na mesma janela, depois verificar outros mecanismos se não corresponder. Mesmo match não prova causalidade, pode refletir resposta downstream.
 
-**Resposta:** “Verifique C primeiro: A e B, ambos com timeout verificado, alcançam C como primeira dependência ainda não examinada. D só é fronteira de A. Isso não demonstra que C falhou.” Evidence: graph edges com bilateralidade, paths witness, exact operation/code + before/afterComplete de LA/LB, scope. Contraexemplo: C já foi verificado (inclusive sem match) -> D. Grafo unilateral -> inconclusivo. Benchmark: manual com mesmo grafo/telemetria, avaliar first candidate e contagens, ciclos, scope e nenhuma falsa atribuição de impacto; medir preparação de mapping, leituras, chamadas, latência/tokens. Não executar recomendações.
+**Resposta:** “Verifique C primeiro: A e B, ambos com timeout verificado, alcançam C como primeira dependência ainda não examinada. D só é fronteira de A. Isso não demonstra que C falhou.” Evidence: graph edges com bilateralidade, paths witness, exact operation/code + before/afterComplete de LA/LB, scope. Contraexemplo: C já foi verificado (inclusive sem match) -> D. No grafo sintético há C→A, então B percorre B→C→A→D e D passa a ser fronteira de A e B (duas origens, não uma). Sem esse ciclo, poderia ser somente A. Essa diferença foi verificada durante a revisão adversarial. Grafo unilateral -> inconclusivo. Benchmark: manual com mesmo grafo/telemetria, avaliar first candidate e contagens, ciclos, scope e nenhuma falsa atribuição de impacto; medir preparação de mapping, leituras, chamadas, latência/tokens. Não executar recomendações.
 
 ## 7. OPS-12 — recorrência certificada e priorização de revisão preventiva
 
@@ -215,22 +227,25 @@ Ciclo termina pelo visited; nó alcançado por duas rotas da mesma origem conta 
 | Papel | Operação / ID | Entrada e origem | Saída / adaptação |
 |---|---|---|---|
 | Obrigatória | pagerduty_recovery_stability / pagerduty/incident_health_snapshot | API incidents.read + ledger histórico local certificado e política de recuperação, mesmos campos/limites de OPS-01. | findings.answer.services[].{impactIntervals,uncertainIntervals,continuousSeconds,relapseTimes,decision}; projetar intervalos de operacional comprovado inclusive entre episódios, membership e aliases persistentes. Não inferir recuperação entre incidentes a partir de snapshots separados. |
-| Obrigatória | cloudwatch_error_recurrence / aws-cloudwatch/log_error_investigation | STS e logs:FilterLogEvents, mesma conta/região/serviço/log group, changeAt=onset certificado; secondsPerWindow igual, pares adjacentes. | findings.answer.groups[].{operation,code,before,after,examples}, normalization, beforeComplete,afterComplete,conflicts,unresolved. Preservar cobertura e janela por episódio; normalização operation_code_v1; contagem de erros não taxa nem usuário distinto. distinctAfterAliases null na API direta não virar zero. |
+| Obrigatória | cloudwatch_error_recurrence / aws-cloudwatch/log_error_investigation | STS e logs:FilterLogEvents, mesma conta/região/serviço/log group, changeAt=onset certificado; secondsPerWindow igual, pares adjacentes. Até 40 ERROR events por par (JSON, não outros níveis); W <=43200 s. Fixar allowlists explícitas idênticas de codes e operations, de modo que code/op não sejam aliases posicionais diferentes entre episódios. Não aumentar a janela para exceder limite de coleta; abster ou restringir a coorte previamente. | findings.answer.groups[].{operation,code,before,after,examples}, normalization, beforeComplete,afterComplete,conflicts,unresolved. Preservar cobertura e janela por episódio; normalização operation_code_v1; contagem de erros não taxa nem usuário distinto. distinctAfterAliases null na API direta não virar zero. |
 | Opcional | sentry_issue_recurrence / sentry/release_regression_analysis | API event:read, <=14d, <=16 issues, <=48 ocorrências/transições, <=32 reads; baseline/transitions explícitos, ambiente selecionado. | findings.answer.{recurring,reopened,continuing,insufficientHistory,conflictingIssues,state}; lifecycle de issue apenas contexto, não prova separação de impacto. |
 | Opcional | pd_incident_pair_review_queue / pagerduty/related_incident_audit | LOCAL, até 40 nominations / 60 reviews com cutoff e IDs explícitos. | fila revisada e classificações, contexto de possíveis duplicidades; não executar merge, não assumir transitividade. |
 
 B limitada a uma coorte preexistente com ledger certificado (até 6 episódios, 1 serviço, até 6 fontes de logs para pares, respeitar 38/32/budgets e caps de intervalos). C se não houver ledger completo e emissão/escopo comparáveis; não criar histórico por polling retrospectivo. Remover PD perde prova de episódios; remover logs perde contraste e prioridade de hipótese; opcionais apenas explicam tickets/issue lifecycle, não mudam ranking. 
 
-**Contrato 1:** episodes com intervalos de impacto certificados; separation ledger de operacional; observations por episódio/operation/code, before/after, completeness, normalization, controlCertified, impactWindowCertified; policy minimumSeparationSeconds=300, W=60, minAfter=3, minDelta=2, minEpisodes=2 (valores sintéticos de política, não defaults universais nem significância estatística). Coorte explicitamente selecionada e completa; zero para assinatura ausente somente se extração atesta população de códigos e cobertura; nas fixtures cohortComplete atesta isso. Real: exigir extração completa de ambos os períodos, não apenas presença de exemplo. O tempo operacional mínimo separa episódios; sobreposição/touching de impacto une intervalos. Nenhum hiato desconhecido vira recuperação.
+**Contrato 1:** episodes com intervalos de impacto certificados; operational ledger de intervalos comprovados (inclui controles anteriores e separação); logBinding explícito; logPairs exatamente um por episódio com start/changeAt/end, beforeComplete, afterComplete, normalization, emissionAttested, populationComplete, identityMode; observations por episódio/operation/code, before/after e referências; policy minimumSeparationSeconds=300, W=60, minAfter=3, minDelta=2, minEpisodes=2 (valores sintéticos de política, não defaults universais nem significância estatística). Coorte explicitamente selecionada e completa; cohortComplete descreve episódios, não substitui logPairs. Zero de assinatura ausente somente quando o par existe, ambos os períodos e população selecionada estão completos, emissão atestada e allowlists literais fixas. Par ausente ou sem cobertura é desconhecido. Exigir operation_code_v1 com identidade explícita; o mesmo nome de normalização não garante que aliases code1/op1 de snapshots distintos se refiram a mesma assinatura. Real: exigir extração completa de ambos os períodos, não apenas presença de exemplo. O tempo operacional mínimo separa episódios; sobreposição/touching de impacto une intervalos. Nenhum hiato desconhecido vira recuperação.
 
 ~~~text
+require all mandatory reads, cohortComplete, fixed explicit signature binding
 normalize same-service confirmed impact intervals; union overlaps and touching
 if any successive episodes lack >= minimumSeparationSeconds continuous certified
   operational between them: inconclusive episode_separation_unproven
 for episode (start,end):
   require immediately preceding [start-W,start) certified operational
   require [start,start+W) inside certified impact; same duration and scope
-  collect complete pairs of logs, identical normalization and emission attested
+  require exactly one logPairs record per canonical episode, explicit identities,
+  exact windows, complete before and after, population and emission attested
+  collect complete log groups; absent key within certified pair and allowlist means observed zero
   dedup by event identity; for each operation/code exactly one aggregate per window
   if missing/conflict/partial required pair: inconclusive for cohort ranking
   contrast = after-before
@@ -258,12 +273,14 @@ Não dividir por volume de requisições inexistente. Não somar segundos associ
 | Obrigatória | pagerduty_group_mixing / pagerduty/alert_grouping_diagnosis | API GET /incidents e /incidents/{id}/alerts, incidents.read, conta/serviceId/since/start/end; 26 incidents, até 100 alerts/incidente, 48 alerts comparados, versions<=12, reviews<=64, lookback<=90d e 32 reads. Local versions[], reviews[].{alertId,problem}, completeness explícita. | findings.answer.{status,before,after,crossPeriod,observed}; períodos groupCount,alertCount,mixed,homogeneous,unresolved,unreviewedAlerts,conflictingReviews,ungroupedAlerts. observed-only mixing unknown; membership atual pode ter sido reagrupada. B: vínculo exato grupo-incidente-versão, labels independentes. |
 | Opcional contexto | cloudflare_notification_receipts / cloudflare/sre_alert_investigation | Somente se mesma notificação/destino tem mapping exato e recibo independente. | traces[].stage,confirmations: distingue envio de entrega; não determina redundância. Ausente: nada afirmar sobre chegada ao operador. |
 
-B somente quando instrumentação já emite IDs e versões/estágios comparáveis, e host possui crosswalk exato (PD aliases posicionais vs Sentry hashes não se juntam diretamente). Sem isso C. Se versão de cadência efetiva não observada, C; não tratar regra atual como história. Agrupamentos manuais posteriores não provam configuração histórica: exigir versão/revisão apropriada e marcar faltas. Nenhuma ligação por título ou horário. 
+B somente quando a instrumentação existente fornece IDs e estágios comparáveis e o host possui crosswalk exato (PD aliases posicionais vs Sentry hashes não se juntam diretamente) e um ledger aprovado da política efetiva por intervalo/chave. O coletor Sentry 1.1.0 lê exatamente send,incident,opened,rule,channel,stage e timestamp (preserva nanos), **não lê nem devolve version de regra**. A versão por envio deve ser derivada de ledger efetivo existente antes da análise; não supor que o campo já existe na API ou no output. Sem esse dado/vínculo, C. Se há versão desconhecida, conflito ou transição não mapeada, abster. Um ledger existente e projeção B são suficientes para recorte de uma versão; não criar um novo coletor de histórico nesta rodada. Agrupamentos manuais posteriores não provam configuração histórica: exigir versão/revisão apropriada e marcar faltas. Nenhuma ligação por título ou horário. 
 
-**Contrato 1:** sends id, incident, timestamp, rule, channel, stage, version; groups incident,state homogeneous/mixed/unresolved, reviewed, effective version; crosswalkComplete, versionsComplete, coverage, cadenceSeconds por chave, minimumHomogeneousGroups (fixture 2). Coorte selecionada de um conjunto de regras/versões, máximo 48 envios/26 incidentes e caps anteriores; denominador incluir todos os grupos homogêneos elegíveis com envio no escopo inclusive singles, não apenas os repetidos; não usar suppressed/unobserved como zero. Join cada envio a exatamente um grupo/versão, muitos envios por grupo; unknown/conflict não virar homogeneous. 
+**Contrato 1:** sends id, incident, timestamp, rule, channel, stage, version; groups incident,state homogeneous/mixed/unresolved, reviewed, effective version; crosswalkComplete, versionsComplete, coverage, cadenceSeconds por chave, minimumHomogeneousGroups (fixture 2). ruleKey fixa uma única combinação rule/channel/stage (inteiro 0..99)/version e policyLedger de vigência independente; groupingRevision é outra dimensão e parentageAt é o instante observado do agrupamento. Os casos incluem groupingCohortComplete e incidentBindings, não apenas um booleano de join. Um envio deve pertencer a uma única versão vigente, sem lacunas ou sobreposições. Não agregar versões distintas no mesmo denominador/ranking. Coorte selecionada da chave, máximo 48 envios/26 incidentes e caps anteriores; denominador incluir todos os grupos homogêneos elegíveis com envio no escopo inclusive singles, não apenas os repetidos; não usar suppressed/unobserved como zero. Join cada envio a exatamente um grupo/versão, muitos envios por grupo; unknown/conflict não virar homogeneous. 
 
 ~~~text
-require complete comparable send cohort, coverage, explicit binding and reviewed groups
+require mandatory reads, complete comparable send cohort, coverage, explicit binding and reviewed groups
+require effective-dated policy ledger; resolve exactly one rule version for each selected send
+select one ruleKey, do not pool counts across other versions
 dedup same send ID identical payload; conflicting IDs -> inconclusive
 partition sends by incident+rule+channel+stage+version; order precise timestamps, stable ID
 for each consecutive pair within partition:
@@ -278,7 +295,7 @@ else if homogeneous groups with early >0: supported collect_more_evidence
 else supported review_other_hypotheses, no_early_send_in_cohort
 ~~~
 
-Separar revisões de regra, estágios e canais; cadência não é SLA de resposta. Empate de prioridades entre chaves: maior número de grupos elegíveis com early, depois maior contagem de later sends, chave lex; mixed tem precedência para revisão de agrupamento e não elimina evidências de cadência. Denom rate=homogeneousGroupsWithEarly/eligibleHomogeneousGroups só quando completo e >0, senão null. Frações apresentadas com 1 decimal, preservar numerador/denom. Não inferir delivery, ACK, necessidade ou fadiga. Rival: envios curtos legítimos de etapas distintas ou regra alterada; logs de stage/version e política vigente refutam hipótese de violação de cadência, revisão independente de mistura refuta problema homogêneo. Recibo de destino não prova redundância; OPS-14 C.
+Separar revisões de regra, estágios e canais; cadência não é SLA de resposta. Este contrato avalia uma única chave; ranking global entre chaves é fora do núcleo. Mixed tem precedência para revisão de agrupamento dentro da chave e não elimina evidências de cadência. Comparar intervalos com precisão de segundos + nanos (diferenças inteiras), não arredondar 119.999999999 s a 120 s antes do predicado. Na janela de mudança de versão, N1 em v1 não é predecessor de N2 em v2; o par N3/N4 em v2 pode sustentar apenas um grupo com early. Denom rate=homogeneousGroupsWithEarly/eligibleHomogeneousGroups só quando completo e >0, senão null. Frações apresentadas com 1 decimal, preservar numerador/denom. Não inferir delivery, ACK, necessidade ou fadiga. Rival: envios curtos legítimos de etapas distintas ou regra alterada; logs de stage/version e política vigente refutam hipótese de violação de cadência, revisão independente de mistura refuta problema homogêneo. Recibo de destino não prova redundância; OPS-14 C.
 
 **Resposta:** “Dois grupos homogêneos revisados apresentaram envio seguinte após 60 s, abaixo dos 120 s definidos. Revise a cadência, sem suprimir páginas. Se um grupo fosse misto, priorizaria revisar agrupamento.” Evidence: N1..N4, intervalSeconds/earlySends, grupo e versão, crosswalk; delivery desconhecido. Benchmark manual com mesmos sends/reviews e política: distinguir mixed vs homogeneous, igualdade, mudança de versão, dedup, lacuna; erro crítico = propor desativar regra, inferir fadiga/entrega ou ranking confirmado com crosswalk ausente. Medir custo de instrumentação/crosswalk separado, reads, chamadas, latência e tokens.
 
@@ -296,7 +313,7 @@ Separar revisões de regra, estágios e canais; cadência não é SLA de respost
 
 ## 10. Plano de qualificação e comparação cega
 
-casos.json contém 39 fixtures normalizadas independentes da implementação (OPS-01:11; OPS-10:7; OPS-11:6; OPS-12:7; OPS-04:8). Entradas são **evidência sintética** e política, não argumentos válidos de investigação 1.x. expected é oracle de asserções mínimas com reason e action; asserções omitidas não são zeros. Não usar exemplos do briefing como uma população comum. Epoch do controle representa 12h00 UTC de 2026-12-13. O controle foi calculado à mão, e a aritmética dos outros exemplos foi projetada a partir dos registros. JSON parse, unicidade candidate/scenario e contagens verificados durante geração. Não houve execução das queries propostas, testes de runtime, avaliação com conta live, benchmark ou CI. Qualificação offline do motor não certifica coleta real.
+casos.json contém 72 fixtures normalizadas independentes da implementação (OPS-01:19; OPS-10:13; OPS-11:12; OPS-12:13; OPS-04:15), 33 a mais que a primeira entrega. Entradas são **evidência sintética** e política, não argumentos válidos de investigação 1.x. expected é oracle de asserções mínimas com reason e action; asserções omitidas não são zeros. Não usar exemplos do briefing como uma população comum. Epoch do controle representa 12h00 UTC de 2026-12-13. O controle foi calculado à mão, e a aritmética dos outros exemplos foi projetada a partir dos registros. JSON parse, unicidade candidate/scenario e contagens verificados durante geração. Revisão adversarial de consistência: 311 asserções de state/reason/action e métricas declaradas em 72 fixtures, primeira passagem 309/311. As duas divergências eram do mesmo caso OPS-11/fronteira_ja_verificada: razão e número de origens. Após percurso DFS separado, as duas expectativas foram corrigidas e rechecadas no caso focal; as outras 309 permanecem inalteradas. Não equivale a executar o analisador futuro ou ao teste cego por outra pessoa. Fixtures agora têm why textual, sourceStatus separado de cobertura, vínculos explícitos e referências de pares vazios. Não houve execução das queries propostas, testes de runtime, avaliação com conta live, benchmark ou CI. Qualificação offline do motor não certifica coleta real.
 
 Antes de implementar: revisão independente de cada oracle; confirmar schemas por fonte e mapping, validar que a política está autorizada. Fixtures adicionais obrigatórias para CI futuro: offset/skew no limite; sobreposição conflitante; cursor incompleto e resposta truncada; 403/404/429/timeout; stale; origem fora de scope; ids duplicados divergentes; binding não bijetivo; ordem de entrada permutada; conjunto vazio completo versus fonte ausente; divisão por zero; budgets e saída truncada. Matriz de falhas da seção 3 vale para todas. Testes negativos verificam ausência de efeitos e preservação dos seis contratos. Separar casos de adaptação/coletores mockados da lógica; verificação da API com contrato público e mocks autorizados; live fora desta rodada.
 
@@ -314,6 +331,31 @@ Protocolo: preparar mesmos casos com dados e política completos ou lacunas cont
 | Tokens | contexto, todos os tool results, raciocínio quando disponível e resposta final; não aceitar economia sem melhoria de decisão |
 
 Critérios editoriais: nenhuma nova query avança por economia marginal; ganho deve ser decisão mais correta, abstenção melhor justificada ou reconstrução substancialmente menos trabalhosa, sem perda de evidência. Pré-registrar thresholds de benchmark após piloto; sem números de desempenho inventados. CI Linux futuro e seleção/revisão próprias; sem merge, release ou alterações de runtime nesta fase.
+
+## 10.1. Gate adversarial de implementação futura — revisão 2
+
+| Achado material | Consequência no contrato |
+|---|---|
+| PD decision=stable exige impacto anterior e historyComplete | Distinguir política de cauda operacional de recuperação efetivamente demonstrada; requirePriorImpact, ponto alinhado e estado explícito por membro. |
+| Ponto currentImpact.unobserved e tipos business/technical distintos | Não usar zero de impactos reportados como normalidade de todos; binding de membros explícito e mesma captura. |
+| CloudWatch codes/operations default aliases por snapshot | Nunca juntar aliases entre coletas; allowlists literais persistentes, <=40 ERROR events por par e atestação de emissão. |
+| Sentry alert collector não transporta revisão da regra | Ledger efetivo existente obrigatório; uma ruleKey por consulta; sem histórico é C. |
+| Cobertura de episódio não é cobertura de logs | Um logPair completo por episódio, incluindo pares vazios; ausência não vira zero. |
+| C→A altera a fronteira quando C é verificado | Revisar alcance por origem com visited; B também alcança D, sem dupla contagem. |
+| Falta de uma obrigatória com bloqueador positivo | state=inconclusive para decisão composta; preservar confirmedBlocker e fato diretamente observado; jamais recomendar fechamento ou inventar ranking. |
+| Recibo tardio sob cobertura parcial | Publicação observada, tempestividade indeterminada, não recomendar republicação. |
+
+Notas de nomenclatura: os aliases normalizados das fixtures são dados sintéticos de entrada da **especificação**, não campos aceitos no contrato atual. `sourceStatus` é estado de coleta; `coverage`, `historyComplete`, `cohortComplete` e flags de política descrevem domínios diferentes. Os estados supported/inconclusive/invalid e os reason codes literais de casos.json são o contrato editorial normativo, não outcomes MCP 1.x.
+
+Evidência de inspeção dirigida na base imutável:
+- packages/pagerduty/src/tools/tl_incident_health_snapshot/decision.ts, linhas 74–162: partição, gaps, prior impact e currentImpact.unobserved.
+- packages/runtime/providers/pagerduty.mjs, linhas 98–145 e 249–296: business IDs, cursor terminal, aliases locais e grouping.
+- packages/runtime/providers/aws-metrics.mjs, linhas 237–306 e packages/aws-cloudwatch/src/tools/tl_log_error_investigation/decision.ts: allowlists, limite de 40, normalization e before/afterComplete.
+- packages/runtime/providers/sentry.mjs, linhas 207–224 e packages/sentry/src/tools/tl_alert_noise_audit/decision.ts: campos reais sem version, precisão nanos, agrupamento de envio.
+- packages/runtime/providers/tasks/pagerduty.mjs, linhas 193–207 e 259–328, 754–823: grafo, cardinalidade de request/ack e semântica de publicações.
+- packages/runtime/providers/tasks/cloudflare.mjs, linhas 239–289 e packages/cloudflare/src/tools/tl_sre_alert_investigation/decision.ts: gaps/intervalos e recibos exatos.
+
+Não converter esta revisão em implementação. O próximo gate requer fixture/oracle revisado por outra pessoa, validação de adaptação de cada fonte e CI Linux separado, sob nova autorização.
 
 ## 11. Rastreabilidade da descoberta
 
