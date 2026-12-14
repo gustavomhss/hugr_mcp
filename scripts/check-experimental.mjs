@@ -34,7 +34,7 @@ const runtimeSources = new Set([
   "candidates/operational-decisions.ts",
 ].map(path => "packages/runtime/src/" + path));
 const providerSources = new Set([
-  "checkout-live", "composition/catalog", "composition/index", "query-history",
+  "checkout-live", "composition/deep", "composition/v2", "composition/contracts", "composition/planner", "composition/catalog", "composition/index", "query-history",
   "coincidence",
   "recipes",
   "recipe-checkout",
@@ -67,7 +67,7 @@ const providerSources = new Set([
 ].map(name => "packages/runtime/providers/" + name + ".mjs"));
 const entrySources = new Set([
   "packages/runtime/studio/model.mjs", "packages/runtime/studio/server.mjs",
-  "packages/runtime/studio/profiles.mjs", "packages/runtime/studio/discovery.mjs",
+  "packages/runtime/studio/questions.mjs", "packages/runtime/studio/profiles.mjs", "packages/runtime/studio/discovery.mjs",
   "packages/runtime/bin/query-commands.mjs",
   "packages/runtime/bin/configure.mjs",
   "packages/runtime/bin/configure-search.mjs",
@@ -475,7 +475,7 @@ export async function checkExperimental(directory) {
     assert.equal(studioExtra.length, 0);
     assert.deepEqual(studio, { offlineInstall: true, npxStudio: true, sourceParity: true,
       missingCredentialsBlocked: true, simulatedChange: -17, reviewConsumed: true,
-      persistedMcp: true, agentTemplates: 24, fixedPlan: true, history: true });
+      persistedMcp: true, agentTemplates: 24, deepTemplates: 15, demand: true, fixedPlan: true, history: true });
 
     stage = "release-intelligence";
     const [releaseIntelligence,...releaseExtra] = await runSmoke("release-intelligence-smoke.mjs",[launcher],temp,{timeout:120_000});

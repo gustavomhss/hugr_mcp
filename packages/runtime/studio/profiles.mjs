@@ -16,6 +16,8 @@ import { planRecipe } from "../providers/recipes.mjs";
 import { parseUniqueJSON } from "../providers/candidates/01-data/json.mjs";
 import { exact, need } from "../providers/candidates/01-data/composer.mjs";
 import { readRecipe } from "./model.mjs";
+import { readQuestion } from "./questions.mjs";
+import { collectionRequirements } from "../providers/composition/index.mjs";
 
 const limit = 65536;
 const filename = (id) => {
@@ -60,6 +62,12 @@ export function fingerprint({ recipe, host }) {
 function validate(profile, at) {
   exact(profile, ["recipe", "host"]);
   const { recipe, host } = profile;
+  if (recipe?.kind === "composition") {
+    need(host === null, "invalid_host");
+    readQuestion(JSON.stringify(recipe), { privateArgs: true });
+    collectionRequirements({ plan: recipe.plan });
+    return profile;
+  }
   readRecipe(JSON.stringify(recipe));
   if (host !== null) {
     need(

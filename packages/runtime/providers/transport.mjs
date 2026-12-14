@@ -156,7 +156,7 @@ async function awsRead(run, env, region, service, operation, input, signal) {
 
 // Dependency injection is private to the host and tests. JSON configuration
 // never supplies an executable, a transport or an endpoint.
-export function prepareConnection(id, raw, { env = process.env, fetchImpl = fetch, run = exec } = {}) {
+export function prepareConnection(id, raw, { env = process.env, fetchImpl = fetch, run = exec, reserveRead } = {}) {
   const provider = providerFor(id);
   const connection = connectionSchema(provider).parse(raw);
   const aws = provider === "aws";
@@ -169,6 +169,7 @@ export function prepareConnection(id, raw, { env = process.env, fetchImpl = fetc
       const signal = AbortSignal.any([deadline, AbortSignal.timeout(15000)]);
       try {
         signal.throwIfAborted();
+        reserveRead?.();
         const result = await read(signal);
         signal.throwIfAborted();
         return result;

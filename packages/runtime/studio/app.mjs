@@ -7,7 +7,6 @@ import {
   formatValue,
   names,
   library,
-  templates,
   checkout,
   simulate,
   readRecipe,
@@ -16,14 +15,19 @@ import {
 import { mark, diagram } from "./diagram.mjs";
 import { localStudio } from "./live.mjs";
 import { liveName, restoreSelection, selection } from "./selection.mjs";
-import { agentQueries } from "./agent-queries.mjs";
+import { agentCard, configureComposition } from "./agent-queries.mjs";
+import { questionCatalog, questionFor, readQuestion } from "./questions.mjs";
+import { renderComposer, validateFields } from "./composer.mjs";
 const $ = (id) => document.getElementById(id);
 const local = HUGR_LOCAL ? localStudio() : null;
 let live = false,
   restored,
   profiles = [];
+$("filter").add(new Option("Agent queries", "agent"));
+$("filter").add(new Option("Three or more sources", "deep"));
+let composition, copyComposition;
+$("composerPane").onsubmit = (e) => e.preventDefault();
 if (local) {
-  $("filter").add(new Option("Agent queries", "agent"));
   document
     .querySelector(".settings")
     .insertAdjacentHTML(
@@ -73,25 +77,45 @@ function notify(t) {
   $("notice").textContent = t;
   timer = setTimeout(() => ($("notice").textContent = ""), 3200);
 }
+function asItem(q) {
+  if (q.kind === "recipe") return readRecipe(json(q.recipe));
+  validateFields(q);
+  return {
+    ...q,
+    title: q.id.replaceAll("_", " "),
+    description: "Review this plan and the selected sources before connecting.",
+  };
+}
+function payload(item) {
+  return item.kind === "composition"
+    ? { version: 1, kind: "composition", id: item.id, plan: item.plan }
+    : recipeFor(item);
+}
+const catalog = questionCatalog().map(({ question, title, description }) => ({
+  ...asItem(question),
+  title,
+  description,
+}));
 function presets() {
   if (local) return profiles;
   try {
     return JSON.parse(localStorage.getItem(key) || "[]")
       .slice(0, 50)
-      .map((r) => readRecipe(json(r)));
+      .map((r) => asItem(readQuestion(json(r))));
   } catch {
     return [];
   }
 }
 function store(items) {
   try {
-    localStorage.setItem(key, JSON.stringify(items.map(recipeFor)));
+    localStorage.setItem(key, JSON.stringify(items.map(payload)));
     return true;
   } catch {
     return false;
   }
 }
 function use(entry) {
+  composition = undefined;
   live = false;
   const [first, second] = metrics[entry.metric].sources;
   config = { ...entry, first, second, scenario: 0 };
@@ -102,7 +126,9 @@ function use(entry) {
   view = "answer";
 }
 function openRecipe(entry, host) {
-  use(entry);
+  composition =
+    entry.kind === "composition" ? structuredClone(entry) : undefined;
+  if (!composition) use(entry);
   live = !!host;
   restored = host ? restoreSelection(config, host) : undefined;
   if (location.hash !== "#studio") {
@@ -124,7 +150,8 @@ function selectTemplate() {
 }
 function render() {
   const exchange = location.hash === "#exchange";
-  $("studioPane").hidden = exchange;
+  $("studioPane").hidden = exchange || !!composition;
+  $("composerPane").hidden = exchange || !composition;
   $("exchangePane").hidden = !exchange;
   for (const [id, active] of [
     ["studioTab", !exchange],
@@ -134,18 +161,27 @@ function render() {
     else $(id).removeAttribute("aria-current");
   }
   $("intro").textContent = exchange
-    ? "Open a recipe, change its sources and make it your own."
-    : live
-      ? "Choose providers and run a read-only query on this host."
-      : "Build a reusable question and test it with sample data.";
+    ? "Explore all questions or combine selected diagnostics."
+    : composition
+      ? "Build a read-only decision from diagnostic evidence."
+      : live
+        ? "Choose providers and run a read-only query on this host."
+        : "Build a reusable question and test it with sample data.";
   $("actions").innerHTML = exchange
-    ? `<button data-action="import">${icon("M12 16V4M7 9l5-5 5 5M4 15v5h16v-5")}Import recipe</button><button class="primary" data-action="new">＋ New recipe</button>`
-    : `<button data-action="save">${save}Save</button><button class="primary" data-action="export">${download}Export recipe</button>`;
+    ? `<button data-action="import">${icon("M12 16V4M7 9l5-5 5 5M4 15v5h16v-5")}Import</button><button data-action="new">New recipe</button><button class="primary" data-action="compose">＋ Compose</button>`
+    : composition
+      ? `<button data-action="new">Recipes</button><button data-action="export">${download}Export</button><button class="primary" data-action="save">${save}Save</button>`
+      : `<button data-action="compose">Compose</button><button data-action="save">${save}Save</button><button class="primary" data-action="export">${download}Export recipe</button>`;
   if (exchange) {
     local?.render(null);
     if (local) refreshProfiles();
     return cards();
   }
+  if (composition) {
+    local?.render(null);
+    return renderComposer($("composerPane"), composition);
+  }
+  $("composerPane").replaceChildren();
   update();
 }
 function update() {
@@ -321,7 +357,7 @@ async function refreshProfiles() {
   try {
     const { items } = await local.profile("list");
     profiles = items.map(({ recipe, live }) => ({
-      ...readRecipe(json(recipe)),
+      ...asItem(readQuestion(json(recipe), { privateArgs: true })),
       connected: live,
     }));
     if (location.hash === "#exchange") cards();
@@ -330,6 +366,12 @@ async function refreshProfiles() {
       "Could not read saved profiles. Check the private Studio link and directory permissions.",
     );
   }
+}
+function showComposition(snippet) {
+  mode = "compositionConfig";
+  $("shareExample").hidden = true;
+  if (!$("modal").open) $("modal").showModal();
+  copyComposition = configureComposition(snippet, copyConfig);
 }
 async function showConfig(snippet, connected) {
   mode = "config";
@@ -366,17 +408,30 @@ async function copyConfig() {
 function cards() {
   const search = $("search").value.toLowerCase().trim(),
     filter = $("filter").value;
-  if (HUGR_LOCAL && filter === "agent") {
-    $("cards").onclick = null;
-    return agentQueries($("cards"), search);
-  }
   const saved = presets();
-  const items = [...saved, ...templates];
+  const items = [...saved, ...catalog];
   $("cards").innerHTML =
     items
       .map((c, i) => {
         const isSaved = i < saved.length,
           m = metrics[c.metric];
+        if (c.kind === "composition") {
+          if (
+            filter !== "all" &&
+            filter !== "agent" &&
+            !(filter === "saved" && isSaved) &&
+            !(filter === "deep" && c.plan.steps.length >= 3)
+          )
+            return "";
+          if (
+            ![c.id, c.title, c.description, ...c.plan.steps.map((s) => s.id)]
+              .join(" ")
+              .toLowerCase()
+              .includes(search)
+          )
+            return "";
+          return agentCard(c, i, isSaved, local).outerHTML;
+        }
         if (
           filter !== "all" &&
           filter !== c.metric &&
@@ -404,10 +459,26 @@ function cards() {
   ${local && isSaved ? `<button class="primary" data-config="${i}">Copy MCP config</button>` : ""}
   <div class="line"><button data-open="${i}">Open in Studio ${open}</button>${isSaved ? `<button data-remove="${i}">Remove</button>` : ""}</div></article>`;
       })
-      .join("") || "<p>No matching recipes. Try another search or filter.</p>";
+      .join("") ||
+    "<p>No matching questions. Try another search or filter.</p>";
+  $("cardCount").textContent =
+    $("cards").querySelectorAll("article").length +
+    " questions · " +
+    Object.keys(HUGR_DIAGNOSTICS).length +
+    " available diagnostics";
   $("cards").onclick = async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.request !== undefined) {
+      try {
+        await navigator.clipboard.writeText(
+          json({ template: items[b.dataset.request].id }),
+        );
+        return notify("MCP request copied");
+      } catch {
+        return notify("Open in Studio to inspect and copy the plan.");
+      }
+    }
     const item = saved[b.dataset.open ?? b.dataset.remove ?? b.dataset.config];
     if (local && item) {
       const { id } = item;
@@ -427,10 +498,15 @@ function cards() {
         }
         if (b.dataset.config !== undefined) {
           const result = await local.profile("config", { id });
+          if (item.kind === "composition")
+            return showComposition(result.config);
           return showConfig(result.config, result.live);
         }
         const { recipe, host } = await local.profile("open", { id });
-        openRecipe(readRecipe(json(recipe)), host);
+        openRecipe(
+          asItem(readQuestion(json(recipe), { privateArgs: true })),
+          host,
+        );
       } catch {
         notify("Could not open this profile. Check Studio and try again.");
       }
@@ -455,6 +531,7 @@ function show(action) {
   mode = action;
   const importing = mode === "import",
     saving = mode === "save";
+  if (composition && !importing && !$("composerPane").reportValidity()) return;
   if (saving && live) {
     const form = $("selection");
     if (!form) return notify("Reopen the private link to save a live profile.");
@@ -462,13 +539,13 @@ function show(action) {
   }
   $("error").textContent = "";
   $("modalTitle").textContent = importing
-    ? "Import a recipe"
+    ? "Import a question"
     : saving
       ? "Save on this device"
       : "Export recipe";
   $("body").innerHTML = importing
-    ? '<p>Choose a Studio recipe or paste its JSON. Only the recipe is read. The preview uses synthetic records.</p><input type="file" id="file" accept=".json,application/json" aria-label="Recipe file"><textarea id="paste" spellcheck="false" aria-label="Recipe JSON" placeholder="Paste recipe JSON" required></textarea>'
-    : `<p>${saving ? "Save this question to your local Exchange. It will reopen with sample sources." : "The file includes your ID, question and checks. Leave private details out of the ID. Source bindings and records stay local."}</p><label for="name">Recipe ID</label><input id="name" value="${esc(config.id)}" maxlength="32" required spellcheck="false"><small>Start with a lowercase letter. Use a–z, digits and underscores.</small>`;
+    ? '<p>Choose a Smart Query or paste its JSON. A legacy recipe also works. Importing never reads providers.</p><input type="file" id="file" accept=".json,application/json" aria-label="Recipe file"><textarea id="paste" spellcheck="false" aria-label="Question or recipe JSON" placeholder="Paste question or recipe JSON" required></textarea>'
+    : `<p>${saving ? "Save this question to your local Exchange. It will reopen with sample sources." : "The file includes your ID, question and checks. Leave private details out of the ID. Source bindings and records stay local."}</p><label for="name">Question ID</label><input id="name" value="${esc(composition?.id ?? config.id)}" maxlength="32" required spellcheck="false"><small>Start with a lowercase letter. Use a–z, digits and underscores.</small>`;
   if (saving && local) {
     $("modalTitle").textContent = live
       ? "Save private selection"
@@ -477,8 +554,32 @@ function show(action) {
       ? "Save the provider IDs, periods, checks and any order or posting data in a private file on this computer. Credentials stay in the environment. No provider reads until you run or connect."
       : "Save the recipe on this computer. MCP and Studio will use the default synthetic example.";
   }
+  if (!composition && action === "export") {
+    const label = document.createElement("label");
+    label.className = "toggle";
+    label.innerHTML =
+      '<input id="legacy" type="checkbox"> Download the original recipe format for older clients';
+    $("body").append(label);
+  }
+  if (composition && !importing) {
+    $("modalTitle").textContent = saving
+      ? "Save this query"
+      : "Export a question";
+    $("body").querySelector("p").textContent = saving
+      ? "Save your checks on this device. Never enter credentials. Private arguments are supported only by local Studio. Supply the selection path separately when connecting MCP."
+      : "Your export includes the ID, filters and check values. Use non-sensitive aliases. Private diagnostic arguments cannot be exported.";
+    if (!saving) {
+      const label = document.createElement("label");
+      label.className = "toggle";
+      label.innerHTML =
+        '<input type="checkbox" required> I reviewed the ID and conditions for private values.';
+      $("body").append(label);
+    }
+  }
   $("shareExample").hidden =
-    action !== "export" || !["https:", "http:"].includes(location.protocol);
+    !!composition ||
+    action !== "export" ||
+    !["https:", "http:"].includes(location.protocol);
   if (!$("shareExample").hidden) {
     const note = document.createElement("p");
     note.textContent =
@@ -492,6 +593,8 @@ function show(action) {
         ? "Save & copy MCP config"
         : "Save recipe"
       : "Download JSON";
+  if (saving && composition)
+    $("submit").textContent = local ? "Save & set up MCP" : "Save query";
   if (saving && live) {
     resetSaveReview();
     $("name").oninput = resetSaveReview;
@@ -523,15 +626,19 @@ function show(action) {
 $("prompt").onsubmit = async (e) => {
   e.preventDefault();
   try {
+    if (mode === "compositionConfig") return copyComposition();
     if (mode === "config") return copyConfig();
     if (mode === "import") {
-      const entry = readRecipe($("paste").value);
+      const entry = asItem(readQuestion($("paste").value));
       openRecipe(entry);
       $("modal").close();
       return;
     }
-    const item = { ...config, id: $("name").value };
-    const recipe = recipeFor(item);
+    const item = { ...(composition ?? config), id: $("name").value };
+    const recipe = payload(item);
+    const documentText = json(questionFor(recipe));
+    readQuestion(documentText, { privateArgs: mode === "save" && !!local });
+    if (composition) validateFields(recipe);
     if (mode === "save") {
       if (local) {
         const host = live
@@ -544,14 +651,24 @@ $("prompt").onsubmit = async (e) => {
           const summary = document.createElement("p");
           summary.id = "saveReview";
           summary.textContent =
-            host.scope + " · Up to " + saveReview.requests +
+            host.scope +
+            " · Up to " +
+            saveReview.requests +
             " provider requests per server start. Confirm that the selected accounts are authorized for this client.";
           $("body").append(summary);
           $("submit").textContent = "Save & copy MCP config";
           return;
         }
-        const result = await local.profile("save", { recipe, host }, saveReview?.id);
+        const result = await local.profile(
+          "save",
+          { recipe, host },
+          saveReview?.id,
+        );
         saveReview = undefined;
+        if (composition) {
+          composition.id = item.id;
+          return showComposition(result.config);
+        }
         config.id = item.id;
         if (!live) preview();
         return showConfig(result.config, live);
@@ -563,7 +680,9 @@ $("prompt").onsubmit = async (e) => {
       notify("Saved to Exchange on this device");
     } else {
       const url = URL.createObjectURL(
-        new Blob([json(recipe) + "\n"], { type: "application/json" }),
+        new Blob([$("legacy")?.checked ? json(recipe) : documentText], {
+          type: "application/json",
+        }),
       );
       const a = document.createElement("a");
       a.href = url;
@@ -571,8 +690,11 @@ $("prompt").onsubmit = async (e) => {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
-    config.id = item.id;
-    if (!live) preview();
+    if (composition) composition.id = item.id;
+    else {
+      config.id = item.id;
+      if (!live) preview();
+    }
     $("modal").close();
   } catch (err) {
     if (mode === "save" && live) resetSaveReview();
@@ -582,6 +704,19 @@ $("prompt").onsubmit = async (e) => {
           mode === "import"
             ? "Expected a Studio recipe with a valid ID. Leave out host settings and records."
             : "Use a valid recipe ID.",
+        private_arguments:
+          "Remove private arguments before exporting or saving offline.",
+        unknown_source: "Choose a diagnostic from this catalog.",
+        invalid_contract:
+          "Check all fields, alignments and conditions. Each source needs a check that is not a requirement.",
+        invalid_field:
+          "Choose a published field and match the value type for each check.",
+        invalid_dependency:
+          "Each dependency must point to a different source and cannot form a cycle.",
+        ambiguous_rows:
+          "Use a filtered aggregate to check more than one field in the same table.",
+        invalid_config:
+          "The plan failed validation. Check data types, scope and dependencies.",
         duplicate: "That ID is saved. Choose a new one.",
         storage: "Storage unavailable. Export a file instead.",
         full: "Local library full. Remove a saved recipe first.",
@@ -615,6 +750,17 @@ document.onclick = async (e) => {
   const action = b.dataset.action;
   if (["save", "export", "import"].includes(action)) show(action);
   if (action === "new") openRecipe(library[0]);
+  if (action === "compose") {
+    const demo = catalog.find((q) => q.id === "build_growth");
+    openRecipe({
+      ...demo,
+      id: "my_query",
+      title: "Custom decision",
+      description:
+        "Start with this build example or choose your own diagnostic sources.",
+      plan: { ...demo.plan, version: 2, align: [] },
+    });
+  }
   if (action === "copy")
     try {
       await navigator.clipboard.writeText(json(recipeFor(config)));

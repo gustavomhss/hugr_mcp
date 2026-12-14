@@ -115,7 +115,9 @@ async function exercise(exe, args, html, extra) {
     assert(!JSON.stringify(saved).includes("HUGR_WORK"));
     const listed = await post("/profiles", null, { action: "list" });
     assert.deepEqual(listed.items.map(item => item.recipe.id), ["personal_demo", "work_change"]);
-    config = saved.config.mcpServers.work_change;
+    const question = JSON.parse(await readFile(join(runtime, "examples/build-stage.json")));
+    const custom = await post("/profiles", null, { action: "save", recipe: question, host: null });
+    config = { live: saved.config.mcpServers.work_change, custom: custom.config.mcpServers.build_stage };
   } finally {
     // npx starts a shell and a launcher. Stop only this isolated process group.
     if (child.pid)
@@ -148,13 +150,17 @@ async function clientSession(config, exercise, extra = {}) {
   }
 }
 
-async function queryChecks(launcher, sample, live) {
+async function queryChecks(launcher, sample, { live, custom }) {
   const terminal = async (...args) => JSON.parse((await exec(process.execPath, [launcher, ...args], options)).stdout);
   const catalog = await terminal("--query-catalog");
   assert.equal(catalog.studio.length, 8);
-  assert.equal(catalog.compositions.length, 24);
+  assert.equal(catalog.compositions.filter(t => t.plan.version === 1).length, 24);
+  assert.equal(catalog.compositions.filter(t => t.plan.version === 2).length, 15);
+  assert.equal(catalog.compositions.length, 39);
+  assert.equal(new Set(catalog.questions.map(item => item.id)).size, 47);
   assert.equal((await terminal("--query-demo", "checkout_overlap")).synthetic, true);
   assert.deepEqual(await terminal("--query-list"), [
+    { id: "build_stage", kind: "composition", requiresSelection: true },
     { id: "personal_demo", live: false }, { id: "work_change", live: true },
   ]);
   // Both Studio processes have stopped. Use the exact copied launcher,
@@ -185,6 +191,36 @@ async function queryChecks(launcher, sample, live) {
   const path = join(cwd, "selection.json");
   await writeFile(path, await readFile(join(runtime, "examples/build-growth.json")));
   const config = { command: process.execPath, args: [launcher, "--compose", path] };
+  const question = join(runtime, "examples/build-stage.json");
+  const preview = await terminal("--query-plan", path, question);
+  assert.equal(preview.maxProviderReads, 0);
+  assert.equal(preview.receipt, undefined);
+  const answer = await terminal("--query-execute", question, path);
+  assert.equal(answer.outcome, "observed");
+  assert.equal(answer.planSha256, preview.planSha256);
+  await clientSession({ ...custom, args: [...custom.args, path] }, async (names, call) => {
+    assert.deepEqual(names, ["sq_build_stage"]);
+    assert.equal((await call(names[0])).planSha256, preview.planSha256);
+  });
+  const watch = await terminal("--query-watch", "build_stage", "60", "1", path);
+  assert.equal(watch.synthetic, null);
+  assert.deepEqual(watch.result, { status: "observed", planSha256: preview.planSha256 });
+  await clientSession({ ...config, args: [launcher, "--compose-demand", path, "0"] }, async (names, call) => {
+    assert.deepEqual(names.sort(), ["smart_query_execute", "smart_query_fields", "smart_query_plan", "smart_query_suggest"]);
+    const { candidates } = await call("smart_query_suggest", { goal: "build growth" });
+    assert.equal(candidates[0].template, "build_growth");
+    const proposed = await call("smart_query_plan", { template: candidates[0].template });
+    assert.equal(proposed.templatePlan.version, 1);
+    const fields = await call("smart_query_fields", { id: "vercel/build_cache_health" });
+    assert.equal(fields.fields["rows[].deltaSeconds"], "number");
+    const { plan } = JSON.parse(await readFile(question));
+    const { receipt, ready } = await call("smart_query_plan", { plan });
+    assert(ready && receipt);
+    const report = await call("smart_query_execute", { receipt });
+    assert.equal(report.providerReads, 0);
+    assert.equal(report.result.outcome, "observed");
+    assert.equal(report.result.planSha256, preview.planSha256);
+  });
   const invalid = join(cwd, "wrong-selection.json");
   await writeFile(invalid, JSON.stringify({ version: 1, sources: [
     { id: "stripe/ops_charge_refund_resolver", options: {} },
@@ -259,7 +295,7 @@ try {
       missingCredentialsBlocked: true,
       simulatedChange: -17,
       reviewConsumed: true,
-      persistedMcp: true, agentTemplates: 24, fixedPlan: true, history: true,
+      persistedMcp: true, agentTemplates: 24, deepTemplates: 15, demand: true, fixedPlan: true, history: true,
     }),
   );
 } finally {

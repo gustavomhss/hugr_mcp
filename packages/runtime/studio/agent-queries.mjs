@@ -1,79 +1,95 @@
-import { compositionCatalog } from "../providers/composition/catalog.mjs";
-
-function append(parent, tag, text, className) {
-  const child = document.createElement(tag);
-  if (text) child.textContent = text;
-  if (className) child.className = className;
-  parent.append(child);
-  return child;
+// Browser-only conveniences. The path is included solely in a copied command.
+export function add(parent, tag, content, cls) {
+  const el = document.createElement(tag);
+  if (content) el.textContent = content;
+  if (cls) el.className = cls;
+  parent.append(el);
+  return el;
 }
 
-function copy(line, label, getText) {
-  const button = append(line, "button", label);
-  const fallback = append(line.parentNode, "pre");
-  fallback.hidden = true;
-  button.onclick = async () => {
-    const text = getText();
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      button.textContent = "Copied";
-    } catch {
-      fallback.textContent = text;
-      fallback.hidden = false;
+export function agentCard(item, i, saved, local) {
+  const { plan, title, description, id } = item;
+  const providers = [
+    ...new Set(plan.steps.map((step) => step.id.split("/")[0])),
+  ];
+  const card = document.createElement("article");
+  const top = add(card, "div", "", "line");
+  add(
+    top,
+    "small",
+    saved
+      ? "Saved · Agent"
+      : plan.steps.length > 2
+        ? "Multi-source"
+        : "Agent query",
+    "kind",
+  );
+  add(top, "small", plan.steps.length + " sources");
+  add(card, "h2", saved ? id.replaceAll("_", " ") : title);
+  add(card, "p", description);
+  add(card, "small", providers.join("  ·  "), "providerLine");
+  function action(parent, label, key, primary = false) {
+    const button = add(parent, "button", label, primary ? "primary" : "");
+    button.dataset[key] = i;
+  }
+  if (local && saved) action(card, "Copy MCP config", "config", true);
+  const line = add(card, "div", "", "line");
+  action(line, "Open in Studio →", "open");
+  if (saved) action(line, "Remove", "remove");
+  else action(line, "Copy request", "request");
+  return card;
+}
+
+export function configureComposition(base, copy) {
+  const body = document.getElementById("body");
+  body.replaceChildren();
+  document.getElementById("modalTitle").textContent = "Use this query in MCP";
+  add(
+    body,
+    "p",
+    "Enter the absolute path to your authorized selection. Studio only formats the command. The MCP client reads the selection when it connects.",
+  );
+  const label = add(body, "label", "Local selection file");
+  const path = add(label, "input");
+  path.id = "hostPath";
+  path.autocomplete = "off";
+  path.maxLength = 1024;
+  path.placeholder = "/absolute/path/to/selection.json";
+  const snippet = add(body, "textarea");
+  snippet.id = "snippet";
+  snippet.readOnly = true;
+  snippet.setAttribute("aria-label", "MCP configuration");
+  snippet.hidden = true;
+  add(
+    body,
+    "p",
+    "Review the selected sources before connecting. Provider reads may incur charges.",
+  );
+  const submit = document.getElementById("submit");
+  submit.textContent = "Copy MCP config";
+  const error = document.getElementById("error");
+  error.textContent = "";
+  path.oninput = () => {
+    const value = path.value.trim();
+    const ready = /^\/[^\u0000-\u001f]+$/.test(value);
+    error.textContent =
+      value && !ready ? "Enter a full path starting with /." : "";
+    snippet.hidden = !ready;
+    snippet.value = "";
+    submit.textContent = "Copy MCP config";
+    if (ready) {
+      const result = structuredClone(base);
+      Object.values(result.mcpServers)[0].args.push(value);
+      snippet.value = JSON.stringify(result, null, 2);
     }
   };
-}
-
-let selection = "";
-export function agentQueries(element, search) {
-  element.onclick = null;
-  element.replaceChildren();
-  let input;
-  if (HUGR_LOCAL) {
-    const setup = append(element, "article");
-    setup.style.gridColumn = "1 / -1";
-    const label = append(setup, "label", "Private selection file for MCP configuration");
-    input = append(label, "input");
-    input.autocomplete = "off";
-    input.placeholder = "/absolute/path/to/selection.json";
-    input.maxLength = 1024;
-    input.value = selection;
-    input.oninput = () => {
-      selection = input.value;
-      input.setCustomValidity("");
-    };
-    append(setup, "p", "Use an existing selection with the required sources. Studio only formats the path. Your client needs hugr-mcp on PATH. The fixed server exposes one query.");
-  }
-  let count = 0;
-  for (const item of compositionCatalog()) {
-    const { id, question, scope, plan } = item;
-    const ids = plan.steps.map((step) => step.id);
-    if (![id, question, scope, ...ids].join(" ").toLowerCase().includes(search)) continue;
-    count++;
-    const card = append(element, "article");
-    const providers = [...new Set(ids.map((key) => key.split("/")[0]))];
-    append(card, "small", providers.join(" + ") + " · " + id);
-    append(card, "h2", question);
-    append(card, "p", scope);
-    const details = append(card, "details");
-    append(details, "summary", "Required sources and plan");
-    for (const key of ids) append(details, "small", key);
-    append(details, "p", "For agent composition, start hugr-mcp --compose with only the selection path. Send the template request or edit this plan for smart_query_validate and smart_query_run.");
-    append(details, "pre", JSON.stringify({ plan }, null, 2));
-    const line = append(card, "div", "", "line");
-    line.style.flexWrap = "wrap";
-    copy(line, "Copy request", () => JSON.stringify({ template: id }));
-    if (HUGR_LOCAL) copy(line, "Copy MCP config", () => {
-      const path = input.value.trim();
-      if (!/^(?:\/|[a-zA-Z]:[\\/])[^\u0000-\u001f]+$/.test(path)) {
-        input.setCustomValidity("Enter an absolute path to the selection first.");
-        input.reportValidity();
-        return;
-      }
-      input.setCustomValidity("");
-      return JSON.stringify({ mcpServers: { [id]: { command: "hugr-mcp", args: ["--compose", path, id] } } }, null, 2);
-    });
-  }
-  if (!count) append(element, "p", "No matching agent queries. Try another search.");
+  path.focus();
+  return () => {
+    if (snippet.hidden) {
+      error.textContent = "Enter an absolute path first.";
+      path.focus();
+      return;
+    }
+    return copy();
+  };
 }

@@ -41,6 +41,10 @@ const overlap = z.strictObject({
     .min(2)
     .max(4),
 });
+const composition = z.strictObject({
+  status: z.enum(["observed", "not_observed", "inconclusive"]),
+  planSha256: z.string().regex(/^[a-f0-9]{64}$/),
+});
 const record = z.strictObject({
   profile: z.string().regex(/^[0-9a-f]{64}$/),
   recordedAt: z.int().nonnegative(),
@@ -49,10 +53,16 @@ const record = z.strictObject({
   windows: z.array(range).max(2),
   result: z.union([decision, overlap]),
 });
+const compositionRecord = record.extend({
+  synthetic: z.null(),
+  rolling: z.literal(false),
+  windows: z.tuple([]),
+  result: composition,
+});
 const archive = z.strictObject({
   version: z.literal(1),
   id: idSchema,
-  runs: z.array(record).max(limit),
+  runs: z.array(z.union([record, compositionRecord])).max(limit),
 });
 
 async function historyPath(id) {
@@ -85,6 +95,8 @@ function compare(previous, current) {
   const from = previous.result,
     to = current.result;
   const status = { from: from.status, to: to.status };
+  if (from.planSha256 || to.planSha256)
+    return from.planSha256 === to.planSha256 ? { status } : { reason: "selection_changed" };
   if (from.checks && to.checks) {
     return {
       status,
@@ -162,6 +174,15 @@ function moveWindow(host, now) {
 }
 
 function project(profile, rolling, selected, findings, recordedAt) {
+  if (findings.planSha256 && findings.outcome) {
+    need(!rolling && selected !== null, "invalid_report");
+    // The host may combine local and API records. No time comparability or
+    // numeric delta is inferred across runs of an arbitrary composition.
+    return compositionRecord.parse({
+      profile, recordedAt, synthetic: null, rolling, windows: [],
+      result: { status: findings.outcome, planSha256: findings.planSha256 },
+    });
+  }
   const { status, checks, delta, currency, unit, synthetic } = findings;
   need(synthetic === (selected === null), "invalid_report");
   const windows = checks

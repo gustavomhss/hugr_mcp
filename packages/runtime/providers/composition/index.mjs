@@ -4,9 +4,15 @@ import { z } from "zod";
 import { canonical } from "../history.mjs";
 import { defineObservationTool } from "../../src/observation-tool.ts";
 import { compositionCatalog } from "./catalog.mjs";
+import { deepCatalog } from "./deep.mjs";
+import { diagnosticContracts } from "./contracts.mjs";
+import {
+  graphSchemas, read, compare, observed, orderSteps, evaluateAlignment, evaluateAggregate,
+} from "./v2.mjs";
 
 export { compositionCatalog };
-const entries = compositionCatalog();
+export const allCompositions = () => [...compositionCatalog(), ...deepCatalog()];
+const entries = allCompositions();
 const id = z.string().regex(/^[a-z][a-z0-9_-]*\/[a-z][a-z0-9_]*$/).max(100);
 const name = z.string().regex(/^[a-z][a-z0-9_]*$/).max(80);
 const scalar = z.union([z.string().max(160), z.boolean(), z.number()]);
@@ -21,19 +27,23 @@ const step = z.strictObject({
   args: z.record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/), z.union([scalar, z.array(scalar).max(64)])).optional(),
   checks: z.array(check).min(1).max(4),
 });
-const plan = z.strictObject({
+const legacyPlan = z.strictObject({
   version: z.literal(1), match: z.enum(["all", "any"]),
   steps: z.array(step).min(2).max(4),
   align: z.array(path).max(4).optional(),
 });
+const { graph, aggregate, alignment } = graphSchemas({ id, path, scalar, step, check });
+const plan = z.discriminatedUnion("version", [legacyPlan, graph]);
 const request = z.strictObject({ template: name.optional(), plan: plan.optional() });
+export { request as compositionRequest };
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
 const digest = (value) => createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
 const failure = z.enum(["choose_template_or_plan", "unknown_template", "source_not_selected", "invalid_arguments",
-  "duplicate_source", "invalid_check", "invalid_alignment", "missing_predicate", "invalid_field"]);
+  "duplicate_source", "invalid_check", "invalid_alignment", "missing_predicate", "invalid_field",
+  "invalid_dependency", "ambiguous_rows"]);
 const validation = z.strictObject({
   valid: z.boolean(), reason: failure.nullable(), step: z.int().nonnegative().nullable(),
-  sources: z.array(id).max(4), planSha256: sha.nullable(),
+  sources: z.array(id).max(6), planSha256: sha.nullable(),
 });
 const catalog = z.strictObject({
   selected: z.array(z.strictObject({ id, tool: name })).max(38),
@@ -41,19 +51,27 @@ const catalog = z.strictObject({
   example: plan.optional(), guide: z.string(),
 });
 const judgment = z.enum(["observed", "not_observed", "inconclusive"]);
+const measured = {
+  outcome: judgment, actual: scalar.nullable(), target: scalar.nullable(),
+  matches: z.int().nonnegative().optional(),
+  unknown: z.int().nonnegative().optional(), firstMatchRow: z.int().nonnegative().optional(),
+};
 const result = z.strictObject({
   outcome: judgment, planSha256: sha, question: z.string(), scope: z.string(), match: z.enum(["all", "any"]),
-  aligned: z.array(z.strictObject({ field: path, matched: z.boolean() })).max(4),
+  aligned: z.array(z.union([
+    z.strictObject({ field: path, matched: z.boolean() }), alignment.extend({ matched: z.boolean() }),
+  ])).max(4),
   evidence: z.array(z.strictObject({
     id, sourceSha256: sha, resultSha256: sha, startedAt: z.int().nonnegative(),
-    checks: z.array(check.extend({
-      outcome: judgment, actual: scalar.nullable(), target: scalar.nullable(),
-      rows: z.int().nonnegative().optional(), matches: z.int().nonnegative().optional(),
-      unknown: z.int().nonnegative().optional(), firstMatchRow: z.int().nonnegative().optional(),
-    })).max(4),
-  })).max(4),
+    checks: z.array(z.union([
+      check.extend({ ...measured, rows: z.int().nonnegative().optional() }),
+      aggregate.extend({ ...measured, rowCount: z.int().nonnegative() }),
+    ])).max(4),
+  })).max(6),
+  blocked: z.array(z.strictObject({ id, by: z.array(id).min(1).max(5) })).max(5).optional(),
   limits: z.string(),
 });
+export { result as compositionFindings };
 
 // Read only named properties from the published answer contract. A union
 // branch without the field can never supply a positive or negative match.
@@ -83,6 +101,46 @@ function accepts(answer, { field, op, value, than }) {
   return than !== field && field.split(".").at(-1) === than.split(".").at(-1) &&
     targets.length > 0 && targets.every((s) => type(s) === "number");
 }
+function rowSchema(answer, rows) {
+  const arrays = schemaAt(answer, rows);
+  if (!arrays.length || !arrays.every(s => type(s) === "array" && s.items)) return null;
+  return { anyOf: arrays.flatMap(s => branches(s.items)) };
+}
+
+function acceptsAggregate(answer, rule) {
+  const row = rowSchema(answer, rule.rows);
+  if (!row || !rule.where.every(predicate => accepts(row, predicate))) return false;
+  if (rule.aggregate === "count")
+    return rule.field === undefined && Number.isSafeInteger(rule.value) && rule.value >= 0;
+  if (!rule.field) return false;
+  const measures = schemaAt(row, rule.field);
+  return measures.length > 0 && measures.every(s => type(s) === "number");
+}
+
+function validAlignment(key, steps, sources) {
+  const explicit = typeof key !== "string";
+  const fields = explicit ? key.fields : steps.map(({ id }) => ({ id, field: key }));
+  const distinct = new Set();
+  let dimension;
+  for (const { id, field, check } of fields) {
+    const step = steps.find(s => s.id === id);
+    if (!step || distinct.has(id)) return false;
+    distinct.add(id);
+    let schema = sources.get(id).answer;
+    if (check !== undefined) {
+      const rows = step.checks[check]?.rows;
+      if (!rows) return false;
+      schema = rowSchema(schema, rows);
+    }
+    const variants = schemaAt(schema, field);
+    const kind = type(variants[0] ?? {});
+    if (!(kind === "string" || kind === "number" || ((!explicit || key.kind === "identity") && kind === "boolean")) ||
+        variants.some(s => type(s) !== kind) || (dimension && dimension !== kind)) return false;
+    dimension = kind;
+  }
+  return true;
+}
+
 function compile(sources, { template, plan }) {
   const reject = (reason, step = null) => ({ valid: false, reason, step, sources: [], planSha256: null });
   if (!!template === !!plan) return reject("choose_template_or_plan");
@@ -91,52 +149,45 @@ function compile(sources, { template, plan }) {
   if (template && !item) return reject("unknown_template");
   const selected = item?.plan ?? plan;
   const ids = new Set(), align = selected.align ?? [];
-  if (new Set(align).size !== align.length) return reject("invalid_alignment");
-  const dimensions = new Map();
+  if (new Set(align.map(digest)).size !== align.length) return reject("invalid_alignment");
   for (const [i, { id, args = {}, checks }] of selected.steps.entries()) {
     if (ids.has(id)) return reject("duplicate_source", i);
     ids.add(id);
     const source = sources.get(id);
     if (!source) return reject("source_not_selected", i);
-    const properties = source.tool.descriptor.inputSchema.properties;
+    const properties = source.properties;
     if (Object.keys(args).some((key) => !Object.hasOwn(properties, key) ||
       (Object.hasOwn(properties[key], "const") && args[key] !== properties[key].const)) ||
       !source.input.safeParse(args).success) return reject("invalid_arguments", i);
     if (!checks.some((c) => !c.guard)) return reject("missing_predicate", i);
+    const arrays = new Set();
     for (const rule of checks) {
+      if (rule.rows) {
+        if (!acceptsAggregate(source.answer, rule)) return reject("invalid_check", i);
+        continue;
+      }
       if (!schemaAt(source.answer, rule.field).length) return reject("invalid_field", i);
       if (!accepts(source.answer, rule)) return reject("invalid_check", i);
-    }
-    for (const key of align) {
-      const schemas = schemaAt(source.answer, key);
-      const kind = type(schemas[0] ?? {});
-      if (!["string", "boolean", "number"].includes(kind) || schemas.some((s) => type(s) !== kind) ||
-        (dimensions.has(key) && dimensions.get(key) !== kind)) return reject("invalid_alignment", i);
-      dimensions.set(key, kind);
+      if (selected.version === 2 && rule.field.includes("[]")) {
+        const array = rule.field.split("[]")[0];
+        if (arrays.has(array)) return reject("ambiguous_rows", i);
+        arrays.add(array);
+      }
     }
   }
+  if (!orderSteps(selected.steps)) return reject("invalid_dependency");
+  if (!align.every(key => validAlignment(key, selected.steps, sources))) return reject("invalid_alignment");
   return { valid: true, step: null, reason: null, sources: [...ids], planSha256: digest(selected), selected, item };
 }
 
-function read(object, path) {
-  return path.split(".").reduce((v, k) => v && typeof v === "object" && Object.hasOwn(v, k) ? v[k] : null, object);
-}
 function evaluate(answer, rule) {
+  if (rule.rows) return evaluateAggregate(answer, rule);
   const { field, op, value, than } = rule;
   const target = than ? read(answer, than) : value;
   const [property, member] = field.split("[].");
   const data = read(answer, property);
-  const compare = (x) => {
-    if (x == null || target == null || typeof x !== typeof target) return null;
-    if (op === "eq") {
-      if (x !== target && ["unknown", "inconclusive", "conflicting_evidence", "unavailable"].includes(x)) return null;
-      return x === target;
-    }
-    return op === "lt" ? x < target : x > target;
-  };
-  const observed = (v) => v === null ? "inconclusive" : v ? "observed" : "not_observed";
   if (member && Array.isArray(data)) {
-    const flags = data.map((row) => compare(read(row, member)));
+    const flags = data.map((row) => compare(read(row, member), op, target));
     const omitted = property === "rows" ? answer.rowSummary?.omittedRows ?? 0 : 0;
     const unknown = flags.filter((f) => f === null).length + omitted;
     const matches = flags.filter(Boolean).length;
@@ -147,19 +198,27 @@ function evaluate(answer, rule) {
   }
   const actual = op === "count_gt" && Array.isArray(data)
     ? data.length + (property === "rows" ? answer.rowSummary?.omittedRows ?? 0 : 0) : data;
-  return { ...rule, target, actual, outcome: observed(compare(actual)) };
+  return { ...rule, target, actual, outcome: observed(compare(actual, op, target)) };
 }
-async function execute(sources, { selected, item, planSha256 }, signal) {
-  const answers = [], evidence = [], flags = [];
+async function execute(sources, { selected, item, planSha256 }, signal, resolve) {
+  const answers = new Map(), evidence = [], flags = [], blocked = [];
   let unknown = false;
-  for (const { id, args = {}, checks } of selected.steps) {
+  for (const { id, args = {}, checks, dependsOn = [] } of orderSteps(selected.steps)) {
+    const by = dependsOn.filter(dep => !answers.get(dep)?.checks.every(c => c.outcome === "observed"));
+    if (by.length) {
+      blocked.push({ id, by });
+      unknown = true;
+      continue;
+    }
+    if (signal.aborted) throw Error("cancelled");
+    if (resolve) await resolve(id);
     const { tool } = sources.get(id);
     if (signal.aborted || Date.now() / 1000 >= tool.snapshot.validUntil) throw Error("snapshot_expired");
     const reply = await tool.invoke(args, signal);
     if (reply.isError || reply.structuredContent?.tool !== tool.descriptor.name) throw Error("invalid_report");
     const { answer, sourceSha256 } = reply.structuredContent.findings;
-    answers.push(answer);
     const evaluated = checks.map((rule) => evaluate(answer, rule));
+    answers.set(id, { answer, checks: evaluated });
     for (const rule of evaluated) {
       if (rule.outcome === "inconclusive" || (rule.guard && rule.outcome !== "observed")) unknown = true;
       if (!rule.guard) flags.push(rule.outcome === "observed");
@@ -167,13 +226,15 @@ async function execute(sources, { selected, item, planSha256 }, signal) {
     evidence.push({ id, sourceSha256, startedAt: tool.snapshot.startedAt,
       resultSha256: digest(reply.structuredContent), checks: evaluated });
   }
-  const aligned = (selected.align ?? []).map((field) => {
-    const first = read(answers[0], field);
-    return { field, matched: first != null && answers.every((answer) => read(answer, field) === first) };
-  });
+  if (signal.aborted) throw Error("cancelled");
+  if (evidence.some(({ id }) => Date.now() / 1000 >= sources.get(id).tool.snapshot.validUntil))
+    throw Error("snapshot_expired");
+  const aligned = (selected.align ?? []).map(key =>
+    blocked.length && typeof key === "string"
+      ? { field: key, matched: false } : evaluateAlignment(key, answers));
   const matched = selected.match === "all" ? flags.every(Boolean) : flags.some(Boolean);
   return {
-    planSha256, evidence, aligned, match: selected.match,
+    planSha256, evidence, aligned, match: selected.match, ...(blocked.length && { blocked }),
     question: item?.question ?? "Do the selected conditions hold?",
     scope: item?.scope ?? "Confirm the selected populations, units and windows before interpretation.",
     outcome: unknown || aligned.some((a) => !a.matched) ? "inconclusive" : matched ? "observed" : "not_observed",
@@ -188,7 +249,7 @@ function bindings(registry) {
     const { inputSchema, outputSchema } = tool.descriptor;
     const answer = outputSchema?.properties?.findings?.properties?.answer;
     if (sources.has(tool.id) || !answer || !tool.snapshot) throw Error("invalid_config");
-    sources.set(tool.id, { tool, answer, input: z.fromJSONSchema(inputSchema) });
+    sources.set(tool.id, { tool, answer, properties: inputSchema.properties, input: z.fromJSONSchema(inputSchema) });
   }
   return sources;
 }
@@ -210,7 +271,7 @@ export function compositionRegistry(registry) {
       return {
         selected, available: available.map(({ id, question, scope }) => ({ template: id, question, scope })),
         ...(example && { example: example.plan }),
-        guide: "Use {template} or {plan}. Set version 1 and match all or any. Choose 2–4 distinct selected IDs. Use each tool's inputSchema for args and fields under findings.answer for checks. Use rows[].field for any matching row, count_gt for array size, than for the same numeric metric in another group. Guards must pass. Align equal fields across sources. Validate first.",
+        guide: "Use {template} or {plan}. Validate first. Choose 2–6 distinct selected IDs in version 2 (2–4 in v1). Match all or any. Use each tool's inputSchema for args and fields under findings.answer for checks. V1 rows[].field predicates can match different rows. V2 uses a single rows path and where filters on the same record before count, sum, min, max or avg. Use dependsOn for prerequisites. Guards must pass. Align IDs and time fields explicitly.",
       };
     }));
   add(bind("smart_query_validate", "Check the plan against the selected snapshot schemas without invoking a diagnostic. Step numbers start at zero.",
@@ -227,16 +288,48 @@ export function compositionRegistry(registry) {
   return tools;
 }
 
-// Reject malformed fixed requests and missing sources before any startup read.
-// Field and argument checks still use the resolved snapshot-specific schemas.
-export function checkFixedSources(raw, selection) {
+// Resolve only the declared sources, without any access to the host. Required
+// arguments may be bound or narrowed by a host snapshot. Verify those at run time.
+function prevalidate(raw) {
   const parsed = request.safeParse(raw);
   if (!parsed.success) throw Error("invalid_config");
   const { template, plan } = parsed.data;
-  if (!!template === !!plan) throw Error("invalid_config");
-  const steps = (template ? entries.find(item => item.id === template)?.plan : plan)?.steps;
+  const selection = template ? entries.find(item => item.id === template)?.plan : plan;
+  if (!selection) throw Error("invalid_config");
+  const sources = new Map();
+  for (const { id } of selection.steps) {
+    const contract = diagnosticContracts().get(id);
+    if (!contract) throw Error("invalid_config");
+    const { answer, input } = contract;
+    sources.set(id, { answer, properties: input.properties,
+      input: z.fromJSONSchema({ ...input, required: [] }) });
+  }
+  const compiled = compile(sources, parsed.data);
+  if (!compiled.valid) throw Error("invalid_config");
+  return { sources, compiled, parsed: parsed.data };
+}
+
+export function collectionRequirements(raw) {
+  const { compiled } = prevalidate(raw);
+  return { plan: structuredClone(compiled.selected), planSha256: compiled.planSha256,
+    sources: compiled.sources, order: orderSteps(compiled.selected.steps).map(step => step.id) };
+}
+
+export async function executeOnDemand(raw, load, signal) {
+  const { sources, compiled, parsed } = prevalidate(raw);
+  return execute(sources, compiled, signal, async id => {
+    const tool = await load(id, signal);
+    if (tool?.id !== id) throw Error("invalid_config");
+    const bound = bindings(new Map([[id, tool]])).get(id);
+    sources.set(id, bound);
+    // The selected snapshot may further restrict the static input or answer.
+    if (!compile(sources, parsed).valid) throw Error("invalid_config");
+  });
+}
+
+export function checkFixedSources(raw, selection) {
   const ids = new Set(selection.map(source => source.id));
-  if (!steps || steps.some(step => !ids.delete(step.id))) throw Error("invalid_config");
+  if (collectionRequirements(raw).sources.some(id => !ids.has(id))) throw Error("invalid_config");
 }
 
 export function fixedCompositionRegistry(registry, raw) {
