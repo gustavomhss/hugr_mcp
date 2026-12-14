@@ -1,9 +1,11 @@
-// Candidate-only stdio registry. The operator binds a plan before launch.
-// Nothing is added to the stable 108-diagnostic or six-investigation registry.
+// Opt-in REL registry. A host binds one plan before launch.
+// Existing offline diagnostics and six original investigation contracts remain intact.
 import { z } from "zod";
 import { defineObservationTool } from "../src/observation-tool.ts";
 import { errorResult } from "../src/registry.ts";
 import { analyzeRelease } from "./release-intelligence.mjs";
+import catalog from "../../../catalog/release-intelligence.json" with { type: "json" };
+import demos from "../examples/release-intelligence.json" with { type: "json" };
 
 const obj=z.strictObject;
 const name=z.string().min(1).max(256);
@@ -42,16 +44,14 @@ const metrics={
  frontier:optional(strings.nullable()),pendingFrontier:optional(strings),observedDifferences:optional(strings),
  dependent:optional(z.array(obj({node:alias,blockedBy:strings,localState:nodeState})).max(12))
 };
-const candidates={
- "REL-01":{name:"investigate_canary_evidence_integrity",question:"Are the intended stable and canary deployments and required checks actually the ones under review?",
-   alternatives:["A different deployment may have the same Git SHA; it is not the approved deployment.","A green list can omit a required check. An unstable bracket cannot prove continuity."]},
- "REL-02":{name:"investigate_retry_evidence_recovery",question:"Did the latest comparable production retry recover every required check result?",
-   alternatives:["A READY attempt may be another revision, or a newer failed attempt may supersede it.","Policy changes or missing retained runs can invalidate a comparison."]},
- "REL-06":{name:"investigate_rollout_exposure_reconciliation",question:"Does measured version exposure necessarily violate or remain inside the approved traffic band?",
-   alternatives:["Unassigned requests may belong to either version or other versions.","Count discrepancies can reflect incompatible measurement populations; this is not evidence of causal impact."]},
- "REL-10":{name:"investigate_release_obligation_reconciliation",question:"Which selected obligations contradict the delivered revision's plan, and which conclusions depend on them?",
-   alternatives:["A migration version is not proof of applied content; an unverified lookup is not proof of absence.","The declared dependency graph is not a causal or observed traffic graph."]}
-};
+const candidates=Object.fromEntries(catalog.queries.map(q=>[q.candidate,q]));
+export function releaseCatalog(){return structuredClone(catalog);}
+export function namedReleaseDemo(id){
+ const c=demos.cases.find(c=>c.id===id);
+ if(!c||!catalog.queries.some(q=>q.demo===id&&q.candidate===c.candidate))throw Error("unknown synthetic demo");
+ return releaseDemo(c);
+}
+
 const next={
  review_reference:"Reconcile the exact approved stable/canary and alias identities, then repeat the evidence review.",
  await_required_result:"Wait for the missing mandatory result and collect a new snapshot.",
@@ -105,7 +105,7 @@ export function releaseRegistry(raw,{clock=Date.now}={}){
  const report=findings.parse({...raw,alternatives:c.alternatives,
    nextStep:raw.action?{kind:raw.action,text:next[raw.action]??"Review the scoped evidence manually."}:null});
  const tool=defineObservationTool({
-   id:"release-intelligence/"+c.name,name:c.name,
+   id:c.id,name:c.name,
    description:(report.synthetic?"Synthetic demo; not production evidence. ":"")+c.question+
      " Host-bound scoped snapshot; this diagnostic never approves releases or executes remediation.",
    input:obj({}),findings,async run(){return report;}

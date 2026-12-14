@@ -91,6 +91,7 @@ test("rejects source loaders, production registry, legacy handlers and fixture i
   const decisions = new Set(["packages/stripe/src/tools/tl_ops_charge_refund_resolver/decision.ts"]);
   checkProjectInput([...decisions][0], decisions);
   checkProjectInput("packages/runtime/bin/local-decisions-bundle.mjs", decisions);
+  for(const path of ["catalog/release-intelligence.json","packages/runtime/examples/release-intelligence.json",...["release-intelligence","release-collection","release-mcp"].map(x=>"packages/runtime/providers/"+x+".mjs")])checkProjectInput(path,decisions);
   checkProjectInput("packages/runtime/bin/configure.mjs", decisions);
   checkProjectInput("packages/runtime/bin/release.mjs", decisions);
   for (const name of ["refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "investigation-review", "revenue", "revenue-collector", "revenue-decisions", "artifacts", "sentry.pagination", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",

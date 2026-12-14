@@ -177,3 +177,82 @@ test("official SDK stdio exposes exactly one selected read-only decision in each
    finally{await client.close();}
  }
 });
+
+test("REL-06 optional scoped Sentry census and Vercel control, with incompatible population and unavailable observations",async()=>{
+ const start=1699999980,end=start+60;
+ const plan={...base,candidate:"REL-06",window:{start,end},period:60,minTotal:1,toleranceBps:500,populationAttested:true,versionMappingAttested:true,
+   unit:"final_request",ingestionCompleteThrough:end,aws:{connection:{accountId:"123456789012",region:"us-east-1"},metric:{Namespace:"Custom",MetricName:"Requests",Dimensions:[{Name:"Service",Value:"Checkout"}]},
+   versionDimension:"Version",a:"stable",b:"canary",schedule:[{at:start,targetBps:1000}]},
+   independentSentry:{connection:{region:"us"},organization:"example-org",projectId:"123",projectSlug:"checkout",marker:"population",value:"final",
+     fields:{request:"request",route:"route",version:"version",withError:"withError"},versionA:"stable",versionB:"canary",
+     populationEquivalentAttested:true,mappingRef:"map-1",ingestionCompleteThrough:end},
+   control:{vercel:v,aliasId:"alias_prod",approved:{deployment:"dpl_B",sha:rev,environment:"production"},
+     expectedCandidate:{deployment:"dpl_A",sha:other,environment:"production",stage:2},mappingRef:"map-1",
+     expectedPercentBps:1000,effectiveFrom:now-10,effectiveUntil:now+10}};
+ const env={...tokenEnv,SENTRY_AUTH_TOKEN:"synthetic_private_sentry",PATH:"",AWS_ACCESS_KEY_ID:"fake",AWS_SECRET_ACCESS_KEY:"fake"};
+ const run=async(cmd,args)=>{
+   assert.equal(cmd,"aws");
+   if(args[0]==="sts")return {stdout:JSON.stringify({Account:"123456789012"})};
+   assert.deepEqual(args.slice(0,2),["cloudwatch","get-metric-data"]);
+   return {stdout:JSON.stringify({MetricDataResults:[["a",7],["b",2],["total",10]].map(([Id,n])=>({Id,StatusCode:"Complete",Timestamps:[new Date(start*1000).toISOString()],Values:[n]}))})};
+ };
+ for(const [opts,expected] of [
+   [{},{state:"outside",crossSourceCompatible:true,configMatchesPlanAtCapture:true,knownOutsideMinRequests:1}],
+   [{b:1},{state:"inconclusive",reason:"cross_source_population_conflict",crossSourceCompatible:false,configMatchesPlanAtCapture:true}],
+   [{percent:12},{state:"outside",crossSourceCompatible:true,configMatchesPlanAtCapture:false}],
+   [{changed:true},{state:"outside",crossSourceCompatible:true,configMatchesPlanAtCapture:null}],
+   [{denied:true},{state:"outside",crossSourceCompatible:null,configMatchesPlanAtCapture:true}],
+   [{duplicate:true},{state:"outside",crossSourceCompatible:null,configMatchesPlanAtCapture:true}],
+   [{wrongProject:true},{state:"outside",crossSourceCompatible:null,configMatchesPlanAtCapture:true}],
+   [{alias:"dpl_C"},{state:"outside",crossSourceCompatible:true,configMatchesPlanAtCapture:null}]
+ ]){
+   let stageRead=0,sentryReads=0;
+   const fetchImpl=async(url,init)=>{
+     assert.equal(init.method,"GET");
+     if(url.hostname.includes("sentry.io")){
+       sentryReads++;
+       assert.equal(url.pathname,"/api/0/organizations/example-org/events/");
+       assert.equal(url.searchParams.get("project"),"123");
+       assert.equal(url.searchParams.get("environment"),"production");
+       assert.equal(url.searchParams.get("dataset"),"logs");
+       assert.equal(url.searchParams.get("query"),'population:"final"');
+       if(opts.denied)return new Response("",{status:403});
+       const rows=Array.from({length:10},(_,i)=>({project:opts.wrongProject?"wrong":"checkout",environment:"production",
+         timestamp:new Date((start+i)*1000).toISOString(),population:"final",request:"request-"+(opts.duplicate&&i===9?0:i),route:"checkout",
+         version:i<10-(opts.b??3)?"stable":"canary",withError:"false"}));
+       return Response.json({data:rows,meta:{dataScanned:"full",ingestion:{status:"healthy",completeThrough:end*1000}}},
+         {headers:{link:'<https://sentry.io/api/0/organizations/example-org/events/>; rel="next"; results="false"'}});
+     }
+     assert.equal(url.hostname,"api.vercel.com");
+     assert.equal(url.searchParams.get("teamId"),v.teamId);
+     if(url.pathname.endsWith("/rolling-release"))return Response.json({rollingRelease:{state:"ACTIVE",activeStage:{index:opts.changed&&stageRead++>0?3:2,targetPercentage:opts.percent??10},canaryDeployment:{id:"dpl_A"},currentDeployment:{id:"dpl_B"}}});
+     if(url.pathname==="/v4/aliases/alias_prod")return Response.json({uid:"alias_prod",projectId:v.projectId,deploymentId:opts.alias??"dpl_B"});
+     if(url.pathname==="/v13/deployments/dpl_B")return Response.json(dep("dpl_B"));
+     if(url.pathname==="/v13/deployments/dpl_A")return Response.json(dep("dpl_A",other));
+     assert.fail("unexpected route "+url.pathname);
+   };
+   const report=await collectRelease(plan,{clock,env,run,fetchImpl});
+   subset(report,expected);
+   assert.equal(sentryReads,1);
+   assert(report.reads<=9);
+   assert(!JSON.stringify(report).includes("request-0"));
+   assert.equal(report.evidence.find(e=>e.key==="sentry").source,"sentry/deploy_regression_report");
+   if(opts.denied||opts.duplicate||opts.wrongProject||opts.changed||opts.alias)assert(report.gaps.length>0);
+   await throughRegistry(report);
+ }
+ const {releasePlan}=await import("./release-collection.mjs");
+ const preview=releasePlan(plan,{clock});
+ assert.deepEqual(preview.providers,["aws","sentry","vercel"]);
+ assert.equal(preview.providerAccess,"not_checked");
+ assert.equal(preview.optionalCensus,"direct_sentry");
+ const invalid={...plan,independentCensus:{populationEquivalentAttested:true,mappingRef:"map-1",window:plan.window,counters:[{at:start,a:7,b:3,total:10}]}};
+ let touched=0;
+ await assert.rejects(collectRelease(invalid,{clock,env,run:()=>{touched++;},fetchImpl:()=>{touched++;}}));
+ assert.equal(touched,0);
+});
+test("REL-06 independent positive census contradicts an explicit zero AWS total",()=>{
+ const c=cases.cases.find(c=>c.id==="E24"),x=structuredClone(c.input);
+ x.buckets[0]={...x.buckets[0],a:0,b:0,total:0};
+ const r=analyzeRelease(c.candidate,x);
+ subset(r,{state:"inconclusive",reason:"cross_source_population_conflict",crossSourceCompatible:false,conditionalAwsBounds:[null,null],knownOutsideMinRequests:null});
+});
