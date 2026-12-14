@@ -25,8 +25,8 @@ const stateAnswer=z.strictObject({kind:z.enum(["relationship","payment_states"])
  evidence:z.array(z.strictObject({alias:label,states:z.array(states).max(8),reference,recovery:z.enum(["unproved","observed_sequence","conflicting_evidence"])})).max(64),
  decision:z.enum(["inconclusive","review_state_disagreement","no_observed_disagreement","inspect_mixed_attempts","inspect_failed_only","no_observed_failed_only","inspect_observed_recovery","inspect_checkout_restarts"])});
 const aggregate=z.strictObject({kind:z.literal("event_volume"),coverage:cov,periods:z.tuple([
- z.strictObject({eventsStarted:n,eventsCompleted:n,referencePaid:n,unknown:n}),
- z.strictObject({eventsStarted:n,eventsCompleted:n,referencePaid:n,unknown:n})]),
+ z.strictObject({eventsStarted:n.nullable(),eventsCompleted:n.nullable(),referencePaid:n,unknown:n}),
+ z.strictObject({eventsStarted:n.nullable(),eventsCompleted:n.nullable(),referencePaid:n,unknown:n})]),
  decision:z.enum(["inconclusive","review_event_volume_not_conversion","counts_match_not_identity"])});
 const portableAnswer=z.strictObject({kind:z.literal("portable"),coverage:cov,value:n.nullable(),
  evidence:z.array(label).max(64),decision:z.enum(["comparable","unproved_order_contract","missing_record","incompatible_cohort",
