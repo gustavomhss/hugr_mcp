@@ -7,9 +7,9 @@ const n=z.int().min(0).max(Number.MAX_SAFE_INTEGER);
 const time=z.int().min(0).max(4102444799);
 const cov=z.enum(["complete","partial","absent"]);
 const reference=z.enum(["paid","unpaid","unknown"]);
-const states=z.enum(["paid","failed","mixed","pending","other","unknown","missing","won","lost","open","closed"]);
+const states=z.enum(["paid","failed","mixed","pending","other","unknown","missing","won","lost","open","closed","expired"]);
 const unit=z.strictObject({alias:label,segment:label,created:time,ids:z.array(id).min(1).max(8),reference,
- expectedMinor:n.nullable()});
+ expectedMinor:n.nullable(),timeline:z.strictObject({failedId:id,paidId:id,failedAt:time,paidAt:time}).optional()});
 const common={scope:label,start:time,split:time,end:time,asOf:time,units:z.array(unit).max(64),
  source:z.enum(["local","api"]),live:z.boolean(),coverageAttested:z.boolean(),project:label.optional(),
  stageMap:z.record(label,z.enum(["won","lost","open"])).optional(),utcAttested:z.boolean().optional()};
@@ -21,9 +21,9 @@ const conversion=z.strictObject({kind:z.literal("conversion"),coverage:cov,dupli
  completionWithoutPaid:n,unknownPayments:n,chronology:n,segments:z.array(z.strictObject({segment:label,before:cell,after:cell})).max(64),
  paidDelta:z.number().nullable(),withinMix:z.number().nullable(),mixDelta:z.number().nullable(),decision:decisionConversion});
 const stateAnswer=z.strictObject({kind:z.enum(["relationship","payment_states"]),coverage:cov,duplicates:n,missing:n,paid:n,
- failedOnly:n,mixed:n,pending:n,other:n,wonWithoutPaid:n,paidOpen:n,stateUnknown:n,
- evidence:z.array(z.strictObject({alias:label,states:z.array(states).max(8),reference})).max(64),
- decision:z.enum(["inconclusive","review_state_disagreement","no_observed_disagreement","inspect_mixed_attempts","inspect_failed_only","no_observed_failed_only"])});
+ failedOnly:n,mixed:n,pending:n,other:n,wonWithoutPaid:n,paidOpen:n,stateUnknown:n,recovered:n,expiredWithPaid:n,
+ evidence:z.array(z.strictObject({alias:label,states:z.array(states).max(8),reference,recovery:z.enum(["unproved","observed_sequence","conflicting_evidence"])})).max(64),
+ decision:z.enum(["inconclusive","review_state_disagreement","no_observed_disagreement","inspect_mixed_attempts","inspect_failed_only","no_observed_failed_only","inspect_observed_recovery","inspect_checkout_restarts"])});
 const aggregate=z.strictObject({kind:z.literal("event_volume"),coverage:cov,periods:z.tuple([
  z.strictObject({eventsStarted:n,eventsCompleted:n,referencePaid:n,unknown:n}),
  z.strictObject({eventsStarted:n,eventsCompleted:n,referencePaid:n,unknown:n})]),
@@ -41,7 +41,7 @@ function entry(provider,port=false){
    analytics.includes(provider)?"Separate observed checkout instrumentation gaps from payment outcome mix in selected creation cohorts.":
    provider==="google_analytics"?"Compare event volumes with independent paid counts without inferring unique conversion.":
    relationships.includes(provider)?"Review explicitly linked CRM/support state versus independent payment state, without person scoring or ticket content.":
-   "Review selected orders with mixed payment outcomes and terminal-only failures; does not establish recovery chronology.",
+   "Review selected orders with mixed payment outcomes and terminal-only failures; recovery sequence needs independent timed history.",
    kind,kinds:kind==="hybrid"?["hybrid","local"]:["local"],kindFor:o=>o.source==="local"?"local":kind,
    config:cfg,answer,reportSizeFailure:true,
    async collect(raw,io){
