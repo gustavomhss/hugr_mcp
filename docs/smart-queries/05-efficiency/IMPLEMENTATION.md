@@ -128,3 +128,11 @@ The EFF-03 report explicitly labels Supabase pool usage and peak readings as `ho
 ## Cost attribution boundary
 
 EFF-02's Cost Explorer filter reads the selected database's exclusive tag value. It can rank observed unblended cost for the selected tagged resources when the operator attests that the tag value is unique. It does not query the whole RDS service invoice, reconcile all RDS lines or calculate shared/unattributed spend. Those two coverage dimensions are therefore returned as `not_collected` with null amounts, never as zero. `monetaryRankScope` is explicitly limited to selected resource-tagged costs. A separate bill-wide allocation query remains future work.
+
+## Final candidate and Foundation receipt — 2026-12-14
+
+The code revision `d2e0668839b9d5285f71d818e25c5de11dbecd12` passed [candidate qualification #49322668646](https://github.com/gustavomhss/hugr_mcp/actions/runs/49322668646): 71/71 EFF tests, 75/75 existing provider/investigation regression tests, zero failures or skips, plus the six-investigation stdio smoke (two output modes, 24 parity calls, five boundary cases).
+
+The same revision passed [full PR Foundation #49322684979](https://github.com/gustavomhss/hugr_mcp/actions/runs/49322684979): **21/21 jobs succeeded**, including final Foundation gates. The PR merge-ref checkout was `1c95ec0f28f83bfe3301805b138b231af492e606`, whose parents were current `main` `1d6919157db06d4520f133e909004bcbfdc17e9a` and the EFF head above. This verifies integration against the then-current main, not just the isolated branch.
+
+The following commit updates specification wording and adds assertions that the public report explicitly says whole-bill shared/unattributed spend is `not_collected`; it does not change runtime logic. Candidate and Foundation gates are being rerun on that final documentation/test head before the PR is marked ready for review.

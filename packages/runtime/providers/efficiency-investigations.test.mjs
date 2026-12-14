@@ -147,6 +147,12 @@ test("opt-in Cost Explorer reports attributed exposure, not savings",async()=>{
   assert.equal(f.reviewInput.costEvidence.tagValueExclusivityAttested,true);
   assert.equal(f.reviewInput.costEvidence.attributionScope,"selected_resource_tagged_lines_only");
   assert.equal(f.reviewInput.costEvidence.sharedCostCoverage,"not_collected");
+  assert.equal(f.reviewInput.costEvidence.unattributedCostCoverage,"not_collected");
+  assert.equal(f.reviewInput.costEvidence.sharedMinor,null);
+  assert.equal(f.reviewInput.costEvidence.unattributedMinor,null);
+  assert.equal(f.reviewInput.dbs[0].cost.attributionScope,"selected_resource_tagged_lines_only");
+  assert.equal(f.reviewInput.costEvidence.attributionScope,"selected_resource_tagged_lines_only");
+  assert.equal(f.reviewInput.costEvidence.sharedCostCoverage,"not_collected");
   assert.equal(f.answer.monetaryRankScope,"selected_resource_tagged_costs_only");
   assert.equal(f.reviewInput.dbs[0].cost.currency,"USD");
   assert.equal(f.reviewInput.dbs[0].cost.basis,"unblended_cost");
@@ -164,6 +170,8 @@ test("denied optional Cost Explorer preserves CPU and storage evidence without e
   assert.equal(f.answer.savingsMinor,null);
   assert.equal(f.reviewInput.costEvidence.status,"billing_unavailable");
   assert.equal(f.reviewInput.costEvidence.billingState,"unavailable");
+  assert.equal(f.reviewInput.costEvidence.sharedCostCoverage,"not_collected");
+  assert.equal(f.reviewInput.costEvidence.sharedMinor,null);
   assert.equal(f.evidence.find(r=>r.role==="cpu").state,"available");
   assert.equal(t.calls.filter(x=>x==="ce/get-cost-and-usage").length,1);
 });
