@@ -14,7 +14,27 @@ import {
   recipeFor,
 } from "./model.mjs";
 import { mark, diagram } from "./diagram.mjs";
+import { localStudio } from "./live.mjs";
+import { liveName } from "./selection.mjs";
 const $ = (id) => document.getElementById(id);
+const local = HUGR_LOCAL ? localStudio() : null;
+let live = false;
+if (local) {
+  document
+    .querySelector(".settings")
+    .insertAdjacentHTML(
+      "afterbegin",
+      '<div class="segment" id="dataMode" role="group" aria-label="Data source"><button id="demoMode">Sample data</button><button id="liveMode">Live data</button></div>',
+    );
+  document.querySelector("footer span").textContent =
+    "Local Studio · Read-only provider access";
+  for (const id of ["liveMode", "demoMode"])
+    $(id).onclick = () => {
+      if (live === (id === "liveMode")) return;
+      live = id === "liveMode";
+      render();
+    };
+}
 const samples = HUGR_SAMPLES;
 const key = "hugr.studio.v1";
 let config,
@@ -66,6 +86,7 @@ function store(items) {
   }
 }
 function use(entry) {
+  live = false;
   const [first, second] = metrics[entry.metric].sources;
   config = { ...entry, first, second, scenario: 0 };
   if (entry.metric === "checkout")
@@ -103,11 +124,16 @@ function render() {
   }
   $("intro").textContent = exchange
     ? "Open a recipe, change its sources and make it your own."
-    : "Build a reusable question and test it with sample data.";
+    : live
+      ? "Choose providers and run a read-only query on this host."
+      : "Build a reusable question and test it with sample data.";
   $("actions").innerHTML = exchange
     ? `<button data-action="import">${icon("M12 16V4M7 9l5-5 5 5M4 15v5h16v-5")}Import recipe</button><button class="primary" data-action="new">＋ New recipe</button>`
     : `<button data-action="save">${save}Save</button><button class="primary" data-action="export">${download}Export recipe</button>`;
-  if (exchange) return cards();
+  if (exchange) {
+    local?.(null);
+    return cards();
+  }
   update();
 }
 function update() {
@@ -115,6 +141,17 @@ function update() {
   const m = metrics[metric],
     comparing = op === "compare";
   $("metric").value = metric;
+  if (local) {
+    $("liveMode").setAttribute("aria-pressed", live);
+    $("demoMode").setAttribute("aria-pressed", !live);
+    $("previewPane").hidden = live;
+    $("livePane").hidden = !live;
+    $("metric").querySelector('[value="cloud"]').textContent = live
+      ? "Cloud usage cost"
+      : "Cloud usage cost · USD";
+    local(live ? config : null);
+  }
+  const displayName = (k) => (live ? liveName(k) : k);
   const isCheckout = metric === "checkout";
   for (const id of ["operation", "ops", "sourceTitle", "sources"])
     $(id).hidden = isCheckout;
@@ -134,10 +171,10 @@ function update() {
   $("swap").disabled = first === second;
   $("sources").innerHTML = [first, second]
     .map(
-      (s, i) => `<div class="picker">${mark(s)}
+      (s, i) => `<div class="picker">${mark(displayName(s))}
  <div><label for="pick${i}">${(comparing ? ["Earlier period", "Later period"] : ["First record", "Second record"])[i]}</label>
  <select id="pick${i}">${options(
-   m.sources.map((k) => [k, names[k]]),
+   m.sources.map((k) => [k, names[displayName(k)]]),
    s,
  )}</select></div></div>`,
     )
@@ -147,10 +184,12 @@ function update() {
   $("checkRow").hidden = !comparing || cloud;
   $("only").hidden = comparing && !cloud;
   $("only").textContent = cloud
-    ? "Compare consecutive days for the same mapped workload. Different cloud bills cannot verify each other."
+    ? "Compare adjacent periods for the same mapped workload. Different cloud bills cannot verify each other."
     : metric === "orders"
       ? "Check both sources against the same set of orders."
-      : "Compare the same recent interval in both exports.";
+      : live
+        ? "Compare the same recent interval in both APIs."
+        : "Compare the same recent interval in both exports.";
   $("verify").checked = verify;
   $("sample").innerHTML = options(
     m.cases.map((v, i) => [i, v]),
@@ -159,6 +198,7 @@ function update() {
   preview();
 }
 function preview() {
+  if (live) return;
   const { metric, first, second, op, scenario } = config;
   const compare = op === "compare",
     financial = metric === "orders";
@@ -392,7 +432,8 @@ $("prompt").onsubmit = (e) => {
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
     config.id = item.id;
-    preview();
+    if (live) update();
+    else preview();
     $("modal").close();
   } catch (err) {
     $("error").textContent =
@@ -455,11 +496,14 @@ $("mix").onchange = (e) => {
     ?.focus();
 };
 $("metric").onchange = (e) => {
+  const wasLive = live;
   if (e.target.value === "checkout") {
     use(checkout);
+    live = wasLive;
     return update();
   }
   if (config.metric === "checkout") use(library[0]);
+  live = wasLive;
   config.metric = e.target.value;
   if (config.metric === "cloud") {
     config.op = "compare";
@@ -509,6 +553,7 @@ $("verify").onchange = (e) => {
 $("search").oninput = $("filter").onchange = cards;
 function route() {
   const item = exampleFromHash(location.hash);
+  if (location.hash === "#exchange") live = false;
   if (item) use(item);
   $("alert").hidden = !location.hash.startsWith("#recipe=") || !!item;
   $("alert").textContent = $("alert").hidden

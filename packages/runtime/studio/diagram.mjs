@@ -11,6 +11,8 @@ const colors = {
   azure: "#1276bf",
   stripe: "#6755d9",
   abacatepay: "#127856",
+  rest: "#187754",
+  graphql: "#a43779",
   csv: "#187754",
   json: "#2255a1",
 };
@@ -34,11 +36,23 @@ export function mark(src) {
     : src === "abacatepay"
       ? '<path d="M16 5c-3 0-4 5-7 10a8 8 0 1 0 14 0c-3-5-4-10-7-10Z" fill="#ceef9c"/><circle cx="16" cy="19" r="4.6" fill="#755332"/>'
       : '<text fill="white" font-size="' +
-        (src === "stripe" ? 26 : ["aws", "csv"].includes(src) ? 10 : 14) +
+        (src === "stripe"
+          ? 26
+          : ["aws", "csv", "rest", "graphql"].includes(src)
+            ? 10
+            : 14) +
         '" font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle" x="16" y="' +
         (src === "stripe" ? 24 : 20) +
         '">' +
-        { aws: "aws", azure: "Az", stripe: "S", csv: "CSV", json: "{ }" }[src] +
+        {
+          rest: "API",
+          graphql: "GQL",
+          aws: "aws",
+          azure: "Az",
+          stripe: "S",
+          csv: "CSV",
+          json: "{ }",
+        }[src] +
         "</text>";
   return (
     '<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="' +
