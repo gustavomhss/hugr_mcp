@@ -1,0 +1,2960 @@
+{
+  "version": 1,
+  "lane": "OPS",
+  "synthetic": true,
+  "base": "fa9ce637cb6c6302f384211a6dc7214c5e24b0a9",
+  "conventions": {
+    "time": "UTC Unix seconds, half-open intervals; asOf inclusive for receipts",
+    "fixtures": "Synthetic normalized evidence records, not provider arguments or runtime executions. Explicit completeness flags in examples are fixture attestations. Expected metrics are independent assertions; omitted metrics are not assertions. No action is executed.",
+    "evidence": "Stable fixture IDs; implementation must additionally emit scope, original source, observation/window and references.",
+    "states": "supported includes negative answers; inconclusive means missing/conflicting evidence; invalid means rejected input."
+  },
+  "cases": [
+    {
+      "candidate": "OPS-01",
+      "scenario": "controle_gap_sem_ack",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": true,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163200,
+          "count": 0,
+          "coverage": "complete"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "H1",
+              "start": 1797162000,
+              "end": 1797162540,
+              "state": "operational"
+            },
+            {
+              "id": "H2",
+              "start": 1797162720,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "recovery_gap",
+        "action": "hold_and_verify",
+        "metrics": {
+          "provenSuffixSeconds": 480,
+          "requiredSeconds": 900,
+          "shortfallSeconds": 420,
+          "conditionalReviewAt": 1797163620,
+          "handoff": "overdue",
+          "handoffAgeSeconds": 1200,
+          "overdueBySeconds": 300,
+          "reportedCurrentImpactCount": 0
+        },
+        "evidence": [
+          "H1",
+          "H2",
+          "R1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-01",
+      "scenario": "controle_gap_com_ack",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": true,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163200,
+          "count": 0,
+          "coverage": "complete"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "H1",
+              "start": 1797162000,
+              "end": 1797162540,
+              "state": "operational"
+            },
+            {
+              "id": "H2",
+              "start": 1797162720,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "recovery_gap",
+        "action": "hold_and_verify",
+        "metrics": {
+          "provenSuffixSeconds": 480,
+          "shortfallSeconds": 420,
+          "conditionalReviewAt": 1797163620,
+          "handoff": "acknowledged",
+          "ackElapsedSeconds": 600,
+          "lateSeconds": 0
+        },
+        "evidence": [
+          "H1",
+          "H2",
+          "R1",
+          "A1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-01",
+      "scenario": "controle_continuo_sem_ack",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": true,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163200,
+          "count": 0,
+          "coverage": "complete"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "H3",
+              "start": 1797162000,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "stable_interval_proven",
+        "action": "eligible_for_human_review",
+        "metrics": {
+          "provenSuffixSeconds": 1200,
+          "handoff": "overdue",
+          "overdueBySeconds": 300
+        },
+        "evidence": [
+          "H3",
+          "R1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-01",
+      "scenario": "controle_continuo_com_ack",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": true,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163200,
+          "count": 0,
+          "coverage": "complete"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "H3",
+              "start": 1797162000,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "stable_interval_proven",
+        "action": "eligible_for_human_review",
+        "metrics": {
+          "provenSuffixSeconds": 1200,
+          "handoff": "acknowledged",
+          "ackElapsedSeconds": 600
+        },
+        "evidence": [
+          "H3",
+          "R1",
+          "A1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-01",
+      "scenario": "impacto_comprovado_ate_8_minutos",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": true,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163200,
+          "count": 0,
+          "coverage": "complete"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "I1",
+              "start": 1797162000,
+              "end": 1797162720,
+              "state": "impacted"
+            },
+            {
+              "id": "H2",
+              "start": 1797162720,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "stable_interval_too_short",
+        "action": "hold",
+        "metrics": {
+          "provenSuffixSeconds": 480,
+          "shortfallSeconds": 420,
+          "conditionalReviewAt": 1797163620
+        },
+        "evidence": [
+          "I1",
+          "H2"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-01",
+      "scenario": "monitor_diverge",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": true,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163200,
+          "count": 0,
+          "coverage": "complete"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "H3",
+              "start": 1797162000,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        },
+        "monitorRequired": true,
+        "monitor": {
+          "coverage": "complete",
+          "history": [
+            {
+              "id": "M1",
+              "start": 1797162000,
+              "end": 1797163020,
+              "state": "operational"
+            },
+            {
+              "id": "M2",
+              "start": 1797163020,
+              "end": 1797163200,
+              "state": "impacted"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "required_gate_impacted",
+        "action": "hold",
+        "metrics": {
+          "provenSuffixSeconds": 0
+        },
+        "evidence": [
+          "M2",
+          "H3"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-01",
+      "scenario": "limiar_exato",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": true,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163200,
+          "count": 0,
+          "coverage": "complete"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "H4",
+              "start": 1797162300,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "stable_interval_proven",
+        "action": "eligible_for_human_review",
+        "metrics": {
+          "provenSuffixSeconds": 900
+        },
+        "evidence": [
+          "H4"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-01",
+      "scenario": "snapshot_vencido",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": true,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163080,
+          "count": 0,
+          "coverage": "complete"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "H3",
+              "start": 1797162000,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "snapshot_stale",
+        "action": "refresh_required",
+        "metrics": {
+          "provenSuffixSeconds": 1200
+        },
+        "evidence": [
+          "H3"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-01",
+      "scenario": "impacto_atual",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": true,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163200,
+          "count": 1,
+          "serviceIds": [
+            "checkout"
+          ],
+          "coverage": "complete"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "H3",
+              "start": 1797162000,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "current_impact_reported",
+        "action": "hold",
+        "metrics": {
+          "reportedCurrentImpactCount": 1
+        },
+        "evidence": [
+          "H3",
+          "point"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-01",
+      "scenario": "membros_incompletos",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "policy": {
+          "minimumStableSeconds": 900,
+          "maxSnapshotAgeSeconds": 60
+        },
+        "requiredServices": [
+          "checkout"
+        ],
+        "servicesComplete": false,
+        "historyComplete": true,
+        "point": {
+          "observedAt": 1797163200,
+          "count": 0,
+          "coverage": "complete"
+        },
+        "history": {
+          "checkout": [
+            {
+              "id": "H3",
+              "start": 1797162000,
+              "end": 1797163200,
+              "state": "operational"
+            }
+          ]
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "membership_incomplete",
+        "action": "verify_scope",
+        "metrics": {},
+        "evidence": [
+          "H3"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-10",
+      "scenario": "handoff_e_publicacao_vencidos",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "incidentId": "inc1",
+        "shiftId": "shift1",
+        "transferBinding": {
+          "transfer": "handoff-1",
+          "incidentId": "inc1",
+          "shiftId": "shift1"
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            }
+          ]
+        },
+        "communications": {
+          "schedule": [
+            {
+              "id": "c1",
+              "channel": "status",
+              "due": 1797162900
+            },
+            {
+              "id": "c2",
+              "channel": "internal",
+              "due": 1797163800
+            }
+          ],
+          "records": [],
+          "coverage": {
+            "status": "complete",
+            "internal": "complete"
+          }
+        },
+        "nextShiftAt": 1797164100
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "confirmed_open_obligations",
+        "action": "verify_transfer_first",
+        "metrics": {
+          "first": "handoff-1",
+          "openDueCount": 2,
+          "upcomingWithinShiftCount": 1
+        },
+        "evidence": [
+          "R1",
+          "c1",
+          "c2"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-10",
+      "scenario": "handoff_e_publicacao_completos",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "incidentId": "inc1",
+        "shiftId": "shift1",
+        "transferBinding": {
+          "transfer": "handoff-1",
+          "incidentId": "inc1",
+          "shiftId": "shift1"
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        },
+        "communications": {
+          "schedule": [
+            {
+              "id": "c1",
+              "channel": "status",
+              "due": 1797162900
+            },
+            {
+              "id": "c2",
+              "channel": "internal",
+              "due": 1797163800
+            }
+          ],
+          "records": [
+            {
+              "id": "P1",
+              "commitment": "c1",
+              "channel": "status",
+              "at": 1797162780
+            },
+            {
+              "id": "P2",
+              "commitment": "c2",
+              "channel": "internal",
+              "at": 1797163140
+            }
+          ],
+          "coverage": {
+            "status": "complete",
+            "internal": "complete"
+          }
+        },
+        "nextShiftAt": 1797164100
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "no_open_documented_obligation",
+        "action": "review_handoff",
+        "metrics": {
+          "openDueCount": 0,
+          "upcomingWithinShiftCount": 0
+        },
+        "evidence": [
+          "R1",
+          "A1",
+          "P1",
+          "P2"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-10",
+      "scenario": "canal_parcial",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "incidentId": "inc1",
+        "shiftId": "shift1",
+        "transferBinding": {
+          "transfer": "handoff-1",
+          "incidentId": "inc1",
+          "shiftId": "shift1"
+        },
+        "handoff": {
+          "coverage": "partial",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        },
+        "communications": {
+          "schedule": [
+            {
+              "id": "c1",
+              "channel": "status",
+              "due": 1797162900
+            },
+            {
+              "id": "c2",
+              "channel": "internal",
+              "due": 1797163800
+            }
+          ],
+          "records": [],
+          "coverage": {
+            "status": "partial",
+            "internal": "partial"
+          }
+        },
+        "nextShiftAt": 1797164100
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "publication_coverage_partial",
+        "action": "verify_missing_receipts",
+        "metrics": {},
+        "evidence": [
+          "A1",
+          "c1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-10",
+      "scenario": "transferencia_sem_vinculo",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "incidentId": "inc1",
+        "shiftId": "shift1",
+        "transferBinding": null,
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            }
+          ]
+        },
+        "communications": {
+          "schedule": [
+            {
+              "id": "c1",
+              "channel": "status",
+              "due": 1797162900
+            },
+            {
+              "id": "c2",
+              "channel": "internal",
+              "due": 1797163800
+            }
+          ],
+          "records": [],
+          "coverage": {
+            "status": "complete",
+            "internal": "complete"
+          }
+        },
+        "nextShiftAt": 1797164100
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "incident_transfer_unbound",
+        "action": "verify_binding",
+        "metrics": {},
+        "evidence": [
+          "R1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-10",
+      "scenario": "publicacao_tardia_concluida",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "incidentId": "inc1",
+        "shiftId": "shift1",
+        "transferBinding": {
+          "transfer": "handoff-1",
+          "incidentId": "inc1",
+          "shiftId": "shift1"
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        },
+        "communications": {
+          "schedule": [
+            {
+              "id": "c1",
+              "channel": "status",
+              "due": 1797162900
+            },
+            {
+              "id": "c2",
+              "channel": "internal",
+              "due": 1797163800
+            }
+          ],
+          "records": [
+            {
+              "id": "P3",
+              "commitment": "c1",
+              "channel": "status",
+              "at": 1797163020
+            }
+          ],
+          "coverage": {
+            "status": "complete",
+            "internal": "complete"
+          }
+        },
+        "nextShiftAt": 1797164100
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "future_obligation_remaining",
+        "action": "prepare_next_commitment",
+        "metrics": {
+          "first": "c2",
+          "openDueCount": 0,
+          "lateCompletedCount": 1,
+          "upcomingWithinShiftCount": 1
+        },
+        "evidence": [
+          "P3",
+          "c1",
+          "c2"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-10",
+      "scenario": "recibo_nao_entrega",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "incidentId": "inc1",
+        "shiftId": "shift1",
+        "transferBinding": {
+          "transfer": "handoff-1",
+          "incidentId": "inc1",
+          "shiftId": "shift1"
+        },
+        "handoff": {
+          "coverage": "complete",
+          "deadlineMinutes": 15,
+          "events": [
+            {
+              "id": "R1",
+              "at": 1797162000,
+              "type": "request",
+              "transfer": "handoff-1"
+            },
+            {
+              "id": "A1",
+              "at": 1797162600,
+              "type": "ack",
+              "transfer": "handoff-1"
+            }
+          ]
+        },
+        "communications": {
+          "schedule": [
+            {
+              "id": "c1",
+              "channel": "status",
+              "due": 1797162900
+            },
+            {
+              "id": "c2",
+              "channel": "internal",
+              "due": 1797163800
+            }
+          ],
+          "records": [
+            {
+              "id": "P1",
+              "commitment": "c1",
+              "channel": "status",
+              "at": 1797162840
+            }
+          ],
+          "coverage": {
+            "status": "complete",
+            "internal": "complete"
+          }
+        },
+        "nextShiftAt": 1797164100,
+        "deliveryRequired": [
+          "c1"
+        ],
+        "delivery": {
+          "coverage": "partial",
+          "records": [
+            {
+              "id": "D1",
+              "commitment": "c1",
+              "state": "attempted"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "required_delivery_unconfirmed",
+        "action": "verify_destination_receipt",
+        "metrics": {},
+        "evidence": [
+          "P1",
+          "D1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-11",
+      "scenario": "fronteira_compartilhada",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "graph": {
+          "observedAt": 1797163200,
+          "complete": true,
+          "edges": [
+            {
+              "id": "E1",
+              "from": "A",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E2",
+              "from": "B",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E3",
+              "from": "A",
+              "to": "D",
+              "bilateral": true
+            },
+            {
+              "id": "E4",
+              "from": "C",
+              "to": "A",
+              "bilateral": true
+            }
+          ],
+          "nodes": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "origins": [
+          "A",
+          "B"
+        ],
+        "signature": {
+          "operation": "checkout",
+          "code": "timeout"
+        },
+        "window": {
+          "start": 1797163140,
+          "end": 1797163200
+        },
+        "checks": [
+          {
+            "id": "LA",
+            "service": "A",
+            "state": "match",
+            "complete": true
+          },
+          {
+            "id": "LB",
+            "service": "B",
+            "state": "match",
+            "complete": true
+          }
+        ],
+        "policy": {
+          "maxGraphAgeSeconds": 60
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "shared_unchecked_dependency",
+        "action": "inspect_next",
+        "metrics": {
+          "next": "C",
+          "distinctOrigins": 2,
+          "rank": [
+            "C",
+            "D"
+          ]
+        },
+        "evidence": [
+          "E1",
+          "E2",
+          "LA",
+          "LB"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-11",
+      "scenario": "fronteira_ja_verificada",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "graph": {
+          "observedAt": 1797163200,
+          "complete": true,
+          "edges": [
+            {
+              "id": "E1",
+              "from": "A",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E2",
+              "from": "B",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E3",
+              "from": "A",
+              "to": "D",
+              "bilateral": true
+            },
+            {
+              "id": "E4",
+              "from": "C",
+              "to": "A",
+              "bilateral": true
+            }
+          ],
+          "nodes": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "origins": [
+          "A",
+          "B"
+        ],
+        "signature": {
+          "operation": "checkout",
+          "code": "timeout"
+        },
+        "window": {
+          "start": 1797163140,
+          "end": 1797163200
+        },
+        "checks": [
+          {
+            "id": "LA",
+            "service": "A",
+            "state": "match",
+            "complete": true
+          },
+          {
+            "id": "LB",
+            "service": "B",
+            "state": "match",
+            "complete": true
+          },
+          {
+            "id": "LC",
+            "service": "C",
+            "state": "no_match",
+            "complete": true
+          }
+        ],
+        "policy": {
+          "maxGraphAgeSeconds": 60
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "remaining_unchecked_dependency",
+        "action": "inspect_next",
+        "metrics": {
+          "next": "D",
+          "distinctOrigins": 1,
+          "rank": [
+            "D"
+          ]
+        },
+        "evidence": [
+          "LC",
+          "E3",
+          "LA"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-11",
+      "scenario": "grafo_incompleto",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "graph": {
+          "observedAt": 1797163200,
+          "complete": false,
+          "edges": [
+            {
+              "id": "E1",
+              "from": "A",
+              "to": "C",
+              "bilateral": false
+            },
+            {
+              "id": "E2",
+              "from": "B",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E3",
+              "from": "A",
+              "to": "D",
+              "bilateral": true
+            },
+            {
+              "id": "E4",
+              "from": "C",
+              "to": "A",
+              "bilateral": true
+            }
+          ],
+          "nodes": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "origins": [
+          "A",
+          "B"
+        ],
+        "signature": {
+          "operation": "checkout",
+          "code": "timeout"
+        },
+        "window": {
+          "start": 1797163140,
+          "end": 1797163200
+        },
+        "checks": [
+          {
+            "id": "LA",
+            "service": "A",
+            "state": "match",
+            "complete": true
+          },
+          {
+            "id": "LB",
+            "service": "B",
+            "state": "match",
+            "complete": true
+          }
+        ],
+        "policy": {
+          "maxGraphAgeSeconds": 60
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "graph_coverage_incomplete",
+        "action": "verify_topology",
+        "metrics": {},
+        "evidence": [
+          "E1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-11",
+      "scenario": "origem_sem_evidencia",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "graph": {
+          "observedAt": 1797163200,
+          "complete": true,
+          "edges": [
+            {
+              "id": "E1",
+              "from": "A",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E2",
+              "from": "B",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E3",
+              "from": "A",
+              "to": "D",
+              "bilateral": true
+            },
+            {
+              "id": "E4",
+              "from": "C",
+              "to": "A",
+              "bilateral": true
+            }
+          ],
+          "nodes": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "origins": [
+          "A",
+          "B"
+        ],
+        "signature": {
+          "operation": "checkout",
+          "code": "timeout"
+        },
+        "window": {
+          "start": 1797163140,
+          "end": 1797163200
+        },
+        "checks": [
+          {
+            "id": "LA",
+            "service": "A",
+            "state": "match",
+            "complete": true
+          },
+          {
+            "id": "LB",
+            "service": "B",
+            "state": "unknown",
+            "complete": false
+          }
+        ],
+        "policy": {
+          "maxGraphAgeSeconds": 60
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "origin_unverified",
+        "action": "verify_origin",
+        "metrics": {},
+        "evidence": [
+          "LB"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-11",
+      "scenario": "todos_verificados",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "graph": {
+          "observedAt": 1797163200,
+          "complete": true,
+          "edges": [
+            {
+              "id": "E1",
+              "from": "A",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E2",
+              "from": "B",
+              "to": "C",
+              "bilateral": true
+            },
+            {
+              "id": "E3",
+              "from": "A",
+              "to": "D",
+              "bilateral": true
+            },
+            {
+              "id": "E4",
+              "from": "C",
+              "to": "A",
+              "bilateral": true
+            }
+          ],
+          "nodes": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "origins": [
+          "A",
+          "B"
+        ],
+        "signature": {
+          "operation": "checkout",
+          "code": "timeout"
+        },
+        "window": {
+          "start": 1797163140,
+          "end": 1797163200
+        },
+        "checks": [
+          {
+            "id": "LA",
+            "service": "A",
+            "state": "match",
+            "complete": true
+          },
+          {
+            "id": "LB",
+            "service": "B",
+            "state": "match",
+            "complete": true
+          },
+          {
+            "id": "LC",
+            "service": "C",
+            "state": "no_match",
+            "complete": true
+          },
+          {
+            "id": "LD",
+            "service": "D",
+            "state": "match",
+            "complete": true
+          }
+        ],
+        "policy": {
+          "maxGraphAgeSeconds": 60
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "no_unchecked_frontier",
+        "action": "review_other_hypotheses",
+        "metrics": {
+          "next": null,
+          "rank": []
+        },
+        "evidence": [
+          "LC",
+          "LD"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-12",
+      "scenario": "recorrencia_certificada",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "episodes": [
+          {
+            "id": "E1",
+            "start": 1797157800,
+            "end": 1797158400,
+            "impactCertified": true
+          },
+          {
+            "id": "E2",
+            "start": 1797160800,
+            "end": 1797162000,
+            "impactCertified": true
+          },
+          {
+            "id": "E3",
+            "start": 1797162480,
+            "end": 1797162600,
+            "impactCertified": true
+          }
+        ],
+        "separation": [
+          {
+            "id": "S1",
+            "start": 1797158400,
+            "end": 1797160800,
+            "state": "operational"
+          },
+          {
+            "id": "S2",
+            "start": 1797162000,
+            "end": 1797162480,
+            "state": "operational"
+          }
+        ],
+        "observations": [
+          {
+            "id": "L-E1-timeout",
+            "episode": "E1",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 1,
+            "after": 6,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E2-timeout",
+            "episode": "E2",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 0,
+            "after": 5,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E1-busy",
+            "episode": "E1",
+            "operation": "checkout",
+            "code": "busy",
+            "before": 0,
+            "after": 4,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E3-busy",
+            "episode": "E3",
+            "operation": "checkout",
+            "code": "busy",
+            "before": 0,
+            "after": 6,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          }
+        ],
+        "policy": {
+          "minimumSeparationSeconds": 300,
+          "windowSeconds": 60,
+          "minAfter": 3,
+          "minDelta": 2,
+          "minEpisodes": 2
+        },
+        "cohortComplete": true
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "recurrent_contrast",
+        "action": "review_prevention_candidate",
+        "metrics": {
+          "signature": "checkout/timeout",
+          "episodes": 2,
+          "associatedImpactSeconds": 1800,
+          "rank": [
+            "checkout/timeout",
+            "checkout/busy"
+          ]
+        },
+        "evidence": [
+          "E1",
+          "E2",
+          "S1",
+          "L-E1-timeout",
+          "L-E2-timeout"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-12",
+      "scenario": "ranking_invertido",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "episodes": [
+          {
+            "id": "E1",
+            "start": 1797157800,
+            "end": 1797158400,
+            "impactCertified": true
+          },
+          {
+            "id": "E2",
+            "start": 1797160800,
+            "end": 1797162000,
+            "impactCertified": true
+          },
+          {
+            "id": "E3",
+            "start": 1797162480,
+            "end": 1797162600,
+            "impactCertified": true
+          }
+        ],
+        "separation": [
+          {
+            "id": "S1",
+            "start": 1797158400,
+            "end": 1797160800,
+            "state": "operational"
+          },
+          {
+            "id": "S2",
+            "start": 1797162000,
+            "end": 1797162480,
+            "state": "operational"
+          }
+        ],
+        "observations": [
+          {
+            "id": "L-E2-busy",
+            "episode": "E2",
+            "operation": "checkout",
+            "code": "busy",
+            "before": 0,
+            "after": 5,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E3-busy",
+            "episode": "E3",
+            "operation": "checkout",
+            "code": "busy",
+            "before": 0,
+            "after": 7,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E1-timeout",
+            "episode": "E1",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 0,
+            "after": 5,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E3-timeout",
+            "episode": "E3",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 0,
+            "after": 5,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          }
+        ],
+        "policy": {
+          "minimumSeparationSeconds": 300,
+          "windowSeconds": 60,
+          "minAfter": 3,
+          "minDelta": 2,
+          "minEpisodes": 2
+        },
+        "cohortComplete": true
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "recurrent_contrast",
+        "action": "review_prevention_candidate",
+        "metrics": {
+          "signature": "checkout/busy",
+          "episodes": 2,
+          "associatedImpactSeconds": 1320
+        },
+        "evidence": [
+          "E2",
+          "E3",
+          "S2"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-12",
+      "scenario": "baseline_parcial",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "episodes": [
+          {
+            "id": "E1",
+            "start": 1797157800,
+            "end": 1797158400,
+            "impactCertified": true
+          },
+          {
+            "id": "E2",
+            "start": 1797160800,
+            "end": 1797162000,
+            "impactCertified": true
+          },
+          {
+            "id": "E3",
+            "start": 1797162480,
+            "end": 1797162600,
+            "impactCertified": true
+          }
+        ],
+        "separation": [
+          {
+            "id": "S1",
+            "start": 1797158400,
+            "end": 1797160800,
+            "state": "operational"
+          },
+          {
+            "id": "S2",
+            "start": 1797162000,
+            "end": 1797162480,
+            "state": "operational"
+          }
+        ],
+        "observations": [
+          {
+            "id": "L-E1-timeout",
+            "episode": "E1",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 1,
+            "after": 6,
+            "beforeComplete": false,
+            "afterComplete": false,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E2-timeout",
+            "episode": "E2",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 0,
+            "after": 5,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          }
+        ],
+        "policy": {
+          "minimumSeparationSeconds": 300,
+          "windowSeconds": 60,
+          "minAfter": 3,
+          "minDelta": 2,
+          "minEpisodes": 2
+        },
+        "cohortComplete": true
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "control_window_incomplete",
+        "action": "verify_evidence",
+        "metrics": {},
+        "evidence": [
+          "L-E1-timeout"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-12",
+      "scenario": "separacao_nao_certificada",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "episodes": [
+          {
+            "id": "E1",
+            "start": 1797157800,
+            "end": 1797158400,
+            "impactCertified": true
+          },
+          {
+            "id": "E2",
+            "start": 1797160800,
+            "end": 1797162000,
+            "impactCertified": true
+          },
+          {
+            "id": "E3",
+            "start": 1797162480,
+            "end": 1797162600,
+            "impactCertified": true
+          }
+        ],
+        "separation": [],
+        "observations": [
+          {
+            "id": "L-E1-timeout",
+            "episode": "E1",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 1,
+            "after": 6,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E2-timeout",
+            "episode": "E2",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 0,
+            "after": 5,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E1-busy",
+            "episode": "E1",
+            "operation": "checkout",
+            "code": "busy",
+            "before": 0,
+            "after": 4,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E3-busy",
+            "episode": "E3",
+            "operation": "checkout",
+            "code": "busy",
+            "before": 0,
+            "after": 6,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          }
+        ],
+        "policy": {
+          "minimumSeparationSeconds": 300,
+          "windowSeconds": 60,
+          "minAfter": 3,
+          "minDelta": 2,
+          "minEpisodes": 2
+        },
+        "cohortComplete": true
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "episode_separation_unproven",
+        "action": "verify_operational_intervals",
+        "metrics": {},
+        "evidence": [
+          "E1",
+          "E2"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-12",
+      "scenario": "contagem_sem_contraste",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "episodes": [
+          {
+            "id": "E1",
+            "start": 1797157800,
+            "end": 1797158400,
+            "impactCertified": true
+          },
+          {
+            "id": "E2",
+            "start": 1797160800,
+            "end": 1797162000,
+            "impactCertified": true
+          },
+          {
+            "id": "E3",
+            "start": 1797162480,
+            "end": 1797162600,
+            "impactCertified": true
+          }
+        ],
+        "separation": [
+          {
+            "id": "S1",
+            "start": 1797158400,
+            "end": 1797160800,
+            "state": "operational"
+          },
+          {
+            "id": "S2",
+            "start": 1797162000,
+            "end": 1797162480,
+            "state": "operational"
+          }
+        ],
+        "observations": [
+          {
+            "id": "L-E1-timeout",
+            "episode": "E1",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 10,
+            "after": 11,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E2-timeout",
+            "episode": "E2",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 10,
+            "after": 10,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          }
+        ],
+        "policy": {
+          "minimumSeparationSeconds": 300,
+          "windowSeconds": 60,
+          "minAfter": 3,
+          "minDelta": 2,
+          "minEpisodes": 2
+        },
+        "cohortComplete": true
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "no_candidate_meets_policy",
+        "action": "review_other_hypotheses",
+        "metrics": {
+          "rank": []
+        },
+        "evidence": [
+          "L-E1-timeout",
+          "L-E2-timeout"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-12",
+      "scenario": "normalizacao_divergente",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "episodes": [
+          {
+            "id": "E1",
+            "start": 1797157800,
+            "end": 1797158400,
+            "impactCertified": true
+          },
+          {
+            "id": "E2",
+            "start": 1797160800,
+            "end": 1797162000,
+            "impactCertified": true
+          },
+          {
+            "id": "E3",
+            "start": 1797162480,
+            "end": 1797162600,
+            "impactCertified": true
+          }
+        ],
+        "separation": [
+          {
+            "id": "S1",
+            "start": 1797158400,
+            "end": 1797160800,
+            "state": "operational"
+          },
+          {
+            "id": "S2",
+            "start": 1797162000,
+            "end": 1797162480,
+            "state": "operational"
+          }
+        ],
+        "observations": [
+          {
+            "id": "L-E1-timeout",
+            "episode": "E1",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 1,
+            "after": 6,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "operation_code_v1",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          },
+          {
+            "id": "L-E2-timeout",
+            "episode": "E2",
+            "operation": "checkout",
+            "code": "timeout",
+            "before": 0,
+            "after": 5,
+            "beforeComplete": true,
+            "afterComplete": true,
+            "normalization": "custom_v2",
+            "controlCertified": true,
+            "impactWindowCertified": true
+          }
+        ],
+        "policy": {
+          "minimumSeparationSeconds": 300,
+          "windowSeconds": 60,
+          "minAfter": 3,
+          "minDelta": 2,
+          "minEpisodes": 2
+        },
+        "cohortComplete": true
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "normalization_mismatch",
+        "action": "verify_signature",
+        "metrics": {},
+        "evidence": [
+          "L-E1-timeout",
+          "L-E2-timeout"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-04",
+      "scenario": "dois_grupos_homogeneos",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "sends": [
+          {
+            "id": "N1",
+            "incident": "I1",
+            "at": 1797162480,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N2",
+            "incident": "I1",
+            "at": 1797162540,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N3",
+            "incident": "I2",
+            "at": 1797162720,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N4",
+            "incident": "I2",
+            "at": 1797162780,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          }
+        ],
+        "groups": [
+          {
+            "incident": "I1",
+            "state": "homogeneous",
+            "reviewed": true
+          },
+          {
+            "incident": "I2",
+            "state": "homogeneous",
+            "reviewed": true
+          }
+        ],
+        "coverage": "complete",
+        "crosswalkComplete": true,
+        "versionsComplete": true,
+        "cadenceSeconds": 120,
+        "minimumHomogeneousGroups": 2
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "homogeneous_early_send_pattern",
+        "action": "review_cadence",
+        "metrics": {
+          "earlySendCount": 2,
+          "eligibleHomogeneousGroups": 2,
+          "homogeneousGroupsWithEarly": 2
+        },
+        "evidence": [
+          "N1",
+          "N2",
+          "N3",
+          "N4"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-04",
+      "scenario": "grupo_misto",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "sends": [
+          {
+            "id": "N1",
+            "incident": "I1",
+            "at": 1797162480,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N2",
+            "incident": "I1",
+            "at": 1797162540,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N3",
+            "incident": "I2",
+            "at": 1797162720,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N4",
+            "incident": "I2",
+            "at": 1797162780,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          }
+        ],
+        "groups": [
+          {
+            "incident": "I1",
+            "state": "mixed",
+            "reviewed": true
+          },
+          {
+            "incident": "I2",
+            "state": "homogeneous",
+            "reviewed": true
+          }
+        ],
+        "coverage": "complete",
+        "crosswalkComplete": true,
+        "versionsComplete": true,
+        "cadenceSeconds": 120,
+        "minimumHomogeneousGroups": 2
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "mixed_group_early_send",
+        "action": "review_grouping_first",
+        "metrics": {
+          "earlySendCount": 2,
+          "mixedGroupsWithEarly": 1
+        },
+        "evidence": [
+          "N1",
+          "N2",
+          "I1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-04",
+      "scenario": "crosswalk_ausente",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "sends": [
+          {
+            "id": "N1",
+            "incident": "I1",
+            "at": 1797162480,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N2",
+            "incident": "I1",
+            "at": 1797162540,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N3",
+            "incident": "I2",
+            "at": 1797162720,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N4",
+            "incident": "I2",
+            "at": 1797162780,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          }
+        ],
+        "groups": [
+          {
+            "incident": "I1",
+            "state": "homogeneous",
+            "reviewed": true
+          },
+          {
+            "incident": "I2",
+            "state": "homogeneous",
+            "reviewed": true
+          }
+        ],
+        "coverage": "complete",
+        "crosswalkComplete": false,
+        "versionsComplete": true,
+        "cadenceSeconds": 120,
+        "minimumHomogeneousGroups": 2
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "incident_binding_missing",
+        "action": "verify_identity",
+        "metrics": {},
+        "evidence": [
+          "N1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-04",
+      "scenario": "cadencia_no_limite",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "sends": [
+          {
+            "id": "N1",
+            "incident": "I1",
+            "at": 1797162480,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N2",
+            "incident": "I1",
+            "at": 1797162600,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N3",
+            "incident": "I2",
+            "at": 1797162720,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N4",
+            "incident": "I2",
+            "at": 1797162840,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          }
+        ],
+        "groups": [
+          {
+            "incident": "I1",
+            "state": "homogeneous",
+            "reviewed": true
+          },
+          {
+            "incident": "I2",
+            "state": "homogeneous",
+            "reviewed": true
+          }
+        ],
+        "coverage": "complete",
+        "crosswalkComplete": true,
+        "versionsComplete": true,
+        "cadenceSeconds": 120,
+        "minimumHomogeneousGroups": 2
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "no_early_send_in_cohort",
+        "action": "review_other_hypotheses",
+        "metrics": {
+          "earlySendCount": 0
+        },
+        "evidence": [
+          "N1",
+          "N2",
+          "N3",
+          "N4"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-04",
+      "scenario": "versao_alterada",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "sends": [
+          {
+            "id": "N1",
+            "incident": "I1",
+            "at": 1797162480,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N2",
+            "incident": "I1",
+            "at": 1797162540,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v2"
+          },
+          {
+            "id": "N3",
+            "incident": "I2",
+            "at": 1797162720,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N4",
+            "incident": "I2",
+            "at": 1797162780,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          }
+        ],
+        "groups": [
+          {
+            "incident": "I1",
+            "state": "homogeneous",
+            "reviewed": true
+          },
+          {
+            "incident": "I2",
+            "state": "homogeneous",
+            "reviewed": true
+          }
+        ],
+        "coverage": "complete",
+        "crosswalkComplete": true,
+        "versionsComplete": true,
+        "cadenceSeconds": 120,
+        "minimumHomogeneousGroups": 2
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "single_eligible_homogeneous_group_with_early",
+        "action": "collect_more_evidence",
+        "metrics": {
+          "earlySendCount": 1,
+          "homogeneousGroupsWithEarly": 1
+        },
+        "evidence": [
+          "N3",
+          "N4"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-04",
+      "scenario": "rotulo_nao_resolvido",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "sends": [
+          {
+            "id": "N1",
+            "incident": "I1",
+            "at": 1797162480,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N2",
+            "incident": "I1",
+            "at": 1797162540,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N3",
+            "incident": "I2",
+            "at": 1797162720,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N4",
+            "incident": "I2",
+            "at": 1797162780,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          }
+        ],
+        "groups": [
+          {
+            "incident": "I1",
+            "state": "unresolved",
+            "reviewed": false
+          },
+          {
+            "incident": "I2",
+            "state": "homogeneous",
+            "reviewed": true
+          }
+        ],
+        "coverage": "complete",
+        "crosswalkComplete": true,
+        "versionsComplete": true,
+        "cadenceSeconds": 120,
+        "minimumHomogeneousGroups": 2
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "review_coverage_incomplete",
+        "action": "verify_review_labels",
+        "metrics": {},
+        "evidence": [
+          "I1"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-04",
+      "scenario": "duplicata_id",
+      "input": {
+        "scope": {
+          "tenant": "acme",
+          "environment": "production",
+          "service": "checkout",
+          "start": 1797156000,
+          "end": 1797163200
+        },
+        "asOf": 1797163200,
+        "sends": [
+          {
+            "id": "N1",
+            "incident": "I1",
+            "at": 1797162480,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N2",
+            "incident": "I1",
+            "at": 1797162540,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N3",
+            "incident": "I2",
+            "at": 1797162720,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N4",
+            "incident": "I2",
+            "at": 1797162780,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          },
+          {
+            "id": "N2",
+            "incident": "I1",
+            "at": 1797162540,
+            "rule": "r1",
+            "channel": "page",
+            "stage": "initial",
+            "version": "v1"
+          }
+        ],
+        "groups": [
+          {
+            "incident": "I1",
+            "state": "homogeneous",
+            "reviewed": true
+          },
+          {
+            "incident": "I2",
+            "state": "homogeneous",
+            "reviewed": true
+          }
+        ],
+        "coverage": "complete",
+        "crosswalkComplete": true,
+        "versionsComplete": true,
+        "cadenceSeconds": 120,
+        "minimumHomogeneousGroups": 2
+      },
+      "expected": {
+        "state": "supported",
+        "reason": "homogeneous_early_send_pattern",
+        "action": "review_cadence",
+        "metrics": {
+          "earlySendCount": 2,
+          "eligibleHomogeneousGroups": 2,
+          "homogeneousGroupsWithEarly": 2
+        },
+        "evidence": [
+          "N1",
+          "N2",
+          "N3",
+          "N4"
+        ]
+      }
+    },
+    {
+      "candidate": "OPS-01",
+      "scenario": "missing_scope",
+      "input": {
+        "scope": null
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "missing_scope",
+        "action": null
+      }
+    },
+    {
+      "candidate": "OPS-10",
+      "scenario": "missing_scope",
+      "input": {
+        "scope": null
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "missing_scope",
+        "action": null
+      }
+    },
+    {
+      "candidate": "OPS-11",
+      "scenario": "missing_scope",
+      "input": {
+        "scope": null
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "missing_scope",
+        "action": null
+      }
+    },
+    {
+      "candidate": "OPS-12",
+      "scenario": "missing_scope",
+      "input": {
+        "scope": null
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "missing_scope",
+        "action": null
+      }
+    },
+    {
+      "candidate": "OPS-04",
+      "scenario": "missing_scope",
+      "input": {
+        "scope": null
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "missing_scope",
+        "action": null
+      }
+    }
+  ]
+}
