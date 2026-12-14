@@ -26,14 +26,16 @@ export function semantics(x) {
   return x;
 }
 const semanticOf = x => Object.fromEntries(axes.map(k => [k,x[k]]));
-export const compatible = (a,b) => axes.every(k => a[k] === b[k]);
+export const compatible = (a,b) => axes.every(k => a[k] === b[k]) && a.population === b.population;
+const populationKeys = x => Object.hasOwn(x,"population") ? ["population"] : [];
 export function windowOf(w) {
   need(Array.isArray(w) && w.length === 2 && w.every(integer) && w[1] > w[0] &&
     w[1]-w[0] <= 2678400, "invalid_window");
   return w;
 }
 function checkEntry(e) {
-  exact(e,["id",...axes,"cost"]);
+  exact(e,["id",...axes,...populationKeys(e),"cost"]);
+  need(!Object.hasOwn(e,"population") || (typeof e.population === "string" && /^[a-f0-9]{64}$/.test(e.population)),"invalid_semantics");
   need(alias(e.id),"invalid_id");
   semantics(semanticOf(e)); cost(e.cost);
 }
@@ -46,7 +48,7 @@ export function projectCatalog(descriptors,declarations) {
   }
   const names = new Set(), ids = new Set(), out = [];
   for (const decl of declarations) {
-    exact(decl,["name","id",...axes,"cost"]);
+    exact(decl,["name","id",...axes,...populationKeys(decl),"cost"]);
     const {name,...e} = decl; checkEntry(e);
     need(!names.has(name) && !ids.has(e.id),"ambiguous_id");
     names.add(name); ids.add(e.id);
@@ -132,7 +134,8 @@ export function evaluate(recipe,bindings,catalog,budget,observations) {
     need(delta === null || Number.isSafeInteger(delta),"numeric_overflow");
     results[s.as] = {op:s.op,status:!complete ? "inconclusive" :
       delta === 0 ? "equal" : "different",delta,
-      semantic:semanticOf(p.selected[s.left]),
+      semantic:{...semanticOf(p.selected[s.left]),...(Object.hasOwn(p.selected[s.left],"population") ?
+        {population:p.selected[s.left].population} : {})},
       origins:[s.left,s.right].map(r => ({role:r,id:p.selected[r].id,
         ...structuredClone(observations[r])})),
       limitations:complete ? [] : ["incomplete_or_missing_evidence"]};
