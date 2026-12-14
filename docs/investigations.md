@@ -4,6 +4,8 @@ These six opt-in questions run against one host-selected service and environment
 
 **Version note.** These instructions use the stable 1.1 release. For the earlier behavior see the [beta 2 guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md).
 
+**Separate checkout candidates.** The [four opt-in Revenue Smart Queries](smart-queries/01-revenue/IMPLEMENTATION.md) were merged after v1.1.0 and use the investigation launcher with `kind: "revenue"`. This guide continues to describe the six published investigations; it does not imply the four candidates are in the v1.1.0 download.
+
 ## Decision rules
 
 | Question | Primary evidence | Independent checks and limits |
