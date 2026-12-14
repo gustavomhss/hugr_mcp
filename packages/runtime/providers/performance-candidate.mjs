@@ -249,7 +249,12 @@ async function collectLatency(c,now,signal,deps){
  return {decision,gaps,coverage:partial||gaps.length?"partial":"complete",
    evidence:[evidence(id.metric,mode,now,{scope:c.scope,connection:s.connection,metric:s.metric,rows},partial?"partial":"complete")],
    details:{kind:"latency",periodSeconds:s.period,basis:s.basis,windows:rows.map(r=>({start:r.start,
-     points:r.points.map(p=>[p.at,p.n,p.meanMs]),missing:r.missing}))}};
+     points:r.points.map(p=>[p.at,p.n,p.meanMs]),missing:r.missing})),
+     support:current.points.map(p=>({at:p.at,eligibleStarts:references.filter(ref=>{
+       const q=ref.points.find(v=>v.at===ref.start+p.at-s.currentStart);
+       return q&&p.n>=c.policy.minSamples&&q.n>=c.policy.minSamples&&
+        BigInt(Math.abs(q.n-p.n))*1000000n<=BigInt(c.policy.loadTolerancePpm)*BigInt(p.n);
+     }).map(ref=>ref.start).sort((a,b)=>a-b)}))}};
 }
 async function collectRecovery(c,now,signal,deps){
  const s=c.source,end=s.start+60*s.periods;
@@ -341,14 +346,19 @@ const monitorWitness=obj({start:time,end:time,observations:compactObservation,ga
 const queueScenario=obj({partition:short,growthBefore:z.number(),growthAfter:z.number(),contributions:flows,counterfactualGrowth:scenarios});
 const detailSchema=z.union([
  obj({kind:z.literal("availability"),predicate:alias,primary:z.array(monitorWitness).length(2),secondary:z.array(monitorWitness).max(2)}),
- obj({kind:z.literal("latency"),periodSeconds:count,basis:alias,windows:z.array(obj({start:time,points:z.array(z.tuple([time,count,z.number()])).max(24),missing:z.array(time).max(24)})).max(7)}),
+ obj({kind:z.literal("latency"),periodSeconds:count,basis:alias,windows:z.array(obj({start:time,points:z.array(z.tuple([time,count,z.number()])).max(24),missing:z.array(time).max(24)})).max(7),
+   support:z.array(obj({at:time,eligibleStarts:z.array(time).max(6)})).max(24)}),
  obj({kind:z.literal("recovery"),gridStart:time,gridEnd:time,selectedAt:time,members:z.array(obj({instance:short,intervals:z.array(window).max(6)})).max(6),
    checks:z.array(obj({instance:short,check:checkName,timeline:z.array(z.enum(["ok","failed","stopped","outside_group","missing","unknown","conflict"])).max(12)})).max(18),monitor:monitorWitness}),
  obj({kind:z.literal("queue"),identity:obj({duplicateTerminals:count,crossPartition:count,invalidChronology:z.boolean()}),
   partitions:z.array(obj({partition:short,beforeResidual:z.number().nullable(),afterResidual:z.number().nullable(),boundaryDifference:z.number().nullable(),identityCheck:alias,duplicateTerminalCount:count.nullable(),scenario:queueScenario.optional()})).max(20)})
 ]).nullable();
 const findings=obj({version:z.literal(1),kind:z.literal("perf-decision"),candidate:z.enum(Object.keys(names)),
-  scope,synthetic:z.boolean(),observedAt:time,state:alias,reason:alias,action:alias.nullable(),metrics,
+  scope,synthetic:z.boolean(),observedAt:time,window,validThrough:time.nullable(),state:alias,reason:alias,action:alias.nullable(),metrics,
+  review:z.union([obj({kind:z.literal("availability_margin"),unknownBeforeSeconds:count,unknownAfterSeconds:count,
+    secondsForStrictImprovement:count,secondsForStrictWorsening:count,improvementEvidencePossible:z.boolean(),worseningEvidencePossible:z.boolean()}),
+    obj({kind:z.literal("queue_sufficiency"),restoredArrivalsAllPartitions:z.boolean().nullable(),
+      restoredCompletionsAllPartitions:z.boolean().nullable(),restoredOtherTerminalAllPartitions:z.boolean().nullable()})]).nullable(),
   coverage:z.enum(["complete","partial"]),evidence:z.array(evidenceRow).max(3),
   gaps:z.array(obj({sourceId:z.string(),reason:alias})).max(12),details:detailSchema,
   policy: z.union([availabilityPolicy,latency.shape.policy,recovery.shape.policy,queue.shape.policy]),
@@ -364,6 +374,71 @@ const interpretation={
  "PERF-02":{hypotheses:["Observed admissions, completions or noncompletion exits can explain accounting growth.","Aggregated flows may hide partition growth, duplicates or an existing imbalance."],
   limitations:["Counterfactuals are accounting scenarios, not causal forecasts or processing capacity.","Nonnegative closing stock is necessary, not sufficient for intrawindow feasibility."]},
 };
+function selectedWindow(c){
+ const s=c.source;
+ if(c.candidate==="PERF-01")return {start:s.windows[0].start,end:s.windows[1].end};
+ if(c.candidate==="PERF-03")return {start:s.currentStart,end:s.currentStart+s.period*s.periods};
+ if(c.candidate==="PERF-08")return {start:s.start,end:s.start+60*s.periods};
+ return {start:s.sources[0].before.start,end:s.sources[0].after.end};
+}
+function reviewDecision(c,data,decision){
+ const m=decision.metrics;
+ if(c.candidate==="PERF-01"&&m.beforeBoundsSeconds&&m.afterBoundsSeconds){
+  const [bl,bu]=m.beforeBoundsSeconds,[al,au]=m.afterBoundsSeconds,M=c.policy.minimumImprovementSeconds;
+  const up=Math.max(0,au-bl+M+1),down=Math.max(0,bu-al+M+1),unknown=bu-bl+au-al;
+  return {kind:"availability_margin",unknownBeforeSeconds:bu-bl,unknownAfterSeconds:au-al,
+   secondsForStrictImprovement:up,secondsForStrictWorsening:down,improvementEvidencePossible:up<=unknown,worseningEvidencePossible:down<=unknown};
+ }
+ if(c.candidate==="PERF-02"&&Object.hasOwn(m,"growthAfter")&&data.details?.partitions.length){
+  const all=k=>data.details.partitions.some(r=>r.scenario?.counterfactualGrowth[k]==null)?null:
+    data.details.partitions.every(r=>r.scenario.counterfactualGrowth[k]<=0);
+  return {kind:"queue_sufficiency",restoredArrivalsAllPartitions:all("restoreArrivals"),
+    restoredCompletionsAllPartitions:all("restoreCompletions"),restoredOtherTerminalAllPartitions:all("restoreOtherTerminal")};
+ }
+ return null;
+}
+const checks={
+ report_bounded_improvement:"Report the bounded improvement, not full recovery. Review the remaining unknown intervals before claiming availability.",
+ continue_incident_review:"Keep investigating the measured worsening in the selected window; check affected service traces.",
+ report_no_material_change:"Report that every permitted delta lies inside the configured materiality band; do not call this full recovery.",
+ restore_observation:"Restore the missing required evidence in the selected interval before claiming improvement or recovery.",
+ reconcile_monitors:"Inspect overlapping timestamps and the equivalent monitor predicate; do not impute conflicting observations.",
+ inspect_ranked_interval:"Review traces and instrumentation in the leading interval; the modeled mean excess is not a root cause.",
+ inspect_shortlist:"Inspect all possible leaders or collect additional comparable evidence; do not manufacture a unique leader.",
+ no_priority_from_this_metric:"Do not prioritize by this metric alone; inspect tail latency, errors and measurement support separately.",
+ collect_comparable_windows:"Collect the missing aligned metric periods and comparable reference windows before ranking.",
+ verify_measurement_contract:"Verify the measurement population and sample-count basis before comparing exposure.",
+ verify_reference_calendar:"Verify the preselected calendar, equivalent service periods and exclusions.",
+ continue_mitigation:"Continue mitigation review and inspect the confirmed failure in the selected tail; do not close the incident.",
+ candidate_close_review:"Review incident closure with the selected healthy tail and explicit scope; do not close automatically.",
+ verify_exit_before_close:"Verify the historical failed member's exit or replacement before closing; healthy survivors do not prove its recovery.",
+ report_stability_only:"Report observed stability only: no preceding failure was established in this window.",
+ collect_membership_history:"Collect the effective historical membership, not only today's tags or instances.",
+ verify_capacity_and_membership:"Verify membership and the configured minimum-member policy before a closure review.",
+ verify_monitor_mapping:"Verify the service monitor's identity and predicate before using its up or down observations.",
+ inspect_ingress:"Inspect admissions and backpressure; the modeled accounting contribution is not a directive to throttle.",
+ inspect_processing:"Inspect observed completions, available work and dependencies; do not infer processing capacity from counts.",
+ inspect_ingress_and_processing:"Inspect admissions and completions together; isolated scenarios do not establish a unique cause.",
+ reconcile_non_completion_outcomes:"Reconcile noncompletion exits with their actual job outcomes; do not treat discarded work as recovered.",
+ reconcile_job_ledger:"Reconcile event identities, independent opening and closing balances and the boundary before attribution.",
+ collect_complete_job_ledger:"Collect complete, globally unique work events and all disjoint partitions before attributing growth.",
+ monitor_without_capacity_claim:"No current growth in the observed aggregate; continue monitoring without a capacity claim.",
+ inspect_feasible_flow_scenarios:"Reject negative-stock scenarios and review work availability and event ordering.",
+ inspect_growing_partitions:"Inspect each growing partition; draining partitions cannot compensate for their accumulation.",
+ inspect_existing_imbalance:"Inspect the existing flow imbalance; no new adverse aggregate flow was established.",
+ inspect_ingress_and_existing_imbalance:"Inspect the admissions increment and the imbalance already present before it.",
+ inspect_processing_and_existing_imbalance:"Inspect the completion decrease and the imbalance already present before it.",
+ review_terminal_policy_and_outcomes:"Review fewer noncompletion exits and their outcomes; do not restore discards to zero a queue.",
+};
+function nextCheck(decision,review){
+ const base=checks[decision.action]??"Correct the scoped host selection or inspect the explicit evidence gap.";
+ if(review?.kind==="availability_margin"&&decision.reason==="overlapping_bounds"){
+  const up=review.improvementEvidencePossible?review.secondsForStrictImprovement+" additional confirmed up seconds in the recent window or down seconds in the earlier window":"no attainable improvement proof from the remaining unknown time";
+  const down=review.worseningEvidencePossible?review.secondsForStrictWorsening+" additional confirmed down seconds in the recent window or up seconds in the earlier window":"no attainable worsening proof from the remaining unknown time";
+  return base+" Strict improvement needs "+up+"; strict worsening needs "+down+".";
+ }
+ return base;
+}
 export async function createPerformanceRegistry(raw,dependencies={}){
  const now=nowOf(dependencies),c=parse(raw,now),limit=AbortSignal.timeout(180000);
  const signal=dependencies.signal?AbortSignal.any([limit,dependencies.signal]):limit;
@@ -375,14 +450,16 @@ export async function createPerformanceRegistry(raw,dependencies={}){
    description:(c.synthetic?"Synthetic data. ":"")+labels[selected]+" Experimental PERF/1, host-scoped read-only snapshot. No causal verdict or remediation.",
    input:obj({detail:z.enum(["summary","evidence"]).default("summary")}),findings,
    async run({detail}){
-     const stale=nowOf(dependencies)<now||data.validThrough!==undefined&&nowOf(dependencies)>data.validThrough;
+     const clock=nowOf(dependencies);
+     const stale=clock<now||data.validThrough!==undefined&&clock>data.validThrough;
      const decision=stale?{state:"indeterminate",reason:"stale_evidence",action:"restore_observation",metrics:{}}:data.decision;
+     const review=stale?null:reviewDecision(c,data,decision);
      return {version:1,kind:"perf-decision",candidate:selected,scope:c.scope,synthetic:!!c.synthetic,observedAt:now,
+       window:selectedWindow(c),validThrough:data.validThrough??null,review,
        ...decision,coverage:stale?"partial":data.coverage,policy:c.policy,
-       evidence:stale?[]:data.evidence,gaps:stale?[{sourceId:id.ec2,reason:"stale_evidence"}]:data.gaps,
+       evidence:stale?[]:data.evidence,gaps:stale?[{sourceId:collectionPlan(c)[0].sourceId,reason:"stale_evidence"}]:data.gaps,
        details:!stale&&detail==="evidence"?data.details:null,...interpretation[selected],
-       nextCheck:decision.action?decision.action.replaceAll("_"," "):"Correct the host selection.",
-       causality:"not_established"};
+       nextCheck:nextCheck(decision,review),causality:"not_established"};
    }});
  return new Map([[name,tool]]);
 }
