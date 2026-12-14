@@ -86,9 +86,10 @@ export function rds(input){
   const d=dbs.find(v=>v.key===key),a=d?.storage,cpu=d?.cpu;
   let gap=null,thresholdSeconds=null,leadTimeAtRisk=null,decision=null,free=null,cap=null,age=null;
   if(!d)gap="missing_database";
-  else if(input.scopeBinding!==true||d.identityMatch!==true)gap="identity_mismatch";
-  else if(d.stable!==true)gap="capacity_not_stable";
+  else if(input.scopeBinding!==true)gap="identity_mismatch";
   else if(transport.storage||!a)gap=transport.storage?transportReason(transport.storage):"missing_storage_sample";
+  else if(d.identityMatch!==true)gap="identity_mismatch";
+  else if(d.stable!==true)gap="capacity_not_stable";
   else if(!Array.isArray(a.samples)||a.samples.length>3||a.samples.some(v=>!seconds(v.at)||!integer(v.capacityMiB,1,100_000_000)||v.freeMiB!==null&&(!integer(v.freeMiB,0,v.capacityMiB))))return invalid("invalid_storage_measurement");
   else if(!seconds(a.asOf)||a.intervalSeconds!==60||a.asOf%60!==0)return invalid("invalid_storage_measurement");
   else if(a.asOf+60>s.observedAt)gap="clock_conflict";

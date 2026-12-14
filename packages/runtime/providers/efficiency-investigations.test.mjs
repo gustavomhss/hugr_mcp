@@ -79,6 +79,9 @@ test("capacity binds direct Lambda and sampled Supabase, no writes, same snapsho
   assert.equal(f.answer.maxAdditionalWorkers,2);
   assert.deepEqual(f.answer.deficits,{lambdaSlots:10,poolConnections:{app:15}});
   assert.equal(f.answer.costImpactMinor,null);assert.equal(f.causality,"not_established");
+  assert.equal(f.reviewInput.plan.bindingAttested,true);
+  assert.equal(f.reviewInput.plan.effectiveFrom,c.scope.start);
+  assert.equal(f.reviewInput.plan.limitsStableSince,c.scope.start);
   assert.equal(f.reviewInput.plan.regionalFloor,100);
   assert.equal(f.reviewInput.plan.nRequested,3);
   assert.equal(f.reviewInput.execution.current,40);
@@ -113,6 +116,11 @@ test("RDS API collection, exact samples and no Cost Explorer by default",async()
   const f=await ask(await investigateEfficiency(c,t.dependencies),rdsName);
   assert.equal(f.answer.state,"supported");assert.deepEqual(f.answer.queues.storage,["store"]);
   assert.equal(f.answer.rows[0].meanCpuBps,2000);assert.equal(f.answer.rows[0].attributedCostMinor,null);
+  assert.equal(f.reviewInput.bindingAttested,true);
+  assert.equal(f.reviewInput.dbs[0].identityBasis,"pinned_resource_id");
+  assert.equal(f.reviewInput.dbs[0].stableSince,c.aws.databases[0].stableSince);
+  assert.equal(f.reviewInput.costEvidence.status,"not_requested");
+  assert.equal(f.reviewInput.costEvidence.exclusiveTagCoverageAttested,false);
   assert.equal(f.reviewInput.policy.lowCpuBps,2000);
   assert.equal(f.reviewInput.policy.thresholdPercent,10);
   assert.equal(f.reviewInput.dbs[0].cpu.periodStart,c.cpuDayStart);
@@ -128,16 +136,25 @@ test("opt-in Cost Explorer reports attributed exposure, not savings",async()=>{
   assert.equal(efficiencyPlan(c).costExplorerOptIn,true);
   const f=await ask(await investigateEfficiency(c,t.dependencies),rdsName);
   assert.equal(f.answer.rows[0].attributedCostMinor,313);assert.equal(f.answer.savingsMinor,null);
+  assert.equal(f.reviewInput.costEvidence.status,"complete_exclusive");
+  assert.equal(f.reviewInput.costEvidence.exclusiveTagCoverageAttested,true);
   assert.equal(f.reviewInput.dbs[0].cost.currency,"USD");
   assert.equal(f.reviewInput.dbs[0].cost.basis,"unblended_cost");
   assert.equal(f.reviewInput.dbs[0].cost.directMinor,313);
   assert.equal(t.calls.filter(x=>x==="ce/get-cost-and-usage").length,1);
 });
-test("denied opt-in cost is not silently converted to a successful usage-only result",async()=>{
+test("denied optional Cost Explorer preserves CPU and storage evidence without estimating spend",async()=>{
   const c=dbCase(true),t=fixtureTransport(c,{denyCost:true});
   const f=await ask(await investigateEfficiency(c,t.dependencies),rdsName);
-  assert.equal(f.answer.state,"inconclusive");assert.equal(f.answer.reason,"access_denied");
+  assert.equal(f.answer.state,"supported");
+  assert.equal(f.answer.rows[0].decision,"economic_review");
   assert.equal(f.answer.rows[0].attributedCostMinor,null);
+  assert.equal(f.answer.monetaryRank,"unavailable");
+  assert.equal(f.answer.savingsMinor,null);
+  assert.equal(f.reviewInput.costEvidence.status,"billing_unavailable");
+  assert.equal(f.reviewInput.costEvidence.billingState,"unavailable");
+  assert.equal(f.evidence.find(r=>r.role==="cpu").state,"available");
+  assert.equal(t.calls.filter(x=>x==="ce/get-cost-and-usage").length,1);
 });
 test("preflight rejects unbound or out-of-case inputs before transport",async()=>{
   for(const change of [

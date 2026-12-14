@@ -96,7 +96,8 @@ function prepare(raw) {
     check(awsMetrics[ids.lambda].config.safeParse(options).success);
     selection = { lambda: source(ids.lambda, options, c.aws.connection), pool: source(ids.pool, s) };
     queries = { lambda: { proposed: p.baseReservation + p.nRequested * p.slotsPerWorker, floor: p.regionalFloor }, pool: {} };
-    plan = { planRevision: p.planRevision, nRequested: p.nRequested, slotsPerWorker: p.slotsPerWorker,
+    plan = { planRevision: p.planRevision, bindingAttested: p.bindingAttested, effectiveFrom: p.effectiveFrom,
+      limitsStableSince: p.limitsStableSince, nRequested: p.nRequested, slotsPerWorker: p.slotsPerWorker,
       regionalFloor: p.regionalFloor, baseReservation: p.baseReservation, validUntil: p.validUntil,
       maxAgeSeconds: p.maxAgeSeconds, maxCollectionSkewSeconds: p.maxCollectionSkewSeconds,
       scopeBinding: true, limitsStable: true, simultaneousAdditiveDemand: true, peakCoverageExpected: true,
@@ -196,7 +197,8 @@ const sample = obj({ at: time, capacityMiB: units, freeMiB: units.nullable() });
 // Source digests identify the upstream observations; they are not a proof of authenticity.
 const reviewTransport = obj({ lambda: alias.optional(), pool: alias.optional(), cpu: alias.optional(), storage: alias.optional() });
 const capacityReview = obj({
-  plan: obj({ planRevision: alias, nRequested: units, slotsPerWorker: units, regionalFloor: units,
+  plan: obj({ planRevision: alias, bindingAttested: z.literal(true), effectiveFrom: time, limitsStableSince: time,
+    nRequested: units, slotsPerWorker: units, regionalFloor: units,
     baseReservation: units, validUntil: time, maxAgeSeconds: units, maxCollectionSkewSeconds: units,
     scopeBinding: z.boolean(), limitsStable: z.boolean(), simultaneousAdditiveDemand: z.boolean(),
     peakCoverageExpected: z.boolean(), selectedPoolKeys: z.array(alias).min(1).max(8) }),
@@ -211,9 +213,17 @@ const capacityReview = obj({
     complete: z.boolean(), scopeMatch: z.boolean(), collectedFrom: time, collectedThrough: time })).max(8).nullable(),
   transport: reviewTransport,
 });
+const coverage = z.enum(["complete","partial","unavailable"]);
 const rdsReview = obj({
-  scopeBinding: z.boolean(), policy: rdsPolicy, selectedDbKeys: z.array(alias).min(1).max(8),
-  dbs: z.array(obj({ key: alias, identityMatch: z.boolean(), stable: z.boolean(),
+  scopeBinding: z.boolean(), bindingAttested: z.literal(true), policy: rdsPolicy, selectedDbKeys: z.array(alias).min(1).max(8),
+  costEvidence: obj({ requested: z.boolean(), exclusiveTagCoverageAttested: z.boolean(),
+    status: z.enum(["not_requested","collection_unavailable","billing_unavailable","billing_partial","inventory_incomplete",
+      "period_mismatch","charge_conflict","shared_unknown","shared_charges_present","unattributed_unknown",
+      "unattributed_charges_present","currency_unsupported","direct_attribution_incomplete","complete_exclusive"]),
+    billingState: coverage, inventoryState: coverage, periodMatches: z.boolean(), currency: z.string().length(3).nullable(),
+    sharedMinor: money.nullable(), unattributedMinor: money.nullable(), sharedIds: z.array(alias).max(64), conflictIds: z.array(alias).max(64) }),
+  dbs: z.array(obj({ key: alias, identityMatch: z.boolean(), identityBasis: z.enum(["pinned_resource_id","unverified"]),
+    stable: z.boolean(), stableSince: time,
     flags: z.array(z.enum(["gp2","older_family"])).max(2),
     cpu: obj({ meanBps: z.int().min(0).max(10000).nullable(), complete: z.boolean(), periodStart: time, periodEnd: time }).nullable(),
     storage: obj({ intervalSeconds: units, asOf: time, complete: z.boolean(), samples: z.array(sample).max(3) }).nullable(),
@@ -269,13 +279,31 @@ function normalize(p, records, now) {
     });
     return {scope,plan:p.plan,execution,pools,transport};
   }
-  const {cpu,storage}=records, a=cpu.answer, b=storage.answer;
+  const {cpu,storage}=records, a=cpu.error?null:cpu.answer, b=storage.error?null:storage.answer;
+  const costStatus = !c.cost ? "not_requested" : cpu.error ? "collection_unavailable" :
+    a.billing==="unavailable" ? "billing_unavailable" : a.billing==="partial" ? "billing_partial" :
+    a.inventory!=="complete" ? "inventory_incomplete" : !a.periodMatches ? "period_mismatch" :
+    a.conflictIds.length ? "charge_conflict" : a.sharedMinor===null ? "shared_unknown" :
+    a.sharedMinor>0 ? "shared_charges_present" : a.unattributedMinor===null ? "unattributed_unknown" :
+    a.unattributedMinor>0 ? "unattributed_charges_present" : a.currency!=="USD" ? "currency_unsupported" :
+    c.aws.databases.some(d=>a.instances.find(i=>i.id===d.id)?.directMinor===null) ? "direct_attribution_incomplete" :
+    "complete_exclusive";
+  const costEvidence = {
+    requested:!!c.cost, exclusiveTagCoverageAttested:c.cost?.exclusiveHistoricallyAttested===true,
+    status:costStatus, billingState:cpu.error?"unavailable":a.billing,
+    inventoryState:cpu.error?"unavailable":a.inventory, periodMatches:!cpu.error&&a.periodMatches,
+    currency:cpu.error?null:a.currency, sharedMinor:cpu.error?null:a.sharedMinor,
+    unattributedMinor:cpu.error?null:a.unattributedMinor, sharedIds:cpu.error?[]:a.sharedIds,
+    conflictIds:cpu.error?[]:a.conflictIds,
+  };
   const dbs=c.aws.databases.map(d => {
     const row=a?.instances.find(i => i.id===d.id), v=b?.volumes.find(i=>i.volume===d.id);
     const storageOk=!!v&&storage.normalized.coverage==="complete"&&storage.normalized.account===c.aws.accountAlias&&storage.query.asOf===c.storageAsOf;
     const cpuOk=!!row&&a.periodMatches&&a.inventory==="complete"&&a.account===c.aws.accountAlias&&row.cpuState==="observed"&&
       cpu.query.start===c.cpuDayStart&&cpu.query.end===c.cpuDayStart+86400;
-    return {key:d.id, identityMatch:true, stable:true, flags:row?.flags??[],
+    const identityMatch=!!row||!!v;
+    return {key:d.id, identityMatch, identityBasis:identityMatch?"pinned_resource_id":"unverified",
+      stable:d.stableSince<=c.cpuDayStart&&d.stableSince<=c.storageAsOf-120, stableSince:d.stableSince, flags:row?.flags??[],
       cpu: cpu.error?null:{meanBps:row?.meanCpuBps??null,complete:cpuOk,periodStart:c.cpuDayStart,periodEnd:c.cpuDayStart+86400},
       storage:storage.error?null:{intervalSeconds:storage.normalized.intervalSeconds,asOf:c.storageAsOf,complete:storageOk,
         samples:storage.normalized.readings.filter(s=>s.volume===d.id).map(({at,capacityMiB,freeMiB})=>({at,capacityMiB,freeMiB}))},
@@ -284,7 +312,8 @@ function normalize(p, records, now) {
           basis:"unblended_cost",periodStart:c.cpuDayStart,periodEnd:c.cpuDayStart+86400,complete:true,exclusive:true}:null,
     };
   });
-  return {scope,scopeBinding:true,policy:p.policy,selectedDbKeys:c.aws.databases.map(d=>d.id),dbs,transport};
+  return {scope,scopeBinding:true,bindingAttested:true,policy:p.policy,costEvidence,
+    selectedDbKeys:c.aws.databases.map(d=>d.id),dbs,transport};
 }
 const hypotheses = {
   capacity: ["Demand per worker is a declared maximum, not a measurement.","Regional reserved slots are not runtime throughput; pool peaks are sampled, not guaranteed maxima.","Shared consumer growth or non-additive demand can invalidate the plan."],
