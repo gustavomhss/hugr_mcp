@@ -1,0 +1,35 @@
+name: OPS-10 candidate (isolated)
+on:
+  push:
+    branches: ['codex/sq-04-incidents']
+    paths:
+      - 'packages/runtime/experiments/ops-10/**'
+      - 'docs/smart-queries/04-incidents/casos.json'
+      - '.github/workflows/ops-10-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Frozen handoff fixtures and invariants
+        run: node --test packages/runtime/experiments/ops-10/analyze.test.mjs
+      - run: pnpm install --frozen-lockfile
+      - name: Actual collectors with strictly simulated provider responses
+        working-directory: packages/runtime
+        run: node --import tsx --test experiments/ops-10/collect.test.mjs
+      - name: Existing handoff, receipt and investigation regressions
+        working-directory: packages/runtime
+        run: node --import tsx --test providers/tasks/pagerduty.test.mjs providers/pagerduty.test.mjs providers/cloudflare.test.mjs providers/investigations.test.mjs
+      - name: Previous isolated OPS candidates
+        working-directory: packages/runtime
+        run: node --import tsx --test experiments/ops-11/analyze.test.mjs experiments/ops-11/collect.test.mjs experiments/ops-01/analyze.test.mjs experiments/ops-01/collect.test.mjs
