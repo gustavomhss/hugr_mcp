@@ -35,6 +35,8 @@ function eventRow(provider, r) {
   return {id, key:p.checkout_id, event, at};
 }
 function eventReport(provider, o, rows, coverage) {
+  check(Number.isSafeInteger(o.followupSeconds)&&o.followupSeconds>0&&o.followupSeconds<=31*86400&&
+    o.units.every(u=>u.referenceAt===u.created+o.followupSeconds&&u.referenceAt<=o.asOf),"invalid_config");
   const selected=new Map(o.units.flatMap(u=>u.ids.map(id=>[id,u])));
   const events=new Map(), byUnit=new Map();
   let duplicates=0, ignored=0;
@@ -52,10 +54,12 @@ function eventReport(provider, o, rows, coverage) {
   const segs=new Map();
   let missingStarts=0, missingCompletion=0, completionWithoutPaid=0, unknownPayments=0, chronology=0;
   for(const u of o.units) {
-    const e=byUnit.get(u.alias)??[];
-    const starts=e.filter(r=>r.event===eventNames[0] && r.at>=u.created && r.at<(u.created<o.split?o.split:o.end));
+    const all=byUnit.get(u.alias)??[];
+    // Equal order age, not a shared observation cutoff that favors the older cohort.
+    const e=all.filter(r=>r.at<u.referenceAt);
+    const starts=e.filter(r=>r.event===eventNames[0] && r.at>=u.created);
     const first=starts.length?Math.min(...starts.map(r=>r.at)):null;
-    const completed=first!==null && e.some(r=>r.event===eventNames[1] && r.at>=first && r.at<o.asOf);
+    const completed=first!==null && e.some(r=>r.event===eventNames[1] && r.at>=first && r.at<u.referenceAt);
     if(first===null) missingStarts++;
     if(e.some(r=>r.event===eventNames[1] && (first===null||r.at<first))) chronology++;
     if(u.reference==="paid"&&!completed) missingCompletion++;
