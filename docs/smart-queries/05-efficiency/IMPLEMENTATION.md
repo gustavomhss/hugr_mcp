@@ -1,6 +1,6 @@
 # EFF checkout candidate — implementation increment
 
-This branch implements EFF-03 (joint capacity plan) and EFF-02 (RDS economic review priority). It does not register them in the stable catalog or change the six public investigation contracts. EFF-01, EFF-05 and other integrated/backlog proposals remain out of implementation scope.
+The source checkout implements EFF-03 (joint capacity plan) and EFF-02 (RDS economic review priority). It does not register them in the stable catalog or change the six public investigation contracts. EFF-01, EFF-05 and other integrated/backlog proposals remain out of implementation scope.
 
 - Pure deterministic engine: `packages/runtime/providers/efficiency-decisions.mjs`.
 - Host-bound composition: `packages/runtime/providers/efficiency-investigations.mjs`. The existing collection session exposes a private dependency callback for validated normalized observations only; no new API operations, endpoint overrides, credential or command inputs. Each of the two required sources is collected once, concurrently, under the same deadline, with no retries. A denied billing opt-in is not silently replaced with a new usage-only collection.
@@ -140,3 +140,15 @@ The following commit updates specification wording and adds assertions that the 
 ## Current-main qualification refresh — 2026-12-14
 
 The final documentation/test head `96b12f6011a9ae4448ac706956091169abbe4e39` passed Foundation [#49324178333](https://github.com/gustavomhss/hugr_mcp/actions/runs/49324178333), 21/21 jobs; the standalone checkout log identifies merge ref `17d28726aa4b7cbe436503e50e9c35ff1162da38`, with main `1d6919157db06d4520f133e909004bcbfdc17e9a`. Main has since advanced through the 1.2.0 release. Against main `26700b34c70696fa4479198ac9a007eaa2442e1e`, the three modified shared files (`aws-records.mjs`, `aws-records.test.mjs`, `session.mjs`) retain their original merge-base blob identities, and the PR remains mergeable. This documentation-only refresh triggers the existing dedicated EFF qualification and a new Foundation PR run against current main. Historical receipts are not current-head approval. The two opt-in candidates, frozen fixtures, independent review requirement, catalog, release and live-account boundaries remain unchanged.
+
+## Integration receipt — merged 2026-12-14
+
+**Status: merged into main as two opt-in checkout candidates**, not a stable catalog registration or a new release. [PR #97](https://github.com/gustavomhss/hugr_mcp/pull/97) was merged at 17:52:09 UTC with explicit owner authorization, producing [`bf3374ef220d43b4c695077d6c5c02a4ff908188`](https://github.com/gustavomhss/hugr_mcp/commit/bf3374ef220d43b4c695077d6c5c02a4ff908188).
+
+- Integrated candidate head `651d89ed662989b620db806ab1cf0ae4e52048b2` incorporates main `c2cac68591df0331df4bb032ade89a3bb98cd795`. A three-tree comparison verified the 13 EFF paths and preserved all 2,698 non-tree entries of the combined tree (no conflicts or unrelated changes).
+- [EFF qualification #49352142515](https://github.com/gustavomhss/hugr_mcp/actions/runs/49352142515): **71/71 EFF tests and 75/75 existing regression tests passed**, zero failures/skips; all six stable investigations also passed stdio smoke (two modes, 24 parity calls, five boundary cases).
+- [Foundation #49352156779](https://github.com/gustavomhss/hugr_mcp/actions/runs/49352156779): **21/21 jobs passed**, including final Foundation gates. Checkout log identifies merge ref `4dd154df37440bb5c7742c010a91124eb6b94290` and the integrated head above.
+- The intervening main change, `7dc273295f7e44cac359afdf58a5b9a420ac1457`, was documentation only (README and PERF guide/index). The final merge diff was checked: exactly the 13 intended EFF files, no unexpected paths. [Foundation post-merge #49353075025](https://github.com/gustavomhss/hugr_mcp/actions/runs/49353075025), on the actual merge commit, was not yet complete when this receipt was prepared; inspect the linked run for its final result.
+- No independent formal review submission was recorded before the authorized merge. No live-account proof, comparative operator benchmark, whole-invoice allocation, stable catalog promotion or package release was claimed. The existing six investigation contracts and provider operation allowlists remain unchanged; EFF-01/EFF-05 and other deferred proposals remain outside the implemented scope.
+
+The earlier qualification receipts are retained as historical provenance. This final receipt supersedes their pre-merge disposition.
