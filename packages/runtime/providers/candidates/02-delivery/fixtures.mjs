@@ -14,6 +14,7 @@ const fixtures = (function makeFixtures(){
  add("github","truncation",h,gh,"deployment_unconfirmed",{links:{[sp]:'<https://api.github.com/ignored>; rel="next"'}});
  add("github","duplicate status",h,{...gh,[sp]:[gh[sp][0],gh[sp][0]]},null,{error:"conflicting_evidence"});
  add("github","time conflict",h,{...gh,[p2]:{...hr(2,"success"),updated_at:t(110)}},"conflicting_evidence");
+ add("github","three equal latest status timestamps conflict",h,{...gh,[sp]:[{id:11,state:"success",created_at:t(130)},{id:12,state:"success",created_at:t(130)},{id:13,state:"failure",created_at:t(130)}]},"conflicting_evidence");
  add("github","wrong scope",h,{...gh,[dp]:{...gh[dp],environment:"staging"}},null,{error:"scope_mismatch"});
  add("github","missing statuses",h,{...gh,[sp]:[]},"ci_green_deployment_unconfirmed");
  const gl={...ci,project:9,ref:"main",pipelineSource:"push",pipelines:[1,2]},gp="/api/v4/projects/9/pipelines/",gr=(id,status,rev=a)=>({id,project_id:9,ref:"main",source:"push",sha:rev,status,finished_at:t(110+id*10)});
@@ -42,6 +43,8 @@ const fixtures = (function makeFixtures(){
  add("google","full traffic",g,{[gpath]:grun},"expected_revision_full_reported_traffic");add("google","ready zero traffic",g,{[gpath]:{...grun,trafficStatuses:[{revision:"checkout-002",percent:100}]}},"expected_revision_ready_no_traffic");add("google","reconciling",g,{[gpath]:{...grun,reconciling:true}},"rollout_unverified");
  add("google","qualified revision names and zero tagged allocation",g,{[gpath]:{...grun,latestCreatedRevision:gn+"/revisions/checkout-003",latestReadyRevision:gn+"/revisions/checkout-003",trafficStatuses:[{revision:gn+"/revisions/checkout-003",percent:100},{revision:"checkout-002",tag:"old"}]}},"expected_revision_full_reported_traffic");
  add("google","foreign revision scope",g,{[gpath]:{...grun,latestReadyRevision:"projects/other/locations/us-central1/services/checkout/revisions/checkout-003"}},null,{error:"scope_mismatch"});
+ add("google","nonlatest expected revision still serves traffic",g,{[gpath]:{...grun,latestCreatedRevision:"checkout-004",latestReadyRevision:"checkout-004",trafficStatuses:[{revision:"checkout-003",percent:25},{revision:"checkout-004",percent:75}]}},"expected_revision_nonlatest_reported_traffic");
+ add("google","nonlatest expected revision no reported traffic",g,{[gpath]:{...grun,latestCreatedRevision:"checkout-004",latestReadyRevision:"checkout-004",trafficStatuses:[{revision:"checkout-004",percent:100}]}},"expected_revision_nonlatest_no_reported_traffic");
  const az={scope,subscription:u(10),group:"demo-rg",app:"checkout",expectedRevision:"checkout--003",minimumReplicas:2},azp="/subscriptions/"+u(10)+"/resourceGroups/demo-rg/providers/Microsoft.App/containerApps/checkout",azr={id:azp,properties:{latestRevisionName:"checkout--003",latestReadyRevisionName:"checkout--003",runningStatus:"Running",provisioningState:"Succeeded"}};
  const azrev=azp+"/revisions/"+az.expectedRevision,azbody={id:azrev,name:az.expectedRevision,properties:{active:true,replicas:3,trafficWeight:100,healthState:"Healthy",runningState:"Running",provisioningState:"Provisioned"}};
  add("azure","capacity and allocated traffic",az,{[azp]:azr,[azrev]:azbody},"expected_revision_reported_capacity_and_traffic");

@@ -7,6 +7,12 @@ import { fixtureFetch, demoInputs } from "./demo.mjs";
 import { buildDeliveryRegistry, prepareSelection } from "./host.mjs";
 import { runFocusRecipe, prepareFocusRecipe } from "./composition.mjs";
 import { withStdio } from "./stdio-harness.mjs";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 
 for(const c of cases)test("actual HTTP/GraphQL transport: "+c.provider+" "+c.name,async()=>{
  const {fetchImpl,seen}=fixtureFetch(c);
@@ -69,4 +75,22 @@ test("incompatible cost basis rejected and incomplete evidence remains inconclus
  assert.throws(()=>prepareFocusRecipe(recipe(binding("aws",0,"10"),binding("azure",60,"11",{basis:"EffectiveCost"}))));
  const r=await runFocusRecipe(recipe(binding("aws",0,"10"),binding("azure",60,"11",{coverage:"partial"})),{now:200});
  assert.equal(r.result.status,"inconclusive");assert.equal(r.result.delta,null);
+});
+
+test("CLI schemas, preflight, local serve and compose run without provider access",{timeout:15000},async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"delivery-cli-"));
+ const path=join(dir,"selection.json"),cli=fileURLToPath(new URL("./cli.mjs",import.meta.url));
+ const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^HUGR_DELIVERY_.*_TOKEN$/.test(k)));
+ const run=async args=>JSON.parse((await promisify(execFile)(process.execPath,[...process.execArgv,cli,...args],{env,timeout:10000,maxBuffer:1024*1024})).stdout);
+ try{
+  await writeFile(path,JSON.stringify({version:1,sources:[{id:"02-delivery/aws_focus",options:costOptions("aws",0,"10")}]}));
+  const schemas=await run(["--schemas"]);assert.equal(schemas.length,16);
+  const p=await run(["--preflight",path]);assert.deepEqual(p,{providerAccess:"not_checked",sources:[{id:"02-delivery/aws_focus",tokenVariable:null}]});
+  await withStdio(new URL("./cli.mjs",import.meta.url),["--serve",path],async c=>{
+   assert.deepEqual((await c.call("tools/list",{})).tools.map(t=>t.name),["delivery_aws_focus"]);
+   assert.equal((await c.call("tools/call",{name:"delivery_aws_focus",arguments:{}})).structuredContent.findings.answer.observation.value,10000000);
+  });
+  const result=await run(["--compose",fileURLToPath(new URL("./focus-recipe.demo.json",import.meta.url))]);
+  assert.equal(result.result.delta,1000000);assert.equal(result.result.semantic.currency,"USD");
+ }finally{await rm(dir,{recursive:true,force:true})}
 });

@@ -71,7 +71,7 @@ const core = (function deliveryCore(){
     unique(statuses,s=>numid(s.id));
     const sr=statuses.map(s=>row("deploy:"+d.id+":"+numid(s.id),states(s.state,["error","failure","inactive","in_progress","queued","pending","success"]),sha(d.sha),time(s.created_at)));
     const ordered=sr.filter(s=>s.at<o.end).sort((a,b)=>b.at-a.at);
-    if(ordered.length>1&&ordered[0].at===ordered[1].at&&ordered[0].state!==ordered[1].state)return report(o,"conflicting_evidence",[...attempts,...sr],["deployment_status_time_conflict"],"partial");
+    if(ordered.length>1&&ordered.some(s=>s.at===ordered[0].at&&s.state!==ordered[0].state))return report(o,"conflicting_evidence",[...attempts,...sr],["deployment_status_time_conflict"],"partial");
     const latest=ordered[0]??row("deploy:"+d.id,"unknown",sha(d.sha));
     return ciDecision(o,attempts,sr.length?sr:[latest],latest);
   }
@@ -174,13 +174,14 @@ const core = (function deliveryCore(){
     const e=[row("latest",latest===expectedRevision?"expected":"other",null,null,null,latest),row("ready",ready===expectedRevision?"expected":"other",null,null,null,ready)];
     const reconciling=nullable(x.reconciling,bool);
     if(reconciling!==false||gen!==observed)return report(o,"rollout_unverified",e,["reconciliation_or_stale_generation"],"partial");
-    if(latest!==expectedRevision||ready!==expectedRevision)return report(o,"expected_revision_not_ready",e);
+    const expectedIsLatest=latest===expectedRevision&&ready===expectedRevision;
     if(x.trafficStatuses==null)return report(o,"traffic_unverified",e,["traffic_status_missing"],"partial");
     const traffic=arr(x.trafficStatuses,20).map(t=>({rev:revision(t.revision),tag:nullable(t.tag,sid),percent:integer(t.percent??0)}));
     unique(traffic,t=>[t.rev,t.tag??""].join("|"));
     let sum=0,expected=0;
     for(const t of traffic){check(t.percent<=100);sum+=t.percent;if(t.rev===expectedRevision)expected+=t.percent;e.push(row(t.rev,"reported_traffic_percent",null,null,t.percent,t.tag))}
     if(sum!==100)return report(o,"traffic_unverified",e,["traffic_allocation_not_complete"],"partial");
+    if(!expectedIsLatest)return report(o,expected>0?"expected_revision_nonlatest_reported_traffic":"expected_revision_nonlatest_no_reported_traffic",e,["latest_revision_not_proof_of_readiness","allocation_not_measured_requests"]);
     return report(o,expected===100?"expected_revision_full_reported_traffic":expected===0?"expected_revision_ready_no_traffic":"expected_revision_partial_reported_traffic",e,["allocation_not_measured_requests"]);
   }
   async function azure(o,io){
