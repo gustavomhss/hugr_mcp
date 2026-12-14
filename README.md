@@ -1,5 +1,7 @@
 # HuGR MCP
 
+[Replay six investigations in your browser](https://gustavomhss.github.io/hugr_mcp/) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
+
 **Checkout is slower. Did traffic shift to slower routes, or did requests slow down on the same routes?** HuGR gives your AI agent read-only tools to compare the two periods, inspect the evidence and tell you what remains unknown.
 
 In the [synthetic shop incident](docs/showcase.md), at the original route mix, p95 moved from **at most 100 ms** to **over 100 ms and at most 900 ms**. The histogram cannot tell a 1 ms increase from a much larger one. A database connection queue overlaps the whole two-minute measurement. A monitor interruption overlaps 35 seconds. Check request traces before blaming either one.

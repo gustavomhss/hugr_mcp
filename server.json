@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gustavomhss/hugr-mcp",
+  "title": "HuGR MCP",
+  "description": "Investigate latency, deploys, incidents, payments, revenue and costs with read-only evidence.",
+  "version": "1.1.0",
+  "repository": {"url": "https://github.com/gustavomhss/hugr_mcp", "source": "github"},
+  "websiteUrl": "https://gustavomhss.github.io/hugr_mcp/",
+  "packages": [{
+    "registryType": "mcpb",
+    "identifier": "https://github.com/gustavomhss/hugr_mcp/releases/download/mcpb-v1.1.0/hugr-mcp.mcpb",
+    "fileSha256": "3015ae8dce70110d560568816f851ce95890456869f3675293641db3c7f6e78a",
+    "transport": {"type": "stdio"}
+  }]
+}

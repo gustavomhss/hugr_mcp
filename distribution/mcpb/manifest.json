@@ -1,0 +1,29 @@
+{
+  "manifest_version": "0.3",
+  "name": "hugr-mcp",
+  "display_name": "HuGR MCP",
+  "version": "1.1.0",
+  "description": "Investigate latency, releases, incidents, payments, revenue and costs. Starts with a synthetic checkout incident.",
+  "author": {"name": "HuGR MCP contributors", "url": "https://github.com/gustavomhss/hugr_mcp"},
+  "homepage": "https://gustavomhss.github.io/hugr_mcp/",
+  "repository": {"type": "git", "url": "https://github.com/gustavomhss/hugr_mcp"},
+  "license": "MIT",
+  "tools_generated": true,
+  "compatibility": {"runtimes": {"node": ">=22.12.0"}},
+  "server": {
+    "type": "node",
+    "entry_point": "start.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/start.mjs", "${user_config.investigation}"]
+    }
+  },
+  "user_config": {
+    "investigation": {
+      "type": "file",
+      "title": "Investigation case (optional)",
+      "description": "Leave empty for the synthetic shop. Choose only a trusted HuGR case. Its configured providers may be read on startup using credentials available to the host.",
+      "required": false
+    }
+  }
+}

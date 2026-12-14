@@ -1,0 +1,38 @@
+[
+  [
+    {
+      "n": 15,
+      "correct": 13,
+      "tokens": 38547
+    },
+    {
+      "n": 15,
+      "correct": 13,
+      "tokens": 45658
+    }
+  ],
+  [
+    {
+      "n": 5,
+      "correct": 3,
+      "tokens": 25768
+    },
+    {
+      "n": 5,
+      "correct": 5,
+      "tokens": 16829
+    }
+  ],
+  [
+    {
+      "n": 8,
+      "correct": 8,
+      "tokens": 25227
+    },
+    {
+      "n": 8,
+      "correct": 8,
+      "tokens": 26151
+    }
+  ]
+]

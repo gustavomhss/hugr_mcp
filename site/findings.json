@@ -1,0 +1,972 @@
+{
+  "investigate_cost_anomaly": {
+    "service": "shop",
+    "environment": "prod",
+    "start": 1700000040,
+    "end": 1700000640,
+    "synthetic": true,
+    "target": "production",
+    "question": "Which selected provider costs increased?",
+    "outcome": "observed",
+    "coverage": "partial",
+    "explanation": "Synthetic demo. Do not treat these figures as production observations. Largest observed increase in minor units of USD is 600 for aws. Positive measurement windows overlap across providers. All 3 selected bills are comparable. Combined change across these bills is 625 minor units of USD. Unselected providers and component details are outside this calculation.",
+    "nextCheck": "Hold one selected provider bill flat at a time. Verify that these scopes are disjoint before using their combined change. Never add component costs again. Reconcile line items with the same account scope. Components are not additive to provider totals.",
+    "review": {
+      "kind": "bill_scenarios",
+      "currency": "USD",
+      "netDeltaMinor": 625,
+      "scenarios": [
+        {
+          "provider": "aws",
+          "deltaMinor": 600,
+          "netIfHeldFlatMinor": 25
+        },
+        {
+          "provider": "supabase",
+          "deltaMinor": 25,
+          "netIfHeldFlatMinor": 600
+        },
+        {
+          "provider": "vercel",
+          "deltaMinor": 0,
+          "netIfHeldFlatMinor": 625
+        }
+      ]
+    },
+    "timeline": [
+      {
+        "start": 1700000040,
+        "end": 1700000640,
+        "source": "aws/statement",
+        "reason": "cost_change"
+      },
+      {
+        "start": 1700000040,
+        "end": 1700000640,
+        "source": "supabase/statement",
+        "reason": "cost_change"
+      },
+      {
+        "start": 1700000040,
+        "end": 1700000640,
+        "source": "vercel/statement",
+        "reason": "cost_change"
+      }
+    ],
+    "omittedIntervals": 0,
+    "evidence": [
+      {
+        "source": "aws/statement",
+        "provider": "aws",
+        "mode": "statement",
+        "state": "observed",
+        "reason": "cost_change",
+        "sourceSha256": "ac3ec214bdb5b15a05788d7fec0bce739aaa8499ccc812919cf42044ab08f6a4",
+        "querySha256": "bec116d0662075d9ffc6e513e955199956f213181087f4dcacd0f49faedd2d6e",
+        "query": {
+          "role": "awsCost",
+          "start": 1700000040,
+          "end": 1700000640
+        },
+        "metrics": {
+          "currency": "USD",
+          "beforeMinor": 500,
+          "afterMinor": 1100,
+          "deltaMinor": 600
+        },
+        "labels": [],
+        "omittedLabels": 0
+      },
+      {
+        "source": "supabase/statement",
+        "provider": "supabase",
+        "mode": "statement",
+        "state": "observed",
+        "reason": "cost_change",
+        "sourceSha256": "f89595edd89d0c6b05c846eb004751075591a01abea62d5d37fd24e8776bcf81",
+        "querySha256": "8d1403b4904921b1000f8ce6ba4111a33c423a82e6456f46597cba9c88352496",
+        "query": {
+          "role": "supabaseCost",
+          "start": 1700000040,
+          "end": 1700000640
+        },
+        "metrics": {
+          "currency": "USD",
+          "beforeMinor": 150,
+          "afterMinor": 175,
+          "deltaMinor": 25
+        },
+        "labels": [],
+        "omittedLabels": 0
+      },
+      {
+        "source": "vercel/statement",
+        "provider": "vercel",
+        "mode": "statement",
+        "state": "not_observed",
+        "reason": "cost_change",
+        "sourceSha256": "f60903d72e12dc2c0a1b7d9ea52312cad6640556201cd151a71ed51b33f3402f",
+        "querySha256": "8505070358d0a91ea80497f46540d4c085fba3f7c3c22bab31783964b81f0731",
+        "query": {
+          "role": "vercelCost",
+          "start": 1700000040,
+          "end": 1700000640
+        },
+        "metrics": {
+          "currency": "USD",
+          "beforeMinor": 100,
+          "afterMinor": 100,
+          "deltaMinor": 0
+        },
+        "labels": [],
+        "omittedLabels": 0
+      }
+    ],
+    "gaps": [
+      {
+        "source": "aws-rds/db_cost_optimizer",
+        "reason": "not_selected"
+      },
+      {
+        "source": "supabase/fleet_cost_audit",
+        "reason": "not_selected"
+      }
+    ],
+    "overlaps": [
+      {
+        "start": 1700000040,
+        "end": 1700000640,
+        "primary": "aws/statement",
+        "related": "supabase/statement"
+      }
+    ],
+    "hypotheses": [
+      {
+        "check": "Check for a shared usage change across these bills before attributing either increase.",
+        "basis": [
+          "aws/statement",
+          "supabase/statement"
+        ]
+      }
+    ],
+    "causality": "not_established"
+  },
+  "investigate_deployment_regression": {
+    "service": "shop",
+    "environment": "prod",
+    "start": 1700000040,
+    "end": 1700000640,
+    "synthetic": true,
+    "target": "production",
+    "question": "Did error rates or counts rise around a deployment?",
+    "outcome": "observed",
+    "coverage": "partial",
+    "explanation": "Synthetic demo. Do not treat these figures as production observations. 1 of 1 matched route windows had higher error rates. The largest increase was 1 percentage point. Error counts changed from 0 to 3 in equal windows. Recorded requests included 1000 on the release, 1000 on its predecessor, 0 on other versions and 100 with unknown version (5 with errors). Rate comparisons cover assigned pairs only. Unknown traffic cannot implicate or clear the release. Positive measurement windows overlap across providers.",
+    "nextCheck": "Inspect the largest modeled excess on checkout. Compare errors with predecessor rates at current traffic. Exclude unmatched and below-threshold pairs. This does not prove release causality. Compare revision and rollout times. A failed build may never have served traffic.",
+    "review": {
+      "kind": "release_exposure",
+      "comparedWindows": 1,
+      "excludedWindows": 0,
+      "observedErrors": 20,
+      "expectedErrors": 10,
+      "netExcess": 10,
+      "leadingRoutes": [
+        "checkout"
+      ],
+      "leadingExcess": 10
+    },
+    "timeline": [
+      {
+        "start": 1700000160,
+        "end": 1700000280,
+        "source": "aws-cloudwatch/log_error_investigation",
+        "reason": "matched_duration_error_counts"
+      },
+      {
+        "start": 1700000160,
+        "end": 1700000520,
+        "source": "sentry/deploy_regression_report",
+        "reason": "release_route_error_rates"
+      },
+      {
+        "start": 1700000170,
+        "end": 1700000171,
+        "source": "vercel/deployment_failure_triage",
+        "reason": "failed_revisions_at_last_attempt"
+      }
+    ],
+    "omittedIntervals": 0,
+    "evidence": [
+      {
+        "source": "sentry/deploy_regression_report",
+        "provider": "sentry",
+        "mode": "export",
+        "state": "observed",
+        "reason": "release_route_error_rates",
+        "sourceSha256": "ef20cde6ec0e4946d9d8a15c5a1ec678e4620a400f0316900bc3ad2961ed8279",
+        "querySha256": "458325a805d0a7eaff851ee0bcd723d32b336df2542bdab8c1a8d51e575f4489",
+        "query": {
+          "release": "v2",
+          "environment": "prod"
+        },
+        "attribution": {
+          "releaseRequests": 1000,
+          "previousRequests": 1000,
+          "otherVersionRequests": 0,
+          "unknownVersionRequests": 100,
+          "unknownVersionWithError": 5
+        },
+        "routeWindows": [
+          {
+            "start": 1700000160,
+            "end": 1700000520,
+            "route": "checkout",
+            "deltaPercentagePoints": 1,
+            "unknownVersionRequests": 100,
+            "unknownVersionWithError": 5,
+            "release": {
+              "requests": 1000,
+              "withError": 20
+            },
+            "previous": {
+              "requests": 1000,
+              "withError": 10
+            }
+          }
+        ],
+        "unmatchedLabels": [],
+        "metrics": {
+          "higher": 1,
+          "compared": 1,
+          "unmatched": 0,
+          "maxDeltaPoints": 1
+        },
+        "labels": [
+          "checkout"
+        ],
+        "omittedLabels": 0
+      },
+      {
+        "source": "aws-cloudwatch/log_error_investigation",
+        "provider": "aws",
+        "mode": "export",
+        "state": "observed",
+        "reason": "matched_duration_error_counts",
+        "sourceSha256": "5b6564c973052a4f6bb12dde767d13a43a25fb27923ebb91cdcd2b4aeab71a22",
+        "querySha256": "ce91557e82685a3ad08b732c0c38cabe9d1f5b19505f55e0b2b4b5d942d385ab",
+        "query": {
+          "service": "shop",
+          "changeAt": 1700000160
+        },
+        "metrics": {
+          "before": 0,
+          "after": 3,
+          "delta": 3,
+          "secondsPerWindow": 120
+        },
+        "labels": [],
+        "omittedLabels": 0
+      },
+      {
+        "source": "vercel/deployment_failure_triage",
+        "provider": "vercel",
+        "mode": "export",
+        "state": "observed",
+        "reason": "failed_revisions_at_last_attempt",
+        "sourceSha256": "207f078cb7028a6e1c7170329bfbc2bf4ec6e5ad2305ec22c028bef557e1e168",
+        "querySha256": "2fe660dc17d315b1571c1562014344ba10ed613f9973525fd474583385f87ba5",
+        "query": {
+          "project": "shop",
+          "start": 1700000040,
+          "end": 1700000639
+        },
+        "metrics": {
+          "persistent": 1,
+          "unresolved": 0,
+          "recovered": 1
+        },
+        "labels": [
+          "R2"
+        ],
+        "omittedLabels": 0
+      }
+    ],
+    "gaps": [
+      {
+        "source": "sentry/deploy_regression_report",
+        "reason": "unknown_version"
+      }
+    ],
+    "overlaps": [
+      {
+        "start": 1700000170,
+        "end": 1700000171,
+        "primary": "sentry/deploy_regression_report",
+        "related": "vercel/deployment_failure_triage"
+      },
+      {
+        "start": 1700000160,
+        "end": 1700000280,
+        "primary": "aws-cloudwatch/log_error_investigation",
+        "related": "sentry/deploy_regression_report"
+      },
+      {
+        "start": 1700000170,
+        "end": 1700000171,
+        "primary": "aws-cloudwatch/log_error_investigation",
+        "related": "vercel/deployment_failure_triage"
+      }
+    ],
+    "hypotheses": [
+      {
+        "check": "Check whether the failing revision actually served the affected requests.",
+        "basis": [
+          "sentry/deploy_regression_report",
+          "vercel/deployment_failure_triage"
+        ]
+      },
+      {
+        "check": "Match recurring error signatures to requests on the higher-error release.",
+        "basis": [
+          "aws-cloudwatch/log_error_investigation",
+          "sentry/deploy_regression_report"
+        ]
+      },
+      {
+        "check": "Check whether the failing revision actually served the affected requests.",
+        "basis": [
+          "aws-cloudwatch/log_error_investigation",
+          "vercel/deployment_failure_triage"
+        ]
+      }
+    ],
+    "causality": "not_established"
+  },
+  "investigate_incident_blast_radius": {
+    "service": "shop",
+    "environment": "prod",
+    "start": 1700000040,
+    "end": 1700000640,
+    "synthetic": true,
+    "target": "production",
+    "question": "Which services were observed impacted?",
+    "outcome": "observed",
+    "coverage": "partial",
+    "explanation": "Synthetic demo. Do not treat these figures as production observations. 2 services reported impacted at the observation point. Duration, service-seconds, peak concurrency and simultaneous duration are unknown. A one-second timeline marker locates a snapshot. Neither that marker nor a log window measures impact duration. The snapshot falls inside another observation window.",
+    "nextCheck": "Check each dependent service separately. A path is not evidence of impact and aliases across providers are not joined.",
+    "timeline": [
+      {
+        "start": 1700000160,
+        "end": 1700000280,
+        "source": "aws-cloudwatch/log_error_investigation",
+        "reason": "matched_duration_error_counts"
+      },
+      {
+        "start": 1700000180,
+        "end": 1700000181,
+        "source": "pagerduty/incident_health_snapshot",
+        "reason": "current_impacts_only"
+      }
+    ],
+    "omittedIntervals": 0,
+    "evidence": [
+      {
+        "source": "pagerduty/incident_health_snapshot",
+        "provider": "pagerduty",
+        "mode": "export",
+        "state": "observed",
+        "reason": "current_impacts_only",
+        "sourceSha256": "81ef6bd2fb3ad3c628885d9d32ca070bf08c732e9bc154769732f1c7dc4e2ba1",
+        "querySha256": "67aa7faa8fd3afcbd61c48ec5fb49137d0b0df37e7b54134b85549bb99d80f2a",
+        "query": {
+          "incidentId": "I1"
+        },
+        "metrics": {
+          "impacted": 2,
+          "observedAt": 1700000180,
+          "complete": false,
+          "confirmedSeconds": null,
+          "serviceSeconds": null,
+          "peakServices": null,
+          "simultaneousSeconds": null
+        },
+        "labels": [
+          "api",
+          "cart"
+        ],
+        "omittedLabels": 0
+      },
+      {
+        "source": "aws-cloudwatch/log_error_investigation",
+        "provider": "aws",
+        "mode": "export",
+        "state": "observed",
+        "reason": "matched_duration_error_counts",
+        "sourceSha256": "5b6564c973052a4f6bb12dde767d13a43a25fb27923ebb91cdcd2b4aeab71a22",
+        "querySha256": "ce91557e82685a3ad08b732c0c38cabe9d1f5b19505f55e0b2b4b5d942d385ab",
+        "query": {
+          "service": "shop",
+          "changeAt": 1700000160
+        },
+        "metrics": {
+          "before": 0,
+          "after": 3,
+          "delta": 3,
+          "secondsPerWindow": 120
+        },
+        "labels": [],
+        "omittedLabels": 0
+      }
+    ],
+    "gaps": [
+      {
+        "source": "pagerduty/incident_health_snapshot",
+        "reason": "incomplete_coverage"
+      },
+      {
+        "source": "pagerduty/service_topology_snapshot",
+        "reason": "not_selected"
+      },
+      {
+        "source": "sentry/issue_triage_and_forensics",
+        "reason": "not_selected"
+      }
+    ],
+    "overlaps": [
+      {
+        "start": 1700000180,
+        "end": 1700000181,
+        "primary": "pagerduty/incident_health_snapshot",
+        "related": "aws-cloudwatch/log_error_investigation"
+      }
+    ],
+    "hypotheses": [
+      {
+        "check": "Trace new error signatures to affected services before expanding the incident scope.",
+        "basis": [
+          "pagerduty/incident_health_snapshot",
+          "aws-cloudwatch/log_error_investigation"
+        ]
+      }
+    ],
+    "causality": "not_established"
+  },
+  "investigate_latency_spike": {
+    "service": "shop",
+    "environment": "prod",
+    "start": 1700000040,
+    "end": 1700000640,
+    "synthetic": true,
+    "target": "production",
+    "question": "Did latency increase after accounting for traffic mix or sample counts?",
+    "outcome": "observed",
+    "coverage": "partial",
+    "explanation": "Synthetic demo. Do not treat these figures as production observations. Baseline, recent and mix-adjusted p95 fell in histogram ranges [0, 100], (100, 900], (100, 900] ms. The 800 ms difference compares bucket ceilings. The exact change is unknown. Positive measurement windows overlap across providers. Measurement windows do not establish spike onset.",
+    "nextCheck": "Inspect traces for fast. Restoring each route alone to its baseline distribution at the original mix gives the lowest modeled p95 bucket ceiling of 100 ms. This reaches the baseline p95 bucket ceiling or lower. Effects are not additive. Verify with fresh samples. Compare request timings with the pool queue measurements. Check monitor coverage and interruption times for missing samples.",
+    "timeline": [
+      {
+        "start": 1700000160,
+        "end": 1700000280,
+        "source": "sentry/latency_spike_investigation",
+        "reason": "p95_at_baseline_route_mix"
+      },
+      {
+        "start": 1700000160,
+        "end": 1700000280,
+        "source": "supabase/connection_pool_diagnostics",
+        "reason": "queued_high_utilization"
+      },
+      {
+        "start": 1700000165,
+        "end": 1700000200,
+        "source": "cloudflare/incident_triage",
+        "reason": "monitor_interruptions"
+      }
+    ],
+    "omittedIntervals": 0,
+    "evidence": [
+      {
+        "source": "sentry/latency_spike_investigation",
+        "provider": "sentry",
+        "mode": "export",
+        "state": "observed",
+        "reason": "p95_at_baseline_route_mix",
+        "sourceSha256": "9d917fda5bfa6443907e5834c58d9821a61230eff893f869363a833a82f789f9",
+        "querySha256": "f1276fc25515b9d9f671adafaf06a5ec6c010ee2881530c391b466baf50eb6f1",
+        "query": {
+          "service": "shop",
+          "start": 1700000040,
+          "split": 1700000160,
+          "end": 1700000280
+        },
+        "histogramRanges": {
+          "baseline": {
+            "aboveMs": null,
+            "throughMs": 100
+          },
+          "recent": {
+            "aboveMs": 100,
+            "throughMs": 900
+          },
+          "reweighted": {
+            "aboveMs": 100,
+            "throughMs": 900
+          }
+        },
+        "routeScenarios": [
+          {
+            "route": "fast",
+            "baselineSamples": 98,
+            "recentSamples": 90,
+            "modeledP95Ms": 100,
+            "histogramRange": {
+              "aboveMs": null,
+              "throughMs": 100
+            }
+          },
+          {
+            "route": "slow",
+            "baselineSamples": 2,
+            "recentSamples": 10,
+            "modeledP95Ms": 900,
+            "histogramRange": {
+              "aboveMs": 100,
+              "throughMs": 900
+            }
+          }
+        ],
+        "metrics": {
+          "baselineP95Ms": 100,
+          "recentP95Ms": 900,
+          "reweightedP95Ms": 900,
+          "deltaMs": 800,
+          "p95Method": "histogram"
+        },
+        "labels": [
+          "fast"
+        ],
+        "omittedLabels": 0
+      },
+      {
+        "source": "supabase/connection_pool_diagnostics",
+        "provider": "supabase",
+        "mode": "export",
+        "state": "observed",
+        "reason": "queued_high_utilization",
+        "sourceSha256": "cf06907f014f0fa9694c87905fa69d58131591ed1f42f91bdc36dfec10382b71",
+        "querySha256": "b679019d753975fe6bb3be880b86242d0b9c61546d8e92666e26e00d2bb7a47a",
+        "query": {
+          "project": "demo",
+          "start": 1700000160,
+          "minutes": 2,
+          "reviewAtPercent": 90
+        },
+        "metrics": {
+          "intervals": 1,
+          "thresholdPercent": 90,
+          "gaps": 0
+        },
+        "labels": [],
+        "omittedLabels": 0
+      },
+      {
+        "source": "cloudflare/incident_triage",
+        "provider": "cloudflare",
+        "mode": "local",
+        "state": "observed",
+        "reason": "monitor_interruptions",
+        "querySha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "query": {},
+        "metrics": {
+          "interruptedMinutes": 0.5833333333333334,
+          "coveredMinutes": 10,
+          "gaps": 0,
+          "complete": true
+        },
+        "labels": [],
+        "omittedLabels": 0
+      }
+    ],
+    "gaps": [
+      {
+        "source": "aws-cloudwatch/get_metric_statistics",
+        "reason": "not_selected"
+      }
+    ],
+    "overlaps": [
+      {
+        "start": 1700000160,
+        "end": 1700000280,
+        "primary": "sentry/latency_spike_investigation",
+        "related": "supabase/connection_pool_diagnostics",
+        "count": 1,
+        "totalSeconds": 120,
+        "longest": {
+          "start": 1700000160,
+          "end": 1700000280,
+          "seconds": 120
+        }
+      },
+      {
+        "start": 1700000165,
+        "end": 1700000200,
+        "primary": "sentry/latency_spike_investigation",
+        "related": "cloudflare/incident_triage",
+        "count": 1,
+        "totalSeconds": 35,
+        "longest": {
+          "start": 1700000165,
+          "end": 1700000200,
+          "seconds": 35
+        }
+      }
+    ],
+    "hypotheses": [
+      {
+        "check": "Check whether slow requests waited for this pool during the observed queue.",
+        "basis": [
+          "sentry/latency_spike_investigation",
+          "supabase/connection_pool_diagnostics"
+        ]
+      },
+      {
+        "check": "Check for missing or timed-out latency samples during the interruption.",
+        "basis": [
+          "sentry/latency_spike_investigation",
+          "cloudflare/incident_triage"
+        ]
+      }
+    ],
+    "causality": "not_established"
+  },
+  "investigate_payment_failure": {
+    "service": "shop",
+    "environment": "prod",
+    "start": 1700000040,
+    "end": 1700000640,
+    "synthetic": true,
+    "target": "production",
+    "question": "Were failed orders still unrecovered at cutoff?",
+    "outcome": "observed",
+    "coverage": "partial",
+    "explanation": "Synthetic demo. Do not treat these figures as production observations. 1 orders had only failed attempts and 0 recovered by cutoff. Positive measurement windows overlap across providers.",
+    "nextCheck": "Review failed-only units with attempts outside interruptions too. Verify retries and monitor gaps before linking a payment to an outage. Verify individual failures against request logs. Events in the same second may concern different payments.",
+    "review": {
+      "kind": "failure_overlap",
+      "unit": "order",
+      "failedOnly": 1,
+      "overlappingUnits": 1,
+      "overlappingAttempts": 1,
+      "alsoOutside": 0,
+      "outsideOnly": 0,
+      "unknownOverlap": 0
+    },
+    "timeline": [
+      {
+        "start": 1700000040,
+        "end": 1700000640,
+        "source": "stripe/payment_failure_triage",
+        "reason": "order_creation_window"
+      },
+      {
+        "start": 1700000165,
+        "end": 1700000200,
+        "source": "cloudflare/incident_triage",
+        "reason": "monitor_interruptions"
+      },
+      {
+        "start": 1700000170,
+        "end": 1700000171,
+        "source": "stripe/payment_failure_triage",
+        "reason": "failed_attempt"
+      }
+    ],
+    "omittedIntervals": 0,
+    "evidence": [
+      {
+        "source": "stripe/payment_failure_triage",
+        "provider": "stripe",
+        "mode": "export",
+        "state": "observed",
+        "reason": "order_cohort_at_cutoff",
+        "sourceSha256": "e91a3da12f8486b1937da97d8fd639b0f6f9f91dc1892233d3a6d9c14c491077",
+        "querySha256": "c9f280c321c04237eda4f415619c8e3d51aeedad41dd98dc7d2846dcefedaa4e",
+        "query": {
+          "windowStart": 1700000040,
+          "windowEnd": 1700000640,
+          "cutoff": 1700000640
+        },
+        "metrics": {
+          "failedOnly": 1,
+          "recovered": 0,
+          "pendingAttempts": 0,
+          "failedAttempts": 1,
+          "unresolvedOrders": 0,
+          "cutoff": 1700000640,
+          "windowStart": 1700000040,
+          "windowEnd": 1700000640,
+          "timedFailures": 1,
+          "unit": "order",
+          "complete": true
+        },
+        "labels": [],
+        "omittedLabels": 0
+      },
+      {
+        "source": "cloudflare/incident_triage",
+        "provider": "cloudflare",
+        "mode": "local",
+        "state": "observed",
+        "reason": "monitor_interruptions",
+        "querySha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "query": {},
+        "metrics": {
+          "interruptedMinutes": 0.5833333333333334,
+          "coveredMinutes": 10,
+          "gaps": 0,
+          "complete": true
+        },
+        "labels": [],
+        "omittedLabels": 0
+      }
+    ],
+    "gaps": [
+      {
+        "source": "sentry/issue_triage_and_forensics",
+        "reason": "not_selected"
+      }
+    ],
+    "overlaps": [
+      {
+        "start": 1700000170,
+        "end": 1700000171,
+        "primary": "stripe/payment_failure_triage",
+        "related": "cloudflare/incident_triage"
+      }
+    ],
+    "hypotheses": [
+      {
+        "check": "Check whether the failed attempt used the interrupted checkout path.",
+        "basis": [
+          "stripe/payment_failure_triage",
+          "cloudflare/incident_triage"
+        ]
+      }
+    ],
+    "causality": "not_established"
+  },
+  "investigate_revenue_drop": {
+    "service": "shop",
+    "environment": "prod",
+    "start": 1700000040,
+    "end": 1700000640,
+    "synthetic": true,
+    "target": "production",
+    "question": "Did Stripe gross captures or reported revenue fall?",
+    "outcome": "observed",
+    "coverage": "partial",
+    "explanation": "Synthetic demo. Do not treat these figures as production observations. Reported revenue changed by -12000 minor units of USD across equal periods. Recorded requests included 1000 on the release, 1000 on its predecessor, 0 on other versions and 100 with unknown version (5 with errors). Rate comparisons cover assigned pairs only. Unknown traffic cannot implicate or clear the release. Positive measurement windows overlap across providers.",
+    "nextCheck": "Inspect positive and negative line changes separately. Line signs cannot identify refunds or numbers of orders. Check order cohorts and matched release errors before attributing a revenue decline. Reconcile refunds separately.",
+    "review": {
+      "kind": "signed_lines",
+      "currency": "USD",
+      "positiveDeltaMinor": -12000,
+      "negativeDeltaMinor": 0
+    },
+    "timeline": [
+      {
+        "start": 1700000040,
+        "end": 1700000640,
+        "source": "stripe/statement",
+        "reason": "revenue_change"
+      },
+      {
+        "start": 1700000040,
+        "end": 1700000640,
+        "source": "stripe/payment_failure_triage",
+        "reason": "order_creation_window"
+      },
+      {
+        "start": 1700000160,
+        "end": 1700000520,
+        "source": "sentry/deploy_regression_report",
+        "reason": "release_route_error_rates"
+      },
+      {
+        "start": 1700000170,
+        "end": 1700000171,
+        "source": "stripe/payment_failure_triage",
+        "reason": "failed_attempt"
+      },
+      {
+        "start": 1700000170,
+        "end": 1700000171,
+        "source": "vercel/deployment_failure_triage",
+        "reason": "failed_revisions_at_last_attempt"
+      }
+    ],
+    "omittedIntervals": 0,
+    "evidence": [
+      {
+        "source": "stripe/statement",
+        "provider": "stripe",
+        "mode": "statement",
+        "state": "observed",
+        "reason": "revenue_change",
+        "sourceSha256": "3d4c082291feb7169e523891f13ef1c83cc2327d4c84b96c3803daee29abaa27",
+        "querySha256": "d537859b6ebed47f813878190d5a03e8ee4551bf06b9a0cdfd4e7af47ca4ffc3",
+        "query": {
+          "role": "revenue",
+          "start": 1700000040,
+          "end": 1700000640
+        },
+        "metrics": {
+          "currency": "USD",
+          "beforeMinor": 30000,
+          "afterMinor": 18000,
+          "deltaMinor": -12000
+        },
+        "labels": [],
+        "omittedLabels": 0
+      },
+      {
+        "source": "stripe/payment_failure_triage",
+        "provider": "stripe",
+        "mode": "export",
+        "state": "observed",
+        "reason": "order_cohort_at_cutoff",
+        "sourceSha256": "e91a3da12f8486b1937da97d8fd639b0f6f9f91dc1892233d3a6d9c14c491077",
+        "querySha256": "c9f280c321c04237eda4f415619c8e3d51aeedad41dd98dc7d2846dcefedaa4e",
+        "query": {
+          "windowStart": 1700000040,
+          "windowEnd": 1700000640,
+          "cutoff": 1700000640
+        },
+        "metrics": {
+          "failedOnly": 1,
+          "recovered": 0,
+          "pendingAttempts": 0,
+          "failedAttempts": 1,
+          "unresolvedOrders": 0,
+          "cutoff": 1700000640,
+          "windowStart": 1700000040,
+          "windowEnd": 1700000640,
+          "timedFailures": 1,
+          "unit": "order",
+          "complete": true
+        },
+        "labels": [],
+        "omittedLabels": 0
+      },
+      {
+        "source": "sentry/deploy_regression_report",
+        "provider": "sentry",
+        "mode": "export",
+        "state": "observed",
+        "reason": "release_route_error_rates",
+        "sourceSha256": "ef20cde6ec0e4946d9d8a15c5a1ec678e4620a400f0316900bc3ad2961ed8279",
+        "querySha256": "458325a805d0a7eaff851ee0bcd723d32b336df2542bdab8c1a8d51e575f4489",
+        "query": {
+          "release": "v2",
+          "environment": "prod"
+        },
+        "attribution": {
+          "releaseRequests": 1000,
+          "previousRequests": 1000,
+          "otherVersionRequests": 0,
+          "unknownVersionRequests": 100,
+          "unknownVersionWithError": 5
+        },
+        "routeWindows": [
+          {
+            "start": 1700000160,
+            "end": 1700000520,
+            "route": "checkout",
+            "deltaPercentagePoints": 1,
+            "unknownVersionRequests": 100,
+            "unknownVersionWithError": 5,
+            "release": {
+              "requests": 1000,
+              "withError": 20
+            },
+            "previous": {
+              "requests": 1000,
+              "withError": 10
+            }
+          }
+        ],
+        "unmatchedLabels": [],
+        "metrics": {
+          "higher": 1,
+          "compared": 1,
+          "unmatched": 0,
+          "maxDeltaPoints": 1
+        },
+        "labels": [
+          "checkout"
+        ],
+        "omittedLabels": 0
+      },
+      {
+        "source": "vercel/deployment_failure_triage",
+        "provider": "vercel",
+        "mode": "export",
+        "state": "observed",
+        "reason": "failed_revisions_at_last_attempt",
+        "sourceSha256": "207f078cb7028a6e1c7170329bfbc2bf4ec6e5ad2305ec22c028bef557e1e168",
+        "querySha256": "2fe660dc17d315b1571c1562014344ba10ed613f9973525fd474583385f87ba5",
+        "query": {
+          "project": "shop",
+          "start": 1700000040,
+          "end": 1700000639
+        },
+        "metrics": {
+          "persistent": 1,
+          "unresolved": 0,
+          "recovered": 1
+        },
+        "labels": [
+          "R2"
+        ],
+        "omittedLabels": 0
+      }
+    ],
+    "gaps": [
+      {
+        "source": "sentry/deploy_regression_report",
+        "reason": "unknown_version"
+      }
+    ],
+    "overlaps": [
+      {
+        "start": 1700000160,
+        "end": 1700000520,
+        "primary": "stripe/statement",
+        "related": "sentry/deploy_regression_report"
+      },
+      {
+        "start": 1700000170,
+        "end": 1700000171,
+        "primary": "stripe/statement",
+        "related": "vercel/deployment_failure_triage"
+      }
+    ],
+    "hypotheses": [
+      {
+        "check": "Check whether the higher-error routes served checkout during the revenue decline.",
+        "basis": [
+          "stripe/statement",
+          "sentry/deploy_regression_report"
+        ]
+      },
+      {
+        "check": "Verify whether a failed deployment blocked a planned checkout change.",
+        "basis": [
+          "stripe/statement",
+          "vercel/deployment_failure_triage"
+        ]
+      }
+    ],
+    "causality": "not_established"
+  }
+}
