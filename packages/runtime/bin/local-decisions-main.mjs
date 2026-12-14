@@ -84,7 +84,7 @@ Review locally before launch. These checks do not test provider access.
 Launch through an MCP client. Stdio servers wait for requests.
   --demo  Serve a synthetic Stripe refund without credentials
   --providers /path/selection.json  Collect and serve selected diagnostics
-  --investigate /path/case.json  Serve only the selected investigations
+  --investigate /path/case.json  Serve only the selected investigations (including opt-in revenue candidates)
   /path/sources.json  Analyze local records
   --migrations DIR REVISION HISTORY_PATH  Compare Supabase migrations with local history
   --replay /path/selection.json  Serve a saved encrypted batch
@@ -107,12 +107,14 @@ Supply read-only credentials through the host environment. API reads may incur c
     const { bindDecisions, sourceSchemas } = await import("../src/candidates/operational-decisions.ts");
     const remote = provider ? await import("../providers/session.mjs") : null;
     if (provider) providerError = (await import("../providers/transport.mjs")).CollectionFailure;
-    const cases = investigation ? await import("../providers/investigations.mjs") : null;
+    const caseFile = investigation ? await loadFile(args[1]) : null;
+    const revenue = caseFile?.kind === "revenue" ? await import("../providers/revenue.mjs") : null;
+    const cases = investigation && !revenue ? await import("../providers/investigations.mjs") : null;
     if (upgrade) {
       const plan = await remote.upgradePlan(await loadFile(args[1]), args[2]);
       process.stdout.write(JSON.stringify(plan) + "\n");
     } else if (args[0] === "--investigation-plan") {
-      const plan = await cases.investigationPlan(await loadFile(args[1]));
+      const plan = revenue ? revenue.revenuePlan(caseFile) : await cases.investigationPlan(caseFile);
       process.stdout.write(JSON.stringify(plan, null, 2) + "\n");
     } else if (args[0] === "--schemas" || args[0] === "--provider-schemas") {
       process.stdout.write(JSON.stringify(provider ? remote.providerSchemas() : sourceSchemas(), null, 2) + "\n");
@@ -130,8 +132,8 @@ Supply read-only credentials through the host environment. API reads may incur c
     } else {
       const { createLocalServer } = await import("../src/server.ts");
       const { readResultTextMode } = await import("../src/result-text.ts");
-      const caseFile = cases ? await loadFile(args[1]) : null;
-      const batch = cases ? { registry: await cases.investigate(caseFile) }
+      const batch = revenue ? { registry: await revenue.investigateRevenue(caseFile) }
+        : cases ? { registry: await cases.investigate(caseFile) }
         : args[0] === "--replay" ? await remote.replayBatch(await loadFile(args[1]))
         : provider ? await providerSession(remote, args[1]) : null;
       if (batch?.seeded?.length) {
