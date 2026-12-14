@@ -1,0 +1,32 @@
+operation: compose
+from:
+  - as: release
+    source: sentry/deploy_regression_report
+    on: ['windows[].route']
+    where:
+      - {field: 'windows[].sufficientVolume', op: eq, value: true}
+      - {field: 'windows[].assignedRate', op: eq, value: higher}
+  - as: latency
+    source: sentry/latency_spike_investigation
+    on: ['routes[].route']
+    where:
+      - {field: 'routes[].recentSamples', op: gt, value: 0}
+  - as: manifest
+    source: vercel/route_exposure_audit
+    on: ['rows[].route']
+    where:
+      - {field: 'rows[].methods', op: eq, value: new}
+  - as: monitor
+    source: cloudflare/incident_triage
+    require:
+      - {field: interruptionsComplete, op: eq, value: true}
+    where:
+      - {field: interruptedMinutes, op: gt, value: 0}
+select:
+  route: release.windows[].route
+  versionComparison: release.windows[].assignedRate
+  sufficientVolume: release.windows[].sufficientVolume
+  recentSamples: latency.routes[].recentSamples
+  methodChange: manifest.rows[].methods
+  monitorMinutes: monitor.interruptedMinutes
+limit: 25

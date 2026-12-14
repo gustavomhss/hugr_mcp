@@ -6,6 +6,8 @@ import { checkoutSources, checkoutConfig, checkoutCollector } from './checkout.m
 import { correlationContract, entities, relation, sourcesFor, mappedEntities, evidenceEntity, queryStreams } from '../catalog/relations.mjs';
 import { mappedSchemas } from '../evidence/mapped.mjs';
 import { historyConfig, historyCollector } from './history.mjs';
+import { prepareComposition } from './compose.mjs';
+import { findDiagnostics } from '../catalog/diagnostics.mjs';
 import { bindPilot } from './index.mjs';
 import { LIMITS, validateEvidence } from '../evidence/index.mjs';
 
@@ -157,6 +159,10 @@ function bindSelection(raw) {
 export function findCapabilities(raw, text) {
   const {host,entity,streams,config} = bindSelection(raw);
   const found = host.discover(text);
+  if (config.sources) {
+    found.diagnostics=findDiagnostics(config.sources,text);
+    if (found.diagnostics.length) found.missing=found.missing.filter(m=>m!=='no_matching_capability' && m!=='no_matching_selected_capability');
+  }
   const contracts=[];
   for (const by of entity?[entity]:entities) {
     const catalog=relation(by,streams);
@@ -185,6 +191,10 @@ export function findCapabilities(raw, text) {
 
 export function preparePilot(raw, declaration, maxReads = 0, deps = {}) {
   const { linked, deferred, host, config } = bindSelection(raw);
+  if (declaration.operation==='compose' || declaration.intent?.operation==='compose') {
+    if (linked) throw TypeError('wrong_host_kind');
+    return prepareComposition(config,declaration,maxReads,deps);
+  }
   const pinned = Object.hasOwn(declaration,'capabilities');
   const native = Object.hasOwn(declaration,'plan');
   const result = native ? {route:'composition',request:declaration,status:'ready'} :

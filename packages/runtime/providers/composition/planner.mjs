@@ -40,7 +40,7 @@ export function demandSelection(raw) {
   return config;
 }
 
-function remote(source) {
+export function remote(source) {
   const task = tasks.get(source.id);
   if (!task) return true;
   if (!task.kindFor) return task.kind !== "local";

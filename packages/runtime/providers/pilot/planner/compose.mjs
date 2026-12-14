@@ -1,0 +1,86 @@
+import { z } from 'zod';
+import { diagnosticContracts } from '../../composition/contracts.mjs';
+import { catalogEntry } from '../catalog/diagnostics.mjs';
+import { digest } from './index.mjs';
+
+const name=z.string().regex(/^[a-z][a-zA-Z0-9_]{0,31}$/).refine(k=>!Object.hasOwn(Object.prototype,k));
+const field=z.string().min(1).max(96);
+const value=z.union([z.number(),z.boolean(),z.string().max(160)]);
+const predicates=z.array(z.strictObject({field,op:z.enum(['eq','lt','gt']),value})).min(1).max(8);
+const input=z.strictObject({
+  as:name,source:z.string().max(100),
+  args:z.record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/),z.union([value,z.array(value).max(64)])).optional(),
+  where:predicates.optional(),require:predicates.optional(),
+  on:z.array(field).min(1).max(4).optional(),
+});
+const declaration=z.strictObject({
+  operation:z.literal('compose'),from:z.array(input).min(2).max(38),
+  select:z.record(name,z.string().max(129)),limit:z.int().min(1).max(100),
+});
+const need=(ok,code)=>{if (!ok) throw TypeError(code);};
+const hash=z.string().regex(/^[a-f0-9]{64}$/);
+const pin=z.strictObject({version:z.literal(1),intent:declaration,contracts:hash,digest:hash});
+
+// One array per alias avoids implicit products. Resolve every path and type
+// before collection. Identity fields have no defaults inferred from names.
+export function compileProjection(raw) {
+  const pinned=Object.hasOwn(raw,'contracts') ? pin.parse(raw) : null;
+  const intent=pinned?.intent??declaration.parse(raw);
+  const columns=Object.entries(intent.select);
+  need(!Object.hasOwn(intent.select,'trace') && columns.length>0 && columns.length<=24,'projection_size');
+  const contracts=diagnosticContracts(), inputs=new Map();
+  const ids=[...new Set(intent.from.map(s=>s.source))];
+  const used=new Set();
+  function resolve(alias,path) {
+    const item=inputs.get(alias);
+    need(item && Object.hasOwn(item.fields,path),'unknown_field');
+    const type=item.fields[path];
+    if (path.includes('[].')) {
+      const rows=path.split('[]')[0];
+      need(!item.rows || item.rows===rows,'ambiguous_rows');
+      item.rows=rows;
+    }
+    used.add(alias);
+    return type;
+  }
+  let keyTypes;
+  for (const step of intent.from) {
+    const {as,source,args={},where=[],require:guards=[],on}=step;
+    need(!inputs.has(as),'duplicate_alias');
+    const {input,fields}=catalogEntry(source);
+    // The host may bind required scope arguments. The actual bound tool
+    // validates the complete invocation before it can return an answer.
+    need(Object.keys(args).every(k=>Object.hasOwn(input.properties,k)) &&
+      z.fromJSONSchema({...input,required:[]}).safeParse(args).success,'invalid_arguments');
+    inputs.set(as,{...step,fields});
+    need(guards.every(g=>!g.field.includes('[]')),'invalid_guard');
+    for (const rule of [...where,...guards]) {
+      const type=resolve(as,rule.field);
+      need(type===typeof rule.value && (rule.op==='eq'||type==='number'),'invalid_predicate');
+    }
+    if (on) {
+      const types=on.map(path=>resolve(as,path));
+      need(new Set(on).size===on.length && !types.includes('boolean') &&
+        (!keyTypes || keyTypes.join()===types.join()),'incompatible_key');
+      keyTypes=types;
+    }
+  }
+  const projection=columns.map(([name,ref])=>{
+    const i=ref.indexOf('.'),as=ref.slice(0,i),path=ref.slice(i+1);
+    need(i>0,'invalid_projection');
+    return {name,as,path,type:resolve(as,path)};
+  });
+  const steps=[...inputs.values()], keyed=steps.filter(s=>s.on);
+  need(used.size===steps.length,'unused_source');
+  need(keyed.length!==1,'unpaired_key');
+  const arrays=steps.filter(s=>s.rows);
+  need(keyed.length ? arrays.every(s=>s.on) : arrays.length<=1,'explicit_key_required');
+  const body={version:1,intent,contracts:digest(ids.map(id=>[id,contracts.get(id)]))};
+  const saved={...body,digest:digest(body)};
+  if (pinned) {
+    need(pinned.contracts===body.contracts,'changed_contract');
+    need(pinned.digest===saved.digest,'saved_digest_mismatch');
+  }
+  need(Buffer.byteLength(JSON.stringify(saved,null,2))+1<=32768,'saved_query_too_large');
+  return {ids,steps,projection,saved};
+}

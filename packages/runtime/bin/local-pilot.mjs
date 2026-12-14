@@ -5,16 +5,18 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { readDeclaration, readHost } from '../providers/pilot/host/declaration.mjs';
 await import('tsx');
 const { preparePilot, findCapabilities } = await import('../providers/pilot/host/registry.mjs');
+const { catalogEntry } = await import('../providers/pilot/catalog/diagnostics.mjs');
 const { createLocalServer } = await import('../src/server.ts');
 const [mode,host,file,limit='0',...extra] = process.argv.slice(2);
 const write = value => process.stdout.write(JSON.stringify(value,null,2)+'\n');
 
 try {
-  if (mode==='find' && process.argv.length===5 && isAbsolute(host)) {
+  if (mode==='catalog' && process.argv.length<=4) write(catalogEntry(host));
+  else if (mode==='find' && process.argv.length===5 && isAbsolute(host)) {
     write(findCapabilities(await readHost(host),file));
   } else await execute();
 } catch {
-  process.stderr.write('Pilot failed. Check the host, declaration, and read allowance. Usage: node bin/local-pilot.mjs find ABSOLUTE_HOST_JSON QUESTION or plan|save|run|serve ABSOLUTE_HOST_JSON ABSOLUTE_QUERY [0..192]\n');
+  process.stderr.write('Pilot failed. Check the host, declaration, and read allowance. Usage: node bin/local-pilot.mjs catalog [SOURCE] or find ABSOLUTE_HOST_JSON QUESTION or plan|save|run|serve ABSOLUTE_HOST_JSON ABSOLUTE_QUERY [0..192]\n');
   process.exitCode=1;
 }
 
@@ -37,7 +39,13 @@ async function execute() {
       try {
         const result = await tools.get('smart_query_saved').invoke({},new AbortController().signal);
         if (result.isError) throw Error();
-        write(result.structuredContent);
+        if (candidate.plan.route==='compose') {
+          const page=await tools.get('smart_query_page').invoke({},new AbortController().signal);
+          if (page.isError) throw Error();
+          // A one-shot process cannot resume an MCP session cursor.
+          const {next,...first}=page.structuredContent.findings;
+          write({summary:result.structuredContent.findings,page:{...first,hasMore:next!==null}});
+        } else write(result.structuredContent);
       } finally { close(); }
     }
   }

@@ -2,7 +2,7 @@
 
 This opt-in launcher runs from the source checkout with Node 22.12+ and a frozen pnpm install. It leaves the published CLI and default tool list unchanged. Start at the repository root. Both examples use synthetic local data and require no accounts.
 
-For a single query spanning three or four providers, try [application sequences](applications.md).
+Use [catalog composition](compose.md) to filter and join diagnostic answers from the full registry. For ordered events across three or four providers, try [application sequences](applications.md).
 
 ## Which orders failed after a release?
 

@@ -1,0 +1,21 @@
+operation: compose
+from:
+  - as: cache
+    source: vercel/build_cache_health
+    on: [project]
+    where:
+      - {field: 'rows[].deltaSeconds', op: gt, value: 0}
+  - as: assets
+    source: vercel/artifact_storage_audit
+    on: [project]
+    require:
+      - {field: complete, op: eq, value: true}
+    where:
+      - {field: knownGrowth, op: gt, value: 0}
+      - {field: netBytes, op: eq, value: 0}
+select:
+  project: cache.project
+  stage: cache.rows[].stage
+  slowerBySeconds: cache.rows[].deltaSeconds
+  growthBytes: assets.knownGrowth
+limit: 25

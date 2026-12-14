@@ -1,0 +1,72 @@
+# Compose diagnostics from the catalog
+
+Use `operation: compose` to filter and combine answers from any of the 108 registered diagnostics. A query can reference 2–38 aliases. One host selection can authorize up to 38 distinct sources. Reusing the same diagnostic under different aliases reuses its collection. The YAML can change the question, predicates, arguments and output without changing the provider adapters.
+
+## Try a saved query locally
+
+From `packages/runtime` after the [source install](yaml.md), run the [build example](../../packages/runtime/providers/pilot/planner/examples/compose-build.yaml). Its host contains two synthetic local reports. No API credentials are needed.
+
+```sh
+host="$PWD/examples/build-growth.json"
+query="$PWD/providers/pilot/planner/examples/compose-build.yaml"
+node bin/local-pilot.mjs catalog
+node bin/local-pilot.mjs catalog vercel/build_cache_health
+node bin/local-pilot.mjs find "$host" 'build cache delta seconds'
+node bin/local-pilot.mjs plan "$host" "$query"
+saved="$(mktemp)"
+node bin/local-pilot.mjs save "$host" "$query" > "$saved"
+node bin/local-pilot.mjs run "$host" "$saved"
+```
+
+```yaml
+operation: compose
+from:
+  - as: cache
+    source: vercel/build_cache_health
+    on: [project]
+    where:
+      - {field: 'rows[].deltaSeconds', op: gt, value: 0}
+  - as: assets
+    source: vercel/artifact_storage_audit
+    on: [project]
+    require:
+      - {field: complete, op: eq, value: true}
+    where:
+      - {field: knownGrowth, op: gt, value: 0}
+      - {field: netBytes, op: eq, value: 0}
+select:
+  project: cache.project
+  stage: cache.rows[].stage
+  slowerBySeconds: cache.rows[].deltaSeconds
+  growthBytes: assets.knownGrowth
+limit: 25
+```
+
+For project `store`, compilation took 50 seconds longer than its baseline. Some files grew by 30 bytes while the total stayed unchanged. The query selects these signals for investigation. It cannot tell whether the file changes caused the slowdown.
+
+## Combine provider answers
+
+The [route declaration](../../packages/runtime/providers/pilot/planner/examples/compose-routes.yaml) uses four diagnostic answers across three providers.
+
+1. Start with Sentry release windows whose error rate rose with sufficient traffic.
+2. Match a Sentry latency row with recent samples and a Vercel manifest row with a new method discrepancy on that route.
+3. Include the Cloudflare monitor's interrupted minutes as independent context. Only return matches when interruption reporting is complete and recorded time exceeds zero.
+
+The [MCP test](../../packages/runtime/providers/pilot/host/compose.test.mjs) supplies synthetic traffic, route policies and monitor observations. Its result includes the `cart` route and one minute of monitor interruption. The monitor has no route key. The report identifies it in `context`. There is no claim of an outage on that route.
+
+### Authoring rules
+
+- `catalog` lists the public source IDs. Pass one ID to see its published input schema and projectable scalar fields. A path such as `rows[].stage` refers to a single row in a collection. `find` searches selected IDs and fields alongside the curated capabilities. A catalog listing grants no access.
+- Give each entry in `from` a unique `as` name and a registered `source`. Optional `args` are literal diagnostic arguments. The host supplies authorized projects, accounts, provider options and credentials through a normal [provider selection](../../packages/runtime/providers/README.md). Set `bindScope: true` when the host should bind scope arguments. The bound diagnostic enforces actual arguments at invocation. Automatic history, scheduled refresh and isolated provider sessions are outside this launcher.
+- `require` applies to scalar answer fields before filtering. A failed or unknown requirement withholds matches. Use it for diagnostic-specific completeness conditions. `where` filters by `eq`, numeric `gt` or numeric `lt`. All predicates on one alias apply to the same row. Reference one array per alias. A second alias can address another array in the same answer.
+- `on` lists one to four fields for exact equality in order. The first keyed alias drives the inner join and may contain repeated keys. Later keyed aliases must have at most one qualifying row per key. Missing or ambiguous keys withhold all rows and report a gap. Unmatched valid keys produce no match. Multiple arrays require explicit keys. Scalar inputs without keys supply context. Without any arrays or keys, matching scalar answers produce one projected row.
+- Map aliases to the same real identity, scope, units and time basis before joining. Include tenant and time in a compound key when needed. Matching types and values alone cannot verify those semantics. For shared event histories and ordered gaps, use [application correlation](applications.md).
+- `select` names up to 24 typed columns. Values come from public answer paths only. Missing optional values are null. The reserved `trace` column gives zero-based source row offsets per alias, or null for scalar answers. Each source receipt carries the diagnostic ID, collection time and evidence and result digests.
+- `limit` sets a page size of 1–100, also bounded by bytes. `run` prints the summary and first page with `hasMore`. For all pages, use `serve`, call `smart_query_saved` and then `smart_query_page` with each returned cursor. A session reuses one snapshot for at most five minutes, subject to earlier evidence expiry. A failed collection needs a new session.
+- `plan` and `save` make no provider calls. A saved query pins the declaration and input/output contracts. It contains any literal arguments and filters, so treat it as private. Authorization is rechecked on reuse. Append a read allowance for remote sources. Default zero, maximum 192 across the query and at most 32 times the number of remote sources in total. Provider usage may incur costs.
+
+### Interpretation
+
+`matchedRows` counts matches within **returned diagnostic answers**. Some diagnostics summarize or sample records. An evaluated zero cannot establish the absence of events in the original population. An inconclusive report has a null count and named gaps. The generic checks recognize `complete: false`, partial coverage and omitted `rows` reported by `rowSummary`. Use explicit requirements for other coverage signals. A missing response, failed provider or exhausted allowance fails the collection.
+
+The [catalog suite](../../packages/runtime/providers/pilot/host/compose-catalog.test.mjs) compares the registry with the canonical inventory and exercises each diagnostic in a saved two-source query. HTTP and AWS boundaries are simulated. This covers binding and execution of every diagnostic. Individual cross-provider mappings still need validation for the question being asked.
