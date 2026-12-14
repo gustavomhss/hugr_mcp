@@ -1,0 +1,17 @@
+{
+  "question": "investigate_deployment_regression",
+  "use": [
+    "payments",
+    "releases"
+  ],
+  "operation": "compare_exposure",
+  "output": {
+    "view": "rows",
+    "fields": [
+      "ref",
+      "amountMinor",
+      "currency"
+    ],
+    "limit": 50
+  }
+}

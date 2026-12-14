@@ -1,0 +1,25 @@
+{
+  "question": "investigate_payment_failure",
+  "use": [
+    "payments",
+    "monitor"
+  ],
+  "operation": "check",
+  "checks": [
+    {
+      "card": "payments",
+      "field": "failedOnly",
+      "op": "gt",
+      "value": 10
+    },
+    {
+      "card": "monitor",
+      "field": "interruptedMinutes",
+      "op": "gt",
+      "value": 2
+    }
+  ],
+  "output": {
+    "view": "summary"
+  }
+}

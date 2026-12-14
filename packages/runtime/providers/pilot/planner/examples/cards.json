@@ -1,0 +1,71 @@
+[
+  {
+    "id": "payments",
+    "source": "stripe/payment_failure_triage",
+    "measure": "payment_outcome",
+    "grain": "payment_intent",
+    "unit": "count",
+    "clock": "utc_cutoff",
+    "keys": [
+      "orders[].order"
+    ],
+    "fields": {
+      "failedOnly": "number",
+      "coverage": "string",
+      "recovered": "number",
+      "orders[].order": "string"
+    },
+    "modes": [
+      "diagnostic",
+      "linked"
+    ],
+    "requires": [
+      "orders",
+      "attempts"
+    ]
+  },
+  {
+    "id": "releases",
+    "source": "sentry/deploy_regression_report",
+    "measure": "release_exposure",
+    "grain": "route_window_version",
+    "unit": "request_count",
+    "clock": "utc_window",
+    "keys": [
+      "windows[].route"
+    ],
+    "fields": {
+      "state": "string",
+      "windows[].assignedRate": "string",
+      "windows[].deltaPercentagePoints": "number"
+    },
+    "modes": [
+      "diagnostic",
+      "linked"
+    ],
+    "requires": [
+      "requests"
+    ]
+  },
+  {
+    "id": "monitor",
+    "source": "cloudflare/incident_triage",
+    "measure": "monitor_interruption",
+    "grain": "monitor_window",
+    "unit": "minutes",
+    "clock": "utc_window",
+    "keys": [
+      "monitor"
+    ],
+    "fields": {
+      "interruptedMinutes": "number",
+      "interruptionsComplete": "boolean",
+      "window.start": "number",
+      "window.end": "number"
+    },
+    "modes": [
+      "diagnostic"
+    ],
+    "requires": []
+  }
+]

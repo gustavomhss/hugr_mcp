@@ -1,0 +1,21 @@
+# Equivalent JSON: linked.json. Intent parameters and projection only.
+# Host supplies one scope: service, environment, start/end/cutoff,
+# currency, baseline, candidate and completeness. No agent scope override.
+# Independent reads: orders, attempts and requests from authorized host.
+# Dependent calculation: existing evidence lane joins exact scoped order
+# keys, deduplicates attempts, classifies at cutoff and compares revisions.
+# Output metrics failedOnly/recovered/unresolved/atRiskMinor/
+# candidateFailed/baselineFailed/excessOrders are number or null.
+# Rows: same-snapshot failed-only exceptions, not a top-N sample.
+question: investigate_deployment_regression
+use:
+  - payments
+  - releases
+operation: compare_exposure
+output:
+  view: rows
+  fields:
+    - ref          # string, opaque order alias
+    - amountMinor  # integer, currency minor units
+    - currency     # string, currency code
+  limit: 50
