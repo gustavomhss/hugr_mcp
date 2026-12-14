@@ -52,9 +52,17 @@ test("429 is an unavailable refund source, never zero",async()=>{
   assert.equal(report.structuredContent.findings.answer.reason,"rate_limited");assert.equal(report.structuredContent.findings.answer.action,null);
 });
 test("repeated cursor identity rejects partial financial collection",async()=>{
-  const m=mock("REV-10",{"/v1/refunds":()=>({object:"list",url:"/v1/refunds",data:[{object:"refund",id:"re_A",charge:"ch_A",amount:7000,status:"succeeded",currency:"usd",created:START+20}],has_more:true})});
+  const repeatedRefund=()=>({object:"list",url:"/v1/refunds",data:[{object:"refund",id:"re_A",charge:"ch_A",amount:7000,status:"succeeded",currency:"usd",created:scope.start+20}],has_more:true});
+  const m=mock("REV-10",{"/v1/refunds":repeatedRefund});
   const answer=decide("REV-10",await collectRevenue(config("REV-10"),scope,m.io,alias));
   assert.equal(answer.reason,"duplicate_identity");assert.equal(answer.action,null);
+  assert.deepEqual(m.calls.filter(c=>c.path==="/v1/refunds").map(c=>c.query.starting_after),[undefined,"re_A"]);
+  const transport=mock("REV-10",{"/v1/refunds":repeatedRefund});
+  const registry=await investigateRevenue(config("REV-10"),{fetchImpl:transport.fetchImpl,env:{STRIPE_SECRET_KEY:"synthetic"},clock:()=>NOW*1000});
+  const report=await registry.get(revenueNames["REV-10"]).invoke({},new AbortController().signal);
+  const findings=report.structuredContent.findings;
+  assert.equal(findings.coverage,"partial");assert.equal(findings.answer.reason,"duplicate_identity");assert.equal(findings.answer.action,null);
+  assert.deepEqual(transport.calls.filter(c=>c.path==="/v1/refunds").map(c=>c.query.starting_after),[undefined,"re_A"]);
 });
 test("snapshot expiry prevents cached deadline recommendations",async()=>{
   let clock=NOW;const m=mock("REV-10");
