@@ -45,3 +45,7 @@ workflow autorizado que execute essa pasta. A inclusão de uma lane Linux
 isolada de qualificação exige extensão explícita do escopo original
 (que proíbe alterações de workflows). Sem essa execução não se afirma
 homologação integral. Sem promoção ao catálogo estável.
+
+### Primeira execução da lane dedicada
+
+[Run 49200151807](https://github.com/gustavomhss/hugr_mcp/actions/runs/49200151807): 68 testes, 67 aprovados, 1 falha, zero skips. PostgreSQL, MongoDB, ClickHouse, Parquet real, S3 SDK em loopback e binder MCP oficial passaram. MySQL falhou exclusivamente na prontidão da instância descartável, antes da consulta. O teste agora usa o usuário inicializado pelo container para a base sintética, root somente pelo socket local dentro do container para grants, diagnóstico sanitizado de prontidão e identificação da imagem usada. A suíte inteira deve ser reexecutada, sem relaxar os asserts de leitura e recusa de escrita.

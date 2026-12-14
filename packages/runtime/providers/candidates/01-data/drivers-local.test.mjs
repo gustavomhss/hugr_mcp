@@ -42,14 +42,22 @@ async function container(image,port,env,fn,flags=[]){
     const binding=await docker(['port',id,port+'/tcp'],10000);
     const m=/^127\.0\.0\.1:(\d+)$/.exec(binding);
     assert.ok(m,'expected one loopback port');
-    await fn(Number(m[1]));
+    const imageId=await docker(['inspect','--format','{{.Image}}',id],10000);
+    assert.match(imageId,/^sha256:[a-f0-9]{64}$/);
+    console.log('fixture-image '+image+' '+imageId);
+    await fn(Number(m[1]),id);
   }finally{if(id&&/^[a-f0-9]{64}$/.test(id))await docker(['rm','-f',id],30000);}
 }
-async function ready(connect){
-  for(let i=0;i<60;i++){
-    try{return await connect();}catch{await sleep(1000);}
+async function ready(connect,limit=60){
+  let last='unknown';
+  for(let i=0;i<limit;i++){
+    try{return await connect();}catch(e){
+      const code=String(e?.code??'unknown');
+      last=/^[A-Za-z0-9_]{1,64}$/.test(code)?code:'unknown';
+      await sleep(1000);
+    }
   }
-  throw Error('disposable_fixture_not_ready');
+  throw Error('disposable_fixture_not_ready:'+last);
 }
 async function check(p,client,extraSource={}){
   const f=fixture(p);
@@ -84,16 +92,19 @@ test('PostgreSQL real pg client, selected view, scope and read-only role',{timeo
 });
 
 test('MySQL real mysql2 execute, selected view, scope and read-only role',{timeout:300000},async()=>{
-  const root=secret(),pass=secret();
-  await container('mysql:8.4',3306,{MYSQL_ROOT_PASSWORD:root,MYSQL_ROOT_HOST:'%',MYSQL_DATABASE:db},async port=>{
+  const root=secret(),adminPass=secret(),pass=secret();
+  // Use the image's database-scoped initialized admin, not a remotely accessible root.
+  await container('mysql:8.4',3306,{MYSQL_ROOT_PASSWORD:root,MYSQL_DATABASE:db,MYSQL_USER:admin,MYSQL_PASSWORD:adminPass},async (port,id)=>{
     const connect=(user,password)=>mysql.createConnection({host:'127.0.0.1',port,database:db,user,password,connectTimeout:2000,supportBigNumbers:true,bigNumberStrings:true});
-    const a=await ready(()=>connect('root',root));let r;
+    const a=await ready(()=>connect(admin,adminPass),120);let r;
     try{
       await a.query('CREATE TABLE fixture_records ('+ddl+')');
       for(const row of all)await a.execute('INSERT INTO fixture_records VALUES (?,?,?,?,?,?)',values(row));
       await a.query('CREATE VIEW hugr_cohort_evidence AS SELECT * FROM fixture_records');
-      await a.query("CREATE USER '"+reader+"'@'%' IDENTIFIED BY '"+pass+"'");
-      await a.query("GRANT SELECT ON "+db+".hugr_cohort_evidence TO '"+reader+"'@'%'");
+      // Root stays inside the newly created container. Fixture-only random credentials.
+      const grant="CREATE USER '"+reader+"'@'%' IDENTIFIED BY '"+pass+"'; GRANT SELECT ON "+db+".hugr_cohort_evidence TO '"+reader+"'@'%';";
+      try{await docker(['exec','-e','MYSQL_PWD='+root,id,'mysql','--protocol=socket','--user=root','--execute',grant],15000);}
+      catch{throw Error('mysql_fixture_grant_failed');}
       r=await connect(reader,pass);
       await r.query('SET SESSION MAX_EXECUTION_TIME=10000');
       await check('mysql',r);
