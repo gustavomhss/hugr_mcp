@@ -45,6 +45,7 @@ test('C: same payment facts with no served revision; financial decision survives
   assert.equal(r.status, 'partial'); assert.equal(r.metrics.atRiskMinor, 300000);
   assert.equal(r.metrics.excessOrders, null); assert.equal(r.metrics.candidateFailed, null);
   assert.ok(r.gaps.includes('incomplete_revision_attribution'));
+  assert.match(r.decision, /obtain served revision and route links/);
 });
 test('unequal cohorts: rates, not raw counts; high-volume issuer alone cannot win', () => {
   const input = fixture({ baseline: 10, candidate: 20, baselineFailed: 2, candidateFailed: 4, recovered: 0 });
