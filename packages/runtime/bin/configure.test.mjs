@@ -38,7 +38,7 @@ test("checkout --init emits only MCP JSON on stdout and creates a runnable priva
   const { hugr } = JSON.parse(child.stdout).mcpServers;
   assert.equal(hugr.command, "npx");
   assert.deepEqual(hugr.args, ["--yes", "--ignore-scripts",
-    "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.3.0/hugr-mcp-1.3.0.tgz",
+    "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.4.0/hugr-mcp-1.4.0.tgz",
     "hugr-mcp", "--providers", path]);
   assert.match(child.stderr, /Synthetic local/);
   assert.match(child.stderr, /Added cf_queue_balance .*Local inputs only/);

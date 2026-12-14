@@ -1,10 +1,10 @@
-# Smart Queries 1.3
+# Smart Queries 1.4
 
-HuGR MCP 1.3.0 includes **8 Studio recipes and 24 agent queries**. Use Node.js 22.12+.
+HuGR MCP 1.4.0 includes **8 Studio recipes and 39 agent queries**. Use Node.js 22.12+.
 
 ```sh
-npx --yes --ignore-scripts hugr-mcp@1.3.0 --query-catalog
-npx --yes --ignore-scripts hugr-mcp@1.3.0 studio
+npx --yes --ignore-scripts hugr-mcp@1.4.0 --query-catalog
+npx --yes --ignore-scripts hugr-mcp@1.4.0 studio
 ```
 
 For the source examples below, use pnpm 10.32.1. From the repository root, run the following commands.
@@ -55,7 +55,7 @@ Ask your agent the following question.
 
 The compile stage took 90 seconds against a median of 40. App bytes grew by 30 while another file disappeared, leaving the total unchanged. The initial conditions hold. A threshold of 60 seconds fails. Neither comparison shows that larger files caused slower builds.
 
-For a fixed server, append `"build_growth"` or the absolute path to a reviewed request JSON to the args array. Only `smart_query_saved` is exposed. In both modes the selection controls all startup reads. Keep it as narrow as possible. The [composition guide](composition.md) explains guards, alignment and limits. A custom plan combines two to four distinct selected diagnostics. Studio recipes and diagnostic plans use different schemas.
+For a fixed server, append `"build_growth"` or the absolute path to a reviewed request JSON to the args array. Only `smart_query_saved` is exposed. In both modes the selection controls all startup reads. Keep it as narrow as possible. The [composition guide](composition.md) explains guards, alignment and limits. Version 1 plans combine two to four distinct selected diagnostics. [Version 2 plans](engine-v2.md) support up to six. Both kinds of question use a [portable envelope](1.4.md).
 
 ## Run the archive
 

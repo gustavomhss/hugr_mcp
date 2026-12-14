@@ -161,7 +161,7 @@ jobs:
           mkdir "$target"
           npm install --prefix "$target" --offline --ignore-scripts --no-fund --no-audit "$PWD/dist/experimental/$archive"
           launcher="$target/node_modules/hugr-mcp/bin/hugr-mcp.mjs"
-          test "$("$target/node_modules/.bin/hugr-mcp" --version)" = "1.3.0"
+          test "$("$target/node_modules/.bin/hugr-mcp" --version)" = "1.4.0"
           node benchmarks/latency/score.mjs
           node benchmarks/latency/compare.mjs "$launcher"
           node benchmarks/decisions/score.mjs

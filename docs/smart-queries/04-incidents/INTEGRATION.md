@@ -1,6 +1,6 @@
 # Incident & Operations Intelligence — integration guide
 
-**Lifecycle:** opt-in candidate. This lane uses the existing `packages/runtime/bin/local-decisions.mjs` / experimental bundle and MCP observation protocol. It does not modify the published release, the 108 stable diagnostic identities or the original six investigation contracts. No automatic external action, credentials in plans, background agent, or telemetry.
+**Lifecycle:** opt-in candidate. This lane uses the existing `packages/runtime/bin/local-decisions.mjs` / experimental bundle and MCP observation protocol. The 1.4.0 package includes the opt-in commands. The OPS catalog retains its candidate status outside the 108 stable diagnostic identities and six original investigation contracts. No automatic external action, credentials in plans, background agent, or telemetry.
 
 ## Discover and run
 
