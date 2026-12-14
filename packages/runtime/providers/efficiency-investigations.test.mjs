@@ -4,6 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createLocalServer } from "../src/server.ts";
 import { efficiencyPlan, investigateEfficiency } from "./efficiency-investigations.mjs";
+import { capacity, rds } from "./efficiency-decisions.mjs";
 import { examples as metrics } from "./aws-metrics.examples.mjs";
 import { examples as records } from "./aws-records.examples.mjs";
 import { poolerConfig } from "./supabase.examples.mjs";
@@ -62,7 +63,11 @@ async function ask(registry,name,args={}){
   assert.deepEqual(JSON.parse(reply.content[0].text),reply.structuredContent);
   assert.ok(Buffer.byteLength(JSON.stringify(reply.structuredContent))<=20000);
   assert.doesNotMatch(JSON.stringify(reply),/fixture-secret|fixture-token|123456789012|demo-orders|store-db|abcdefghijklmnopqrst/);
-  return reply.structuredContent.findings;
+  const f=reply.structuredContent.findings;
+  // Every success or abstention is reproducible from its own public evidence.
+  const replay={scope:f.scope,...f.reviewInput};
+  assert.deepEqual(name===capName?capacity(replay):rds(replay),f.answer);
+  return f;
 }
 test("capacity binds direct Lambda and sampled Supabase, no writes, same snapshot",async()=>{
   const c=capCase(),t=fixtureTransport(c);
@@ -74,6 +79,13 @@ test("capacity binds direct Lambda and sampled Supabase, no writes, same snapsho
   assert.equal(f.answer.maxAdditionalWorkers,2);
   assert.deepEqual(f.answer.deficits,{lambdaSlots:10,poolConnections:{app:15}});
   assert.equal(f.answer.costImpactMinor,null);assert.equal(f.causality,"not_established");
+  assert.equal(f.reviewInput.plan.regionalFloor,100);
+  assert.equal(f.reviewInput.plan.nRequested,3);
+  assert.equal(f.reviewInput.execution.current,40);
+  assert.equal(f.reviewInput.pools[0].capacity,100);
+  assert.equal(f.reviewInput.pools[0].peakUsed,60);
+  assert.equal(f.reviewInput.pools[0].reserve,10);
+  assert.equal(f.reviewInput.pools[0].perReplica,15);
   assert.equal(f.evidence.length,2);assert.ok(f.evidence.every(r=>r.sourceSha256&&r.querySha256&&r.state==="available"));
   const count=t.calls.length;
   assert.deepEqual(await ask(registry,capName,{detail:"evidence"}),f);assert.equal(t.calls.length,count);
@@ -86,6 +98,8 @@ test("denied pool preserves only the independent verified Lambda blocker",async(
   assert.equal(f.answer.state,"inconclusive");assert.equal(f.answer.reason,"access_denied");
   assert.deepEqual(f.answer.observedBlockers,["lambda"]);assert.equal(f.answer.maxAdditionalWorkers,null);
   assert.equal(f.evidence.find(r=>r.role==="pool").state,"unavailable");
+  assert.equal(f.reviewInput.pools,null);
+  assert.equal(f.reviewInput.transport.pool,"access_denied");
 });
 test("scope mismatch on STS never reaches Lambda operation",async()=>{
   const c=capCase(),t=fixtureTransport(c,{wrongAccount:true});
@@ -99,6 +113,10 @@ test("RDS API collection, exact samples and no Cost Explorer by default",async()
   const f=await ask(await investigateEfficiency(c,t.dependencies),rdsName);
   assert.equal(f.answer.state,"supported");assert.deepEqual(f.answer.queues.storage,["store"]);
   assert.equal(f.answer.rows[0].meanCpuBps,2000);assert.equal(f.answer.rows[0].attributedCostMinor,null);
+  assert.equal(f.reviewInput.policy.lowCpuBps,2000);
+  assert.equal(f.reviewInput.policy.thresholdPercent,10);
+  assert.equal(f.reviewInput.dbs[0].cpu.periodStart,c.cpuDayStart);
+  assert.equal(f.reviewInput.dbs[0].cost,null);
   assert.deepEqual(f.answer.rows[0].thresholdSeconds,{earliest:92,latest:92});
   assert.equal(f.answer.monetaryRank,"unavailable");assert.equal(f.answer.savingsMinor,null);
   assert.equal(t.calls.filter(x=>x.startsWith("ce/")).length,0);
@@ -110,6 +128,9 @@ test("opt-in Cost Explorer reports attributed exposure, not savings",async()=>{
   assert.equal(efficiencyPlan(c).costExplorerOptIn,true);
   const f=await ask(await investigateEfficiency(c,t.dependencies),rdsName);
   assert.equal(f.answer.rows[0].attributedCostMinor,313);assert.equal(f.answer.savingsMinor,null);
+  assert.equal(f.reviewInput.dbs[0].cost.currency,"USD");
+  assert.equal(f.reviewInput.dbs[0].cost.basis,"unblended_cost");
+  assert.equal(f.reviewInput.dbs[0].cost.directMinor,313);
   assert.equal(t.calls.filter(x=>x==="ce/get-cost-and-usage").length,1);
 });
 test("denied opt-in cost is not silently converted to a successful usage-only result",async()=>{

@@ -192,6 +192,36 @@ const rdsAnswer = obj({
   gaps: z.array(obj({key: alias, reason: alias})).max(8).optional(),
 });
 const sample = obj({ at: time, capacityMiB: units, freeMiB: units.nullable() });
+// Exact replay inputs, stripped of resource identifiers and credentials by normalize().
+// Source digests identify the upstream observations; they are not a proof of authenticity.
+const reviewTransport = obj({ lambda: alias.optional(), pool: alias.optional(), cpu: alias.optional(), storage: alias.optional() });
+const capacityReview = obj({
+  plan: obj({ planRevision: alias, nRequested: units, slotsPerWorker: units, regionalFloor: units,
+    baseReservation: units, validUntil: time, maxAgeSeconds: units, maxCollectionSkewSeconds: units,
+    scopeBinding: z.boolean(), limitsStable: z.boolean(), simultaneousAdditiveDemand: z.boolean(),
+    peakCoverageExpected: z.boolean(), selectedPoolKeys: z.array(alias).min(1).max(8) }),
+  execution: obj({ current: z.union([units,z.literal("unconfigured"),z.null()]), proposed: units,
+    change: signed.nullable(), projectedUnreserved: signed.nullable(), margin: signed.nullable(),
+    reason: alias, complete: z.boolean(), scopeMatch: z.boolean(), observedAt: time,
+    collectedFrom: time, collectedThrough: time }).nullable(),
+  pools: z.array(obj({ key: alias, pool: alias, mode: z.enum(["transaction","session"]), side: z.enum(["client","server"]),
+    capacity: units.nullable(), usedLatest: units.nullable(), peakUsed: units.nullable(), missingSamples: units,
+    reserve: units, perReplica: units.nullable(), readAt: time, peakStart: time, peakEnd: time, cadenceSeconds: units,
+    expectedSamples: units, peakBasis: z.enum(["instantaneous","complete_buckets"]),
+    complete: z.boolean(), scopeMatch: z.boolean(), collectedFrom: time, collectedThrough: time })).max(8).nullable(),
+  transport: reviewTransport,
+});
+const rdsReview = obj({
+  scopeBinding: z.boolean(), policy: rdsPolicy, selectedDbKeys: z.array(alias).min(1).max(8),
+  dbs: z.array(obj({ key: alias, identityMatch: z.boolean(), stable: z.boolean(),
+    flags: z.array(z.enum(["gp2","older_family"])).max(2),
+    cpu: obj({ meanBps: z.int().min(0).max(10000).nullable(), complete: z.boolean(), periodStart: time, periodEnd: time }).nullable(),
+    storage: obj({ intervalSeconds: units, asOf: time, complete: z.boolean(), samples: z.array(sample).max(3) }).nullable(),
+    cost: obj({ directMinor: money.nullable(), currency: z.literal("USD"), basis: z.literal("unblended_cost"),
+      periodStart: time, periodEnd: time, complete: z.boolean(), exclusive: z.boolean() }).nullable(),
+  })).max(8),
+  transport: reviewTransport,
+});
 const evidence = obj({ sourceId: z.string().max(80), role: z.enum(["lambda","pool","cpu","storage"]), name: alias.nullable(),
   sourceSha256: sha.nullable(), querySha256: sha.nullable(), from: time, through: time,
   state: z.enum(["available","unavailable"]), reason: alias.nullable(), scopeDigest: sha,
@@ -284,14 +314,19 @@ export async function investigateEfficiency(raw, dependencies = {}) {
   const normalized=normalize(p,records,now);
   const kind=p.c.question===names.capacity?"capacity":"rds";
   const answer=kind==="capacity"?capacity(normalized):rds(normalized);
-  const report={version:1,experimental:true,candidate:kind==="capacity"?"EFF-03":"EFF-02",scope:normalized.scope,
-    answer,evidence:Object.entries(records).map(([role,r])=>toEvidence(role,r,p.selection[role])),
+  const {scope: replayScope,...reviewInput}=normalized;
+  const report={version:1,experimental:true,candidate:kind==="capacity"?"EFF-03":"EFF-02",scope:replayScope,
+    answer,reviewInput,evidence:Object.entries(records).map(([role,r])=>toEvidence(role,r,p.selection[role])),
     limitations:hypotheses[kind],nextCheck:nextCheck(kind,answer),causality:"not_established"};
   const findings=obj({ version:z.literal(1), experimental:z.literal(true), candidate:z.enum(["EFF-03","EFF-02"]),scope:scopeReport,
-    answer:kind==="capacity"?capAnswer:rdsAnswer,evidence:z.array(evidence).length(2),
+    answer:kind==="capacity"?capAnswer:rdsAnswer,reviewInput:kind==="capacity"?capacityReview:rdsReview,
+    evidence:z.array(evidence).length(2),
     limitations:z.array(z.string().max(300)).max(4),nextCheck:z.string().max(400),causality:z.literal("not_established") });
   // Validate before discovery: never publish a malformed or truncated result.
   check(findings.safeParse(report).success && Buffer.byteLength(JSON.stringify(report))<=17000);
+  // Verify the public sanitized operands reproduce the exact answer before discovery.
+  const replay={scope:report.scope,...report.reviewInput};
+  check(isDeepStrictEqual(kind==="capacity"?capacity(replay):rds(replay),report.answer));
   const name=p.c.question;
   const tool=defineObservationTool({id:"efficiency/"+name,name,
     description:"Experimental checkout-only read-only decision. Host-bound scope; no changes. "+hypotheses[kind][0],
