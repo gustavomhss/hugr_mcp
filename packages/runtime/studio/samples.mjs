@@ -25,6 +25,7 @@ export async function sampleHost(config) {
   if (host.synthetic !== true) throw Error("synthetic selection required");
   if (config.metric === "checkout") {
     const recipe = recipeFor(config);
+    if (!recipe.inputs.revenue) delete host.ledger;
     for (const k of roles) {
       if (!Object.hasOwn(recipe.inputs, k)) {
         delete host.sources[k];

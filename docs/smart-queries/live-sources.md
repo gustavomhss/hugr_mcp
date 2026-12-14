@@ -1,6 +1,6 @@
 # Collect a Studio question on your own host
 
-All eight Studio templates have a collection path in the source checkout. A question can travel unchanged between operators. Keep the host JSON, credentials and data private. The CLI reads the selected providers once at startup. Studio itself runs offline.
+All eight Studio templates have a collection path in the source checkout. A question can travel unchanged between operators. Keep the host JSON, credentials and data private. The CLI reads the selected providers once at startup. The public Studio runs offline. [Run Studio locally](README.md#run-studio-with-local-providers) to configure sources and run the same checks through a form.
 
 | Question | What the host reads |
 | --- | --- |

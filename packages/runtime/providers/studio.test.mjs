@@ -128,6 +128,7 @@ test("Standalone HTML bundles the browser runtime without host files", async (t)
     html,
     /cohorts\.csv|ch_A|bill_A|<script src|\/\*SCRIPT\*\/|\/\*STYLES\*\//,
   );
+  assert.doesNotMatch(html, /X-Studio-Key|HUGR_WORK_REST_TOKEN|\/review"|\/run"/);
   const [, code] = html.match(/<script>([\s\S]+)<\/script>/);
   assert.ok(code.includes("commerce.order.fully_paid_face_value.v1"));
   new Script(code);

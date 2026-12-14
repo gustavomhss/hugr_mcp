@@ -1,0 +1,117 @@
+#livePane {
+  align-self: start;
+  overflow-wrap: anywhere;
+}
+#livePane section,
+.liveHead {
+  padding: 20px 26px;
+  border-bottom: 1px solid var(--line);
+}
+.liveHead {
+  background: #f2f7ff;
+  border-top: 3px solid var(--blue);
+}
+#livePane h2 {
+  font-size: 23px;
+  letter-spacing: -0.035em;
+  margin-bottom: 4px;
+}
+#livePane h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  margin-bottom: 7px;
+}
+#livePane .mark {
+  width: 29px;
+  height: 29px;
+}
+#livePane small {
+  font-size: 14px;
+  line-height: 1.55;
+}
+#livePane .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+#livePane .pair:first-child {
+  margin-top: 0;
+}
+#livePane label {
+  font-size: 14px;
+  min-width: 0;
+}
+#livePane input:not([type="checkbox"]),
+#livePane select {
+  margin-top: 5px;
+  min-width: 0;
+  height: 44px;
+  font-weight: 450;
+  font-size: 15px;
+}
+#livePane .tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  font-weight: 480;
+}
+#livePane .order {
+  padding: 16px;
+  margin: 16px 0;
+  border-radius: 9px;
+  background: #f4f7fb;
+}
+#livePane [data-delete],
+#livePane .problem {
+  color: #91361c;
+}
+#feedback {
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+#livePane .review {
+  background: #f5f9ff;
+  border-bottom: none;
+}
+#livePane pre {
+  white-space: pre-wrap;
+  font-size: 13px;
+  margin-top: 14px;
+}
+#livePane #edit {
+  margin-top: 18px;
+}
+#studioPane:has(#livePane:not([hidden])) .settings {
+  align-self: start;
+  position: sticky;
+  top: 14px;
+}
+#dataMode {
+  margin-bottom: 19px;
+  grid-template-columns: 1fr 1fr;
+}
+#dataMode [aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+  border-radius: 5px;
+}
+@media (max-width: 970px) {
+  #livePane .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #livePane section,
+  .liveHead {
+    padding: 16px;
+  }
+  #studioPane:has(#livePane:not([hidden])) .settings {
+    position: static;
+  }
+}
+
+#dataMode + label {
+  margin-bottom: 9px;
+}

@@ -8,7 +8,7 @@
 <header><div class="wrap top">
   <a class="brand" href="https://humangr.com/tools/mcp" aria-label="HuGR tools">HuGR</a>
   <nav><a href="#studio" id="studioTab">Studio</a><a href="#exchange" id="exchangeTab">Exchange</a></nav>
-  <a class="guide" target="_blank" rel="noreferrer" href="https://github.com/gustavomhss/hugr_mcp/blob/codex/smart-queries-studio/docs/smart-queries/README.md">Guide ↗</a>
+  <a class="guide" target="_blank" rel="noreferrer" href="https://github.com/gustavomhss/hugr_mcp/blob/main/docs/smart-queries/README.md">Guide ↗</a>
 </div></header>
 <main class="wrap">
  <div class="intro"><div><h1>Smart Queries</h1><p id="intro"></p></div>
@@ -28,7 +28,8 @@
  <label id="checkRow"><input type="checkbox" id="verify"><span>Cross-check both periods<small>Withhold the change if the sources disagree.</small></span></label>
  <div id="only"></div>
  </div>
- <div class="viewer">
+ <div id="livePane" class="viewer" hidden></div>
+ <div id="previewPane" class="viewer">
  <div class="tabs" role="group" aria-label="Preview">
  <button data-view="answer">Result</button><button data-view="evidence">Evidence</button><button data-view="json">Recipe JSON</button>
  </div>
