@@ -92,10 +92,10 @@ export function reconcileAI(o,rows) {
     unique.set(key,r);
   }
   const data=[...unique.values()];
-  const ledger=data.filter(r=>r.billed&&r.start===o.start&&r.end===o.end);
+  const ledger=data.filter(r=>r.billed);
   // Only the explicitly selected authoritative, complete invoice universe.
   // Do not add provider reports, gateway costs, or calculated trace prices.
-  const good=ledger.length===1&&o.costComplete&&ledger[0].id===o.ledgerId&&!conflicts;
+  const good=ledger.length===1&&o.costComplete&&ledger[0].id===o.ledgerId&&ledger[0].start===o.start&&ledger[0].end===o.end&&!conflicts;
   const byLayer=["provider","gateway","trace","estimate"].map(layer=>({
     layer,rows:data.filter(r=>r.layer===layer).map(({id,kind,unit,start,end,value,billed})=>({id,kind,unit,start,end,value,billed}))
   }));
@@ -127,4 +127,15 @@ export function costChange(a,b) {
   const delta=b.costPerWork-a.costPerWork;
   return {decision:delta>0?"unit_cost_increased":delta<0?"unit_cost_decreased":"unit_cost_unchanged",delta,
     volumeOnly:a.costPerWork*(b.work-a.work)};
+}
+
+// Host-selected synthetic/versioned prices in USD per million tokens.
+// Input categories must be exclusive; unknown cache counts are not zero.
+export function priceEstimate(usage,price) {
+  requireThat(usage.model===price.model&&usage.start>=price.validFrom&&usage.end<=price.validUntil&&usage.start<usage.end&&price.currency==="USD","incompatible_contract");
+  const fields=["uncached","cacheRead","cacheWrite","output"];
+  requireThat(fields.every(k=>natural(usage[k])&&finite(price[k])&&price[k]>=0),"incomplete_pricing");
+  const usd=sum(fields.map(k=>usage[k]*price[k]/1e6));
+  requireThat(finite(usd));
+  return {kind:"estimate",currency:"USD",value:usd,model:usage.model,priceVersion:price.version};
 }
