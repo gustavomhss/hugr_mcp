@@ -108,8 +108,10 @@ function state(provider,r,o) {
     check(attempts.every(p=>typeof p.status==="string"&&(p.status!=="captured"||p.captured!==null)));
     check(attempts.every(p=>p.created<o.asOf&&(p.captured===null||p.captured<o.asOf&&p.captured>=p.created)),"scope_mismatch");
     const paid=attempts.some(p=>p.status==="captured");
-    const failed=attempts.some(p=>p.status==="error"||p.status==="dropped");
-    return paid&&failed?"mixed":paid?"paid":failed?"failed":"unknown";
+    const failed=attempts.some(p=>p.status==="error"||p.status==="dropped"||p.status==="canceled");
+    const pending=attempts.some(p=>["authorized","authorized_flagged","action_required","pending_no_action_required","created"].includes(p.status));
+    const unknown=attempts.some(p=>!["captured","error","dropped","canceled","authorized","authorized_flagged","action_required","pending_no_action_required","created"].includes(p.status));
+    return paid&&failed?"mixed":paid?"paid":unknown?"unknown":pending?"pending":failed?"failed":"unknown";
   }
   if(provider==="mercadopago") {
     check(typeof r.status==="string"&&typeof r.live_mode==="boolean"&&r.live_mode===o.live&&isoSeconds(r.date_created)<o.asOf,"scope_mismatch");
