@@ -76,3 +76,18 @@ RDS uses an explicit immutable resource ID in both collectors; stability is an i
 ## Qualification boundary
 
 The candidate has no infrastructure mutations, new provider permissions, releases, billing guesses or automatic remediation. The Linux candidate workflow is scoped to `codex/sq-05-efficiency`. Stable publication and promotion require independent review, a green full Foundation gate and explicit selection after consolidation. Comparative operator usefulness, real-account compatibility, complete adversarial fault matrix and live performance remain unqualified. The 60 literal cases are synthetic oracles, not a production benchmark.
+
+## Qualification receipt — Linux candidate, 2026-12-14 UTC
+
+**Result: PASS within the isolated candidate scope.** The qualified implementation is [`2110979aa73eb30bc7ff20fedede8ae2903bab6a`](https://github.com/gustavomhss/hugr_mcp/commit/2110979aa73eb30bc7ff20fedede8ae2903bab6a), tree `c9c3fcf4cc37df63b4012d9f932d6db37824931f`. The following receipt is documentation only and does not change that tested implementation.
+
+- Initial run [49198786748](https://github.com/gustavomhss/hugr_mcp/actions/runs/49198786748), commit `f5a189ea67d2ec24583e3716de10f0217377c425`: 69/71 candidate tests passed; two capacity-composition integration tests failed. The fixed-task binder produced structurally equivalent evidence with reordered object properties; the EFF adapter incorrectly compared serialized JSON strings. The correction uses structural equality, retains digest verification, and strengthens failure diagnostics. No frozen oracle or acceptance assertion was removed or weakened.
+- Requalification [49201793708](https://github.com/gustavomhss/hugr_mcp/actions/runs/49201793708), job [151360827306](https://github.com/gustavomhss/hugr_mcp/actions/runs/49201793708/job/151360827306): SUCCESS. The checkout log independently identifies the exact corrected commit above. Frozen production-dependency installation succeeded on Ubuntu with Node 22.
+- EFF candidate suites: **71 tests passed, 0 failed, 0 skipped** (including all 60 selected-decision oracles and simulated collector / MCP integration).
+- Existing diagnostic and investigation regression suites: **73 tests passed, 0 failed, 0 skipped**.
+- Stable stdio smoke: **6 investigations, 2 output modes, 24 parity calls and 5 boundary cases**, plus scoped rejection checks; PASS.
+- Combined Node test count: **144 passed, 0 failed, 0 skipped**. The stdio smoke receipt is reported separately, not added to that count.
+
+The candidate diff relative to `4f61575dbb184f7feb83ac0823eaa9cd0eb2cd84` remains restricted to the isolated EFF launcher, analyzer, adapter, tests, qualification workflow, implementation documentation and a three-line opt-in observation hook in the existing session collector. The stable registry, six existing investigation contracts, provider operation allowlists, frozen specifications and cases remain untouched by the implementation increment.
+
+**Disposition:** ready for independent review and consolidation as an opt-in checkout candidate. Full Foundation qualification, stable registry promotion, independent comparative operator benchmarks and real-account qualification have not been performed in this increment. EFF-01 / EFF-05 extensions and deferred proposals remain outside the implemented scope. No merge or release was performed.
