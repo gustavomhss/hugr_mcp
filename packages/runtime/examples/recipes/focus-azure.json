@@ -1,0 +1,63 @@
+{
+  "account": "azure-demo-account",
+  "resource": "azure-demo-resource",
+  "currency": "USD",
+  "provider": "azure",
+  "focusVersion": "1.0",
+  "basis": "BilledCost",
+  "periods": {
+    "before": {
+      "window": [
+        1704067200,
+        1704153600
+      ],
+      "exportId": "focus-azure-before",
+      "coverage": "complete",
+      "records": [
+        {
+          "recordId": "focus-azure-before-0",
+          "BillingAccountId": "azure-demo-account",
+          "ResourceId": "azure-demo-resource",
+          "BillingCurrency": "USD",
+          "ChargePeriodStart": 1704067200,
+          "ChargePeriodEnd": 1704153600,
+          "ChargeCategory": "Usage",
+          "ChargeClass": null,
+          "BilledCost": "105.50"
+        }
+      ]
+    },
+    "after": {
+      "window": [
+        1704153600,
+        1704240000
+      ],
+      "exportId": "focus-azure-after",
+      "coverage": "complete",
+      "records": [
+        {
+          "recordId": "focus-azure-after-0",
+          "BillingAccountId": "azure-demo-account",
+          "ResourceId": "azure-demo-resource",
+          "BillingCurrency": "USD",
+          "ChargePeriodStart": 1704153600,
+          "ChargePeriodEnd": 1704196800,
+          "ChargeCategory": "Usage",
+          "ChargeClass": null,
+          "BilledCost": "86.00"
+        },
+        {
+          "recordId": "focus-azure-after-1",
+          "BillingAccountId": "azure-demo-account",
+          "ResourceId": "azure-demo-resource",
+          "BillingCurrency": "USD",
+          "ChargePeriodStart": 1704196800,
+          "ChargePeriodEnd": 1704240000,
+          "ChargeCategory": "Usage",
+          "ChargeClass": null,
+          "BilledCost": "10.25"
+        }
+      ]
+    }
+  }
+}

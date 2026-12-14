@@ -92,7 +92,7 @@ export function compile(recipe, bindings, catalog, budget, windows) {
     exact(s,["op","left","right","as"]);
     need(["compare","reconcile"].includes(s.op) && role(s.as) &&
       !roles.includes(s.as) && !outputs.has(s.as),"invalid_step");
-    need(Object.hasOwn(selected,s.left) && Object.hasOwn(selected,s.right) &&
+    need(role(s.left) && role(s.right) && Object.hasOwn(selected,s.left) && Object.hasOwn(selected,s.right) &&
       s.left !== s.right,"invalid_reference");
     need(compatible(selected[s.left],selected[s.right]),"semantic_mismatch");
     used.add(s.left); used.add(s.right); outputs.add(s.as);
