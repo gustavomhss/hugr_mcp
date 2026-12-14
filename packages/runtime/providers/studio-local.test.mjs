@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startStudio } from "../studio/server.mjs";
-import { selection } from "../studio/selection.mjs";
+import { selection, restoreSelection } from "../studio/selection.mjs";
 import { planRecipe, snapshot } from "./recipes.mjs";
 import {
   templates,
@@ -97,6 +97,9 @@ test("Studio maps both binding orders and all 16 checkout provider combinations 
       if (c.op === "reconcile" && c.first === c.second) continue;
       const host = selection(c, values()),
         recipe = recipeFor(c);
+      const reopened = { ...readRecipe(JSON.stringify(recipe)), choices: {} };
+      const data = restoreSelection(reopened, host);
+      assert.deepEqual(selection(reopened, data), host);
       assert.deepEqual(recipe, recipeFor(t));
       const plan = planRecipe(recipe, host);
       assert.equal(plan.online, true);
@@ -123,6 +126,9 @@ test("Operational checkout subsets work without orders, postings or payment veri
       recipe = recipeFor(c);
     assert.deepEqual(recipeFor(readRecipe(JSON.stringify(recipe))), recipe);
     const host = selection(c, values());
+    const reopened = { ...readRecipe(JSON.stringify(recipe)), choices: {} };
+    const data = restoreSelection(reopened, host);
+    assert.deepEqual(selection(reopened, data), host);
     assert.equal(host.ledger, undefined);
     assert.equal(planRecipe(recipe, host).summary.reads, selected.length);
     const offline = await sampleHost(c);

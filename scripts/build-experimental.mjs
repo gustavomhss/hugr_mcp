@@ -100,7 +100,9 @@ const taskFiles = new Set([
   ...Object.keys(taskGroups).map(name => `tasks/${name}.mjs`),
 ].map(path => `packages/runtime/providers/${path}`));
 const allowedRuntime = new Set([
-  "studio/model.mjs", "studio/server.mjs",
+  "studio/model.mjs", "studio/server.mjs", "studio/profiles.mjs", "studio/discovery.mjs",
+  "bin/query-commands.mjs", "providers/query-history.mjs",
+  "providers/composition/catalog.mjs", "providers/composition/index.mjs",
   "providers/checkout-live.mjs",
   "providers/coincidence.mjs",
   "providers/recipes.mjs",
@@ -245,11 +247,16 @@ async function main() {
   try {
     const packageDir = join(staging, "package");
     await mkdir(packageDir);
+    const demos = await exec(process.execPath, ["--import", "tsx", "studio/pack.mjs", "--demo-reports"], {
+      cwd: join(root, "packages/runtime"), timeout: 30000, maxBuffer: 1_000_000,
+      env: { PATH: process.env.PATH, HOME: staging },
+    });
+    if (demos.stderr || Object.keys(JSON.parse(demos.stdout)).length !== 18) throw Error("Incomplete Studio demos");
     const result = await build({
       absWorkingDir: root, entryPoints: [entryPoint], outfile: bundlePath,
       // Only the four reviewed work adapters survive tree shaking. Refuse
       // the output below if either optional host driver remains reachable.
-      define: { HUGR_PACKAGED_STUDIO: "true" },
+      define: { HUGR_PACKAGED_STUDIO: "true", HUGR_DEMO_REPORTS: JSON.stringify(demos.stdout) },
       external: ["parquetjs-lite", "@aws-sdk/client-s3"],
       platform: "node", target: "node22.12", format: "esm", bundle: true, metafile: true,
       write: false, legalComments: "eof", logLevel: "silent",

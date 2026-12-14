@@ -67,6 +67,12 @@ export function createIO(provider,{token,kubernetesOrigin,signal,publicGitHub=fa
  }
  return {
    now,
+   // An explicit Studio action. Keep the general get() operation set unchanged.
+   listDeployments(repository,environment){
+     if(provider!=="github"||typeof repository!=="string"||!/^[a-zA-Z0-9-]{1,39}\/[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}$/.test(repository)
+       ||typeof environment!=="string"||!/^[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,95}$/.test(environment))fail("invalid_request");
+     return request("/repos/"+repository+"/deployments",{environment,per_page:"20"});
+   },
    get(path,query={}){
      if(!paths[provider]?.test(path))fail("invalid_request");
      const allowed=provider==="github"&&path.endsWith("/statuses")?["page","per_page"]:provider==="jira"?["fields"]:provider==="slack"?["channel"]:provider==="teams"?["$select"]:provider==="azure"?["api-version"]:[];
