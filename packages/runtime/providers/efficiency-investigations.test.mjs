@@ -32,7 +32,7 @@ function dbCase(billing=false){
     policy:{revision:"r1",lowCpuBps:2000,thresholdPercent:10,horizonSeconds:300,responseLeadSeconds:120,maxStorageAgeSeconds:120,maxCpuAgeSeconds:172800},
     bindingAttested:true,aws:{connection,accountAlias:"west",databases:[db]},
     cpuDayStart:cpu.options.start,storageAsOf:storage.options.asOf,
-    ...(billing&&{cost:{exclusiveAllocationTag:"Allocation",acceptCostExplorerCharges:true,exclusiveHistoricallyAttested:true}})};
+    ...(billing&&{cost:{exclusiveAllocationTag:"Allocation",acceptCostExplorerCharges:true,tagValueExclusivityAttested:true}})};
 }
 function fixtureTransport(c,{denyPool=false,denyCost=false,wrongAccount=false}={}){
   const calls=[];
@@ -123,7 +123,11 @@ test("RDS API collection, exact samples and no Cost Explorer by default",async()
   assert.equal(f.reviewInput.dbs[0].identityBasis,"pinned_resource_id");
   assert.equal(f.reviewInput.dbs[0].stableSince,c.aws.databases[0].stableSince);
   assert.equal(f.reviewInput.costEvidence.status,"not_requested");
-  assert.equal(f.reviewInput.costEvidence.exclusiveTagCoverageAttested,false);
+  assert.equal(f.reviewInput.costEvidence.tagValueExclusivityAttested,false);
+  assert.equal(f.reviewInput.costEvidence.sharedCostCoverage,"not_collected");
+  assert.equal(f.reviewInput.costEvidence.unattributedCostCoverage,"not_collected");
+  assert.equal(f.reviewInput.costEvidence.sharedMinor,null);
+  assert.equal(f.answer.monetaryRankScope,"selected_resource_tagged_costs_only");
   assert.equal(f.reviewInput.policy.lowCpuBps,2000);
   assert.equal(f.reviewInput.policy.thresholdPercent,10);
   assert.equal(f.reviewInput.dbs[0].cpu.periodStart,c.cpuDayStart);
@@ -139,8 +143,11 @@ test("opt-in Cost Explorer reports attributed exposure, not savings",async()=>{
   assert.equal(efficiencyPlan(c).costExplorerOptIn,true);
   const f=await ask(await investigateEfficiency(c,t.dependencies),rdsName);
   assert.equal(f.answer.rows[0].attributedCostMinor,313);assert.equal(f.answer.savingsMinor,null);
-  assert.equal(f.reviewInput.costEvidence.status,"complete_exclusive");
-  assert.equal(f.reviewInput.costEvidence.exclusiveTagCoverageAttested,true);
+  assert.equal(f.reviewInput.costEvidence.status,"complete_direct_tagged");
+  assert.equal(f.reviewInput.costEvidence.tagValueExclusivityAttested,true);
+  assert.equal(f.reviewInput.costEvidence.attributionScope,"selected_resource_tagged_lines_only");
+  assert.equal(f.reviewInput.costEvidence.sharedCostCoverage,"not_collected");
+  assert.equal(f.answer.monetaryRankScope,"selected_resource_tagged_costs_only");
   assert.equal(f.reviewInput.dbs[0].cost.currency,"USD");
   assert.equal(f.reviewInput.dbs[0].cost.basis,"unblended_cost");
   assert.equal(f.reviewInput.dbs[0].cost.directMinor,313);

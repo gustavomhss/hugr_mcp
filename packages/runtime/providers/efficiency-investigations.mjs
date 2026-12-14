@@ -62,7 +62,7 @@ const caseSchema = z.union([
     aws: obj({ connection: aws, accountAlias: alias, databases: z.array(db).min(1).max(8) }),
     cpuDayStart: time, storageAsOf: time,
     cost: obj({ exclusiveAllocationTag: z.string().min(1).max(64),
-      acceptCostExplorerCharges: z.literal(true), exclusiveHistoricallyAttested: z.literal(true) }).optional(),
+      acceptCostExplorerCharges: z.literal(true), tagValueExclusivityAttested: z.literal(true) }).optional(),
   }),
 ]);
 const unique = a => new Set(a).size === a.length;
@@ -189,6 +189,7 @@ const rdsAnswer = obj({
   })).max(8).optional(),
   queues: obj({ storage: z.array(alias), uncertainty: z.array(alias), economic: z.array(alias), noLowCpu: z.array(alias), inconclusive: z.array(alias) }).optional(),
   monetaryRank: z.enum(["complete","partial","unavailable"]).optional(),
+  monetaryRankScope: z.literal("selected_resource_tagged_costs_only"),
   observedBlockers: z.array(obj({key: alias, kind: z.literal("storage_threshold_observed"), freeMiB: units, capacityMiB: units})).max(8).optional(),
   gaps: z.array(obj({key: alias, reason: alias})).max(8).optional(),
 });
@@ -217,18 +218,20 @@ const capacityReview = obj({
 const coverage = z.enum(["complete","partial","unavailable"]);
 const rdsReview = obj({
   scopeBinding: z.boolean(), bindingAttested: z.literal(true), policy: rdsPolicy, selectedDbKeys: z.array(alias).min(1).max(8),
-  costEvidence: obj({ requested: z.boolean(), exclusiveTagCoverageAttested: z.boolean(),
+  costEvidence: obj({ requested: z.boolean(), tagValueExclusivityAttested: z.boolean(),
+    attributionScope: z.literal("selected_resource_tagged_lines_only"),
     status: z.enum(["not_requested","collection_unavailable","billing_unavailable","billing_partial","inventory_incomplete",
-      "period_mismatch","charge_conflict","shared_unknown","shared_charges_present","unattributed_unknown",
-      "unattributed_charges_present","currency_unsupported","direct_attribution_incomplete","complete_exclusive"]),
+      "period_mismatch","charge_conflict","currency_unsupported","direct_attribution_incomplete","attribution_not_exclusive","complete_direct_tagged"]),
     billingState: coverage, inventoryState: coverage, periodMatches: z.boolean(), currency: z.string().length(3).nullable(),
-    sharedMinor: money.nullable(), unattributedMinor: money.nullable(), sharedIds: z.array(alias).max(64), conflictIds: z.array(alias).max(64) }),
+    sharedCostCoverage: z.literal("not_collected"), unattributedCostCoverage: z.literal("not_collected"),
+    sharedMinor: z.null(), unattributedMinor: z.null(), sharedIds: z.array(alias).max(0), conflictIds: z.array(alias).max(64) }),
   dbs: z.array(obj({ key: alias, identityMatch: z.boolean(), identityBasis: z.enum(["pinned_resource_id","unverified"]),
     stable: z.boolean(), stableSince: time,
     flags: z.array(z.enum(["gp2","older_family"])).max(2),
     cpu: obj({ meanBps: z.int().min(0).max(10000).nullable(), complete: z.boolean(), periodStart: time, periodEnd: time }).nullable(),
     storage: obj({ intervalSeconds: units, asOf: time, complete: z.boolean(), samples: z.array(sample).max(3) }).nullable(),
     cost: obj({ directMinor: money.nullable(), currency: z.literal("USD"), basis: z.literal("unblended_cost"),
+      attributionScope: z.literal("selected_resource_tagged_lines_only"),
       periodStart: time, periodEnd: time, complete: z.boolean(), exclusive: z.boolean() }).nullable(),
   })).max(8),
   transport: reviewTransport,
@@ -286,18 +289,17 @@ function normalize(p, records, now) {
   const costStatus = !c.cost ? "not_requested" : cpu.error ? "collection_unavailable" :
     a.billing==="unavailable" ? "billing_unavailable" : a.billing==="partial" ? "billing_partial" :
     a.inventory!=="complete" ? "inventory_incomplete" : !a.periodMatches ? "period_mismatch" :
-    a.conflictIds.length ? "charge_conflict" : a.sharedMinor===null ? "shared_unknown" :
-    a.sharedMinor>0 ? "shared_charges_present" : a.unattributedMinor===null ? "unattributed_unknown" :
-    a.unattributedMinor>0 ? "unattributed_charges_present" : a.currency!=="USD" ? "currency_unsupported" :
+    a.conflictIds.length ? "charge_conflict" : a.currency!=="USD" ? "currency_unsupported" :
+    a.sharedMinor!==0 || a.unattributedMinor!==0 ? "attribution_not_exclusive" :
     c.aws.databases.some(d=>a.instances.find(i=>i.id===d.id)?.directMinor===null) ? "direct_attribution_incomplete" :
-    "complete_exclusive";
+    "complete_direct_tagged";
   const costEvidence = {
-    requested:!!c.cost, exclusiveTagCoverageAttested:c.cost?.exclusiveHistoricallyAttested===true,
-    status:costStatus, billingState:cpu.error?"unavailable":a.billing,
+    requested:!!c.cost, tagValueExclusivityAttested:c.cost?.tagValueExclusivityAttested===true,
+    attributionScope:"selected_resource_tagged_lines_only", status:costStatus,
+    billingState:cpu.error?"unavailable":a.billing,
     inventoryState:cpu.error?"unavailable":a.inventory, periodMatches:!cpu.error&&a.periodMatches,
-    currency:cpu.error?null:a.currency, sharedMinor:cpu.error?null:a.sharedMinor,
-    unattributedMinor:cpu.error?null:a.unattributedMinor, sharedIds:cpu.error?[]:a.sharedIds,
-    conflictIds:cpu.error?[]:a.conflictIds,
+    currency:cpu.error?null:a.currency, sharedCostCoverage:"not_collected", unattributedCostCoverage:"not_collected",
+    sharedMinor:null, unattributedMinor:null, sharedIds:[], conflictIds:cpu.error?[]:a.conflictIds,
   };
   const dbs=c.aws.databases.map(d => {
     const row=a?.instances.find(i => i.id===d.id), v=b?.volumes.find(i=>i.volume===d.id);
@@ -310,9 +312,10 @@ function normalize(p, records, now) {
       cpu: cpu.error?null:{meanBps:row?.meanCpuBps??null,complete:cpuOk,periodStart:c.cpuDayStart,periodEnd:c.cpuDayStart+86400},
       storage:storage.error?null:{intervalSeconds:storage.normalized.intervalSeconds,asOf:c.storageAsOf,complete:storageOk,
         samples:storage.normalized.readings.filter(s=>s.volume===d.id).map(({at,capacityMiB,freeMiB})=>({at,capacityMiB,freeMiB}))},
-      cost:c.cost&&row&&a.billing==="complete"&&a.inventory==="complete"&&a.periodMatches&&a.conflictIds.length===0&&
+      cost:c.cost&&row&&row.directMinor!==null&&a.billing==="complete"&&a.inventory==="complete"&&a.periodMatches&&a.conflictIds.length===0&&
         a.sharedMinor===0&&a.unattributedMinor===0&&a.currency==="USD"?{directMinor:row.directMinor,currency:a.currency,
-          basis:"unblended_cost",periodStart:c.cpuDayStart,periodEnd:c.cpuDayStart+86400,complete:true,exclusive:true}:null,
+          basis:"unblended_cost",attributionScope:"selected_resource_tagged_lines_only",periodStart:c.cpuDayStart,
+          periodEnd:c.cpuDayStart+86400,complete:true,exclusive:true}:null,
     };
   });
   return {scope,scopeBinding:true,bindingAttested:true,policy:p.policy,costEvidence,

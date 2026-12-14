@@ -71,7 +71,7 @@ The Lambda selector uses direct regional inventory (up to 26 functions) and requ
 }
 ```
 
-RDS uses an explicit immutable resource ID in both collectors; stability is an independent host attestation across the selected day and recent measurements. Without cost consent the collector uses `usage_only`; monetary ranking is absent, not zero. To opt in to potentially billable Cost Explorer reads, each database needs a distinct `tagValue` and the case needs `"cost":{"exclusiveAllocationTag":"Allocation","acceptCostExplorerCharges":true,"exclusiveHistoricallyAttested":true}`. Those attestations require real exclusive historical tag coverage. The amount is observed attributed cost, never savings. If billing access is denied, explicitly prepare a new usage-only snapshot; the candidate does not retry or broaden access.
+RDS uses an explicit immutable resource ID in both collectors; stability is an independent host attestation across the selected day and recent measurements. Without cost consent the collector uses `usage_only`; monetary ranking is absent, not zero. To opt in to potentially billable Cost Explorer reads, each database needs a distinct `tagValue` and the case needs `"cost":{"exclusiveAllocationTag":"Allocation","acceptCostExplorerCharges":true,"tagValueExclusivityAttested":true}`. The attestation means the tag value is unique to the selected database for the requested period; it does not prove that every RDS bill line is tagged. The query returns observed unblended cost for selected resource-tagged lines only. Shared and unattributed portions of the wider RDS bill are explicitly **not collected**, not zero. Monetary ranking is limited to the selected tagged resources. The amount is observed attributed cost, never savings. If billing access is denied, explicitly prepare a new usage-only snapshot; the candidate does not retry or broaden access.
 
 ## Qualification boundary
 
@@ -124,3 +124,7 @@ The first CI run after this hardening caught an over-escaped decimal validation 
 Malformed or incomplete Cost Explorer payloads (for example a continuation token, mismatched period or invalid unit) remain fail-closed and invalidate the combined collector result. Only typed transport failures are downgraded to `billing_unavailable`, preserving the independent CPU observations; malformed data is never reclassified as an ordinary permission gap.
 
 The EFF-03 report explicitly labels Supabase pool usage and peak readings as `host_supplied`, while identifying pool configuration as provider API evidence. This prevents a composite source digest from being mistaken for an API-measured historical peak.
+
+## Cost attribution boundary
+
+EFF-02's Cost Explorer filter reads the selected database's exclusive tag value. It can rank observed unblended cost for the selected tagged resources when the operator attests that the tag value is unique. It does not query the whole RDS service invoice, reconcile all RDS lines or calculate shared/unattributed spend. Those two coverage dimensions are therefore returned as `not_collected` with null amounts, never as zero. `monetaryRankScope` is explicitly limited to selected resource-tagged costs. A separate bill-wide allocation query remains future work.

@@ -137,5 +137,5 @@ export function rds(input){
  for(const [q,d] of Object.entries({storage:"storage_first",uncertainty:"review_storage_uncertainty",economic:"economic_review",noLowCpu:"no_low_cpu_signal",inconclusive:"inconclusive"})){
   queues[q]=rows.filter(r=>r.decision===d).sort(q==="storage"||q==="uncertainty"?times:q==="economic"?(a,b)=>(monetaryRank==="complete"?b.attributedCostMinor-a.attributedCostMinor:0)||a.meanCpuBps-b.meanCpuBps||byKey(a,b):byKey).map(r=>r.key);
  }
- return {state:gaps.length?"inconclusive":"supported",decision:gaps.length?null:"prioritize_reviews",reason:gaps[0]?.reason??"scoped_storage_and_economic_review",rows,queues,monetaryRank,savingsMinor:null,observedBlockers,gaps};
+ return {state:gaps.length?"inconclusive":"supported",decision:gaps.length?null:"prioritize_reviews",reason:gaps[0]?.reason??"scoped_storage_and_economic_review",rows,queues,monetaryRank,monetaryRankScope:"selected_resource_tagged_costs_only",savingsMinor:null,observedBlockers,gaps};
 }
