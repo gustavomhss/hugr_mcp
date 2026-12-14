@@ -9,7 +9,7 @@ const metricAnswer=z.strictObject({scope:id,window:z.tuple([time,time]),step:z.i
   bins:z.array(z.strictObject({at:time,value:z.number().nonnegative().nullable()})).max(64),
   coverage,threshold:z.number(),longestRun:z.int().nonnegative(),
   decision:z.enum(["no_data","observed_sustained","inconclusive","not_sustained"]),sampled:z.boolean(),
-  warnings:z.array(z.enum(["upstream_warning","sampling_unknown","log_delivery_unknown","query_result_binding_host_attested"])).max(4)});
+  warnings:z.array(z.enum(["upstream_warning","sampling_unknown","log_delivery_unknown"])).max(4)});
 export const iso = t=>new Date(t*1000).toISOString();
 export const parseTime = t=>{check(typeof t==="string");const v=Date.parse(t)/1000;check(natural(v));return v;};
 export async function get(io,path,query={}) {return (await io.get(path,query)).body;}
@@ -60,10 +60,10 @@ const datadog=metric("datadog","Is the configured millisecond latency rollup sus
   const body=await get(io,"/api/v1/query",{from:String(o.start),to:String(o.end-1),query:q});
   check(body?.status==="ok"&&Array.isArray(body.series)&&body.series.length<=1);
   const row=body.series[0];
-  if(row)check(row.metric==="hugr.work.latency"&&row.scope==="service:"+o.scope&&row.interval===o.step&&Array.isArray(row.pointlist),"scope_mismatch");
+  if(row)check(row.metric==="hugr.work.latency"&&row.scope==="service:"+o.scope&&row.interval===o.step*1000&&Array.isArray(row.pointlist),"scope_mismatch");
   // Host instrumentation contract: the named gauge is milliseconds. If the API
   // declares units they must agree. No implicit conversion of other units.
-  if(row?.unit?.[0])check(row.unit[0].name==="millisecond","incompatible_unit");
+  if(row?.unit?.[0])check(row.unit[0].name==="millisecond"&&!row.unit[1],"incompatible_unit");
   return series(o,(row?.pointlist??[]).map(([t,v])=>[t/1000,rowNumber(v)]),{unit:"ms",aggregation:"rollup_mean"});
 });
 const loki=metric("loki","Is recorded error-log volume elevated, or are log delivery and observation uncertain?",base,async(o,io)=>{
@@ -87,11 +87,14 @@ const honeycomb=metric("honeycomb","Review sustained p95 in a selected completed
   const body=await get(io,"/1/query_results/"+o.dataset+"/"+o.resultId);
   check(body?.id===o.resultId,"scope_mismatch");
   check(body.complete===true&&Array.isArray(body.data?.series),"incomplete_period");
-  // The host must bind this result to an independently verified, single-series
-  // P95(duration_ms) query, service filter, absolute range and granularity.
-  // API result alone does not prove that binding; never claim full coverage.
+  // A selected result must also echo the approved absolute query contract.
+  const q=body.query;
+  check(q?.start_time===o.start&&q.end_time===o.end&&q.granularity===o.step&&
+    q.calculations?.length===1&&q.calculations[0].op==="P95"&&q.calculations[0].column==="duration_ms"&&
+    q.filters?.length===1&&q.filters[0].column==="service.name"&&q.filters[0].op==="="&&q.filters[0].value===o.scope&&
+    !q.breakdowns?.length&&!q.havings?.length&&!q.compare_time_offset_seconds,"scope_mismatch");
   const samples=body.data.series.map(r=>{check(r.data&&Object.keys(r.data).length===1&&Object.hasOwn(r.data,"P95(duration_ms)"));return [parseTime(r.time),rowNumber(r.data["P95(duration_ms)"])];});
-  return series(o,samples,{unit:"ms",aggregation:"sampled_p95",sampled:true,warnings:["sampling_unknown","query_result_binding_host_attested"]});
+  return series(o,samples,{unit:"ms",aggregation:"sampled_p95",sampled:true,warnings:["sampling_unknown"]});
 });
 const histAnswer=z.strictObject({scope:id,window:z.tuple([time,time]),unit:z.literal("s"),coverage,
   bins:z.array(z.strictObject({at:time,count:z.int().nonnegative(),lower:z.number().nullable(),upper:z.number().nullable()})).max(64),
