@@ -47,7 +47,7 @@ A composição **ai_cost_per_work** é local: cruza fatura independente explicit
   - recipes.json: 7616889087a9220f0657156678373028ae316e9d
 - Execução adicional do mesmo núcleo em V8 isolado: 11/11 casos, 44 asserções, após substituir exclusivamente imports, leitura JSON e harness de test/assert. Não contar como testes independentes.
 - Análise sintática auxiliar V8 dos oito módulos (imports/exports removidos para parsing, import.meta substituído): 8/8. Não valida módulos importados, Zod ou runtime.
-- A suíte `candidates.test.mjs` contém 18 casos (11 alvos + 7 contratos transversais), mas **não foi executada**: a rede do container não resolve github.com/registry.npmjs.org e as dependências Zod, SDK MCP e tsx não estão instaladas. O conector GitHub possibilitou leitura/escrita, não execução do checkout. Com dependências existentes em checkout autorizado, a partir da raiz:
+- Na rodada inicial, a suíte `candidates.test.mjs` continha 18 casos (11 alvos + 7 contratos transversais) e **não foi executada**: a rede do container não resolve github.com/registry.npmjs.org e as dependências Zod, SDK MCP e tsx não estão instaladas. O conector GitHub possibilitou leitura/escrita, não execução do checkout. Com dependências existentes em checkout autorizado, a partir da raiz:
 
 ```sh
 node --test packages/runtime/providers/candidates/04-observability/analysis.test.mjs
@@ -57,8 +57,43 @@ node --import tsx --test providers/candidates/04-observability/candidates.test.m
 
 ## Lacunas e próximos gates (sem promover agora)
 
-- Executar suíte de integração com Zod, envelope/binder/servidor MCP real em Linux e revisar os resultados; não declarar fixture verde antes disso.
+- Executar também a suíte original com o cliente SDK oficial em checkout CI; o replay Linux com bundle e peer JSON-RPC sintético passou (ver recibo abaixo). Não confundir esse replay com execução do workflow Foundation.
 - Confirmar os formatos exatos em versões/deployments e limites de cada API por revisão de contrato e fixtures adicionais; algumas respostas opcionais são recusadas deliberadamente. Não houve validação live.
 - Não há catálogo estável, descoberta automática, ingestão de traces arbitrários, cálculo de fatura a partir de relatórios, normalização multi-moeda, reconciliação contábil com precisão decimal exata, atribuição de cliente, histórico de preços reais, custo de Priority Tier, nem prova de cobertura universal.
 - O host deve garantir o vínculo do escopo a conta, organização, projeto, datasource, tenant ou export autorizados; o payload isolado não comprova essa identidade sozinho. Dados sensíveis não devem ser incluídos na configuração host, nem nos aliases.
 - Todas as fontes do briefing foram solicitadas ao conector; a saída de leitura em lote de referências extensas foi truncada, então não se afirma leitura manual integral de todos os anexos. Foram conferidos o briefing fixado, AGENTS, padrões de arquitetura, binder, transporte, servidor e contratos relevantes, com consulta à documentação pública de API.
+
+## Recibo adicional — qualificação offline antes do merge da PR #90
+
+Código/fixtures/testes recuperados no commit `a56f22f2bd018dc4e6e5805dc1a5c901f34b97f7`. Foi desativada a interpolação Datadog (ver [documentação oficial](https://docs.datadoghq.com/dashboards/functions/interpolation/)); Honeycomb rejeita resultado HTTP 200 com erro e alterações na semântica da consulta. Acrescentada contraprova para ambas as condições.
+
+### Identidade e execução
+
+- Artefato experimental da [Foundation da base comum, run 49188211956](https://github.com/gustavomhss/hugr_mcp/actions/runs/49188211956), ID 16706569717. `sha256sum -c SHA256SUMS` aprovou arquivo tgz e recibo de build. Archive SHA-256: `af8e555cd56a2264f6801e9b5c94ef9d1b1b24089e975b43f95890b3d280c63d`; bundle `lib/local-decisions.mjs`: `6b55742d5fd4d30d4674ff4c1f0b50c8186c7a8fe4b48054ae46930c9a60bdea`. O bundle contém Zod 4.4.3 e MCP SDK 1.29.0 do projeto.
+- Git hashes dos sete arquivos reconstruídos localmente coincidem exatamente com os blobs remotos:
+
+| Arquivo | Git blob SHA |
+|---|---|
+| analysis.mjs | 8bc705c9c0b1287b775db84ee8c0a503261d5395 |
+| metrics.mjs | 3f1c4adb82c109fae5e854a0790aa7b99c87f224 |
+| ai.mjs | d569d41e9f49a8eb9f4955ae523559dc0540fd52 |
+| host-io.mjs | b5dcde50c67130c2d7cced27e87b47c5a23cd009 |
+| index.mjs | 99333d4cb40099a3c6aaddb57977120eb7f3a79e |
+| fixtures.mjs | 76dcc4fec306d9beb18ac87ca924179ce202c6b9 |
+| candidates.test.mjs | 2c0e611e370381287e73d4a3c91163aa546805db |
+
+Em diretório temporário, substituir somente a chamada final `await runLocalDecisions();` de uma **cópia do bundle** por:
+
+```js
+init_bind(); init_server3(); init_transport(); init_external();
+export { external_exports as z, collectTask, bindTask, createLocalServer, CollectionFailure, StdioServerTransport };
+```
+
+Os imports de Zod, binder, transporte e servidor foram ligados a esses exports reais. Nada foi alterado nos analisadores, fixtures, envelopes, validação de schema ou asserções. A cópia de `candidates.test.mjs` substituiu apenas os dois imports do cliente oficial e InMemoryTransport por um peer JSON-RPC sintético (cliente SDK não incluído no bundle). O peer enviou initialize, notifications/initialized, tools/list e tools/call ao servidor real, sem listener de rede. A cópia temporária não é parte da distribuição.
+
+Comando: `node --experimental-strip-types --test candidates.bundle.test.mjs` (Linux x86_64, Node 22.16.0). **19/19 PASS, 0 fail, 0 skipped, 524.116405 ms.** TAP SHA-256 `ebd4e2fb52d7e74ae2fbc268c90bfdeae7023e315f0474f449255eb31720055c`. A primeira tentativa sem a flag de type stripping falhou na extensão .ts do wrapper; o rerun com a flag passou. Nenhum teste foi enfraquecido.
+
+- 11/11 fixtures de provedores com coleta, schemas estritos, fingerprint, bindTask e invoke real, incluindo rejeição de campos adicionais.
+- 8/8 casos transversais: troca de fonte, escopo/cobertura, ciclo de cursor, OTLP cumulativo, falhas e limites de transporte, custo unitário, JSON-RPC MCP, e interpolação/consulta alterada.
+
+**Limite:** é execução offline em Node usando o runtime real de um artefato de base verificado, não execução de toda a suíte original com cliente oficial/tsx em checkout completo. O workflow Foundation da PR é gate de regressão independente e não descobre automaticamente estes testes aninhados. Nenhuma alteração do workflow ou promoção do catálogo foi feita. Todos os provedores foram simulados. A revisão individual para exposição futura permanece necessária.
