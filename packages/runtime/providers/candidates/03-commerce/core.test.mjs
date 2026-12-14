@@ -20,7 +20,7 @@ test("fixed mix separates composition from within-segment movement",()=>{
  unit("e",["e"],split+1,"unpaid",1000,"B"),unit("f",["f"],split+1,"unpaid",1000,"B")];
  const rows=units.flatMap(u=>[event("posthog","s"+u.alias,u.alias,"checkout_started",u.created),
  ...(u.reference==="paid"?[event("posthog","p"+u.alias,u.alias,"checkout_completed",u.created+1)]:[])]);
- const a=analyze("posthog",options(units),rows,"complete");
+ const a=analyze("posthog",options(units.map(u=>({...u,referenceAt:u.created+60})),{followupSeconds:60}),rows,"complete");
  assert.equal(a.withinMix,0);assert.equal(a.decision,"inspect_mix");assert.ok(a.mixDelta<0);
 });
 for(const provider of ["hubspot","salesforce","intercom","zendesk"]){
@@ -122,4 +122,12 @@ test("GA paginated response terminates on rowCount and thresholding is partial",
  assert.equal((await collectRows("google_analytics",o,io)).rows.length,4);
  io.post=async()=>({...base,rows:rows.slice(0,2),metadata:{subjectToThresholding:true}});
  assert.equal((await collectRows("google_analytics",o,io)).coverage,"partial");
+});
+
+test("equal-age cutoff rejects unequal reference maturity and excludes late completion",()=>{
+ const {o,rows}=analyticsFixture("posthog");
+ rows.push(event("posthog","late","d","checkout_completed",o.units[3].referenceAt));
+ assert.equal(analyze("posthog",o,rows,"complete").missingCompletion,1);
+ o.units[0].referenceAt+=1;
+ assert.throws(()=>analyze("posthog",o,rows,"complete"),/invalid_config/);
 });
