@@ -1,10 +1,10 @@
 # REV — Propostas de Smart Queries · descoberta e especificação
 
-**Decisão mais valiosa:** antes de recomendar outro reembolso ou preparar a resposta a uma disputa, descobrir se os dois fluxos já recaem sobre o mesmo principal capturado e encaminhar a cobrança para a fila certa. **REV-10**.
+**Decisão mais valiosa:** identificar qual disputa exige atenção primeiro pelo prazo real e quais registros de refund podem informar a resposta — sem confundir devolução, contestação, débito, recuperação ou evidência já submetida. **REV-10**, reformulada após revisão adversarial.
 
-> **Revisar a cobrança C1 antes de recomendar qualquer nova devolução.** A captura foi de USD 100; USD 70 já foram reembolsados com sucesso no Stripe e existe uma disputa aberta de USD 60. Os dois valores excedem o principal em USD 30, se se referirem ao mesmo principal. Isso não confirma débito duplicado ou crédito bancário. Priorize reunir o comprovante do reembolso para a resposta à disputa. Não repita o reembolso automaticamente. Evidências: cobrança C1, refund R1 e disputa D1.
+> **Revise D1 primeiro:** o prazo Stripe termina em 10 minutos. A cobrança C1 foi de USD 100 e há USD 70 em reembolsos reportados como concluídos pelo Stripe. A disputa é de USD 60; confira a alegação do cliente e reúna o registro do refund. Nenhuma evidência foi reportada como submetida. Não há prova de débito duplicado, crédito bancário ou defesa suficiente. Não envie resposta nem emita reembolso automaticamente.
 
-Exemplo sintético (75 palavras, não resultado de uma conta). Data: 13/12/2026, São Paulo. Base de leitura: briefing 92ed4784258da7f15e04cbde9569e37b95de4536; pai fa9ce637cb6c6302f384211a6dc7214c5e24b0a9; produto de referência hugr-mcp 1.1.0. Somente especificação; nenhum dos IDs REV é um nome registrado no MCP. Não alteramos runtime, catálogo, CLI, seis investigações, contratos públicos ou limites da versão estável.
+Exemplo sintético (menos de 90 palavras, não resultado de conta). Base de leitura: briefing 92ed4784258da7f15e04cbde9569e37b95de4536; pai fa9ce637cb6c6302f384211a6dc7214c5e24b0a9; referência hugr-mcp 1.1.0. Somente especificação. Nenhum ID REV é nome registrado. Não alteramos runtime, catálogo, CLI, seis investigações, contratos públicos ou limites estáveis. Revisão R2 sucede a especificação e05d2f53554159fed081b6f98481d9bdcf33c39d.
 
 ## 1. Decisão editorial e tese de produto
 
@@ -18,7 +18,7 @@ Rubrica editorial, não medição. Escalas de 1 a 5 (5 melhor para impacto da de
 
 | Ordem | ID · decisão | Impacto | Frequência | Custo do erro | Trabalho removido | Dados | Preparo | Motivo |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 1 | REV-10 · conflito refund/disputa | 5 | 4 | 5 | 5 | 4 | 1 | Evita orientar ação financeira incompatível; mesmo charge; API corrente. |
+| 1 | REV-10 · prazo e evidências de disputa/refund | 5 | 4 | 5 | 5 | 4 | 1 | Evita perder prazo e confundir o registro de refund com evidência financeira suficiente; mesma charge; API corrente. |
 | 2 | REV-01 · deterioração residual e recuperação | 5 | 5 | 4 | 5 | 4 | 2 | Separa composição, deterioração e fila de investigação sem confundir falha com perda. |
 | 3 | REV-06 · cobrança x entitlement em migração | 4 | 3 | 4 | 5 | 3 | 4 | Escolhe equipe e evidência para correção; requer expectativa independente. |
 | 4 | REV-04 · foco econômico de revisão Radar | 4 | 3 | 4 | 4 | 4 | 1 | Troca priorização por volume por valor perdido observado; sem prometer prevenção. |
@@ -38,7 +38,7 @@ Todos os quatro são read-only, locais e API-first. Não são recomendação de 
 | REV-07 | Adiar C | Cancelamento pós-migração não pode usar a hipótese de preço fixo. Membros atuais não recompõem exposição histórica. Não chamar churn de efeito causal da mudança. | Histórico completo de intervalos de preço por assinatura, população em risco, grupo comparável; usar stripe_cancellation_cohorts com priceHistory quando disponível. |
 | REV-08 | Integrar → stripe_requirement_deadlines; extensão REV-11 | Compartilhamento, earliest deadline e conflito já existem. Novo valor só se decidir qual conta/capacidade revisar primeiro por exposição demonstrável. | Capability list e, para REV-11, mapa explícito de fluxos e contas. |
 | REV-09 | Adiar C | Captura bruta por criação e refund atual não formam coortes com maturação igual. Diferença líquida não é receita reconhecida. | Vínculos charge→refund, status datado no mesmo horizonte, captura efetiva, cobertura de todas as cobranças. |
-| REV-10 | Avançar B (nova) | Disputa aberta e devolução da mesma charge: evitar encaminhar novo refund sem revisar o principal já comprometido; quantificar sobreposição nominal condicional. | Disputes com charge/status/amount; captured charge e refunds completos. |
+| REV-10 | Avançar B (nova) | Fila de resposta por prazo real e registros de refund da mesma charge, separando concluído, pendente, falha relacionada à disputa e evidência reportada. Não estimar sobreposição financeira a partir dos montantes. | Disputes com charge/status/amount e evidence_details; captured charge e refunds completos, failure_reason quando disponível. |
 | REV-11 | Adiar C (nova) | Qual conta Connect deve revisar restrição iminente primeiro? Ordenar por faturamento passado sem saber fluxo ou capacidade afetada é perigoso. | Lista autorizada de contas, status/capability→método/fluxo, volume comparável por conta, identidade do tipo de cobrança Connect. |
 | REV-12 | Adiar C (nova) | Dunning: revisar falha involuntária com maior valor e próxima tentativa, separada de cancelamento voluntário e retry recuperado. | Ciclo de invoice, status/pagamentos/retries, next_payment_attempt, assinatura, vínculo comercial e histórico; projeções/coletores não existem para o ciclo completo. |
 | REV-13 | Adiar C (nova) | Payout não chegou: priorizar conciliação de repasse atrasado vs transação em trânsito. | Payouts, balance transactions vinculadas, datas de disponibilidade e prova opcional de crédito bancário; não há coletor payout qualificado. |
@@ -84,7 +84,7 @@ Inventário canônico, revisão operacional e IDs: catalog/inventory.json (108 q
 | stripe_entitlement_gaps / entitlement_rollout_verifier | REV-06: entitlement atual no Stripe, elegibilidade active e feature vinculada. Não é acesso app. |
 | stripe_issuing_blocked_references / transaction_dispute_evidence_chain | Issuing transaction/authorization lookup e primeira referência bloqueada; outro fluxo, não compor com chargeback merchant. |
 | stripe_payment_action_progress / payment_3ds_diagnosis | REV-02 apoio por charge, current intent somente se latest_charge confere; Events últimos 30 dias, UI local. |
-| stripe_first_regular_price / price_migration_verifier | REV-06: invoice lines por finalização, exclui ajuste/proration; requer expectativa de preço e quantidade. |
+| stripe_first_regular_price / price_migration_verifier | REV-06: invoice lines por finalização, exclui ajuste/proration; R2 exige também período de serviço e expectativa do manifesto. |
 | stripe_reader_assignments / terminal_fleet_audit | Registros/roster, não presença física, volume ou saúde de checkout; não confundir com merchant capture. |
 
 | Outros providers / quantidade | Triagem e hipótese que poderia realmente mudar uma ação |
@@ -107,7 +107,7 @@ Entrada de host conceitual: version=1, candidate, scope={service,environment,acc
 Saída lógica em findings (a adaptar, sem mudar hugr/observation/1 nem os schemas atuais):
 
 ```json
-{"candidate":"REV-10","version":1,"state":"observed","coverage":"complete","reason":"confirmed_principal_overlap_bound","action":"review_confirmed_overlap","scope":{"service":"checkout","environment":"test","accountAlias":"shop","live":false,"currency":"usd","selection":"accountWide","start":1700000000,"end":1700000200,"observedAt":1700000300},"metrics":{},"rows":[],"evidence":[],"gaps":[],"alternatives":[],"limits":[],"nextStep":"Revisar evidências do refund com a equipe de disputas","causality":"not_established"}
+{"candidate":"REV-10","version":1,"state":"observed","coverage":"complete","reason":"refund_records_available","action":"prepare_refund_record","scope":{"service":"checkout","environment":"test","accountAlias":"shop","live":false,"currency":"usd","selection":"accountWide","start":1700000000,"end":1700000200,"observedAt":1700000300},"metrics":{},"rows":[],"evidence":[],"gaps":[],"alternatives":[],"limits":[],"nextStep":"Revisar evidências do refund com a equipe de disputas","causality":"not_established"}
 ```
 
 Estados lógicos de especificação e fixtures: observed (critério de revisão confirmado), not_observed (critério não atendido com dados completos, não ausência universal de problema), inconclusive (dados/escopo insuficientes; action=null), invalid (entrada inválida; action=null). coverage complete/partial/unavailable conforme fontes obrigatórias; razão fechada, não texto de exceção. Alternativas são hipóteses com testemunha e condição para refutar, não porcentagem de confiança. Cada evidence inclui ID/nome da fonte ou operação host, caminho de campo, alias, window/observedAt, seleção, digest e estado. Métricas sem denominador ou desconhecidas null, zero somente com cobertura adequada. Se houver conflito, mostrar o conflito e não eleger fonte por conveniência. Sempre conservar contagens de excluídos, não pareados e falhas, inclusive quando nenhuma ação é recomendada.
@@ -117,7 +117,7 @@ Estados lógicos de especificação e fixtures: observed (critério de revisão 
 | Condição | Comportamento obrigatório |
 | --- | --- |
 | Scope ausente, start>=end, live/env incompatíveis, janela/currency/policy inválidos | invalid; antes de coleta; nenhum fallback. |
-| Conta/mode/currency incorretos em retorno, chave divergente ou ID duplicado | inconclusive, scope_mismatch/duplicate_identity; abortar ranking, não misturar. |
+| Conta/mode/currency fora da seleção aplicável, chave divergente ou ID duplicado (REV-10 conserva moedas charge/refund e dispute separadamente quando ambas são verificadas) | inconclusive, scope_mismatch/duplicate_identity; abortar ranking, não misturar. |
 | Lista completa vazia | zero observado apenas no subconjunto explicitamente coberto; sem denominador: null, no_data ou no_eligible; duas janelas vazias não significam estabilidade. |
 | Autorização negada, credencial ausente | inconclusive/access_denied ou not_configured; não consultar outra conta nem pedir token ao cliente. |
 | has_more, cursor repetido, página vazia indevida, row/call cap | inconclusive/incomplete_pagination; prefixo auditável nunca representa total; não paginar indefinidamente. |
@@ -131,58 +131,71 @@ Limites já inspecionados: transport.mjs: byteLimit 2 MiB/resposta, 32 requests,
 
 Permissão mínima comum: restricted Stripe key read-only para objetos listados abaixo; header Stripe-Account só para connected account explicitamente aprovado, plataforma sem header para capabilities. Não inventamos nome de scope granular do Stripe; configurar permissões reais por objeto/endpoint e validar em gate posterior. Não solicitamos token, não consultamos contas. As projeções existentes foram inspecionadas no código, não executadas nesta rodada. Os campos adicionais abaixo são propostas, a validar contra a especificação Stripe fixada em providers/contracts/README.md e mocks antes de qualquer implementação.
 
-## 5. REV-10/v1 — revisão de devolução versus disputa sobre a mesma cobrança (B, prioridade 1)
+## 5. REV-10/v1 — priorização de resposta e evidências de refund da cobrança disputada (B, prioridade 1)
 
-**Pergunta:** “Em quais cobranças uma disputa aberta e refunds já existentes exigem revisão conjunta antes de orientar outra devolução ou preparar a resposta?” Usuário: analista de pagamentos/chargebacks, financeiro; momento: fila diária e antes de indicar nova devolução. Alternativas: revisar comprovante de refund sucedido; revisar compromisso de refund ainda pendente; revisar possível sobreposição; tratar disputa na fila normal; abster. Erro grave: confundir refund sucedido com crédito bancário, liquidar duas vezes, ignorar prazo da disputa ou interpretar open como perda definitiva.
+**Pergunta:** “Entre as disputas formais abertas no recorte autorizado, qual precisa ser revisada primeiro e que registros de devolução já existem para preparar a investigação da alegação?” Usuário: analista de chargebacks e financeiro, antes da revisão humana da defesa. Escolhas: conferir prazo/status, reunir registro de refund concluído, conciliar refund pendente/falha ligada à disputa, preparar revisão normal da alegação, monitorar caso já sob revisão, ou abster. O ranking de prazos não decide aceitar/contestar, nem indica enviar evidência.
+
+**Correção de tese:** a documentação Stripe distingue refund e chargeback, e impede refund separado enquanto uma disputa formal está aberta. O valor disputado pode diferir da cobrança por câmbio, agrupamento de pagamentos ou disputa parcial. Mesmo moeda e charge não provam que dois valores correspondem a subconjuntos do mesmo principal. Retiramos a alegação de sobreposição financeira confirmada, os limites L/U/T e a promessa de prevenir nova devolução Stripe. O trabalho de cruzar prazo, refund, status e evidências continua útil. Refund concluído é um registro potencialmente relevante, não prova de crédito bancário, pertinência à alegação, qualidade da defesa ou recuperação. Não ler conteúdo sensível de evidence. Regra restrita a disputes formais de cartão; débito bancário, Issuing, inquiries e Connect de múltiplas contas precisam de avaliação própria. A janela por created delimita a coorte; uma fila vazia não afirma que a conta inteira não possui disputas abertas.
 
 ### 5.1 Coleta e projeção
 
-| Fonte | Natureza / seleção | Campos existentes e lacunas |
+| Fonte | Natureza e seleção | Campos existentes e lacunas |
 | --- | --- | --- |
-| stripe_dispute_loss_share · stripe/dispute_portfolio_review | Obrigatória; direct no modo corrente (tasks/stripe.mjs:192–252), GET /v1/disputes; selecionar por created, live, currency. | findings.answer.decisions[].dispute, at, amountMinor, result; coverage.*, current, cutoff. Coletor já lê id, created, currency, amount, status, livemode. Resultado open colapsa needs_response/under_review. Reter status nativo e charge no host (charge já lido por stripe_dispute_prior_warnings, tasks/stripe.mjs:253–288). Adaptar seleção para [start,end), não confundir cutoff inclusivo original com end exclusivo. |
-| stripe_refund_reconciliation · stripe/ops_charge_refund_resolver | Obrigatória; direct refunds_only; stripe.mjs:54–129, GET /v1/charges/{id}, GET /v1/refunds?charge=... | findings.answer.coverage, capturedMinor, currency, confirmedMinor, pendingMinor, observedConfirmedMinor/observedPendingMinor, requiresActionIds, unknownIds, rows[].id/state/amountMinor. Host valida charge id, captured, amount_captured, status succeeded, currency, livemode, created; refunds id/charge/currency/created/status/amount. Reter charge nativo e lookup result; status e data da leitura. Refund status não comprova creditado em banco. |
-| stripe_balance_first_difference · stripe/balance_fund_flow_reconciliation | Excluída da decisão primária. | Não há referência charge/refund em findings.answer.intervals ou entries públicas; nem prova de payout. Para liquidação/contabilidade, encaminhar REV-03/13. |
-| Aprovação de refund, extrato bancário, evidência de disputa | Opcionais e separados. | Aprovação completa por charge (requests e capturedAt do modo híbrido) pode provar obrigação interna; comprovante bancário pode provar crédito. Sem ambos, não declarar obrigação restante, recebimento ou débito duplicado. Prazo evidence_details.due_by não está na projeção atual: não priorizar por deadline inventado; abrir disputa para verificar prazo real. |
+| stripe_dispute_loss_share · stripe/dispute_portfolio_review | Obrigatória; direct atual (tasks/stripe.mjs:192–252), GET /v1/disputes; created, live, currency. | findings.answer.decisions[].dispute, at, amountMinor, result; coverage.*, current, cutoff. Já lê id, created, currency, amount, status, livemode. Reter charge nativa (lida em stripe_dispute_prior_warnings, :253–288), status original e novos campos evidence_details.due_by, past_due, has_evidence, submission_count, reason. Só metadados, nunca evidence.*. Adaptar [start,end). |
+| stripe_refund_reconciliation · stripe/ops_charge_refund_resolver | Obrigatória; direct refunds_only; stripe.mjs:54–129, GET /v1/charges/{id}, GET /v1/refunds?charge=... | findings.answer.coverage, capturedMinor, currency, confirmedMinor, pendingMinor, observedConfirmedMinor/observedPendingMinor, requiresActionIds, unknownIds, rows[].id/state/amountMinor. Preservar vínculo charge/refund, created, moeda, status; acrescentar payment_method_details.type da charge, refund.failure_reason (nullable). Opcionalmente estado de referência de rastreio (destination_details.card.reference_status), sem divulgar ARN/reference nem dados de cartão. |
+| Evidência independente da alegação, recibo, crédito bancário, transações de saldo | Opcionais, separadas. | Ausência não significa que não houve envio/recebimento. Não usar o saldo de Stripe como prova de crédito ao consumidor, nem usar estado atual como timestamp da conclusão. Nenhum anexo exigido para a triagem primária. |
 
-Reutilizar um único list de disputes com união de projeções existentes em vez de chamar duas vezes e tentar juntar agregados. Permissões: ler disputes, charges, refunds no mesmo merchant account (scope explícito). Não usar Issuing. Máximo 15 disputes na coorte antes do filtro de moeda (cap conservador), 8 distinct charges abertas, 32 refunds por charge, 32 GETs totais; uma página inicial de disputes, até 16 GETs mínimos para 8 charges + páginas adicionais; não prometer que sempre caberá. Nenhuma criação de refund, update, submit evidence ou ação de risco.
+A união de projeções evita duas listas independentes de disputes. Permissões read-only de disputes, charges e refunds no merchant account explicitamente autorizado. Usar no máximo 15 disputes antes de filtros e 8 charges distintas abertas, 32 refunds por charge, 32 GETs compostos e 60s. Reutilizar a lista de refunds por charge quando várias disputes a referenciam. Não somar esses refunds por dispute para formar total financeiro. Datas, estado e prazo novos são campos documentados no Dispute; método, failure_reason e referência precisam de gate de schema/mocks no pin do projeto. Nenhuma consulta a conta ou implementação nesta rodada.
 
 ### 5.2 Regra e contrato específico
 
-Entrada policy: scope corrente, currency, seleção accountWide, maxDisputes=15,maxOpenCharges=8. Dados normalizados (casos.json): disputes[{id,charge,created,amountMinor,status}], charges[{id,created,capturedMinor,status,captured,refundsComplete,refunds:[{id,charge,amountMinor,state}]}]. Campos aliases e timestamps são sintéticos. Runtime futuro deve validar raw antes de projetar; os casos não são payload MCP atual. Uma dispute→uma charge, charge→0..N refunds; para o ranking v1 exatamente uma disputa aberta por charge. Mais de uma aberta no mesmo principal: inconclusive/multiple_open_disputes (não somar valores como se fossem disjuntos). Valores de captura/disputa positivos; status conhecido; open só needs_response/under_review, won/lost fora da fila; warning_* ou other não tratados como perda/disputa aberta comprovada e impedem declaração de completude se não classificados. Dispute.created seleciona coorte, charge.created e refund.created validam identidade cronológica; não restringir refunds à janela da dispute. Snapshot atual, cutoff=observedAt, nunca histórico via status corrente. Admissão de py_ para refunds existe, mas warnings atual projeta ch_; limitar composição a ch_ até teste específico de outros tipos.
+Entrada normalizada: disputes[{id,charge,created,amountMinor,currency,status,reason,dueBy,pastDue,hasEvidence,submissionCount}], charges[{id,created,capturedMinor,currency,method,status,captured,refundsComplete,refunds:[{id,charge,created,amountMinor,currency,state,failureReason}]}]. UTC inteiro. Cada dispute aponta uma charge; uma charge pode aparecer em mais de uma disputa. Validar ID, conta, modo, relação temporal e moeda de cada refund com a charge. Se dispute e charge têm moedas distintas, conservar valores separados com flag currencyBasisMismatch; não comparar montantes. Dispute.amount maior que capture não é erro automático: conservar como amountExceedsCapture (apenas quando mesma moeda); nenhuma soma, subtração ou estimativa de sobreposição de principals. Se refunds confirmados+pendentes+requires_action ultrapassarem capture da própria charge, interromper por conflito de fonte. Pode retornar testemunhas de todas as disputes, sem ranking global quando uma fonte obrigatória falha.
 
-Pseudocódigo (literal, inteiro):
 ```text
-validar scope, lista disputes completa, IDs únicos, modos, moeda, timestamps
-open = disputes com status needs_response ou under_review na coorte
-se qualquer condição não classificada: abster
-se open vazio: not_observed/no_open_dispute, ação monitor_no_open_dispute
-   (sem inferir zero refunds globais)
-para cada charge referida por open:
-    confirmar captura succeeded, captured=true, C>0, D>0 e D<=C
-    exigir lista inteira de refunds, sem duplicata, todos ligados à charge
-    S = soma succeeded/confirmed; P = soma pending; A = soma requires_action
-    failed e canceled = contagens/valores separados, não compromissos
-    se estado unknown, S+P+A>C ou vínculo inconsistente: abster ranking
-    L = max(0, S+D-C); U = min(S,D)
-    T = max(0, S+P+A+D-C)
-    # L..U: apenas limite de sobreposição nominal se as parcelas são subconjuntos do mesmo principal.
-    # T: excesso hipotético de compromissos se pending e requires_action forem concluídos.
-    se L>0: review_confirmed_overlap
-    senão se T>0: review_pending_commitment
-    senão se S+P+A>0: review_possible_overlap
-    senão: standard_dispute_queue
-ordenar needs_response antes de under_review; dentro de cada:
-    ação por severidade acima, L desc, T desc, D desc, charge alias asc
-empate econômico explícito; não esconder casos under_review ou sem prazo conhecido
+validar escopo, receipt de listas, IDs únicos e seleção por created
+status formal needs_response/under_review -> aberta;
+  won/lost -> encerrada;
+  warning_needs_response/warning_under_review/warning_closed -> inquiry, fila separada;
+  outro status não mapeado -> inconclusive/unsupported_dispute_status
+se não há formal aberta:
+    not_observed/no_open_dispute, monitor_no_open_dispute
+    (reportar inquiries separadamente; nunca dizer "sem disputas na conta")
+para cada formal aberta:
+    exigir captured succeeded, método card, C>0, D>0,
+      lista completa de refunds e nenhum status/identidade contraditório
+    somar S=confirmed, P=pending, A=requires_action em currency da charge;
+      failed e canceled separados, não compromisso nem crédito
+    F = refund failed com failure_reason=charge_for_pending_refund_disputed
+    guardar data de criação e status atual; não deduzir quando concluiu
+    se needs_response:
+      exigir dueBy positivo e metadados válidos; dueBy anterior à criação -> conflito
+      pastDue=true com dueBy>observedAt -> conflito
+      if pastDue=true ou dueBy<=observedAt:
+          verify_deadline_status (urgente; não afirmar perda nem possibilidade de envio)
+      else if (P+A>0 ou F) e S>0:
+          review_mixed_refund_records
+      else if P+A>0 ou F:
+          reconcile_refund_dispute_state
+      else if S>0:
+          prepare_refund_record
+      else:
+          standard_dispute_queue
+    se under_review:
+      monitor_under_review (flag secondaryRefundReconciliation=P+A>0 ou F)
+ordenação de needs_response: prazo/status para verificar primeiro, depois dueBy asc;
+  só no empate: classe de trabalho, dispute amount desc (moeda selecionada), ID asc
+under_review fica separado e nunca ultrapassa needs_response
+state=observed se há prazo para verificar OU registro que muda a revisão OU under_review;
+  caso contrário not_observed (fila normal ainda válida)
 ```
 
-Em report com várias cobranças, state=observed se existe fila de revisão, senão not_observed; action é a ação da primeira cobrança classificada que requer revisão, não a primeira fila normal (ordenação dentro da fila de revisão). Se fonte obrigatória de qualquer cobrança falha, não produzir ranking global; preservar linhas validadas sem action. Não somar S+D como dinheiro já pago: disputa aberta é contestação, não saída líquida; mesmo S e D podem se referir a partes diferentes. L/U matemáticos só valem na hipótese declarada de subconjuntos do mesmo principal nominal; não são saldo, receita, loss, pagamento duplicado ou direito a refund. T não é previsão. Sem nova aprovação, não inferir o que ainda deveria ser devolvido.
+No empate de classe: mixed > reconcile > prepare > standard. Action/reason globais correspondem à primeira needs_response ordenada, **inclusive quando ela não tem refund e outra de maior valor tem**. Se só houver under_review, action=monitor_under_review. Reason fechados: deadline_needs_verification, mixed_refund_records, refund_state_needs_reconciliation, refund_records_available, no_relevant_refund_record, already_under_review, no_open_dispute. Estado observed refere-se à existência de caso que muda tratamento; quando a primeira é normal mas outra requer atenção, state=observed, reason=highest_priority_standard_dispute e action=standard_dispute_queue; retain rows. Em not_observed há cobertura completa da coorte, não ausência universal. Past_due não é desfecho lost; no limite dueBy==observedAt não prometer tempo restante. A validade de prazo é limitada ao menor entre freshness global e o próximo dueBy ainda futuro; não emitir ranking de cache atravessando prazo. Se o instante de leitura e uso divergirem, recalcular urgência só com relógio e marcar estado provider como da leitura; se necessário, recolher evidência explicitamente. Não inferir submissão com has_evidence=true; submissionCount>0 é contagem, não comprova suficiência ou possibilidade de edição.
 
-Métricas por cobrança: captureMinor, refundSucceededMinor, refundPendingMinor, refundRequiresActionMinor, failedRefundMinor, canceledRefundMinor, disputeOpenMinor, nominalOverlapLowerMinor, nominalOverlapUpperMinor, hypotheticalCommitmentExcessMinor, rawDisputeStatus, action. Totais opcionais somente por categoria e charges distintas (nunca somar categorias em net). Evidência mínima: list receipt disputes, du→ch, charge.captured/amount_captured/status, cada refund id/charge/status/amount, horários e coverage; L/U/T recomputáveis a partir destes registros. Rival: a disputa pode cobrir parcela não reembolsada; L=0 permite essa hipótese, e mesmo L>0 não identifica efetivo pagamento duplicado. Prova de refund apropriado à disputa e registro de débito/reversão (não disponíveis aqui) podem resolver.
+Saída por dispute: dispute, charge, disputeOpenMinor/currency, captureMinor/currency, refundSucceededMinor, refundPendingMinor, refundRequiresActionMinor, failedRefundMinor, canceledRefundMinor, refundFailedBecauseDisputedIds, dueBy, pastDue, secondsUntilDeadline (null para under_review; inteiro assinado), evidenceReported, submissionCount, reasonCode, amountExceedsCapture (null se bases de moeda distintas), currencyBasisMismatch, action, gaps. Mostrar as duas filas distintas e total de inquiries. Valores de refunds são por charge; não somar repetidamente. Retirar dados de dispute perde prazo e elegibilidade; retirar refund perde decisão sobre registros; retirar charge perde validação de vínculo, método e base de moeda. Rivais: um refund da cobrança não responde necessariamente à alegação; outro canal pode já ter devolvido dinheiro; inquiry não é chargeback; status sob análise não é vitória. Próximo passo é revisar detalhes no canal Stripe e conferir pertinência de registros, não remediar.
 
-Exemplo: C=10.000, S=7.000, D=6.000 → L=3.000, U=6.000. P/A=0. Caso inverso C=10.000, S=P=A=0, D=6.000 → L=U=T=0; fila normal de disputa, sem sinal de colisão. Refund failed sozinho não muda isso. Gap: página de refund ausente → inconclusive, mesmo S observado já grande. Caso adicional C=10.000, S=0, P=4.000, D=7.000 → L=0, T=1.000, revisão de compromisso pendente, não perda. Só mostrar valor condicional em minor/currency.
+Exemplo: C=10.000 USD minor, S=7.000, D=6.000, deadline em 600s, nenhuma evidência reportada/submetida. prepare_refund_record. Uma disputa de 100 minor sem refund que vence em 60s deve vir antes; review normal da alegação. Uma dispute de 15.000 referindo a charge de 10.000 deve ser examinada sem presumir erro ou perda duplicada. Uma falha refund com failure_reason=charge_for_pending_refund_disputed muda a ação para conciliar status e alegação, não repetir devolução. Páginas ausentes, prazo indefinido de needs_response ou conflito de relógio interrompem ranking; fatos parciais continuam auditáveis.
 
-Fluxo manual: listar disputes, copiar charge IDs, abrir cobranças, paginar refunds e separar status, reconciliar valores e escolher fila; uma planilha sem a chave pode misturar contas ou contar failed. Retirar dispute elimina a colisão; retirar refunds elimina a contraprova; retirar captura elimina limites do principal; portanto as três leituras são necessárias. Opcionais não mudam a triagem primária. Comparação cega: mesmo batch de 1–8 charges/15 disputes, manual/raw recebe todas as páginas, candidato recebe a projeção, mesma política e pergunta; chave cega de ação por charge e intervalos L/U/T. Medir erros de recomendar nova devolução, perda/débito falsos e tratar parcial como zero.
+Comparação cega: mesmas páginas, caso com refund grande mas prazo posterior, caso menor urgente, under_review, prazo ultrapassado, múltiplas disputes da mesma charge, duas bases de moeda, refund falho por disputa, evidência presente mas não submetida. Medir ordem correta, identificação do estado, falsas promessas de recuperação, recomendações automáticas indevidas e custo de preparo. Se apenas ordenar due_by, é wrapper trivial; justificar somente se a revisão de registros altera encaminhamento sem reduzir cobertura. Referências oficiais de semântica: https://docs.stripe.com/disputes/how-disputes-work, https://docs.stripe.com/disputes/responding, https://docs.stripe.com/api/disputes/object, https://docs.stripe.com/refunds e https://docs.stripe.com/api/refunds/object (leitura pública nesta revisão).
 
 ## 6. REV-01/v1 — onde revisar deterioração real após a mistura e quem ainda precisa de investigação (B, prioridade 2)
 
@@ -193,7 +206,7 @@ Operador: on-call de checkout ou especialista de adquirência; durante aumento d
 | Fonte | Natureza | Campos e limites |
 | --- | --- | --- |
 | stripe_card_decline_mix · stripe/authorization_pattern_analysis | Obrigatória etapa 1, direct; GET /v1/charges com created[gte]/[lt], accountWide; tasks/stripe.mjs:71–128. | findings.answer.groups, baseline/recent, recentAtBaselineWeights, commonBrands, excludedCurrency, excludedDecisionOrBrand. Raw id, brand, network_status, created, currency, livemode já selecionados. B: reter charge ID, payment_intent, status e exclusões por janela, sem publicar IDs. Até 500 charges; unknowns não entram no denominador de rede; denominador de cobertura por janela é novo. |
-| stripe_order_recovery · stripe/payment_failure_triage | Obrigatória se etapa 1 sinaliza bandeira; direct; stripe.mjs:159–232. | GET /v1/payment_intents/{id}, GET /v1/charges?payment_intent=...; findings.answer.coverage, recovered, failedOnly, pendingAttempts, inconclusive, orders[].order/outcome/failed/succeeded/pending, commercial, intentCount. Raw charge.id, payment_intent, created, status e intent.id/created/mode. 15 intents/64 charges total; ch_ apenas, vínculo exato. Reusar validação e classificador; para fila desta query reter sequência e verificar sucesso estritamente após a última recusa sinalizada; não confundir com qualquer recuperação antiga. |
+| stripe_order_recovery · stripe/payment_failure_triage | Obrigatória se etapa 1 sinaliza bandeira; direct; stripe.mjs:159–232. | GET /v1/payment_intents/{id}, GET /v1/charges?payment_intent=...; findings.answer.coverage, recovered, failedOnly, pendingAttempts, inconclusive, orders[].order/outcome/failed/succeeded/pending, commercial, intentCount. Raw charge.id, payment_intent, created, status e intent.id/created/mode. Projeção R2 acrescenta currency em charges/intents e PaymentIntent.status/latest_charge (não presentes no resultado de recuperação atual). 15 intents/64 charges total; ch_ apenas, vínculo exato. Reusar validação e classificador; para fila desta query reter sequência e verificar sucesso estritamente após a última recusa sinalizada; não confundir com qualquer recuperação antiga. |
 | stripe_payment_action_progress · stripe/payment_3ds_diagnosis | Opcional após classificação, para uma charge explicitamente selecionada (REV-02). | findings.answer.latestAttempt, currentStatus, milestones[].source/at/stage, returnEvidence, chronologyConflict; GET charge/intent/Events em janela <30d; até 64 eventos. UI opened/returned exige evidência local, latest_charge precisa corresponder. Não inferir abandono a partir de ausência de log. |
 | investigate_payment_failure / Sentry / Cloudflare | Não obrigatórias, complemento já existente. | findings.review.kind=failure_overlap, unit, alsoOutside/outsideOnly/unknownOverlap; Sentry verified event, Cloudflare coverage intervals. Se a hipótese é infra, usar relação temporal com escopo de serviço confirmado; não afirmar causa de recusa. Sem estes apoios, hipótese infra não testada. |
 
@@ -206,7 +219,7 @@ Policy explícita (defaults propostos, não estatística inferencial): minimumAt
 ```text
 para cada janela: filtrar currency; validar account/live e IDs;
    classificar decisões de rede conhecidas em marcas reconhecidas;
-   knownCoverage = conhecidos / todos os Charges da moeda (por janela)
+   knownCoverage = conhecidos / (Charges de cartão da moeda + método desconhecido) por janela; excluir não-cartão confirmado, contar à parte
 para cada marca g comum:
    b_g=dB/nB; r_g=dR/nR
    deltaBps=10000*(r_g-b_g)
@@ -214,28 +227,37 @@ para cada marca g comum:
    flagged = deltaBps>=thresholdBps E excessRecent>=minimumRecentExcess
 recentAtBaselineWeights = Σ(nB_g * r_g)/ΣnB_g
 se falha de comparabilidade: inconclusive
-se nenhuma flagged: not_observed/no_within_brand_signal, ação monitor_mix
+se nenhuma flagged: not_observed/no_within_brand_signal, ação monitor_no_flagged_brand
 # se flagged:
    tela: marcas sinalizadas, excesso e taxa padronizada;
    formar conjunto de todas as recusas recentes de marcas flagged;
    cada charge deve possuir intent; resolver conjunto distinto no host
-   validar todos os joins e lista de attempts por intent no mesmo cutoff
+   validar cobertura: count de flaggedDeclines por marca = recent.declines da marca;
+   validar IDs únicos de Charge globalmente, e exatamente uma lista completa por intent
+   cada flagged decline precisa corresponder à Charge failed, mesmo ID/created/intent/moeda;
+   todas as attempts de uma intent devem ter moeda/conta/live do recorte
    nenhuma tentativa de rede fora da população pode ser imputada
    se intent aparece em duas marcas flagged: atribuição ambígua; abster ranking
    para cada intent:
       L = último created entre as recusas recentes flagged
-      success posterior estrito a L e sem pending/estado contraditório => recovered
-      nenhum success posterior, falhas coerentes e nenhuma pending => failed_only
-      empate no segundo, pending, success seguido de falha contraditória => unresolved
+      latest_charge deve identificar uma attempt de timestamp máximo;
+      se máximo empata com status contraditório ou latest inválido: unresolved
+      se status atual succeeded, única Charge succeeded é latest e created>L,
+         nenhuma pending ou conflito => recovered (observado no Stripe; não settlement)
+      se status atual requires_payment_method/canceled, latest é failed,
+         nenhuma succeeded ou pending => failed_only (não recomendar retry)
+      requires_action/confirmation/processing/capture, pendência, sucesso anterior
+         seguido de falha ou divergência status/latest => unresolved
+      sucesso e última recusa no mesmo segundo => inconclusive/clock_conflict
    se unresolved: inconclusive para ranking final, mostrar contagens
    se failed_only>0: review_unrecovered (marcas por intents failed_only desc,
         excessRecent desc, marca asc; mostrar empates)
    se todas recovered: monitor_network (não apagar deterioração de rede)
 ```
 
-Output específico: screen={baselineRate,recentRate,adjustedRate,commonCoverage,brands:[brand,nB,dB,nR,dR,deltaBps,excessRecent,flagged]}, queue={unit:"payment_intent",cutoff,maturitySeconds,selectedIntents,recovered,failedOnly,unresolved,byBrand,rows:[intent,brand,flaggedChargeAliases,lastDecline,successAfter,ageSeconds,outcome]}; if no queue, null e razão; screenAction=review_network_brand para marcas sinalizadas, com flaggedBrands listadas, ou monitor_mix quando nenhuma. screenAction é uma triagem condicional, não substitui action final. raw status succeeded não prova captura, e não há revenueRecoverable. Os casos usam grupos agregados apenas como projeção sintética mínima; nos casos de fila também fornecem todos os IDs de recusas flagged e o conjunto de attempts por intent. Contrato público atual não aceita essas entradas.
+Output específico: screen={baselineRate,recentRate,adjustedRate,commonCoverage,brands:[brand,nB,dB,nR,dR,deltaBps,excessRecent,flagged]}, queue={unit:"payment_intent",cutoff,maturitySeconds,selectedIntents,recovered,failedOnly,unresolved,byBrand,rows:[intent,brand,flaggedChargeAliases,lastDecline,successAfter,ageSeconds,outcome]}; if no queue, null e razão; screenAction=review_network_brand para marcas sinalizadas, com flaggedBrands listadas, ou monitor_no_flagged_brand quando nenhuma. screenAction é uma triagem condicional, não substitui action final. raw status succeeded não prova captura, e não há revenueRecoverable. Os casos usam grupos agregados apenas como projeção sintética mínima; nos casos de fila também fornecem todos os IDs de recusas flagged e o conjunto de attempts por intent. Contrato público atual não aceita essas entradas.
 
-Contraprova: a taxa bruta aumenta com mix, mas nenhuma marca piora → monitor_mix. Outra: A piora como no controle 2, ambas as intents sinalizadas se recuperam → monitor_network em vez de fila de falhas pendentes; não se conclui que a piora foi inofensiva. Se uma única intent se recuperou e outra não foi lida, final inconclusive, screen continua “A” com escopo. Se perda de dados afetar a seleção de marcas, nem screen pode ser classificada. Se duas marcas por intent, não contar intent duas vezes. Rival infra/3DS: Sentry/Cloudflare e Events são verificações opcionais posteriores; sem app logs, abrir checkout trace, não dizer que cliente não voltou.
+Contraprova: a taxa bruta aumenta com mix, mas nenhuma marca piora → monitor_no_flagged_brand. Outra: A piora como no controle 2, ambas as intents sinalizadas se recuperam → monitor_network em vez de fila de falhas pendentes; não se conclui que a piora foi inofensiva. Se uma única intent se recuperou e outra não foi lida, final inconclusive, screen continua “A” com escopo. Se perda de dados afetar a seleção de marcas, nem screen pode ser classificada. Se duas marcas por intent, não contar intent duas vezes. Rival infra/3DS: Sentry/Cloudflare e Events são verificações opcionais posteriores; sem app logs, abrir checkout trace, não dizer que cliente não voltou.
 
 Exemplo humano: “A taxa foi de 5% a 22%; com o mix anterior, 13%. A piorou 10 pp, B não piorou. Das duas intents ligadas às recusas sinalizadas em A, uma se recuperou e uma segue sem sucesso registrado ao cutoff. Revise a segunda primeiro; isso não é USD perdido nem prova defeito de autenticação.” Evidências: groups[].baseline/recent, Charge.outcome/network_status+created, joins payment_intent e charge status/created, coverage. Sem fonte de recuperação, apenas primeira frase/triagem e abstenção final. Remover mix induz revisar B pelo volume; remover recuperação induz abrir casos já recuperados. Manual: exportar/consultar charges, pivot de marcas, contrafactual de pesos, juntar cada intent e paginar tentativas; especialista precisa tratar relógio/status/mode. Comparação cega deve incluir Simpson, mistura de intents/brands, limites e empate temporal, medir erro de atribuição e contagem, não só tokens.
 
@@ -247,24 +269,28 @@ Usuário: billing engineer, suporte B2B, product ops, após um lote de mudança 
 
 | Fonte | Natureza e campos | Adaptação |
 | --- | --- | --- |
-| stripe_first_regular_price · stripe/price_migration_verifier | Obrigatória, hybrid API + plano do host; tasks/stripe.mjs:489–590. GET /v1/invoices?subscription, /v1/invoices/{id}/lines. findings.answer.items[].item,at,candidates,expectedMinor,observedPrice,differenceMinor,result; excluded[].reason, scan.complete/through. Raw invoice.parent.subscription_details.subscription, status/status_transitions.finalized_at, line.id/invoice/currency/subtotal, parent.subscription_item_details.{subscription,subscription_item,proration}, pricing.price_details.price. | Reter referência item/sub/invoice/line no host; limite 24 invoices por subscription, 96 linhas total no composto; não usar scan incompleto. Sem proration, impostos, descontos, tier/metered ou decimal; plano fixed unitMinor*quantity. Invoices draft/void não selecionáveis. ResumeInvoices só leitura futura com cutoff congelado, não mascarar incomplete. |
+| stripe_first_regular_price · stripe/price_migration_verifier | Obrigatória, hybrid API + plano do host; tasks/stripe.mjs:489–590. GET /v1/invoices?subscription, /v1/invoices/{id}/lines. findings.answer.items[].item,at,candidates,expectedMinor,observedPrice,differenceMinor,result; excluded[].reason, scan.complete/through. Raw invoice.parent.subscription_details.subscription, status/status_transitions.finalized_at, line.id/invoice/currency/subtotal, parent.subscription_item_details.{subscription,subscription_item,proration}, pricing.price_details.price; R2 projeta line.period.start/end (documentado, ausente do coletor atual). | Reter referência item/sub/invoice/line no host; limite 24 invoices por subscription, 96 linhas total no composto; não usar scan incompleto. Sem proration, impostos, descontos, tier/metered ou decimal; plano fixed unitMinor*quantity. Não reutilizar filtro de finalização como identificação de período: coletar linhas pertinentes inclusive se finalizadas antes de changeAt; custo adicional pode estourar limite, sem conclusão nesse caso. Invoices draft/void não selecionáveis. ResumeInvoices só leitura futura com cutoff congelado, não mascarar incomplete. |
 | stripe_entitlement_gaps · stripe/entitlement_rollout_verifier | Obrigatória direct, stripe.mjs:425–510. GET /v1/prices/{price}; /v1/products/{product}/features; /v1/subscriptions?price&customer&status=active; /v1/entitlements/active_entitlements?customer. findings.answer.status,issues,recipients[].recipient/subscriptionIds/result/reason,eligible,comparable,confirmedAbsent,unknown. | Verificar preço→produto→feature ID exato, sub.customer, items.data[0].id, price.id, product e sub.id; preservar vínculo nativo entre invoice item e subscription ativa alvo. 14 customers, 64 single-item subscriptions, até 100 features/entitlements; reduzir piloto para 4 recipients e 4 subscriptions, 1 item cada. |
-| Manifesto independente | Obrigatório host local (config, não extrato financeiro). | expected customer/sub/item, targetPrice/unitMinor/quantity/changeAt, expectedEntitlementAt (inclui rollout/billing-cycle policy), featureId. Não inferir horário/quantidade/grant do resultado observado. |
+| Manifesto independente | Obrigatório host local (config, não extrato financeiro). | expected customer/sub/item, targetPrice/unitMinor/quantity/changeAt, targetPeriodStart/targetPeriodEnd, expectedInvoiceFinalizedBy, expectedEntitlementAt (inclui rollout/billing-cycle policy), featureId. Não inferir horário/quantidade/grant do resultado observado. |
 | Relato/telemetria de acesso no app | Opcional, independente. | Identidade app→customer autorizada, feature e instante. Sem ele, “Stripe conforme” não é app saudável. Sentry/Supabase atuais não projetam direito de acesso nem ledger do produto. Sem permissão, não consultar tabelas. |
 
 Permissões: read invoices, invoice lines, subscriptions, prices, products/product features e active entitlements. Host explicitamente seleciona price/feature e os clientes do manifesto. Max 4 subscriptions/4 customers, 1 item por subscription, até 24 invoices cada, 96 linhas agregadas, 32 GETs/60s compostos. Entitlements podem ser lidos uma vez por cliente, produto/feature uma vez; não alargar para toda a base. Pode exigir lotes menores. Snapshot atual; expectedEntitlementAt <= observedAt para comparar. Nunca dizer que ausência atual existia no momento do primeiro billing; os dois relógios são diferentes. Uma assinatura fora de target ativo fica unknown/ineligible, não absent.
 
 ### 7.2 Regra
 
-Entrada: manifest[{customer,subscription,item,changeAt,targetPrice,unitMinor,quantity,feature,expectedEntitlementAt}], rows de invoice finalizadas e line regular/adjustment, activeSub e entitlement evidence. Exigir única subscription/item ativa no preço alvo e customer/feature match; várias subscriptions no mesmo cliente não autorizam atribuir entitlement a uma assinatura diferente; v1 exige um único item alvo e um vínculo inequívoco por destinatário, demais grants explicitamente não usados para negar ausência. Usar primeiro regular por item com finalized_at >= changeAt e <= observedAt; empate temporal e unknown type antes/igual invalidam escolha. Não incluir proration, later ou before. expected=unitMinor*quantity; difference=observedSubtotal−expected (subtotal antes de taxes/discounts, não invoice total nem pago). wrong_price mesmo se difference=0. Para entitlement, só comparar depois do prazo de elegibilidade explicitado pelo manifesto e com mapping e páginas completas. A ausência Stripe é contraditada por feature present; status de pagamento ou app access não inferidos.
+Entrada: manifest[{customer,subscription,item,changeAt,targetPrice,unitMinor,quantity,feature,expectedEntitlementAt}], rows de invoice finalizadas e line regular/adjustment, activeSub e entitlement evidence. Exigir única subscription/item ativa no preço alvo e customer/feature match; várias subscriptions no mesmo cliente não autorizam atribuir entitlement a uma assinatura diferente; v1 exige um único item alvo e um vínculo inequívoco por destinatário, demais grants explicitamente não usados para negar ausência. Usar a primeira linha regular inequívoca do período-alvo explicitamente aprovado no manifesto, não a primeira fatura finalizada após changeAt. Exigir targetPeriodStart>=changeAt, targetPeriodEnd>targetPeriodStart e observedAt>=expectedInvoiceFinalizedBy. Usar igualdade dos endpoints reportados de line.period (não deduzir datas do timestamp da fatura). Excluir períodos disjuntos, ajustes e faturas draft/void. Período parcial/cruzado, tipo desconhecido ou período ausente em linha relevante, múltiplas regulares no mesmo período (mesmo com finalizações distintas) ou linha-alvo finalizada antes da mudança -> abstenção; não adivinhar qual é a cobrança esperada. Ausência após prazo em scan completo é no_regular_line, não subtotal zero. Não confundir período de serviço com reconhecimento de receita. expected=unitMinor*quantity; difference=observedSubtotal−expected (subtotal antes de taxes/discounts, não invoice total nem pago). wrong_price mesmo se difference=0. Para entitlement, só comparar depois do prazo de elegibilidade explicitado pelo manifesto e com mapping e páginas completas. A ausência Stripe é contraditada por feature present; presence é do customer e pode advir de outro produto, não prova que o preço migrado concedeu a feature. Se a lista completa de features do produto não inclui a feature esperada pelo manifesto, classificar configuração divergente (mapping_missing), não ausência de acesso. Este caso requer adaptação do collector atual, que aborta quando o attachment não confere. Manter leitura de entitlements completa para distinguir configuração de acesso reportado. Status de pagamento ou app access não inferidos.
 
 ```text
 para cada vínculo do manifesto:
   verificar scope e identidade ativa no target
-  se scan incompleto ou primeira regular missing/ambiguous/unknown_price: abster
-  B = primeira.price != target OU primeira.subtotal != unitMinor*qty
+  se scan incompleto ou observedAt<expectedInvoiceFinalizedBy: abster
+  selecionar regular de item/sub no período exato manifestado, após changeAt;
+    zero candidatas -> no_regular_line;
+    múltiplas, períodos conflitantes, tipo ou price desconhecido -> abster
+  B = regular.price != target OU regular.subtotal != unitMinor*qty
   se observedAt < expectedEntitlementAt ou lookup incompleto: abster
-  E = feature alvo não aparece na lista completa de active entitlements
+  E = feature esperada ausente do mapping completo (mapping_missing)
+      OU feature não aparece na lista completa de active entitlements
   B && E => review_billing_and_entitlement
   B && !E => review_billing
   !B && E => review_entitlement
@@ -273,7 +299,7 @@ ranking: ambos primeiro, depois billing (abs subtotal diff desc), entitlement,
   fora Stripe; empate por alias, sem comparar diferença subtotal com perda
 ```
 
-Se qualquer vínculo obrigatório inconclusivo, não produzir ranking do lote; reter linhas completas como evidência parcial. Inconclusive não apaga fato observado isoladamente. Output rows: customer,subscription,item,line,finalizedAt,expectedMinor,observedSubtotalMinor,differenceMinor,priceMatch,entitlementState,entitlementObservedAt,expectedEntitlementAt,action. Para lote, observed se alguma discrepância; not_observed se todos comparáveis e conformes (action=verify_outside_stripe). No eligible: inconclusive/no_eligible. IDs do output atual usam namespaces/prefixos diferentes; join é interno em native keys, não igualdade textual de hashes. Rival: first invoice pode conter ajuste legítimo ou preço variável, ou feature ainda em rollout. Excluir proration/late, restringir plano fixo, checar prazo independente e grant atual. Mudança de preço não prova causa da ausência. Extrato não necessário, não substitui plano.
+Se qualquer vínculo obrigatório inconclusivo, não produzir ranking do lote; reter linhas completas como evidência parcial. Inconclusive não apaga fato observado isoladamente. Output rows: customer,subscription,item,line,finalizedAt,targetPeriodStart,targetPeriodEnd,expectedInvoiceFinalizedBy,expectedMinor,observedSubtotalMinor,differenceMinor,priceMatch,productFeatureMappingState,entitlementState,entitlementObservedAt,expectedEntitlementAt,action. Para lote, observed se alguma discrepância; not_observed se todos comparáveis e conformes (action=verify_outside_stripe). No eligible: inconclusive/no_eligible. IDs do output atual usam namespaces/prefixos diferentes; join é interno em native keys, não igualdade textual de hashes. Rival: first invoice pode conter ajuste legítimo ou preço variável, ou feature ainda em rollout. Excluir proration/late, restringir plano fixo, checar prazo independente e grant atual. Mudança de preço não prova causa da ausência. Extrato não necessário, não substitui plano.
 
 Exemplo: “O primeiro subtotal regular foi USD 20, como previsto, mas o entitlement F não consta na lista completa do cliente elegível após o prazo de rollout. Encaminhe para provisionamento Stripe. Isso não demonstra falha de login nem que a feature estava ausente na data da fatura.” Inverso: subtotal 18 vs 20, feature presente → billing. Lacuna: timeout na lista de entitlements → não escolher entre ambos; mostrar divergência billing isolada se conhecida. Manual: comparar manifesto, abrir subscription e invoices, localizar primeira regular e excluir ajustes; verificar product feature e entitlement por customer; sem join correto, pode usar outro item. Ambas as fontes mudam a ação (teste de ablação em casos.json); app logs opcionais só ajudam hipótese fora de Stripe. Comparação cega por item, incluir mesma hora/duas linhas, proration, missing, rollout ainda dentro do prazo, customer diferente. Medir roteamento errado, falsa cobrança paga e falsa falta de acesso.
 
@@ -289,7 +315,7 @@ Usuário: risk operations e financeiro, revisão semanal/mensal de processo de t
 
 ### 8.2 Regra
 
-Policy host: leadSeconds=600 (operacional, não limiar de prevenção); minimumDecidedPerGroup=3; concentrationGapBps=2000; minLostMinor=100 (valor sintético; escolher explicitamente por moeda e negócio antes de produção). Coorte criada em [start,end), mesma moeda/mode/conta, observedAt posterior. Para recomendação de foco, exigir todos os selecionados com resultado won/lost, valor positivo, warnings completos; abertas e other/no_history/conflict bloqueiam recomendação, mesmo que perdas decididas possam ser mostradas. Assim evita censura de desfecho por coorte não madura; não usar seleção que só contém perdas. Sem ambos grupos ou denominador, abster. Aviso estritamente anterior à abertura e lead >= threshold classifica suficiente; simultâneo e posterior não. earliest prior determina lead, retenha contagens late/none. Só o earliest de cada disputa, não multiplicar pelo número de warnings.
+Policy host: leadSeconds=600 (operacional, não limiar de prevenção); minimumDecidedPerGroup=3; concentrationGapBps=2000; minLostMinor=100 (valor sintético; escolher explicitamente por moeda e negócio antes de produção). Coorte criada em [start,end), mesma moeda/mode/conta, observedAt posterior. Para recomendação de foco, exigir todos os selecionados com resultado won/lost, valor positivo, warnings completos; abertas e other/no_history/conflict bloqueiam recomendação, mesmo que perdas decididas possam ser mostradas. Assim evita censura de desfecho por coorte não madura; não usar seleção que só contém perdas. Sem ambos grupos ou denominador, abster. Aviso estritamente anterior à abertura e lead >= threshold classifica suficiente; simultâneo e posterior não. earliest prior determina lead, retenha contagens late/none. Só o earliest de cada disputa, não multiplicar pelo número de warnings. Duplicatas dentro de uma lista invalidam a projeção; o mesmo warning pode aparecer em mais de uma dispute da mesma charge apenas com ID, charge e created idênticos. Classificação exclusiva por precedência sufficient > insufficient_lead > simultaneous > after > none.
 
 ```text
 join = uma linha por disputa com outcome atual e earliest warning da mesma charge
@@ -301,15 +327,26 @@ Vw = Σ amount won/lost W; Vn idem N
 se L=0: not_observed/no_observed_loss, ação monitor_no_loss
 sCount = nW/(nW+nN); sLoss=Lw/L
 gapBps = 10000*(sLoss-sCount)
-se L>=minLostMinor e gapBps>=concentrationGapBps:
-    review_warning_workflow
-senão: review_other_segment (não priorizar warning por volume apenas;
-        se L<minLostMinor, monitor_low_materiality)
+se L<minLostMinor: not_observed/low_materiality, monitor_low_materiality
+overrepresented = gapBps>=concentrationGapBps E Lw>=minLostMinor
+absoluteLeader = warning se Lw>Ln, other se Ln>Lw, tie caso contrário
+se overrepresented E absoluteLeader=warning:
+    observed/warning_lost_value_concentrated, review_warning_workflow
+se overrepresented E absoluteLeader!=warning:
+    observed/warning_overrepresented_other_or_equal_value, review_both_segments
+se !overrepresented:
+    not_observed/warning_lost_value_not_concentrated:
+      other -> review_other_segment
+      warning -> review_warning_value (maior valor, sem sobre-representação)
+      tie -> review_both_segments
+# Não escolher o outro segmento só porque a proporção não cruza o limiar.
 ```
 
-Saída: group counts, decidedValue, lostValue, lossRateWithinValue=Lw/Vw e Ln/Vn (denominador explícito), shareOfAllDisputesWithLead, shareOfLostValueWithLead, gapBps; rows dispute,charge,opened,firstPrior,leadSeconds,warningCategory,amountMinor,result, evidence. Valores won/lost não são receita; se warning compartilhado, não declarar soma como valor de charge; não extrapolar da amostra. Contagens de currency excluded, unknown, open. Se current amount não verificável, não preencher com charge amount. Se lista de warnings vazia completa, “sem aviso observado”, não “sem fraude”. Rival: avisos podem se concentrar em disputas maiores, mercado diferente, ou terem sido revisados corretamente; estratificar por valor/razão/canal requer dados adicionais, não causalidade. Um resultado negativo não elimina a utilidade de Radar.
+Saída: group counts, decidedValue, lostValue, lossRateWithinValue=Lw/Vw e Ln/Vn (denominador explícito), shareOfAllDisputesWithLead, shareOfLostValueWithLead, gapBps, absoluteLeader, overrepresented; rows dispute,charge,opened,firstPrior,leadSeconds,warningCategory,amountMinor,result, evidence. Valores won/lost não são receita; se warning compartilhado, não declarar soma como valor de charge; não extrapolar da amostra. Contagens de currency excluded, unknown, open. Se current amount não verificável, não preencher com charge amount. Se lista de warnings vazia completa, “sem aviso observado”, não “sem fraude”. Rival: avisos podem se concentrar em disputas maiores, mercado diferente, ou terem sido revisados corretamente; estratificar por valor/razão/canal requer dados adicionais, não causalidade. Um resultado negativo não elimina a utilidade de Radar.
 
-Exemplo sintético: 3 de 6 disputes tinham lead suficiente; USD 9 de USD 10 de valor perdido está no grupo (90% contra 50% dos casos, gap 40 pp). Revisar a rotina de avisos de maior valor; não afirmar USD 9 recuperáveis. Inverso: grupo tem USD 1 de USD 10 (10% contra 50%); revisar outro segmento. Lacuna: warning lookup negado ou disputa ainda aberta → abstenção global, sem tratar ausência como zero. Manual: cruzar lista de disputes e warnings por charge, calcular lead, selecionar apenas outcomes comparáveis, agregar valores e contar disputas, revisar concentração e contraprova. Remover warning perde alvo de processo; remover portfolio confunde volume com impacto. Comparação cega mede escolha de fila, cálculo de ambos denominadores, duplicatas, lead igual a 600, simultaneous, outcomes abertos e inferência indevida de prevenção.
+A classificação mede somente a coorte de disputes, não a população de pagamentos ou todos os avisos; não estima conversão de aviso em disputa nem eficácia causal. As coberturas variam por rede/método; segmentação e representatividade ficam para estudo futuro.
+
+Exemplo sintético: 3 de 6 disputes tinham lead suficiente; USD 9 de USD 10 de valor perdido está no grupo (90% contra 50% dos casos, gap 40 pp). Revisar a rotina de avisos de maior valor; não afirmar USD 9 recuperáveis. Inverso: grupo tem USD 1 de USD 10 (10% contra 50%); revisar outro segmento. Terceira situação: 9/12 disputas têm lead e 70% da perda está nesse grupo. Apesar de gap=-5 pp, é o maior valor absoluto; não priorizar automaticamente o outro grupo. Se warning for 3/12 e 45% da perda (gap 20 pp), reportar sobre-representação junto ao maior valor absoluto do outro grupo; revisar ambos. Lacuna: warning lookup negado ou disputa ainda aberta → abstenção global, sem tratar ausência como zero. Manual: cruzar lista de disputes e warnings por charge, calcular lead, selecionar apenas outcomes comparáveis, agregar valores e contar disputas, revisar concentração e contraprova. Remover warning perde alvo de processo; remover portfolio confunde volume com impacto. Comparação cega mede escolha de fila, cálculo de ambos denominadores, duplicatas, lead igual a 600, simultaneous, outcomes abertos e inferência indevida de prevenção.
 
 ## 9. Backlog C com critérios de destravamento
 
@@ -329,7 +366,7 @@ Protocolo cego pré-registrado (proposto):
 1. Congelar datasets pequenos e de escala dentro do orçamento, oráculo literal escrito por revisor independente, sem acesso ao resultado do candidato; ao menos 10 pares/candidata após fixtures mínimas, incluir cenários reais sintéticos com mistura de casos, ambiguidades e adversariais. Mesmos dados, mesmos selectors, mesma moeda, mesmas páginas e mesmos cutoffs para A/B.
 2. Braço manual: especialista ou agente com raw MCP e referências de APIs, todos os registros autorizados; braço composto: mesmo perfil/modelo, mesmo tempo/tokens/limites de resposta, sem receber oráculo. Alternar ordem, sessões frescas, sem treino nos casos, duas versões de modelo apenas se repetidas em ambos os braços. Medir manual humano separadamente, não misturar tempo de humano e LLM. Nenhum braço recebe agregados pré-computados que só um deveria calcular, salvo o produto explícito sob teste.
 3. Medir desde escolha/configuração e coleta até decisão: minutos de preparo/operador, requisições API incluindo páginas e tentativas, chamadas MCP, latência p50/p95 (coleta, setup, inferência separadas), input+output tokens totais incluindo tool output, custo se conhecido, cobertura e recusas. Accuracy de action+reason+unidade+IDs+impacto e contraprova; taxa de abstenção correta e incorreta; erros de alto impacto (perda inventada, refund duplicado, falso entitlement/app access, recomendação com escopo/coverage inválidos). Não confundir ausência de token bill com latência/custo zero.
-4. Reportar cada caso e hashes, e comparar ablação: REV-10 sem captura/refunds; REV-01 sem mix/recovery; REV-06 sem cada eixo; REV-04 sem warnings/valor. Exigir que a ação seja de fato diferente em pelo menos um par. Casos com dados incompletos devem manter null/abstenção; sem melhoria material vs raw/manual, não promover. Gate proposto: 100% nos oráculos determinísticos e zero erros críticos em todos os controles adversariais, nenhuma regressão nos 108 diagnósticos/seis investigações, revisão independente, ganho de trabalho manual demonstrado, sem exigir número arbitrário de queries ou promessa de tokens. Medir resultados, intervalos e denominadores; não inventar threshold de produtividade sem medir base. 
+4. Reportar cada caso e hashes, e comparar ablação: REV-10 sem prazo/refunds; REV-01 sem mix/recovery; REV-06 sem cada eixo; REV-04 sem warnings/valor. Exigir que a ação seja de fato diferente em pelo menos um par. Casos com dados incompletos devem manter null/abstenção; sem melhoria material vs raw/manual, não promover. Gate proposto: 100% nos oráculos determinísticos e zero erros críticos em todos os controles adversariais, nenhuma regressão nos 108 diagnósticos/seis investigações, revisão independente, ganho de trabalho manual demonstrado, sem exigir número arbitrário de queries ou promessa de tokens. Medir resultados, intervalos e denominadores; não inventar threshold de produtividade sem medir base. 
 5. Implementação futura apenas depois de seleção e revisão: schemas estritos, mocks GET/cursores/mode/identity/late state, snapshot canonical size, replay/refresh, testes de abstenção, invalid args, duplicate, pagination, rate limit, timeout, stale e conflict, CLI/official MCP SDK smoke e CI Linux; manter fingerprints RC salvo adição opt-in aprovada. Ler docs/tool-standard.md, docs/qualification-workflow.md e gate map. Não atualizar golden só para ficar verde. Live qualification é etapa distinta com sandbox autorizado; não solicitar contas nesta descoberta.
 
 Referência metodológica: benchmarks/decisions/README.md relata 13/15 em ambos os caminhos iniciais (HuGR +18% tokens) e 5/5 vs 3/5 nos cinco follow-ups maiores (HuGR −35% tokens), exploração sintética com um modelo e aquisição excluída. Não transferir esses números para REV. A nova comparação inclui preparação e coleta porque a automação real depende disso.
@@ -347,3 +384,14 @@ Todos os caminhos abaixo relativos ao repositório no commit [92ed4784](https://
 - [Stripe adaptadores de 38 analisadores](https://github.com/gustavomhss/hugr_mcp/blob/92ed4784258da7f15e04cbde9569e37b95de4536/packages/runtime/providers/stripe.mjs); [tarefas Stripe](https://github.com/gustavomhss/hugr_mcp/blob/92ed4784258da7f15e04cbde9569e37b95de4536/packages/runtime/providers/tasks/stripe.mjs); providers/stripe.md, providers/tasks/stripe.md, providers/tasks/index.mjs; [contratos revisados](https://github.com/gustavomhss/hugr_mcp/blob/92ed4784258da7f15e04cbde9569e37b95de4536/packages/runtime/providers/contracts/README.md) e billing.json (inclui referências oficiais e status de revisão); referência Stripe OpenAPI pin bcfd59f49dcac84a84d63d304c62793dff6e5916 indicada no projeto, não certificação de novos campos.
 - [Billing](https://github.com/gustavomhss/hugr_mcp/blob/92ed4784258da7f15e04cbde9569e37b95de4536/packages/runtime/providers/investigation-billing.mjs), [13 sinais](https://github.com/gustavomhss/hugr_mcp/blob/92ed4784258da7f15e04cbde9569e37b95de4536/packages/runtime/providers/investigation-signals.mjs), providers/investigation-review.mjs, providers/investigations.mjs, docs/investigations.md (Anexo A); providers/transport.mjs, docs/public-contract.md.
 - [Estudo de decisões](https://github.com/gustavomhss/hugr_mcp/blob/92ed4784258da7f15e04cbde9569e37b95de4536/benchmarks/decisions/README.md). Os exemplos dos anexos são individuais e sintéticos. Nenhum número desta entrega vem de conta de cliente.
+
+
+## Revisão adversarial R2 (documentação, não implementação)
+
+Base e05d2f53554159fed081b6f98481d9bdcf33c39d. Revisão técnica pelo próprio autor da especificação; não alegamos revisão independente humana ou execução do runtime. Confrontamos semântica com código do projeto e referências públicas Stripe, reformulamos REV-10 para ordenar por prazo real e classificar registros de refund (removidos limites de sobreposição que não podiam ser demonstrados), exigimos status/latest_charge e cobertura exata em REV-01, período de serviço e manifesto explícito em REV-06, distinguimos concentração relativa e valor absoluto em REV-04. Os novos campos não são suportados automaticamente pelos diagnósticos atuais. Documentação pública conferida: https://docs.stripe.com/api/payment_intents/object, https://docs.stripe.com/api/invoice-line-item/object e as fontes de REV-10. A classificação B continua condicional à integração de projeções, schemas oficiais fixados, gates de cobertura, orçamento de leitura e avaliação cega; não se presume retorno em produção. A revisão rejeita qualquer ampliação de escopo, execução de pagamento, disputa, refund ou acesso.
+
+### Recibo da checagem de coerência R2
+
+- 113 cenários sintéticos (34 adicionados à base de 79): REV-10 35, REV-01 28, REV-06 28, REV-04 22.
+- Checagem local efêmera em JavaScript das expectativas parciais declaradas: 112/113 coincidiram na primeira passagem; o caso multiple_open_same_charge divergiu em state/reason. O texto da regra já dava prioridade a needs_response e registrava under_review separadamente. Corrigimos a expectativa, não a regra, e recalculamos individualmente esse caso: coincide. Não houve segunda execução integral. O verificador não integra o runtime ou o repositório.
+- Este é um teste de coerência de especificação escrito pelo mesmo autor, não um oráculo independente, teste de integração, execução de ferramentas, medição de produtividade ou CI. Antes de implementar, congelar e revisar os resultados esperados de forma independente e reproduzir com mocks fiéis ao contrato oficial pinado. Não tratar esses 113 casos como evidência de comportamento do produto.
