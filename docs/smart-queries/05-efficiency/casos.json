@@ -1,0 +1,5545 @@
+{
+  "version": 1,
+  "lane": "EFF",
+  "synthetic": true,
+  "cases": [
+    {
+      "candidate": "EFF-01",
+      "scenario": "control_attributed",
+      "input": {
+        "parent": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "all-regional",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 100000,
+          "afterMinor": 130000,
+          "complete": true
+        },
+        "component": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "rds-exclusive-subset",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 40000,
+          "afterMinor": 58000,
+          "complete": true,
+          "contained": true,
+          "exclusive": true,
+          "componentIdentityStable": true,
+          "roundingToleranceMinor": 0,
+          "signedOffsetsReconciled": true
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "attributed",
+        "reason": "verified_containment_and_periods",
+        "action": "review_identified_component_and_reconcile_residual",
+        "parentDeltaMinor": 30000,
+        "componentDeltaMinor": 18000,
+        "residualBeforeMinor": 60000,
+        "residualAfterMinor": 72000,
+        "residualDeltaMinor": 12000,
+        "shareBps": 6000,
+        "parentState": "observed"
+      }
+    },
+    {
+      "candidate": "EFF-01",
+      "scenario": "control_missing_membership",
+      "input": {
+        "parent": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "all-regional",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 100000,
+          "afterMinor": 130000,
+          "complete": true
+        },
+        "component": {
+          "accountKey": null,
+          "region": "us-east-1",
+          "filterFingerprint": "rds-exclusive-subset",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": null,
+          "end": null,
+          "beforeMinor": 40000,
+          "afterMinor": 58000,
+          "complete": true,
+          "contained": null,
+          "exclusive": true,
+          "componentIdentityStable": true,
+          "roundingToleranceMinor": 0,
+          "signedOffsetsReconciled": true
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "missing_account_period_membership",
+        "action": "verify_account_region_filter_basis_calendar_and_both_periods",
+        "parentDeltaMinor": 30000,
+        "componentDeltaMinor": null,
+        "residualBeforeMinor": null,
+        "residualAfterMinor": null,
+        "residualDeltaMinor": null,
+        "shareBps": null,
+        "parentState": "observed"
+      }
+    },
+    {
+      "candidate": "EFF-01",
+      "scenario": "offset_not_share",
+      "input": {
+        "parent": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "all-regional",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 100000,
+          "afterMinor": 130000,
+          "complete": true
+        },
+        "component": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "rds-exclusive-subset",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 40000,
+          "afterMinor": 75000,
+          "complete": true,
+          "contained": true,
+          "exclusive": true,
+          "componentIdentityStable": true,
+          "roundingToleranceMinor": 0,
+          "signedOffsetsReconciled": true
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "attributed",
+        "reason": "signed_offset_not_participation",
+        "action": "review_component_and_negative_residual_change",
+        "parentDeltaMinor": 30000,
+        "componentDeltaMinor": 35000,
+        "residualBeforeMinor": 60000,
+        "residualAfterMinor": 55000,
+        "residualDeltaMinor": -5000,
+        "shareBps": null,
+        "parentState": "observed"
+      }
+    },
+    {
+      "candidate": "EFF-01",
+      "scenario": "parent_valid_child_estimated",
+      "input": {
+        "parent": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "all-regional",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 100000,
+          "afterMinor": 130000,
+          "complete": true
+        },
+        "component": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "rds-exclusive-subset",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 40000,
+          "afterMinor": 58000,
+          "complete": false,
+          "contained": true,
+          "exclusive": true,
+          "componentIdentityStable": true,
+          "roundingToleranceMinor": 0,
+          "signedOffsetsReconciled": true,
+          "estimated": true
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "component_period_not_complete",
+        "action": "recollect_closed_nonestimated_component_period",
+        "parentDeltaMinor": 30000,
+        "componentDeltaMinor": null,
+        "residualDeltaMinor": null,
+        "shareBps": null,
+        "parentState": "observed"
+      }
+    },
+    {
+      "candidate": "EFF-01",
+      "scenario": "different_calendar",
+      "input": {
+        "parent": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "all-regional",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 100000,
+          "afterMinor": 130000,
+          "complete": true
+        },
+        "component": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "rds-exclusive-subset",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "America/Los_Angeles",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 40000,
+          "afterMinor": 58000,
+          "complete": true,
+          "contained": true,
+          "exclusive": true,
+          "componentIdentityStable": true,
+          "roundingToleranceMinor": 0,
+          "signedOffsetsReconciled": true
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "calendar_mismatch",
+        "action": "match_exact_accounting_windows_without_proration",
+        "parentDeltaMinor": 30000,
+        "componentDeltaMinor": null,
+        "residualDeltaMinor": null,
+        "shareBps": null,
+        "parentState": "observed"
+      }
+    },
+    {
+      "candidate": "EFF-01",
+      "scenario": "zero_parent_delta",
+      "input": {
+        "parent": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "all-regional",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 100000,
+          "afterMinor": 100000,
+          "complete": true
+        },
+        "component": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "rds-exclusive-subset",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 40000,
+          "afterMinor": 58000,
+          "complete": true,
+          "contained": true,
+          "exclusive": true,
+          "componentIdentityStable": true,
+          "roundingToleranceMinor": 0,
+          "signedOffsetsReconciled": true
+        }
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "attributed",
+        "reason": "zero_parent_delta_signed_offset",
+        "action": "review_offset_without_share",
+        "parentDeltaMinor": 0,
+        "componentDeltaMinor": 18000,
+        "residualBeforeMinor": 60000,
+        "residualAfterMinor": 42000,
+        "residualDeltaMinor": -18000,
+        "shareBps": null,
+        "parentState": "not_observed"
+      }
+    },
+    {
+      "candidate": "EFF-01",
+      "scenario": "overlapping_component_membership",
+      "input": {
+        "parent": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "all-regional",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 100000,
+          "afterMinor": 130000,
+          "complete": true
+        },
+        "component": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "rds-exclusive-subset",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 40000,
+          "afterMinor": 58000,
+          "complete": true,
+          "contained": true,
+          "exclusive": false,
+          "componentIdentityStable": true,
+          "roundingToleranceMinor": 0,
+          "signedOffsetsReconciled": true
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "component_overlap",
+        "action": "reconcile_exclusive_line_membership",
+        "parentDeltaMinor": 30000,
+        "residualDeltaMinor": null,
+        "shareBps": null,
+        "parentState": "observed"
+      }
+    },
+    {
+      "candidate": "EFF-01",
+      "scenario": "different_cost_basis",
+      "input": {
+        "parent": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "all-regional",
+          "basis": "unblended_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 100000,
+          "afterMinor": 130000,
+          "complete": true
+        },
+        "component": {
+          "accountKey": "aws-A",
+          "region": "us-east-1",
+          "filterFingerprint": "rds-exclusive-subset",
+          "basis": "amortized_cost",
+          "currency": "USD",
+          "calendar": "UTC",
+          "baselineStart": 1699833600,
+          "start": 1699920000,
+          "end": 1700006400,
+          "beforeMinor": 40000,
+          "afterMinor": 58000,
+          "complete": true,
+          "contained": true,
+          "exclusive": true,
+          "componentIdentityStable": true,
+          "roundingToleranceMinor": 0,
+          "signedOffsetsReconciled": true
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "basis_mismatch",
+        "action": "compare_same_accounting_basis",
+        "parentDeltaMinor": 30000,
+        "residualDeltaMinor": null,
+        "shareBps": null,
+        "parentState": "observed"
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "both_axes_bind",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "review_smaller_plan",
+        "reason": "both_constraints_exceeded",
+        "action": "review_two_workers_and_verify_assumptions",
+        "maxAdditionalWorkers": 2,
+        "recommendedAdditionalWorkers": 2,
+        "baseFits": true,
+        "blockers": [
+          "lambda",
+          "pool-app-client"
+        ],
+        "deficits": {
+          "lambdaSlots": 10,
+          "poolConnections": {
+            "pool-app-client": 15
+          }
+        },
+        "costImpactMinor": null,
+        "limiting": [
+          "lambda",
+          "pool-app-client"
+        ],
+        "alternatives": [
+          {
+            "changeOnly": "lambda",
+            "remainingBlockers": [
+              "pool-app-client"
+            ]
+          },
+          {
+            "changeOnly": "pool-app-client",
+            "remainingBlockers": [
+              "lambda"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "only_execution_binds",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 130,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "review_smaller_plan",
+        "reason": "regional_floor_exceeded",
+        "action": "review_two_workers_or_regional_reservation_plan",
+        "maxAdditionalWorkers": 2,
+        "recommendedAdditionalWorkers": 2,
+        "baseFits": true,
+        "blockers": [
+          "lambda"
+        ],
+        "deficits": {
+          "lambdaSlots": 10,
+          "poolConnections": {
+            "pool-app-client": 0
+          }
+        },
+        "costImpactMinor": null,
+        "limiting": [
+          "lambda"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "only_pool_binds",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 110,
+          "margin": 10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "review_smaller_plan",
+        "reason": "pool_capacity_exceeded",
+        "action": "review_two_workers_or_connection_demand",
+        "maxAdditionalWorkers": 2,
+        "recommendedAdditionalWorkers": 2,
+        "baseFits": true,
+        "blockers": [
+          "pool-app-client"
+        ],
+        "deficits": {
+          "lambdaSlots": 0,
+          "poolConnections": {
+            "pool-app-client": 15
+          }
+        },
+        "costImpactMinor": null,
+        "limiting": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "fits_exactly",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 100,
+          "margin": 0,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 115,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "arithmetically_feasible",
+        "reason": "all_margins_nonnegative_at_requested_count",
+        "action": "review_three_worker_plan_not_deploy",
+        "maxAdditionalWorkers": 3,
+        "recommendedAdditionalWorkers": 3,
+        "baseFits": true,
+        "blockers": [],
+        "deficits": {
+          "lambdaSlots": 0,
+          "poolConnections": {
+            "pool-app-client": 0
+          }
+        },
+        "costImpactMinor": null,
+        "limiting": [
+          "lambda",
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "baseline_already_below_floor",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 60,
+          "margin": -40,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "hold_plan",
+        "reason": "base_floor_already_violated",
+        "action": "review_existing_reservation_before_any_growth",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "baseFits": false,
+        "blockers": [
+          "lambda",
+          "pool-app-client"
+        ],
+        "deficits": {
+          "lambdaSlots": 40,
+          "poolConnections": {
+            "pool-app-client": 15
+          }
+        },
+        "costImpactMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "peak_worse_than_latest",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 110,
+          "margin": 10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 30,
+            "peakUsed": 75,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "review_smaller_plan",
+        "reason": "sampled_peak_is_binding_not_latest_point",
+        "action": "review_one_worker_and_validate_peak_representativeness",
+        "maxAdditionalWorkers": 1,
+        "recommendedAdditionalWorkers": 1,
+        "baseFits": true,
+        "blockers": [
+          "pool-app-client"
+        ],
+        "deficits": {
+          "lambdaSlots": 0,
+          "poolConnections": {
+            "pool-app-client": 30
+          }
+        },
+        "costImpactMinor": null,
+        "limiting": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "zero_used_is_observed",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 110,
+          "margin": 10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 0,
+            "peakUsed": 0,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "arithmetically_feasible",
+        "reason": "observed_zero_not_missing",
+        "action": "review_three_worker_plan",
+        "maxAdditionalWorkers": 4,
+        "recommendedAdditionalWorkers": 3,
+        "baseFits": true,
+        "blockers": [],
+        "deficits": {
+          "lambdaSlots": 0,
+          "poolConnections": {
+            "pool-app-client": 0
+          }
+        },
+        "costImpactMinor": null,
+        "limiting": [
+          "lambda"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "no_positive_increment",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 90,
+            "peakUsed": 90,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "hold_plan",
+        "reason": "pool_has_zero_increment_at_reserve_floor",
+        "action": "review_connection_budget_before_growth",
+        "maxAdditionalWorkers": 0,
+        "recommendedAdditionalWorkers": null,
+        "baseFits": true,
+        "blockers": [
+          "lambda",
+          "pool-app-client"
+        ],
+        "deficits": {
+          "lambdaSlots": 10,
+          "poolConnections": {
+            "pool-app-client": 45
+          }
+        },
+        "costImpactMinor": null,
+        "limiting": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "multiple_pools_minimum_not_sum",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client",
+            "pool-db-server"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 120,
+          "margin": 20,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 145,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          },
+          {
+            "key": "pool-db-server",
+            "pool": "db",
+            "mode": "transaction",
+            "side": "server",
+            "capacity": 80,
+            "usedLatest": 45,
+            "peakUsed": 45,
+            "missingSamples": 0,
+            "reserve": 5,
+            "perReplica": 10,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "arithmetically_feasible",
+        "reason": "all_axes_fit_server_side_binds",
+        "action": "review_three_worker_plan",
+        "maxAdditionalWorkers": 3,
+        "recommendedAdditionalWorkers": 3,
+        "baseFits": true,
+        "blockers": [],
+        "deficits": {
+          "lambdaSlots": 0,
+          "poolConnections": {
+            "pool-app-client": 0,
+            "pool-db-server": 0
+          }
+        },
+        "costImpactMinor": null,
+        "limiting": [
+          "pool-db-server"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "scope_binding_missing",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": null,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "missing_explicit_worker_binding",
+        "action": "verify_approved_plan_links_compute_target_and_pools",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": []
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "pool_scope_mismatch",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": false,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "scope_mismatch",
+        "action": "rebind_only_to_authorized_pool_scope",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "lambda"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "stale_execution",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1699999819,
+          "collectedFrom": 1699999800,
+          "collectedThrough": 1699999820
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "stale",
+        "action": "recollect_regional_reservation_snapshot",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "missing_peak_sample",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 1,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "incomplete_peak_grid",
+        "action": "collect_missing_representative_pool_samples",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "lambda"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "missing_usage_not_zero",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": null,
+            "peakUsed": null,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "missing_usage",
+        "action": "collect_usage_for_selected_pool_side",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "lambda"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "unconfigured_reservation",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": null,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": false,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "unconfigured_reservation_outside_model",
+        "action": "review_reserved_only_plan_without_inferring_dedicated_capacity",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": []
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "execution_unreconciled",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "unreconciled",
+          "complete": false,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "unreconciled_reservations",
+        "action": "reconcile_regional_inventory",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "demand_mismatch",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 80,
+          "change": 40,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "plan_observation_conflict",
+        "action": "recompute_from_same_approved_revision",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": []
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "limits_not_stable",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": false,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "capacity_history_unproved",
+        "action": "verify_limits_during_peak_window",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": []
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "clock_skew",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000121,
+            "peakEnd": 1700000121,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1700000001,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "clock_conflict",
+        "action": "verify_source_clocks",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": []
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "pool_api_denied",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": null,
+        "transport": {
+          "pool": "access_denied"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "access_denied",
+        "action": "ask_owner_to_review_existing_authorized_source_not_expand_permissions",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "lambda"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "lambda_incomplete_pages",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": null,
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ],
+        "transport": {
+          "lambda": "incomplete_pages"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "incomplete_pages",
+        "action": "review_complete_scoped_inventory",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "unlisted_selected_pool",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client",
+            "pool-missing"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "missing_required_pool",
+        "action": "reconcile_pool_selection",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "lambda"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "missing_scope",
+      "input": {
+        "scope": null,
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "invalid",
+        "decision": null,
+        "reason": "missing_scope",
+        "action": null,
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "negative_worker_request",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": -1,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "invalid",
+        "decision": null,
+        "reason": "invalid_requested_workers",
+        "action": null,
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "duplicate_pool_key_conflict",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          },
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 80,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ]
+      },
+      "expected": {
+        "state": "invalid",
+        "decision": null,
+        "reason": "duplicate_pool_key_conflict",
+        "action": null,
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "storage_guard_overrides_low_cpu",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A",
+          "B"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11500
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          },
+          {
+            "key": "B",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1700,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50100
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50200
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 12000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "acute_storage_projection_and_low_cpu_review_separate",
+        "action": "verify_current_storage_A_then_review_B",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "storage_first",
+            "thresholdSeconds": {
+              "earliest": 92,
+              "latest": 92
+            },
+            "attributedCostMinor": 18000,
+            "leadTimeAtRisk": true
+          },
+          {
+            "key": "B",
+            "decision": "economic_review",
+            "thresholdSeconds": null,
+            "attributedCostMinor": 12000,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [
+            "A"
+          ],
+          "uncertainty": [],
+          "economic": [
+            "B"
+          ],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "stable_storage_inverts_priority",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A",
+          "B"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12100
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12200
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          },
+          {
+            "key": "B",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1700,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50100
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50200
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 12000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "no_decline_observed_both_low_cpu",
+        "action": "review_A_then_B_without_claiming_savings",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "economic_review",
+            "thresholdSeconds": null,
+            "attributedCostMinor": 18000,
+            "leadTimeAtRisk": null
+          },
+          {
+            "key": "B",
+            "decision": "economic_review",
+            "thresholdSeconds": null,
+            "attributedCostMinor": 12000,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [
+            "A",
+            "B"
+          ],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "variable_decline_straddles_horizon",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11650
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11150
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11100
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "rates_span_horizon",
+        "action": "collect_fresh_storage_buckets_before_cost_review",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "review_storage_uncertainty",
+            "thresholdSeconds": {
+              "earliest": 104,
+              "latest": 1032
+            },
+            "attributedCostMinor": 18000,
+            "leadTimeAtRisk": true
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [
+            "A"
+          ],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "exact_threshold",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10400
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10300
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10240
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "observed_at_threshold",
+        "action": "verify_current_storage_immediately",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "storage_first",
+            "thresholdSeconds": {
+              "earliest": 0,
+              "latest": 0
+            },
+            "attributedCostMinor": 18000,
+            "leadTimeAtRisk": true
+          }
+        ],
+        "queues": {
+          "storage": [
+            "A"
+          ],
+          "uncertainty": [],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "slow_decline_outside_horizon",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 15000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 14900
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 14800
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "conditional_crossing_beyond_short_horizon",
+        "action": "review_cost_with_storage_monitoring_not_long_term_prediction",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "economic_review",
+            "thresholdSeconds": {
+              "earliest": 2736,
+              "latest": 2736
+            },
+            "attributedCostMinor": 18000,
+            "leadTimeAtRisk": false
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [
+            "A"
+          ],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "alternating_storage_trend",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10800
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10900
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "nonmonotonic_trend",
+        "action": "collect_fresh_storage_buckets",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "review_storage_uncertainty",
+            "thresholdSeconds": null,
+            "attributedCostMinor": 18000,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [
+            "A"
+          ],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "observed_zero_cpu_not_missing",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 0,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 10000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "complete_zero_cpu_observed",
+        "action": "verify_peaks_and_other_resource_dimensions",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "economic_review",
+            "thresholdSeconds": null,
+            "attributedCostMinor": 10000,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [
+            "A"
+          ],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "high_cpu_not_low_usage_signal",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 2001,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 10000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "cpu_above_policy_threshold",
+        "action": "do_not_select_on_low_cpu_basis",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "no_low_cpu_signal",
+            "thresholdSeconds": null,
+            "attributedCostMinor": 10000,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [],
+          "noLowCpu": [
+            "A"
+          ],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "low_cpu_equality",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 2000,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 10000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "cpu_equal_to_inclusive_threshold",
+        "action": "review_other_dimensions",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "economic_review",
+            "thresholdSeconds": null,
+            "attributedCostMinor": 10000,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [
+            "A"
+          ],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "usage_only_without_billing",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A",
+          "B"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11500
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11000
+                }
+              ]
+            },
+            "cost": null,
+            "flags": []
+          },
+          {
+            "key": "B",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1700,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50100
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50200
+                }
+              ]
+            },
+            "cost": null,
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "mandatory_operational_data_complete_cost_unavailable",
+        "action": "verify_A_then_review_B_without_monetary_rank",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "storage_first",
+            "thresholdSeconds": {
+              "earliest": 92,
+              "latest": 92
+            },
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": true
+          },
+          {
+            "key": "B",
+            "decision": "economic_review",
+            "thresholdSeconds": null,
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [
+            "A"
+          ],
+          "uncertainty": [],
+          "economic": [
+            "B"
+          ],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "unavailable",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "partial_cost_does_not_force_rank",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A",
+          "B"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          },
+          {
+            "key": "B",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1700,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50100
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50200
+                }
+              ]
+            },
+            "cost": null,
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "economic_cost_comparison_incomplete",
+        "action": "show_known_cost_and_separate_technical_queue",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "economic_review",
+            "thresholdSeconds": null,
+            "attributedCostMinor": 18000,
+            "leadTimeAtRisk": null
+          },
+          {
+            "key": "B",
+            "decision": "economic_review",
+            "thresholdSeconds": null,
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [
+            "A",
+            "B"
+          ],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "partial",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "cost_tag_conflict",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 50000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": false
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "cost_attribution_unproved",
+        "action": "review_identity_and_tag_coverage_no_monetary_rank",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "economic_review",
+            "thresholdSeconds": null,
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [
+            "A"
+          ],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "unavailable",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "missing_minute",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12000
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "missing_storage_sample",
+        "action": "collect_complete_three_minute_series",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "inconclusive",
+            "thresholdSeconds": null,
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": [
+            "A"
+          ]
+        },
+        "monetaryRank": "unavailable",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "identity_replaced",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": false,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11500
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "identity_mismatch",
+        "action": "verify_immutable_resource_identity",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "inconclusive",
+            "thresholdSeconds": null,
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": [
+            "A"
+          ]
+        },
+        "monetaryRank": "unavailable",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "stale_storage",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000221,
+          "observedAt": 1700000221,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11500
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "stale_storage",
+        "action": "recollect_fresh_storage",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "inconclusive",
+            "thresholdSeconds": null,
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": [
+            "A"
+          ]
+        },
+        "monetaryRank": "unavailable",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "cpu_missing_storage_threshold_witness",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": null,
+              "complete": false,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10400
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10300
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10240
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "missing_cpu_with_independent_storage_witness",
+        "action": "verify_storage_now_and_collect_cpu_before_economic_decision",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "inconclusive",
+            "thresholdSeconds": null,
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": [
+            "A"
+          ]
+        },
+        "monetaryRank": "unavailable",
+        "savingsMinor": null,
+        "observedBlockers": [
+          {
+            "key": "A",
+            "kind": "storage_threshold_observed",
+            "freeMiB": 10240,
+            "capacityMiB": 102400
+          }
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "capacity_changed",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 204800,
+                  "freeMiB": 11500
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "capacity_not_stable",
+        "action": "recollect_after_confirmed_configuration_stability",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "inconclusive",
+            "thresholdSeconds": null,
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": [
+            "A"
+          ]
+        },
+        "monetaryRank": "unavailable",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "required_storage_timeout",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": null,
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ],
+        "transport": {
+          "storage": "timeout"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "timeout",
+        "action": "review_timeout_without_automatic_retry",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "inconclusive",
+            "thresholdSeconds": null,
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": [
+            "A"
+          ]
+        },
+        "monetaryRank": "unavailable",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "cpu_day_too_old",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699660800,
+              "periodEnd": 1699747200
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11500
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "stale_cpu_day",
+        "action": "select_recent_closed_cpu_day",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "inconclusive",
+            "thresholdSeconds": null,
+            "attributedCostMinor": null,
+            "leadTimeAtRisk": null
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": [
+            "A"
+          ]
+        },
+        "monetaryRank": "unavailable",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "invalid_free_exceeds_capacity",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11500
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 102401
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "invalid",
+        "decision": null,
+        "reason": "invalid_storage_measurement",
+        "action": null,
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "invalid_threshold",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 100,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 120,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 12000
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11500
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 11000
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "invalid",
+        "decision": null,
+        "reason": "invalid_threshold_policy",
+        "action": null,
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-04",
+      "scenario": "balanced_ledgers_broken_handoff",
+      "input": {
+        "before": {
+          "opening": 10,
+          "admitted": 8,
+          "completed": 6,
+          "otherTerminal": 0,
+          "closing": 12,
+          "complete": true
+        },
+        "after": {
+          "opening": 9,
+          "admitted": 8,
+          "completed": 6,
+          "otherTerminal": 0,
+          "closing": 11,
+          "complete": true
+        },
+        "identityCheck": "totals_only",
+        "costMinor": 1000
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "handoff_and_unit_identity_unproved",
+        "action": "reconcile_boundary_and_unique_terminal_units",
+        "beforeResidual": 0,
+        "afterResidual": 0,
+        "boundaryDifference": 3,
+        "costPerUnitMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-04",
+      "scenario": "zero_valid_units",
+      "input": {
+        "workCompleted": 0,
+        "complete": true,
+        "costMinor": 1000,
+        "currency": "USD",
+        "costScopeProof": true
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "zero_denominator",
+        "action": "review_idle_cost_without_dividing_by_zero",
+        "costPerUnitMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-10",
+      "scenario": "cost_grows_work_grows_but_unmapped",
+      "input": {
+        "beforeMinor": 100000,
+        "afterMinor": 130000,
+        "beforeWork": 1000,
+        "afterWork": 1300,
+        "workIdentityProof": false,
+        "costScopeProof": null
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "unproved_denominator_and_cost_binding",
+        "action": "obtain_unique_completed_units_and_cost_scope",
+        "volumeDeltaMinor": null,
+        "intensityDeltaMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-06",
+      "scenario": "stable_total_same_capture_not_trend",
+      "input": {
+        "at": 1700000120,
+        "expectedBytes": [
+          100,
+          100
+        ],
+        "observedBytes": [
+          90,
+          110
+        ],
+        "sameInstant": true,
+        "partitionLimits": null
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "no_temporal_series_or_limits",
+        "action": "collect_stable_partition_history_and_capacity_limits",
+        "totalDifferenceBytes": 0,
+        "partitionDifferencesBytes": [
+          -10,
+          10
+        ],
+        "projectedExhaustion": null
+      }
+    },
+    {
+      "candidate": "EFF-08",
+      "scenario": "unlinked_current_exception_and_control",
+      "input": {
+        "control": {
+          "key": "C",
+          "state": "persistent_deviation",
+          "policyRevision": "v2"
+        },
+        "exception": {
+          "key": "E",
+          "approval": "current",
+          "owner": "ops",
+          "expiresAt": 1700000720
+        },
+        "planId": "P",
+        "link": null
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "missing_control_exception_plan_binding",
+        "action": "verify_versioned_authorized_obligation_link",
+        "planBlocked": null
+      }
+    },
+    {
+      "candidate": "EFF-08",
+      "scenario": "policy_requirement_change_not_config_change",
+      "input": {
+        "control": {
+          "key": "C",
+          "before": {
+            "observed": false,
+            "required": true,
+            "policy": "v1"
+          },
+          "after": {
+            "observed": false,
+            "required": false,
+            "policy": "v2"
+          },
+          "resolution": "requirement_changed"
+        },
+        "link": null
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "control_resolved_but_plan_binding_missing",
+        "action": "do_not_claim_config_remediation_verify_plan_scope",
+        "controlDifferenceResolved": true,
+        "configurationChanged": false,
+        "planBlocked": null
+      }
+    },
+    {
+      "candidate": "EFF-11",
+      "scenario": "path_not_failover_capacity",
+      "input": {
+        "dependencyPath": [
+          "A",
+          "B"
+        ],
+        "regionalReservedHeadroom": 20,
+        "failureDemand": null,
+        "incrementalPrices": null
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "missing_failure_topology_demand_and_pricing",
+        "action": "obtain_authorized_failure_model_and_incremental_cost",
+        "failoverCapacity": null,
+        "costImpactMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "lambda_fault_not_configured",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": null,
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ],
+        "transport": {
+          "lambda": "not_configured"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "not_configured",
+        "action": "inspect_scoped_collection_failure_no_automatic_retry",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "lambda_fault_not_found",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": null,
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ],
+        "transport": {
+          "lambda": "not_found"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "not_found",
+        "action": "inspect_scoped_collection_failure_no_automatic_retry",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "lambda_fault_rate_limited",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": null,
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ],
+        "transport": {
+          "lambda": "rate_limited"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "rate_limited",
+        "action": "inspect_scoped_collection_failure_no_automatic_retry",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "lambda_fault_timeout",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": null,
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ],
+        "transport": {
+          "lambda": "timeout"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "timeout",
+        "action": "inspect_scoped_collection_failure_no_automatic_retry",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "lambda_fault_read_limit",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": null,
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ],
+        "transport": {
+          "lambda": "read_limit"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "read_limit",
+        "action": "inspect_scoped_collection_failure_no_automatic_retry",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "lambda_fault_response_too_large",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": null,
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ],
+        "transport": {
+          "lambda": "response_too_large"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "response_too_large",
+        "action": "inspect_scoped_collection_failure_no_automatic_retry",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "lambda_fault_invalid_response",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": null,
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ],
+        "transport": {
+          "lambda": "invalid_response"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "invalid_response",
+        "action": "inspect_scoped_collection_failure_no_automatic_retry",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "lambda_fault_upstream_failed",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": null,
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ],
+        "transport": {
+          "lambda": "upstream_failed"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "upstream_failed",
+        "action": "inspect_scoped_collection_failure_no_automatic_retry",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "lambda_fault_invalid_observation",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": null,
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115
+          }
+        ],
+        "transport": {
+          "lambda": "invalid_observation"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "invalid_observation",
+        "action": "inspect_scoped_collection_failure_no_automatic_retry",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    }
+  ]
+}
