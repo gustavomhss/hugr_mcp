@@ -34,6 +34,7 @@ const runtimeSources = new Set([
   "candidates/operational-decisions.ts",
 ].map(path => "packages/runtime/src/" + path));
 const providerSources = new Set([
+  "composition/expanded", "composition/semantic", "composition/review", "composition/sets", "composition/hypotheses",
   "checkout-live", "composition/deep", "composition/v2", "composition/contracts", "composition/planner", "composition/catalog", "composition/index", "query-history",
   "coincidence",
   "recipes",
@@ -475,7 +476,7 @@ export async function checkExperimental(directory) {
     assert.equal(studioExtra.length, 0);
     assert.deepEqual(studio, { offlineInstall: true, npxStudio: true, sourceParity: true,
       missingCredentialsBlocked: true, simulatedChange: -17, reviewConsumed: true,
-      persistedMcp: true, agentTemplates: 24, deepTemplates: 15, demand: true, fixedPlan: true, history: true });
+      persistedMcp: true, agentTemplates: 24, deepTemplates: 15, expandedTemplates: 8, semanticContracts: 7, reviewed: true, demand: true, fixedPlan: true, history: true });
 
     stage = "release-intelligence";
     const [releaseIntelligence,...releaseExtra] = await runSmoke("release-intelligence-smoke.mjs",[launcher],temp,{timeout:120_000});

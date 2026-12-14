@@ -155,9 +155,11 @@ async function queryChecks(launcher, sample, { live, custom }) {
   const catalog = await terminal("--query-catalog");
   assert.equal(catalog.studio.length, 8);
   assert.equal(catalog.compositions.filter(t => t.plan.version === 1).length, 24);
-  assert.equal(catalog.compositions.filter(t => t.plan.version === 2).length, 15);
-  assert.equal(catalog.compositions.length, 39);
-  assert.equal(new Set(catalog.questions.map(item => item.id)).size, 47);
+  assert.equal(catalog.compositions.filter(t => t.plan.version === 2).length, 23);
+  assert.equal(catalog.compositions.filter(t => t.plan.linked).length, 23);
+  assert.equal(catalog.semantic.length, 7);
+  assert.equal(catalog.compositions.length, 47);
+  assert.equal(new Set(catalog.questions.map(item => item.id)).size, 55);
   assert.equal((await terminal("--query-demo", "checkout_overlap")).synthetic, true);
   assert.deepEqual(await terminal("--query-list"), [
     { id: "build_stage", kind: "composition", requiresSelection: true },
@@ -188,6 +190,30 @@ async function queryChecks(launcher, sample, { live, custom }) {
   assert.equal(history.runs[1].result.delta, demo.delta);
   assert.equal(second.comparison.changeInDelta, 0);
 
+  const examples = join(runtime, "examples");
+  const portable = join(examples, "semantic-orders.json");
+  const host = join(examples, "recipes/orders.host.json");
+  const pricePlan = await terminal("--query-plan", host, portable);
+  const price = await terminal("--query-execute", portable, host);
+  assert.equal(price.recipeSha256, pricePlan.recipeSha256);
+  assert.equal(price.delta, 1100);
+  assert.equal(price.currency, "BRL");
+  assert.equal(price.synthetic, true);
+  const reviewed = join(examples, "reviewed-build.json");
+  const templateName = "release_policy_review";
+  const reviewPlan = await terminal("--query-plan", reviewed, templateName);
+  assert.equal(reviewPlan.requiredReviews.length, 3);
+  assert.deepEqual(reviewPlan.missingReviews, []);
+  await clientSession({ command: process.execPath, args: [launcher, "--compose-demand", reviewed, "0"] },
+    async (names, call) => {
+      const preview = await call("smart_query_plan", { template: templateName });
+      assert.equal(preview.planSha256, reviewPlan.planSha256);
+      const { result, providerReads } = await call("smart_query_execute", {receipt:preview.receipt});
+      assert.equal(providerReads, 0);
+      assert.equal(result.linked, true);
+      assert.equal(result.outcome, "observed");
+      assert.equal(result.hypotheses.length, 2);
+    });
   const path = join(cwd, "selection.json");
   await writeFile(path, await readFile(join(runtime, "examples/build-growth.json")));
   const config = { command: process.execPath, args: [launcher, "--compose", path] };
@@ -295,7 +321,7 @@ try {
       missingCredentialsBlocked: true,
       simulatedChange: -17,
       reviewConsumed: true,
-      persistedMcp: true, agentTemplates: 24, deepTemplates: 15, demand: true, fixedPlan: true, history: true,
+      persistedMcp: true, agentTemplates: 24, deepTemplates: 15, expandedTemplates: 8, semanticContracts: 7, reviewed: true, demand: true, fixedPlan: true, history: true,
     }),
   );
 } finally {

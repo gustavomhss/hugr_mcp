@@ -1,6 +1,6 @@
 // Terminal-only dispatch. Neither paths nor credentials are MCP arguments.
 import { z } from "zod";
-import { isAbsolute } from "node:path";
+import { dirname, isAbsolute } from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createLocalServer } from "../src/server.ts";
 import { readResultTextMode } from "../src/result-text.ts";
@@ -13,7 +13,8 @@ import { planner, demandRegistry, demandSelection } from "../providers/compositi
 import { questionCatalog, readQuestion } from "../studio/questions.mjs";
 import { defineObservationTool } from "../src/observation-tool.ts";
 import { digest } from "../providers/candidates/01-data/cohort.mjs";
-import { snapshot, bindComparison, readDocument } from "../providers/recipes.mjs";
+import { semanticCatalog, bindSemantic, assertSemanticResult } from "../providers/composition/semantic.mjs";
+import { snapshot, planRecipe, bindComparison, readDocument } from "../providers/recipes.mjs";
 import { bindCheckout } from "../providers/recipe-checkout.mjs";
 import { readHistory, watchQuery } from "../providers/query-history.mjs";
 import { templates, recipeFor } from "../studio/model.mjs";
@@ -31,11 +32,12 @@ async function serve(tools, instructions) {
   await server.connect(new StdioServerTransport());
 }
 
-async function requestFor(value) {
+async function requestFor(value, allowSemantic = false) {
   if (isAbsolute(value)) {
     const raw = await readDocument(value);
     if (!raw?.kind) return raw;
     const question = readQuestion(JSON.stringify(raw));
+    if (allowSemantic && question.kind === "semantic") return question;
     check(question.kind === "composition");
     return { plan: question.plan };
   }
@@ -102,6 +104,7 @@ export async function queryCommand(args) {
         ? { id: recipe.id, kind: recipe.kind, requiresSelection: true } : { id: recipe.id, live }));
     return print({
       studio: templates.map(item => ({ id: item.id, title: item.title, description: item.description, recipe: recipeFor(item) })),
+      semantic: semanticCatalog(),
       compositions: allCompositions(),
       questions: questionCatalog(),
     });
@@ -110,7 +113,14 @@ export async function queryCommand(args) {
     check(isAbsolute(id) && (args.length === 3 || (args.length === 2 && flag !== "--query-plan")));
     const selection = await loadFile(id);
     if (flag === "--query-suggest") return print(planner(selection).suggest(arg));
-    if (flag === "--query-plan") return print(planner(selection).plan(await requestFor(arg)));
+    if (flag === "--query-plan") {
+      const request = await requestFor(arg, true);
+      if (request.kind === "semantic") {
+        const host = bindSemantic(request, selection);
+        return print(planRecipe(request.recipe, host).summary);
+      }
+      return print(planner(selection).plan(request));
+    }
     check(arg === undefined || (/^(0|[1-9][0-9]{0,2})$/.test(arg) && Number(arg) <= 192));
     return serve(demandRegistry(selection, arg === undefined ? 64 : Number(arg)),
       "Suggest and plan without provider reads. Explain sources and limits. Only execute a reviewed request within the host's authorized scope. Receipts are single use.");
@@ -118,6 +128,17 @@ export async function queryCommand(args) {
   if (flag === "--query-execute") {
     check((args.length === 2 || args.length === 3) && isAbsolute(id) && (arg === undefined || isAbsolute(arg)));
     const question = readQuestion(JSON.stringify(await readDocument(id)));
+    if (question.kind === "semantic") {
+      check(arg !== undefined);
+      const host = bindSemantic(question, await loadFile(arg));
+      const live = host.asOf === "now";
+      const tool = await snapshot(question.recipe, host, live ? undefined : dirname(arg), live ? {} : undefined);
+      const response = await tool.invoke({}, new AbortController().signal);
+      if (response.isError) throw Error("invalid_report");
+      const findings = response.structuredContent.findings;
+      const { summary } = planRecipe(question.recipe, host, findings.collection?.asOf);
+      return print(assertSemanticResult(question, host, findings, summary));
+    }
     if (question.kind === "recipe") {
       const host = arg === undefined ? null : await loadFile(arg);
       check(arg === undefined || host?.asOf === "now");

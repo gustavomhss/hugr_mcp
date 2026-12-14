@@ -2,6 +2,8 @@
 
 **HuGR MCP 1.4.0** · Node 22.12+ · synthetic examples · no accounts required
 
+For the [1.5 source preview](1.5.md), see [provider contracts](semantic.md), [reviewed investigations](deep.md) and [set operations and hypotheses](sets.md).
+
 Start with [the visual composer and collection on demand](1.4.md).
 
 For **1.4**, see [the catalog and startup snapshot example](preview.md), [private profiles](saved.md), [provider discovery](discovery.md), [composition](composition.md) and [history](history.md). The pinned 1.2.0 package uses the earlier browser-only save flow.

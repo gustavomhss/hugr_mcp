@@ -82,7 +82,7 @@ export function verifyReceipts(files) {
   "Incomplete package acceptance");
   assert.deepEqual(checked.studio, { offlineInstall: true, npxStudio: true, sourceParity: true,
     missingCredentialsBlocked: true, simulatedChange: -17, reviewConsumed: true,
-      persistedMcp: true, agentTemplates: 24, deepTemplates: 15, demand: true, fixedPlan: true, history: true });
+      persistedMcp: true, agentTemplates: 24, deepTemplates: 15, expandedTemplates: 8, semanticContracts: 7, reviewed: true, demand: true, fixedPlan: true, history: true });
   assert.deepEqual(checked.npxConsumer, { version, published: false, offline: true, demo: true, wizard: true,
     isolation: true, refreshPolicy: true });
   assert.deepEqual(checked.schemaParity, { local: 38, provider: 108 });

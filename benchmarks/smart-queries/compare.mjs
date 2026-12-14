@@ -5,6 +5,7 @@ import { createLocalServer } from "../../packages/runtime/src/server.ts";
 import { fixedCompositionRegistry } from "../../packages/runtime/providers/composition/index.mjs";
 import { deepCatalog } from "../../packages/runtime/providers/composition/deep.mjs";
 import { tasks } from "../../packages/runtime/providers/tasks/index.mjs";
+import { holdout } from "./holdout.mjs";
 import { cases } from "./cases.mjs";
 import { fixtureRegistry } from "./fixtures.mjs";
 
@@ -55,7 +56,7 @@ async function runAgent({ client, model, request, question, criteria, evidence }
     type: "function", function: { name, description, parameters: { type: "object", properties: {}, additionalProperties: false } },
   }));
   const messages = [
-    { role: "system", content: "Collect all required evidence using the available tools. Call each at most once with {}. A saved query, if available, covers every condition. For your final answer follow these rules. " + instructions },
+    { role: "system", content: "Collect all required evidence using the available tools. Call each at most once with {}. Choose the tools that cover the question. For your final answer follow these rules. " + instructions },
     { role: "user", content: JSON.stringify({ question, criteria }) },
   ];
   const ids = new Set();
@@ -104,7 +105,7 @@ async function evaluate({ item, task, registry, arm, model, agent, request }) {
   const saved = arm === "smart";
   let available = registry;
   if (saved) {
-    const fixed = fixedCompositionRegistry(registry, { template: item.id });
+    const fixed = fixedCompositionRegistry(registry, task.plan ? { plan: item.plan } : { template: item.id });
     available = agent ? new Map([...registry, ...fixed]) : fixed;
   }
   const server = createLocalServer(available);
@@ -148,6 +149,7 @@ function summarize(rows, arm) {
   const sum = key => values.some(v => v[key] === null) ? null : values.reduce((total, v) => total + v[key], 0);
   const correct = rows.filter(row => row[arm].outcome === row.expected).length;
   return {
+    falseCertainty: rows.filter(r => r.expected === "inconclusive" && ["observed","not_observed"].includes(r[arm].outcome)).length,
     correct, total: rows.length, accuracy: correct / rows.length,
     incomplete: values.filter(v => v.incomplete).length,
     ...(values[0].modelTurns ? { modelTurns: sum("modelTurns") } : {}),
@@ -156,28 +158,30 @@ function summarize(rows, arm) {
   };
 }
 
-export async function compare({ model, agent = false, request = fetch } = {}) {
+export async function compare({ model, agent = false, request = fetch, unseen = false, onPair } = {}) {
   if (agent && !model?.trim()) throw Error("--agent requires --model NAME");
   const catalog = deepCatalog();
   const rows = [];
-  for (const task of cases) {
-    const item = catalog.find(entry => entry.id === task.template);
-    for (const [scenario, expected, edit] of [["standard", "observed"], ...task.variants]) {
+  for (const task of unseen ? holdout : cases) {
+    const item = task.plan ? { ...task, id: task.template } : catalog.find(entry => entry.id === task.template);
+    for (const [scenario, expected, edit] of [["standard", "observed", task.standard], ...task.variants]) {
       const registry = await fixtureRegistry(item, edit);
       const order = rows.length % 2 ? ["smart", "diagnostics"] : ["diagnostics", "smart"];
       const row = { template: item.id, scenario, expected, order };
       for (const arm of order) row[arm] = await evaluate({ item, task, registry, arm, model, agent, request });
       rows.push(row);
+      onPair?.(row);
     }
   }
   return {
+    suite: unseen ? "holdout" : "standard",
     mode: agent ? "local-agent" : model ? "local-model" : "deterministic-control", model: model ?? null,
     diagnostics: summarize(rows, "diagnostics"), smart: summarize(rows, "smart"), rows,
   };
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const { values } = parseArgs({ options: { model: { type: "string" }, agent: { type: "boolean" } } });
+  const { values } = parseArgs({ options: { model: { type: "string" }, agent: { type: "boolean" }, unseen: { type: "boolean" } } });
   if (values.model !== undefined && !values.model.trim()) throw Error("Provide a local model name");
   const result = await compare(values);
   console.log(JSON.stringify(result, null, 2));

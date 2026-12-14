@@ -1,3 +1,5 @@
+import { readQuestion } from "./questions.mjs";
+import { parseUniqueJSON } from "../providers/candidates/01-data/json.mjs";
 import { add } from "./agent-queries.mjs";
 const diagnostics = HUGR_DIAGNOSTICS;
 const ids = Object.keys(diagnostics).sort();
@@ -134,6 +136,15 @@ export function validateFields({ plan }) {
       }
     }
   }
+  for (const op of plan.sets ?? []) {
+    let kind;
+    for (const side of [op.left,op.right].filter(Boolean)) {
+      const columns = group(side.id,side.rows);
+      requireField(["string","number"].includes(columns[side.key]) && (!kind || columns[side.key] === kind));
+      kind = columns[side.key];
+      for (const f of side.where ?? []) requireField(typeof f.value === columns[f.field]);
+    }
+  }
   for (const match of plan.align ?? []) {
     const legacy = typeof match === "string";
     const refs = legacy
@@ -222,6 +233,11 @@ export function renderComposer(pane, question) {
         render();
       });
     }
+    if (plan.linked) add(stack, "p", "Linked query · The host must match each source to the same reviewed case and population. Preview the required anchors with --query-plan.", "versionNote");
+    const refsFor = id => [
+      ...steps.map(s => s.when).filter(ref => ref?.id === id),
+      ...(plan.hypotheses ?? []).flatMap(h => [...h.support,...(h.against ?? [])]).filter(ref => ref.id === id)
+    ];
     for (const [i, step] of steps.entries()) {
       const id = step.id;
       const card = add(stack, "section", "", "sourceCard");
@@ -230,6 +246,7 @@ export function renderComposer(pane, question) {
       const line = add(card, "div", "", "line");
       add(line, "h3", "Source " + String(i + 1).padStart(2, "0"));
       const blocked =
+        refsFor(id).length || plan.sets?.some(s => s.left.id === id || s.right?.id === id) ||
         steps.some((s) => s.dependsOn?.includes(id)) ||
         (plan.align ?? []).some(
           (a) => typeof a === "string" || a.fields.some((f) => f.id === id),
@@ -305,7 +322,7 @@ export function renderComposer(pane, question) {
         deps.open = !!step.dependsOn?.length;
         add(deps, "summary", "Require these sources to pass");
         for (const other of steps.filter(
-          (s, n) => n < i || step.dependsOn?.includes(s.id),
+          (s, n) => (n < i || step.dependsOn?.includes(s.id)) && s.id !== step.when?.id,
         ))
           toggle(
             deps,
@@ -409,13 +426,13 @@ export function renderComposer(pane, question) {
         );
         const refs = (plan.align ?? [])
           .flatMap((a) => a.fields ?? [])
-          .filter((f) => f.id === id && f.check !== undefined);
+          .filter((f) => f.id === id && f.check !== undefined).concat(refsFor(id));
         const used = refs.some((f) => f.check === j);
         if (used)
           add(
             check,
             "small",
-            "This row supplies an identity or timestamp. Remove the match to replace this table or delete the check.",
+            "Another rule uses this check. Remove the reference before replacing the table or deleting the check.",
           );
         if (step.checks.length > 1)
           button(heading, "Remove", () => {
@@ -624,7 +641,67 @@ export function renderComposer(pane, question) {
         });
         render();
       });
+    if (plan.version === 2) advanced(stack, plan, render, numbered);
     refreshed();
   }
   render();
+}
+
+// Keep advanced references explicit. Atomically apply edits so a malformed
+// condition cannot silently drop the preceding reviewed plan.
+function advanced(stack, plan, render, numbered) {
+  const area = add(stack, "details", "", "sourceCard");
+  add(area, "summary", "Population checks, conditions and hypotheses");
+  area.open = !!(plan.hypotheses || plan.sets || plan.steps.some(s => s.when));
+  add(area, "small", "Choose a prerequisite for a source or compare evidence below. Uncertain inputs withhold rankings.");
+  const usable = (s) => s.checks.flatMap((c,i) => c.guard ? [] : [String(i)]);
+  for (const [i, step] of plan.steps.entries()) {
+    const options = plan.steps.filter((s,n) => (n < i || s.id === step.when?.id) &&
+      !step.dependsOn?.includes(s.id) && usable(s).length);
+    if (!options.length && !step.when) continue;
+    const row = add(area, "div", "", "checkCard");
+    select(row,"Run " + numbered(step.id) + " when",["",...options.map(s=>s.id)],step.when?.id ?? "", id => {
+      if (!id) delete step.when;
+      else step.when = {id, check: Number(usable(options.find(s=>s.id===id))[0]), outcome:"observed"};
+      render();
+    },v=>v ? numbered(v) : "No additional condition");
+    if (step.when) {
+      const origin = plan.steps.find(s=>s.id===step.when.id);
+      select(row,"Check",usable(origin),String(step.when.check),v=>{step.when.check=Number(v);render();},
+        v=>"Check "+(Number(v)+1));
+      select(row,"Required result",["observed","not_observed"],step.when.outcome,v=>{step.when.outcome=v;render();});
+    }
+  }
+  add(area,"small","Refer to checks by zero-based index. Use named sets for join, intersection, difference, dedup or group_by. Each hypothesis can reference checks and sets as support or evidence against.");
+  const editor=add(area,"textarea");
+  editor.setAttribute("aria-label","Sets and hypotheses JSON");
+  editor.rows=10;
+  editor.value=JSON.stringify({sets:plan.sets??[], hypotheses:plan.hypotheses??[]},null,2);
+  const actions=add(area,"div","","line");
+  button(actions,"Insert hypothesis example",()=>{
+    const refs=plan.steps.flatMap(s=>usable(s).map(i=>({id:s.id, check:Number(i)})));
+    const preview={sets:plan.sets??[], hypotheses:[{name:"signal",support:refs.slice(0,1),against:refs.slice(1,2)}]};
+    editor.value=JSON.stringify(preview,null,2);
+  });
+  const feedback=add(area,"small");
+  button(actions,"Apply rules",()=>{
+    try {
+      const changes=parseUniqueJSON(editor.value);
+      if (Object.keys(changes).length!==2 || !Array.isArray(changes.sets) || !Array.isArray(changes.hypotheses)) throw Error();
+      const next=structuredClone(plan);
+      for (const key of ["sets","hypotheses"]) {
+        if (changes[key].length) next[key]=changes[key];
+        else delete next[key];
+      }
+      const shape={version:1,id:"draft",kind:"composition",plan:next};
+      readQuestion(JSON.stringify(shape),{privateArgs:true});
+      validateFields(shape);
+      delete plan.sets;
+      delete plan.hypotheses;
+      Object.assign(plan,next);
+      render();
+    } catch {
+      feedback.textContent="Could not apply these rules. Check references, field types and identity matches.";
+    }
+  });
 }

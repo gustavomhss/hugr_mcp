@@ -18,8 +18,8 @@ test("all typed diagnostics and portable questions are discoverable without acco
   assert.equal(fields.length, 108);
   assert(fields.every(item => Object.keys(item.fields).length));
   const questions = questionCatalog();
-  assert.equal(questions.length, 47);
-  assert.equal(new Set(questions.map(q => q.id)).size, 47);
+  assert.equal(questions.length, 55);
+  assert.equal(new Set(questions.map(q => q.id)).size, 55);
   const api = planner(local);
   for (const { question } of questions) {
     assert.deepEqual(readQuestion(JSON.stringify(question)), question);

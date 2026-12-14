@@ -24,6 +24,10 @@ The [experimental archive](experimental-distribution.md) bundles this same 108-q
 
 Historical batch receipts below describe their original candidate and registration counts; they are not the current inventory.
 
+## Smart Queries 1.5 preview
+
+[Reviewed queries](smart-queries/1.5.md) bind host-provided case and population aliases to diagnostic source hashes after collection. The public plan requests a review but cannot supply one. The evaluator checks dimensions and exact comparisons before emitting bounded group summaries or ranking hypotheses. Semantic recipes separately pin measurement contracts and bind only to compatible host adapters. The optional real-agent benchmark runs from the checkout outside the server bundle.
+
 ## Smart Queries 1.4
 
 The [shared catalog](smart-queries/1.4.md) wraps role-based recipes and diagnostic plans in a portable question. The browser receives field metadata at build time. Only the host resolves the selection. The same plan evaluator operates over a startup snapshot or loads eligible steps on demand. It checks published contracts before collection and verifies bound arguments against each actual observation. Explicit alignment compares typed identities or exact timestamps. The demand session counts attempted reads at the shared transport boundary and issues single-use process-local receipts. Saved compositions pin the question independently of the host selection.

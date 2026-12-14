@@ -1,0 +1,231 @@
+{
+  "vercel/artifact_storage_audit": {
+    "project": "store",
+    "baseline.release": "v1",
+    "revised.release": "v2"
+  },
+  "vercel/edge_config_investigation": {
+    "project": "store",
+    "baseline.release": "v1",
+    "revised.release": "v2"
+  },
+  "vercel/build_cache_health": {
+    "project": "store",
+    "build": "job4",
+    "answer.revision": "rev4"
+  },
+  "vercel/check_gated_promotion": {
+    "teamId": "team_demo",
+    "projectId": "prj_demo",
+    "deploymentId": "dpl_a",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "vercel/canary_rollback_context": {
+    "teamId": "team_demo",
+    "projectId": "prj_demo",
+    "canaryId": "dpl_canary",
+    "aliasId": "alias_live"
+  },
+  "vercel/feature_flag_deployment_state": {
+    "teamId": "team_demo",
+    "projectId": "prj_demo",
+    "environment": "production",
+    "baselineId": "dpl_a",
+    "revisedId": "dpl_b"
+  },
+  "vercel/firewall_bypass_audit": {
+    "project": "store",
+    "capture.at": 1700000000
+  },
+  "vercel/firewall_incident_state": {
+    "project": "store",
+    "baseline.at": 1699999900,
+    "revised.at": 1700000000
+  },
+  "vercel/ssl_cert_health": {
+    "teamId": "team_demo",
+    "inventory.at": 1700000000,
+    "by": 1700086400
+  },
+  "vercel/webhook_registration_check": {
+    "teamId": "team_demo",
+    "projectId": "prj_demo"
+  },
+  "sentry/pre_deploy_baseline_snapshot": {
+    "organization": "acme",
+    "release": "v2",
+    "environment": "prod",
+    "manifest": "a37bbd71c235c781ebae2578cae7226f7f2f7e84d2c9388bc4dd032c9a4d1e45"
+  },
+  "sentry/error_backlog_overview": {
+    "organization": "acme",
+    "projectId": "123",
+    "days": 30
+  },
+  "sentry/postmortem_builder": {
+    "incident": "I1"
+  },
+  "sentry/issue_triage_and_forensics": {
+    "organization": "acme",
+    "projectId": "123",
+    "issueId": "77",
+    "start": 1699999700,
+    "end": 1700000000
+  },
+  "pagerduty/deployment_rca": {
+    "incident": "I1",
+    "environment": "production",
+    "answer.service": "A",
+    "answer.openedAt": 1699996400
+  },
+  "pagerduty/status_post_ready": {
+    "incident": "I1",
+    "answer.service": "A",
+    "answer.openedAt": 1699996400
+  },
+  "pagerduty/incident_automation_triage": {
+    "incident": "I1",
+    "answer.service": "A",
+    "answer.openedAt": 1699996400
+  },
+  "pagerduty/escalation_resolver": {
+    "shift": "morning",
+    "start": 1699996400,
+    "end": 1700000000
+  },
+  "pagerduty/related_incident_audit": {
+    "queue.cutoff": 1700000000,
+    "queue.nominations": "530429e55503641c3cd983a1b21ea61238097e51711b551df60dea893012fbe8"
+  },
+  "pagerduty/workflow_finder": {
+    "before.workflow": "failover",
+    "after.workflow": "failover",
+    "before.at": 1699996400,
+    "after.at": 1700000000
+  },
+  "pagerduty/required_field_audit": {
+    "policy.version": "v2",
+    "services": "bf558e36896ff587f61f5ba8a35767b9382a390291cbc9ac99521dcf26a15ea8"
+  },
+  "pagerduty/service_topology_snapshot": {
+    "services": "503f248273fbb6c6e85a2ff9ee75283178b009f3ca92b4c98a72958393bccd1a",
+    "focus": "c0d0faedd6703d39dff44e6ffbac65557276f70323f093bad30d813b38657407"
+  },
+  "cloudflare/incident_triage": {
+    "monitor": "checkout",
+    "window.start": 1699996400,
+    "window.end": 1700000000
+  },
+  "cloudflare/bgp_anomaly_investigation": {
+    "account": "shop",
+    "service": "orders",
+    "window.start": 1699996400,
+    "window.end": 1700000000
+  },
+  "cloudflare/platform_incident_triage": {
+    "queue": "orders",
+    "window.start": 1699999940,
+    "window.end": 1700000000
+  },
+  "cloudflare/emergency_network_triage": {
+    "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "before.at": 1699999970
+  },
+  "cloudflare/weekly_threat_landscape": {
+    "series": "requests",
+    "category": "one",
+    "current.window.start": 1699996400,
+    "current.window.end": 1700000000
+  },
+  "cloudflare/campaign_ioc_investigation": {
+    "account": "shop",
+    "dataset": "spring",
+    "event": "eventX"
+  },
+  "cloudflare/threat_triage": {
+    "account": "shop",
+    "message": "mailA"
+  },
+  "aws-lambda/function_health_snapshot": {
+    "id": "worker",
+    "functionName": "sample-worker",
+    "version": "5",
+    "connection.accountId": "123456789012",
+    "connection.region": "us-east-1"
+  },
+  "aws-rds/db_event_log": {
+    "id": "orders",
+    "name": "orders-db",
+    "end": 1700000000,
+    "seconds": 3600,
+    "connection.accountId": "123456789012",
+    "connection.region": "us-east-1"
+  },
+  "supabase/storage_compliance_snapshot": {
+    "ref": "abcdefghijklmnopqrst",
+    "bucket": "app",
+    "expected.at": 1699999940,
+    "observed.at": 1699999940
+  },
+  "supabase/replica_scale_readiness": {
+    "ref": "abcdefghijklmnopqrst",
+    "readings.at": 1699999940
+  },
+  "supabase/jwt_rotation_scope": {
+    "ref": "abcdefghijklmnopqrst",
+    "policy.revision": "r7"
+  },
+  "supabase/network_threat_view": {
+    "ref": "abcdefghijklmnopqrst",
+    "answer.revision": "v2"
+  },
+  "stripe/authorization_pattern_analysis": {
+    "live": false,
+    "currency": "usd",
+    "baselineStart": 1699999800,
+    "duration": 100
+  },
+  "stripe/payment_3ds_diagnosis": {
+    "live": false,
+    "currency": "usd",
+    "attempt": "ch_A"
+  },
+  "stripe/webhook_delivery_lag_vs_edge": {
+    "live": false,
+    "destination": "checkout",
+    "baselineStart": 1699999700,
+    "duration": 100,
+    "followUp": 100
+  },
+  "stripe/dispute_portfolio_review": {
+    "live": false,
+    "currency": "usd",
+    "since": 1699913600,
+    "cutoff": 1699999900
+  },
+  "stripe/fraud_coverage_gap_analysis": {
+    "live": false,
+    "currency": "usd",
+    "since": 1699913600
+  },
+  "stripe/balance_fund_flow_reconciliation": {
+    "live": false,
+    "currency": "usd",
+    "opening.at": 1699999700
+  },
+  "stripe/price_migration_verifier": {
+    "live": false,
+    "currency": "usd",
+    "price": "new",
+    "changeAt": 1699999700
+  },
+  "stripe/transaction_dispute_evidence_chain": {
+    "live": false,
+    "disputes": "b99c9be9b783d69b3d538588840aad163393e888f3688ae42c64dbf7585a1321"
+  },
+  "stripe/terminal_fleet_audit": {
+    "live": false,
+    "expectedAt": 1699999900,
+    "expected": "aa3631bf71b0a68339cb396bea948c0097ef2fe48d4f417c1e7ee78ce9f43b0d"
+  }
+}

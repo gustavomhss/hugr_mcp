@@ -10,6 +10,10 @@ In the [synthetic shop incident](docs/showcase.md), at the original route mix, p
 
 HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diagnostics or investigate six questions across providers. You control the records and accounts each server can read.
 
+## Smart Queries 1.5 source preview
+
+[Try the 55-question catalog](docs/smart-queries/1.5.md), review cross-provider evidence, compare populations and rank alternative explanations. The guide also reports what happened when a real agent chose its own tools. The published package is described below.
+
 ## Smart Queries 1.4
 
 [Which build stage slowed down?](docs/smart-queries/1.4.md) Inspect a regression on the same row, match projects and compare the evidence. Use the [visual composer](docs/smart-queries/studio-composer.md) to combine two to six diagnostics, preview the reads and run the query from your MCP client.

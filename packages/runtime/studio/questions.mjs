@@ -3,6 +3,8 @@
 import { exact, need } from "../providers/candidates/01-data/composer.mjs";
 import { parseUniqueJSON } from "../providers/candidates/01-data/json.mjs";
 import { compositionCatalog } from "../providers/composition/catalog.mjs";
+import { expandedCatalog } from "../providers/composition/expanded.mjs";
+import { readSemantic } from "../providers/composition/semantic.mjs";
 import { deepCatalog } from "../providers/composition/deep.mjs";
 import { templates, recipeFor, readRecipe } from "./model.mjs";
 
@@ -73,15 +75,70 @@ function comparison(rule, version, filter = false) {
   need(rule.guard === undefined || typeof rule.guard === "boolean");
 }
 
+function extensions(plan, steps, ids) {
+  const names = new Set();
+  const check = ref => {
+    const entry = steps.find(s => s.id === ref.id)?.checks[ref.check];
+    need(Number.isInteger(ref.check) && entry && !entry.guard, "invalid_dependency");
+  };
+  if (plan.linked !== undefined) need(plan.linked === true);
+  for (const step of steps) {
+    if (step.when === undefined) continue;
+    const gate = step.when;
+    exact(gate, ["id","check","outcome"]);
+    check(gate);
+    need(["observed","not_observed"].includes(gate.outcome) &&
+      gate.id !== step.id && !step.dependsOn?.includes(gate.id), "invalid_dependency");
+  }
+  for (const rule of plan.sets === undefined ? [] : list(plan.sets,1,4)) {
+    const binary = ["join","intersection","difference"].includes(rule.operation);
+    need(binary || ["dedup","group_by"].includes(rule.operation));
+    exact(rule, ["name","operation","left","op","value",...(binary ? ["right"] : [])]);
+    need(word(rule.name,alias) && !names.has(rule.name));
+    names.add(rule.name);
+    need(["eq","gt","lt"].includes(rule.op) && Number.isSafeInteger(rule.value) && rule.value >= 0);
+    for (const side of binary ? [rule.left,rule.right] : [rule.left]) {
+      keys(side,["id","rows","key"],["where"]);
+      need(ids.has(side.id) && word(side.rows,field) && word(side.key,field));
+      if (side.where !== undefined) for (const pred of list(side.where,0,4)) comparison(pred,2,true);
+    }
+    if (binary) {
+      need(rule.left.key.split(".").at(-1) === rule.right.key.split(".").at(-1));
+      if (rule.left.id !== rule.right.id)
+        need(plan.align?.some(a => typeof a === "string" || a.kind === "identity" &&
+          [rule.left,rule.right].every(side => a.fields.some(f => f.id === side.id))), "invalid_alignment");
+    }
+  }
+  const labels = new Set();
+  for (const item of plan.hypotheses === undefined ? [] : list(plan.hypotheses,1,6)) {
+    keys(item,["name","support"],["against"]);
+    need(word(item.name,alias) && !labels.has(item.name));
+    labels.add(item.name);
+    const used = new Set();
+    for (const ref of [...list(item.support,1,4), ...(item.against === undefined ? [] : list(item.against,1,4))]) {
+      if (ref.set !== undefined) {
+        exact(ref,["set"]);
+        need(names.has(ref.set));
+      } else {
+        exact(ref,["id","check"]);
+        check(ref);
+      }
+      const key = ref.set ?? ref.id + "#" + ref.check;
+      need(!used.has(key));
+      used.add(key);
+    }
+  }
+}
+
 function checkPlan(plan, privateArgs) {
-  keys(plan, ["version", "match", "steps"], ["align"]);
+  keys(plan, ["version", "match", "steps"], plan.version === 2 ? ["align","linked","sets","hypotheses"] : ["align"]);
   const v = plan.version;
   need([1, 2].includes(v) && ["all", "any"].includes(plan.match));
   const steps = list(plan.steps, 2, v === 2 ? 6 : 4);
   const ids = new Set(steps.map((s) => s.id));
   need(ids.size === steps.length);
   for (const step of steps) {
-    keys(step, ["id", "checks"], v === 2 ? ["dependsOn", "args"] : ["args"]);
+    keys(step, ["id", "checks"], v === 2 ? ["dependsOn", "args", "when"] : ["args"]);
     need(word(step.id, source));
     if (step.args !== undefined) {
       need(
@@ -118,10 +175,11 @@ function checkPlan(plan, privateArgs) {
     }
     need(step.checks.some((rule) => !rule.guard));
   }
+  if (v === 2) extensions(plan,steps,ids);
   const pending = new Set(ids);
   while (pending.size) {
     const ready = steps.find(
-      (s) => pending.has(s.id) && !s.dependsOn?.some((id) => pending.has(id)),
+      (s) => pending.has(s.id) && !pending.has(s.when?.id) && !s.dependsOn?.some((id) => pending.has(id)),
     );
     need(ready, "invalid_dependency");
     pending.delete(ready.id);
@@ -168,6 +226,7 @@ export function readQuestion(text, { privateArgs = false } = {}) {
       !["constructor", "prototype"].includes(q.id),
     "invalid_id",
   );
+  if (q.kind === "semantic") return readSemantic(q);
   if (q.kind === "recipe") {
     exact(q, ["version", "kind", "id", "recipe"]);
     need(q.id === q.recipe.id);
@@ -189,7 +248,7 @@ export function questionCatalog() {
       description: item.description,
       question: questionFor(recipeFor(item)),
     })),
-    ...[...compositionCatalog(), ...deepCatalog()].map(
+    ...[...compositionCatalog(), ...deepCatalog(), ...expandedCatalog()].map(
       ({ id, question: title, scope: description, plan }) => ({
         id,
         kind: "composition",

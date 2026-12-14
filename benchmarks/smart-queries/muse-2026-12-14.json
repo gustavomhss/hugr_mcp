@@ -1,0 +1,255 @@
+{
+  "suite": "holdout",
+  "mode": "free-agent",
+  "model": "meta/muse-ember-1.1:free",
+  "diagnostics": {
+    "falseCertainty": 0,
+    "correct": 6,
+    "total": 6,
+    "accuracy": 1,
+    "incomplete": 0,
+    "modelTurns": 12,
+    "mcpCalls": 15,
+    "evidenceBytes": 8786,
+    "promptTokens": 12473,
+    "completionTokens": 4109,
+    "elapsedMs": 75412.09148399999
+  },
+  "smart": {
+    "falseCertainty": 0,
+    "correct": 6,
+    "total": 6,
+    "accuracy": 1,
+    "incomplete": 0,
+    "modelTurns": 12,
+    "mcpCalls": 21,
+    "evidenceBytes": 21706,
+    "promptTokens": 17248,
+    "completionTokens": 4182,
+    "elapsedMs": 73444.00610900004
+  },
+  "rows": [
+    {
+      "template": "manifest_turnover",
+      "scenario": "standard",
+      "expected": "observed",
+      "order": [
+        "diagnostics",
+        "smart"
+      ],
+      "diagnostics": {
+        "modelTurns": 2,
+        "promptTokens": 1868,
+        "completionTokens": 564,
+        "calls": [
+          "vercel_artifact_growth_by_label",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "observed",
+        "elapsedMs": 27540.565205000003,
+        "mcpCalls": 2,
+        "evidenceBytes": 1133
+      },
+      "smart": {
+        "modelTurns": 2,
+        "promptTokens": 2545,
+        "completionTokens": 647,
+        "calls": [
+          "smart_query_saved",
+          "vercel_artifact_growth_by_label",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "observed",
+        "elapsedMs": 9152.029211000008,
+        "mcpCalls": 3,
+        "evidenceBytes": 2914
+      }
+    },
+    {
+      "template": "manifest_turnover",
+      "scenario": "threshold",
+      "expected": "not_observed",
+      "order": [
+        "smart",
+        "diagnostics"
+      ],
+      "smart": {
+        "modelTurns": 2,
+        "promptTokens": 2563,
+        "completionTokens": 689,
+        "calls": [
+          "smart_query_saved",
+          "vercel_artifact_growth_by_label",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "not_observed",
+        "elapsedMs": 10052.361379000009,
+        "mcpCalls": 3,
+        "evidenceBytes": 2922
+      },
+      "diagnostics": {
+        "modelTurns": 2,
+        "promptTokens": 1875,
+        "completionTokens": 706,
+        "calls": [
+          "vercel_artifact_growth_by_label",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "not_observed",
+        "elapsedMs": 10288.675283000004,
+        "mcpCalls": 2,
+        "evidenceBytes": 1133
+      }
+    },
+    {
+      "template": "manifest_turnover",
+      "scenario": "different-start",
+      "expected": "inconclusive",
+      "order": [
+        "diagnostics",
+        "smart"
+      ],
+      "diagnostics": {
+        "modelTurns": 2,
+        "promptTokens": 1865,
+        "completionTokens": 571,
+        "calls": [
+          "vercel_artifact_growth_by_label",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "inconclusive",
+        "elapsedMs": 5943.401660999996,
+        "mcpCalls": 2,
+        "evidenceBytes": 1136
+      },
+      "smart": {
+        "modelTurns": 2,
+        "promptTokens": 2533,
+        "completionTokens": 751,
+        "calls": [
+          "smart_query_saved",
+          "vercel_artifact_growth_by_label",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "inconclusive",
+        "elapsedMs": 26777.026369,
+        "mcpCalls": 3,
+        "evidenceBytes": 2922
+      }
+    },
+    {
+      "template": "install_turnover",
+      "scenario": "standard",
+      "expected": "observed",
+      "order": [
+        "smart",
+        "diagnostics"
+      ],
+      "smart": {
+        "modelTurns": 2,
+        "promptTokens": 3199,
+        "completionTokens": 675,
+        "calls": [
+          "smart_query_saved",
+          "vercel_artifact_growth_by_label",
+          "vercel_build_stage_regression",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "observed",
+        "elapsedMs": 6733.083056000003,
+        "mcpCalls": 4,
+        "evidenceBytes": 4318
+      },
+      "diagnostics": {
+        "modelTurns": 2,
+        "promptTokens": 2288,
+        "completionTokens": 701,
+        "calls": [
+          "vercel_artifact_growth_by_label",
+          "vercel_build_stage_regression",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "observed",
+        "elapsedMs": 6264.803964999999,
+        "mcpCalls": 3,
+        "evidenceBytes": 1795
+      }
+    },
+    {
+      "template": "install_turnover",
+      "scenario": "other-stage",
+      "expected": "not_observed",
+      "order": [
+        "diagnostics",
+        "smart"
+      ],
+      "diagnostics": {
+        "modelTurns": 2,
+        "promptTokens": 2287,
+        "completionTokens": 819,
+        "calls": [
+          "vercel_artifact_growth_by_label",
+          "vercel_build_stage_regression",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "not_observed",
+        "elapsedMs": 9772.055877999985,
+        "mcpCalls": 3,
+        "evidenceBytes": 1794
+      },
+      "smart": {
+        "modelTurns": 2,
+        "promptTokens": 3204,
+        "completionTokens": 718,
+        "calls": [
+          "smart_query_saved",
+          "vercel_artifact_growth_by_label",
+          "vercel_build_stage_regression",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "not_observed",
+        "elapsedMs": 9257.27661500001,
+        "mcpCalls": 4,
+        "evidenceBytes": 4307
+      }
+    },
+    {
+      "template": "install_turnover",
+      "scenario": "different-project",
+      "expected": "inconclusive",
+      "order": [
+        "smart",
+        "diagnostics"
+      ],
+      "smart": {
+        "modelTurns": 2,
+        "promptTokens": 3204,
+        "completionTokens": 702,
+        "calls": [
+          "smart_query_saved",
+          "vercel_artifact_growth_by_label",
+          "vercel_build_stage_regression",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "inconclusive",
+        "elapsedMs": 11472.229479000001,
+        "mcpCalls": 4,
+        "evidenceBytes": 4323
+      },
+      "diagnostics": {
+        "modelTurns": 2,
+        "promptTokens": 2290,
+        "completionTokens": 748,
+        "calls": [
+          "vercel_artifact_growth_by_label",
+          "vercel_build_stage_regression",
+          "vercel_edge_config_release_diff"
+        ],
+        "outcome": "inconclusive",
+        "elapsedMs": 15602.589492,
+        "mcpCalls": 3,
+        "evidenceBytes": 1795
+      }
+    }
+  ]
+}

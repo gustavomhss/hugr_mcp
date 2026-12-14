@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "kind": "semantic",
+  "id": "checkout_overlap",
+  "recipe": {
+    "version": 2,
+    "id": "checkout_overlap",
+    "op": "coincide",
+    "inputs": {
+      "revenue": {
+        "capability": "commerce.posted_brl_sales.v1",
+        "test": "decreased"
+      },
+      "deploy": {
+        "capability": "release.success_report.v1",
+        "test": "occurred"
+      },
+      "latency": {
+        "capability": "http.route_sample_p95.v1",
+        "test": "increased"
+      },
+      "failures": {
+        "capability": "payments.terminal_failure_share.v1",
+        "test": "increased"
+      }
+    }
+  },
+  "contracts": {
+    "revenue": {
+      "capability": "commerce.posted_brl_sales.v1",
+      "unit": "BRL_minor",
+      "grain": "verified_order_posting",
+      "timeBasis": "posted_at_utc",
+      "aggregation": "sum_posted_minor",
+      "currency": "BRL",
+      "population": "linked_orders_at_cutoff",
+      "coverage": "complete"
+    },
+    "deploy": {
+      "capability": "release.success_report.v1",
+      "unit": "reports",
+      "grain": "deployment_report",
+      "timeBasis": "reported_success_at_utc",
+      "aggregation": "count_success_reports",
+      "currency": null,
+      "population": "checkout_environment",
+      "coverage": "complete"
+    },
+    "latency": {
+      "capability": "http.route_sample_p95.v1",
+      "unit": "ms",
+      "grain": "request_sample",
+      "timeBasis": "request_sample_at_utc",
+      "aggregation": "nearest_rank_p95_min_20",
+      "currency": null,
+      "population": "checkout_route",
+      "coverage": "complete"
+    },
+    "failures": {
+      "capability": "payments.terminal_failure_share.v1",
+      "unit": "failure_rate",
+      "grain": "payment_attempt",
+      "timeBasis": "created_at",
+      "aggregation": "failed_over_terminal",
+      "currency": null,
+      "population": "dedicated_checkout",
+      "coverage": "complete"
+    }
+  }
+}

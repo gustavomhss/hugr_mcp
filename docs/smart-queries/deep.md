@@ -4,6 +4,27 @@ A team sees a slower build, unchanged artifact bytes and the same number of conf
 
 Run `release_hidden_growth` over the project's manifests, comparable builds and Sentry release baseline. The query checks a positive time delta **on the compile row**, verifies the project and revisions across the manifests, and matches the new revision to the baseline release. A slower install alone gives `not_observed`. A baseline for another release gives `inconclusive`. Confirm independently that the build revision maps to the selected release. The evidence cannot assign blame for the slowdown.
 
+## Review identity and population before collection
+
+The 1.5 catalog sets `linked: true` on these 23 plans. The host must independently identify the evidence that belongs together. An agent cannot supply this review over MCP. For a fully local example using [three synthetic Vercel sources](../../packages/runtime/examples/reviewed-build.json), run these commands from the repository root after installing dependencies.
+
+```sh
+selection="$PWD/packages/runtime/examples/reviewed-build.json"
+node packages/runtime/bin/local-decisions.mjs --query-plan "$selection" release_policy_review
+node packages/runtime/bin/local-decisions.mjs --compose-demand "$selection" 0
+```
+
+In the stdio session ask the client to plan `release_policy_review` and execute the receipt. Expect `linked: true`, `observed` and zero provider reads. In a copy, change one review's population and repeat. Expect `inconclusive`. Changing a source project without updating its reviewed anchor also invalidates the link.
+
+The preview lists `requiredReviews` and `missingReviews`. Each selected source carries a private `review` with three fields.
+
+- `case` and `population` are shared aliases. The operator attests that these specific resources correspond to the same operational case and reviewed population. For example, verify the release-to-build revision mapping and the monitor-to-payment population mapping against independent deployment and service records. Use distinct aliases for distinct reviews.
+- `anchors` contains precisely the fields listed for that diagnostic, using literal dotted keys. Values normally come from reviewed, normalized options. The prefixes `connection.` and `answer.` denote connection settings and expected answer values. For arrays supply the lowercase SHA-256 of compact UTF-8 JSON with object keys sorted recursively, preserving array order. See [field definitions](../../packages/runtime/providers/composition/review.mjs) and [synthetic values](../../benchmarks/smart-queries/reviews.json). Verify anchors independently before writing the selection. Never copy them from a response simply to make the query pass.
+
+A preview checks presence. During execution the host checks the anchors against the collected selection, binds each review to the source digest and checks shared account and project dimensions where available. A missing or mismatched binding prevents a conclusion. The aliases are operator attestations. They cannot independently verify cross-provider ownership, causal links or the membership of every record. For checkout, the selected challenge must open in the recent authorization window and a measured interruption must overlap that window. This does not establish that the interruption affected the selected attempt.
+
+Earlier saved custom plans retain their original rules. Reopen the current template to adopt these checks. Legacy version 1 compositions retain their original predicates.
+
 ## Run a reviewed query
 
 Inspect the [plans](../../packages/runtime/providers/composition/deep.mjs) with `hugr-mcp --query-catalog`. For each step, configure the exact source ID in a [local selection](../../packages/runtime/providers/README.md). Some diagnostics require host-supplied manifests or incident schedules. Verify accounts, service relationships, clocks and periods. Use only the required authorized sources.
@@ -37,6 +58,19 @@ Each template requires all its conditions. A failed guard, ambiguous required id
 | `partition_cutover` | 3 | Detect offsetting partition differences by summing byte deltas while checking replica headroom and the transfer queue. |
 | `release_ownership` | 4 | Identify releases needing promotion, issue ownership and timestamp review. Confirm project and event mappings before assigning work. |
 | `recovery_handoff` | 4 | Review pool headroom after a failed exercise check alongside overdue transfers and communication gaps at the review cutoff. |
+
+### Additional reviewed workflows
+
+| Template | Decision and evidence boundary |
+| --- | --- |
+| `release_policy_review` | Compare key additions, a persistent control deviation and an expired exception at the final review. |
+| `checkout_continuity` | Match an expired service certificate to the interrupted monitor and count distinct moved readers at the same cutoff. |
+| `incident_owner_review` | Identify a missing service field on the overdue incident and require an observed path to the selected dependency. |
+| `traffic_denominator_review` | Check for rising share with falling event counts during an interruption and routing notice. |
+| `routing_review` | Review new routing ambiguity alongside interruption and notice windows. |
+| `incident_follow_up` | Check for open campaign work and expired message evidence at an overdue incident update cutoff. |
+| `replica_change_review` | Check proposed address coverage loss, connection headroom and active function policy deviations in one project. |
+| `release_reporting_review` | Locate deployment notification channels to check alongside a high issue baseline and active unowned errors. |
 
 ## Reproduce the paired benchmark
 

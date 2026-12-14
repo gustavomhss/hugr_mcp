@@ -14,6 +14,7 @@ import { collectors as vercel } from "./vercel.mjs";
 import { collectors as pagerduty } from "./pagerduty.mjs";
 import { collectors as sentry } from "./sentry.mjs";
 import { collectors as supabase } from "./supabase.mjs";
+import { reviewSchema, reviewBinding } from "./composition/review.mjs";
 import { tasks } from "./tasks/index.mjs";
 import { bindTask, collectTask, taskKinds } from "./tasks/bind.mjs";
 
@@ -28,6 +29,7 @@ for (const group of [awsMetrics, awsRecords, cloudflare, stripe, vercel, pagerdu
 const selection = z.strictObject({
   version: z.literal(1), bindScope: z.boolean().optional(), history: settings.optional(),
   sources: z.array(z.strictObject({
+    review: reviewSchema.optional(),
     evidence: evidenceConfig.optional(), migrations: migrationConfig.optional(), artifacts: artifactConfig.optional(),
     id: z.string(), connection: z.unknown().optional(), options: z.unknown(),
   })).min(1).max(38), // Keep the existing batch cap even as the catalog grows.
@@ -62,7 +64,7 @@ export function providerSchemas() {
   }));
 }
 
-function restrict(tool, scope, now, { bindScope, replay, sourceKind, validUntil = Infinity }) {
+function restrict(tool, scope, now, { bindScope, replay, sourceKind, review, validUntil = Infinity }) {
   const descriptor = structuredClone(tool.descriptor);
   const kind = tasks.has(tool.id) ? sourceKind : undefined;
   descriptor.description = (kind === "local" ? "Local snapshot started " : "Provider snapshot started ") + new Date(now * 1000).toISOString()
@@ -89,7 +91,7 @@ function restrict(tool, scope, now, { bindScope, replay, sourceKind, validUntil 
   }
   return {
     id: tool.id, descriptor,
-    snapshot: { startedAt: now, scope, validUntil, description: tool.descriptor.description, kind },
+    snapshot: { startedAt: now, scope, validUntil, ...(review && { review }), description: tool.descriptor.description, kind },
     async invoke(raw, signal) {
       if (replay) {
         const time = replay.clock();
@@ -165,7 +167,7 @@ async function prepare({ history, sources }, dependencies) {
       } else {
         open = prepareConnection(id, connection, dependencies);
       }
-      plan.push({ id, entry, kind, options, validUntil, historyKey, connection, open });
+      plan.push({ id, entry, kind, options, validUntil, historyKey, connection, open, review: source.review });
     } catch (err) {
       const failure = err instanceof CollectionFailure ? err : new CollectionFailure("invalid_config");
       if (entry) failure.id = id;
@@ -282,6 +284,7 @@ export async function collectBatch(raw, dependencies = {}) {
           if (dependencies.onValidatedObservation) dependencies.onValidatedObservation(id, structuredClone(data));
           registry.set(tool.descriptor.name, restrict(tool, scope, now, {
             sourceKind: data.kind, bindScope: config.bindScope, validUntil: item.validUntil,
+            review: item.review && reviewBinding(id, item.review, options, item.connection, data),
           }));
           capture?.records.push({ id, at: now, scope, data });
         } catch (err) {

@@ -41,7 +41,7 @@ const after = (step, ...dependsOn) => ({ ...step, dependsOn });
 const join = (kind, ...pairs) => ({ kind, fields: pairs.map(([id, field]) => ({ id, field })) });
 const same = (kind, field, ...ids) => join(kind, ...ids.map(id => [id, field]));
 const question = (id, title, scope, steps, ...align) => ({
-  id, question: title, scope, plan: { version: 2, match: "all", steps, align },
+  id, question: title, scope, plan: { version: 2, linked: true, match: "all", steps, align },
 });
 const maintenance = () => source(events, requireValue("differenceCount", 0),
   count("categories", eq("category", "maintenance"), positive("delta")));
@@ -123,7 +123,7 @@ export function deepCatalog() {
       ], same("identity", "incident", milestones, status), join("time", [timestamps, "end"], [status, "cutoff"])),
 
     question("checkout_mix_review",
-      "Did card declines rise with a flat fixed-mix rate, a pending payment challenge and a measured checkout interruption?",
+      "Did card declines rise with a flat fixed-mix rate, a pending payment challenge and a measured interruption overlapping the recent checkout window?",
       "Check one payment account and confirm the latest attempt belongs to the recent cohort. Map the monitor to checkout and review the periods. One payment or interruption cannot explain the portfolio.", [
         source(declines, requireValue("commonBrands.baselineCoverage", 1), requireValue("commonBrands.recentCoverage", 1),
           { field: "recent.declineRate", op: "gt", than: "baseline.declineRate" }, eq("commonBrands.deltaPercentagePoints", 0)),

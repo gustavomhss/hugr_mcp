@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "vercel/edge_config_investigation",
+      "review": {
+        "case": "release2",
+        "population": "store",
+        "anchors": {
+          "project": "store",
+          "baseline.release": "v1",
+          "revised.release": "v2"
+        }
+      },
+      "options": {
+        "project": "store",
+        "baseline": {
+          "project": "store",
+          "release": "v1",
+          "complete": true,
+          "rows": [
+            {
+              "key": "A",
+              "fingerprint": "1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "key": "B",
+              "fingerprint": "2222222222222222222222222222222222222222222222222222222222222222"
+            }
+          ],
+          "convention": "teamV1"
+        },
+        "revised": {
+          "project": "store",
+          "release": "v2",
+          "complete": true,
+          "rows": [
+            {
+              "key": "A",
+              "fingerprint": "1111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "key": "C",
+              "fingerprint": "3333333333333333333333333333333333333333333333333333333333333333"
+            }
+          ],
+          "convention": "teamV1"
+        }
+      }
+    },
+    {
+      "id": "vercel/firewall_incident_state",
+      "review": {
+        "case": "release2",
+        "population": "store",
+        "anchors": {
+          "project": "store",
+          "baseline.at": 1699999900,
+          "revised.at": 1700000000
+        }
+      },
+      "options": {
+        "project": "store",
+        "baseline": {
+          "project": "store",
+          "at": 1699999900,
+          "controls": [
+            {
+              "control": "A",
+              "value": false,
+              "project": "store"
+            },
+            {
+              "control": "B",
+              "value": false,
+              "project": "store"
+            },
+            {
+              "control": "C",
+              "value": true,
+              "project": "store"
+            }
+          ]
+        },
+        "revised": {
+          "project": "store",
+          "at": 1700000000,
+          "controls": [
+            {
+              "control": "A",
+              "value": true,
+              "project": "store"
+            },
+            {
+              "control": "B",
+              "value": false,
+              "project": "store"
+            },
+            {
+              "control": "C",
+              "value": true,
+              "project": "other"
+            }
+          ]
+        },
+        "policies": [
+          {
+            "project": "store",
+            "revision": "v1",
+            "start": 1699999800,
+            "end": 1700000000,
+            "controls": [
+              {
+                "control": "A",
+                "value": false,
+                "project": "store"
+              },
+              {
+                "control": "B",
+                "value": true,
+                "project": "store"
+              },
+              {
+                "control": "C",
+                "value": true,
+                "project": "store"
+              }
+            ]
+          },
+          {
+            "project": "store",
+            "revision": "v2",
+            "start": 1700000000,
+            "end": 1700000100,
+            "controls": [
+              {
+                "control": "A",
+                "value": true,
+                "project": "store"
+              },
+              {
+                "control": "B",
+                "value": true,
+                "project": "store"
+              },
+              {
+                "control": "C",
+                "value": true,
+                "project": "store"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "vercel/firewall_bypass_audit",
+      "review": {
+        "case": "release2",
+        "population": "store",
+        "anchors": {
+          "project": "store",
+          "capture.at": 1700000000
+        }
+      },
+      "options": {
+        "project": "store",
+        "capture": {
+          "project": "store",
+          "at": 1700000000,
+          "complete": true,
+          "exceptions": [
+            {
+              "exception": "E",
+              "reference": "known"
+            }
+          ]
+        },
+        "approvalsComplete": true,
+        "approvals": [
+          {
+            "project": "store",
+            "exception": "E",
+            "owner": "ops",
+            "approvedAt": 1699827200,
+            "expiresAt": 1699913600
+          },
+          {
+            "project": "other",
+            "exception": "E",
+            "owner": "ops",
+            "approvedAt": 1699999900,
+            "expiresAt": 1700086400
+          }
+        ]
+      }
+    }
+  ]
+}

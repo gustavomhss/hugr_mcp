@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "kind": "semantic",
+  "id": "cloud_cost",
+  "recipe": {
+    "version": 1,
+    "id": "cloud_cost",
+    "inputs": {
+      "before": "cost.selected_resource_usage_billed.v1",
+      "after": "cost.selected_resource_usage_billed.v1"
+    },
+    "steps": [
+      {
+        "op": "compare",
+        "left": "before",
+        "right": "after",
+        "as": "change"
+      }
+    ],
+    "output": "change"
+  },
+  "contracts": {
+    "before": {
+      "capability": "cost.selected_resource_usage_billed.v1",
+      "unit": "microcurrency",
+      "grain": "selected_resource_usage_charge",
+      "timeBasis": "charge_period_utc",
+      "aggregation": "sum_billed_cost_usage",
+      "currency": "host_currency",
+      "population": "mapped_workload",
+      "coverage": "complete"
+    },
+    "after": {
+      "capability": "cost.selected_resource_usage_billed.v1",
+      "unit": "microcurrency",
+      "grain": "selected_resource_usage_charge",
+      "timeBasis": "charge_period_utc",
+      "aggregation": "sum_billed_cost_usage",
+      "currency": "host_currency",
+      "population": "mapped_workload",
+      "coverage": "complete"
+    }
+  }
+}

@@ -103,6 +103,7 @@ const allowedRuntime = new Set([
   "studio/model.mjs", "studio/server.mjs", "studio/profiles.mjs", "studio/discovery.mjs",
   "bin/query-commands.mjs", "providers/query-history.mjs",
   "studio/questions.mjs", "providers/composition/deep.mjs", "providers/composition/contracts.mjs",
+  "providers/composition/expanded.mjs", "providers/composition/semantic.mjs", "providers/composition/review.mjs", "providers/composition/sets.mjs", "providers/composition/hypotheses.mjs",
   "providers/composition/v2.mjs", "providers/composition/planner.mjs",
   "providers/composition/catalog.mjs", "providers/composition/index.mjs",
   "providers/checkout-live.mjs",

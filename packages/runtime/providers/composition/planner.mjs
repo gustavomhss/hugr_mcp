@@ -6,6 +6,7 @@ import { defineObservationTool } from "../../src/observation-tool.ts";
 import { collectBatch, interactiveSelection } from "../session.mjs";
 import { tasks } from "../tasks/index.mjs";
 import { CollectionFailure } from "../transport.mjs";
+import { reviewRequiredFields } from "./review.mjs";
 import { diagnosticContracts, diagnosticFields } from "./contracts.mjs";
 import {
   allCompositions, collectionRequirements, compositionFindings, compositionRequest, executeOnDemand,
@@ -17,6 +18,8 @@ const limit = z.int().min(0).max(192);
 const planReport = z.strictObject({
   templatePlan: compositionRequest.shape.plan,
   planSha256: hex, order: z.array(id).min(2).max(6),
+  requiredReviews: z.array(z.strictObject({ id, anchors: z.array(id) })).max(6),
+  missingReviews: z.array(id).max(6),
   missing: z.array(id).max(6), providerSources: z.array(id).max(6),
   maxProviderReads: limit, remainingReads: limit, price: z.null(),
   ready: z.boolean(), receipt: hex.optional(), expiresAt: z.int().optional(),
@@ -83,8 +86,14 @@ export function planner(raw, maxReads = 64, deps = {}) {
     const { order, planSha256, plan: resolved } = collectionRequirements(request);
     const missing = order.filter(key => !selected.has(key));
     const providerSources = order.filter(key => selected.has(key) && remote(selected.get(key)));
-    const ready = !missing.length && (!providerSources.length || remaining > 0);
-    const report = { planSha256, order, missing, providerSources, remainingReads: remaining,
+    const requiredReviews = resolved.linked ? order.map(id => ({ id, anchors: reviewRequiredFields(id) })) : [];
+    const missingReviews = requiredReviews.filter(({ id, anchors }) => {
+      const review = selected.get(id)?.review;
+      return !review || !anchors.length || anchors.length !== Object.keys(review.anchors).length ||
+        anchors.some(k => !Object.hasOwn(review.anchors, k));
+    }).map(({ id }) => id);
+    const ready = !missingReviews.length && !missing.length && (!providerSources.length || remaining > 0);
+    const report = { planSha256, order, missing, requiredReviews, missingReviews, providerSources, remainingReads: remaining,
       ...(request.template && { templatePlan: resolved }),
       maxProviderReads: Math.min(remaining, providerSources.length * 32), price: null, ready };
     if (issue && ready) {

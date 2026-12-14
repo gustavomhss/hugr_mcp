@@ -1,3 +1,4 @@
+import { semanticQuestion } from "../providers/composition/semantic.mjs";
 import { roles, signals } from "../providers/coincidence.mjs";
 import { checkoutView, controls } from "./checkout.mjs";
 import {
@@ -78,7 +79,8 @@ function notify(t) {
   timer = setTimeout(() => ($("notice").textContent = ""), 3200);
 }
 function asItem(q) {
-  if (q.kind === "recipe") return readRecipe(json(q.recipe));
+  if (q.kind === "recipe" || q.kind === "semantic")
+    return { ...readRecipe(json(q.recipe)), semantic: q.kind === "semantic" };
   validateFields(q);
   return {
     ...q,
@@ -560,6 +562,20 @@ function show(action) {
     label.innerHTML =
       '<input id="legacy" type="checkbox"> Download the original recipe format for older clients';
     $("body").append(label);
+    const contract = document.createElement("label");
+    contract.className = "toggle";
+    contract.innerHTML = '<input id="semanticExport" type="checkbox"> Include provider-independent contracts';
+    try {
+      semanticQuestion(recipeFor(config));
+      $("body").append(contract);
+      const check = $("semanticExport");
+      check.checked = !!config.semantic;
+      check.onchange = () => { if (check.checked) $("legacy").checked = false; };
+      $("legacy").onchange = () => { if ($("legacy").checked) check.checked = false; };
+      const note = document.createElement("small");
+      note.textContent = "The host checks compatible providers, units and scope when running this question.";
+      $("body").append(note);
+    } catch { /* Only offer reviewed capability contracts. */ }
   }
   if (composition && !importing) {
     $("modalTitle").textContent = saving
@@ -630,13 +646,15 @@ $("prompt").onsubmit = async (e) => {
     if (mode === "config") return copyConfig();
     if (mode === "import") {
       const entry = asItem(readQuestion($("paste").value));
+      if (entry.semantic) notify("Contract imported for editing. Use the CLI to verify a host selection.");
       openRecipe(entry);
       $("modal").close();
       return;
     }
     const item = { ...(composition ?? config), id: $("name").value };
     const recipe = payload(item);
-    const documentText = json(questionFor(recipe));
+    const documentText = json(mode === "export" && !composition && $("semanticExport")?.checked
+      ? semanticQuestion(recipe) : questionFor(recipe));
     readQuestion(documentText, { privateArgs: mode === "save" && !!local });
     if (composition) validateFields(recipe);
     if (mode === "save") {

@@ -13,8 +13,8 @@ const entries = questionCatalog();
 const example = entries.find((q) => q.id === "build_growth").question;
 
 test("The same portable envelope round-trips all Studio and agent questions", async (t) => {
-  assert.equal(entries.length, 47);
-  assert.equal(new Set(entries.map((q) => q.id)).size, 47);
+  assert.equal(entries.length, 55);
+  assert.equal(new Set(entries.map((q) => q.id)).size, 55);
   const diagnostics = diagnosticFields();
   assert.equal(Object.keys(diagnostics).length, 108);
   globalThis.HUGR_DIAGNOSTICS = diagnostics;

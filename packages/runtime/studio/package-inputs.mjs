@@ -5,6 +5,8 @@ export const browserInputs = [
   "agent-queries.mjs",
   "questions.mjs",
   "composer.mjs",
+  "../providers/composition/expanded.mjs",
+  "../providers/composition/semantic.mjs",
   "../providers/composition/deep.mjs",
   "../providers/composition/catalog.mjs",
   "discovery-ui.mjs",

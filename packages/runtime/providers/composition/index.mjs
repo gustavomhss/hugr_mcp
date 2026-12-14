@@ -5,13 +5,19 @@ import { canonical } from "../history.mjs";
 import { defineObservationTool } from "../../src/observation-tool.ts";
 import { compositionCatalog } from "./catalog.mjs";
 import { deepCatalog } from "./deep.mjs";
+import { expandedCatalog } from "./expanded.mjs";
+import { verifyBinding } from "./review.mjs";
+import { setSchemas, evaluateSet, validSets } from "./sets.mjs";
+import {
+  hypothesisSchemas, validHypotheses, evaluateHypotheses, conditionHolds, orderPlan,
+} from "./hypotheses.mjs";
 import { diagnosticContracts } from "./contracts.mjs";
 import {
-  graphSchemas, read, compare, observed, orderSteps, evaluateAlignment, evaluateAggregate,
+  graphSchemas, read, compare, observed, evaluateAlignment, evaluateAggregate,
 } from "./v2.mjs";
 
 export { compositionCatalog };
-export const allCompositions = () => [...compositionCatalog(), ...deepCatalog()];
+export const allCompositions = () => [...compositionCatalog(), ...deepCatalog(), ...expandedCatalog()];
 const entries = allCompositions();
 const id = z.string().regex(/^[a-z][a-z0-9_-]*\/[a-z][a-z0-9_]*$/).max(100);
 const name = z.string().regex(/^[a-z][a-z0-9_]*$/).max(80);
@@ -33,14 +39,22 @@ const legacyPlan = z.strictObject({
   align: z.array(path).max(4).optional(),
 });
 const { graph, aggregate, alignment } = graphSchemas({ id, path, scalar, step, check });
-const plan = z.discriminatedUnion("version", [legacyPlan, graph]);
+const judgment = z.enum(["observed", "not_observed", "inconclusive"]);
+const alias = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
+const { sets, results } = setSchemas({ id, path, alias, aggregate, judgment });
+const { when, hypotheses, rankings } = hypothesisSchemas({ id, alias, judgment });
+const advanced = graph.extend({
+  steps: z.array(graph.shape.steps.element.extend({ when })).min(2).max(6),
+  sets, hypotheses, linked: z.literal(true).optional(),
+});
+const plan = z.discriminatedUnion("version", [legacyPlan, advanced]);
 const request = z.strictObject({ template: name.optional(), plan: plan.optional() });
 export { request as compositionRequest };
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
 const digest = (value) => createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
 const failure = z.enum(["choose_template_or_plan", "unknown_template", "source_not_selected", "invalid_arguments",
   "duplicate_source", "invalid_check", "invalid_alignment", "missing_predicate", "invalid_field",
-  "invalid_dependency", "ambiguous_rows"]);
+  "invalid_dependency", "ambiguous_rows", "invalid_set", "invalid_hypothesis"]);
 const validation = z.strictObject({
   valid: z.boolean(), reason: failure.nullable(), step: z.int().nonnegative().nullable(),
   sources: z.array(id).max(6), planSha256: sha.nullable(),
@@ -50,7 +64,6 @@ const catalog = z.strictObject({
   available: z.array(z.strictObject({ template: name, question: z.string(), scope: z.string() })).max(entries.length),
   example: plan.optional(), guide: z.string(),
 });
-const judgment = z.enum(["observed", "not_observed", "inconclusive"]);
 const measured = {
   outcome: judgment, actual: scalar.nullable(), target: scalar.nullable(),
   matches: z.int().nonnegative().optional(),
@@ -69,6 +82,7 @@ const result = z.strictObject({
     ])).max(4),
   })).max(6),
   blocked: z.array(z.strictObject({ id, by: z.array(id).min(1).max(5) })).max(5).optional(),
+  linked: z.boolean().optional(), sets: results, hypotheses: rankings,
   limits: z.string(),
 });
 export { result as compositionFindings };
@@ -145,7 +159,12 @@ function compile(sources, { template, plan }) {
   const reject = (reason, step = null) => ({ valid: false, reason, step, sources: [], planSha256: null });
   if (!!template === !!plan) return reject("choose_template_or_plan");
   const item = template ? entries.find((entry) => entry.id === template)
-    : entries.find((entry) => isDeepStrictEqual(entry.plan, plan));
+    : entries.find((entry) => isDeepStrictEqual(entry.plan, plan)) ??
+      // An unedited 1.4 export of a catalog question must not bypass its new
+      // binding requirements just because the stored plan predates this flag.
+      (plan.version === 2 && !plan.linked
+        ? entries.find(entry => entry.plan.linked && isDeepStrictEqual(entry.plan, { ...plan, linked: true }))
+        : undefined);
   if (template && !item) return reject("unknown_template");
   const selected = item?.plan ?? plan;
   const ids = new Set(), align = selected.align ?? [];
@@ -175,8 +194,10 @@ function compile(sources, { template, plan }) {
       }
     }
   }
-  if (!orderSteps(selected.steps)) return reject("invalid_dependency");
+  if (!orderPlan(selected.steps)) return reject("invalid_dependency");
   if (!align.every(key => validAlignment(key, selected.steps, sources))) return reject("invalid_alignment");
+  if (!validSets(selected, sources, { rowSchema, schemaAt, type, accepts })) return reject("invalid_set");
+  if (!validHypotheses(selected)) return reject("invalid_hypothesis");
   return { valid: true, step: null, reason: null, sources: [...ids], planSha256: digest(selected), selected, item };
 }
 
@@ -203,8 +224,9 @@ function evaluate(answer, rule) {
 async function execute(sources, { selected, item, planSha256 }, signal, resolve) {
   const answers = new Map(), evidence = [], flags = [], blocked = [];
   let unknown = false;
-  for (const { id, args = {}, checks, dependsOn = [] } of orderSteps(selected.steps)) {
+  for (const { id, args = {}, checks, dependsOn = [], when } of orderPlan(selected.steps)) {
     const by = dependsOn.filter(dep => !answers.get(dep)?.checks.every(c => c.outcome === "observed"));
+    if (when && !conditionHolds(answers, when)) by.push(when.id);
     if (by.length) {
       blocked.push({ id, by });
       unknown = true;
@@ -218,7 +240,7 @@ async function execute(sources, { selected, item, planSha256 }, signal, resolve)
     if (reply.isError || reply.structuredContent?.tool !== tool.descriptor.name) throw Error("invalid_report");
     const { answer, sourceSha256 } = reply.structuredContent.findings;
     const evaluated = checks.map((rule) => evaluate(answer, rule));
-    answers.set(id, { answer, checks: evaluated });
+    answers.set(id, { answer, checks: evaluated, sourceSha256 });
     for (const rule of evaluated) {
       if (rule.outcome === "inconclusive" || (rule.guard && rule.outcome !== "observed")) unknown = true;
       if (!rule.guard) flags.push(rule.outcome === "observed");
@@ -232,13 +254,25 @@ async function execute(sources, { selected, item, planSha256 }, signal, resolve)
   const aligned = (selected.align ?? []).map(key =>
     blocked.length && typeof key === "string"
       ? { field: key, matched: false } : evaluateAlignment(key, answers));
+  const linked = selected.linked
+    ? !blocked.length && verifyBinding(answers, new Map(selected.steps.map(({ id }) => [id, sources.get(id)]))) === true
+    : undefined;
+  unknown ||= linked === false || aligned.some(a => !a.matched);
+  const sets = selected.sets?.map(rule => evaluateSet(rule, answers, !unknown));
+  for (const check of sets ?? []) {
+    if (check.outcome === "inconclusive") unknown = true;
+    flags.push(check.outcome === "observed");
+  }
+  const hypotheses = selected.hypotheses && evaluateHypotheses(selected.hypotheses, answers, sets, !unknown);
   const matched = selected.match === "all" ? flags.every(Boolean) : flags.some(Boolean);
   return {
     planSha256, evidence, aligned, match: selected.match, ...(blocked.length && { blocked }),
     question: item?.question ?? "Do the selected conditions hold?",
     scope: item?.scope ?? "Confirm the selected populations, units and windows before interpretation.",
-    outcome: unknown || aligned.some((a) => !a.matched) ? "inconclusive" : matched ? "observed" : "not_observed",
-    limits: "Predicates describe only the selected records. Check original diagnostics for omissions. Alignment covers listed fields only. No causal inference.",
+    ...(selected.linked && { linked }), ...(sets && { sets }), ...(hypotheses && { hypotheses }),
+    outcome: unknown ? "inconclusive" : matched ? "observed" : "not_observed",
+    limits: "Predicates describe only the selected records. Check original diagnostics for omissions. Alignment covers listed fields only. No causal inference." +
+      (hypotheses ? " Rank orders unopposed support fractions for review only." : ""),
   };
 }
 
@@ -271,7 +305,7 @@ export function compositionRegistry(registry) {
       return {
         selected, available: available.map(({ id, question, scope }) => ({ template: id, question, scope })),
         ...(example && { example: example.plan }),
-        guide: "Use {template} or {plan}. Validate first. Choose 2–6 distinct selected IDs in version 2 (2–4 in v1). Match all or any. Use each tool's inputSchema for args and fields under findings.answer for checks. V1 rows[].field predicates can match different rows. V2 uses a single rows path and where filters on the same record before count, sum, min, max or avg. Use dependsOn for prerequisites. Guards must pass. Align IDs and time fields explicitly.",
+        guide: "Use {template} or {plan}. Validate first. Choose 2–6 distinct selected IDs in version 2 (2–4 in v1). Match all or any. Use each tool's inputSchema for args and fields under findings.answer for checks. V1 rows[].field predicates can match different rows. V2 uses a single rows path and where filters on the same record before count, sum, min, max or avg. Use dependsOn for prerequisites. Guards must pass. Align IDs and time fields explicitly. Use sets to compare keyed populations, when to gate a step on a specific check, hypotheses to rank review priorities and linked for host-reviewed bindings.",
       };
     }));
   add(bind("smart_query_validate", "Check the plan against the selected snapshot schemas without invoking a diagnostic. Step numbers start at zero.",
@@ -312,7 +346,7 @@ function prevalidate(raw) {
 export function collectionRequirements(raw) {
   const { compiled } = prevalidate(raw);
   return { plan: structuredClone(compiled.selected), planSha256: compiled.planSha256,
-    sources: compiled.sources, order: orderSteps(compiled.selected.steps).map(step => step.id) };
+    sources: compiled.sources, order: orderPlan(compiled.selected.steps).map(step => step.id) };
 }
 
 export async function executeOnDemand(raw, load, signal) {
