@@ -1,8 +1,10 @@
 # Desktop bundle and checkout replay
 
-[Open the replay](https://gustavomhss.github.io/hugr_mcp/) or [get the desktop bundle](https://github.com/gustavomhss/hugr_mcp/releases/tag/mcpb-v1.1.0). Open the MCPB file in a compatible client with Node.js 22.12 or newer. Leave the optional case file empty to use six synthetic investigations. Try asking which route would bring p95 back into its earlier range.
+[Open the replay](https://humangr.com/tools/mcp) or [get the desktop bundle](https://github.com/gustavomhss/hugr_mcp/releases/tag/mcpb-v1.1.0). Open the MCPB file in a compatible client with Node.js 22.12 or newer. Leave the optional case file empty to use six synthetic investigations. Try asking which route would bring p95 back into its earlier range.
 
 The extension runs the unchanged 1.1.0 launcher with `--investigate`. Only select a trusted [investigation case](../docs/investigations.md). A custom case may contact the selected providers at startup using credentials already available to the host. Never point it at someone else’s configuration. For the individual diagnostics, use the [regular launcher](../docs/clients.md).
+
+The public guide lives on [HumanGR](https://humangr.com/tools/mcp). The original GitHub Pages address forwards visitors from the published 1.1.0 registry entry and desktop bundle. To inspect the standalone replay locally, open [replay.html](http://127.0.0.1:8080/replay.html) after starting the server below.
 
 ## Verify locally
 

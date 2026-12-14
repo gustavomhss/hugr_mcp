@@ -1,6 +1,6 @@
 # HuGR MCP
 
-[Replay six investigations in your browser](https://gustavomhss.github.io/hugr_mcp/) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
+[Replay six investigations in your browser](https://humangr.com/tools/mcp) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
 
 **Checkout is slower. Did traffic shift to slower routes, or did requests slow down on the same routes?** HuGR gives your AI agent read-only tools to compare the two periods, inspect the evidence and tell you what remains unknown.
 
