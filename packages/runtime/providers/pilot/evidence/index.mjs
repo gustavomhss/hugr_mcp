@@ -196,8 +196,8 @@ function reconcile(input) {
   let decision = 'Collect missing order and attempt evidence before concluding.';
   if (financialComplete || rows.length) {
     if (question === supported[0] && linkComplete && best !== null) decision = 'Review the candidate on route ' + best + '; verify competing explanations before rollout changes.';
-    else if (issuer) decision = 'Prioritize issuer authorization evidence for ' + issuer.issuer + ' and follow up failed-only orders.';
     else if (question === supported[0] && !linkComplete) decision = 'Follow up verified failures; obtain served revision and route links before attribution.';
+    else if (issuer) decision = 'Prioritize issuer authorization evidence for ' + issuer.issuer + ' and follow up failed-only orders.';
     else if (rows.length) decision = 'Follow up failed-only orders; check unresolved payments separately.';
     else decision = 'No verified terminal failures in the classified orders; inspect unresolved evidence.';
   }
