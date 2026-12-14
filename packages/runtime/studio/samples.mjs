@@ -5,6 +5,7 @@ import { projectCheckout } from "../providers/recipe-checkout.mjs";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
+import { sampleFiles } from "./package-inputs.mjs";
 import { planRecipe, readDocument } from "../providers/recipes.mjs";
 import { bindTask, collectTask } from "../providers/tasks/bind.mjs";
 import { projectCatalog } from "../providers/candidates/01-data/composer.mjs";
@@ -18,13 +19,16 @@ import {
 export const examples = fileURLToPath(
   new URL("../examples/recipes/", import.meta.url),
 );
+function sampleFile(name) {
+  if (!sampleFiles.includes(name)) throw Error("Unreviewed Studio sample");
+  return resolve(examples, name);
+}
 export async function sampleHost(config) {
-  const host = await readDocument(
-    resolve(examples, config.metric + ".host.json"),
-  );
+  const host = await readDocument(sampleFile(config.metric + ".host.json"));
   if (host.synthetic !== true) throw Error("synthetic selection required");
   if (config.metric === "checkout") {
     const recipe = recipeFor(config);
+    if (!recipe.inputs.revenue) delete host.ledger;
     for (const k of roles) {
       if (!Object.hasOwn(recipe.inputs, k)) {
         delete host.sources[k];
@@ -50,7 +54,7 @@ export async function sampleHost(config) {
 export async function makeSamples() {
   const samples = {};
   for (const [key, metric] of Object.entries(metrics)) {
-    const host = await readDocument(resolve(examples, key + ".host.json"));
+    const host = await readDocument(sampleFile(key + ".host.json"));
     if (host.synthetic !== true) throw Error("synthetic selection required");
     if (key === "checkout") {
       samples[key] = await checkoutSamples(host, metric.cases);
@@ -65,7 +69,7 @@ export async function makeSamples() {
         src,
         { id, entry, options, input, decl, project },
       ] of sources) {
-        const path = resolve(examples, host.sources[src].file);
+        const path = sampleFile(host.sources[src].file);
         let bytes = await readFile(path);
         if (scenario && src !== "csv") {
           const records = JSON.parse(bytes);
@@ -115,7 +119,7 @@ async function checkoutSamples(host, cases) {
       const selection = await sampleHost({ ...checkout, choices });
       const plan = planRecipe(recipeFor(checkout), selection);
       const src = JSON.parse(
-        await readFile(resolve(examples, selection.sources[key].file), "utf8"),
+        await readFile(sampleFile(selection.sources[key].file), "utf8"),
       );
       for (const [index, sample] of scenarios.entries()) {
         const data = structuredClone(src);

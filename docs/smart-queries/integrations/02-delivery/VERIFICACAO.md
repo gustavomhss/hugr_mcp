@@ -1,6 +1,6 @@
 # Verificação executada — 02-delivery
 
-Qualificação final sintética, Linux, Node v22.16.0, sem credenciais reais nem chamadas a contas de provedores. O PR #88 (implementação inicial) foi integrado e teve Foundation 21/21 antes e depois do merge. O PR #94 completa o launcher e a composição real.
+Registro histórico da qualificação final sintética do PR #94, Linux, Node v22.16.0, sem credenciais reais nem chamadas a contas de provedores. O PR #88 (implementação inicial) foi integrado e teve Foundation 21/21 antes e depois do merge. O PR #94 completou o launcher e a composição real e foi incorporado à main em 2026-12-14 03:38:37 UTC. O recibo abaixo é imutável quanto à revisão testada; não representa uma nova execução em cada HEAD posterior.
 
 ## Suíte nativa específica
 
@@ -49,3 +49,26 @@ node --import tsx cli.mjs --compose focus-recipe.demo.json
 ```
 
 O workflow Foundation existente não chama automaticamente esta suíte experimental; sua aprovação é um gate separado. A evidência anterior permanece no histórico do commit `7992e6c5f374fffe13400e716459d43fb97acd11`. Nenhuma alegação de compatibilidade live, fidelidade de credenciais/permissões ou promoção estável; essas atividades não fazem parte do escopo autorizado.
+
+## Recibo de integração e higiene — 2026-12-14
+
+| Gate ou referência | Evidência |
+|---|---|
+| PR inicial | [#88](https://github.com/gustavomhss/hugr_mcp/pull/88), merge `a2deab4f8451e0661cff8b2ade3af5e01640e4eb` |
+| PR executável | [#94](https://github.com/gustavomhss/hugr_mcp/pull/94), merge `29e9c53970ba25c8babc40be7173de7a8d17f230` |
+| Foundation da combinação final | [49205445381](https://github.com/gustavomhss/hugr_mcp/actions/runs/49205445381), 21/21 jobs aprovados |
+| Foundation pós-merge | [49206747442](https://github.com/gustavomhss/hugr_mcp/actions/runs/49206747442), 21/21 jobs aprovados |
+| Árvore de merge | `5b6f944f1dc74fe34102d9243587f8001c66748c` |
+| Main auditada | `26700b34c70696fa4479198ac9a007eaa2442e1e`; [Foundation 49341739353](https://github.com/gustavomhss/hugr_mcp/actions/runs/49341739353), 21/21 jobs aprovados |
+
+A comparação da main auditada contra o merge #94 encontrou somente uma mudança posterior nos arquivos de implementação/documentação da frente: `transport.mjs`, por [ca27aca9](https://github.com/gustavomhss/hugr_mcp/commit/ca27aca9a6a7c966f805fca804c88fe412f4c8e4). Ela habilita leitura pública explicitamente selecionada para GitHub no checkout, sem token. Os demais arquivos qualificados permaneceram iguais. O commit do PR #94 era ancestral da main, e não havia PR aberto da branch de entrega no momento da auditoria.
+
+**Teste incremental de transporte (executado, Linux, Node v22.16.0): 15/15, zero falhas, zero skips.** Antes de acrescentar a regressão, o teste original passou 12/12 sobre o transporte atual. Após acrescentar três contraprovas de modo público (sem token; seleção estrita; sem fallback), executou-se `node --test transport.test.mjs`. Os blobs foram copiados da leitura do conector e conferidos com `git hash-object`; todos os fetches eram simulados, nenhuma conta de provedor acessada. Duração reportada: 178.157795 ms. SHA-256 do TAP local: `90c0a9fc51f683b6dcfc44f76422deb27492ffe4f00104181eeaa8bfe6cc68c8`.
+
+| Blob | SHA-1 Git |
+|---|---|
+| transporte atual | `10256e0a7f8c80a84a89798af4ce627c2f5510a2` |
+| suíte de transporte original | `f2f7fd6290542f195bafa504e83a55c011885413` |
+| suíte ampliada, executada | `9e3a131ad94f5b85e380affcd86c2e9ad360fbaf` |
+
+A suíte específica completa de 214 testes não foi reexecutada nesta higiene; os 15 testes acima são uma revalidação incremental, não uma nova contagem integral nem prova de compatibilidade live. O catálogo estável, manifestos, workflows e código de produção não fazem parte desta alteração.

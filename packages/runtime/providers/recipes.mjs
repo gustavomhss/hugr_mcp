@@ -1,4 +1,4 @@
-// Checkout-only composition over reviewed, host-selected projections. A recipe
+// Studio and CLI composition over reviewed, host-selected projections. A recipe
 // never supplies an adapter, file, description, endpoint or executable expression.
 import {
   paymentCatalog,
@@ -336,16 +336,21 @@ export async function snapshot(raw, selection, directory, deps) {
     })),
     analysis,
   });
+  return bindComparison(recipe, findings);
+}
+
+export function bindComparison(recipe, findings) {
+  const schema = findings.unit === "microcurrency" ? costResult : resultSchema;
   return defineObservationTool({
     id: "recipes/" + recipe.id,
     name: "sq_" + recipe.id,
     input: z.strictObject({}),
     findings: schema,
     description:
-      (host.synthetic ? "Synthetic example. " : "") +
-      (host.profile === "focus"
+      (findings.synthetic ? "Synthetic example. " : "") +
+      (findings.unit === "microcurrency"
         ? "Compare selected Usage BilledCost in millionths of the billing currency. Host-attested resource mapping. No causal savings or total invoice inference."
-        : host.profile === "payments"
+        : findings.unit === "minor"
           ? "Check the face value of selected fully paid one-time BRL orders by creation time. No settlement or revenue inference."
           : "Compare completed work counts. Conflicts or evidence gaps block the conclusion. Rates are per source. No causal inference."),
     run: async () => findings,

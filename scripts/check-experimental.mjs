@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { archive as releaseUrl, tag, archiveName, packageName, version } from "../packages/runtime/bin/release.mjs";
 
+import { studioInputs } from "../packages/runtime/studio/package-inputs.mjs";
+
 const root = fileURLToPath(new URL("..", import.meta.url));
 const exec = promisify(execFile);
 const bundlePath = "lib/local-decisions.mjs";
@@ -20,7 +22,7 @@ const exampleSource = "packages/runtime/examples/refunds.source.json";
 const readmeSource = "docs/experimental-package-readme.md";
 export const expectedFiles = [
   "LICENSE", "README.md", "THIRD_PARTY_LICENSES.md", launcherPath,
-  bundlePath, "examples/refunds.source.json", "package.json",
+  bundlePath, "lib/studio.html", "examples/refunds.source.json", "package.json",
 ].sort();
 const thirdParty = new Set([
   "@modelcontextprotocol/sdk", "ajv", "ajv-formats", "fast-deep-equal",
@@ -32,6 +34,29 @@ const runtimeSources = new Set([
   "candidates/operational-decisions.ts",
 ].map(path => "packages/runtime/src/" + path));
 const providerSources = new Set([
+  "checkout-live", "composition/catalog", "composition/index", "query-history",
+  "coincidence",
+  "recipes",
+  "recipe-checkout",
+  "recipe-payments",
+  "recipe-focus",
+  "recipe-focus-live",
+  "recipe-policy",
+  "recipe-sources",
+  "candidates/01-data/index",
+  "candidates/01-data/adapters",
+  "candidates/01-data/cohort",
+  "candidates/01-data/composer",
+  "candidates/01-data/json",
+  "candidates/02-delivery/index",
+  "candidates/02-delivery/core",
+  "candidates/02-delivery/focus",
+  "candidates/02-delivery/transport",
+  "candidates/03-commerce/index",
+  "candidates/03-commerce/core",
+  "candidates/03-commerce/reads",
+  "candidates/03-commerce/exports",
+
   "aws-metrics", "aws-records", "cloudflare", "stripe", "vercel", "pagerduty",
   "sentry", "sentry.pagination", "supabase", "session", "transport", "files", "history", "evidence", "artifacts",
   "refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "investigation-review",
@@ -41,6 +66,9 @@ const providerSources = new Set([
   "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel",
 ].map(name => "packages/runtime/providers/" + name + ".mjs"));
 const entrySources = new Set([
+  "packages/runtime/studio/model.mjs", "packages/runtime/studio/server.mjs",
+  "packages/runtime/studio/profiles.mjs", "packages/runtime/studio/discovery.mjs",
+  "packages/runtime/bin/query-commands.mjs",
   "packages/runtime/bin/configure.mjs",
   "packages/runtime/bin/configure-search.mjs",
   "packages/runtime/bin/configure-investigations.mjs",
@@ -194,6 +222,7 @@ async function checkProvenance(receipt, packageRoot, cases) {
     sourcePaths.add(input.path);
   }
   const permittedSources = new Set([
+    ...studioInputs,
     "scripts/build-experimental.mjs", "package.json", "pnpm-lock.yaml", "LICENSE", readmeSource, exampleSource,
     "catalog/inventory.json",
   ]);
@@ -441,6 +470,13 @@ export async function checkExperimental(directory) {
         error.code === 1 && error.stdout === "" && !error.stderr.includes("never_echo_this"));
     }
 
+    stage = "studio-consumer";
+    const [studio, ...studioExtra] = await runSmoke("studio-package-smoke.mjs", [archiveFile], temp, { timeout: 120_000 });
+    assert.equal(studioExtra.length, 0);
+    assert.deepEqual(studio, { offlineInstall: true, npxStudio: true, sourceParity: true,
+      missingCredentialsBlocked: true, simulatedChange: -17, reviewConsumed: true,
+      persistedMcp: true, agentTemplates: 24, fixedPlan: true, history: true });
+
     stage = "release-intelligence";
     const [releaseIntelligence,...releaseExtra] = await runSmoke("release-intelligence-smoke.mjs",[launcher],temp,{timeout:120_000});
     assert.equal(releaseExtra.length,0);
@@ -503,7 +539,7 @@ export async function checkExperimental(directory) {
     }));
     const result = {
       schemaVersion: 1, operationalDistribution: "PASS", packageName: receipt.packageName, version,
-      npxOffline: true, npxConsumer: consumer, releaseUrl, tag,
+      studio, npxOffline: true, npxConsumer: consumer, releaseUrl, tag,
       qualificationScope: "operational_decisions", candidateTools: 108, candidateAnalyzers: 38,
       buildReceiptSha256: sha256(receiptBytes), archive: receipt.archive, archiveFiles: expectedFiles.length,
       reproducibleArchive: true, reproducibleBuildReceipt: true, licensesVerified: true, provenance,

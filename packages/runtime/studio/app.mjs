@@ -14,12 +14,37 @@ import {
   recipeFor,
 } from "./model.mjs";
 import { mark, diagram } from "./diagram.mjs";
+import { localStudio } from "./live.mjs";
+import { liveName, restoreSelection, selection } from "./selection.mjs";
+import { agentQueries } from "./agent-queries.mjs";
 const $ = (id) => document.getElementById(id);
+const local = HUGR_LOCAL ? localStudio() : null;
+let live = false,
+  restored,
+  profiles = [];
+if (local) {
+  $("filter").add(new Option("Agent queries", "agent"));
+  document
+    .querySelector(".settings")
+    .insertAdjacentHTML(
+      "afterbegin",
+      '<div class="segment" id="dataMode" role="group" aria-label="Data source"><button id="demoMode">Sample data</button><button id="liveMode">Live data</button></div>',
+    );
+  document.querySelector("footer span").textContent =
+    "Local Studio · Read-only provider access";
+  for (const id of ["liveMode", "demoMode"])
+    $(id).onclick = () => {
+      if (live === (id === "liveMode")) return;
+      live = id === "liveMode";
+      render();
+    };
+}
 const samples = HUGR_SAMPLES;
 const key = "hugr.studio.v1";
 let config,
   view = "answer",
   timer,
+  saveReview,
   mode;
 const json = (x) => JSON.stringify(x, null, 2);
 const icon = (path) =>
@@ -49,6 +74,7 @@ function notify(t) {
   timer = setTimeout(() => ($("notice").textContent = ""), 3200);
 }
 function presets() {
+  if (local) return profiles;
   try {
     return JSON.parse(localStorage.getItem(key) || "[]")
       .slice(0, 50)
@@ -66,6 +92,7 @@ function store(items) {
   }
 }
 function use(entry) {
+  live = false;
   const [first, second] = metrics[entry.metric].sources;
   config = { ...entry, first, second, scenario: 0 };
   if (entry.metric === "checkout")
@@ -74,9 +101,14 @@ function use(entry) {
     );
   view = "answer";
 }
-function openRecipe(entry) {
+function openRecipe(entry, host) {
   use(entry);
-  if (location.hash !== "#studio") location.hash = "studio";
+  live = !!host;
+  restored = host ? restoreSelection(config, host) : undefined;
+  if (location.hash !== "#studio") {
+    if (local) history.pushState(null, "", "#studio");
+    else location.hash = "studio";
+  }
   render();
   window.scrollTo(0, 0);
 }
@@ -103,11 +135,17 @@ function render() {
   }
   $("intro").textContent = exchange
     ? "Open a recipe, change its sources and make it your own."
-    : "Build a reusable question and test it with sample data.";
+    : live
+      ? "Choose providers and run a read-only query on this host."
+      : "Build a reusable question and test it with sample data.";
   $("actions").innerHTML = exchange
     ? `<button data-action="import">${icon("M12 16V4M7 9l5-5 5 5M4 15v5h16v-5")}Import recipe</button><button class="primary" data-action="new">＋ New recipe</button>`
     : `<button data-action="save">${save}Save</button><button class="primary" data-action="export">${download}Export recipe</button>`;
-  if (exchange) return cards();
+  if (exchange) {
+    local?.render(null);
+    if (local) refreshProfiles();
+    return cards();
+  }
   update();
 }
 function update() {
@@ -115,6 +153,18 @@ function update() {
   const m = metrics[metric],
     comparing = op === "compare";
   $("metric").value = metric;
+  if (local) {
+    $("liveMode").setAttribute("aria-pressed", live);
+    $("demoMode").setAttribute("aria-pressed", !live);
+    $("previewPane").hidden = live;
+    $("livePane").hidden = !live;
+    $("metric").querySelector('[value="cloud"]').textContent = live
+      ? "Cloud usage cost"
+      : "Cloud usage cost · USD";
+    local.render(live ? config : null, restored);
+    restored = undefined;
+  }
+  const displayName = (k) => (live ? liveName(k) : k);
   const isCheckout = metric === "checkout";
   for (const id of ["operation", "ops", "sourceTitle", "sources"])
     $(id).hidden = isCheckout;
@@ -134,10 +184,10 @@ function update() {
   $("swap").disabled = first === second;
   $("sources").innerHTML = [first, second]
     .map(
-      (s, i) => `<div class="picker">${mark(s)}
+      (s, i) => `<div class="picker">${mark(displayName(s))}
  <div><label for="pick${i}">${(comparing ? ["Earlier period", "Later period"] : ["First record", "Second record"])[i]}</label>
  <select id="pick${i}">${options(
-   m.sources.map((k) => [k, names[k]]),
+   m.sources.map((k) => [k, names[displayName(k)]]),
    s,
  )}</select></div></div>`,
     )
@@ -147,10 +197,12 @@ function update() {
   $("checkRow").hidden = !comparing || cloud;
   $("only").hidden = comparing && !cloud;
   $("only").textContent = cloud
-    ? "Compare consecutive days for the same mapped workload. Different cloud bills cannot verify each other."
+    ? "Compare adjacent periods for the same mapped workload. Different cloud bills cannot verify each other."
     : metric === "orders"
       ? "Check both sources against the same set of orders."
-      : "Compare the same recent interval in both exports.";
+      : live
+        ? "Compare the same recent interval in both APIs."
+        : "Compare the same recent interval in both exports.";
   $("verify").checked = verify;
   $("sample").innerHTML = options(
     m.cases.map((v, i) => [i, v]),
@@ -159,6 +211,7 @@ function update() {
   preview();
 }
 function preview() {
+  if (live) return;
   const { metric, first, second, op, scenario } = config;
   const compare = op === "compare",
     financial = metric === "orders";
@@ -264,20 +317,70 @@ function preview() {
     $("display").innerHTML =
       `<div class="code"><button data-action="copy">Copy JSON</button><pre>${esc(json(recipe))}</pre></div>`;
 }
+async function refreshProfiles() {
+  try {
+    const { items } = await local.profile("list");
+    profiles = items.map(({ recipe, live }) => ({
+      ...readRecipe(json(recipe)),
+      connected: live,
+    }));
+    if (location.hash === "#exchange") cards();
+  } catch {
+    notify(
+      "Could not read saved profiles. Check the private Studio link and directory permissions.",
+    );
+  }
+}
+async function showConfig(snippet, connected) {
+  mode = "config";
+  $("modalTitle").textContent = connected
+    ? "Use live data in MCP"
+    : "Use sample data in MCP";
+  $("body").innerHTML =
+    "<p>Paste this server entry into your MCP client on this computer, then reconnect.</p>" +
+    '<textarea readonly id="snippet" aria-label="MCP configuration" spellcheck="false"></textarea>' +
+    (connected
+      ? "<p>Starting the server reads the saved selection. Use the same authorized account and credentials in the client environment. Provider charges may apply.</p>"
+      : "<p>Synthetic example with default sample sources. No provider reads.</p>");
+  $("shareExample").hidden = true;
+  $("snippet").value = json(snippet);
+  $("submit").textContent = "Copy MCP config";
+  $("error").textContent = "";
+  if (!$("modal").open) $("modal").showModal();
+  await copyConfig();
+}
+async function copyConfig() {
+  const field = $("snippet");
+  try {
+    await navigator.clipboard.writeText(field.value);
+    if (field.isConnected) {
+      $("submit").textContent = "Copied · Copy again";
+      $("error").textContent = "";
+    }
+  } catch {
+    if (!field.isConnected) return;
+    field.select();
+    $("error").textContent = "Copy the selected configuration manually.";
+  }
+}
 function cards() {
   const search = $("search").value.toLowerCase().trim(),
     filter = $("filter").value;
+  if (HUGR_LOCAL && filter === "agent") {
+    $("cards").onclick = null;
+    return agentQueries($("cards"), search);
+  }
   const saved = presets();
   const items = [...saved, ...templates];
   $("cards").innerHTML =
     items
       .map((c, i) => {
-        const local = i < saved.length,
+        const isSaved = i < saved.length,
           m = metrics[c.metric];
         if (
           filter !== "all" &&
           filter !== c.metric &&
-          !(filter === "saved" && local)
+          !(filter === "saved" && isSaved)
         )
           return "";
         if (
@@ -296,14 +399,43 @@ function cards() {
             .includes(search)
         )
           return "";
-        return `<article><div class="line"><div class="marks">${m.sources.map(mark).join("")}</div><small>${local ? "Saved here" : c.metric === "checkout" ? "HuGR · v2" : "HuGR · v1"}</small></div>
-  <h2>${local ? esc(c.id.replaceAll("_", " ")) : c.title}</h2><p>${c.description}</p>
-  <div class="line"><button data-open="${i}">Open in Studio ${open}</button>${local ? `<button data-remove="${i}">Remove</button>` : ""}</div></article>`;
+        return `<article><div class="line"><div class="marks">${m.sources.map(mark).join("")}</div><small>${isSaved ? (local ? (c.connected ? "Saved · Live" : "Saved · Sample") : "Saved here") : c.metric === "checkout" ? "HuGR · v2" : "HuGR · v1"}</small></div>
+  <h2>${isSaved ? esc(c.id.replaceAll("_", " ")) : c.title}</h2><p>${c.description}</p>
+  ${local && isSaved ? `<button class="primary" data-config="${i}">Copy MCP config</button>` : ""}
+  <div class="line"><button data-open="${i}">Open in Studio ${open}</button>${isSaved ? `<button data-remove="${i}">Remove</button>` : ""}</div></article>`;
       })
       .join("") || "<p>No matching recipes. Try another search or filter.</p>";
-  $("cards").onclick = (e) => {
+  $("cards").onclick = async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    const item = saved[b.dataset.open ?? b.dataset.remove ?? b.dataset.config];
+    if (local && item) {
+      const { id } = item;
+      try {
+        if (b.dataset.remove !== undefined) {
+          if (
+            !window.confirm(
+              "Remove " +
+                id +
+                " and its local settings? Connected clients will need a new profile.",
+            )
+          )
+            return;
+          await local.profile("remove", { id });
+          await refreshProfiles();
+          return notify("Removed " + id);
+        }
+        if (b.dataset.config !== undefined) {
+          const result = await local.profile("config", { id });
+          return showConfig(result.config, result.live);
+        }
+        const { recipe, host } = await local.profile("open", { id });
+        openRecipe(readRecipe(json(recipe)), host);
+      } catch {
+        notify("Could not open this profile. Check Studio and try again.");
+      }
+      return;
+    }
     if (b.dataset.open !== undefined) openRecipe(items[b.dataset.open]);
     if (b.dataset.remove !== undefined) {
       const removed = saved.splice(Number(b.dataset.remove), 1);
@@ -314,10 +446,20 @@ function cards() {
     }
   };
 }
+function resetSaveReview() {
+  saveReview = undefined;
+  $("saveReview")?.remove();
+  $("submit").textContent = "Review selection";
+}
 function show(action) {
   mode = action;
   const importing = mode === "import",
     saving = mode === "save";
+  if (saving && live) {
+    const form = $("selection");
+    if (!form) return notify("Reopen the private link to save a live profile.");
+    if (!form.reportValidity()) return;
+  }
   $("error").textContent = "";
   $("modalTitle").textContent = importing
     ? "Import a recipe"
@@ -327,6 +469,14 @@ function show(action) {
   $("body").innerHTML = importing
     ? '<p>Choose a Studio recipe or paste its JSON. Only the recipe is read. The preview uses synthetic records.</p><input type="file" id="file" accept=".json,application/json" aria-label="Recipe file"><textarea id="paste" spellcheck="false" aria-label="Recipe JSON" placeholder="Paste recipe JSON" required></textarea>'
     : `<p>${saving ? "Save this question to your local Exchange. It will reopen with sample sources." : "The file includes your ID, question and checks. Leave private details out of the ID. Source bindings and records stay local."}</p><label for="name">Recipe ID</label><input id="name" value="${esc(config.id)}" maxlength="32" required spellcheck="false"><small>Start with a lowercase letter. Use a–z, digits and underscores.</small>`;
+  if (saving && local) {
+    $("modalTitle").textContent = live
+      ? "Save private selection"
+      : "Save sample query";
+    $("body").querySelector("p").textContent = live
+      ? "Save the provider IDs, periods, checks and any order or posting data in a private file on this computer. Credentials stay in the environment. No provider reads until you run or connect."
+      : "Save the recipe on this computer. MCP and Studio will use the default synthetic example.";
+  }
   $("shareExample").hidden =
     action !== "export" || !["https:", "http:"].includes(location.protocol);
   if (!$("shareExample").hidden) {
@@ -338,8 +488,14 @@ function show(action) {
   $("submit").textContent = importing
     ? "Open in Studio"
     : saving
-      ? "Save recipe"
+      ? local
+        ? "Save & copy MCP config"
+        : "Save recipe"
       : "Download JSON";
+  if (saving && live) {
+    resetSaveReview();
+    $("name").oninput = resetSaveReview;
+  }
   if (importing)
     $("file").onchange = async (e) => {
       const paste = $("paste");
@@ -364,9 +520,10 @@ function show(action) {
     };
   $("modal").showModal();
 }
-$("prompt").onsubmit = (e) => {
+$("prompt").onsubmit = async (e) => {
   e.preventDefault();
   try {
+    if (mode === "config") return copyConfig();
     if (mode === "import") {
       const entry = readRecipe($("paste").value);
       openRecipe(entry);
@@ -376,6 +533,29 @@ $("prompt").onsubmit = (e) => {
     const item = { ...config, id: $("name").value };
     const recipe = recipeFor(item);
     if (mode === "save") {
+      if (local) {
+        const host = live
+          ? selection(item, new FormData($("selection")))
+          : null;
+        $("error").textContent = "";
+        $("submit").disabled = $("close").disabled = $("name").disabled = true;
+        if (host && !saveReview) {
+          saveReview = await local.reviewProfile({ recipe, host });
+          const summary = document.createElement("p");
+          summary.id = "saveReview";
+          summary.textContent =
+            host.scope + " · Up to " + saveReview.requests +
+            " provider requests per server start. Confirm that the selected accounts are authorized for this client.";
+          $("body").append(summary);
+          $("submit").textContent = "Save & copy MCP config";
+          return;
+        }
+        const result = await local.profile("save", { recipe, host }, saveReview?.id);
+        saveReview = undefined;
+        config.id = item.id;
+        if (!live) preview();
+        return showConfig(result.config, live);
+      }
       const saved = presets();
       if (saved.some((r) => r.id === item.id)) throw Error("duplicate");
       if (saved.length >= 50) throw Error("full");
@@ -392,9 +572,10 @@ $("prompt").onsubmit = (e) => {
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
     config.id = item.id;
-    preview();
+    if (!live) preview();
     $("modal").close();
   } catch (err) {
+    if (mode === "save" && live) resetSaveReview();
     $("error").textContent =
       {
         invalid_id:
@@ -405,8 +586,17 @@ $("prompt").onsubmit = (e) => {
         storage: "Storage unavailable. Export a file instead.",
         full: "Local library full. Remove a saved recipe first.",
       }[err.message] ||
-      "Choose an exported Studio recipe without host settings or records.";
+      local?.errors[err.message] ||
+      (mode === "save"
+        ? "Could not save. Check the private directory permissions and provider settings."
+        : "Choose an exported Studio recipe without host settings or records.");
+  } finally {
+    $("submit").disabled = $("close").disabled = false;
+    if ($("name")) $("name").disabled = false;
   }
+};
+$("modal").oncancel = (e) => {
+  if ($("submit").disabled) e.preventDefault();
 };
 $("shareExample").onclick = async () => {
   const url = new URL(location.origin + location.pathname);
@@ -455,11 +645,14 @@ $("mix").onchange = (e) => {
     ?.focus();
 };
 $("metric").onchange = (e) => {
+  const wasLive = live;
   if (e.target.value === "checkout") {
     use(checkout);
+    live = wasLive;
     return update();
   }
   if (config.metric === "checkout") use(library[0]);
+  live = wasLive;
   config.metric = e.target.value;
   if (config.metric === "cloud") {
     config.op = "compare";
@@ -509,6 +702,7 @@ $("verify").onchange = (e) => {
 $("search").oninput = $("filter").onchange = cards;
 function route() {
   const item = exampleFromHash(location.hash);
+  if (location.hash === "#exchange") live = false;
   if (item) use(item);
   $("alert").hidden = !location.hash.startsWith("#recipe=") || !!item;
   $("alert").textContent = $("alert").hidden

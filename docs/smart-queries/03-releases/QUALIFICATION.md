@@ -14,7 +14,7 @@ The authoritative **additional** discovery manifest is [catalog/release-intellig
 | `hugr-mcp --release-demo C01` | One fixed synthetic question, marked synthetic. No provider reads. Also R01, E01, G01. |
 | `hugr-mcp --investigate-release /absolute/private/plan.json` | Collect one selected scoped snapshot and expose one read-only MCP tool. |
 
-These are commands of the **next archive candidate**, not claims about the already published v1.1.0 archive. In a source checkout, replace `hugr-mcp` with `node packages/runtime/bin/local-decisions.mjs`. The old separate launcher remains a compatibility alias for its three commands.
+These commands ship with **hugr-mcp 1.3.0**. In a source checkout, replace `hugr-mcp` with `node packages/runtime/bin/local-decisions.mjs`. The old separate launcher remains a compatibility alias for its three commands.
 
 The installed package must contain only the reviewed source modules and the four synthetic inputs, not the 75-case oracle file, tests or model credentials. The acceptance gate validates the package's catalog, schema, discovery, typed observation, JSON/summary structured parity, credential-free plan preview, missing-credential abstention and invalid arguments. Existing package acceptance, inventory and contract gates remain mandatory.
 

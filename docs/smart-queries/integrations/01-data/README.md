@@ -1,5 +1,7 @@
 # HuGR Smart Queries · 01-data · Dados e composição declarativa
 
+> **Estado atual: implementação e qualificação sintética concluídas, incorporadas à main.** PRs [#87](https://github.com/gustavomhss/hugr_mcp/pull/87) e [#92](https://github.com/gustavomhss/hugr_mcp/pull/92). São 12 candidatos no checkout, quatro receitas do protótipo e 68/68 testes na lane dedicada, sem falhas, skips ou cancelamentos. A distribuição Studio inclui apenas REST, GraphQL, CSV e JSON deste grupo. BigQuery e Snowflake continuam fixture-only; sem homologação de contas live ou promoção dos candidatos ao catálogo estável. Consulte [ENTREGA.md](ENTREGA.md) · [QUALIFICACAO.md](QUALIFICACAO.md) · [VERIFICACAO.md](VERIFICACAO.md). O texto abaixo é o briefing histórico original; as autorizações posteriores de merge e da lane de qualificação estão documentadas nos recibos. [Briefing fixado original](https://github.com/gustavomhss/hugr_mcp/blob/1123b0123fd41ce4ee1798e5abaea29fbbd2ed1c/docs/smart-queries/integrations/01-data/README.md).
+
 Branch exclusiva `codex/sq-integrations-01-data` no repositório [gustavomhss/hugr_mcp](https://github.com/gustavomhss/hugr_mcp/tree/codex/sq-integrations-01-data). Base comum `fa9ce637cb6c6302f384211a6dc7214c5e24b0a9`. Cada sessão trabalha em uma branch independente. O ambiente é remoto e não exige acesso a um Mac.
 
 ## Missão de implementação

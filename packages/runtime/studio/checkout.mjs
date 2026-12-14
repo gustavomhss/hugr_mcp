@@ -17,12 +17,12 @@ export function controls(config) {
       .map((k) => {
         const source = config.choices[k],
           active = selected.includes(k);
-        return `<div class="pickSignal"><input type="checkbox" aria-label="Include ${signals[k].label}" data-key="${k}" ${active ? "checked" : ""} ${k === "revenue" || (active && selected.length === 2) ? "disabled" : ""}>
+        return `<div class="pickSignal"><input type="checkbox" aria-label="Include ${signals[k].label}" data-key="${k}" ${active ? "checked" : ""} ${active && selected.length === 2 ? "disabled" : ""}>
   <div class="picker">${mark(source)}<label for="source_${k}">${signals[k].label}</label>
   <select data-key="${k}" id="source_${k}" ${active ? "" : "disabled"}>${signals[k].providers.map((p) => `<option value="${p}" ${source === p ? "selected" : ""}>${names[p]}</option>`).join("")}</select></div></div>`;
       })
       .join("") +
-    "<small>Keep revenue and at least one other signal. Each source covers both periods.</small>"
+    "<small>Select at least two signals. Only revenue needs ledger postings.</small>"
   );
 }
 function value(row, side) {

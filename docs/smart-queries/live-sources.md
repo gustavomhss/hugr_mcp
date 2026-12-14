@@ -1,6 +1,6 @@
 # Collect a Studio question on your own host
 
-All eight Studio templates have a collection path in the source checkout. A question can travel unchanged between operators. Keep the host JSON, credentials and data private. The CLI reads the selected providers once at startup. Studio itself runs offline.
+All eight Studio templates have a collection path in the source checkout. A question can travel unchanged between operators. Keep the host JSON, credentials and data private. The CLI reads the selected providers once at startup. The public Studio runs offline. [Run Studio locally](README.md#run-studio-with-local-providers) to configure sources and run the same checks through a form.
 
 | Question | What the host reads |
 | --- | --- |
@@ -10,6 +10,8 @@ All eight Studio templates have a collection path in the source checkout. A ques
 | [Checkout overlap](checkout-live.md) | Deployment, latency and payment APIs, plus the operator's postings if revenue is selected |
 
 ## From Studio to MCP
+
+The [1.3 launcher](preview.md) can [save a private profile and copy MCP settings](saved.md) directly in local Studio. Use the following separate source launcher for manually maintained host files.
 
 Install with `pnpm install --frozen-lockfile` at the repository root. Use Node 22.12+ from `packages/runtime`. For example, to check a change against two independent work counts, use the bundled question or supply a Studio export.
 

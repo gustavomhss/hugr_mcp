@@ -1,6 +1,6 @@
 # Entrega experimental — 04 · Observabilidade e consumo de IA
 
-**Estado: candidatos isolados, não qualificados para catálogo estável.** Base de briefing: `ea8e2ebbc6f5da22eb08971774683dcb751ec37f`. Não houve chamada a contas de provedores, uso de credenciais, geração de IA, remediação, merge ou publicação. O host é responsável por autorização, origem, identidade, parâmetros, janela e evidência local; o cliente MCP recebe somente um snapshot validado de argumentos vazios.
+**Estado: entrega experimental integrada à `main` pela [PR #90](https://github.com/gustavomhss/hugr_mcp/pull/90), sem promoção ao catálogo estável.** Base de briefing: `ea8e2ebbc6f5da22eb08971774683dcb751ec37f`. Não houve chamada a contas de provedores, uso de credenciais, geração de IA, remediação ou publicação. O host é responsável por autorização, origem, identidade, parâmetros, janela e evidência local; o cliente MCP recebe somente um snapshot validado de argumentos vazios.
 
 ## Cobertura implementada (11/11 alvos, mais uma composição local)
 
@@ -24,7 +24,7 @@ A composição **ai_cost_per_work** é local: cruza fatura independente explicit
 
 ## Contratos e comportamento
 
-- `packages/runtime/providers/candidates/04-observability/index.mjs`: export nomeado `collectors`, 12 IDs prefixados; sem efeito colateral no registro estável. Schemas Zod strict para configuração/resposta, `collect(options, io)` assíncrono; compatibilidade pretendida com `collectTask` e `bindTask` existentes.
+- `packages/runtime/providers/candidates/04-observability/index.mjs`: export nomeado `collectors`, 12 IDs prefixados; sem efeito colateral no registro estável. Schemas Zod strict para configuração/resposta, `collect(options, io)` assíncrono; compatibilidade exercitada com `collectTask` e `bindTask` do bundle real da base, conforme recibo de replay offline.
 - `metrics.mjs`: grades explícitas, ausência como null, zero observado, três observações consecutivas estritamente acima do limiar. Não confundir sinal observado com causa ou SLO. Amostragem, warnings e entrega de logs incerta impedem cobertura completa. Histogramas OTLP têm intervalos (start,end]; Loki usa avaliação final; as etiquetas dos bins não tornam esses contratos equivalentes a gauges.
 - `ai.mjs`: buckets fechados (atestado pelo host), cursor terminal, hashes dos IDs, modelo e valores agregados; reportado não é faturado. Cache desconhecido é null. OpenAI não faz join de custo organizacional por modelo; Anthropic usa granularidade de descrição para custo e não soma com gateway. Não se deduz preço real de tabela.
 - `analysis.mjs`: `counterDelta` exclui resets e lacunas do trabalho observado; helper local, não endpoint de contador adicional. `histogram` prova intervalo, não inventa valor exato. `compareWitness` exige igualdade de capacidade, unidade, grão, base temporal, agregação, escopo e moeda; janelas iguais para reconcile, adjacentes e de mesma duração para compare. Não converte automaticamente unidade. `priceEstimate` calcula estimativa local com tabela versionada fornecida pelo host, categorias exclusivas, USD por milhão de tokens; não chama API e não marca estimate como billed.
@@ -33,7 +33,7 @@ A composição **ai_cost_per_work** é local: cruza fatura independente explicit
 
 ### Decisões demonstradas com dados sintéticos
 
-1. Gauge Prometheus de 0,25 s em três avaliações e Grafana/Prometheus de 0,50 s nas três avaliações seguintes: delta +0,25 s, sem conversão. Mesma janela, mesma unidade e mesma média: delta 0. A troca por Datadog em ms/rollup AVG é recusada; outra janela deslocada é recusada; ausência de amostra leva a inconclusivo. Esses resultados foram demonstrados pelos witnesses declarados, e a suíte de adaptadores contém a coleta sintética equivalente (ainda não executada).
+1. Gauge Prometheus de 0,25 s em três avaliações e Grafana/Prometheus de 0,50 s nas três avaliações seguintes: delta +0,25 s, sem conversão. Mesma janela, mesma unidade e mesma média: delta 0. A troca por Datadog em ms/rollup AVG é recusada; outra janela deslocada é recusada; ausência de amostra leva a inconclusivo. Esses resultados foram demonstrados pelos witnesses declarados, e a coleta sintética equivalente passou no replay offline de adaptadores documentado abaixo.
 2. Contador 10 → 15 → reset 2 → scrape faltante → 20 → 23: somente 8 unidades observadas; 1 reset e 1 lacuna. Um p95 no bucket aberto (0,2 s, +inf) não deve ser apresentado como 0,2 s exato.
 3. Fatura independente USD 20, gateway reportado USD 20, trace estimado USD 19, estimativa local USD 18: custo faturado USD 20, não USD 77. Uma cópia repetida de request gateway é deduplicada; somente alias de correlação do host, janela e unidade compatíveis unem gateway e trace. Divergência de tokens ou janela permanece explícita. O alias deve designar a mesma população e semântica de tokens, não apenas nomes iguais. Se houver faturas sobrepostas, conflito ou ausência de atestado, o resultado faturado é inconclusivo.
 4. USD 20 / 10 trabalhos = USD 2 por trabalho; USD 60 / 20 trabalhos = USD 3 por trabalho. Aumento unitário USD 1; efeito isolado de volume USD 20. O restante pode exigir investigar mix de modelos, cache, tarifas e retries: não é automaticamente causal.
@@ -55,9 +55,9 @@ cd packages/runtime
 node --import tsx --test providers/candidates/04-observability/candidates.test.mjs
 ```
 
-## Lacunas e próximos gates (sem promover agora)
+## Limites e gates de qualificação futura (sem promoção nesta entrega)
 
-- Executar também a suíte original com o cliente SDK oficial em checkout CI; o replay Linux com bundle e peer JSON-RPC sintético passou (ver recibo abaixo). Não confundir esse replay com execução do workflow Foundation.
+- Antes da promoção, executar também a suíte original com o cliente SDK oficial em checkout CI; o replay Linux com bundle e peer JSON-RPC sintético passou (ver recibo abaixo). Não confundir esse replay com execução do workflow Foundation.
 - Confirmar os formatos exatos em versões/deployments e limites de cada API por revisão de contrato e fixtures adicionais; algumas respostas opcionais são recusadas deliberadamente. Não houve validação live.
 - Não há catálogo estável, descoberta automática, ingestão de traces arbitrários, cálculo de fatura a partir de relatórios, normalização multi-moeda, reconciliação contábil com precisão decimal exata, atribuição de cliente, histórico de preços reais, custo de Priority Tier, nem prova de cobertura universal.
 - O host deve garantir o vínculo do escopo a conta, organização, projeto, datasource, tenant ou export autorizados; o payload isolado não comprova essa identidade sozinho. Dados sensíveis não devem ser incluídos na configuração host, nem nos aliases.
@@ -96,4 +96,23 @@ Comando: `node --experimental-strip-types --test candidates.bundle.test.mjs` (Li
 - 11/11 fixtures de provedores com coleta, schemas estritos, fingerprint, bindTask e invoke real, incluindo rejeição de campos adicionais.
 - 8/8 casos transversais: troca de fonte, escopo/cobertura, ciclo de cursor, OTLP cumulativo, falhas e limites de transporte, custo unitário, JSON-RPC MCP, e interpolação/consulta alterada.
 
-**Limite:** é execução offline em Node usando o runtime real de um artefato de base verificado, não execução de toda a suíte original com cliente oficial/tsx em checkout completo. O workflow Foundation da PR é gate de regressão independente e não descobre automaticamente estes testes aninhados. Nenhuma alteração do workflow ou promoção do catálogo foi feita. Todos os provedores foram simulados. A revisão individual para exposição futura permanece necessária.
+**Limite:** é execução offline em Node usando o runtime real de um artefato de base verificado, não execução de toda a suíte original com cliente oficial/tsx em checkout completo. O workflow Foundation da PR é gate de regressão independente e não descobre automaticamente estes testes aninhados. A PR #90 não alterou o workflow nem promoveu o catálogo. Todos os provedores foram simulados. A revisão individual para exposição futura permanece necessária.
+
+## Fechamento da implementação experimental — 2026-12-14
+
+| Evidência | Resultado |
+|---|---|
+| [PR #90](https://github.com/gustavomhss/hugr_mcp/pull/90) | MERGED em 2026-12-14 03:26:21 UTC |
+| HEAD da entrega | `b0eed32a48da84126e7490b40fc9ab5a0e66ab05` |
+| [Merge commit](https://github.com/gustavomhss/hugr_mcp/commit/0bd0e671fd16d246305721aa969e9b79125b0d7e) | `0bd0e671fd16d246305721aa969e9b79125b0d7e` |
+| [Foundation da PR, run 49198146181](https://github.com/gustavomhss/hugr_mcp/actions/runs/49198146181) | 21/21 jobs success; Foundation gates success |
+| [Foundation pós-merge, run 49205340326](https://github.com/gustavomhss/hugr_mcp/actions/runs/49205340326) | 21/21 jobs success; Foundation gates success |
+| [Foundation da main auditada, run 49313400082](https://github.com/gustavomhss/hugr_mcp/actions/runs/49313400082) | 21/21 jobs success; Foundation gates success, HEAD `2d854364bec561794398c39ac8ab5b4ab68ae8c0` |
+| Testes de candidato registrados no recibo anterior | 11 núcleo + 19 replay offline = 30 casos aprovados; não contar as 44 asserções V8 como casos adicionais |
+| Escopo pós-merge | Nenhuma alteração nos arquivos da frente 04 entre o merge e a main auditada |
+
+O merge experimental encerrou a entrega de implementação isolada, com 11 integrações candidatas e uma composição local. As exceções de drift da base aprovadas pelo usuário referiam-se à alteração do Foundation da frente Commerce e às adições independentes de Release Intelligence. Não houve merge de promoção, publicação ou inclusão no catálogo estável nesta campanha.
+
+**Distinção obrigatória:** o Foundation verde é um gate de regressão do repositório, não uma execução comprovada das suítes da frente 04. Na main auditada, o workflow executa as suítes das frentes 01–03, mas não possui comando que selecione `providers/candidates/04-observability/*.test.mjs`. O recibo offline usa o servidor e o binder reais com peer JSON-RPC sintético; o teste original com cliente SDK oficial não está comprovado. A qualificação individual, a execução direta desse teste e qualquer verificação live autorizada pertencem ao próximo gate, não à higiene documental. Não foram modificados workflows para mascarar essa lacuna. A execução futura deve preservar o escopo, as garantias read-only e as limitações acima.
+
+Para retomar a implementação, consulte o merge commit e os recibos acima; o [README](README.md) é o briefing histórico, não uma fila de trabalho ativa.

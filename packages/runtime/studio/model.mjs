@@ -48,6 +48,8 @@ export const names = {
   azure: "Azure",
   stripe: "Stripe",
   abacatepay: "AbacatePay",
+  rest: "REST",
+  graphql: "GraphQL",
   csv: "CSV",
   json: "JSON",
 };
@@ -133,8 +135,7 @@ export function recipeFor({ metric, op, verify, id, selected = roles }) {
   );
   if (metric === "checkout") {
     need(
-      selected.includes("revenue") &&
-        selected.length >= 2 &&
+      selected.length >= 2 &&
         selected.every((k) => roles.includes(k)) &&
         new Set(selected).size === selected.length,
       "invalid_roles",
