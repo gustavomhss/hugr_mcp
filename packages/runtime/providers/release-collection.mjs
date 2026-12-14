@@ -200,7 +200,8 @@ export async function collectRelease(raw,dependencies={}){
  function host(x,key,value){x.sourceStatus[key]="complete";receipts.set(key,{key,...route[key],status:"complete",observedAt:clock(),sha256:digest(value)});}
  async function vread(v,path,query={}){
    const io=await ioFor("vercel");
-   const {body,headers}=await io.get(path,{teamId:v.teamId,...query});
+   const revision=path.startsWith("/v13/deployments/")?{withGitRepoInfo:"true"}:{};
+   const {body,headers}=await io.get(path,{teamId:v.teamId,...query,...revision});
    assert(!headers?.get?.("link")&&!headers?.link);
    return body;
  }

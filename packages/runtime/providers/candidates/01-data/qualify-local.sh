@@ -22,4 +22,4 @@ ln -s "$scratch/node_modules" "$candidate/node_modules"
 linked=1
 export HUGR_DATA_LOCAL_QUALIFY=1
 node --import tsx --test "$candidate/adapters.test.mjs" "$candidate/composer.test.mjs" \
-  "$candidate/transport-local.test.mjs" "$candidate/binder.test.mjs" "$candidate/drivers-local.test.mjs"
+  "$candidate/transport-local.test.mjs" "$candidate/binder.test.mjs" "$candidate/drivers-local.qualify.mjs"

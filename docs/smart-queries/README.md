@@ -2,7 +2,7 @@
 
 **Source preview** · Node 22.12+ · synthetic examples · no accounts required
 
-A recipe describes a question with named inputs and checks. The operator selects the files and binds each input to a tool and period. Share the recipe alone. Keep the host selection and actual records private.
+A recipe describes a question with named inputs and checks. The operator selects files or read-only checkout APIs and binds each input to a tool and period. Share the recipe alone. Keep the host selection and actual records private.
 
 ## Open Studio and Exchange
 
@@ -71,7 +71,9 @@ The client can call only `sq_checkout_overlap` with `{}`. All four predicates ho
 
 **Decision contract.** Version 2 supports one `coincide` operation across two to four explicitly typed roles. The CLI also accepts other subsets and either `increased` or `decreased` on scalar roles. Deploy uses `occurred`. Every selected predicate must hold for `coincided`. Complete evidence with a false condition produces `not_coincident`. Any selected evidence gap takes precedence and yields `inconclusive`. Per-role checks, sample sizes, digests, the first successful deployment report in the later window, limitations and a follow-up question accompany the result. Unsupported roles, incompatible contracts, duplicate records and scope mismatches reject the input.
 
-**Local exports.** Follow the [normalized examples](../../packages/runtime/examples/recipes/checkout/). These are HuGR file projections. The launcher makes no provider requests. The operator attests that the selected sources describe the same checkout. Each file repeats the scope, route alias, environment, mode, cutoff and two consecutive equal-length, half-open UTC intervals in seconds. The operator must select the correct project and account before export. The launcher checks the supplied fields and cannot independently establish their origin. Keep the host private and set `synthetic` accurately. Each file permits at most 2,048 rows within 1 MiB. Revenue has the tighter limits below.
+**Direct API reads.** [Run checkout against your own providers](checkout-live.md) with the same v2 JSON. The operator runs the CLI on a private host. The Studio page remains offline. A [two-signal query](../../packages/runtime/examples/recipes/checkout-health.json) compares latency and failures without a sales ledger.
+
+**Local exports.** Follow the [normalized examples](../../packages/runtime/examples/recipes/checkout/). These are HuGR file projections. The file commands make no provider requests. The operator attests that the selected sources describe the same checkout. Each file repeats the scope, route alias, environment, mode, cutoff and two consecutive equal-length, half-open UTC intervals in seconds. The operator must select the correct project and account before export. The launcher checks the supplied fields and cannot independently establish their origin. Keep the host private and set `synthetic` accurately. Each file permits at most 2,048 rows within 1 MiB. Revenue has the tighter limits below.
 
 - **Revenue** sums positive BRL ledger postings by posting time in centavos. The example supports one posting per selected order, up to 64 orders, with a posted value no higher than the order value. The existing paid-order adapter validates each linked one-time payment using at most 128 payment rows. Both creation and posting must be in the selected span. Missing confirmations, partial captures, refunds or disputes prevent a complete comparison. This is a selected sales ledger, with no claim about company-wide revenue or causation.
 - **Deployment** counts successful reports in the later interval. Use Vercel READY timestamps in milliseconds or GitHub deployment status timestamps in ISO format with a timezone. Supply unique report IDs as strings. A success report gives no proof of traffic. A complete empty list means zero reports.
@@ -140,6 +142,8 @@ For this example keep only CSV in the shop selection and set `bindings` to `{"ea
 | `compare` | Right minus left across consecutive equal-length UTC windows in Unix seconds, start inclusive and end exclusive. |
 | `reconcile` | Right minus left over the same interval on two different selected adapters. Cloud costs support comparison only. Payment inputs may also use `all` for the union of the two windows. |
 | `output` | Names the single headline step. All other steps must reconcile an input to that step. Unknown coverage blocks the headline. A known disagreement takes precedence. |
+| `probe-live HOST` | Fetches one v2 source and reports only that observation. |
+| `run-live` / `serve-live` | Explicitly collect a v2 API selection once, then print or serve the result. |
 | `run` | Reads each selected file once, invokes the bound diagnostics and publishes a typed observation with a digest, provenance and limitations. |
 | `serve` | Uses the same arguments as run and starts the existing MCP stdio server with only `sq_<id>`. Call with `{}`. Restart to load a different snapshot. |
 
@@ -152,7 +156,7 @@ Version 1 supports 2–8 named inputs and 1–8 steps. Each step uses source rol
 Exchange opens a public GitHub proposal form with empty prompts. Review your text before posting. It never submits a proposal automatically. For an implementation pull request, submit a recipe, a separate synthetic host and small synthetic fixtures, plus the expected answer, a counterexample and a missing-data case. Explain the decision and which change in evidence reverses it. Link any additional capability to the [qualification standard](../tool-standard.md). Test through the checkout and MCP with the commands below. No community registry or automatic execution of downloaded recipes is enabled.
 
 ```sh
-node --import tsx --test providers/recipe-checkout.test.mjs providers/recipes.test.mjs providers/recipe-focus.test.mjs providers/studio.test.mjs providers/candidates/01-data/*.test.mjs providers/candidates/02-delivery/*.test.mjs providers/candidates/03-commerce/*.test.mjs
+node --import tsx --test providers/recipe-checkout.test.mjs providers/recipe-live.test.mjs providers/recipes.test.mjs providers/recipe-focus.test.mjs providers/studio.test.mjs providers/candidates/01-data/*.test.mjs providers/candidates/02-delivery/*.test.mjs providers/candidates/03-commerce/*.test.mjs
 ```
 
 The [data candidates](integrations/01-data/ENTREGA.md) and [commerce candidates](integrations/03-commerce/ENTREGA.md) describe the separate adapter work. Additional drivers and transports in those candidates are outside this launcher's allowlist.

@@ -3,6 +3,7 @@
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { checkoutSnapshot, probeLive } from "../providers/recipe-checkout.mjs";
 import { createLocalServer } from "../src/server.ts";
 import {
   catalog,
@@ -15,7 +16,7 @@ import {
 const print = (data) =>
   process.stdout.write(JSON.stringify(data, null, 2) + "\n");
 const usage =
-  "node --import tsx bin/smart-queries.mjs catalog | schema | init | check RECIPE HOST | run RECIPE HOST | serve RECIPE HOST";
+  "node --import tsx bin/smart-queries.mjs catalog | schema | init | check RECIPE HOST | run RECIPE HOST | serve RECIPE HOST | probe-live HOST | run-live RECIPE HOST | serve-live RECIPE HOST";
 async function main(args) {
   const [command, recipePath, hostPath] = args;
   if (args.length === 1) {
@@ -29,13 +30,22 @@ async function main(args) {
         ),
       );
   }
-  if (args.length !== 3 || !["check", "run", "serve"].includes(command))
+  if (args.length === 2 && command === "probe-live")
+    return print(await probeLive(await readDocument(recipePath)));
+  if (
+    args.length !== 3 ||
+    !["check", "run", "serve", "run-live", "serve-live"].includes(command)
+  )
     throw Error("usage");
   const recipe = await readDocument(recipePath),
     host = await readDocument(hostPath);
   if (command === "check") return print(planRecipe(recipe, host).summary);
-  const tool = await snapshot(recipe, host, dirname(resolve(hostPath)));
-  if (command === "run") {
+  const live = command.endsWith("-live");
+  if (live && recipe?.version !== 2) throw Error("collection_mode_mismatch");
+  const tool = live
+    ? await checkoutSnapshot(planRecipe(recipe, host), undefined, {})
+    : await snapshot(recipe, host, dirname(resolve(hostPath)));
+  if (command === "run" || command === "run-live") {
     const response = await tool.invoke({}, new AbortController().signal);
     if (response.isError) throw Error("invalid report");
     return print(response.structuredContent);
@@ -74,6 +84,18 @@ try {
     "amount_overflow",
     "malformed_row",
     "budget_exceeded",
+    "collection_mode_mismatch",
+    "not_configured",
+    "access_denied",
+    "rate_limited",
+    "read_limit",
+    "timeout",
+    "upstream_failed",
+    "not_found",
+    "response_too_large",
+    "invalid_or_incomplete_sentry_evidence",
+    "sentry_page_cap",
+    "incomplete_evidence",
   ];
   const reason = known.includes(error.code)
     ? error.code

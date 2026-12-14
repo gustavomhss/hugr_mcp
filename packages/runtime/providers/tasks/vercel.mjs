@@ -407,7 +407,7 @@ async function deployment(o, io, key) {
   return read(io, o, "/v13/deployments/" + key, z.object({
     ...owner(o), id: z.literal(key), target: z.enum(["production", "staging"]).nullable(),
     customEnvironment: z.null().optional(), gitSource: z.object({ sha: sha.optional() }).optional(),
-  }));
+  }), { withGitRepoInfo: "true" });
 }
 
 const roles = z.enum(["ADMIN", "PROJECT_DEVELOPER", "PROJECT_GUEST", "PROJECT_VIEWER"]);

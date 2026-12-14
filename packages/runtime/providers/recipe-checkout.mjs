@@ -2,6 +2,7 @@ import { z } from "zod";
 import { resolve } from "node:path";
 import { defineObservationTool } from "../src/observation-tool.ts";
 import { bindTask, collectTask } from "./tasks/bind.mjs";
+import { apiSource, liveBudget, prepareLive } from "./checkout-live.mjs";
 import { loadBytes } from "./files.mjs";
 import { paymentHost, paymentSource } from "./recipe-payments.mjs";
 import { need } from "./candidates/01-data/composer.mjs";
@@ -75,6 +76,23 @@ const hostSchema = obj({
       .max(64),
   }).optional(),
 });
+const apiHostSchema = hostSchema.extend({
+  asOf: z.literal("now"),
+  synthetic: z.literal(false),
+  sources: z.partialRecord(role, apiSource),
+});
+const rollingHostSchema = apiHostSchema
+  .omit({ before: true, after: true })
+  .extend({
+    windowMinutes: z
+      .int()
+      .min(1)
+      .max(31 * 720),
+    lagMinutes: z
+      .int()
+      .min(0)
+      .max(31 * 1440),
+  });
 const idFor = (key, provider) => "coincide/" + key + "_" + provider;
 export const coincidenceCatalog = roles.flatMap((key) =>
   signals[key].providers.map((provider) => ({
@@ -85,28 +103,30 @@ export const coincidenceCatalog = roles.flatMap((key) =>
     unit: signals[key].unit,
   })),
 );
-export function planCheckout(raw, selection, now) {
-  const r = coincidenceSchema.safeParse(raw),
-    h = hostSchema.safeParse(selection);
-  need(r.success, "invalid_recipe");
-  need(h.success, "invalid_host");
-  const recipe = r.data,
-    host = h.data;
-  const {
-    scope,
-    environment,
-    route,
-    live,
-    before,
-    after,
-    asOf,
-    sources,
-    ledger,
-  } = host;
-  const bindings = Object.fromEntries(
-    Object.entries(sources).map(([k, s]) => [k, s.provider]),
+function selectedHost(selection, now) {
+  const online = selection?.asOf === "now";
+  const parsed = (
+    online ? z.union([apiHostSchema, rollingHostSchema]) : hostSchema
+  ).safeParse(selection);
+  need(parsed.success, "invalid_host");
+  const host = parsed.data;
+  if (online) host.asOf = now;
+  if ("windowMinutes" in host) {
+    const end = Math.floor(now / 60) * 60 - host.lagMinutes * 60,
+      width = host.windowMinutes * 60;
+    need(end >= 2 * width, "invalid_window");
+    host.before = [end - 2 * width, end - width];
+    host.after = [end - width, end];
+  }
+  const { before, after, asOf, sources, ledger } = host;
+  need(
+    before[0] < before[1] &&
+      before[1] === after[0] &&
+      before[1] - before[0] === after[1] - after[0],
+    "window_mismatch",
   );
-  const plan = compileCoincidence(recipe, bindings, before, after);
+  for (const [key, s] of Object.entries(sources))
+    need(signals[key].providers.includes(s.provider), "capability_mismatch");
   need(
     after[1] <= asOf && asOf <= now && asOf - after[1] <= 31 * 86400,
     "window_mismatch",
@@ -139,12 +159,59 @@ export function planCheckout(raw, selection, now) {
       now,
     );
   }
+  const budget = online ? liveBudget(host) : undefined;
+  return { host, online, sales, budget };
+}
+
+// One explicitly selected source, without evaluating a multi-source question.
+export async function probeLive(
+  selection,
+  deps = {},
+  now = Math.floor(Date.now() / 1000),
+) {
+  const plan = selectedHost(selection, now);
+  const keys = Object.keys(plan.host.sources);
+  need(plan.online && keys.length === 1, "invalid_host");
+  const [key] = keys;
+  const read = prepareLive(plan, deps);
+  const observation = await projectCheckout(plan, key, await read(key));
+  return {
+    key,
+    kind: key === "revenue" ? "hybrid" : "direct",
+    asOf: now,
+    before: plan.host.before,
+    after: plan.host.after,
+    observation,
+  };
+}
+
+export function planCheckout(raw, selection, now) {
+  const r = coincidenceSchema.safeParse(raw);
+  need(r.success, "invalid_recipe");
+  const recipe = r.data;
+  const { host, online, sales, budget } = selectedHost(selection, now);
+  const {
+    scope,
+    environment,
+    route,
+    live,
+    before,
+    after,
+    asOf,
+    sources,
+    ledger,
+  } = host;
+  const bindings = Object.fromEntries(
+    Object.entries(sources).map(([k, s]) => [k, s.provider]),
+  );
+  const plan = compileCoincidence(recipe, bindings, before, after);
   const reads = plan.length;
   return {
     recipe,
     host,
     plan,
     sales,
+    online,
     summary: {
       id: recipe.id,
       bindings,
@@ -164,7 +231,8 @@ export function planCheckout(raw, selection, now) {
         postings: ledger?.postings ?? [],
       }),
       reads,
-      budgetUpperBound: {
+      ...(online ? { collection: "api", asOf } : {}),
+      budgetUpperBound: budget ?? {
         requests: reads,
         bytes: MAX_BYTES * reads,
         chargeMinor: 0,
@@ -391,12 +459,18 @@ export async function projectCheckout(plan, key, bytes) {
     gap: reason,
     evidence: digest({
       data,
+      ...(plan.online ? { selection: source.api } : {}),
       coverage: source.coverage,
       ledger: key === "revenue" ? host.ledger : null,
     }),
   });
 }
 const findings = obj({
+  collection: obj({
+    mode: z.literal("api"),
+    asOf: time,
+    ledger: z.boolean(),
+  }).optional(),
   synthetic: z.boolean(),
   scope: alias,
   recipeSha256: hash,
@@ -417,24 +491,26 @@ const findings = obj({
   nextCheck: z.string().max(180),
   limitation: z.literal("window_overlap_only_no_causal_or_onset_inference"),
 });
-export async function checkoutSnapshot(plan, directory) {
+export async function checkoutSnapshot(plan, directory, deps) {
+  need(plan.online === (deps !== undefined), "collection_mode_mismatch");
+  const read = plan.online ? prepareLive(plan, deps) : undefined;
   const { host, recipe, summary } = plan,
     observations = {};
   for (const { key, provider } of plan.plan) {
     const id = idFor(key, provider);
+    const kind = read ? (key === "revenue" ? "hybrid" : "direct") : "local";
     const entry = {
-      kind: "local",
+      kind,
       name: "sq_" + key + "_" + provider,
-      description: "Selected local checkout evidence.",
+      description: "Selected checkout evidence.",
       answer: observation,
       collect: async (_, io) => projectCheckout(plan, key, io.bytes),
     };
-    const bytes = await loadBytes(
-      resolve(directory, host.sources[key].file),
-      MAX_BYTES,
-    );
+    const bytes = read
+      ? await read(key)
+      : await loadBytes(resolve(directory, host.sources[key].file), MAX_BYTES);
     const data = await collectTask(
-      { id, entry, options: {}, connection: {}, kind: "local" },
+      { id, entry, options: {}, connection: {}, kind },
       { bytes, now: host.asOf },
     );
     const response = await bindTask(id, entry, data).invoke(
@@ -455,6 +531,9 @@ export async function checkoutSnapshot(plan, directory) {
     synthetic: host.synthetic,
     recipeSha256: summary.recipeSha256,
     populationSha256: summary.populationSha256,
+    ...(read
+      ? { collection: { mode: "api", asOf: host.asOf, ledger: !!host.ledger } }
+      : {}),
     ...decision,
   });
   return defineObservationTool({

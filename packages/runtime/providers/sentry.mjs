@@ -53,7 +53,7 @@ function at(value, o) {
 }
 
 // Keep the original scope on every request. Never follow a server URL.
-async function rows(io, o, resource, filters, limit) {
+export async function rows(io, o, resource, filters, limit) {
   check(o.end <= io.now);
   const path = '/api/0/organizations/' + o.organization + '/' + resource + '/';
   const result = [], seen = new Set();
