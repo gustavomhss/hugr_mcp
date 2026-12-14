@@ -8,6 +8,8 @@ A recipe describes a question with named inputs and checks. The operator selects
 
 ## Run Studio with local providers
 
+With the [candidate archive](../experimental-distribution.md#studio-candidate) installed, run `npx hugr-mcp studio`. The public v1.1.0 release does not include this command.
+
 From the source checkout, run `pnpm install --frozen-lockfile` at the repository root. Set only the [environment variables for the selected providers](live-sources.md) in the terminal. Use scoped, read-only credentials. The public page and standalone HTML remain offline.
 
 ```sh

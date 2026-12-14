@@ -8,6 +8,10 @@ The release archive and its receipts are produced by Linux Foundation under the 
 
 The package includes [six opt-in investigations](investigations.md) that combine existing diagnostics and selected billing reads in a fixed snapshot. The synthetic case and the API selection are available as separate JSON downloads alongside the archive.
 
+## Studio candidate
+
+The next archive adds `lib/studio.html` and the `hugr-mcp studio` command. The build prerenders synthetic samples, compiles a self-contained page and records its inputs. The Node bundle includes the existing loopback host and recipe engine. Optional Parquet and S3 SDK drivers remain outside this bundle. FOCUS exports on S3 use AWS CLI v2. The current release identity stays pinned until release preparation. Do not substitute these candidate bytes for the published tag.
+
 ## Run the stable release
 
 Use Node.js 22.12+ with `npx`. This command downloads the versioned GitHub release and lists the input schemas without provider credentials.
@@ -53,6 +57,7 @@ The `Experimental decision artifact` lane must establish:
 5. The changed entrypoint preserves the checkout path. The standard Foundation lanes continue to guard the default 108-tool registry, accepted archive and retained historical evidence.
 6. In a fresh directory with an empty cache, `npx --offline` installs the exact local tarball, reproduces all 108 provider schemas, runs the setup wizard with synthetic inputs and validates the resulting selection. The wizard must emit a client configuration targeting the correct GitHub release URL. This check runs before publication and does not fetch a public release.
 7. A second fresh `npx --offline` consumer checks `--version`, verifies the server identity during MCP initialization with the official SDK and calls the synthetic refund tool. It checks wizard output, rejects invalid selections and verifies refresh policy and provider isolation with a local queue and a missing Stripe credential. The extracted launcher goes through the same checks.
+8. A clean offline install launches `npx hugr-mcp studio` without the source loader. The HTML matches the source build, missing credentials prevent collection, and an isolated simulated REST run checks the result and one-use review.
 
 To repeat the consumer check from a prepared checkout before publication, run the following command.
 

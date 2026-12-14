@@ -10,6 +10,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { archiveName, packageName, version } from "../packages/runtime/bin/release.mjs";
+import { studioInputs } from "../packages/runtime/studio/package-inputs.mjs";
 
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -99,6 +100,30 @@ const taskFiles = new Set([
   ...Object.keys(taskGroups).map(name => `tasks/${name}.mjs`),
 ].map(path => `packages/runtime/providers/${path}`));
 const allowedRuntime = new Set([
+  "studio/model.mjs", "studio/server.mjs",
+  "providers/checkout-live.mjs",
+  "providers/coincidence.mjs",
+  "providers/recipes.mjs",
+  "providers/recipe-checkout.mjs",
+  "providers/recipe-payments.mjs",
+  "providers/recipe-focus.mjs",
+  "providers/recipe-focus-live.mjs",
+  "providers/recipe-policy.mjs",
+  "providers/recipe-sources.mjs",
+  "providers/candidates/01-data/index.mjs",
+  "providers/candidates/01-data/adapters.mjs",
+  "providers/candidates/01-data/cohort.mjs",
+  "providers/candidates/01-data/composer.mjs",
+  "providers/candidates/01-data/json.mjs",
+  "providers/candidates/02-delivery/index.mjs",
+  "providers/candidates/02-delivery/core.mjs",
+  "providers/candidates/02-delivery/focus.mjs",
+  "providers/candidates/02-delivery/transport.mjs",
+  "providers/candidates/03-commerce/index.mjs",
+  "providers/candidates/03-commerce/core.mjs",
+  "providers/candidates/03-commerce/reads.mjs",
+  "providers/candidates/03-commerce/exports.mjs",
+
   "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs", "bin/configure.mjs", "bin/release.mjs",
   "bin/configure-search.mjs", "bin/configure-investigations.mjs", "examples/investigation.json", "examples/release-intelligence.json",
   "providers/release-intelligence.mjs", "providers/release-collection.mjs", "providers/release-mcp.mjs",
@@ -222,6 +247,10 @@ async function main() {
     await mkdir(packageDir);
     const result = await build({
       absWorkingDir: root, entryPoints: [entryPoint], outfile: bundlePath,
+      // Only the four reviewed work adapters survive tree shaking. Refuse
+      // the output below if either optional host driver remains reachable.
+      define: { HUGR_PACKAGED_STUDIO: "true" },
+      external: ["parquetjs-lite", "@aws-sdk/client-s3"],
       platform: "node", target: "node22.12", format: "esm", bundle: true, metafile: true,
       write: false, legalComments: "eof", logLevel: "silent",
       logOverride: { "unsupported-dynamic-import": "error", "unsupported-require-call": "error" },
@@ -250,10 +279,16 @@ async function main() {
       repository: { type: "git", url: "git+https://github.com/gustavomhss/hugr_mcp.git" },
       homepage: "https://github.com/gustavomhss/hugr_mcp",
       engines: { node: ">=22.12.0" }, bin: { [packageName]: launcherPath },
-      files: [launcherPath, bundlePath, "examples/refunds.source.json", "LICENSE", "THIRD_PARTY_LICENSES.md", "README.md"],
+      files: [launcherPath, bundlePath, "lib/studio.html", "examples/refunds.source.json", "LICENSE", "THIRD_PARTY_LICENSES.md", "README.md"],
     };
     const launcher = '#!/usr/bin/env node\ntry {\n  const [major, minor] = process.versions.node.split(".").map(Number);\n  if (major < 22 || (major === 22 && minor < 12)) throw Error("unsupported_node");\n  await import("../lib/local-decisions.mjs");\n} catch {\n  process.stderr.write("HuGR MCP startup failed. Check Node.js 22.12+ and verify the release archive.\\n");\n  process.exitCode = 1;\n}\n';
+    const page = await exec(process.execPath, ["--import", "tsx", "studio/pack.mjs"], {
+      cwd: join(root, "packages/runtime"), timeout: 30000, maxBuffer: 1_000_000,
+      env: { PATH: process.env.PATH, HOME: staging },
+    });
+    if (page.stderr || !page.stdout.startsWith("<!doctype html>")) throw Error("Studio build failed");
     const generatedFiles = {
+      "lib/studio.html": page.stdout,
       "package.json": json(generatedManifest), [launcherPath]: launcher,
       [bundlePath]: result.outputFiles[0].contents, "THIRD_PARTY_LICENSES.md": licenses.notices,
     };
@@ -282,7 +317,7 @@ async function main() {
       JSON.stringify(packed[0].files.map(file => file.path).sort()) !== JSON.stringify(paths)) throw Error("npm pack file list differs from the generated package");
     const archiveBytes = await readFile(join(staging, archiveName));
     const sourcePaths = [...new Set([
-      ...Object.keys(result.metafile.inputs), ...licenses.sourceFiles, "scripts/build-experimental.mjs",
+      ...Object.keys(result.metafile.inputs), ...licenses.sourceFiles, ...studioInputs, "scripts/build-experimental.mjs",
       "package.json", "pnpm-lock.yaml", "LICENSE", readmePath, examplePath, catalogPath,
     ])].sort();
     const sourceInputs = await Promise.all(sourcePaths.map(path => fileRecord(root, sourcePath(path))));

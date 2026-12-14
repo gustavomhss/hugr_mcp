@@ -90,6 +90,17 @@ For [cross-provider investigations](docs/investigations.md), review your case wi
 
 HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR account, a hosted gateway or mandatory telemetry. Diagnostics never execute remediation. Review the reported coverage and the [security policy](SECURITY.md) before using sensitive data.
 
+## Try Smart Queries Studio in the next package
+
+The candidate archive includes all eight templates and runs with Node.js 22.12+. From a directory containing the candidate tarball, install it locally and launch Studio. The published v1.1.0 predates this command.
+
+```sh
+npm install --offline --ignore-scripts --no-audit --no-fund ./hugr-mcp-1.1.0.tgz
+npx hugr-mcp studio
+```
+
+Open the private link in the terminal. Try sample data without credentials or [set up live sources](docs/smart-queries/README.md#run-studio-with-local-providers). Stop with Ctrl+C. [Build and verify the candidate](docs/experimental-distribution.md#build-and-inspect) from source.
+
 ## Explore and contribute
 
 - [Build a Smart Query in Studio or JSON](docs/smart-queries/README.md) — source preview with an offline recipe library, synthetic replay, a [local provider form](docs/smart-queries/README.md#run-studio-with-local-providers) and [opt-in API collection for all eight templates](docs/smart-queries/live-sources.md).

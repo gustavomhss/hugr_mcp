@@ -140,3 +140,12 @@ export async function startStudio(html, deps = {}) {
   const origin = "http://" + authority;
   return { server, url: origin + "/#connect=" + key };
 }
+
+export async function launchStudio(html) {
+  const { url } = await startStudio(html);
+  console.log(
+    "Open this private Studio link locally. Keep it private while the server is running.\n" +
+      url +
+      "\nStop with Ctrl+C.",
+  );
+}

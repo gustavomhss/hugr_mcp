@@ -51,7 +51,7 @@ function recoveryHint(flag, code) {
   return "See --provider-schemas.";
 }
 
-export async function runLocalDecisions(loadRuntime = async () => {}) {
+export async function runLocalDecisions(loadRuntime = async () => {}, loadStudio) {
   const args = process.argv.slice(2);
   const investigation = ["--investigation-plan", "--investigate"].includes(args[0]);
   const releaseMode = ["--release-catalog","--release-schema","--release-plan","--investigate-release","--release-demo"].includes(args[0]);
@@ -59,6 +59,13 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
   const provider = upgrade || investigation || ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
   let providerError;
   try {
+    if (args[0] === "studio") {
+      if (args.length !== 1) throw Error("invalid_setup");
+      await loadRuntime();
+      const { launchStudio } = await import("../studio/server.mjs");
+      await launchStudio(await loadStudio());
+      return;
+    }
     if (releaseMode) {
       const flag=args[0], noArg=["--release-catalog","--release-schema"].includes(flag);
       if(args.length!==(noArg?1:2))throw Error("invalid_setup");
@@ -103,6 +110,7 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
 Run ${packageName} with one command below. Use absolute paths.
 
 Start in a terminal
+  studio  Open Smart Queries Studio on a private loopback port. Keep the printed link private.
   --version  Print the installed release version
   --init /path/selection.json  Create a new private file and print MCP client JSON
        Choose search for a diagnostic or investigate for a case.
@@ -188,7 +196,9 @@ Supply read-only credentials through the host environment. API reads may incur c
       await server.connect(new StdioServerTransport());
     }
   } catch (error) {
-    if (releaseMode) {
+    if (args[0] === "studio") {
+      process.stderr.write("Studio failed to start. Run hugr-mcp studio without extra arguments and verify the installation.\n");
+    } else if (releaseMode) {
       const code=providerError&&error instanceof providerError?error.code:"invalid_setup";
       process.stderr.write("Release Intelligence failed to start ("+code+"). Use --release-catalog, --release-schema, --release-plan or --investigate-release. Verify the private absolute plan path and authorized read-only configuration.\n");
     } else if (provider) {
