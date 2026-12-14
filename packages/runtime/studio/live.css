@@ -115,3 +115,13 @@
 #dataMode + label {
   margin-bottom: 9px;
 }
+#cards article small,
+#cards article details {
+  overflow-wrap: anywhere;
+}
+#cards details small {
+  margin-top: 8px;
+}
+#snippet {
+  min-height: 200px;
+}

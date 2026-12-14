@@ -59,6 +59,17 @@ export async function runLocalDecisions(loadRuntime = async () => {}, loadStudio
   const provider = upgrade || investigation || ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
   let providerError;
   try {
+    if (args[0] === "--compose" || args[0]?.startsWith("--query-")) {
+      await loadRuntime();
+      const { queryCommand, queryError } = await import("./query-commands.mjs");
+      try {
+        await queryCommand(args);
+      } catch (error) {
+        process.stderr.write(queryError(error));
+        process.exitCode = 1;
+      }
+      return;
+    }
     if (args[0] === "studio") {
       if (args.length !== 1) throw Error("invalid_setup");
       await loadRuntime();
@@ -116,6 +127,14 @@ Start in a terminal
        Choose search for a diagnostic or investigate for a case.
        Try investigate, demo, all for a synthetic incident without credentials.
 
+Smart Queries
+  --query-catalog  List Studio recipes and diagnostic compositions
+  --query-demo ID  Try a Studio template with synthetic data
+  --query-list  Show saved IDs and whether each uses live data
+  --query-run ID  Run a saved profile once
+  --query-watch ID SECONDS COUNT [--rolling]  Record 1–1000 runs, 60–86400 seconds apart
+  --query-history ID  Read private history offline
+
 Review locally before launch. These checks do not test provider access.
   --preflight /path/selection.json  Validate a selection and its host configuration
   --investigation-plan /path/case.json  Preview questions and planned reads
@@ -128,6 +147,8 @@ Review locally before launch. These checks do not test provider access.
 
 Launch through an MCP client. Stdio servers wait for requests.
   --demo  Serve a synthetic Stripe refund without credentials
+  --query-serve ID [SHA256]  Serve a saved Studio query, optionally pinned
+  --compose /path/selection.json [TEMPLATE_ID|REQUEST_PATH]  Compose over a snapshot or serve one fixed plan
   --providers /path/selection.json  Collect and serve selected diagnostics
   --investigate /path/case.json  Serve only the selected investigations (including opt-in revenue candidates)
   --investigate-release /path/plan.json  Serve one scoped Release Intelligence question

@@ -1,7 +1,10 @@
 // Build inputs only. Neither private host configurations nor raw examples
-// are copied to the package. Only the rendered local page is shipped.
+// are copied to the package. Only rendered UI and synthetic projections are shipped.
 export const browserInputs = [
   "app.mjs",
+  "agent-queries.mjs",
+  "../providers/composition/catalog.mjs",
+  "discovery-ui.mjs",
   "checkout.mjs",
   "diagram.mjs",
   "live.mjs",
@@ -37,6 +40,7 @@ export const studioInputs = [
     "package-inputs.mjs",
     "bundle.mjs",
     "pack.mjs",
+    "reports.mjs",
     "samples.mjs",
     "shell.html",
     "live.css",

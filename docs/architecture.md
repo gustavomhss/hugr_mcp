@@ -24,6 +24,12 @@ The [experimental archive](experimental-distribution.md) bundles this same 108-q
 
 Historical batch receipts below describe their original candidate and registration counts; they are not the current inventory.
 
+## Smart Queries 1.3 preview
+
+The [preview](smart-queries/preview.md) adds opt-in commands in the operational launcher. Saved profiles bind a portable Studio recipe to a private selection on the local host. A generated MCP configuration pins both by digest. Only the host can select the files, connections, time bounds and recurrence. The signed-in operating system user controls access to the local directory. Profiles and history contain sensitive plaintext. Exporting a recipe omits those values.
+
+The composition registry wraps the existing selected diagnostics after collection. It compiles bounded predicates against the published schemas and invokes the same scoped tools, with one startup snapshot for the whole plan. A fixed request exposes one tool with empty arguments. In interactive mode the agent can inspect, validate and run new combinations within the selection. Neither mode adds provider privileges or changes the offline inventory. Human review is required to establish shared populations and time windows beyond the fields actually checked.
+
 ## Target boundaries
 
 ```text

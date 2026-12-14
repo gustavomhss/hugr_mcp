@@ -10,6 +10,12 @@ In the [synthetic shop incident](docs/showcase.md), at the original route mix, p
 
 HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diagnostics or investigate six questions across providers. You control the records and accounts each server can read.
 
+## Smart Queries 1.3 preview in this checkout
+
+Did the build get slower even though the total artifact size stayed flat? [Try this question](docs/smart-queries/preview.md) with two synthetic build exports. Inspect the stages that slowed down and the files that grew. Use an MCP client to change the question or lock it to a single plan.
+
+The preview combines eight Studio recipes with 24 agent queries. Save a private profile, copy the MCP configuration, discover supported provider identifiers and [compare recurring runs](docs/smart-queries/history.md). These changes require this checkout or an archive built from it. The commands below target the published 1.2.0.
+
 ## Try Smart Queries Studio
 
 Did a deployment coincide with slower checkout requests? Open **Checkout signals**, keep **Deployment** and **Route p95** selected, then switch between GitHub and Vercel. The question stays the same. Try the synthetic examples with Node.js 22.12+.
