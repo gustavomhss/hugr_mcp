@@ -1,7 +1,7 @@
 // Host-injected clients/resources only. No connection strings or destinations in MCP input.
 import {createReadStream} from "node:fs";
 import {need,fail,exact,compatible} from "./composer.mjs";
-import {analyze,validateOptions,MAX_ROWS,MAX_BYTES,MAX_PAGES,TIMEOUT} from "./cohort.mjs";
+import {analyze,digest,validateOptions,MAX_ROWS,MAX_BYTES,MAX_PAGES,TIMEOUT} from "./cohort.mjs";
 const N=MAX_ROWS+1;
 const cols=["id","scope","cohort","at","numerator","denominator"];
 const select=cols.join(", ");
@@ -305,7 +305,8 @@ export function declaration(provider,options,io) {
   const metered=["s3","bigquery","snowflake"].includes(provider)||s.metered===true;
   if(metered)paid(s);
   return {name:"candidate_"+provider+"_cohort_shift",id:"01-data/"+provider+"_cohort",
-    ...structuredClone(o.semantic),cost:{requests:["rest","graphql"].includes(provider)?MAX_PAGES:
+    ...structuredClone(o.semantic),population:digest({scope:o.semantic.scope,cohorts:[...o.cohorts].sort()}),
+    cost:{requests:["rest","graphql"].includes(provider)?MAX_PAGES:
       provider==="bigquery"?3:provider==="snowflake"?2:1,
       bytes:MAX_BYTES,millis:TIMEOUT,chargeMinor:metered?s.maxChargeMinor:0}};
 }

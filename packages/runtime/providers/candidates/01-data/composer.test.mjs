@@ -29,7 +29,7 @@ test("same recipe: PostgreSQL, CSV and mixed binding; origin retained",async()=>
     const result=evaluate(compare,bindings,catalog,budget,{before:before.observations.before,after:after.observations.after}).result;
     assert.equal(result.delta,-34);assert.equal(result.status,"different");
     assert.equal(result.origins[0].id,ids[i]);assert.equal(result.origins[1].id,ids[j]);
-    assert.deepEqual(result.semantic,semantic);
+    assert.deepEqual(result.semantic,{...semantic,population:catalog[0].population});
   }
 });
 test("reconcile equivalent and conflicting PostgreSQL / CSV evidence",async()=>{
@@ -102,4 +102,17 @@ test("missing evidence, coverage or denominator cannot be coerced into zero",()=
   const r=evaluate(compare,b,cat,budget,{before:observation([0,60],0),after:observation([60,120],0)}).result;
   assert.equal(r.delta,0);assert.equal(r.status,"equal");
   assert.throws(()=>evaluate(compare,b,cat,budget,{...obs,after:observation([60,120],-1)}),{code:"invalid_observation"});
+});
+test("same scope does not authorize different cohort populations",()=>{
+  const pg=fixture("postgresql"),csv=fixture("csv");
+  const first=declaration("postgresql",pg.o,pg.io);
+  const reversed={...csv.o,cohorts:[...csv.o.cohorts].reverse()};
+  const equal=declaration("csv",reversed,csv.io);
+  assert.equal(first.population,equal.population);
+  const restricted={...csv.o,cohorts:[csv.o.cohorts[0]]};
+  const other=declaration("csv",restricted,{...csv.io,source:{...csv.io.source,selection:restricted}});
+  const binding={before:first.id,after:other.id};
+  assert.throws(()=>compile(compare,binding,catalogOf(first,other),budget),{code:"semantic_mismatch"});
+  const {population,...unknown}=equal;
+  assert.throws(()=>compile(compare,binding,catalogOf(first,unknown),budget),{code:"semantic_mismatch"});
 });
