@@ -16,7 +16,7 @@ export function analyticsFixture(provider){
  const rows=[event(provider,"e1","a","checkout_started",start+2),event(provider,"e2","a","checkout_completed",start+3),
  event(provider,"e3","b","checkout_started",start+3),event(provider,"e4","c","checkout_started",split+2),
  event(provider,"e5","c","checkout_completed",split+3),event(provider,"e6","d","checkout_started",split+4)];
- return {o:options(units),rows};
+ return {o:options(units.map(u=>({...u,referenceAt:u.created+60})),{followupSeconds:60}),rows};
 }
 export function paymentFixture(provider){
  const o=options([unit("A",["first","second"]),unit("B",["third"],split+1,"unpaid")]);

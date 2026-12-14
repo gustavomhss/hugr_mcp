@@ -5,9 +5,10 @@ const cap=1000, maxBytes=2*1024*1024;
 const iso=t=>new Date(t*1000).toISOString();
 const day=t=>iso(t).slice(0,10);
 const numeric=x=>typeof x==="string"&&/^\d{1,20}$/.test(x);
-export const directProviders=["posthog","google_analytics","hubspot","salesforce","paddle","mercadopago","shopify","abacatepay","stripe"];
+export const directProviders=["posthog","mixpanel","google_analytics","hubspot","salesforce","paddle","mercadopago","shopify","abacatepay","stripe"];
 const hostFor={
  posthog:h=>["us.posthog.com","eu.posthog.com"].includes(h),
+ mixpanel:h=>["data.mixpanel.com","data-eu.mixpanel.com","data-in.mixpanel.com"].includes(h),
  google_analytics:h=>h==="analyticsdata.googleapis.com",
  hubspot:h=>h==="api.hubapi.com",
  salesforce:h=>/^[a-z0-9-]+(?:--[a-z0-9-]+)?\.(?:my|sandbox\.my)\.salesforce\.com$/.test(h),
@@ -24,7 +25,7 @@ export function prepareCommerceIO(provider,{host,token,scope,now,signal,fetchImp
  let calls=0, bytes=0, active=false;
  const deadline=AbortSignal.any([AbortSignal.timeout(60000),...(signal?[signal]:[])]);
  const origin="https://"+host;
- async function request(method,path,query={},body) {
+ async function request(method,path,query={},body,textOnly=false) {
    check(!active&&++calls<=32,"read_limit");
    check(typeof path==="string"&&/^\/[A-Za-z0-9_./:-]+$/.test(path)&&!path.includes("//")&&!path.includes(".."),"invalid_request");
    const url=new URL(path,origin); check(url.origin===origin&&url.pathname===path,"invalid_request");
@@ -34,6 +35,7 @@ export function prepareCommerceIO(provider,{host,token,scope,now,signal,fetchImp
    check(payload===undefined||Buffer.byteLength(payload)<=32768,"invalid_request");
    const s=AbortSignal.any([deadline,AbortSignal.timeout(15000)]);
    const headers={accept:"application/json",authorization:"Bearer "+token};
+   if(provider==="mixpanel"){headers.authorization="Basic "+token;headers.accept="text/plain";}
    if(provider==="shopify"){delete headers.authorization;headers["X-Shopify-Access-Token"]=token;}
    if(payload!==undefined) headers["content-type"]="application/json";
    active=true;
@@ -45,7 +47,7 @@ export function prepareCommerceIO(provider,{host,token,scope,now,signal,fetchImp
      const parts=[];
      for await(const chunk of r.body){bytes+=chunk.length;check(bytes<=maxBytes,"response_too_large");parts.push(chunk);}
      s.throwIfAborted();
-     try{return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(parts)));}catch{throw Error("invalid_response");}
+     try{const raw=new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(parts));return textOnly?raw:JSON.parse(raw);}catch{throw Error("invalid_response");}
    }catch(e){
      if(s.aborted) throw Error("timeout");
      const known=["access_denied","rate_limited","not_found","upstream_failed","response_too_large","invalid_response"];
@@ -53,7 +55,7 @@ export function prepareCommerceIO(provider,{host,token,scope,now,signal,fetchImp
    }finally{active=false;}
  }
  return {now,scope,provider,live:provider==="paddle"?host==="api.paddle.com":undefined,
-   get:(p,q)=>request("GET",p,q),post:(p,b)=>request("POST",p,{},b)};
+   get:(p,q)=>request("GET",p,q),getText:(p,q)=>request("GET",p,q,undefined,true),post:(p,b)=>request("POST",p,{},b)};
 }
 function bounded(body,field){
  check(body&&Array.isArray(body[field])&&body[field].length<=cap);
@@ -73,6 +75,40 @@ async function posthog(o,io){
    return {uuid:r[0],event:r[1],properties:{checkout_id:r[2]},timestamp:r[3]};
  });
  return {rows,coverage:b.results.length===1001||b.hasMore===true?"partial":"complete"};
+}
+// Host-selected Mixpanel raw export; the API can return extra properties, so
+// only four projected fields leave this collector. No unfiltered export.
+export function decodeEventExport(provider, raw, o, {strictScope=true}={}) {
+ check(["mixpanel","amplitude"].includes(provider)&&typeof raw==="string"&&new TextEncoder().encode(raw).length<=maxBytes,"invalid_response");
+ const lines=raw.trim()?raw.trim().split(/\r?\n/):[];
+ check(lines.length<=1001,"response_too_large");
+ const ids=new Set(o.units.flatMap(u=>u.ids)), rows=[];
+ for(const line of lines){
+   let r;try{r=JSON.parse(line);}catch{throw Error("invalid_response");}
+   check(r&&typeof r==="object"&&!Array.isArray(r),"invalid_response");
+   const props=provider==="mixpanel"?r.properties:r.event_properties;
+   const name=provider==="mixpanel"?r.event:r.event_type;
+   if(!["checkout_started","checkout_completed"].includes(name)||!ids.has(props?.checkout_id)){
+     check(!strictScope,"scope_mismatch");continue;
+   }
+   const id=provider==="mixpanel"?props.$insert_id:r.uuid;
+   const time=provider==="mixpanel"?props.time:isoSeconds(r.event_time);
+   check(alias(id)&&Number.isFinite(time)&&time>=0,"invalid_response");
+   if(time<o.start||time>=o.asOf)continue;
+   if(rows.length===cap)continue;
+   rows.push(provider==="mixpanel"?{event:name,properties:{checkout_id:props.checkout_id,$insert_id:id,time}}:
+     {event_type:name,uuid:id,event_time:r.event_time,event_properties:{checkout_id:props.checkout_id}});
+ }
+ return {rows,coverage:lines.length===1001?"partial":"complete"};
+}
+async function mixpanel(o,io){
+ check(numeric(o.project)&&o.utcAttested===true,"invalid_config");
+ const ids=o.units.flatMap(u=>u.ids);
+ check(ids.length>0&&ids.every(alias),"invalid_config");
+ const where="("+ids.map(id=>'properties["checkout_id"] == '+JSON.stringify(id)).join(" or ")+")";
+ const raw=await io.getText("/api/2.0/export",{project_id:o.project,from_date:day(o.start),to_date:day(o.asOf-1),
+   event:JSON.stringify(["checkout_started","checkout_completed"]),where,limit:"1001",time_in_ms:"false"});
+ return decodeEventExport("mixpanel",raw,o);
 }
 // GA reporting data is aggregate. UTC and scope equivalence are host-attested;
 // event count is not a unique order count. Pagination must terminate exactly.
@@ -143,9 +179,23 @@ export async function collectRows(provider,o,io){
    // path/file/URL or driver execution. The provider-specific projector validates
    // its documented fields; coverage and export cutoff remain attestations.
    check(io.snapshot&&io.snapshot.scope===o.scope&&io.snapshot.asOf===o.asOf&&io.snapshot.provider===provider,"scope_mismatch");
-   return {rows:bounded(io.snapshot,"rows"),coverage:o.coverageAttested===true?io.snapshot.coverage:"partial"};
+   let result;
+   if(Object.hasOwn(io.snapshot,"jsonl")){
+     check(!Object.hasOwn(io.snapshot,"rows"),"invalid_config");
+     result=decodeEventExport(provider,io.snapshot.jsonl,o,{strictScope:true});
+   }else{
+     const rows=bounded(io.snapshot,"rows");
+     if(["intercom","zendesk"].includes(provider)){
+       const field=provider==="intercom"?"state":"status";
+       check(rows.every(r=>r&&Object.keys(r).length===2&&Object.hasOwn(r,"id")&&Object.hasOwn(r,field)),"invalid_response");
+     }
+     result={rows,coverage:"complete"};
+   }
+   check(["complete","partial","absent"].includes(io.snapshot.coverage),"invalid_response");
+   if(io.snapshot.coverage==="absent")check(result.rows.length===0,"invalid_response");
+   return {...result,coverage:!o.coverageAttested||result.coverage==="partial"?"partial":io.snapshot.coverage};
  }
  check(directProviders.includes(provider)&&io.now===o.asOf,"invalid_config");
- const r=provider==="posthog"?await posthog(o,io):provider==="google_analytics"?await ga(o,io):await selected(provider,o,io);
+ const r=provider==="posthog"?await posthog(o,io):provider==="mixpanel"?await mixpanel(o,io):provider==="google_analytics"?await ga(o,io):await selected(provider,o,io);
  return {...r,coverage:o.coverageAttested===true?r.coverage:"partial"};
 }

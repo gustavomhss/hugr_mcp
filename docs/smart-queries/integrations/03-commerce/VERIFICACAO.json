@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "be726770b7ca7ffde01f2ab4fb200b2ccb889ce0",
-  "runtime": "V8 isolated; source/test bodies read from GitHub; import/export wrappers replaced; minimal assert/test and UTF8 length shim; no node:test, Zod or MCP SDK",
-  "pass": 20,
+  "sourceCommit": "fdc92be9b84b84b1601991d2152cd58906e3f741",
+  "runtime": "V8 isolated; source/test bodies retrieved from GitHub; import/export wrappers replaced; minimal assert/test and UTF8 length shim; no node:test, Zod or MCP SDK",
+  "pass": 32,
   "fail": 0,
   "results": [
     {
@@ -83,12 +83,60 @@
     {
       "test": "GA paginated response terminates on rowCount and thresholding is partial",
       "result": "PASS"
+    },
+    {
+      "test": "equal-age cutoff rejects unequal reference maturity and excludes late completion",
+      "result": "PASS"
+    },
+    {
+      "test": "Mixpanel API export fixed selected scope, timestamp unit, sanitized JSONL and limit",
+      "result": "PASS"
+    },
+    {
+      "test": "Amplitude selected JSONL export and incomplete upload coverage",
+      "result": "PASS"
+    },
+    {
+      "test": "support accepts metadata only; ticket content fails closed",
+      "result": "PASS"
+    },
+    {
+      "test": "export input has a hard byte budget",
+      "result": "PASS"
+    },
+    {
+      "test": "Paddle pending attempt cannot be called a terminal failure",
+      "result": "PASS"
+    },
+    {
+      "test": "hubspot selected API read request and returned-ID refusal",
+      "result": "PASS"
+    },
+    {
+      "test": "salesforce selected API read request and returned-ID refusal",
+      "result": "PASS"
+    },
+    {
+      "test": "paddle selected API read request and returned-ID refusal",
+      "result": "PASS"
+    },
+    {
+      "test": "mercadopago selected API read request and returned-ID refusal",
+      "result": "PASS"
+    },
+    {
+      "test": "shopify selected API read request and returned-ID refusal",
+      "result": "PASS"
+    },
+    {
+      "test": "stripe selected API read request and returned-ID refusal",
+      "result": "PASS"
     }
   ],
   "notExecuted": [
     "runtime.test.mjs",
     "official Node test runner",
-    "CI",
+    "candidate Linux CI",
     "real provider APIs"
   ]
 }

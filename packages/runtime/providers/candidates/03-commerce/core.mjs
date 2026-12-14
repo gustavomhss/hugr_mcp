@@ -35,6 +35,8 @@ function eventRow(provider, r) {
   return {id, key:p.checkout_id, event, at};
 }
 function eventReport(provider, o, rows, coverage) {
+  check(Number.isSafeInteger(o.followupSeconds)&&o.followupSeconds>0&&o.followupSeconds<=31*86400&&
+    o.units.every(u=>u.referenceAt===u.created+o.followupSeconds&&u.referenceAt<=o.asOf),"invalid_config");
   const selected=new Map(o.units.flatMap(u=>u.ids.map(id=>[id,u])));
   const events=new Map(), byUnit=new Map();
   let duplicates=0, ignored=0;
@@ -52,10 +54,12 @@ function eventReport(provider, o, rows, coverage) {
   const segs=new Map();
   let missingStarts=0, missingCompletion=0, completionWithoutPaid=0, unknownPayments=0, chronology=0;
   for(const u of o.units) {
-    const e=byUnit.get(u.alias)??[];
-    const starts=e.filter(r=>r.event===eventNames[0] && r.at>=u.created && r.at<(u.created<o.split?o.split:o.end));
+    const all=byUnit.get(u.alias)??[];
+    // Equal order age, not a shared observation cutoff that favors the older cohort.
+    const e=all.filter(r=>r.at<u.referenceAt);
+    const starts=e.filter(r=>r.event===eventNames[0] && r.at>=u.created);
     const first=starts.length?Math.min(...starts.map(r=>r.at)):null;
-    const completed=first!==null && e.some(r=>r.event===eventNames[1] && r.at>=first && r.at<o.asOf);
+    const completed=first!==null && e.some(r=>r.event===eventNames[1] && r.at>=first && r.at<u.referenceAt);
     if(first===null) missingStarts++;
     if(e.some(r=>r.event===eventNames[1] && (first===null||r.at<first))) chronology++;
     if(u.reference==="paid"&&!completed) missingCompletion++;
@@ -104,8 +108,10 @@ function state(provider,r,o) {
     check(attempts.every(p=>typeof p.status==="string"&&(p.status!=="captured"||p.captured!==null)));
     check(attempts.every(p=>p.created<o.asOf&&(p.captured===null||p.captured<o.asOf&&p.captured>=p.created)),"scope_mismatch");
     const paid=attempts.some(p=>p.status==="captured");
-    const failed=attempts.some(p=>p.status==="error"||p.status==="dropped");
-    return paid&&failed?"mixed":paid?"paid":failed?"failed":"unknown";
+    const failed=attempts.some(p=>p.status==="error"||p.status==="dropped"||p.status==="canceled");
+    const pending=attempts.some(p=>["authorized","authorized_flagged","action_required","pending_no_action_required","created"].includes(p.status));
+    const unknown=attempts.some(p=>!["captured","error","dropped","canceled","authorized","authorized_flagged","action_required","pending_no_action_required","created"].includes(p.status));
+    return paid&&failed?"mixed":paid?"paid":unknown?"unknown":pending?"pending":failed?"failed":"unknown";
   }
   if(provider==="mercadopago") {
     check(typeof r.status==="string"&&typeof r.live_mode==="boolean"&&r.live_mode===o.live&&isoSeconds(r.date_created)<o.asOf,"scope_mismatch");
