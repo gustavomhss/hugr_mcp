@@ -1,0 +1,30 @@
+# Existing v1.4 compositionRequest only, NOT an extension of pilot intent.
+# Inputs: literal thresholds; authorized scope and arguments host-bound.
+# Output contract: compositionFindings in composition/index.mjs.
+# Positive predicates are independent evidence, not causal attribution.
+plan:
+  version: 2
+  match: all
+  steps:
+    # Independent read 1: PaymentIntent count, not commercial order count.
+    - id: stripe/payment_failure_triage
+      checks:
+        - {field: coverage, op: eq, value: complete, guard: true}
+        - {field: failedOnly, op: gt, value: 10}
+    # Independent read 2: observed interruption duration in minutes.
+    - id: cloudflare/incident_triage
+      checks:
+        - {field: interruptionsComplete, op: eq, value: true, guard: true}
+        - {field: interruptedMinutes, op: gt, value: 2}
+    # Dependent read only when both preceding predicates hold; count
+    # matching Sentry windows locally, without sending intermediate rows.
+    - id: sentry/deploy_regression_report
+      dependsOn: [stripe/payment_failure_triage, cloudflare/incident_triage]
+      checks:
+        - {field: state, op: eq, value: observed, guard: true}
+        - rows: windows
+          where:
+            - {field: assignedRate, op: eq, value: higher}
+          aggregate: count
+          op: gt
+          value: 0

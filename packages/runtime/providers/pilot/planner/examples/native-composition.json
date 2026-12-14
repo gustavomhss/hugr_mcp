@@ -1,0 +1,68 @@
+{
+  "plan": {
+    "version": 2,
+    "match": "all",
+    "steps": [
+      {
+        "id": "stripe/payment_failure_triage",
+        "checks": [
+          {
+            "field": "coverage",
+            "op": "eq",
+            "value": "complete",
+            "guard": true
+          },
+          {
+            "field": "failedOnly",
+            "op": "gt",
+            "value": 10
+          }
+        ]
+      },
+      {
+        "id": "cloudflare/incident_triage",
+        "checks": [
+          {
+            "field": "interruptionsComplete",
+            "op": "eq",
+            "value": true,
+            "guard": true
+          },
+          {
+            "field": "interruptedMinutes",
+            "op": "gt",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "sentry/deploy_regression_report",
+        "dependsOn": [
+          "stripe/payment_failure_triage",
+          "cloudflare/incident_triage"
+        ],
+        "checks": [
+          {
+            "field": "state",
+            "op": "eq",
+            "value": "observed",
+            "guard": true
+          },
+          {
+            "rows": "windows",
+            "where": [
+              {
+                "field": "assignedRate",
+                "op": "eq",
+                "value": "higher"
+              }
+            ],
+            "aggregate": "count",
+            "op": "gt",
+            "value": 0
+          }
+        ]
+      }
+    ]
+  }
+}
