@@ -418,7 +418,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -473,7 +473,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -524,7 +525,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -579,7 +580,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -614,7 +616,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -669,7 +671,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -704,7 +707,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -759,7 +762,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -793,7 +797,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -848,7 +852,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -881,7 +886,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -936,7 +941,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -971,7 +977,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1026,7 +1032,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1059,7 +1066,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1114,7 +1121,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1150,7 +1158,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1206,7 +1214,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           },
           {
             "key": "pool-db-server",
@@ -1227,7 +1236,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1261,7 +1271,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1316,7 +1326,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1339,7 +1350,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1394,7 +1405,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1419,7 +1431,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1474,7 +1486,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1499,7 +1512,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1554,7 +1567,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1579,7 +1593,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1634,7 +1648,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1659,7 +1674,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1714,7 +1729,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1737,7 +1753,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1792,7 +1808,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1817,7 +1834,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1872,7 +1889,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1895,7 +1913,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -1950,7 +1968,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -1973,7 +1992,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -2028,7 +2047,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -2051,7 +2071,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -2112,7 +2132,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -2155,7 +2175,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ],
         "transport": {
@@ -2183,7 +2204,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -2239,7 +2260,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -2311,7 +2333,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -2332,7 +2355,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -2387,7 +2410,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -2408,7 +2432,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -2463,7 +2487,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           },
           {
             "key": "pool-app-client",
@@ -2484,7 +2509,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ]
       },
@@ -4910,7 +4936,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -4953,7 +4979,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ],
         "transport": {
@@ -4981,7 +5008,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -5024,7 +5051,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ],
         "transport": {
@@ -5052,7 +5080,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -5095,7 +5123,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ],
         "transport": {
@@ -5123,7 +5152,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -5166,7 +5195,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ],
         "transport": {
@@ -5194,7 +5224,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -5237,7 +5267,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ],
         "transport": {
@@ -5265,7 +5296,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -5308,7 +5339,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ],
         "transport": {
@@ -5336,7 +5368,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -5379,7 +5411,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ],
         "transport": {
@@ -5407,7 +5440,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -5450,7 +5483,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ],
         "transport": {
@@ -5478,7 +5512,7 @@
           "service": "shop",
           "environment": "production",
           "caseId": "synthetic-case",
-          "start": 1700000000,
+          "start": 1699999800,
           "end": 1700000120,
           "observedAt": 1700000120,
           "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
@@ -5521,7 +5555,8 @@
             "cadenceSeconds": 60,
             "expectedSamples": 3,
             "collectedFrom": 1700000095,
-            "collectedThrough": 1700000115
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
           }
         ],
         "transport": {
@@ -5539,6 +5574,453 @@
         "observedBlockers": [
           "pool-app-client"
         ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "peak_starts_before_case",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1700000000,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "temporal_mismatch",
+        "action": "select_a_complete_peak_grid_inside_the_authorized_case",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "lambda"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "peak_touches_exclusive_end",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1699999800,
+          "end": 1700000110,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 40,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "temporal_mismatch",
+        "action": "rebind_the_case_or_recollect_a_grid_strictly_inside_it",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "lambda"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-03",
+      "scenario": "approved_base_reservation_drift",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-case",
+          "start": 1699999800,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "c6d63588e9c8631b0a09a18db8901df76eda928cc7a4658346e44d75f942aff4"
+        },
+        "plan": {
+          "planRevision": "p1",
+          "nRequested": 3,
+          "slotsPerWorker": 10,
+          "regionalFloor": 100,
+          "baseReservation": 50,
+          "scopeBinding": true,
+          "limitsStable": true,
+          "validUntil": 1700000720,
+          "maxAgeSeconds": 300,
+          "maxCollectionSkewSeconds": 120,
+          "selectedPoolKeys": [
+            "pool-app-client"
+          ],
+          "peakCoverageExpected": true,
+          "simultaneousAdditiveDemand": true
+        },
+        "execution": {
+          "current": 40,
+          "proposed": 70,
+          "change": 30,
+          "projectedUnreserved": 90,
+          "margin": -10,
+          "reason": "reconciled",
+          "complete": true,
+          "scopeMatch": true,
+          "observedAt": 1700000110,
+          "collectedFrom": 1700000100,
+          "collectedThrough": 1700000115
+        },
+        "pools": [
+          {
+            "key": "pool-app-client",
+            "pool": "app",
+            "mode": "transaction",
+            "side": "client",
+            "capacity": 100,
+            "usedLatest": 60,
+            "peakUsed": 60,
+            "missingSamples": 0,
+            "reserve": 10,
+            "perReplica": 15,
+            "readAt": 1700000110,
+            "peakEnd": 1700000110,
+            "complete": true,
+            "scopeMatch": true,
+            "peakStart": 1699999990,
+            "cadenceSeconds": 60,
+            "expectedSamples": 3,
+            "collectedFrom": 1700000095,
+            "collectedThrough": 1700000115,
+            "peakBasis": "instantaneous"
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "decision": null,
+        "reason": "base_reservation_mismatch",
+        "action": "reconcile_current_reservation_with_the_approved_plan_revision",
+        "maxAdditionalWorkers": null,
+        "recommendedAdditionalWorkers": null,
+        "costImpactMinor": null,
+        "observedBlockers": [
+          "pool-app-client"
+        ]
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "age_consumes_response_margin",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000120,
+          "observedAt": 1700000120,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 300,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10950
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10850
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10750
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "age_brings_conditional_crossing_into_review_horizon",
+        "action": "recollect_storage_before_economic_review",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "review_storage_uncertainty",
+            "thresholdSeconds": {
+              "earliest": 306,
+              "latest": 306
+            },
+            "attributedCostMinor": 18000,
+            "leadTimeAtRisk": true
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [
+            "A"
+          ],
+          "economic": [],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
+      }
+    },
+    {
+      "candidate": "EFF-02",
+      "scenario": "fresh_sample_preserves_review_margin",
+      "input": {
+        "scope": {
+          "service": "shop",
+          "environment": "production",
+          "caseId": "synthetic-rds",
+          "start": 1699833600,
+          "end": 1700000100,
+          "observedAt": 1700000100,
+          "selectionDigest": "38d46d6d4bae7ec31dbc1857932ff820ffa7af6a088e334ac1c01dd128453989"
+        },
+        "scopeBinding": true,
+        "policy": {
+          "revision": "r1",
+          "lowCpuBps": 2000,
+          "thresholdPercent": 10,
+          "horizonSeconds": 300,
+          "responseLeadSeconds": 300,
+          "maxStorageAgeSeconds": 120,
+          "maxCpuAgeSeconds": 172800
+        },
+        "selectedDbKeys": [
+          "A"
+        ],
+        "dbs": [
+          {
+            "key": "A",
+            "identityMatch": true,
+            "stable": true,
+            "cpu": {
+              "meanBps": 1200,
+              "complete": true,
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000
+            },
+            "storage": {
+              "intervalSeconds": 60,
+              "asOf": 1700000040,
+              "complete": true,
+              "samples": [
+                {
+                  "at": 1699999920,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10950
+                },
+                {
+                  "at": 1699999980,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10850
+                },
+                {
+                  "at": 1700000040,
+                  "capacityMiB": 102400,
+                  "freeMiB": 10750
+                }
+              ]
+            },
+            "cost": {
+              "directMinor": 18000,
+              "currency": "USD",
+              "basis": "unblended_cost",
+              "periodStart": 1699833600,
+              "periodEnd": 1699920000,
+              "complete": true,
+              "exclusive": true
+            },
+            "flags": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "supported",
+        "decision": "prioritize_reviews",
+        "reason": "fresh_sample_conditional_crossing_outside_horizon",
+        "action": "review_cost_with_storage_monitoring_not_long_term_prediction",
+        "rows": [
+          {
+            "key": "A",
+            "decision": "economic_review",
+            "thresholdSeconds": {
+              "earliest": 306,
+              "latest": 306
+            },
+            "attributedCostMinor": 18000,
+            "leadTimeAtRisk": false
+          }
+        ],
+        "queues": {
+          "storage": [],
+          "uncertainty": [],
+          "economic": [
+            "A"
+          ],
+          "noLowCpu": [],
+          "inconclusive": []
+        },
+        "monetaryRank": "complete",
+        "savingsMinor": null
       }
     }
   ]
