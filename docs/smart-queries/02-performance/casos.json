@@ -1,0 +1,3775 @@
+{
+  "version": 1,
+  "lane": "PERF",
+  "synthetic": true,
+  "reference": {
+    "briefingCommit": "be562b00cb177af9d1459909c39f513d58c30e2d",
+    "engineBase": "fa9ce637cb6c6302f384211a6dc7214c5e24b0a9",
+    "package": "hugr-mcp@1.1.0"
+  },
+  "contract": "PERF design fixture/1; not public MCP input",
+  "verification": {
+    "kind": "design-level independent arithmetic and decision check",
+    "caseCount": 43,
+    "counts": {
+      "PERF-01": 11,
+      "PERF-03": 9,
+      "PERF-08": 11,
+      "PERF-02": 12
+    },
+    "executed": "All literal expected values compared to a separate in-memory JavaScript check; availability uses second-by-second enumeration, not interval-union algorithm. Latency enumerates references, recovery enumerates minute membership and monitor seconds, queue recomputes accounting and feasibility.",
+    "notExecuted": "No product runtime, installed package, live provider, Linux CI, integration or model benchmark. Source projections and new contracts are specifications, not collected evidence."
+  },
+  "cases": [
+    {
+      "candidate": "PERF-01",
+      "scenario": "control_ten_blind_minutes",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "policy": {
+          "minimumImprovementSeconds": 0
+        },
+        "windows": [
+          {
+            "start": 1699992000,
+            "end": 1699995600,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699992000,
+                  "end": 1699995600
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699992060,
+                  "end": 1699992540
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          },
+          {
+            "start": 1699995600,
+            "end": 1699999200,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699995600,
+                  "end": 1699996800
+                },
+                {
+                  "start": 1699997400,
+                  "end": 1699999200
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699995900,
+                  "end": 1699996080
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          }
+        ],
+        "logDrain": {
+          "probe": "negative",
+          "windowSeconds": 86400,
+          "firstGapAt": null
+        }
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "overlapping_bounds",
+        "action": "restore_observation",
+        "metrics": {
+          "beforeBoundsSeconds": [
+            480,
+            480
+          ],
+          "afterBoundsSeconds": [
+            180,
+            780
+          ],
+          "deltaBoundsSeconds": [
+            -300,
+            300
+          ]
+        }
+      },
+      "why": "8 min na referência; 3 a 13 min depois. A prova negativa de entrega de logs de 24 h não fornece estado de disponibilidade no intervalo."
+    },
+    {
+      "candidate": "PERF-01",
+      "scenario": "control_two_blind_minutes",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "policy": {
+          "minimumImprovementSeconds": 0
+        },
+        "windows": [
+          {
+            "start": 1699992000,
+            "end": 1699995600,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699992000,
+                  "end": 1699995600
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699992060,
+                  "end": 1699992540
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          },
+          {
+            "start": 1699995600,
+            "end": 1699999200,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699995600,
+                  "end": 1699996800
+                },
+                {
+                  "start": 1699996920,
+                  "end": 1699999200
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699995900,
+                  "end": 1699996080
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "state": "improved",
+        "reason": "strict_separation",
+        "action": "report_bounded_improvement",
+        "metrics": {
+          "beforeBoundsSeconds": [
+            480,
+            480
+          ],
+          "afterBoundsSeconds": [
+            180,
+            300
+          ],
+          "deltaBoundsSeconds": [
+            -300,
+            -180
+          ]
+        }
+      },
+      "why": "Mesmo que os 120 s cegos estejam todos indisponíveis, 300 < 480; melhora de 180 a 300 s, não necessariamente recuperação completa."
+    },
+    {
+      "candidate": "PERF-01",
+      "scenario": "same_predicate_fills_six_minutes_up",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "policy": {
+          "minimumImprovementSeconds": 0
+        },
+        "windows": [
+          {
+            "start": 1699992000,
+            "end": 1699995600,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699992000,
+                  "end": 1699995600
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699992060,
+                  "end": 1699992540
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          },
+          {
+            "start": 1699995600,
+            "end": 1699999200,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699995600,
+                  "end": 1699996800
+                },
+                {
+                  "start": 1699997400,
+                  "end": 1699999200
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699995900,
+                  "end": 1699996080
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          }
+        ],
+        "secondary": {
+          "mappingVerified": true,
+          "predicate": "same_synthetic_checkout_probe",
+          "windows": [
+            {
+              "start": 1699995600,
+              "end": 1699999200,
+              "observations": {
+                "monitor": "m2",
+                "coverage": [
+                  {
+                    "start": 1699996800,
+                    "end": 1699997160
+                  }
+                ],
+                "interruptions": [],
+                "interruptionsComplete": true
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "improved",
+        "reason": "strict_separation",
+        "action": "report_bounded_improvement",
+        "metrics": {
+          "beforeBoundsSeconds": [
+            480,
+            480
+          ],
+          "afterBoundsSeconds": [
+            180,
+            420
+          ],
+          "deltaBoundsSeconds": [
+            -300,
+            -60
+          ]
+        }
+      },
+      "why": "360 s saudáveis em lacuna exata; sobram 240 s desconhecidos. Limite 420 < 480."
+    },
+    {
+      "candidate": "PERF-01",
+      "scenario": "same_predicate_fills_six_minutes_down",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "policy": {
+          "minimumImprovementSeconds": 0
+        },
+        "windows": [
+          {
+            "start": 1699992000,
+            "end": 1699995600,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699992000,
+                  "end": 1699995600
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699992060,
+                  "end": 1699992540
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          },
+          {
+            "start": 1699995600,
+            "end": 1699999200,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699995600,
+                  "end": 1699996800
+                },
+                {
+                  "start": 1699997400,
+                  "end": 1699999200
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699995900,
+                  "end": 1699996080
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          }
+        ],
+        "secondary": {
+          "mappingVerified": true,
+          "predicate": "same_synthetic_checkout_probe",
+          "windows": [
+            {
+              "start": 1699995600,
+              "end": 1699999200,
+              "observations": {
+                "monitor": "m2",
+                "coverage": [
+                  {
+                    "start": 1699996800,
+                    "end": 1699997160
+                  }
+                ],
+                "interruptions": [
+                  {
+                    "start": 1699996800,
+                    "end": 1699997160
+                  }
+                ],
+                "interruptionsComplete": true
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "worse",
+        "reason": "strict_separation",
+        "action": "continue_incident_review",
+        "metrics": {
+          "beforeBoundsSeconds": [
+            480,
+            480
+          ],
+          "afterBoundsSeconds": [
+            540,
+            780
+          ],
+          "deltaBoundsSeconds": [
+            60,
+            300
+          ]
+        }
+      },
+      "why": "A contraprova confirma 360 s adicionais de interrupção, invertendo a hipótese de melhora."
+    },
+    {
+      "candidate": "PERF-01",
+      "scenario": "five_minutes_up_only_touching_bound",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "policy": {
+          "minimumImprovementSeconds": 0
+        },
+        "windows": [
+          {
+            "start": 1699992000,
+            "end": 1699995600,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699992000,
+                  "end": 1699995600
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699992060,
+                  "end": 1699992540
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          },
+          {
+            "start": 1699995600,
+            "end": 1699999200,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699995600,
+                  "end": 1699996800
+                },
+                {
+                  "start": 1699997400,
+                  "end": 1699999200
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699995900,
+                  "end": 1699996080
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          }
+        ],
+        "secondary": {
+          "mappingVerified": true,
+          "predicate": "same_synthetic_checkout_probe",
+          "windows": [
+            {
+              "start": 1699995600,
+              "end": 1699999200,
+              "observations": {
+                "monitor": "m2",
+                "coverage": [
+                  {
+                    "start": 1699996800,
+                    "end": 1699997100
+                  }
+                ],
+                "interruptions": [],
+                "interruptionsComplete": true
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "overlapping_bounds",
+        "action": "restore_observation",
+        "metrics": {
+          "beforeBoundsSeconds": [
+            480,
+            480
+          ],
+          "afterBoundsSeconds": [
+            180,
+            480
+          ],
+          "deltaBoundsSeconds": [
+            -300,
+            0
+          ]
+        }
+      },
+      "why": "Igualdade no limite superior não prova melhora estrita."
+    },
+    {
+      "candidate": "PERF-01",
+      "scenario": "same_predicate_conflicting_coverage",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "policy": {
+          "minimumImprovementSeconds": 0
+        },
+        "windows": [
+          {
+            "start": 1699992000,
+            "end": 1699995600,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699992000,
+                  "end": 1699995600
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699992060,
+                  "end": 1699992540
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          },
+          {
+            "start": 1699995600,
+            "end": 1699999200,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699995600,
+                  "end": 1699996800
+                },
+                {
+                  "start": 1699997400,
+                  "end": 1699999200
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699995900,
+                  "end": 1699996080
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          }
+        ],
+        "secondary": {
+          "mappingVerified": true,
+          "predicate": "same_synthetic_checkout_probe",
+          "windows": [
+            {
+              "start": 1699995600,
+              "end": 1699999200,
+              "observations": {
+                "monitor": "m2",
+                "coverage": [
+                  {
+                    "start": 1699995900,
+                    "end": 1699996080
+                  }
+                ],
+                "interruptions": [],
+                "interruptionsComplete": true
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "conflicting_observations",
+        "action": "reconcile_monitors",
+        "metrics": {}
+      },
+      "why": "O monitor primário registra down nesses 180 s; a segunda fonte afirma up para a mesma definição. Não escolher uma arbitrariamente."
+    },
+    {
+      "candidate": "PERF-01",
+      "scenario": "unmapped_secondary_does_not_fill",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "policy": {
+          "minimumImprovementSeconds": 0
+        },
+        "windows": [
+          {
+            "start": 1699992000,
+            "end": 1699995600,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699992000,
+                  "end": 1699995600
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699992060,
+                  "end": 1699992540
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          },
+          {
+            "start": 1699995600,
+            "end": 1699999200,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699995600,
+                  "end": 1699996800
+                },
+                {
+                  "start": 1699997400,
+                  "end": 1699999200
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699995900,
+                  "end": 1699996080
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          }
+        ],
+        "secondary": {
+          "mappingVerified": false,
+          "predicate": "same_synthetic_checkout_probe",
+          "windows": [
+            {
+              "start": 1699995600,
+              "end": 1699999200,
+              "observations": {
+                "monitor": "m2",
+                "coverage": [
+                  {
+                    "start": 1699996800,
+                    "end": 1699997400
+                  }
+                ],
+                "interruptions": [],
+                "interruptionsComplete": true
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "overlapping_bounds",
+        "action": "restore_observation",
+        "metrics": {
+          "beforeBoundsSeconds": [
+            480,
+            480
+          ],
+          "afterBoundsSeconds": [
+            180,
+            780
+          ],
+          "deltaBoundsSeconds": [
+            -300,
+            300
+          ],
+          "ignoredSecondary": true
+        }
+      },
+      "why": "Sem identidade e predicado validados a segunda fonte não reduz a lacuna."
+    },
+    {
+      "candidate": "PERF-01",
+      "scenario": "incomplete_interruption_history",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "policy": {
+          "minimumImprovementSeconds": 0
+        },
+        "windows": [
+          {
+            "start": 1699992000,
+            "end": 1699995600,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699992000,
+                  "end": 1699995600
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699992060,
+                  "end": 1699992540
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          },
+          {
+            "start": 1699995600,
+            "end": 1699999200,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699995600,
+                  "end": 1699999200
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699995900,
+                  "end": 1699996080
+                }
+              ],
+              "interruptionsComplete": false
+            }
+          }
+        ]
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "overlapping_bounds",
+        "action": "restore_observation",
+        "metrics": {
+          "beforeBoundsSeconds": [
+            480,
+            480
+          ],
+          "afterBoundsSeconds": [
+            180,
+            3600
+          ],
+          "deltaBoundsSeconds": [
+            -300,
+            3120
+          ]
+        }
+      },
+      "why": "Cobertura declarada não implica que todas as interrupções foram enumeradas. Só o down confirmado é conhecido."
+    },
+    {
+      "candidate": "PERF-01",
+      "scenario": "missing_scope",
+      "input": {
+        "scope": null
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "missing_scope",
+        "action": null,
+        "metrics": {}
+      },
+      "why": "Não selecionar serviço ou conta por inferência."
+    },
+    {
+      "candidate": "PERF-01",
+      "scenario": "required_source_unavailable",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "policy": {
+          "minimumImprovementSeconds": 0
+        },
+        "windows": [
+          {
+            "start": 1699992000,
+            "end": 1699995600,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699992000,
+                  "end": 1699995600
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699992060,
+                  "end": 1699992540
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          },
+          {
+            "start": 1699995600,
+            "end": 1699999200,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699995600,
+                  "end": 1699996800
+                },
+                {
+                  "start": 1699997400,
+                  "end": 1699999200
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699995900,
+                  "end": 1699996080
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          }
+        ],
+        "requiredFailure": "access_denied"
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "required_source_unavailable",
+        "action": "restore_observation",
+        "metrics": {}
+      },
+      "why": "Sem fonte obrigatória não há intervalo comparável; não criar zero."
+    },
+    {
+      "candidate": "PERF-01",
+      "scenario": "overlapping_primary_intervals_are_unioned",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "policy": {
+          "minimumImprovementSeconds": 0
+        },
+        "windows": [
+          {
+            "start": 1699992000,
+            "end": 1699995600,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699992000,
+                  "end": 1699994400
+                },
+                {
+                  "start": 1699993200,
+                  "end": 1699995600
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699992060,
+                  "end": 1699992420
+                },
+                {
+                  "start": 1699992240,
+                  "end": 1699992540
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          },
+          {
+            "start": 1699995600,
+            "end": 1699999200,
+            "observations": {
+              "monitor": "m1",
+              "coverage": [
+                {
+                  "start": 1699995600,
+                  "end": 1699996800
+                },
+                {
+                  "start": 1699996920,
+                  "end": 1699999200
+                }
+              ],
+              "interruptions": [
+                {
+                  "start": 1699995900,
+                  "end": 1699996080
+                }
+              ],
+              "interruptionsComplete": true
+            }
+          }
+        ]
+      },
+      "expected": {
+        "state": "improved",
+        "reason": "strict_separation",
+        "action": "report_bounded_improvement",
+        "metrics": {
+          "beforeBoundsSeconds": [
+            480,
+            480
+          ],
+          "afterBoundsSeconds": [
+            180,
+            300
+          ],
+          "deltaBoundsSeconds": [
+            -300,
+            -180
+          ]
+        }
+      },
+      "why": "Sobreposição de cobertura e interrupção conta uma vez; a união anterior mede 480 s."
+    },
+    {
+      "candidate": "PERF-03",
+      "scenario": "peak_is_not_largest_robust_exposure",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "metric": {
+          "namespace": "Synthetic/App",
+          "name": "RequestDuration",
+          "dimensions": [
+            [
+              "Service",
+              "checkout"
+            ]
+          ],
+          "unit": "Milliseconds",
+          "periodSeconds": 60,
+          "basis": "one_measurement_per_observed_request",
+          "basisVerified": true
+        },
+        "currentStart": 1699995600,
+        "periods": 2,
+        "current": [
+          {
+            "at": 1699995600,
+            "n": 100,
+            "meanMs": 300
+          },
+          {
+            "at": 1699995660,
+            "n": 1000,
+            "meanMs": 180
+          }
+        ],
+        "references": [
+          {
+            "start": 1699736400,
+            "points": [
+              {
+                "at": 1699736400,
+                "n": 100,
+                "meanMs": 100
+              },
+              {
+                "at": 1699736460,
+                "n": 1000,
+                "meanMs": 100
+              }
+            ]
+          },
+          {
+            "start": 1699822800,
+            "points": [
+              {
+                "at": 1699822800,
+                "n": 100,
+                "meanMs": 110
+              },
+              {
+                "at": 1699822860,
+                "n": 1000,
+                "meanMs": 110
+              }
+            ]
+          },
+          {
+            "start": 1699909200,
+            "points": [
+              {
+                "at": 1699909200,
+                "n": 100,
+                "meanMs": 120
+              },
+              {
+                "at": 1699909260,
+                "n": 1000,
+                "meanMs": 120
+              }
+            ]
+          }
+        ],
+        "policy": {
+          "minSamples": 50,
+          "loadTolerancePpm": 100000,
+          "minReferenceDays": 3,
+          "minExcessSampleMs": 1
+        },
+        "calendarVerified": true,
+        "coverageComplete": true
+      },
+      "expected": {
+        "state": "prioritize",
+        "reason": "strictly_dominant_interval",
+        "action": "inspect_ranked_interval",
+        "metrics": {
+          "boundsSampleMs": [
+            [
+              1699995600,
+              18000,
+              20000
+            ],
+            [
+              1699995660,
+              60000,
+              80000
+            ]
+          ],
+          "possibleLeaders": [
+            1699995660
+          ]
+        }
+      },
+      "why": "300 ms é o maior pico, mas o período de 180 ms tem dez vezes as amostras e seu menor excesso supera o maior do pico."
+    },
+    {
+      "candidate": "PERF-03",
+      "scenario": "reverse_priority_when_second_slot_is_ordinary",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "metric": {
+          "namespace": "Synthetic/App",
+          "name": "RequestDuration",
+          "dimensions": [
+            [
+              "Service",
+              "checkout"
+            ]
+          ],
+          "unit": "Milliseconds",
+          "periodSeconds": 60,
+          "basis": "one_measurement_per_observed_request",
+          "basisVerified": true
+        },
+        "currentStart": 1699995600,
+        "periods": 2,
+        "current": [
+          {
+            "at": 1699995600,
+            "n": 100,
+            "meanMs": 300
+          },
+          {
+            "at": 1699995660,
+            "n": 1000,
+            "meanMs": 110
+          }
+        ],
+        "references": [
+          {
+            "start": 1699736400,
+            "points": [
+              {
+                "at": 1699736400,
+                "n": 100,
+                "meanMs": 100
+              },
+              {
+                "at": 1699736460,
+                "n": 1000,
+                "meanMs": 100
+              }
+            ]
+          },
+          {
+            "start": 1699822800,
+            "points": [
+              {
+                "at": 1699822800,
+                "n": 100,
+                "meanMs": 110
+              },
+              {
+                "at": 1699822860,
+                "n": 1000,
+                "meanMs": 110
+              }
+            ]
+          },
+          {
+            "start": 1699909200,
+            "points": [
+              {
+                "at": 1699909200,
+                "n": 100,
+                "meanMs": 120
+              },
+              {
+                "at": 1699909260,
+                "n": 1000,
+                "meanMs": 120
+              }
+            ]
+          }
+        ],
+        "policy": {
+          "minSamples": 50,
+          "loadTolerancePpm": 100000,
+          "minReferenceDays": 3,
+          "minExcessSampleMs": 1
+        },
+        "calendarVerified": true,
+        "coverageComplete": true
+      },
+      "expected": {
+        "state": "prioritize",
+        "reason": "strictly_dominant_interval",
+        "action": "inspect_ranked_interval",
+        "metrics": {
+          "boundsSampleMs": [
+            [
+              1699995600,
+              18000,
+              20000
+            ],
+            [
+              1699995660,
+              0,
+              10000
+            ]
+          ],
+          "possibleLeaders": [
+            1699995600
+          ]
+        }
+      },
+      "why": "Agora mesmo o maior cenário do segundo intervalo não alcança o menor do primeiro."
+    },
+    {
+      "candidate": "PERF-03",
+      "scenario": "overlapping_scenario_ranges",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "metric": {
+          "namespace": "Synthetic/App",
+          "name": "RequestDuration",
+          "dimensions": [
+            [
+              "Service",
+              "checkout"
+            ]
+          ],
+          "unit": "Milliseconds",
+          "periodSeconds": 60,
+          "basis": "one_measurement_per_observed_request",
+          "basisVerified": true
+        },
+        "currentStart": 1699995600,
+        "periods": 2,
+        "current": [
+          {
+            "at": 1699995600,
+            "n": 100,
+            "meanMs": 300
+          },
+          {
+            "at": 1699995660,
+            "n": 1000,
+            "meanMs": 125
+          }
+        ],
+        "references": [
+          {
+            "start": 1699736400,
+            "points": [
+              {
+                "at": 1699736400,
+                "n": 100,
+                "meanMs": 100
+              },
+              {
+                "at": 1699736460,
+                "n": 1000,
+                "meanMs": 100
+              }
+            ]
+          },
+          {
+            "start": 1699822800,
+            "points": [
+              {
+                "at": 1699822800,
+                "n": 100,
+                "meanMs": 110
+              },
+              {
+                "at": 1699822860,
+                "n": 1000,
+                "meanMs": 110
+              }
+            ]
+          },
+          {
+            "start": 1699909200,
+            "points": [
+              {
+                "at": 1699909200,
+                "n": 100,
+                "meanMs": 120
+              },
+              {
+                "at": 1699909260,
+                "n": 1000,
+                "meanMs": 120
+              }
+            ]
+          }
+        ],
+        "policy": {
+          "minSamples": 50,
+          "loadTolerancePpm": 100000,
+          "minReferenceDays": 3,
+          "minExcessSampleMs": 1
+        },
+        "calendarVerified": true,
+        "coverageComplete": true
+      },
+      "expected": {
+        "state": "ambiguous",
+        "reason": "overlapping_scenarios",
+        "action": "inspect_shortlist",
+        "metrics": {
+          "boundsSampleMs": [
+            [
+              1699995600,
+              18000,
+              20000
+            ],
+            [
+              1699995660,
+              5000,
+              25000
+            ]
+          ],
+          "possibleLeaders": [
+            1699995600,
+            1699995660
+          ]
+        }
+      },
+      "why": "A ordem depende da referência válida; não há vencedor robusto."
+    },
+    {
+      "candidate": "PERF-03",
+      "scenario": "all_compatible_with_no_positive_excess",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "metric": {
+          "namespace": "Synthetic/App",
+          "name": "RequestDuration",
+          "dimensions": [
+            [
+              "Service",
+              "checkout"
+            ]
+          ],
+          "unit": "Milliseconds",
+          "periodSeconds": 60,
+          "basis": "one_measurement_per_observed_request",
+          "basisVerified": true
+        },
+        "currentStart": 1699995600,
+        "periods": 2,
+        "current": [
+          {
+            "at": 1699995600,
+            "n": 100,
+            "meanMs": 95
+          },
+          {
+            "at": 1699995660,
+            "n": 1000,
+            "meanMs": 95
+          }
+        ],
+        "references": [
+          {
+            "start": 1699736400,
+            "points": [
+              {
+                "at": 1699736400,
+                "n": 100,
+                "meanMs": 100
+              },
+              {
+                "at": 1699736460,
+                "n": 1000,
+                "meanMs": 100
+              }
+            ]
+          },
+          {
+            "start": 1699822800,
+            "points": [
+              {
+                "at": 1699822800,
+                "n": 100,
+                "meanMs": 110
+              },
+              {
+                "at": 1699822860,
+                "n": 1000,
+                "meanMs": 110
+              }
+            ]
+          },
+          {
+            "start": 1699909200,
+            "points": [
+              {
+                "at": 1699909200,
+                "n": 100,
+                "meanMs": 120
+              },
+              {
+                "at": 1699909260,
+                "n": 1000,
+                "meanMs": 120
+              }
+            ]
+          }
+        ],
+        "policy": {
+          "minSamples": 50,
+          "loadTolerancePpm": 100000,
+          "minReferenceDays": 3,
+          "minExcessSampleMs": 1
+        },
+        "calendarVerified": true,
+        "coverageComplete": true
+      },
+      "expected": {
+        "state": "no_excess",
+        "reason": "all_upper_bounds_zero",
+        "action": "no_priority_from_this_metric",
+        "metrics": {
+          "boundsSampleMs": [
+            [
+              1699995600,
+              0,
+              0
+            ],
+            [
+              1699995660,
+              0,
+              0
+            ]
+          ],
+          "possibleLeaders": []
+        }
+      },
+      "why": "Nenhum cenário selecionado produz excesso médio positivo; isso não prova SLO nem ausência de cauda."
+    },
+    {
+      "candidate": "PERF-03",
+      "scenario": "no_load_match_for_first_slot",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "metric": {
+          "namespace": "Synthetic/App",
+          "name": "RequestDuration",
+          "dimensions": [
+            [
+              "Service",
+              "checkout"
+            ]
+          ],
+          "unit": "Milliseconds",
+          "periodSeconds": 60,
+          "basis": "one_measurement_per_observed_request",
+          "basisVerified": true
+        },
+        "currentStart": 1699995600,
+        "periods": 2,
+        "current": [
+          {
+            "at": 1699995600,
+            "n": 100,
+            "meanMs": 300
+          },
+          {
+            "at": 1699995660,
+            "n": 1000,
+            "meanMs": 180
+          }
+        ],
+        "references": [
+          {
+            "start": 1699736400,
+            "points": [
+              {
+                "at": 1699736400,
+                "n": 100,
+                "meanMs": 100
+              },
+              {
+                "at": 1699736460,
+                "n": 1000,
+                "meanMs": 100
+              }
+            ]
+          },
+          {
+            "start": 1699822800,
+            "points": [
+              {
+                "at": 1699822800,
+                "n": 100,
+                "meanMs": 110
+              },
+              {
+                "at": 1699822860,
+                "n": 1000,
+                "meanMs": 110
+              }
+            ]
+          },
+          {
+            "start": 1699909200,
+            "points": [
+              {
+                "at": 1699909200,
+                "n": 200,
+                "meanMs": 120
+              },
+              {
+                "at": 1699909260,
+                "n": 1000,
+                "meanMs": 120
+              }
+            ]
+          }
+        ],
+        "policy": {
+          "minSamples": 50,
+          "loadTolerancePpm": 100000,
+          "minReferenceDays": 3,
+          "minExcessSampleMs": 1
+        },
+        "calendarVerified": true,
+        "coverageComplete": true
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "insufficient_matched_references",
+        "action": "collect_comparable_windows",
+        "metrics": {}
+      },
+      "why": "Só dois dos três dias têm suporte dentro da tolerância de volume para o primeiro intervalo; não declarar ranking global."
+    },
+    {
+      "candidate": "PERF-03",
+      "scenario": "missing_current_slot",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "metric": {
+          "namespace": "Synthetic/App",
+          "name": "RequestDuration",
+          "dimensions": [
+            [
+              "Service",
+              "checkout"
+            ]
+          ],
+          "unit": "Milliseconds",
+          "periodSeconds": 60,
+          "basis": "one_measurement_per_observed_request",
+          "basisVerified": true
+        },
+        "currentStart": 1699995600,
+        "periods": 2,
+        "current": [
+          {
+            "at": 1699995600,
+            "n": 100,
+            "meanMs": 300
+          }
+        ],
+        "references": [
+          {
+            "start": 1699736400,
+            "points": [
+              {
+                "at": 1699736400,
+                "n": 100,
+                "meanMs": 100
+              },
+              {
+                "at": 1699736460,
+                "n": 1000,
+                "meanMs": 100
+              }
+            ]
+          },
+          {
+            "start": 1699822800,
+            "points": [
+              {
+                "at": 1699822800,
+                "n": 100,
+                "meanMs": 110
+              },
+              {
+                "at": 1699822860,
+                "n": 1000,
+                "meanMs": 110
+              }
+            ]
+          },
+          {
+            "start": 1699909200,
+            "points": [
+              {
+                "at": 1699909200,
+                "n": 100,
+                "meanMs": 120
+              },
+              {
+                "at": 1699909260,
+                "n": 1000,
+                "meanMs": 120
+              }
+            ]
+          }
+        ],
+        "policy": {
+          "minSamples": 50,
+          "loadTolerancePpm": 100000,
+          "minReferenceDays": 3,
+          "minExcessSampleMs": 1
+        },
+        "calendarVerified": true,
+        "coverageComplete": true
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "incomplete_grid",
+        "action": "collect_comparable_windows",
+        "metrics": {}
+      },
+      "why": "O intervalo omitido pode dominar; não é zero."
+    },
+    {
+      "candidate": "PERF-03",
+      "scenario": "sampling_basis_unknown",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "metric": {
+          "namespace": "Synthetic/App",
+          "name": "RequestDuration",
+          "dimensions": [
+            [
+              "Service",
+              "checkout"
+            ]
+          ],
+          "unit": "Milliseconds",
+          "periodSeconds": 60,
+          "basis": "unknown",
+          "basisVerified": false
+        },
+        "currentStart": 1699995600,
+        "periods": 2,
+        "current": [
+          {
+            "at": 1699995600,
+            "n": 100,
+            "meanMs": 300
+          },
+          {
+            "at": 1699995660,
+            "n": 1000,
+            "meanMs": 180
+          }
+        ],
+        "references": [
+          {
+            "start": 1699736400,
+            "points": [
+              {
+                "at": 1699736400,
+                "n": 100,
+                "meanMs": 100
+              },
+              {
+                "at": 1699736460,
+                "n": 1000,
+                "meanMs": 100
+              }
+            ]
+          },
+          {
+            "start": 1699822800,
+            "points": [
+              {
+                "at": 1699822800,
+                "n": 100,
+                "meanMs": 110
+              },
+              {
+                "at": 1699822860,
+                "n": 1000,
+                "meanMs": 110
+              }
+            ]
+          },
+          {
+            "start": 1699909200,
+            "points": [
+              {
+                "at": 1699909200,
+                "n": 100,
+                "meanMs": 120
+              },
+              {
+                "at": 1699909260,
+                "n": 1000,
+                "meanMs": 120
+              }
+            ]
+          }
+        ],
+        "policy": {
+          "minSamples": 50,
+          "loadTolerancePpm": 100000,
+          "minReferenceDays": 3,
+          "minExcessSampleMs": 1
+        },
+        "calendarVerified": true,
+        "coverageComplete": true
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "unverified_sample_basis",
+        "action": "verify_measurement_contract",
+        "metrics": {}
+      },
+      "why": "SampleCount não identifica automaticamente requisições ou demanda oferecida."
+    },
+    {
+      "candidate": "PERF-03",
+      "scenario": "duplicate_current_timestamp",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "metric": {
+          "namespace": "Synthetic/App",
+          "name": "RequestDuration",
+          "dimensions": [
+            [
+              "Service",
+              "checkout"
+            ]
+          ],
+          "unit": "Milliseconds",
+          "periodSeconds": 60,
+          "basis": "one_measurement_per_observed_request",
+          "basisVerified": true
+        },
+        "currentStart": 1699995600,
+        "periods": 2,
+        "current": [
+          {
+            "at": 1699995600,
+            "n": 100,
+            "meanMs": 300
+          },
+          {
+            "at": 1699995600,
+            "n": 100,
+            "meanMs": 310
+          },
+          {
+            "at": 1699995660,
+            "n": 1000,
+            "meanMs": 180
+          }
+        ],
+        "references": [
+          {
+            "start": 1699736400,
+            "points": [
+              {
+                "at": 1699736400,
+                "n": 100,
+                "meanMs": 100
+              },
+              {
+                "at": 1699736460,
+                "n": 1000,
+                "meanMs": 100
+              }
+            ]
+          },
+          {
+            "start": 1699822800,
+            "points": [
+              {
+                "at": 1699822800,
+                "n": 100,
+                "meanMs": 110
+              },
+              {
+                "at": 1699822860,
+                "n": 1000,
+                "meanMs": 110
+              }
+            ]
+          },
+          {
+            "start": 1699909200,
+            "points": [
+              {
+                "at": 1699909200,
+                "n": 100,
+                "meanMs": 120
+              },
+              {
+                "at": 1699909260,
+                "n": 1000,
+                "meanMs": 120
+              }
+            ]
+          }
+        ],
+        "policy": {
+          "minSamples": 50,
+          "loadTolerancePpm": 100000,
+          "minReferenceDays": 3,
+          "minExcessSampleMs": 1
+        },
+        "calendarVerified": true,
+        "coverageComplete": true
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "duplicate_slot",
+        "action": null,
+        "metrics": {}
+      },
+      "why": "Datapoints conflitantes não podem ser combinados por média nem escolhidos pelo último retorno."
+    },
+    {
+      "candidate": "PERF-03",
+      "scenario": "calendar_scan_partial",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "metric": {
+          "namespace": "Synthetic/App",
+          "name": "RequestDuration",
+          "dimensions": [
+            [
+              "Service",
+              "checkout"
+            ]
+          ],
+          "unit": "Milliseconds",
+          "periodSeconds": 60,
+          "basis": "one_measurement_per_observed_request",
+          "basisVerified": true
+        },
+        "currentStart": 1699995600,
+        "periods": 2,
+        "current": [
+          {
+            "at": 1699995600,
+            "n": 100,
+            "meanMs": 300
+          },
+          {
+            "at": 1699995660,
+            "n": 1000,
+            "meanMs": 180
+          }
+        ],
+        "references": [
+          {
+            "start": 1699736400,
+            "points": [
+              {
+                "at": 1699736400,
+                "n": 100,
+                "meanMs": 100
+              },
+              {
+                "at": 1699736460,
+                "n": 1000,
+                "meanMs": 100
+              }
+            ]
+          },
+          {
+            "start": 1699822800,
+            "points": [
+              {
+                "at": 1699822800,
+                "n": 100,
+                "meanMs": 110
+              },
+              {
+                "at": 1699822860,
+                "n": 1000,
+                "meanMs": 110
+              }
+            ]
+          },
+          {
+            "start": 1699909200,
+            "points": [
+              {
+                "at": 1699909200,
+                "n": 100,
+                "meanMs": 120
+              },
+              {
+                "at": 1699909260,
+                "n": 1000,
+                "meanMs": 120
+              }
+            ]
+          }
+        ],
+        "policy": {
+          "minSamples": 50,
+          "loadTolerancePpm": 100000,
+          "minReferenceDays": 3,
+          "minExcessSampleMs": 1
+        },
+        "calendarVerified": true,
+        "coverageComplete": false
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "required_source_unavailable",
+        "action": "collect_comparable_windows",
+        "metrics": {}
+      },
+      "why": "Uma consulta incompleta pode ocultar referências e mudar os limites."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "sustained_two_planes",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "historical",
+          "selectedAt": 1699995901,
+          "members": [
+            {
+              "instance": "A",
+              "intervals": [
+                {
+                  "start": 1699995600,
+                  "end": 1699995900
+                }
+              ]
+            }
+          ]
+        },
+        "health": [
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "failed",
+              "failed",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "guest",
+            "timeline": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "healthCoverage": "complete",
+        "serviceMonitor": {
+          "mappingVerified": true,
+          "observations": {
+            "monitor": "svc",
+            "coverage": [
+              {
+                "start": 1699995600,
+                "end": 1699995900
+              }
+            ],
+            "interruptions": [
+              {
+                "start": 1699995600,
+                "end": 1699995660
+              }
+            ],
+            "interruptionsComplete": true
+          }
+        }
+      },
+      "expected": {
+        "state": "stable",
+        "reason": "both_planes_sustained",
+        "action": "candidate_close_review",
+        "metrics": {
+          "tail": [
+            1699995720,
+            1699995900
+          ],
+          "healthyMemberMinutes": 3,
+          "failedExits": []
+        }
+      },
+      "why": "Três minutos contíguos com todos os checks de membros válidos e serviço observado saudável; houve falha antes."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "failure_in_final_minute",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "historical",
+          "selectedAt": 1699995901,
+          "members": [
+            {
+              "instance": "A",
+              "intervals": [
+                {
+                  "start": 1699995600,
+                  "end": 1699995900
+                }
+              ]
+            }
+          ]
+        },
+        "health": [
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "failed",
+              "failed",
+              "ok",
+              "ok",
+              "failed"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "guest",
+            "timeline": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "healthCoverage": "complete",
+        "serviceMonitor": {
+          "mappingVerified": true,
+          "observations": {
+            "monitor": "svc",
+            "coverage": [
+              {
+                "start": 1699995600,
+                "end": 1699995900
+              }
+            ],
+            "interruptions": [
+              {
+                "start": 1699995600,
+                "end": 1699995660
+              }
+            ],
+            "interruptionsComplete": true
+          }
+        }
+      },
+      "expected": {
+        "state": "not_stable",
+        "reason": "member_failure_in_tail",
+        "action": "continue_mitigation",
+        "metrics": {}
+      },
+      "why": "A última amostra positiva de falha refuta recuperação sustentada, apesar do monitor de serviço saudável."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "service_failure_after_infra_recovers",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "historical",
+          "selectedAt": 1699995901,
+          "members": [
+            {
+              "instance": "A",
+              "intervals": [
+                {
+                  "start": 1699995600,
+                  "end": 1699995900
+                }
+              ]
+            }
+          ]
+        },
+        "health": [
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "failed",
+              "failed",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "guest",
+            "timeline": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "healthCoverage": "complete",
+        "serviceMonitor": {
+          "mappingVerified": true,
+          "observations": {
+            "monitor": "svc",
+            "coverage": [
+              {
+                "start": 1699995600,
+                "end": 1699995900
+              }
+            ],
+            "interruptions": [
+              {
+                "start": 1699995600,
+                "end": 1699995660
+              },
+              {
+                "start": 1699995870,
+                "end": 1699995900
+              }
+            ],
+            "interruptionsComplete": true
+          }
+        }
+      },
+      "expected": {
+        "state": "not_stable",
+        "reason": "service_interruption_in_tail",
+        "action": "continue_mitigation",
+        "metrics": {}
+      },
+      "why": "EC2 verde não substitui a disponibilidade observada; 30 segundos de falha dentro da cauda interrompem o critério."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "green_survivors_replacement",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "historical",
+          "selectedAt": 1699995901,
+          "members": [
+            {
+              "instance": "A",
+              "intervals": [
+                {
+                  "start": 1699995600,
+                  "end": 1699995720
+                }
+              ]
+            },
+            {
+              "instance": "B",
+              "intervals": [
+                {
+                  "start": 1699995720,
+                  "end": 1699995900
+                }
+              ]
+            }
+          ]
+        },
+        "health": [
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "failed",
+              "failed",
+              "outside_group",
+              "outside_group",
+              "outside_group"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "guest",
+            "timeline": [
+              "ok",
+              "ok",
+              "outside_group",
+              "outside_group",
+              "outside_group"
+            ]
+          },
+          {
+            "instance": "B",
+            "check": "system",
+            "timeline": [
+              "outside_group",
+              "outside_group",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "instance": "B",
+            "check": "guest",
+            "timeline": [
+              "outside_group",
+              "outside_group",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "healthCoverage": "complete",
+        "serviceMonitor": {
+          "mappingVerified": true,
+          "observations": {
+            "monitor": "svc",
+            "coverage": [
+              {
+                "start": 1699995600,
+                "end": 1699995900
+              }
+            ],
+            "interruptions": [
+              {
+                "start": 1699995600,
+                "end": 1699995660
+              }
+            ],
+            "interruptionsComplete": true
+          }
+        }
+      },
+      "expected": {
+        "state": "stable_with_turnover",
+        "reason": "failed_member_left_group",
+        "action": "verify_exit_before_close",
+        "metrics": {
+          "tail": [
+            1699995720,
+            1699995900
+          ],
+          "healthyMemberMinutes": 3,
+          "failedExits": [
+            "A"
+          ]
+        }
+      },
+      "why": "A desapareceu ainda com falha; B sustenta o serviço observado, mas não prova a recuperação de A. Não encerrar revisão sem verificar destino da falha."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "missing_last_check",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "historical",
+          "selectedAt": 1699995901,
+          "members": [
+            {
+              "instance": "A",
+              "intervals": [
+                {
+                  "start": 1699995600,
+                  "end": 1699995900
+                }
+              ]
+            }
+          ]
+        },
+        "health": [
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "failed",
+              "failed",
+              "ok",
+              "ok",
+              "missing"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "guest",
+            "timeline": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "healthCoverage": "partial",
+        "serviceMonitor": {
+          "mappingVerified": true,
+          "observations": {
+            "monitor": "svc",
+            "coverage": [
+              {
+                "start": 1699995600,
+                "end": 1699995900
+              }
+            ],
+            "interruptions": [
+              {
+                "start": 1699995600,
+                "end": 1699995660
+              }
+            ],
+            "interruptionsComplete": true
+          }
+        }
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "missing_member_check",
+        "action": "restore_observation",
+        "metrics": {}
+      },
+      "why": "A amostra final ausente quebra a cauda saudável. A ausência não é OK."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "monitor_blind_at_cutoff",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "historical",
+          "selectedAt": 1699995901,
+          "members": [
+            {
+              "instance": "A",
+              "intervals": [
+                {
+                  "start": 1699995600,
+                  "end": 1699995900
+                }
+              ]
+            }
+          ]
+        },
+        "health": [
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "failed",
+              "failed",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "guest",
+            "timeline": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "healthCoverage": "complete",
+        "serviceMonitor": {
+          "mappingVerified": true,
+          "observations": {
+            "monitor": "svc",
+            "coverage": [
+              {
+                "start": 1699995600,
+                "end": 1699995840
+              }
+            ],
+            "interruptions": [
+              {
+                "start": 1699995600,
+                "end": 1699995660
+              }
+            ],
+            "interruptionsComplete": true
+          }
+        }
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "service_monitor_gap",
+        "action": "restore_observation",
+        "metrics": {}
+      },
+      "why": "A infraestrutura pode estar estável; não declarar recuperação de serviço com 60 s cegos."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "current_tag_cannot_reconstruct_history",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "current_tag",
+          "selectedAt": 1699995901,
+          "members": [
+            {
+              "instance": "A",
+              "intervals": [
+                {
+                  "start": 1699995600,
+                  "end": 1699995900
+                }
+              ]
+            }
+          ]
+        },
+        "health": [
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "failed",
+              "failed",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "guest",
+            "timeline": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "healthCoverage": "complete",
+        "serviceMonitor": {
+          "mappingVerified": true,
+          "observations": {
+            "monitor": "svc",
+            "coverage": [
+              {
+                "start": 1699995600,
+                "end": 1699995900
+              }
+            ],
+            "interruptions": [
+              {
+                "start": 1699995600,
+                "end": 1699995660
+              }
+            ],
+            "interruptionsComplete": true
+          }
+        }
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "historical_membership_missing",
+        "action": "collect_membership_history",
+        "metrics": {}
+      },
+      "why": "O tag atual não define a população dos minutos anteriores."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "empty_group_not_healthy",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "historical",
+          "selectedAt": 1699995901,
+          "members": []
+        },
+        "health": [],
+        "healthCoverage": "complete",
+        "serviceMonitor": {
+          "mappingVerified": true,
+          "observations": {
+            "monitor": "svc",
+            "coverage": [
+              {
+                "start": 1699995600,
+                "end": 1699995900
+              }
+            ],
+            "interruptions": [
+              {
+                "start": 1699995600,
+                "end": 1699995660
+              }
+            ],
+            "interruptionsComplete": true
+          }
+        }
+      },
+      "expected": {
+        "state": "not_stable",
+        "reason": "member_floor_not_met",
+        "action": "verify_capacity_and_membership",
+        "metrics": {}
+      },
+      "why": "Zero membros não é saúde perfeita; piso configurado exige pelo menos um membro observado."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "no_preceding_failure",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "historical",
+          "selectedAt": 1699995901,
+          "members": [
+            {
+              "instance": "A",
+              "intervals": [
+                {
+                  "start": 1699995600,
+                  "end": 1699995900
+                }
+              ]
+            }
+          ]
+        },
+        "health": [
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "guest",
+            "timeline": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "healthCoverage": "complete",
+        "serviceMonitor": {
+          "mappingVerified": true,
+          "observations": {
+            "monitor": "svc",
+            "coverage": [
+              {
+                "start": 1699995600,
+                "end": 1699995900
+              }
+            ],
+            "interruptions": [],
+            "interruptionsComplete": true
+          }
+        }
+      },
+      "expected": {
+        "state": "stable_without_anchor",
+        "reason": "no_prior_observed_failure",
+        "action": "report_stability_only",
+        "metrics": {
+          "tail": [
+            1699995720,
+            1699995900
+          ],
+          "healthyMemberMinutes": 3,
+          "failedExits": []
+        }
+      },
+      "why": "Estabilidade observada sem evidência anterior de falha não é recuperação."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "duplicate_check_line",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "historical",
+          "selectedAt": 1699995901,
+          "members": [
+            {
+              "instance": "A",
+              "intervals": [
+                {
+                  "start": 1699995600,
+                  "end": 1699995900
+                }
+              ]
+            }
+          ]
+        },
+        "health": [
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "failed",
+              "failed",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "guest",
+            "timeline": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "failed",
+              "failed",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "healthCoverage": "complete",
+        "serviceMonitor": {
+          "mappingVerified": true,
+          "observations": {
+            "monitor": "svc",
+            "coverage": [
+              {
+                "start": 1699995600,
+                "end": 1699995900
+              }
+            ],
+            "interruptions": [
+              {
+                "start": 1699995600,
+                "end": 1699995660
+              }
+            ],
+            "interruptionsComplete": true
+          }
+        }
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "duplicate_member_check",
+        "action": null,
+        "metrics": {}
+      },
+      "why": "A mesma chave não pode fornecer duas linhas, ainda que idênticas."
+    },
+    {
+      "candidate": "PERF-08",
+      "scenario": "monitor_source_unavailable",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "group": "api",
+        "gridStart": 1699995600,
+        "periodSeconds": 60,
+        "periods": 5,
+        "checks": [
+          "system",
+          "guest"
+        ],
+        "policy": {
+          "stableMinutes": 3,
+          "minMembers": 1
+        },
+        "inventory": {
+          "complete": true,
+          "kind": "historical",
+          "selectedAt": 1699995901,
+          "members": [
+            {
+              "instance": "A",
+              "intervals": [
+                {
+                  "start": 1699995600,
+                  "end": 1699995900
+                }
+              ]
+            }
+          ]
+        },
+        "health": [
+          {
+            "instance": "A",
+            "check": "system",
+            "timeline": [
+              "failed",
+              "failed",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          },
+          {
+            "instance": "A",
+            "check": "guest",
+            "timeline": [
+              "ok",
+              "ok",
+              "ok",
+              "ok",
+              "ok"
+            ]
+          }
+        ],
+        "healthCoverage": "complete",
+        "serviceMonitor": null
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "required_source_unavailable",
+        "action": "restore_observation",
+        "metrics": {}
+      },
+      "why": "Sem segundo plano obrigatório, não liberar encerramento de mitigação."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "arrival_wave_only",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 160,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "arrivals",
+        "reason": "only_arrival_restore_removes_growth",
+        "action": "inspect_ingress",
+        "metrics": {
+          "growthBefore": 0,
+          "growthAfter": 60,
+          "contributions": {
+            "arrivals": 60,
+            "completions": 0,
+            "otherTerminal": 0
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": 0,
+            "restoreCompletions": 60,
+            "restoreOtherTerminal": 60
+          }
+        }
+      },
+      "why": "Mesma conclusão observada, mesmo descarte, +60 admissões explicam a piora contabilística."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "completion_loss_only",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 40,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "completions",
+        "reason": "only_completion_restore_removes_growth",
+        "action": "inspect_processing",
+        "metrics": {
+          "growthBefore": 0,
+          "growthAfter": 60,
+          "contributions": {
+            "arrivals": 0,
+            "completions": 60,
+            "otherTerminal": 0
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": 60,
+            "restoreCompletions": 0,
+            "restoreOtherTerminal": 60
+          }
+        }
+      },
+      "why": "Chegadas iguais, 60 conclusões a menos. Não prova queda da capacidade instalada."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "mixed_neither_is_sufficient",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 130,
+              "completed": 70,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "mixed",
+        "reason": "neither_restore_removes_growth",
+        "action": "inspect_ingress_and_processing",
+        "metrics": {
+          "growthBefore": 0,
+          "growthAfter": 60,
+          "contributions": {
+            "arrivals": 30,
+            "completions": 30,
+            "otherTerminal": 0
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": 30,
+            "restoreCompletions": 30,
+            "restoreOtherTerminal": 60
+          }
+        }
+      },
+      "why": "Duas contribuições de +30; corrigir isoladamente deixa crescimento de 30."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "both_counterfactuals_remove_growth",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 200,
+              "admitted": 80,
+              "completed": 120,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 160,
+              "admitted": 110,
+              "completed": 90,
+              "otherTerminal": 0,
+              "closing": 180
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "mixed",
+        "reason": "both_restores_remove_growth",
+        "action": "inspect_ingress_and_processing",
+        "metrics": {
+          "growthBefore": -40,
+          "growthAfter": 20,
+          "contributions": {
+            "arrivals": 30,
+            "completions": 30,
+            "otherTerminal": 0
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": -10,
+            "restoreCompletions": -10,
+            "restoreOtherTerminal": 20
+          }
+        }
+      },
+      "why": "A fila antes diminuía 40; agora aumenta 20. Ambos contrafactuais isolados são suficientes sob o modelo; não há causa única."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "discard_masks_growth",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 160,
+              "completed": 100,
+              "otherTerminal": 20,
+              "closing": 140
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "audit_exits",
+        "reason": "non_completion_threshold",
+        "action": "reconcile_non_completion_outcomes",
+        "metrics": {
+          "growthBefore": 0,
+          "growthAfter": 40,
+          "contributions": {
+            "arrivals": 60,
+            "completions": 0,
+            "otherTerminal": -20
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": -20,
+            "restoreCompletions": 40,
+            "restoreOtherTerminal": 60
+          }
+        }
+      },
+      "why": "20 saídas sem conclusão reduzem a fila e escondem parte da pressão. Não confundir com recuperação."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "boundary_break_despite_balanced_windows",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 99,
+              "admitted": 160,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 159
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "reconcile",
+        "reason": "boundary_mismatch",
+        "action": "reconcile_job_ledger",
+        "metrics": {}
+      },
+      "why": "Cada janela fecha isoladamente; 100 != 99 no handoff. Nenhuma atribuição aceita."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "duplicate_terminal_across_windows",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 160,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 1
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "reconcile",
+        "reason": "duplicate_terminal",
+        "action": "reconcile_job_ledger",
+        "metrics": {}
+      },
+      "why": "O mesmo job termina em duas janelas; totais reconciliados podem esconder duplicação."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "partial_job_ledger",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": false,
+              "opening": 100,
+              "admitted": 160,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "partial",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "incomplete_ledger",
+        "action": "collect_complete_job_ledger",
+        "metrics": {}
+      },
+      "why": "Uma contagem parcial não fecha a população."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "totals_only_not_identity_verified",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 160,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "totals_only",
+            "duplicateTerminalCount": null
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "unverified_job_identity",
+        "action": "collect_complete_job_ledger",
+        "metrics": {}
+      },
+      "why": "Totais isolados servem como contexto, não como decisão desta versão sobre jobs únicos."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "queue_shrinks_no_discard",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 90,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 90
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "no_growth",
+        "reason": "current_growth_nonpositive",
+        "action": "monitor_without_capacity_claim",
+        "metrics": {
+          "growthBefore": 0,
+          "growthAfter": -10,
+          "contributions": {
+            "arrivals": -10,
+            "completions": 0,
+            "otherTerminal": 0
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": 0,
+            "restoreCompletions": -10,
+            "restoreOtherTerminal": -10
+          }
+        }
+      },
+      "why": "Não há acumulação na janela atual; não inferir capacidade nem duração de fila vazia."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "counterfactual_stock_impossible",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 10,
+              "admitted": 100,
+              "completed": 90,
+              "otherTerminal": 0,
+              "closing": 20
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 20,
+              "admitted": 5,
+              "completed": 2,
+              "otherTerminal": 0,
+              "closing": 23
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "indeterminate",
+        "reason": "infeasible_counterfactual",
+        "action": "inspect_feasible_flow_scenarios",
+        "metrics": {
+          "growthBefore": 10,
+          "growthAfter": 3,
+          "contributions": {
+            "arrivals": -95,
+            "completions": 88,
+            "otherTerminal": 0
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": 98,
+            "restoreCompletions": null,
+            "restoreOtherTerminal": 3
+          }
+        }
+      },
+      "why": "Restaurar 90 conclusões com estoque 20 e entradas 5 produziria saldo -65. O cenário não é fisicamente admissível; não priorizar por uma conta impossível."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "partition_cancellation_requires_local_review",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1",
+            "p2"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed"
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 160,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          },
+          {
+            "id": "queue-p2",
+            "before": {
+              "partition": "p2",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p2",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 40,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 40
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "partition_divergence",
+        "reason": "aggregate_masks_partition_growth",
+        "action": "inspect_growing_partitions",
+        "metrics": {
+          "growthBefore": 0,
+          "growthAfter": 0,
+          "contributions": {
+            "arrivals": 0,
+            "completions": 0,
+            "otherTerminal": 0
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": 0,
+            "restoreCompletions": 0,
+            "restoreOtherTerminal": 0
+          }
+        }
+      },
+      "why": "A fila agregada está estável, mas p1 acumula 60 e p2 drena 60. Partições são disjuntas; não esconder a fila p1 pela soma."
+    }
+  ]
+}
