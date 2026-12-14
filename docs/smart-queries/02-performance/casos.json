@@ -10,14 +10,14 @@
   "contract": "PERF design fixture/1; not public MCP input",
   "verification": {
     "kind": "design-level fixture and decision checks, adversarial revision",
-    "caseCount": 73,
+    "caseCount": 76,
     "counts": {
       "PERF-01": 17,
       "PERF-03": 17,
       "PERF-08": 18,
-      "PERF-02": 21
+      "PERF-02": 24
     },
-    "executed": "Retained 43 original expectations and added 30 literal adversarial expectations. Compared all cases to separate in-memory JavaScript checks: per-second interval enumeration, per-reference scenario enumeration with grids, per-minute membership and per-second monitor enumeration, per-partition stock recomputation and flow conservation. JSON round-trip and unique case IDs checked.",
+    "executed": "Retained 43 original expectations and added 30 literal adversarial expectations. Compared all cases to separate in-memory JavaScript checks: per-second interval enumeration, per-reference scenario enumeration with grids, per-minute membership and per-second monitor enumeration, per-partition stock recomputation and flow conservation. JSON round-trip and unique case IDs checked. Final freeze: all 24 PERF-02 fixtures recomputed by a per-partition oracle, including three new aggregate-counterfactual traps. Previous 73 expected objects unchanged; previous 52 non-queue cases retain the preceding design-check receipt.",
     "notExecuted": "No product runtime, installed package, live provider, Linux CI, independent human review or model benchmark. These are design fixtures, not runtime input contracts or qualification."
   },
   "cases": [
@@ -6480,6 +6480,354 @@
         }
       },
       "why": "p1 cresce 60 e p2 drena 20. Mesmo total positivo pode subestimar a partição afetada; a decisão deve examinar os grupos, não só o agregado."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "aggregate_arrival_sufficiency_is_false",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1",
+            "p2"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed",
+          "globalIdentityVerified": true,
+          "globalDuplicateTerminalCount": 0
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 40,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          },
+          {
+            "id": "queue-p2",
+            "before": {
+              "partition": "p2",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 160,
+              "admitted": 40,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p2",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "completions",
+        "reason": "only_completion_restore_removes_growth",
+        "action": "inspect_processing",
+        "metrics": {
+          "growthBefore": -60,
+          "growthAfter": 60,
+          "contributions": {
+            "arrivals": 60,
+            "completions": 60,
+            "otherTerminal": 0
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": 0,
+            "restoreCompletions": 0,
+            "restoreOtherTerminal": 60
+          }
+        }
+      },
+      "why": "Restaurar admissões dá saldo agregado zero, mas p1 ainda cresce 60 e p2 drena 60. Somente restaurar conclusões elimina crescimento de cada partição; todos os estoques finais modelados são não negativos."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "two_aggregate_zero_scenarios_neither_locally_sufficient",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1",
+            "p2",
+            "p3"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed",
+          "globalIdentityVerified": true,
+          "globalDuplicateTerminalCount": 0
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 160,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          },
+          {
+            "id": "queue-p2",
+            "before": {
+              "partition": "p2",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p2",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 40,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          },
+          {
+            "id": "queue-p3",
+            "before": {
+              "partition": "p3",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 200,
+              "admitted": 40,
+              "completed": 160,
+              "otherTerminal": 0,
+              "closing": 80
+            },
+            "after": {
+              "partition": "p3",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 80,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 80
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "mixed",
+        "reason": "neither_restore_removes_growth",
+        "action": "inspect_ingress_and_processing",
+        "metrics": {
+          "growthBefore": -120,
+          "growthAfter": 120,
+          "contributions": {
+            "arrivals": 120,
+            "completions": 120,
+            "otherTerminal": 0
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": 0,
+            "restoreCompletions": 0,
+            "restoreOtherTerminal": 120
+          }
+        }
+      },
+      "why": "Em ambos os cenários o agregado é zero. Restaurar admissões deixa p2 em +60; restaurar conclusões deixa p1 em +60. A terceira partição drena 60 em cada cenário, mascarando o problema."
+    },
+    {
+      "candidate": "PERF-02",
+      "scenario": "aggregate_completion_sufficiency_is_false",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production-synthetic",
+          "accountAlias": "a1"
+        },
+        "queue": "orders",
+        "manifest": {
+          "partitions": [
+            "p1",
+            "p2"
+          ],
+          "complete": true,
+          "disjoint": true,
+          "definition": "unique admitted job executions; otherTerminal distinct from completed",
+          "globalIdentityVerified": true,
+          "globalDuplicateTerminalCount": 0
+        },
+        "pairs": [
+          {
+            "id": "queue-p1",
+            "before": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p1",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 160,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 160
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          },
+          {
+            "id": "queue-p2",
+            "before": {
+              "partition": "p2",
+              "unit": "jobs",
+              "start": 1699992000,
+              "end": 1699995600,
+              "complete": true,
+              "opening": 160,
+              "admitted": 100,
+              "completed": 160,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "after": {
+              "partition": "p2",
+              "unit": "jobs",
+              "start": 1699995600,
+              "end": 1699999200,
+              "complete": true,
+              "opening": 100,
+              "admitted": 100,
+              "completed": 100,
+              "otherTerminal": 0,
+              "closing": 100
+            },
+            "identityCheck": "checked",
+            "duplicateTerminalCount": 0
+          }
+        ],
+        "policy": {
+          "auditNonCompletionAtOrAbove": 1
+        }
+      },
+      "expected": {
+        "state": "arrivals",
+        "reason": "only_arrival_restore_removes_growth",
+        "action": "inspect_ingress",
+        "metrics": {
+          "growthBefore": -60,
+          "growthAfter": 60,
+          "contributions": {
+            "arrivals": 60,
+            "completions": 60,
+            "otherTerminal": 0
+          },
+          "counterfactualGrowth": {
+            "restoreArrivals": 0,
+            "restoreCompletions": 0,
+            "restoreOtherTerminal": 60
+          }
+        }
+      },
+      "why": "Restaurar conclusões deixa p1 em +60 e p2 em −60; apenas restaurar admissões elimina a acumulação em cada partição."
     }
   ]
 }
