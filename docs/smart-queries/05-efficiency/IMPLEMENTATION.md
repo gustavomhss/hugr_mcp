@@ -1,0 +1,78 @@
+# EFF checkout candidate — implementation increment
+
+This branch implements EFF-03 (joint capacity plan) and EFF-02 (RDS economic review priority). It does not register them in the stable catalog or change the six public investigation contracts. EFF-01, EFF-05 and other integrated/backlog proposals remain out of implementation scope.
+
+- Pure deterministic engine: `packages/runtime/providers/efficiency-decisions.mjs`.
+- Host-bound composition: `packages/runtime/providers/efficiency-investigations.mjs`. The existing collection session exposes a private dependency callback for validated normalized observations only; no new API operations, endpoint overrides, credential or command inputs. Each of the two required sources is collected once, concurrently, under the same deadline, with no retries. A denied billing opt-in is not silently replaced with a new usage-only collection.
+- Checkout-only entry: `packages/runtime/bin/local-efficiency.mjs`; no release or registration.
+- Candidate suite compares all 60 frozen selected-decision oracles from `casos.json` against the code (state, decision, numerical fields, blockers, abstention reason and rows; the descriptive supported reason and human action are not byte-for-byte assertions). It also tests invariants, simulated existing transport, rejection, expiration and MCP client discovery. No live credentials or production account calls are used. The remaining 15 cases concern cost-anomaly extensions or backlog and are not implemented.
+
+## Explicit opt-in
+
+Install the repository dependencies as documented in the pinned README. Prepare one private host case (absolute path). First run:
+
+```sh
+node packages/runtime/bin/local-efficiency.mjs --plan /absolute/private/efficiency.json
+```
+
+The preview performs structural and scope validation only, does not check credentials or call providers, and shows the two selected source IDs and the Cost Explorer consent flag. Then, only if you are authorized to read those resources, run the candidate through an MCP client using the executable Node and arguments:
+
+```text
+/path/to/repo/packages/runtime/bin/local-efficiency.mjs
+--serve
+/absolute/private/efficiency.json
+```
+
+Provide the usual environment credentials through your MCP host. Do not put secrets in the JSON. The single selected tool takes only `{}` or `{"detail":"evidence"}`; the two modes share the same bounded evidence. Restart for a new snapshot. Expired snapshots cannot be interpreted as current. The stable launcher remains separate.
+
+## Case structure (synthetic identifiers, illustrative values)
+
+The following is a template, not a runnable live example. Dates are historical synthetic seconds; replace with a complete, recent authorized measurement window and an approved, still-valid plan. The host must verify actual service identity and assumptions before setting attestations true.
+
+```json
+{
+  "version": 1,
+  "question": "investigate_joint_capacity_plan",
+  "scope": {"service":"shop","environment":"production","caseId":"capacity","start":1699999820,"end":1700000000},
+  "plan": {
+    "planRevision":"p1","nRequested":3,"slotsPerWorker":10,"regionalFloor":100,
+    "baseReservation":40,"validUntil":1700000600,"effectiveFrom":1699999820,
+    "bindingAttested":true,"limitsStableSince":1699999820,"simultaneousAdditiveDemand":true,
+    "maxAgeSeconds":300,"maxCollectionSkewSeconds":120
+  },
+  "aws":{"connection":{"accountId":"123456789012","region":"us-east-1"},"scopeAlias":"west","targetName":"demo-orders"},
+  "peakBasis":"instantaneous",
+  "supabase":{
+    "ref":"abcdefghijklmnopqrst","requested":3,"maxAgeSeconds":300,
+    "pools":[{"identifier":"abcdefghijklmnopqrst","mode":"transaction","side":"client","pool":"app","reserve":10,"perReplica":15}],
+    "peakWindow":{"start":1699999820,"end":1699999940,"cadenceSeconds":60},
+    "readings":{"ref":"abcdefghijklmnopqrst","samples":[
+      {"identifier":"abcdefghijklmnopqrst","mode":"transaction","side":"client","at":1699999820,"used":60},
+      {"identifier":"abcdefghijklmnopqrst","mode":"transaction","side":"client","at":1699999880,"used":60},
+      {"identifier":"abcdefghijklmnopqrst","mode":"transaction","side":"client","at":1699999940,"used":60}
+    ]}
+  }
+}
+```
+
+The Lambda selector uses direct regional inventory (up to 26 functions) and requires authority to inspect the complete regional reservation partition. The Supabase API provides pool configuration; usage history is independent host evidence, not a provider-returned peak. Only additive simultaneous constraints are modeled. For this increment, evidence is inline in the private host case; automated file binding and larger regional batches are future work.
+
+```json
+{
+  "version":1,"question":"investigate_rds_economic_review_priority",
+  "scope":{"service":"shop","environment":"production","caseId":"rds","start":1699747200,"end":1699999880},
+  "policy":{"revision":"r1","lowCpuBps":2000,"thresholdPercent":10,"horizonSeconds":300,
+    "responseLeadSeconds":120,"maxStorageAgeSeconds":120,"maxCpuAgeSeconds":172800},
+  "bindingAttested":true,
+  "aws":{"connection":{"accountId":"123456789012","region":"us-east-1"},"accountAlias":"west","databases":[
+    {"id":"store","name":"store-db","resourceId":"db-ABCDEFGHIJKLMNOPQRSTUVWXYZ","stableSince":1699747200}
+  ]},
+  "cpuDayStart":1699747200,"storageAsOf":1699999800
+}
+```
+
+RDS uses an explicit immutable resource ID in both collectors; stability is an independent host attestation across the selected day and recent measurements. Without cost consent the collector uses `usage_only`; monetary ranking is absent, not zero. To opt in to potentially billable Cost Explorer reads, each database needs a distinct `tagValue` and the case needs `"cost":{"exclusiveAllocationTag":"Allocation","acceptCostExplorerCharges":true,"exclusiveHistoricallyAttested":true}`. Those attestations require real exclusive historical tag coverage. The amount is observed attributed cost, never savings. If billing access is denied, explicitly prepare a new usage-only snapshot; the candidate does not retry or broaden access.
+
+## Qualification boundary
+
+The candidate has no infrastructure mutations, new provider permissions, releases, billing guesses or automatic remediation. The Linux candidate workflow is scoped to `codex/sq-05-efficiency`. Stable publication and promotion require independent review, a green full Foundation gate and explicit selection after consolidation. Comparative operator usefulness, real-account compatibility, complete adversarial fault matrix and live performance remain unqualified. The 60 literal cases are synthetic oracles, not a production benchmark.
