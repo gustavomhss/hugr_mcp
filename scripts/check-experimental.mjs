@@ -35,6 +35,7 @@ const providerSources = new Set([
   "aws-metrics", "aws-records", "cloudflare", "stripe", "vercel", "pagerduty",
   "sentry", "sentry.pagination", "supabase", "session", "transport", "files", "history", "evidence", "artifacts",
   "refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "investigation-review",
+  "revenue", "revenue-collector", "revenue-decisions",
   "release-intelligence", "release-collection", "release-mcp",
   "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records", "tasks/cloudflare",
   "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel",
@@ -466,6 +467,9 @@ export async function checkExperimental(directory) {
     stage = "simulated-provider";
     const provider = await runSmoke("refund-status-smoke.mjs", ["--launcher", launcher], temp);
     assert.equal(provider.length, 1); assert.equal(provider[0].simulatedRefunds, true);
+    stage = "revenue-queries";
+    const revenue = await runSmoke("revenue-smoke.mjs", [launcher], temp);
+    assert.deepEqual(revenue, [{ revenueCandidates: 4, passed: 4, packagedLauncher: true, hostScopeLocked: true, mockProvider: true }]);
     stage = "preflight-and-replay";
     const history = await runSmoke("history-smoke.mjs", ["--launcher", launcher, "--commands-only"], temp,
       { typescript: true });
@@ -497,7 +501,7 @@ export async function checkExperimental(directory) {
       matrix: { primary: primary[0], counterexamples: counterexamples[0], localFiles: 3,
         duplicateIdRejected: true, fullResultModeParity: true, canonicalByteLimit: 20000 },
       fixtures, credentialFreeExample: true, selectedSourceRejection: true, simulatedRefunds: true,
-      releaseIntelligence, history: history[0], operatorExamples: { passed: 108, producerImports: 60, mappedExports: 60,
+      releaseIntelligence, revenueCandidates: revenue[0], history: history[0], operatorExamples: { passed: 108, producerImports: 60, mappedExports: 60,
         completeResultReplay: true, unexpectedProviderReads: 0 },
       cwdIndependent: true, dependencyFreeRuntime: true, loaderEnvironmentCleared: true,
       runtimePathEmpty: true, fixturePreloadsBundled: true, liveAcceptance: "not_run", utility: "not_measured",
