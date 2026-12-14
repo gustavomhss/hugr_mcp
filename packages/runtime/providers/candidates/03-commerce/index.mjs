@@ -9,10 +9,10 @@ const cov=z.enum(["complete","partial","absent"]);
 const reference=z.enum(["paid","unpaid","unknown"]);
 const states=z.enum(["paid","failed","mixed","pending","other","unknown","missing","won","lost","open","closed","expired"]);
 const unit=z.strictObject({alias:label,segment:label,created:time,ids:z.array(id).min(1).max(8),reference,
- expectedMinor:n.nullable(),timeline:z.strictObject({failedId:id,paidId:id,failedAt:time,paidAt:time}).optional()});
+ expectedMinor:n.nullable(),referenceAt:time.optional(),timeline:z.strictObject({failedId:id,paidId:id,failedAt:time,paidAt:time}).optional()});
 const common={scope:label,start:time,split:time,end:time,asOf:time,units:z.array(unit).max(64),
  source:z.enum(["local","api"]),live:z.boolean(),coverageAttested:z.boolean(),project:label.optional(),
- stageMap:z.record(label,z.enum(["won","lost","open"])).optional(),utcAttested:z.boolean().optional()};
+ stageMap:z.record(label,z.enum(["won","lost","open"])).optional(),utcAttested:z.boolean().optional(),followupSeconds:time.min(1).max(31*86400).optional()};
 export const config=z.strictObject(common);
 export const portabilityConfig=z.strictObject({...common,brlAttested:z.boolean(),oneTimeAttested:z.boolean(),noAdjustmentsAttested:z.boolean()});
 const cell=z.strictObject({units:n,starts:n,completed:n,paid:n});
@@ -46,6 +46,7 @@ function entry(provider,port=false){
    config:cfg,answer,reportSizeFailure:true,
    async collect(raw,io){
      const o=cfg.parse(raw);validateSelection(o,io.now);
+     if(analytics.includes(provider)) check(o.followupSeconds!==undefined&&o.units.every(u=>u.referenceAt===u.created+o.followupSeconds&&u.referenceAt<=o.asOf),"invalid_config");
      check(o.source==="local"||directProviders.includes(provider),"invalid_config");
      const {rows,coverage}=await collectRows(provider,o,io);
      const result=answer.parse(port?portable(provider,o,rows,coverage):analyze(provider,o,rows,coverage));
