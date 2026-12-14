@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { collectors } from "./aws-records.mjs";
 import { examples } from "./aws-records.examples.mjs";
+import { CollectionFailure } from "./transport.mjs";
 
 const cost = "aws-rds/db_cost_optimizer";
 const storage = "aws-rds/db_instance_health";
@@ -34,6 +35,28 @@ test("daily CE filters and rounding with a full CPU day",async()=>{
   });
   assert.deepEqual(result.instances,[{id:"store",flags:["gp2"],directMinor:313,meanCpuBps:2000,
     cpuState:"observed",rank:1,state:"ranked"}]);
+});
+test("zero Cost Explorer spend remains an observed zero amount",async()=>{
+  const result=await analyze(cost,r=>{
+    if(r.ResultsByTime)r.ResultsByTime[0].Total.UnblendedCost.Amount="0.00";
+  });
+  assert.equal(result.instances[0].directMinor,0);
+  assert.equal(result.instances[0].state,"ranked");
+  assert.equal(result.instances[0].rank,1);
+});
+test("Cost Explorer denial preserves independently collected CPU evidence",async()=>{
+  const e=examples[cost],c=collectors[cost],options=c.config.parse(structuredClone(e.options));
+  const data=await c.collect(options,{...e,async aws(service,operation,input){
+    if(service==="ce")throw new CollectionFailure("access_denied");
+    return e.mock({service,operation,input});
+  }});
+  assert.equal(data.billing,"unavailable");
+  assert.equal(data.usage,"complete");
+  const tool=await import("@hugr/aws-rds/decision/db_cost_optimizer");
+  const report=tool.answer.parse(tool.analyze(e.query,tool.source.parse(data)));
+  assert.equal(report.instances[0].cpuState,"observed");
+  assert.equal(report.instances[0].meanCpuBps,2000);
+  assert.equal(report.instances[0].directMinor,null);
 });
 test("no estimated ranking and no partial mean",async()=>{
   const result = await analyze(cost,r=>{

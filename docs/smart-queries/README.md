@@ -182,6 +182,10 @@ Version 1 supports 2–8 named inputs and 1–8 steps. Each step uses source rol
 
 The [four Revenue Smart Queries](01-revenue/IMPLEMENTATION.md) use the existing investigation launcher with `kind: "revenue"`, rather than the portable Studio recipe compiler. They cover dispute/refund review, card-decline mix and recovery, billing/entitlement migration, and early-warning loss concentration. Implemented and merged in PR #91, with offline provider simulation and extracted-package MCP qualification. They ship in 1.3.0 as opt-in investigations. The 108 diagnostic IDs remain unchanged. See the [qualification receipt](01-revenue/IMPLEMENTATION.md#qualification-receipt--merged-2026-12-14).
 
+## Performance & Availability (source checkout)
+
+The [four PERF Smart Queries](02-performance/IMPLEMENTATION.md) use the checkout launcher (`--performance-plan` and `--investigate-performance`), not the Studio recipe compiler or the published v1.3.0 archive. They compare availability under missing observations, prioritize modeled latency exposure, review sustained recovery with historical membership, and decompose queue growth by partition. Merged in [PR #111](https://github.com/gustavomhss/hugr_mcp/pull/111), with 76 frozen decision cases, simulated CloudWatch/EC2 and local evidence qualification through MCP. They retain scope/coverage limits and do not establish causality or validate live accounts. See the [implementation and qualification receipt](02-performance/IMPLEMENTATION.md#recibo-de-integracao--merged-2026-12-14).
+
 ## Contribute a question
 
 Exchange opens a public GitHub proposal form with empty prompts. Review your text before posting. It never submits a proposal automatically. For an implementation pull request, submit a recipe, a separate synthetic host and small synthetic fixtures, plus the expected answer, a counterexample and a missing-data case. Explain the decision and which change in evidence reverses it. Link any additional capability to the [qualification standard](../tool-standard.md). Test through the checkout and MCP with the commands below. No community registry or automatic execution of downloaded recipes is enabled.
