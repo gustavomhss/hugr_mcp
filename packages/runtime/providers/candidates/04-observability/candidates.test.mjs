@@ -107,3 +107,18 @@ test("isolated MCP server exposes bound snapshot, not upstream selectors",async(
     assert.equal(rejected.isError,true);
   } finally {await client.close();await server.close();}
 });
+test("Datadog gap is not filled and Honeycomb failed or altered query is refused",async()=>{
+  const dd=structuredClone(cases.datadog);
+  dd.requests[0][2].series[0].pointlist[1][1]=null;
+  const m=mock("datadog",dd);
+  const result=await getEntry("datadog").collect(dd.config,m.io);
+  assert.match(decodeURIComponent(m.calls[0].url),/\.fill\(null\)/);
+  assert.equal(result.coverage,"partial");
+  assert.equal(result.decision,"inconclusive");
+  const failed=structuredClone(cases.honeycomb);
+  failed.requests[0][2]={id:"result",complete:true,error:"synthetic failure"};
+  await assert.rejects(getEntry("honeycomb").collect(failed.config,mock("honeycomb",failed).io),/upstream_failed/);
+  const altered=structuredClone(cases.honeycomb);
+  altered.requests[0][2].query.calculated_fields=[{name:"duration_ms",expression:"0"}];
+  await assert.rejects(getEntry("honeycomb").collect(altered.config,mock("honeycomb",altered).io),/scope_mismatch/);
+});
