@@ -21,3 +21,7 @@ Azure: além do app, consulta a revisão esperada por [GET revision 2025-07-01](
 Os testes integram os 14 caminhos de transporte com respostas sintéticas, as 16 ferramentas no servidor existente, a validação de entrada e saída e o interpretador real. A disponibilidade de uma API em conta específica, permissões e a qualidade de dados de produção continuam dependentes do operador; nenhuma conta real foi acessada nesta rodada. Não confundir merge de fonte experimental com promoção automática de catálogo.
 
 A execução nativa e os hashes dos arquivos qualificados estão registrados em [VERIFICACAO.md](./VERIFICACAO.md).
+
+## Integração posterior do transporte
+
+O [commit `ca27aca9`](https://github.com/gustavomhss/hugr_mcp/commit/ca27aca9a6a7c966f805fca804c88fe412f4c8e4), de outra frente, reutilizou `transport.mjs` na [Smart Query de checkout](../../checkout-live.md). Esse caminho possui seleção explícita de leitura pública do GitHub, sem token. O launcher isolado `cli.mjs --serve` mantém o contrato original de credenciais do host; o modo público pertence ao caminho de checkout, não é uma opção nova no schema da seleção 02-delivery. O transporte recusa seleção pública para outros provedores, uso simultâneo de token e modo público, e não faz fallback autenticado. Não houve acesso a contas reais nesta higiene; os testes do novo caminho foram inteiramente sintéticos.

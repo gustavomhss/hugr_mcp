@@ -44,3 +44,31 @@ test("only fixed GraphQL read operation",async()=>{
  await assert.rejects(()=>io.graph("arbitraryMutation",{id:"demo"}),{message:"invalid_request"});
 });
 test("Kubernetes host origin is HTTPS only",()=>assert.throws(()=>createIO("kubernetes",{token:fake,kubernetesOrigin:"http://cluster.invalid"}),{message:"invalid_config"}));
+
+test("explicit public GitHub read omits authorization",async()=>{
+ const io=createIO("github",{publicGitHub:true},{fetchImpl:async(url,init)=>{
+  assert.equal(url.origin,"https://api.github.com");
+  assert.equal(init.method,"GET");
+  assert.equal(Object.hasOwn(init.headers,"authorization"),false);
+  assert.equal(init.credentials,"omit");
+  assert.equal(init.redirect,"error");
+  return response([]);
+ }});
+ assert.deepEqual((await io.get(path,{page:"1",per_page:"20"})).body,[]);
+});
+test("public mode is explicit, GitHub-only and incompatible with a token",()=>{
+ const fetchImpl=async()=>{throw Error("must_not_call")};
+ for(const [provider,options] of [["github",{publicGitHub:true,token:fake}],["gitlab",{publicGitHub:true}],["github",{publicGitHub:"true"}]])
+  assert.throws(()=>createIO(provider,options,{fetchImpl}),{message:"invalid_config"});
+ for(const provider of ["github","gitlab"])
+  assert.throws(()=>createIO(provider,{publicGitHub:false},{fetchImpl}),{message:"not_configured"});
+});
+test("public GitHub access denial has no implicit authenticated fallback",async()=>{
+ let calls=0;
+ const io=createIO("github",{publicGitHub:true},{fetchImpl:async(url,init)=>{
+  calls++;assert.equal(Object.hasOwn(init.headers,"authorization"),false);
+  return new Response("synthetic denial",{status:403});
+ }});
+ await assert.rejects(()=>io.get(path),{message:"access_denied"});
+ assert.equal(calls,1);
+});
