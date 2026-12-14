@@ -1,0 +1,11 @@
+{
+  "service": {
+    "population": "services",
+    "identity": "mapping",
+    "dimensions": ["team", "tier"],
+    "streams": ["deployments", "incidents"],
+    "questions": ["investigate_incident_blast_radius", "investigate_deployment_regression"],
+    "total": "Distinct mapped services with matching events in the production window.",
+    "limits": "One match per mapped service. Only events inside the selected interval with increasing UTC seconds count. An incident after deployment does not establish causality or customer impact."
+  }
+}

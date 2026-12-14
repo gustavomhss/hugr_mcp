@@ -3,9 +3,9 @@ import { defineObservationTool } from '../../../src/observation-tool.ts';
 import { compositionFindings } from '../../composition/index.mjs';
 import { demandSelection, planner } from '../../composition/planner.mjs';
 import { checkoutSources, checkoutConfig, checkoutCollector } from './checkout.mjs';
-import { correlationContract, entities, relation, sourcesFor } from '../catalog/relations.mjs';
-import { serviceEvidence, serviceFields, serviceScope } from '../evidence/service.mjs';
-import { serviceConfig, serviceCollector } from './service.mjs';
+import { correlationContract, entities, relation, sourcesFor, mappedEntities, evidenceEntity } from '../catalog/relations.mjs';
+import { mappedSchemas } from '../evidence/mapped.mjs';
+import { historyConfig, historyCollector } from './history.mjs';
 import { bindPilot } from './index.mjs';
 import { LIMITS, validateEvidence } from '../evidence/index.mjs';
 
@@ -38,11 +38,14 @@ function matchSchema(by) {
   return object({by:z.literal(by),sequence:z.array(step).min(2).max(4),
     outcome:z.enum(outcome),groupBy:z.enum(groupBy)});
 }
-const serviceSummary = object({
-  status:z.enum(['observed','inconclusive']),scope:serviceScope,match:matchSchema('service'),
-  selectedServices:count,matchedServices:nullable,gaps:z.array(text),omittedGroups:count,
-  groups:z.array(object({key:text,services:count})).max(12),limits:text,
-});
+function mappedSummary(by) {
+  const {mapping:{population,selected,matched}}=relation(by);
+  return object({
+    status:z.enum(['observed','inconclusive']),scope:mappedSchemas(by).scope,match:matchSchema(by),
+    [selected]:count,[matched]:nullable,gaps:z.array(text),omittedGroups:count,
+    groups:z.array(object({key:text,[population]:count})).max(12),limits:text,
+  });
+}
 const correlated = object({
   status:summary.shape.status,scope:metrics.shape.scope,currency:text,coverage:metrics.shape.coverage,
   counters:metrics.shape.counters,gaps:z.array(text),observedOrders:count,matchedOrders:nullable,orderValueMinor:nullable,
@@ -58,13 +61,18 @@ const savedName = 'smart_query_saved';
 const receipt = object({providerReads:count,byProvider:object({stripe:count,sentry:count}),orders:count,attempts:count,requests:count,
   evidenceSha256:z.string().regex(/^[a-f0-9]{64}$/)});
 
-const serviceReceipt = object({providerReads:count,byProvider:object({vercel:count,pagerduty:count}),
-  services:count,deployments:count,incidents:count,evidenceSha256:receipt.shape.evidenceSha256});
+function mappedReceipt(by) {
+  const {events,mapping:{population,providers}}=relation(by);
+  const counts=names=>Object.fromEntries(names.map(k=>[k,count]));
+  return object({providerReads:count,byProvider:object(counts(providers)),
+    [population]:count,...counts(Object.keys(events)),evidenceSha256:receipt.shape.evidenceSha256});
+}
 
 function reportRegistry(host,saved,collect) {
   const correlate = saved.intent.operation === "correlate";
   const entity = saved.intent.by ?? 'order';
-  const schema = entity==='service' ? serviceSummary : correlate ? correlated : summary;
+  const mapped = mappedEntities.includes(entity);
+  const schema = mapped ? mappedSummary(entity) : correlate ? correlated : summary;
   let report, collection, expires, started = false;
   const lifetime = new AbortController();
   const close = () => { lifetime.abort(); report?.close?.(); };
@@ -76,7 +84,7 @@ function reportRegistry(host,saved,collect) {
   const tools = new Map([tool(savedName,collect ?
     'Collect one linked snapshot on first use. Further calls reuse the same report until expiry.' :
     'Review the selected snapshot, coverage and decision.',
-    object({}),collect ? schema.extend({collection:entity==='service'?serviceReceipt:receipt}) : schema, async (_,signal) => {
+    object({}),collect ? schema.extend({collection:mapped?mappedReceipt(entity):receipt}) : schema, async (_,signal) => {
       if (!report && !started && !lifetime.signal.aborted) {
         started = true;
         const active = AbortSignal.any([signal,lifetime.signal]);
@@ -93,7 +101,7 @@ function reportRegistry(host,saved,collect) {
       return collection ? {...report.summary,collection} : report.summary;
     })]);
   if (saved.intent.output.view === 'rows') {
-    const types = {...serviceFields,ref:text,amountMinor:count,currency:text,revision:text,route:text,
+    const types = {...(mapped ? mappedSchemas(entity).fields : {ref:text,amountMinor:count,currency:text,revision:text,route:text}),
       trace:z.array(object({ref:text,at:count})).min(2).max(4)};
     const {fields,limit} = saved.intent.output;
     const row = object(Object.fromEntries(fields.map(k=>[k,types[k]])));
@@ -110,18 +118,20 @@ function reportRegistry(host,saved,collect) {
 // Host input is private. A client invoking a reviewed declaration cannot edit
 // the requested fields, provider selection, predicates or read allowance.
 function bindSelection(raw) {
-  if (Object.hasOwn(raw,'serviceHistory')) {
-    const config=serviceConfig(raw);
-    const host=bindPilot({selected:sourcesFor('service'),deferred:true,entity:'service'});
-    return {linked:true,deferred:serviceCollector,host,config};
+  const entity=mappedEntities.find(by=>Object.hasOwn(raw,by+'History'));
+  if (entity) {
+    const config=historyConfig(entity,raw);
+    const host=bindPilot({selected:sourcesFor(entity),deferred:true,entity});
+    return {linked:true,deferred:historyCollector.bind(null,entity),host,config};
   }
   if (Object.hasOwn(raw,'checkout')) {
     const config = checkoutConfig(raw);
     const host = bindPilot({selected:checkoutSources,deferred:true});
     return {linked:true,deferred:checkoutCollector,host,config};
   }
-  if (Object.hasOwn(raw?.evidence ?? {},'services')) {
-    const config=object({selected:z.array(z.string()).min(1).max(38),evidence:serviceEvidence}).parse(raw);
+  const snapshot=evidenceEntity(raw.evidence);
+  if (mappedEntities.includes(snapshot)) {
+    const config=object({selected:z.array(z.string()).min(1).max(38),evidence:mappedSchemas(snapshot).evidence}).parse(raw);
     return {linked:true,host:bindPilot(config),config};
   }
   const linked = Object.hasOwn(raw,'evidence');
@@ -172,7 +182,7 @@ export function preparePilot(raw, declaration, maxReads = 0, deps = {}) {
       if (!plan.ready) return {plan:details};
       return {plan:details,save,open:()=>reportRegistry(host,saved,collect)};
     }
-    if (saved.intent.by!=='service') validateEvidence({question:saved.intent.question,...config.evidence});
+    if (!mappedEntities.includes(saved.intent.by)) validateEvidence({question:saved.intent.question,...config.evidence});
     return {
       plan:{route:'linked',...match,ready:true,providerReads:0,digest:saved.digest,output:structuredClone(saved.intent.output)},
       save, open:()=>reportRegistry(host,saved),

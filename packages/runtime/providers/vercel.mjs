@@ -12,6 +12,11 @@ const seconds = ms => Math.floor(ms / 1000);
 const coverage = z.enum(["complete", "partial", "unavailable"]);
 const unique = (rows, key) => new Set(rows.map(row => row[key])).size === rows.length;
 const mask = (prefix, value) => prefix + createHash("sha256").update(value).digest("hex").slice(0, 24);
+const fullSha = z.string().regex(/^[0-9a-f]{40}$|^[0-9a-f]{64}$/i);
+// Same commit alias for verified full SHAs across approved event readers.
+export function revisionAlias(sha) {
+  return mask("r_", fullSha.parse(sha).toLowerCase());
+}
 function requireEvidence(ok) {
   if (!ok) throw new Error("Vercel evidence incomplete or out of scope");
 }
@@ -105,7 +110,7 @@ const retries = {
       deployments: z.array(z.object({
         ...identity(o), ...production, id: deploymentId, createdAt: millis,
         readyState: z.enum(["READY", "ERROR", "BUILDING", "INITIALIZING", "QUEUED", "CANCELED", "BLOCKED", "DELETED"]),
-        ready: millis.nullish(), gitSource: z.object({ sha: z.string().regex(/^[0-9a-f]{40}$|^[0-9a-f]{64}$/i).optional() }).optional(),
+        ready: millis.nullish(), gitSource: z.object({ sha: fullSha.optional() }).optional(),
       })).max(48),
       pagination: z.object({ count: z.int(), next: millis.nullable() }),
     });
@@ -154,7 +159,7 @@ const retries = {
       if (at < from) continue;
       if (!d.gitSource?.sha || attempts.length === 48) { complete = false; continue; }
       attempts.push({ at, outcome, target: "production",
-        id: mask("d_", d.id), revision: mask("r_", d.gitSource.sha.toLowerCase()) });
+        id: mask("d_", d.id), revision: revisionAlias(d.gitSource.sha) });
     }
     return { project: o.project, from, through: io.now, coverage: complete ? "complete" : "partial", attempts };
   },

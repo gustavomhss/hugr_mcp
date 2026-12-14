@@ -1,5 +1,9 @@
 // Trusted catalog entries. Provider answers alone do not establish these
 // relationships. Each host must supply the listed collections in one scope.
+import mapped from './entities.json' with {type:'json'};
+import { mappedRelation } from './mapped.mjs';
+
+export const mappedEntities=Object.freeze(Object.keys(mapped));
 const relations = {
   order: {
     questions:['investigate_deployment_regression','investigate_payment_failure'],
@@ -15,21 +19,19 @@ const relations = {
     fields:['ref','amountMinor','currency','revision','route','trace'],
     total:'Distinct matched orders and original order value in minor units at the host cutoff.',
   },
-  service: {
-    hostEvents:true,
-    questions:['investigate_incident_blast_radius','investigate_deployment_regression'],
-    capabilities:[
-      {measure:'deployment_outcome',source:'vercel/deployment_failure_triage',requires:['services','deployments']},
-      {measure:'service_impact',source:'pagerduty/incident_health_snapshot',requires:['incidents']},
-    ],
-    events:{
-      deployments:{field:'outcome',values:['succeeded','failed']},
-      incidents:{field:'event',values:['opened']},
-    },
-    outcome:['any'],groupBy:['team','tier'],fields:['ref','team','tier','trace'],
-    total:'Distinct mapped services with matching events in the production window.',
-  },
 };
+for (const by of mappedEntities) {
+  if (Object.hasOwn(relations,by)) throw TypeError('duplicate_relation');
+  relations[by]=mappedRelation(by,mapped[by]);
+}
+if (new Set(mappedEntities.map(by=>relations[by].mapping.population)).size!==mappedEntities.length)
+  throw TypeError('duplicate_population');
+
+export function evidenceEntity(evidence) {
+  const present=mappedEntities.filter(by=>Object.hasOwn(evidence??{},relations[by].mapping.population));
+  if (present.length>1) throw TypeError('mixed_populations');
+  return present[0]??'order';
+}
 
 export const entities = Object.freeze(Object.keys(relations));
 export function relation(by) {
@@ -40,13 +42,14 @@ export const collectionsFor = by => relation(by).capabilities.flatMap(c=>c.requi
 export const sourcesFor = by => relation(by).capabilities.map(c=>c.source);
 
 export function correlationContract(by='order') {
-  const {events,outcome,groupBy,fields,total} = relation(by);
+  const {events,outcome,groupBy,fields,total,mapping,capabilities} = relation(by);
   const sequence={steps:[2,4],requiredSources:Object.keys(events)};
   for (const [name,event] of Object.entries(events)) sequence[name]={[event.field]:event.values};
   sequence.withinSeconds='Each step after the first requires a gap of 1 to withinSeconds (max 2592000).';
   const contract={version:1,operation:'correlate',by,sequence,outcome,groupBy,fields,total};
-  // Keep existing order fingerprints stable. Service mappings require
-  // explicit provider bindings in addition to the diagnostic contracts.
-  if (relation(by).hostEvents) contract.requiresHost=relation(by).capabilities;
+  // Keep v1 order and explicit mapping pins stable. Additional identity
+  // semantics must be pinned when inferring a population from provider events.
+  if (mapping) contract.requiresHost=capabilities;
+  if (mapping && mapping.identity!=='mapping') contract.identity=mapping.identity;
   return contract;
 }
