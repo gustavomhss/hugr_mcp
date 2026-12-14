@@ -19,7 +19,7 @@ rede externa ou conta utilizada.
 
 ## Gate de qualificação integral sintética
 
-`drivers-local.test.mjs` e `qualify-local.sh` foram adicionados para
+`drivers-local.qualify.mjs` e `qualify-local.sh` foram adicionados para
 execução em Linux descartável com Docker, Node >=22.12, npm e dependências
 congeladas do runtime (`pnpm install --frozen-lockfile`). O runner instala
 os drivers opcionais com versões fixadas em diretório temporário, sem
