@@ -139,7 +139,7 @@ export function analyzeRelease(candidate, x) {
     if(s.sentry==="complete"&&x.sentryPopulationEquivalentAttested===true){
       const c=x.sentryCounters;
       if(!array(c,1,48)||!distinct(c,r=>r?.at)||c.some(r=>!r||!int(r.at)||!["a","b","total"].every(k=>int(r[k],0,1e12))||r.a+r.b!==r.total||!map.has(r.at)))return unknown("cross_source_population_conflict","reconcile_counter_sources",{...m,knownOutsideMinRequests:null});
-      for(const r of c){const b=buckets.find(q=>q.at===r.at);if(b.unaccounted===null||b.unaccounted<0||b.total===0)continue;
+      for(const r of c){const b=buckets.find(q=>q.at===r.at);if(b.unaccounted===null||b.unaccounted<0)continue;
         m.conditionalAwsBounds=[b.lowerPercent,b.upperPercent];
         if(r.total!==b.total||r.a<b.a||r.a>b.a+b.unaccounted||r.b<b.b||r.b>b.b+b.unaccounted)return unknown("cross_source_population_conflict","reconcile_counter_sources",{...m,crossSourceCompatible:false,knownOutsideMinRequests:null});
         m.crossSourceCompatible=true;

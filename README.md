@@ -127,3 +127,7 @@ node packages/runtime/bin/hugr-mcp.mjs --catalog
 ```
 
 Use an absolute path to `packages/runtime/bin/hugr-mcp.mjs` as the Node argument in your MCP client. See [standalone runtime and client configuration](packages/runtime/README.md). The explicit registry exposes only the reviewed offline Stripe, Vercel, Sentry, PagerDuty, CloudWatch, RDS, Lambda, Supabase, EC2, Cloudflare, IAM, AWS Security and AWS Security Ext snapshots (108 tools). No live provider access or synthetic fixture is exposed.
+
+## Release Intelligence — next archive candidate
+
+Four opt-in release questions are integrated in the operational checkout: canary identity/check evidence, comparable retry evidence recovery, bounded rollout exposure and release obligation reconciliation. See [REL qualification and commands](docs/smart-queries/03-releases/QUALIFICATION.md). The existing published v1.1.0 archive is unchanged; the new discovery manifest explicitly records synthetic qualification and live-account acceptance as not run.

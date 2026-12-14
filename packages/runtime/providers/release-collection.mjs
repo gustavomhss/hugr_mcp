@@ -1,10 +1,11 @@
-// Checkout-only REL/1 candidate. Scope and intent are host-owned.
+// Opt-in REL/1. Scope and intent are host-owned.
 // Uses the existing transport (read-only, scoped credentials, deadlines and caps).
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { prepareConnection, connectionSchema, CollectionFailure } from "./transport.mjs";
 import { collectors as awsTasks } from "./tasks/aws-metrics.mjs";
 import { analyzeRelease } from "./release-intelligence.mjs";
+import { collectReleaseCensus, collectors as sentryCollectors } from "./sentry.mjs";
 
 const obj=z.strictObject;
 const alias=z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/);
@@ -34,10 +35,20 @@ const dimension=obj({Name:z.string().min(1).max(128),Value:z.string().min(1).max
 const metric=obj({Namespace:z.string().min(1).max(128),MetricName:z.string().min(1).max(128),Dimensions:z.array(dimension).max(15)});
 const aws=obj({connection:connectionSchema("aws"),metric,versionDimension:z.string().min(1).max(128),a:z.string().min(1).max(128),b:z.string().min(1).max(128),
   schedule:z.array(obj({at:time,targetBps:z.int().min(0).max(10000)})).min(1).max(48)});
+const attribute=z.string().regex(/^[a-zA-Z][a-zA-Z0-9_.]{0,63}$/);
+const sentrySource=obj({connection:connectionSchema("sentry"),organization:z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/),
+  projectId:z.string().regex(/^[1-9][0-9]{0,19}$/),projectSlug:z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/),
+  marker:attribute,value:z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/),
+  fields:obj({request:attribute,route:attribute,version:attribute,withError:attribute}),
+  versionA:z.string().min(1).max(200),versionB:z.string().min(1).max(200),
+  populationEquivalentAttested:z.literal(true),mappingRef:alias,ingestionCompleteThrough:time});
+const controlSource=obj({vercel,aliasId:native,approved:identity,expectedCandidate:identity.extend({stage:z.int().min(0).max(100)}),
+  mappingRef:alias,expectedPercentBps:z.int().min(0).max(10000),effectiveFrom:time,effectiveUntil:time});
 const c6=obj({...common,candidate:z.literal("REL-06"),window:obj({start:time,end:time}),period:z.int().min(60).max(3600).multipleOf(60),
   minTotal:z.int().min(1).max(1e12),toleranceBps:z.int().min(0).max(10000),populationAttested:z.literal(true),versionMappingAttested:z.literal(true),
   unit:z.literal("final_request"),ingestionCompleteThrough:time,aws,
-  // Optional independent census is a host receipt, not a second inferred population.
+  // Choose at most one independent census; both require explicit population equivalence.
+  independentSentry:sentrySource.optional(),control:controlSource.optional(),
   independentCensus:obj({populationEquivalentAttested:z.literal(true),mappingRef:alias,window:obj({start:time,end:time}),
     counters:z.array(obj({at:time,a:count,b:count,total:count})).min(1).max(48)}).optional()});
 const selectorBase={environment,authorized:z.literal(true),releaseMappingAttested:z.literal(true)};
@@ -81,7 +92,8 @@ const route={
  worker:{source:"cloudflare/worker_dependency_diagnosis",path:"version.resources.bindings; resource.uuid/id"},
  policy:{source:"host/approved_policy",path:"policyRef and required native IDs"},
  plan:{source:"host/approved_plan",path:"window, schedule and population contract"},
- sentry:{source:"host/independent_census",path:"attested same-population counters"},
+ sentry:{source:"sentry/deploy_regression_report",path:"scoped final-request logs; unique request IDs, version and timestamp; closed census"},
+ vercel:{source:"vercel/canary_rollback_context",path:"bracketed control stage and percentage, exact stable/canary/alias identities; effective approved stage"},
 };
 function commonInput(plan,window,now){return {scope:plan.scope,window,cutoff:window.end,observedAt:now,mappingVerified:true,policyEffective:true,sourceStatus:{}};}
 function safeRequired(r){return r.map(({checkId,budgetSeconds,hardBudget})=>({checkId,budgetSeconds,hardBudget}));}
@@ -100,6 +112,13 @@ function depDetail(body,v,key){
  return parse(z.object({...owner(v),id:z.literal(key),target:environment.nullable(),customEnvironment:z.null().optional(),gitSource:z.object({sha:sha.optional()}).optional()}),body);
 }
 function hashIdentity(o){return {deployment:mask("dep",o.deployment),sha:o.sha,environment:o.environment,...(o.stage!==undefined?{stage:o.stage}:{})};}
+function sentryConfig(p){
+ const s=p.independentSentry;
+ return {organization:s.organization,projectId:s.projectId,projectSlug:s.projectSlug,
+   environment:p.scope.environment,start:p.window.start,end:p.window.end,
+   release:"B",previous:"A",marker:s.marker,value:s.value,fields:s.fields,coverage:"complete",
+   routes:"observed",versions:[{value:s.versionA,alias:"A"},{value:s.versionB,alias:"B"}]};
+}
 function validPlan(p,now){
  const fail=()=>{throw new CollectionFailure("invalid_config");};
  if(p.candidate==="REL-01"){
@@ -113,6 +132,18 @@ function validPlan(p,now){
      !p.aws.schedule.every((r,i)=>r.at>=start&&r.at<end&&r.at%p.period===0&&(!i||p.aws.schedule[i-1].at<r.at)))fail();
    if(p.independentCensus&&(p.independentCensus.mappingRef!==p.scope.mappingRef||p.independentCensus.window.start!==start||p.independentCensus.window.end!==end||
       !unique(p.independentCensus.counters,r=>r.at)))fail();
+   if(p.independentCensus&&p.independentSentry)fail();
+   if(p.independentSentry){
+     const s=p.independentSentry;
+     if(s.mappingRef!==p.scope.mappingRef||s.ingestionCompleteThrough<end||s.ingestionCompleteThrough>now||
+        s.versionA===s.versionB||!sentryCollectors["sentry/deploy_regression_report"].config.safeParse(sentryConfig(p)).success)fail();
+   }
+   if(p.control){
+     const c=p.control;
+     if(c.mappingRef!==p.scope.mappingRef||c.approved.environment!==p.scope.environment||
+        c.expectedCandidate.environment!==p.scope.environment||c.approved.deployment===c.expectedCandidate.deployment||
+        c.effectiveFrom>now||c.effectiveUntil<=now||c.effectiveFrom>=c.effectiveUntil)fail();
+   }
  }else{
    if(p.release.repository!==p.vercel.repository||p.release.target!==p.scope.environment||Object.keys(p.selectors).length>3||
       !unique(p.migrationReceipts,r=>r.node)||p.migrationReceipts.some(r=>!p.nodes.some(n=>n.id===r.node&&n.kind==="migration_record")))fail();
@@ -122,11 +153,29 @@ function validPlan(p,now){
  }
 }
 
-export async function collectRelease(raw,dependencies={}){
+function checkedPlan(raw,clock=Date.now){
  const parsed=releasePlanSchema.safeParse(raw);
  assert(parsed.success,"invalid_config");const plan=parsed.data;
+ const now=Math.floor(clock()/1000);
+ assert(Number.isSafeInteger(now)&&now>=1,"invalid_config");
+ validPlan(plan,now);
+ return {plan,now};
+}
+export function releasePlan(raw,{clock=Date.now}={}){
+ const {plan}=checkedPlan(raw,clock);
+ const providers=plan.candidate==="REL-06"?["aws",...(plan.independentSentry?["sentry"]:[]),...(plan.control?["vercel"]:[])]:
+   plan.candidate==="REL-10"?[...new Set(["vercel",...plan.nodes.map(n=>plan.selectors[n.selectorRef].provider)])]:["vercel"];
+ const requiredEvidence=plan.candidate==="REL-01"?["references","checks","policy"]:
+   plan.candidate==="REL-02"?["history","checksF","checksR","policy"]:
+   plan.candidate==="REL-06"?["aws","plan",...(plan.independentSentry||plan.independentCensus?["sentry"]:[]),...(plan.control?["vercel"]:[])]:
+   [...new Set(["identity",...plan.nodes.map(n=>({migration_record:"migration",flag_default:"flag",build_key:"build",worker_binding:"worker"})[n.kind])])];
+ return {version:1,candidate:plan.candidate,scope:plan.scope,providers,requiredEvidence,providerAccess:"not_checked",
+   readOnly:true,remediationExecuted:false,releaseApproved:false,maximumReads:64,
+   ...(plan.candidate==="REL-06"?{optionalCensus:plan.independentSentry?"direct_sentry":plan.independentCensus?"host_receipt":"not_selected",optionalControl:plan.control?"vercel":"not_selected"}:{})};
+}
+export async function collectRelease(raw,dependencies={}){
  const clock=()=>Math.floor((dependencies.clock??Date.now)()/1000);
- const startNow=clock();assert(startNow>=1,"invalid_config");validPlan(plan,startNow);
+ const {plan,now:startNow}=checkedPlan(raw,dependencies.clock??Date.now);
  // Collection uses a single deadline and sequential reads; no retry.
  const timeout=AbortSignal.timeout(60000),signal=dependencies.signal?AbortSignal.any([dependencies.signal,timeout]):timeout;
  const ios=new Map(),receipts=new Map();
@@ -257,7 +306,32 @@ export async function collectRelease(raw,dependencies={}){
    },[]);
    x.sourceStatus.vercel="not_selected";x.sourceStatus.sentry="not_selected";
    if(plan.independentCensus){
-     host(x,"sentry",plan.independentCensus);x.sentryCounters=plan.independentCensus.counters;x.sentryPopulationEquivalentAttested=true;
+     host(x,"sentry",plan.independentCensus);
+     // A host receipt is not a live Sentry read.
+     Object.assign(receipts.get("sentry"),{source:"host/independent_census",path:"attested same-population counters"});
+     x.sentryCounters=plan.independentCensus.counters;x.sentryPopulationEquivalentAttested=true;
+   }else if(plan.independentSentry){
+     const s=plan.independentSentry;
+     x.sentryCounters=await capture(x,"sentry",async()=>collectReleaseCensus(sentryConfig(plan),plan.period,await ioFor("sentry",s.connection)),[]);
+     x.sentryPopulationEquivalentAttested=true;
+   }
+   if(plan.control){
+     const p=plan.control;
+     x.controlObservation=await capture(x,"vercel",async()=>{
+       const first=await refs(p);
+       // A control from another deployment pair is not comparable to this traffic plan.
+       assert(first.stable===p.approved.deployment&&first.canary===p.expectedCandidate.deployment&&first.alias===p.approved.deployment,"scope_mismatch");
+       const [stable,canary]=[await detail(p.vercel,first.stable),await detail(p.vercel,first.canary)];
+       assert(stable.gitSource?.sha===p.approved.sha&&canary.gitSource?.sha===p.expectedCandidate.sha&&
+         stable.target===p.approved.environment&&canary.target===p.expectedCandidate.environment,"scope_mismatch");
+       const last=await refs(p);
+       assert(first.at>=p.effectiveFrom&&last.at<p.effectiveUntil&&last.at>=first.at&&last.at-first.at<=60&&
+         ["stage","percent","stable","canary","alias"].every(k=>first[k]===last[k]));
+       const observedBps=Math.round(last.percent*100);
+       assert(observedBps/100===last.percent);
+       return {at:last.at,stage:last.stage,expectedStage:p.expectedCandidate.stage,observedBps,expectedBps:p.expectedPercentBps,
+         stable:mask("dep",last.stable),canary:mask("dep",last.canary)};
+     },null);
    }
    x.observedAt=clock();
  }else{
@@ -340,6 +414,9 @@ export async function collectRelease(raw,dependencies={}){
  }
  // Use only projected, bounded observations. No raw API payload escapes.
  const result=analyzeRelease(plan.candidate,x);
+ if(plan.candidate==="REL-06"&&x.controlObservation){const o=x.controlObservation;
+   result.configMatchesPlanAtCapture=o.stage===o.expectedStage&&o.observedBps===o.expectedBps;
+ }
  const facts=[];
  const fact=(source,path,value,basis="observed")=>facts.push({source,path,value,basis});
  if(plan.candidate==="REL-01"){
@@ -353,6 +430,10 @@ export async function collectRelease(raw,dependencies={}){
    if(f)fact("history","failed.outcomeAtMs",f.outcomeAtMs);
    const r=x.attempts.find(a=>a.deployment===result.retry);
    if(r){fact("history","retry.outcomeAtMs",r.outcomeAtMs);fact("history","retry.outcome",r.outcome);}
+ }else if(plan.candidate==="REL-06"&&x.controlObservation){
+   const o=x.controlObservation;
+   for(const k of ["at","stage","observedBps","stable","canary"])fact("vercel","control."+k,o[k]);
+   for(const k of ["expectedStage","expectedBps"])fact("vercel","control."+k,o[k],"host_attested");
  }else if(plan.candidate==="REL-10"){
    for(const n of plan.nodes){
      const v=x.observations[n.id],k={migration_record:"migration",flag_default:"flag",build_key:"build",worker_binding:"worker"}[n.kind];
@@ -367,8 +448,8 @@ export async function collectRelease(raw,dependencies={}){
  const evidence=[...receipts.values()].sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
  const gaps=evidence.filter(r=>r.status!=="complete").map(r=>({source:r.key,reason:r.status}));
  if(plan.candidate==="REL-06"){
-   gaps.push({source:"vercel",reason:"control_capture_not_selected"});
-   if(!plan.independentCensus)gaps.push({source:"sentry",reason:"independent_census_not_selected"});
+   if(!plan.control)gaps.push({source:"vercel",reason:"control_capture_not_selected"});
+   if(!plan.independentCensus&&!plan.independentSentry)gaps.push({source:"sentry",reason:"independent_census_not_selected"});
  }
  return {version:1,candidate:plan.candidate,scope:plan.scope,window:x.window,observedAt:x.observedAt,cutoff:x.cutoff,
    ...result,coverage:result.state==="inconclusive"||result.state==="invalid"||gaps.length?"partial":"complete",

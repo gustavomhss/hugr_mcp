@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "lane": "REL",
+  "lifecycle": "opt_in_candidate",
+  "qualificationScope": "synthetic_offline_and_mocked_provider",
+  "liveAccountAcceptance": "NOT_RUN",
+  "published": false,
+  "command": "--investigate-release",
+  "queries": [
+    {
+      "id": "release-intelligence/investigate_canary_evidence_integrity",
+      "candidate": "REL-01",
+      "name": "investigate_canary_evidence_integrity",
+      "question": "Are the intended stable and canary deployments and required checks actually the ones under review?",
+      "demo": "C01",
+      "requiredProviders": [
+        "vercel"
+      ],
+      "optionalProviders": [],
+      "alternatives": [
+        "A different deployment may have the same Git SHA; it is not the approved deployment.",
+        "A green list can omit a required check. An unstable bracket cannot prove continuity."
+      ]
+    },
+    {
+      "id": "release-intelligence/investigate_retry_evidence_recovery",
+      "candidate": "REL-02",
+      "name": "investigate_retry_evidence_recovery",
+      "question": "Did the latest comparable production retry recover every required check result?",
+      "demo": "R01",
+      "requiredProviders": [
+        "vercel"
+      ],
+      "optionalProviders": [],
+      "alternatives": [
+        "A READY attempt may be another revision, or a newer failed attempt may supersede it.",
+        "Policy changes or missing retained runs can invalidate a comparison."
+      ]
+    },
+    {
+      "id": "release-intelligence/investigate_rollout_exposure_reconciliation",
+      "candidate": "REL-06",
+      "name": "investigate_rollout_exposure_reconciliation",
+      "question": "Does measured version exposure necessarily violate or remain inside the approved traffic band?",
+      "demo": "E01",
+      "requiredProviders": [
+        "aws"
+      ],
+      "optionalProviders": [
+        "vercel",
+        "sentry"
+      ],
+      "alternatives": [
+        "Unassigned requests may belong to either version or other versions.",
+        "Count discrepancies can reflect incompatible measurement populations; this is not evidence of causal impact."
+      ]
+    },
+    {
+      "id": "release-intelligence/investigate_release_obligation_reconciliation",
+      "candidate": "REL-10",
+      "name": "investigate_release_obligation_reconciliation",
+      "question": "Which selected obligations contradict the delivered revision's plan, and which conclusions depend on them?",
+      "demo": "G01",
+      "requiredProviders": [
+        "vercel"
+      ],
+      "requiresAdditionalProviderFrom": [
+        "supabase",
+        "cloudflare"
+      ],
+      "optionalProviders": [],
+      "alternatives": [
+        "A migration version is not proof of applied content; an unverified lookup is not proof of absence.",
+        "The declared dependency graph is not a causal or observed traffic graph."
+      ]
+    }
+  ]
+}
