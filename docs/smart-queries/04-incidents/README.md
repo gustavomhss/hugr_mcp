@@ -1,5 +1,7 @@
 # HuGR Smart Queries · 4/5 · Incidentes e operação
 
+**Entrega concluída:** cinco candidatas implementadas, qualificadas sinteticamente e integradas à `main` na [PR #106](https://github.com/gustavomhss/hugr_mcp/pull/106). Consulte o [guia de integração](INTEGRATION.md) e o [recibo final](QUALIFICATION.md). O briefing original abaixo é preservado como histórico de descoberta; não é uma instrução para reiniciar a campanha.
+
 **Branch** `codex/sq-04-incidents` · **Frente** `OPS` · **Base** [fa9ce637](https://github.com/gustavomhss/hugr_mcp/commit/fa9ce637cb6c6302f384211a6dc7214c5e24b0a9) · **Motor de referência** [hugr-mcp 1.1.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.1.0)
 
 ## Prompt para iniciar esta sessão
