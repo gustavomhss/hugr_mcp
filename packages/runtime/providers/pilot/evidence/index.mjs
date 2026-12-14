@@ -23,7 +23,7 @@ const safe = v => v <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(v) : null;
 const freeze = v => { if (v && typeof v === 'object') { Object.values(v).forEach(freeze); Object.freeze(v); } return v; };
 const nullMetrics = () => Object.fromEntries(metricNames.map(k => [k, null]));
 
-function validate(input) {
+export function validateEvidence(input) {
   check(shape(input, ['question', 'scope', ...kinds]) && questions.includes(input.question), 'invalid_question_or_input');
   const { scope: s } = input;
   check(shape(s, ['service', 'environment', 'start', 'end', 'cutoff', 'currency', 'baseline', 'candidate', 'complete']) &&
@@ -61,7 +61,7 @@ function distinct(input, counters, bad) {
 }
 
 function reconcile(input) {
-  validate(input);
+  validateEvidence(input);
   const { question, scope: s } = input;
   if (!supported.includes(question)) return { summary: { status: 'inconclusive',
     decision: 'Use the existing diagnostic; this linked question is not implemented.', metrics: nullMetrics(),

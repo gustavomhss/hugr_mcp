@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+// Source checkout only. No file path, endpoint or secret is an MCP argument.
+import { isAbsolute } from 'node:path';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { readDeclaration, readHost } from '../providers/pilot/host/declaration.mjs';
+await import('tsx');
+const { preparePilot, findCapabilities } = await import('../providers/pilot/host/registry.mjs');
+const { createLocalServer } = await import('../src/server.ts');
+const [mode,host,file,limit='0',...extra] = process.argv.slice(2);
+const write = value => process.stdout.write(JSON.stringify(value,null,2)+'\n');
+
+try {
+  if (mode==='find' && process.argv.length===5 && isAbsolute(host)) {
+    write(findCapabilities(await readHost(host),file));
+  } else await execute();
+} catch {
+  process.stderr.write('Pilot failed. Check the host, declaration, and read allowance. Usage: node bin/local-pilot.mjs find ABSOLUTE_HOST_JSON QUESTION or plan|save|run|serve ABSOLUTE_HOST_JSON ABSOLUTE_QUERY [0..192]\n');
+  process.exitCode=1;
+}
+
+async function execute() {
+  if (!['plan','run','save','serve'].includes(mode) || !isAbsolute(host) || !isAbsolute(file) ||
+      extra.length || !/^(0|[1-9][0-9]{0,2})$/.test(limit) || Number(limit)>192) throw Error();
+  const candidate = preparePilot(await readHost(host),await readDeclaration(file),Number(limit));
+  if (mode==='plan') {
+    write(candidate.plan);
+    if (!candidate.plan.ready) process.exitCode=1;
+  } else if (!candidate.plan.ready) throw Error();
+  else if (mode==='save') write(candidate.save());
+  else {
+    const {tools,close} = candidate.open();
+    if (mode==='serve') {
+      const server = createLocalServer(tools);
+      server.onclose = close;
+      await server.connect(new StdioServerTransport());
+    } else {
+      try {
+        const result = await tools.get('smart_query_saved').invoke({},new AbortController().signal);
+        if (result.isError) throw Error();
+        write(result.structuredContent);
+      } finally { close(); }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Local integration of the four candidates
 
-Based on v1.4.0. The code is isolated in [providers/pilot](../../packages/runtime/providers/pilot) and [benchmarks/investigation-pilot](../../benchmarks/investigation-pilot). This checkout has no new public tool, CLI, runtime dependency or provider permission. #120 remains paused.
+Based on v1.4.0. The code is isolated in [providers/pilot](../../packages/runtime/providers/pilot) and [benchmarks/investigation-pilot](../../benchmarks/investigation-pilot). The [opt-in source launcher](yaml.md) uses the existing locked version of yaml as a direct private runtime dependency. The published CLI, default registry and provider permissions stay unchanged. #120 remains paused.
 
 | Lane | Integrated work |
 | --- | --- |
@@ -29,11 +29,11 @@ node benchmarks/investigation-pilot/evaluation.mjs probe packages/runtime/provid
 
 - [Host binding](../../packages/runtime/providers/pilot/host/index.mjs) selects current catalog definitions privately. Reuse a saved intent without reranking. Bind a new host when authorization or data changes. Capture and verify all scope and account mappings before providing normalized evidence. The host owns those inputs.
 - [Saved composition](../../packages/runtime/providers/pilot/host/mcp.test.mjs) uses two simulated Stripe responses and local Cloudflare monitoring records. The existing MCP client discovers one fixed tool and invokes it twice. Independent checks do not establish a shared population or explain a failure.
-- [Linked report](../../packages/runtime/providers/pilot/host/host.test.mjs) takes separate orders, attempts and served-request records. The projection and cursor stay bound to that report. The linked checkout path is host-local. It does not expose a new MCP endpoint or manufacture missing links from API aggregates.
+- [Linked report](../../packages/runtime/providers/pilot/host/host.test.mjs) takes separate orders, attempts and served-request records. The projection and cursor stay bound to that report. The optional stdio host serves a typed summary and projected pages from the same local snapshot. A source that supplies only aggregates cannot establish missing order links.
 - [Independent checks](../../benchmarks/investigation-pilot/integrated.test.mjs) exercise six checkout cases, six additional counterexamples and 10,000 orders with 1,500 exact exceptions over 15 pages. They check actual action codes, status, metrics, gaps, traceable references and order identities. Manual assessment of explanation quality remains separate.
 
 ## Limits
 
-The example JSON files use the verified catalog IDs. YAML files illustrate the same data without a YAML parser. Datadog is outside the v1.4 diagnostic registry. The two supported evidence decisions are deployment regression and payment failure. Only deployment regression currently compiles to the linked route. The other four decisions have evaluation fixtures and existing investigations. Their richer linked analyses are pending.
+The launcher parses and executes the example YAML and JSON declarations with matching host selections. Parallel collection is opt-in through this launcher. Stripe and Sentry concurrency tests use simulated responses. Datadog is outside the v1.4 diagnostic registry. The two supported evidence decisions are deployment regression and payment failure. Only deployment regression currently compiles to the linked route. The other four decisions have evaluation fixtures and existing investigations. Their richer linked analyses are pending.
 
 This pilot does not establish performance on real accounts, cost or token savings, large-scale streaming, a model comparison, or field equivalence across providers. Reading new data requires a fresh authorized selection. No release has been published.

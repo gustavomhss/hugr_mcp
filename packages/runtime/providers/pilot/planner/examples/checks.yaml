@@ -1,4 +1,4 @@
-# Human-readable equivalent of checks.json; no YAML parser in this lane.
+# Equivalent JSON: checks.json. Run with the opt-in local pilot host.
 # Input parameters: 10 PaymentIntents, 2 minutes; different units.
 # Independent reads: authorized Stripe cohort and Cloudflare monitor.
 # No common population, temporal overlap or causation is inferred.

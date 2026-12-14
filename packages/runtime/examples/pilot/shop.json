@@ -1,0 +1,222 @@
+{
+  "selected": [
+    "stripe/payment_failure_triage",
+    "sentry/deploy_regression_report"
+  ],
+  "evidence": {
+    "scope": {
+      "service": "checkout",
+      "environment": "test",
+      "start": 100,
+      "end": 200,
+      "cutoff": 240,
+      "currency": "BRL",
+      "baseline": "blue",
+      "candidate": "green",
+      "complete": {
+        "orders": true,
+        "attempts": true,
+        "requests": true
+      }
+    },
+    "orders": [
+      {
+        "ref": "o1",
+        "order": "order_1",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 101
+      },
+      {
+        "ref": "o2",
+        "order": "order_2",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 101
+      },
+      {
+        "ref": "o3",
+        "order": "order_3",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 101
+      },
+      {
+        "ref": "o4",
+        "order": "order_4",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 101
+      },
+      {
+        "ref": "o5",
+        "order": "order_5",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 101
+      },
+      {
+        "ref": "o6",
+        "order": "order_6",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 101
+      },
+      {
+        "ref": "o7",
+        "order": "order_7",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 101
+      },
+      {
+        "ref": "o8",
+        "order": "order_8",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 101
+      }
+    ],
+    "attempts": [
+      {
+        "ref": "a1",
+        "order": "order_1",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 110,
+        "state": "failed",
+        "issuer": "bank"
+      },
+      {
+        "ref": "a2",
+        "order": "order_2",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 110,
+        "state": "captured",
+        "issuer": "bank"
+      },
+      {
+        "ref": "a3",
+        "order": "order_3",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 110,
+        "state": "captured",
+        "issuer": "bank"
+      },
+      {
+        "ref": "a4",
+        "order": "order_4",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 110,
+        "state": "failed",
+        "issuer": "bank"
+      },
+      {
+        "ref": "a5",
+        "order": "order_5",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 110,
+        "state": "failed",
+        "issuer": "bank"
+      },
+      {
+        "ref": "a6",
+        "order": "order_6",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 110,
+        "state": "failed",
+        "issuer": "bank"
+      },
+      {
+        "ref": "a7",
+        "order": "order_7",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 110,
+        "state": "failed",
+        "issuer": "bank"
+      },
+      {
+        "ref": "a8",
+        "order": "order_8",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 110,
+        "state": "captured",
+        "issuer": "bank"
+      },
+      {
+        "ref": "retry_4",
+        "order": "order_4",
+        "amountMinor": 10000,
+        "currency": "BRL",
+        "at": 218,
+        "state": "captured",
+        "issuer": "bank"
+      }
+    ],
+    "requests": [
+      {
+        "ref": "r1",
+        "order": "order_1",
+        "at": 105,
+        "revision": "blue",
+        "route": "checkout"
+      },
+      {
+        "ref": "r2",
+        "order": "order_2",
+        "at": 105,
+        "revision": "blue",
+        "route": "checkout"
+      },
+      {
+        "ref": "r3",
+        "order": "order_3",
+        "at": 105,
+        "revision": "blue",
+        "route": "checkout"
+      },
+      {
+        "ref": "r4",
+        "order": "order_4",
+        "at": 105,
+        "revision": "blue",
+        "route": "checkout"
+      },
+      {
+        "ref": "r5",
+        "order": "order_5",
+        "at": 105,
+        "revision": "green",
+        "route": "checkout"
+      },
+      {
+        "ref": "r6",
+        "order": "order_6",
+        "at": 105,
+        "revision": "green",
+        "route": "checkout"
+      },
+      {
+        "ref": "r7",
+        "order": "order_7",
+        "at": 105,
+        "revision": "green",
+        "route": "checkout"
+      },
+      {
+        "ref": "r8",
+        "order": "order_8",
+        "at": 105,
+        "revision": "green",
+        "route": "checkout"
+      }
+    ]
+  }
+}

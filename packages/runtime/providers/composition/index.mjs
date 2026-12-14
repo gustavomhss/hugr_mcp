@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { canonical } from "../history.mjs";
+import { providerFor } from "../transport.mjs";
 import { defineObservationTool } from "../../src/observation-tool.ts";
 import { compositionCatalog } from "./catalog.mjs";
 import { deepCatalog } from "./deep.mjs";
@@ -211,7 +212,7 @@ async function execute(sources, { selected, item, planSha256 }, signal, resolve)
       continue;
     }
     if (signal.aborted) throw Error("cancelled");
-    if (resolve) await resolve(id);
+    if (resolve) await resolve(id, answers);
     const { tool } = sources.get(id);
     if (signal.aborted || Date.now() / 1000 >= tool.snapshot.validUntil) throw Error("snapshot_expired");
     const reply = await tool.invoke(args, signal);
@@ -315,15 +316,44 @@ export function collectionRequirements(raw) {
     sources: compiled.sources, order: orderSteps(compiled.selected.steps).map(step => step.id) };
 }
 
-export async function executeOnDemand(raw, load, signal) {
+// Opt-in demand collection. Only prefetch ready sources, one per provider
+// family per wave. Evaluation and evidence retain the stable topological order.
+export async function executeOnDemand(raw, load, signal, { parallel = false } = {}) {
   const { sources, compiled, parsed } = prevalidate(raw);
-  return execute(sources, compiled, signal, async id => {
-    const tool = await load(id, signal);
-    if (tool?.id !== id) throw Error("invalid_config");
-    const bound = bindings(new Map([[id, tool]])).get(id);
-    sources.set(id, bound);
-    // The selected snapshot may further restrict the static input or answer.
-    if (!compile(sources, parsed).valid) throw Error("invalid_config");
+  const steps = orderSteps(compiled.selected.steps);
+  return execute(sources, compiled, signal, async (id, answers) => {
+    if (sources.get(id).tool) return;
+    const wave = [id];
+    if (parallel) {
+      const used = new Set([providerFor(id)]);
+      for (const step of steps) {
+        if (wave.length === 3) break;
+        const provider = providerFor(step.id);
+        if (used.has(provider) || sources.get(step.id).tool) continue;
+        if (!(step.dependsOn ?? []).every(dep => answers.get(dep)?.checks.every(c => c.outcome === "observed"))) continue;
+        used.add(provider);
+        wave.push(step.id);
+      }
+    }
+    const controller = wave.length > 1 ? new AbortController() : undefined;
+    const active = controller ? AbortSignal.any([signal, controller.signal]) : signal;
+    const jobs = wave.map(async key => {
+      const tool = await load(key, active);
+      if (tool?.id !== key) throw Error("invalid_config");
+      return bindings(new Map([[key, tool]])).get(key);
+    });
+    try {
+      const bound = await Promise.all(jobs);
+      signal.throwIfAborted();
+      wave.forEach((key, i) => sources.set(key, bound[i]));
+      // A selected snapshot can restrict the static input or answer.
+      if (!compile(sources, parsed).valid) throw Error("invalid_config");
+    } catch (error) {
+      controller?.abort();
+      // Drain the wave before releasing the shared read budget and busy flag.
+      await Promise.allSettled(jobs);
+      throw error;
+    }
   });
 }
 

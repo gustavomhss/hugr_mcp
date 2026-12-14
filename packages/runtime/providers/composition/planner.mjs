@@ -110,17 +110,17 @@ export function planner(raw, maxReads = 64, deps = {}) {
       remaining--;
     };
     try {
-      const result = await executeOnDemand(job.request, async (key) => {
-        signal.throwIfAborted();
+      const result = await executeOnDemand(job.request, async (key, waveSignal) => {
+        waveSignal.throwIfAborted();
         const source = selected.get(key);
         if (!source || collected.includes(key)) throw Error("invalid_config");
-        const batch = await collectBatch({ ...config, sources: [source] }, { ...deps, signal, reserveRead });
+        const batch = await collectBatch({ ...config, sources: [source] }, { ...deps, signal: waveSignal, reserveRead });
         const tool = batch.registry.values().next().value;
         if (tool?.id !== key) throw Error("incomplete_selection");
         collected.push(key);
         return tool;
-      }, signal);
-      return { result, collected, providerReads: before - remaining, remainingReads: remaining };
+      }, signal, { parallel: deps.parallel === true });
+      return { result, collected: result.evidence.map(e => e.id), providerReads: before - remaining, remainingReads: remaining };
     } finally {
       busy = false;
     }
