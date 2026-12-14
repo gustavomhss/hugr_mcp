@@ -24,7 +24,9 @@ function declaration(source){
  validateSelection(o,io.now);
  check(io.scope===o.scope,"scope_mismatch");
  check(o.source==="local"||count(maxChargeMinor),"unbounded_cost");
- const cost={requests:o.source==="local"?1:Math.max(1,o.units.length),bytes:2097152,millis:60000,
+ const requests=o.units.reduce((n,u)=>n+u.ids.length,0);
+ check(o.source==="local"||requests<=32,"read_limit");
+ const cost={requests:o.source==="local"?1:Math.max(1,requests),bytes:2097152,millis:60000,
    chargeMinor:o.source==="local"?0:maxChargeMinor};
  const e={id,capability:cap,unit:"minor",grain:"commercial_order",timeBasis:"created_at",aggregation:"sum",
    scope:o.scope,currency:"BRL",population:population(o),cost};
