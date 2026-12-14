@@ -155,10 +155,13 @@ function logConfig(extra, names) {
       z.literal("semantic").transform(()=>Object.fromEntries(names.map(n=>[n,n])))]),
   }).refine(o=>valid(o) && unique([o.marker,...Object.values(o.fields)]));
 }
-async function logs(o, io, limit, preserveFractions=false) {
+export async function logs(o, io, limit, preserveFractions=false, checkoutService) {
   const tag = a=>"tag["+a+", string]";
+  const marker = o.marker+':"'+o.value+'"';
+  const query = checkoutService === undefined ? marker :
+    marker+' checkout_service:"'+alias.parse(checkoutService)+'"';
   const data = await rows(io,o,"events",{
-    project:o.projectId,dataset:"logs",query:o.marker+':"'+o.value+'"',
+    project:o.projectId,dataset:"logs",query,
     field:["project","environment","timestamp",tag(o.marker),...Object.values(o.fields).map(tag)],
   },limit);
   return data.map(row=>{

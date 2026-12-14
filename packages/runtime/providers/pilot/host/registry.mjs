@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { defineObservationTool } from '../../../src/observation-tool.ts';
 import { compositionFindings } from '../../composition/index.mjs';
 import { demandSelection, planner } from '../../composition/planner.mjs';
+import { checkoutSources, checkoutConfig, checkoutCollector } from './checkout.mjs';
 import { bindPilot } from './index.mjs';
 import { LIMITS, validateEvidence } from '../evidence/index.mjs';
 
@@ -33,26 +34,47 @@ function tool(name, description, input, findings, run) {
 }
 const savedName = 'smart_query_saved';
 
-function reportRegistry(host,saved) {
-  const report = host.open(saved);
-  const expires = report.expiresAt ?? Date.now() + LIMITS.ttlMs;
-  let closed = false;
-  const close = () => { closed = true; report.close?.(); };
-  const tools = new Map([tool(savedName,'Review the selected checkout snapshot, coverage and decision.',object({}),
-    summary, async () => {
-      if (closed || Date.now() >= expires || Date.now() < expires - LIMITS.ttlMs) {
+const receipt = object({providerReads:count,byProvider:object({stripe:count,sentry:count}),orders:count,attempts:count,requests:count,
+  evidenceSha256:z.string().regex(/^[a-f0-9]{64}$/)});
+
+function reportRegistry(host,saved,collect) {
+  let report, collection, expires, started = false;
+  const lifetime = new AbortController();
+  const close = () => { lifetime.abort(); report?.close?.(); };
+  function attach(snapshot) {
+    report = snapshot;
+    expires = report.expiresAt ?? Date.now() + LIMITS.ttlMs;
+  }
+  if (!collect) attach(host.open(saved));
+  const tools = new Map([tool(savedName,collect ?
+    'Collect one checkout snapshot on first use. Further calls reuse the same report until expiry.' :
+    'Review the selected checkout snapshot, coverage and decision.',
+    object({}),collect ? summary.extend({collection:receipt}) : summary, async (_,signal) => {
+      if (!report && !started && !lifetime.signal.aborted) {
+        started = true;
+        const active = AbortSignal.any([signal,lifetime.signal]);
+        const batch = await collect(active);
+        active.throwIfAborted();
+        attach(bindPilot({selected:checkoutSources,evidence:batch.evidence}).open(saved));
+        collection = batch.collection;
+      }
+      if (!report) throw Error('report_unavailable');
+      if (lifetime.signal.aborted || Date.now() >= expires || Date.now() < expires - LIMITS.ttlMs) {
         close();
         throw Error('report_expired');
       }
-      return report.summary;
+      return collection ? {...report.summary,collection} : report.summary;
     })]);
-  if (report.page) {
+  if (saved.intent.output.view === 'rows') {
     const types = {ref:text,amountMinor:count,currency:text};
     const {fields,limit} = saved.intent.output;
     const row = object(Object.fromEntries(fields.map(k=>[k,types[k]])));
     tools.set(...tool('smart_query_page','Read failed-only orders from this snapshot. Omit cursor for the first page.',
       object({cursor:cursor.optional()}),object({rows:z.array(row).max(limit),next:cursor.nullable(),
-        returned:count,total:nullable,complete:z.boolean()}),async args=>report.page(args.cursor)));
+        returned:count,total:nullable,complete:z.boolean()}),async args=>{
+        if (!report) throw Error('summary_required');
+        return report.page(args.cursor);
+      }));
   }
   return { tools, close };
 }
@@ -60,6 +82,11 @@ function reportRegistry(host,saved) {
 // Host input is private. A client invoking a reviewed declaration cannot edit
 // the requested fields, provider selection, predicates or read allowance.
 function bindSelection(raw) {
+  if (Object.hasOwn(raw,'checkout')) {
+    const config = checkoutConfig(raw);
+    const host = bindPilot({selected:checkoutSources,deferred:true});
+    return {linked:true,deferred:true,host,config};
+  }
   const linked = Object.hasOwn(raw,'evidence');
   const config = linked ? object({
     selected:z.array(z.string()).min(1).max(38), evidence:object({
@@ -79,7 +106,7 @@ export function findCapabilities(raw, text) {
 }
 
 export function preparePilot(raw, declaration, maxReads = 0, deps = {}) {
-  const { linked, host, config } = bindSelection(raw);
+  const { linked, deferred, host, config } = bindSelection(raw);
   const pinned = Object.hasOwn(declaration,'capabilities');
   const native = Object.hasOwn(declaration,'plan');
   const result = native ? {route:'composition',request:declaration,status:'ready'} :
@@ -92,6 +119,12 @@ export function preparePilot(raw, declaration, maxReads = 0, deps = {}) {
   const save = () => native || pinned ? structuredClone(declaration) : host.save(declaration);
   if (linked) {
     const saved = save();
+    if (deferred) {
+      const {plan,collect} = checkoutCollector(config,maxReads,deps);
+      const details = {route:'linked',...plan,digest:saved.digest,output:structuredClone(saved.intent.output)};
+      if (!plan.ready) return {plan:details};
+      return {plan:details,save,open:()=>reportRegistry(host,saved,collect)};
+    }
     validateEvidence({question:saved.intent.question,...config.evidence});
     return {
       plan:{route:'linked',ready:true,providerReads:0,digest:saved.digest,output:saved.intent.output},

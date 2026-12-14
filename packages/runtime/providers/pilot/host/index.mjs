@@ -4,7 +4,7 @@ import { discover, selectedCards } from '../catalog/index.mjs';
 import { compile, saveIntent, reuseIntent } from '../planner/index.mjs';
 import { openReport } from '../evidence/index.mjs';
 
-export function bindPilot({ selected, evidence = {} }) {
+export function bindPilot({ selected, evidence = {}, deferred = false }) {
   if (!Array.isArray(selected) || selected.length > 38 ||
       !evidence || typeof evidence !== 'object' || Array.isArray(evidence))
     throw new TypeError('invalid_host');
@@ -13,10 +13,11 @@ export function bindPilot({ selected, evidence = {} }) {
   const snapshot = { scope: evidence.scope };
   const available = collections.filter(key => Array.isArray(evidence[key]));
   for (const key of available) snapshot[key] = evidence[key];
-  const host = { selected: sources, cards: selectedCards(sources), available };
+  const host = { selected: sources, cards: selectedCards(sources), available:deferred ? collections : available };
   const reuse = saved => reuseIntent({ saved, ...host });
 
   function open(saved) {
+    if (deferred) throw new TypeError("collection_required");
     const result = reuse(saved);
     if (result.status !== 'ready') return result;
     // Plain checks still use the existing diagnostic/composition executors.

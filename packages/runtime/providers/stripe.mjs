@@ -22,7 +22,7 @@ async function read(io, path, schema) {
   return z.object(schema).parse((await io.get(path)).body);
 }
 
-async function list(io, path, query, fields, max) {
+export async function list(io, path, query, fields, max) {
   const size = Math.min(50, max);
   const page = z.object({
     object: z.literal("list"), url: z.literal(path), has_more: z.boolean(),
