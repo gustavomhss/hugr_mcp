@@ -172,3 +172,48 @@ test("export input has a hard byte budget",()=>{
  const {o}=analyticsFixture("mixpanel");
  assert.throws(()=>decodeEventExport("mixpanel","x".repeat(2097153),o),/invalid_response/);
 });
+
+test("Paddle pending attempt cannot be called a terminal failure",()=>{
+ const {o,rows}=paymentFixture("paddle");
+ rows[2].payments.push({payment_attempt_id:"retry",status:"action_required",created_at:ts(split+3),captured_at:null});
+ const r=analyze("paddle",o,rows,"complete");
+ assert.equal(r.failedOnly,0);assert.equal(r.pending,1);
+ rows[2].payments[1].status="unknown";
+ assert.equal(analyze("paddle",o,rows,"complete").decision,"inconclusive");
+});
+for(const provider of ["hubspot","salesforce","paddle","mercadopago","shopify","stripe"]){
+ test(provider+" selected API read request and returned-ID refusal",async()=>{
+   const f=provider==="stripe"?portableFixture(provider):["hubspot","salesforce"].includes(provider)?relationshipFixture(provider):paymentFixture(provider);
+   const {o,rows}=f;o.source="api";
+   if(provider==="paddle"){
+    rows.forEach((r,i)=>{const id="txn_"+String(i+1).padStart(26,"0");o.units.forEach(u=>u.ids=u.ids.map(x=>x===r.id?id:x));r.id=id;});
+   }
+   if(provider==="salesforce"){
+    rows.forEach((r,i)=>{const id=String(i+1).padStart(18,"0");o.units.forEach(u=>u.ids=u.ids.map(x=>x===r.Id?id:x));r.Id=id;});
+   }
+   const idOf=r=>String(provider==="salesforce"?r.Id:r.id);
+   const pathFor={
+    hubspot:id=>"/crm/v3/objects/deals/"+id,salesforce:id=>"/services/data/v65.0/sobjects/Opportunity/"+id,
+    paddle:id=>"/transactions/"+id,mercadopago:id=>"/v1/payments/"+id,stripe:id=>"/v1/charges/"+id
+   };
+   let calls=0,wrong=false;
+   const io={provider,scope:o.scope,now:o.asOf,live:o.live,
+    get:async(path,q)=>{
+      const r=rows[calls++];assert.equal(path,pathFor[provider](idOf(r)));
+      if(provider==="hubspot")assert.equal(q.properties,"dealstage");
+      if(provider==="salesforce")assert.equal(q.fields,"Id,IsClosed,IsWon");
+      const data=wrong?{...r,[provider==="salesforce"?"Id":"id"]:"wrong"}:r;
+      return provider==="paddle"?{data}:data;
+    },
+    post:async(path,b)=>{
+      assert.equal(path,"/admin/api/2026-10/graphql.json");
+      assert.equal(b.variables.id,idOf(rows[calls]));
+      assert.ok(b.query.includes("displayFinancialStatus"));
+      return {data:{order:wrong?{...rows[calls++],id:"wrong"}:rows[calls++]}};
+    }};
+   const actual=await collectRows(provider,o,io);
+   assert.equal(actual.coverage,"complete");assert.deepEqual(actual.rows,rows);
+   calls=0;wrong=true;
+   await assert.rejects(()=>collectRows(provider,o,io),/scope_mismatch/);
+ });
+}
