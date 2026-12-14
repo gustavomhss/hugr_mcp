@@ -52,3 +52,7 @@ node --import tsx --test providers/revenue-decisions.test.mjs providers/revenue.
 ```
 
 The first test consumes the 129 frozen R3 synthetic cases; the second uses mocked provider pages and actual observation binding. Foundation CI's provider test glob includes both. Live qualification, blind utility evaluation, independent review, and promotion are separate gates.
+
+## Extracted package qualification
+
+The experimental packager and its independent checker explicitly admit the three revenue runtime modules (not fixtures or tests). The checker invokes `packages/runtime/test/revenue-smoke.mjs` against the extracted launcher from an unrelated temporary directory with an empty runtime PATH and synthetic-only HTTP transport, checking all four tool names, plans, decisions, read counts, structured/text parity and host-scope refusal. This does not change the 108 diagnostic registry IDs or six existing investigation fingerprints. No live Stripe account is used.
