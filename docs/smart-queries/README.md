@@ -1,5 +1,7 @@
 # Build a Smart Query in Studio or JSON
 
+[Decision analyses](analyses.md) cover delivery recovery, rollout exposure and settlement reconciliation in the 1.5 preview.
+
 **HuGR MCP 1.4.0** · Node 22.12+ · synthetic examples · no accounts required
 
 For the [1.5 source preview](1.5.md), see [provider contracts](semantic.md), [reviewed investigations](deep.md) and [set operations and hypotheses](sets.md).

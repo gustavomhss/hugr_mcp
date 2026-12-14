@@ -12,6 +12,8 @@ HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diag
 
 ## Smart Queries 1.5 source preview
 
+[Try three decision analyses](docs/smart-queries/analyses.md) for webhook recovery, rollout exposure and invoice reconciliation. Run the synthetic cases locally or serve a reviewed snapshot over MCP.
+
 [Try the 55-question catalog](docs/smart-queries/1.5.md), review cross-provider evidence, compare populations and rank alternative explanations. The guide also reports what happened when a real agent chose its own tools. The published package is described below.
 
 ## Smart Queries 1.4

@@ -152,12 +152,16 @@ Start in a terminal
        Try investigate, demo, all for a synthetic incident without credentials.
 
 Smart Queries
-  --query-catalog  List Studio recipes and diagnostic compositions
-  --query-demo ID  Try a Studio template with synthetic data
+  --query-catalog  List Studio recipes, diagnostic compositions and analyses
+  --query-demo ID  Try a Studio template or analysis with synthetic data
+  --query-example ID  Print a synthetic analysis document
+  --query-schema ID  Inspect analysis roles, numeric checks and result schema
+  --query-plan FILE  Validate a fixed analysis and print its snapshot hash
   --query-list  Show saved IDs and whether each uses live data
   --query-suggest SELECTION [KEYWORDS]  Find investigations using authorized sources
   --query-plan SELECTION TEMPLATE_OR_REQUEST_PATH  Preview sources and read limits
-  --query-execute QUESTION [HOST_OR_SELECTION]  Run a portable question
+  --query-execute QUESTION [HOST_OR_SELECTION]  Run a portable question or local analysis
+  --query-execute rollout_exposure SELECTION  Collect two selected CloudWatch diagnostics
   --query-run ID [SELECTION]  Run a saved profile once
   --query-watch ID SECONDS COUNT [--rolling or SELECTION]  Record 1–1000 runs, 60–86400 seconds apart
   --query-history ID  Read private history offline
@@ -178,6 +182,7 @@ Review locally before launch. These checks do not test provider access.
 Launch through an MCP client. Stdio servers wait for requests.
   --demo  Serve a synthetic Stripe refund without credentials
   --compose-demand SELECTION [MAX_READS]  Plan first, collect on execution (default 64 reads)
+  --query-serve FILE [SHA256]  Serve one local analysis with optional snapshot pin
   --query-serve ID [SHA256 [SELECTION]]  Serve a saved Studio query, optionally pinned
   --compose /path/selection.json [TEMPLATE_ID|REQUEST_PATH]  Compose over a snapshot or serve one fixed plan
     Append --with-details to a fixed plan to expose its individual diagnostics too

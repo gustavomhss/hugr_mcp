@@ -34,6 +34,7 @@ const runtimeSources = new Set([
   "candidates/operational-decisions.ts",
 ].map(path => "packages/runtime/src/" + path));
 const providerSources = new Set([
+  "composition/operators", "composition/analysis", "composition/analysis-collection", "composition/delivery-recovery", "composition/rollout-exposure", "composition/settlement-reconciliation",
   "composition/expanded", "composition/semantic", "composition/review", "composition/sets", "composition/hypotheses",
   "checkout-live", "composition/deep", "composition/v2", "composition/contracts", "composition/planner", "composition/catalog", "composition/index", "query-history",
   "coincidence",
@@ -73,6 +74,7 @@ const entrySources = new Set([
   "packages/runtime/bin/configure.mjs",
   "packages/runtime/bin/configure-search.mjs",
   "packages/runtime/bin/configure-investigations.mjs",
+  "packages/runtime/examples/delivery-recovery.json", "packages/runtime/examples/rollout-exposure.json", "packages/runtime/examples/settlement-reconciliation.json",
   "packages/runtime/examples/investigation.json",
   "packages/runtime/examples/release-intelligence.json",
   "catalog/release-intelligence.json",

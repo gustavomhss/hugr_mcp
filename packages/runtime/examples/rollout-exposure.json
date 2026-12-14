@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "analysis": "rollout_exposure",
+  "bindings": {
+    "rollout": "traffic",
+    "latency": "timings"
+  },
+  "sources": {
+    "traffic": {
+      "diagnostic": "aws_cloudwatch_rollout_share",
+      "scope": {
+        "accountId": "123456789012",
+        "region": "us-east-1",
+        "population": "checkout",
+        "metric": {
+          "Namespace": "Demo/Checkout",
+          "MetricName": "Requests",
+          "Dimensions": [
+            {
+              "Name": "Stage",
+              "Value": "demo"
+            }
+          ]
+        },
+        "start": 1699999620,
+        "period": 60,
+        "periods": 3,
+        "a": "blue",
+        "b": "green",
+        "versionDimension": "Version"
+      },
+      "answer": {
+        "tolerancePoints": 5,
+        "pages": 1,
+        "deviations": 1,
+        "periods": [
+          {
+            "at": 1699999620,
+            "a": 90,
+            "b": 10,
+            "targetB": 10,
+            "shareB": 10,
+            "deltaPoints": 0,
+            "status": "within"
+          },
+          {
+            "at": 1699999680,
+            "a": 80,
+            "b": 20,
+            "targetB": 10,
+            "shareB": 20,
+            "deltaPoints": 10,
+            "status": "outside"
+          },
+          {
+            "at": 1699999740,
+            "a": 0,
+            "b": 0,
+            "targetB": 10,
+            "shareB": null,
+            "deltaPoints": null,
+            "status": "no_traffic"
+          }
+        ]
+      }
+    },
+    "timings": {
+      "diagnostic": "aws_cloudwatch_window_latency",
+      "scope": {
+        "accountId": "123456789012",
+        "region": "us-east-1",
+        "population": "checkout",
+        "metric": {
+          "Namespace": "Demo/Checkout",
+          "MetricName": "Latency",
+          "Dimensions": [
+            {
+              "Name": "Stage",
+              "Value": "demo"
+            }
+          ]
+        },
+        "start": 1699999620,
+        "period": 60,
+        "periods": 3
+      },
+      "answer": {
+        "source": "export",
+        "weightedMs": 19,
+        "samples": 10,
+        "missingSeconds": 60,
+        "missing": [
+          1699999680
+        ],
+        "used": [
+          {
+            "row": 1,
+            "at": 1699999620,
+            "samples": 1,
+            "average": 100
+          },
+          {
+            "row": 2,
+            "at": 1699999740,
+            "samples": 9,
+            "average": 10
+          }
+        ],
+        "rejected": []
+      }
+    }
+  }
+}

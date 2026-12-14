@@ -9,6 +9,10 @@ import { loadFile } from "../providers/files.mjs";
 import { interactiveSelection, collectBatch } from "../providers/session.mjs";
 import { collectIsolated } from "../providers/isolation.mjs";
 import { compositionRegistry, allCompositions, compositionFindings, checkFixedSources, fixedCompositionRegistry, savedQueryDescription } from "../providers/composition/index.mjs";
+import {
+  analysisCatalog, analysisExample, analysisPlan, analysisReport, analysisSchema, analysisTool, readAnalysisFile,
+} from "../providers/composition/analysis.mjs";
+import { collectRollout, rolloutPlan } from "../providers/composition/analysis-collection.mjs";
 import { planner, demandRegistry, demandSelection } from "../providers/composition/planner.mjs";
 import { questionCatalog, readQuestion } from "../studio/questions.mjs";
 import { defineObservationTool } from "../src/observation-tool.ts";
@@ -47,6 +51,10 @@ async function requestFor(value, allowSemantic = false) {
 
 async function compose(path, requestPath, withDetails) {
   check(isAbsolute(path));
+  if (requestPath === "rollout_exposure") {
+    check(!withDetails);
+    return serveAnalysis(await collectRollout(await readAnalysisFile(path)));
+  }
   const request = requestPath === undefined ? undefined : await requestFor(requestPath);
   check(requestPath === undefined || (request && typeof request === "object" && !Array.isArray(request)));
   const { config, isolateProviders, refreshSeconds } = interactiveSelection(await loadFile(path));
@@ -59,6 +67,11 @@ async function compose(path, requestPath, withDetails) {
     "A fixed, host-selected Smart Query. Check missing evidence and alignment before interpreting the result.");
   return serve(compositionRegistry(batch.registry),
     "Use smart_query_catalog to inspect the selected snapshot. Validate before running. Check evidence and gaps before drawing conclusions.");
+}
+
+function serveAnalysis(tool) {
+  return serve(new Map([[tool.descriptor.name, tool]]),
+    "One fixed Smart Query. Check coverage, row references and limitations before interpreting the outcome.");
 }
 
 let reports;
@@ -105,9 +118,30 @@ export async function queryCommand(args) {
     return print({
       studio: templates.map(item => ({ id: item.id, title: item.title, description: item.description, recipe: recipeFor(item) })),
       semantic: semanticCatalog(),
+      analyses: analysisCatalog(),
       compositions: allCompositions(),
       questions: questionCatalog(),
     });
+  }
+  if (flag === "--query-schema" || flag === "--query-example") {
+    check(args.length === 2);
+    return print(flag === "--query-schema" ? analysisSchema(id) : analysisExample(id));
+  }
+  if (flag === "--query-demo" && analysisCatalog().some(entry => entry.id === id)) {
+    check(args.length === 2);
+    return print(await analysisReport(await analysisTool(analysisExample(id), { mode: "demo" })));
+  }
+  if (flag === "--query-serve" && isAbsolute(id ?? "")) {
+    check(args.length === 2 || (args.length === 3 && /^[a-f0-9]{64}$/.test(arg)));
+    return serveAnalysis(await analysisTool(await readAnalysisFile(id), { pin: arg }));
+  }
+  if (flag === "--query-plan" && args.length === 2) {
+    check(isAbsolute(id));
+    return print(analysisPlan(await readAnalysisFile(id)));
+  }
+  if (flag === "--query-plan" && arg === "rollout_exposure") {
+    check(args.length === 3 && isAbsolute(id));
+    return print(rolloutPlan(await readAnalysisFile(id)));
   }
   if (flag === "--query-plan" || flag === "--query-suggest" || flag === "--compose-demand") {
     check(isAbsolute(id) && (args.length === 3 || (args.length === 2 && flag !== "--query-plan")));
@@ -125,9 +159,18 @@ export async function queryCommand(args) {
     return serve(demandRegistry(selection, arg === undefined ? 64 : Number(arg)),
       "Suggest and plan without provider reads. Explain sources and limits. Only execute a reviewed request within the host's authorized scope. Receipts are single use.");
   }
+  if (flag === "--query-execute" && id === "rollout_exposure") {
+    check(args.length === 3 && isAbsolute(arg));
+    return print(await analysisReport(await collectRollout(await readAnalysisFile(arg))));
+  }
   if (flag === "--query-execute") {
     check((args.length === 2 || args.length === 3) && isAbsolute(id) && (arg === undefined || isAbsolute(arg)));
-    const question = readQuestion(JSON.stringify(await readDocument(id)));
+    const raw = await readAnalysisFile(id, true);
+    if (Object.hasOwn(raw ?? {}, "analysis")) {
+      const selection = arg === undefined ? undefined : await readAnalysisFile(arg);
+      return print(await analysisReport(await analysisTool(raw, { selection })));
+    }
+    const question = readQuestion(JSON.stringify(raw));
     if (question.kind === "semantic") {
       check(arg !== undefined);
       const host = bindSemantic(question, await loadFile(arg));

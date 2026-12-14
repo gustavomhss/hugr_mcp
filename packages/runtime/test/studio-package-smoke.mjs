@@ -160,6 +160,22 @@ async function queryChecks(launcher, sample, { live, custom }) {
   assert.equal(catalog.semantic.length, 7);
   assert.equal(catalog.compositions.length, 47);
   assert.equal(new Set(catalog.questions.map(item => item.id)).size, 55);
+  assert.deepEqual(catalog.analyses.map(item => item.id),
+    ["delivery_recovery", "rollout_exposure", "settlement_reconciliation"]);
+  for (const { id, tool } of catalog.analyses) {
+    const document = await terminal("--query-example", id);
+    const file = join(cwd, id + ".json");
+    await writeFile(file, JSON.stringify(document));
+    const report = await terminal("--query-execute", file);
+    assert.equal(report.analysis, id);
+    assert.equal(report.outcome, "observed");
+    assert.equal(report.trace.providerReads, 0);
+    await clientSession({ command: process.execPath, args: [launcher, "--query-serve", file, report.trace.snapshotSha256] },
+      async (names, call) => {
+        assert.deepEqual(names, [tool]);
+        assert.deepEqual(await call(tool), report);
+      });
+  }
   assert.equal((await terminal("--query-demo", "checkout_overlap")).synthetic, true);
   assert.deepEqual(await terminal("--query-list"), [
     { id: "build_stage", kind: "composition", requiresSelection: true },

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "analysis": "settlement_reconciliation",
+  "bindings": { "invoices": "billing", "charges": "payments", "ledger": "balance" },
+  "sources": {
+    "billing": {
+      "account": "shop", "currency": "usd", "live": false,
+      "from": 1700000000, "asOf": 1700000600, "coverage": "complete",
+      "rows": [
+        { "account": "shop", "currency": "usd", "live": false, "id": "invoiceA", "issuedAt": 1700000000, "status": "closed", "quotedMinor": 100, "billedMinor": 100 },
+        { "account": "shop", "currency": "usd", "live": false, "id": "invoiceB", "issuedAt": 1700000010, "status": "closed", "quotedMinor": 100, "billedMinor": 100 }
+      ]
+    },
+    "payments": {
+      "account": "shop", "currency": "usd", "live": false,
+      "from": 1700000000, "asOf": 1700000600, "coverage": "complete",
+      "rows": [
+        { "account": "shop", "currency": "usd", "live": false, "id": "chargeA", "invoiceId": "invoiceA", "capturedAt": 1700000020, "capturedMinor": 60, "feeMinor": 2, "refundedMinor": 10, "disputedMinor": 0 },
+        { "account": "shop", "currency": "usd", "live": false, "id": "chargeB", "invoiceId": "invoiceB", "capturedAt": 1700000030, "capturedMinor": 110, "feeMinor": 3, "refundedMinor": 0, "disputedMinor": 5 },
+        { "account": "shop", "currency": "usd", "live": false, "id": "chargeC", "invoiceId": "invoiceA", "capturedAt": 1700000040, "capturedMinor": 30, "feeMinor": 1, "refundedMinor": 0, "disputedMinor": 0 }
+      ]
+    },
+    "balance": {
+      "account": "shop", "currency": "usd", "live": false,
+      "from": 1700000000, "asOf": 1700000600, "coverage": "complete",
+      "rows": [
+        { "account": "shop", "currency": "usd", "live": false, "id": "postA", "chargeId": "chargeA", "kind": "capture", "postedAt": 1700000020, "dueAt": 1700000120, "availableAt": 1700000120, "amountMinor": 60, "feeMinor": 2, "netMinor": 58 },
+        { "account": "shop", "currency": "usd", "live": false, "id": "postB", "chargeId": "chargeB", "kind": "capture", "postedAt": 1700000030, "dueAt": 1700000130, "availableAt": 1700000120, "amountMinor": 110, "feeMinor": 3, "netMinor": 107 },
+        { "account": "shop", "currency": "usd", "live": false, "id": "postC", "chargeId": "chargeC", "kind": "capture", "postedAt": 1700000040, "dueAt": 1700000740, "availableAt": null, "amountMinor": 30, "feeMinor": 1, "netMinor": 29 },
+        { "account": "shop", "currency": "usd", "live": false, "id": "postD", "chargeId": "chargeA", "kind": "refund", "postedAt": 1700000130, "dueAt": 1700000200, "availableAt": 1700000140, "amountMinor": -10, "feeMinor": 0, "netMinor": -10 },
+        { "account": "shop", "currency": "usd", "live": false, "id": "postE", "chargeId": "chargeB", "kind": "dispute", "postedAt": 1700000150, "dueAt": 1700000200, "availableAt": 1700000200, "amountMinor": -5, "feeMinor": 0, "netMinor": -5 }
+      ]
+    }
+  }
+}

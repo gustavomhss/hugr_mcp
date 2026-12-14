@@ -26,6 +26,8 @@ Historical batch receipts below describe their original candidate and registrati
 
 ## Smart Queries 1.5 preview
 
+[Decision analyses](smart-queries/analyses.md) use the same observation protocol and stdio server. Host-only bindings supply typed evidence to reviewed operators for time alignment, cohort comparison and reconciliation. Only the explicit rollout collection path invokes the existing CloudWatch adapters.
+
 [Reviewed queries](smart-queries/1.5.md) bind host-provided case and population aliases to diagnostic source hashes after collection. The public plan requests a review but cannot supply one. The evaluator checks dimensions and exact comparisons before emitting bounded group summaries or ranking hypotheses. Semantic recipes separately pin measurement contracts and bind only to compatible host adapters. The optional real-agent benchmark runs from the checkout outside the server bundle.
 
 ## Smart Queries 1.4

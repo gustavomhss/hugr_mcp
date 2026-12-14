@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "analysis": "delivery_recovery",
+  "bindings": { "delivery": "receiver", "consumer": "worker" },
+  "sources": {
+    "receiver": {
+      "account": "shop", "queue": "orders",
+      "attemptIds": ["A1", "A2", "A3", "A4", "A5", "A6", "A7"],
+      "options": {
+        "live": false, "destination": "checkout", "baselineStart": 100,
+        "duration": 100, "followUp": 100, "delayThreshold": 10,
+        "completeThrough": 400, "complete": true,
+        "attempts": [
+          { "destination": "checkout", "delivery": "B1", "started": 100, "at": 102, "success": false },
+          { "destination": "checkout", "delivery": "B1", "started": 100, "at": 115, "success": true },
+          { "destination": "checkout", "delivery": "B2", "started": 120, "at": 124, "success": true },
+          { "destination": "checkout", "delivery": "B3", "started": 180, "at": 185, "success": true },
+          { "destination": "checkout", "delivery": "R1", "started": 200, "at": 205, "success": true },
+          { "destination": "checkout", "delivery": "R2", "started": 220, "at": 227, "success": false },
+          { "destination": "checkout", "delivery": "R3", "started": 240, "at": 243, "success": false }
+        ]
+      }
+    },
+    "worker": {
+      "account": "shop", "queue": "orders", "destination": "checkout", "live": false,
+      "from": 100, "completeThrough": 400, "complete": true,
+      "events": [
+        { "destination": "checkout", "delivery": "B1", "job": "J1", "stage": "queued", "at": 116 },
+        { "destination": "checkout", "delivery": "B1", "job": "J1", "stage": "ack", "at": 119 },
+        { "destination": "checkout", "delivery": "B2", "job": "J2", "stage": "queued", "at": 125 },
+        { "destination": "checkout", "delivery": "B2", "job": "J2", "stage": "ack", "at": 127 },
+        { "destination": "checkout", "delivery": "B3", "job": "J3", "stage": "queued", "at": 186 },
+        { "destination": "checkout", "delivery": "B3", "job": "J3", "stage": "ack", "at": 188 },
+        { "destination": "checkout", "delivery": "R1", "job": "J4", "stage": "queued", "at": 206 },
+        { "destination": "checkout", "delivery": "R1", "job": "J4", "stage": "ack", "at": 210 },
+        { "destination": "checkout", "delivery": "R2", "job": "J5", "stage": "queued", "at": 228 }
+      ]
+    }
+  }
+}
