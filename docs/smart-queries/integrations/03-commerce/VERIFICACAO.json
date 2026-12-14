@@ -138,5 +138,53 @@
     "official Node test runner",
     "candidate Linux CI",
     "real provider APIs"
-  ]
+  ],
+  "scopeOfRecord": "Historical isolated V8 execution only. notExecuted describes this specific execution, not later qualification. The original results are preserved.",
+  "officialNodeReceipts": [
+    {
+      "pr": 89,
+      "head": "298e3d9370413039c123eeea890b145c770b66d5",
+      "merge": "af7c102e449b818efce1d5c54443db4887fd0e55",
+      "run": 49198368166,
+      "job": 151349727487,
+      "tests": 37,
+      "pass": 37,
+      "fail": 0,
+      "skipped": 0,
+      "foundationJobs": 21,
+      "foundationPassed": 21
+    },
+    {
+      "pr": 96,
+      "head": "2e73406bef0e9f01885ab857d382b5c7324d8d54",
+      "testedMergeRef": "675e93ee7b0067fb53fce08a2750fde9ee13c46c",
+      "testedBase": "83177259e33ee6831b9105cce36c7a00ac8986f7",
+      "merge": "4b02d70bcdb9f0bb4ec098687427cbaf9c321871",
+      "run": 49203066912,
+      "job": 151364891511,
+      "tests": 48,
+      "pass": 48,
+      "fail": 0,
+      "skipped": 0,
+      "foundationJobs": 21,
+      "foundationPassed": 21
+    },
+    {
+      "pr": 97,
+      "head": "651d89ed662989b620db806ab1cf0ae4e52048b2",
+      "testedBase": "c2cac68591df0331df4bb032ade89a3bb98cd795",
+      "merge": "bf3374ef220d43b4c695077d6c5c02a4ff908188",
+      "run": 49352156779,
+      "job": 151876077737,
+      "tests": 48,
+      "pass": 48,
+      "fail": 0,
+      "skipped": 0,
+      "foundationJobs": 21,
+      "foundationPassed": 21,
+      "scope": "Later integrated Foundation regression, not additional distinct Commerce cases."
+    }
+  ],
+  "liveProviderAcceptance": "NOT_RUN",
+  "currentReceipt": "QUALIFICACAO.md"
 }
