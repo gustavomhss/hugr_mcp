@@ -143,7 +143,7 @@ export async function collectRows(provider,o,io){
    // path/file/URL or driver execution. The provider-specific projector validates
    // its documented fields; coverage and export cutoff remain attestations.
    check(io.snapshot&&io.snapshot.scope===o.scope&&io.snapshot.asOf===o.asOf&&io.snapshot.provider===provider,"scope_mismatch");
-   return {rows:bounded(io.snapshot,"rows"),coverage:io.snapshot.coverage};
+   return {rows:bounded(io.snapshot,"rows"),coverage:o.coverageAttested===true?io.snapshot.coverage:"partial"};
  }
  check(directProviders.includes(provider)&&io.now===o.asOf,"invalid_config");
  const r=provider==="posthog"?await posthog(o,io):provider==="google_analytics"?await ga(o,io):await selected(provider,o,io);
