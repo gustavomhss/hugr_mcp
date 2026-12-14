@@ -16,7 +16,7 @@ const paths={
  teams:/^\/v1\.0\/teams\/[^/]+\/channels\/[^/]+$/,
  kubernetes:/^\/apis\/apps\/v1\/namespaces\/[^/]+\/deployments\/[^/]+$/,
  google:/^\/v2\/projects\/[^/]+\/locations\/[^/]+\/services\/[^/]+$/,
- azure:/^\/subscriptions\/[^/]+\/resourceGroups\/[^/]+\/providers\/Microsoft\.App\/containerApps\/[^/]+$/,
+ azure:/^\/subscriptions\/[^/]+\/resourceGroups\/[^/]+\/providers\/Microsoft\.App\/containerApps\/[^/]+(?:\/revisions\/[^/]+)?$/,
  digitalocean:/^\/v2\/apps\/[^/]+(?:\/deployments\/[^/]+)?$/,
  render:/^\/v1\/services\/[^/]+(?:\/deploys\/[^/]+)?$/,
  fly:/^\/v1\/apps\/[^/]+\/machines\/[^/]+$/,

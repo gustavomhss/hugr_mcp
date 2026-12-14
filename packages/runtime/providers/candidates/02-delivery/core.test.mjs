@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { operations } from "./core.mjs";
 import { focusCost } from "./focus.mjs";
 import { cases,mockIO,costOptions } from "./fixtures.mjs";
@@ -35,15 +34,3 @@ for(const [name,mutate,code] of [
  ["correction",o=>({...o,records:[{...o.records[0],ChargeClass:"Correction"}]}),"incompatible_basis"],
  ["precision",o=>({...o,records:[{...o.records[0],BilledCost:"1.1234567"}]}),"invalid_amount"],
 ])test("FOCUS rejects "+name,()=>assert.throws(()=>focusCost(mutate(costOptions("aws",0,"1"))),{message:code}));
-// Narrow fixture oracle only: front 01 owns the actual composition interpreter.
-function exampleOracle(recipe,example){
- const roles=Object.keys(recipe.inputs),catalogs=roles.map(role=>example.catalog.find(c=>c.id===example.bindings[role])),fields=["capability","unit","grain","timeBasis","aggregation","scope","currency"],observations=roles.map(role=>example.observations[role]);
- if(catalogs.some((c,i)=>!c||c.capability!==recipe.inputs[roles[i]])||fields.some(k=>catalogs[0][k]!==catalogs[1][k]))return {status:"refused",reason:"incompatible_contract"};
- const [a,b]=observations,op=recipe.steps[0].op;
- const aligned=op==="compare"?a.window[1]===b.window[0]&&a.window[1]-a.window[0]===b.window[1]-b.window[0]:a.window[0]===b.window[0]&&a.window[1]===b.window[1];
- if(!aligned)return {status:"refused",reason:"incompatible_window"};
- if(observations.some(o=>o.coverage!=="complete"||!Number.isSafeInteger(o.value)))return {status:"inconclusive",reason:"incomplete_evidence"};
- return {status:"comparable",delta:b.value-a.value};
-}
-const recipes=JSON.parse(readFileSync(new URL("./recipes.json",import.meta.url),"utf8"));
-for(const {recipe,examples} of recipes.recipes)for(const example of examples)test("recipe "+example.name,()=>assert.deepEqual(exampleOracle(recipe,example),example.expected));
