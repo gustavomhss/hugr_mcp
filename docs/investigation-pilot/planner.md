@@ -1,0 +1,7 @@
+# B · Compile short agent intents into safe reusable plans
+
+Branch codex/investigations-planner. Read README.md, contract.md and decisions.md in this folder. Own packages/runtime/providers/pilot/planner/ only.
+
+Build compile() against the existing 1.4 composition contracts, validation and demand planner. Verify authorized source IDs and types at the host. Support a short direct route, a typed custom v1.4 composition, the bounded compare_exposure request and an actionable explanation when the data cannot answer the question. Linked comparison requires both payment_outcome from stripe/payment_failure_triage and release_exposure from sentry/deploy_regression_report, the three host collections and explicit host support. The supplied evidence collections fulfill the matching card prerequisites. Never fabricate row-level identities from aggregate cards. Contract-changing provider substitutions should be blocked.
+
+Add a deterministic portable saved-intent representation with a digest and a way to detect changed capability semantics on reuse. Bind it back to current host selection and validate again before use. Reuse 1.4 saved-plan machinery where applicable. Never persist receipts, credentials, values from private records or bypass read budgets. No new executor. Include tests for unknown fields, wrong units/grain, missing evidence, invalid selectors, stale plans and an unseen variation with a changed threshold. Demonstrate an inexpensive repeat invocation without another discovery turn.

@@ -1,0 +1,7 @@
+# A · Discover capabilities for questions nobody pre-wrote
+
+Branch codex/investigations-catalog. Read README.md, contract.md and decisions.md in this folder. Own packages/runtime/providers/pilot/catalog/ only.
+
+Build discover() with deterministic local ranking, useful synonyms in Portuguese and English, stable tie breaking and a strict host filter. Show the differences between a list of endpoints, a measure and evidence that can link populations. Use composition/contracts.mjs, actual v1.4 diagnostic schemas and the existing profiles in investigations.mjs. Cover discoverable measures for each of the six decisions, with special attention to checkout failures by revision. Include the exact sources stripe/payment_failure_triage and sentry/deploy_regression_report. Use measure "payment_outcome" and "release_exposure" respectively, and flag required order-level facts for linking. Preserve aggregate-only limitations.
+
+Demonstrate a previously unseen phrasing, an ambiguous goal, a decoy aggregate with the wrong grain, a host missing a required provider, and unknown input. Prove every advertised path exists with the claimed type. Avoid loading 108 schemas into model context. No provider I/O. Document gaps where only the adapter before aggregation could offer the needed data. Include tests, small examples, and an inventory of what is genuinely supported. Never market search ranking as correct analysis.
