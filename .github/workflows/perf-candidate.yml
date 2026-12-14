@@ -1,0 +1,29 @@
+name: PERF candidate
+on:
+  push:
+    branches: [codex/sq-02-performance]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    name: PERF contracts, scoped collection and MCP
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm --filter @hugr/mcp-runtime... install --prod --frozen-lockfile
+      - name: Verify frozen decisions and raw-source composition
+        working-directory: packages/runtime
+        run: node --import tsx --test providers/performance-decisions.test.mjs providers/performance-candidate.test.mjs
+      - name: Preserve existing six investigations
+        working-directory: packages/runtime
+        run: |
+          node --import tsx --test providers/investigations.test.mjs providers/investigation-billing.test.mjs
+          node test/investigations-smoke.mjs
