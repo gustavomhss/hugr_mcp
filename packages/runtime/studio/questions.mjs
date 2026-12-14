@@ -1,0 +1,202 @@
+// Portable Smart Query format. This module is shared by Studio and the host.
+// A selection file, an endpoint, and a stored profile are never importable.
+import { exact, need } from "../providers/candidates/01-data/composer.mjs";
+import { parseUniqueJSON } from "../providers/candidates/01-data/json.mjs";
+import { compositionCatalog } from "../providers/composition/catalog.mjs";
+import { deepCatalog } from "../providers/composition/deep.mjs";
+import { templates, recipeFor, readRecipe } from "./model.mjs";
+
+const alias = /^[a-z][a-z0-9_]{0,31}$/;
+const source = /^[a-z][a-z0-9_-]*\/[a-z][a-z0-9_]*$/;
+const field =
+  /^(?=.{1,96}$)[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*){0,4}$/;
+const rowField =
+  /^(?=.{1,96}$)[a-zA-Z][a-zA-Z0-9_]*\[\]\.[a-zA-Z][a-zA-Z0-9_]*$/;
+const word = (x, pattern) =>
+  typeof x === "string" && x.length <= 100 && pattern.test(x);
+function list(xs, low, high) {
+  need(Array.isArray(xs) && xs.length >= low && xs.length <= high);
+  return xs;
+}
+function keys(x, required, extra = []) {
+  exact(x, [...required, ...extra.filter((k) => Object.hasOwn(x, k))]);
+}
+function scalar(x) {
+  return (
+    typeof x === "boolean" ||
+    Number.isFinite(x) ||
+    (typeof x === "string" && x.length <= 160)
+  );
+}
+function comparison(rule, version, filter = false) {
+  const aggregate =
+    !filter && version === 2 && Object.hasOwn(rule, "aggregate");
+  const optional = filter ? [] : ["guard"];
+  if (aggregate) {
+    keys(
+      rule,
+      ["rows", "aggregate", "where", "op", "value"],
+      [...optional, "field"],
+    );
+    need(
+      word(rule.rows, field) &&
+        ["count", "min", "max", "sum", "avg"].includes(rule.aggregate),
+    );
+    need(
+      rule.aggregate === "count"
+        ? rule.field === undefined
+        : word(rule.field, field),
+    );
+    for (const item of list(rule.where, 0, 4)) comparison(item, version, true);
+    need(Number.isFinite(rule.value));
+  } else {
+    keys(rule, ["field", "op"], [...optional, "value", "than"]);
+    need(
+      (word(rule.field, field) || (!filter && word(rule.field, rowField))) &&
+        (scalar(rule.value)
+          ? rule.than === undefined
+          : !filter &&
+            rule.value === undefined &&
+            word(rule.than, field) &&
+            rule.than !== rule.field &&
+            rule.than.split(".").at(-1) === rule.field.split(".").at(-1) &&
+            ["gt", "lt"].includes(rule.op)),
+    );
+    if (rule.op !== "eq" && !rule.than) need(Number.isFinite(rule.value));
+  }
+  need(
+    ["eq", "lt", "gt"].includes(rule.op) ||
+      (!aggregate && !filter && rule.op === "count_gt"),
+  );
+  if (rule.aggregate === "count" || rule.op === "count_gt")
+    need(Number.isSafeInteger(rule.value) && rule.value >= 0);
+  need(rule.guard === undefined || typeof rule.guard === "boolean");
+}
+
+function checkPlan(plan, privateArgs) {
+  keys(plan, ["version", "match", "steps"], ["align"]);
+  const v = plan.version;
+  need([1, 2].includes(v) && ["all", "any"].includes(plan.match));
+  const steps = list(plan.steps, 2, v === 2 ? 6 : 4);
+  const ids = new Set(steps.map((s) => s.id));
+  need(ids.size === steps.length);
+  for (const step of steps) {
+    keys(step, ["id", "checks"], v === 2 ? ["dependsOn", "args"] : ["args"]);
+    need(word(step.id, source));
+    if (step.args !== undefined) {
+      need(
+        privateArgs &&
+          step.args &&
+          typeof step.args === "object" &&
+          !Array.isArray(step.args),
+        "private_arguments",
+      );
+      for (const [k, val] of Object.entries(step.args)) {
+        need(
+          /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(k) &&
+            !["constructor", "prototype"].includes(k),
+        );
+        need(scalar(val) || list(val, 0, 64).every(scalar));
+      }
+    }
+    if (step.dependsOn !== undefined) {
+      const deps = list(step.dependsOn, 1, 5);
+      need(
+        new Set(deps).size === deps.length &&
+          deps.every((dep) => ids.has(dep) && dep !== step.id),
+        "invalid_dependency",
+      );
+    }
+    const arrays = new Set();
+    for (const rule of list(step.checks, 1, 4)) {
+      comparison(rule, v);
+      if (v === 2 && rule.field?.includes("[]")) {
+        const table = rule.field.split("[]")[0];
+        need(!arrays.has(table), "ambiguous_rows");
+        arrays.add(table);
+      }
+    }
+    need(step.checks.some((rule) => !rule.guard));
+  }
+  const pending = new Set(ids);
+  while (pending.size) {
+    const ready = steps.find(
+      (s) => pending.has(s.id) && !s.dependsOn?.some((id) => pending.has(id)),
+    );
+    need(ready, "invalid_dependency");
+    pending.delete(ready.id);
+  }
+  if (plan.align === undefined) return;
+  for (const match of list(plan.align, 0, 4)) {
+    if (word(match, field)) continue;
+    exact(match, ["kind", "fields"]);
+    need(v === 2 && ["identity", "time"].includes(match.kind));
+    const matched = new Set();
+    for (const item of list(match.fields, 2, 6)) {
+      keys(item, ["id", "field"], ["check"]);
+      need(
+        item.check === undefined ||
+          (Number.isInteger(item.check) &&
+            item.check >= 0 &&
+            steps.find((s) => s.id === item.id)?.checks[item.check]?.aggregate),
+      );
+      need(
+        ids.has(item.id) && word(item.field, field) && !matched.has(item.id),
+      );
+      matched.add(item.id);
+    }
+  }
+}
+
+export function questionFor(recipe) {
+  if (recipe.kind === "composition") return recipe;
+  return { version: 1, kind: "recipe", id: recipe.id, recipe };
+}
+export function readQuestion(text, { privateArgs = false } = {}) {
+  need(
+    typeof text === "string" && new TextEncoder().encode(text).length <= 32768,
+    "too_large",
+  );
+  const q = parseUniqueJSON(text);
+  if (!q?.kind) {
+    readRecipe(text);
+    return questionFor(q);
+  }
+  need(
+    q.version === 1 &&
+      word(q.id, alias) &&
+      !["constructor", "prototype"].includes(q.id),
+    "invalid_id",
+  );
+  if (q.kind === "recipe") {
+    exact(q, ["version", "kind", "id", "recipe"]);
+    need(q.id === q.recipe.id);
+    readRecipe(JSON.stringify(q.recipe));
+  } else {
+    exact(q, ["version", "kind", "id", "plan"]);
+    need(q.kind === "composition");
+    checkPlan(q.plan, privateArgs);
+  }
+  return q;
+}
+
+export function questionCatalog() {
+  return [
+    ...templates.map((item) => ({
+      id: item.id,
+      kind: "recipe",
+      title: item.title,
+      description: item.description,
+      question: questionFor(recipeFor(item)),
+    })),
+    ...[...compositionCatalog(), ...deepCatalog()].map(
+      ({ id, question: title, scope: description, plan }) => ({
+        id,
+        kind: "composition",
+        title,
+        description,
+        question: { version: 1, kind: "composition", id, plan },
+      }),
+    ),
+  ];
+}

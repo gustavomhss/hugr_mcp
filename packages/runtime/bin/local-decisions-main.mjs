@@ -60,7 +60,7 @@ export async function runLocalDecisions(loadRuntime = async () => {}, loadStudio
   const provider = upgrade || investigation || ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
   let providerError;
   try {
-    if (args[0] === "--compose" || args[0]?.startsWith("--query-")) {
+    if (args[0] === "--compose" || args[0] === "--compose-demand" || args[0]?.startsWith("--query-")) {
       await loadRuntime();
       const { queryCommand, queryError } = await import("./query-commands.mjs");
       try {
@@ -155,8 +155,11 @@ Smart Queries
   --query-catalog  List Studio recipes and diagnostic compositions
   --query-demo ID  Try a Studio template with synthetic data
   --query-list  Show saved IDs and whether each uses live data
-  --query-run ID  Run a saved profile once
-  --query-watch ID SECONDS COUNT [--rolling]  Record 1–1000 runs, 60–86400 seconds apart
+  --query-suggest SELECTION [KEYWORDS]  Find investigations using authorized sources
+  --query-plan SELECTION TEMPLATE_OR_REQUEST_PATH  Preview sources and read limits
+  --query-execute QUESTION [HOST_OR_SELECTION]  Run a portable question
+  --query-run ID [SELECTION]  Run a saved profile once
+  --query-watch ID SECONDS COUNT [--rolling or SELECTION]  Record 1–1000 runs, 60–86400 seconds apart
   --query-history ID  Read private history offline
 
 Review locally before launch. These checks do not test provider access.
@@ -174,7 +177,8 @@ Review locally before launch. These checks do not test provider access.
 
 Launch through an MCP client. Stdio servers wait for requests.
   --demo  Serve a synthetic Stripe refund without credentials
-  --query-serve ID [SHA256]  Serve a saved Studio query, optionally pinned
+  --compose-demand SELECTION [MAX_READS]  Plan first, collect on execution (default 64 reads)
+  --query-serve ID [SHA256 [SELECTION]]  Serve a saved Studio query, optionally pinned
   --compose /path/selection.json [TEMPLATE_ID|REQUEST_PATH]  Compose over a snapshot or serve one fixed plan
   --providers /path/selection.json  Collect and serve selected diagnostics
   --investigate /path/case.json  Serve only the selected investigations (including opt-in revenue candidates)

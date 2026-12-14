@@ -2,6 +2,7 @@ import { build } from "esbuild";
 import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { browserInputs } from "./package-inputs.mjs";
+import { diagnosticFields } from "../providers/composition/contracts.mjs";
 import { makeSamples } from "./samples.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -16,6 +17,7 @@ export async function bundle({ site, local = false } = {}) {
     format: "iife",
     write: false,
     define: {
+      HUGR_DIAGNOSTICS: JSON.stringify(diagnosticFields()),
       HUGR_LOCAL: JSON.stringify(local),
       HUGR_SAMPLES: JSON.stringify(samples),
     },
@@ -24,7 +26,7 @@ export async function bundle({ site, local = false } = {}) {
   if (
     inputs.some(
       (path) =>
-        path !== "<define:HUGR_SAMPLES>" && !browserInputs.includes(path),
+        path !== "<define:HUGR_SAMPLES>" && path !== "<define:HUGR_DIAGNOSTICS>" && !browserInputs.includes(path),
     ) ||
     result.warnings.length ||
     result.outputFiles.length !== 1 ||

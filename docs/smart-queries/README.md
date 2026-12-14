@@ -2,6 +2,8 @@
 
 **HuGR MCP 1.3.0** · Node 22.12+ · synthetic examples · no accounts required
 
+For the [1.4 source preview](1.4.md), try the composer, the expanded catalog and collection on demand.
+
 For **1.3**, see [32 questions and two ways to use them](preview.md), [private profiles](saved.md), [provider discovery](discovery.md), [composition](composition.md) and [history](history.md). The pinned 1.2.0 package uses the earlier browser-only save flow.
 
 A recipe describes a question with named inputs and checks. The operator selects files or read-only APIs and binds each input to a tool and period. Share the recipe alone. Keep the host selection and actual records private.

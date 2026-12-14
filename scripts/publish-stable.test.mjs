@@ -58,7 +58,7 @@ function fixture(edit = () => {}) {
   const checked = { ...identity, operationalDistribution: "PASS", tag, releaseUrl, archiveFiles: 8,
     studio: { offlineInstall: true, npxStudio: true, sourceParity: true,
       missingCredentialsBlocked: true, simulatedChange: -17, reviewConsumed: true,
-      persistedMcp: true, agentTemplates: 24, fixedPlan: true, history: true },
+      persistedMcp: true, agentTemplates: 24, deepTemplates: 15, demand: true, fixedPlan: true, history: true },
     reproducibleArchive: true, reproducibleBuildReceipt: true, licensesVerified: true, npxOffline: true,
     credentialFreeExample: true, dependencyFreeRuntime: true, npxConsumer: { version, offline: true,
       published: false, demo: true, wizard: true, isolation: true, refreshPolicy: true },
@@ -78,7 +78,7 @@ function fixture(edit = () => {}) {
 test("ties both receipts to the checksum file, package, checkout and Linux acceptance", () => {
   verifyReceipts(fixture());
   assert.throws(() => verifyReceipts(fixture((_, checked) => delete checked.studio)));
-  for (const key of ["persistedMcp", "agentTemplates", "fixedPlan", "history"]) {
+  for (const key of ["persistedMcp", "agentTemplates", "deepTemplates", "demand", "fixedPlan", "history"]) {
     assert.throws(() => verifyReceipts(fixture((_, checked) => delete checked.studio[key])));
   }
   for (const name of [archiveName, "SHA256SUMS", "build-receipt.json", "acceptance-receipt.json"])

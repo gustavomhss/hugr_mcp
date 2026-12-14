@@ -1,4 +1,5 @@
 // Terminal-only dispatch. Neither paths nor credentials are MCP arguments.
+import { z } from "zod";
 import { isAbsolute } from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createLocalServer } from "../src/server.ts";
@@ -7,7 +8,10 @@ import { packageName, version } from "./release.mjs";
 import { loadFile } from "../providers/files.mjs";
 import { interactiveSelection, collectBatch } from "../providers/session.mjs";
 import { collectIsolated } from "../providers/isolation.mjs";
-import { compositionRegistry, compositionCatalog, checkFixedSources, fixedCompositionRegistry } from "../providers/composition/index.mjs";
+import { compositionRegistry, allCompositions, compositionFindings, checkFixedSources, fixedCompositionRegistry } from "../providers/composition/index.mjs";
+import { planner, demandRegistry, demandSelection } from "../providers/composition/planner.mjs";
+import { questionCatalog, readQuestion } from "../studio/questions.mjs";
+import { defineObservationTool } from "../src/observation-tool.ts";
 import { digest } from "../providers/candidates/01-data/cohort.mjs";
 import { snapshot, bindComparison, readDocument } from "../providers/recipes.mjs";
 import { bindCheckout } from "../providers/recipe-checkout.mjs";
@@ -27,11 +31,21 @@ async function serve(tools, instructions) {
   await server.connect(new StdioServerTransport());
 }
 
+async function requestFor(value) {
+  if (isAbsolute(value)) {
+    const raw = await readDocument(value);
+    if (!raw?.kind) return raw;
+    const question = readQuestion(JSON.stringify(raw));
+    check(question.kind === "composition");
+    return { plan: question.plan };
+  }
+  check(allCompositions().some(item => item.id === value));
+  return { template: value };
+}
+
 async function compose(path, requestPath) {
-  const template = compositionCatalog().find(item => item.id === requestPath);
-  check(isAbsolute(path) && (requestPath === undefined || template || isAbsolute(requestPath)));
-  const request = template ? { template: template.id }
-    : requestPath === undefined ? undefined : await readDocument(requestPath);
+  check(isAbsolute(path));
+  const request = requestPath === undefined ? undefined : await requestFor(requestPath);
   check(requestPath === undefined || (request && typeof request === "object" && !Array.isArray(request)));
   const { config, isolateProviders, refreshSeconds } = interactiveSelection(await loadFile(path));
   // All steps must see the same startup snapshot, even for a long session.
@@ -47,6 +61,20 @@ async function compose(path, requestPath) {
 
 let reports;
 async function savedTool(recipe, host) {
+  if (recipe.kind === "composition") {
+    // The browser never passes selection contents. A host operator chooses
+    // the absolute selection file when launching the copied configuration.
+    const api = planner(host, 192);
+    const preview = api.plan({ plan: recipe.plan }, true);
+    if (!preview.ready) throw Error("incomplete_selection");
+    const { result } = await api.execute(preview.receipt);
+    return defineObservationTool({
+      id: "recipes/" + recipe.id, name: "sq_" + recipe.id,
+      input: z.strictObject({}), findings: compositionFindings,
+      description: "Saved read-only investigation. Startup snapshot. " + result.question,
+      run: async () => result,
+    });
+  }
   if (host !== null) return snapshot(recipe, host, undefined, {});
   reports ??= typeof HUGR_PACKAGED_STUDIO !== "undefined" && HUGR_PACKAGED_STUDIO
     ? JSON.parse(HUGR_DEMO_REPORTS)
@@ -70,17 +98,47 @@ export async function queryCommand(args) {
   if (flag === "--query-catalog" || flag === "--query-list") {
     check(args.length === 1);
     if (flag === "--query-list")
-      return print((await listProfiles()).map(({ recipe, live }) => ({ id: recipe.id, live })));
+      return print((await listProfiles()).map(({ recipe, live }) => recipe.kind === "composition"
+        ? { id: recipe.id, kind: recipe.kind, requiresSelection: true } : { id: recipe.id, live }));
     return print({
       studio: templates.map(item => ({ id: item.id, title: item.title, description: item.description, recipe: recipeFor(item) })),
-      compositions: compositionCatalog(),
+      compositions: allCompositions(),
+      questions: questionCatalog(),
     });
+  }
+  if (flag === "--query-plan" || flag === "--query-suggest" || flag === "--compose-demand") {
+    check(isAbsolute(id) && (args.length === 3 || (args.length === 2 && flag !== "--query-plan")));
+    const selection = await loadFile(id);
+    if (flag === "--query-suggest") return print(planner(selection).suggest(arg));
+    if (flag === "--query-plan") return print(planner(selection).plan(await requestFor(arg)));
+    check(arg === undefined || (/^(0|[1-9][0-9]{0,2})$/.test(arg) && Number(arg) <= 192));
+    return serve(demandRegistry(selection, arg === undefined ? 64 : Number(arg)),
+      "Suggest and plan without provider reads. Explain sources and limits. Only execute a reviewed request within the host's authorized scope. Receipts are single use.");
+  }
+  if (flag === "--query-execute") {
+    check((args.length === 2 || args.length === 3) && isAbsolute(id) && (arg === undefined || isAbsolute(arg)));
+    const question = readQuestion(JSON.stringify(await readDocument(id)));
+    if (question.kind === "recipe") {
+      const host = arg === undefined ? null : await loadFile(arg);
+      check(arg === undefined || host?.asOf === "now");
+      return print(await run(question.recipe, host));
+    }
+    check(arg !== undefined);
+    return print(await run(question, demandSelection(await loadFile(arg))));
   }
   if (flag === "--compose") {
     check(args.length === 2 || args.length === 3);
     return compose(id, arg);
   }
   check(typeof id === "string" && /^[a-z][a-z0-9_]{0,31}$/.test(id));
+  // An extra path is legal only for saved diagnostic plans.
+  let selectionPath;
+  if ((flag === "--query-watch" && args.length === 5 && isAbsolute(mode)) ||
+      (flag === "--query-serve" && args.length === 4 && isAbsolute(count)) ||
+      (flag === "--query-run" && args.length === 3 && isAbsolute(arg))) {
+    selectionPath = args.at(-1);
+    args = args.slice(0, -1);
+  }
   if (flag === "--query-watch") {
     check((args.length === 4 || (args.length === 5 && mode === "--rolling")) &&
       /^[1-9]\d{0,4}$/.test(arg) && Number(arg) >= 60 && Number(arg) <= 86400 &&
@@ -96,11 +154,12 @@ export async function queryCommand(args) {
     return print(await run(recipeFor(item), null));
   }
   const profile = await loadProfile(id);
-  const { recipe, host } = profile;
-  check(recipe.id === id);
+  const { recipe } = profile;
+  check(recipe.id === id && (recipe.kind === "composition") === !!selectionPath);
+  if (flag === "--query-serve" && arg && arg !== fingerprint(profile)) throw Error("profile_changed");
+  const host = selectionPath ? demandSelection(await loadFile(selectionPath)) : profile.host;
   if (flag === "--query-run") return print(await run(recipe, host));
   if (flag === "--query-serve") {
-    if (arg && arg !== fingerprint(profile)) throw Error("profile_changed");
     const tool = await savedTool(recipe, host);
     return serve(new Map([[tool.descriptor.name, tool]]), host === null
       ? "Synthetic Studio example. No provider access."
@@ -123,7 +182,7 @@ export function queryError(error) {
   const known = new Set(["invalid_config", "invalid_host", "invalid_window", "invalid_profile",
     "invalid_recipe", "profile_changed", "profile_not_found", "not_configured", "access_denied",
     "rate_limited", "timeout", "incomplete_evidence", "incomplete_selection", "fixed_snapshot_required",
-    "scope_mismatch", "storage", "rolling_unsupported", "history_busy", "invalid_report", "invalid_history"]);
+    "scope_mismatch", "read_limit", "plan_required", "storage", "rolling_unsupported", "history_busy", "invalid_report", "invalid_history"]);
   const code = [error?.code, error?.message].find(value => known.has(value)) ?? "invalid_setup";
   return "Smart Query failed (" + code + "). Check --help, --query-list, the host selection and read-only environment.\n";
 }

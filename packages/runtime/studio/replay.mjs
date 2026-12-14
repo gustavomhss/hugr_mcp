@@ -1,12 +1,13 @@
 import { roles, signals } from "../providers/coincidence.mjs";
 // Use only bundled synthetic fixtures. Reconstruct the selection locally.
 import { readDocument, snapshot } from "../providers/recipes.mjs";
+import { readQuestion } from "./questions.mjs";
 import { metrics, readRecipe } from "./model.mjs";
 import { examples, sampleHost } from "./samples.mjs";
 try {
   const [file, ...args] = process.argv.slice(2);
   if (!file) throw Error();
-  const recipe = await readDocument(file);
+  const { recipe } = readQuestion(JSON.stringify(await readDocument(file)));
   const config = readRecipe(JSON.stringify(recipe));
   let host;
   if (config.metric === "checkout") {

@@ -10,6 +10,10 @@ In the [synthetic shop incident](docs/showcase.md), at the original route mix, p
 
 HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diagnostics or investigate six questions across providers. You control the records and accounts each server can read.
 
+## Smart Queries 1.4 preview
+
+[Which build stage slowed down?](docs/smart-queries/1.4.md) Try the visual composer, inspect a plan before collection and run the same question from Studio or an MCP client. This source preview includes 47 questions. The published 1.3.0 package is described below.
+
 ## Smart Queries 1.3
 
 Did the build get slower even though the total artifact size stayed flat? [Try this question](docs/smart-queries/preview.md) with two synthetic build exports. Inspect the stages that slowed down and the files that grew. Use an MCP client to change the question or lock it to a single plan.

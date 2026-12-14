@@ -102,6 +102,8 @@ const taskFiles = new Set([
 const allowedRuntime = new Set([
   "studio/model.mjs", "studio/server.mjs", "studio/profiles.mjs", "studio/discovery.mjs",
   "bin/query-commands.mjs", "providers/query-history.mjs",
+  "studio/questions.mjs", "providers/composition/deep.mjs", "providers/composition/contracts.mjs",
+  "providers/composition/v2.mjs", "providers/composition/planner.mjs",
   "providers/composition/catalog.mjs", "providers/composition/index.mjs",
   "providers/checkout-live.mjs",
   "providers/coincidence.mjs",

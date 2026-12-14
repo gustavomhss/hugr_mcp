@@ -37,8 +37,10 @@
  <div class="scenario"><label for="sample">Synthetic data</label><select id="sample"></select></div>
  </div>
  </section>
+ <form id="composerPane" hidden></form>
  <section id="exchangePane" hidden>
- <div class="filters"><input id="search" type="search" placeholder="Search recipes" aria-label="Search recipes"><select id="filter" aria-label="Filter recipes"><option value="all">All recipes</option><option value="checkout">Checkout signals</option><option value="orders">Paid orders</option><option value="shop">Completed work</option><option value="cloud">Cloud usage cost</option><option value="saved">Saved on this device</option></select></div>
+ <div class="filters"><input id="search" type="search" placeholder="Search questions" aria-label="Search questions"><select id="filter" aria-label="Filter questions"><option value="all">All questions</option><option value="checkout">Checkout signals</option><option value="orders">Paid orders</option><option value="shop">Completed work</option><option value="cloud">Cloud usage cost</option><option value="saved">Saved on this device</option></select></div>
+ <p id="cardCount"></p>
  <div id="cards"></div>
  <div class="contribute"><strong>Have a question to add?</strong> <a href="https://github.com/gustavomhss/hugr_mcp/issues/new?title=%5BSmart%20Query%5D%20&amp;body=Public%20proposal.%20Use%20only%20synthetic%20examples.%20Omit%20account%20IDs%2C%20paths%2C%20secrets%20and%20private%20data.%0A%0A%23%23%20Question%20and%20decision%0A%0A%23%23%20Required%20evidence%20and%20interchangeable%20sources%0A%0A%23%23%20Synthetic%20example%20and%20expected%20answer%0A%0A%23%23%20When%20to%20withhold%20the%20answer%0A" target="_blank" rel="noreferrer">Propose a recipe on GitHub ↗</a><small>Public proposals use synthetic examples only. No local recipe or host data is attached.</small></div>
  </section>

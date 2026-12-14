@@ -24,6 +24,10 @@ The [experimental archive](experimental-distribution.md) bundles this same 108-q
 
 Historical batch receipts below describe their original candidate and registration counts; they are not the current inventory.
 
+## Smart Queries 1.4 preview
+
+The [shared catalog](smart-queries/1.4.md) wraps role-based recipes and diagnostic plans in a portable question. The browser receives field metadata at build time. Only the host resolves the selection. The same plan evaluator operates over a startup snapshot or loads eligible steps on demand. It checks published contracts before collection and verifies bound arguments against each actual observation. Explicit alignment compares typed identities or exact timestamps. The demand session counts attempted reads at the shared transport boundary and issues single-use process-local receipts. Saved compositions pin the question independently of the host selection.
+
 ## Smart Queries 1.3
 
 The [Smart Queries launcher](smart-queries/preview.md) adds opt-in commands in the operational launcher. Saved profiles bind a portable Studio recipe to a private selection on the local host. A generated MCP configuration pins both by digest. Only the host can select the files, connections, time bounds and recurrence. The signed-in operating system user controls access to the local directory. Profiles and history contain sensitive plaintext. Exporting a recipe omits those values.
