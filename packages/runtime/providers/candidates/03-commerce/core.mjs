@@ -108,7 +108,7 @@ function state(provider,r,o) {
     return paid&&failed?"mixed":paid?"paid":failed?"failed":"unknown";
   }
   if(provider==="mercadopago") {
-    check(typeof r.status==="string"&&isoSeconds(r.date_created)<o.asOf);
+    check(typeof r.status==="string"&&typeof r.live_mode==="boolean"&&r.live_mode===o.live&&isoSeconds(r.date_created)<o.asOf,"scope_mismatch");
     if(r.status==="approved") check(r.date_approved!=null&&isoSeconds(r.date_approved)<o.asOf);
     return mapStates(r.status,{approved:"paid",rejected:"failed",cancelled:"failed",pending:"pending",in_process:"pending",authorized:"pending",refunded:"other",charged_back:"other"});
   }
@@ -116,7 +116,7 @@ function state(provider,r,o) {
   if(provider==="abacatepay") {
     check(typeof r.status==="string"&&typeof r.devMode==="boolean"&&r.devMode===!o.live&&isoSeconds(r.createdAt)<o.asOf,"scope_mismatch");
     if(r.status==="PAID") check(count(r.paidAmount)&&r.paidAmount>0);
-    return mapStates(r.status,{PAID:"paid",PENDING:"pending",EXPIRED:"failed",CANCELLED:"other",REFUNDED:"other"});
+    return mapStates(r.status,{PAID:"paid",PENDING:"pending",EXPIRED:"expired",CANCELLED:"other",REFUNDED:"other"});
   }
   if(provider==="stripe") {
     check(r.object==="charge"&&r.livemode===o.live&&count(r.created)&&r.created<o.asOf,"scope_mismatch");
@@ -139,7 +139,7 @@ function stateReport(provider,o,rows,coverage) {
     if(records.has(id)) { fail("conflicting_evidence"); }
     records.set(id,s);
   }
-  let missing=0, paid=0, failedOnly=0, mixed=0, pending=0, other=0, wonWithoutPaid=0, paidOpen=0, stateUnknown=0;
+  let missing=0, paid=0, failedOnly=0, mixed=0, pending=0, other=0, wonWithoutPaid=0, paidOpen=0, stateUnknown=0, recovered=0, expiredWithPaid=0;
   const evidence=[];
   for(const u of o.units) {
     const ss=u.ids.map(id=>records.get(id)??"missing");
@@ -151,19 +151,28 @@ function stateReport(provider,o,rows,coverage) {
     const hasPending=ss.includes("pending");
     if(hasPaid) paid++;
     if(hasPaid&&hasFailed) mixed++;
+    if(hasPaid&&ss.includes("expired")) expiredWithPaid++;
+    let recovery="unproved";
+    if(u.timeline){
+      const t=u.timeline;
+      check(u.ids.includes(t.failedId)&&u.ids.includes(t.paidId)&&t.failedId!==t.paidId&&t.failedAt>=u.created&&t.failedAt<t.paidAt&&t.paidAt<o.asOf,"invalid_config");
+      if(records.get(t.failedId)==="failed"&&records.get(t.paidId)==="paid"){recovered++;recovery="observed_sequence";}
+      else recovery="conflicting_evidence";
+    }
     if(hasFailed&&!hasPaid&&!hasPending&&!gap&&!ss.includes("other")) failedOnly++;
     if(hasPending) pending++;
     if(ss.includes("other")) other++;
     if(ss.includes("won")&&u.reference==="unpaid") wonWithoutPaid++;
     if(ss.includes("open")&&u.reference==="paid") paidOpen++;
-    evidence.push({alias:u.alias,states:ss,reference:u.reference});
+    evidence.push({alias:u.alias,states:ss,reference:u.reference,recovery});
+    if(recovery==="conflicting_evidence") stateUnknown++;
   }
   const complete=coverage==="complete"&&o.units.length>0&&!missing&&!stateUnknown;
   return {kind:relationships.includes(provider)?"relationship":"payment_states",coverage:complete?"complete":"partial",
-    duplicates,missing,paid,failedOnly,mixed,pending,other,wonWithoutPaid,paidOpen,stateUnknown,evidence,
+    duplicates,missing,paid,failedOnly,mixed,pending,other,wonWithoutPaid,paidOpen,stateUnknown,recovered,expiredWithPaid,evidence,
     decision:!complete?"inconclusive":relationships.includes(provider)?
       (wonWithoutPaid||paidOpen?"review_state_disagreement":"no_observed_disagreement"):
-      mixed?"inspect_mixed_attempts":failedOnly?"inspect_failed_only":"no_observed_failed_only"};
+      recovered?"inspect_observed_recovery":mixed?"inspect_mixed_attempts":expiredWithPaid?"inspect_checkout_restarts":failedOnly?"inspect_failed_only":"no_observed_failed_only"};
 }
 // GA is an aggregate count of emitted events, not a unique order funnel.
 function gaReport(o,rows,coverage) {
