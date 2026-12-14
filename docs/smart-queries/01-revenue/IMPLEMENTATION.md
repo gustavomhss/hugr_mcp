@@ -1,6 +1,6 @@
 # Revenue Smart Queries — opt-in implementation candidate
 
-This checkout implements the four R3 decisions as read-only, scoped Stripe investigations. It does not change the six existing investigation profiles, the 108 diagnostic IDs, or their pinned contract. No release or catalog promotion is claimed.
+Merged into `main` through [PR #91](https://github.com/gustavomhss/hugr_mcp/pull/91). The implementation of the four R3 decisions as read-only, scoped Stripe investigations is available in a source checkout containing [e5314020](https://github.com/gustavomhss/hugr_mcp/commit/e53140207e67db3e6f96f8cf425519d80702f4b0) and was qualified in an experimental package built by CI. The published v1.1.0 archive predates this merge; do not infer that it includes these candidates. It does not change the six existing investigation profiles, the 108 diagnostic IDs, or their pinned contract. No release or catalog promotion is claimed.
 
 Host selects one query in a local JSON case. Example (replace synthetic identifiers and timestamps with your authorized scope; never put the key in JSON):
 
@@ -56,3 +56,26 @@ The first test consumes the 129 frozen R3 synthetic cases; the second uses mocke
 ## Extracted package qualification
 
 The experimental packager and its independent checker explicitly admit the three revenue runtime modules (not fixtures or tests). The checker invokes `packages/runtime/test/revenue-smoke.mjs` against the extracted launcher from an unrelated temporary directory with an empty runtime PATH and synthetic-only HTTP transport, checking all four tool names, plans, decisions, read counts, structured/text parity and host-scope refusal. This does not change the 108 diagnostic registry IDs or six existing investigation fingerprints. No live Stripe account is used.
+
+## Qualification receipt — merged 2026-12-14
+
+Status: **implemented, merged, offline-qualified as opt-in candidates**. This is a historical receipt for the tested tree, not a claim that later main commits have been requalified here.
+
+| Evidence | Result |
+| --- | --- |
+| Pull request | [#91, merged](https://github.com/gustavomhss/hugr_mcp/pull/91) |
+| Qualified head | [34d2dff8](https://github.com/gustavomhss/hugr_mcp/commit/34d2dff8d8cadfba9a357297b61313eef4168776) |
+| Tested merge ref | `312c6d4a52c91899e1be78bab0b0b6c4e4bca902` |
+| Tested base | `f0ddbc2df9fc369bdebc5bd5c0d42ebd75e55ca9` |
+| Squash merge | [e5314020](https://github.com/gustavomhss/hugr_mcp/commit/e53140207e67db3e6f96f8cf425519d80702f4b0) |
+| Tested and merged tree SHA (identical) | `0cd9739e916f8086537dc6a6fa7b969a59e33436` |
+| [Foundation Linux](https://github.com/gustavomhss/hugr_mcp/actions/runs/49217679012) | 21/21 jobs successful |
+| [Standalone production install](https://github.com/gustavomhss/hugr_mcp/actions/runs/49217679012/job/151411804272) | 953/953 Node tests, zero failures, skips or cancellations; separate suite 48/48 |
+| Frozen [R3 cases](casos.json) | 129/129 within the 953 tests: REV-10 39; REV-01 28; REV-06 37; REV-04 25 |
+| [Experimental decision artifact](https://github.com/gustavomhss/hugr_mcp/actions/runs/49217679012/job/151411803998) | PASS; extracted MCP candidates 4/4, mock provider, host scope locked, reproducible archive |
+| Compatibility | Existing 38 local and 108 provider schemas verified; 108 operator examples passed; no new stable catalog IDs |
+| Remaining external qualification | Live Stripe acceptance not run; comparative utility not measured; no independent review or release publication claimed |
+
+The earlier failed packaging gate was resolved by the explicit three-module source allowlist, not disabled. Fixtures and test-only preloads remain excluded from the artifact. The historical discovery brief and expected outcomes are retained; no test or runtime changes are part of this documentation closeout.
+
+The source entry point remains `--investigate /absolute/case.json` with `kind: "revenue"`; it is not a Studio recipe, a portable provider substitution or a new diagnostic in `--provider-schemas`. Select the appropriate authorized scope and candidate as documented above. No customer records, API keys or live account assertions are included in this receipt.
