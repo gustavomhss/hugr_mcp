@@ -54,11 +54,35 @@ function recoveryHint(flag, code) {
 export async function runLocalDecisions(loadRuntime = async () => {}) {
   const args = process.argv.slice(2);
   const investigation = ["--investigation-plan", "--investigate"].includes(args[0]);
+  const opsMode = ["--ops-catalog","--ops-schema","--ops-plan","--investigate-ops","--ops-demo"].includes(args[0]);
   const releaseMode = ["--release-catalog","--release-schema","--release-plan","--investigate-release","--release-demo"].includes(args[0]);
   const upgrade = args[0] === "--upgrade-plan";
   const provider = upgrade || investigation || ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
   let providerError;
   try {
+    if (opsMode) {
+      const flag=args[0], noArg=["--ops-catalog","--ops-schema"].includes(flag);
+      if(args.length!==(noArg?1:2))throw Error("invalid_setup");
+      if(["--ops-plan","--investigate-ops"].includes(flag)&&!isAbsolute(args[1]))throw Error("invalid_setup");
+      await loadRuntime();
+      const {opsCatalog,opsPlanSchema,opsPlan,collectOps,namedOpsDemo,opsRegistry}=await import("../providers/ops-mcp.mjs");
+      if(flag==="--ops-catalog"){process.stdout.write(JSON.stringify(opsCatalog(),null,2)+"\n");return;}
+      if(flag==="--ops-schema"){
+        const {z}=await import("zod");
+        process.stdout.write(JSON.stringify(z.toJSONSchema(opsPlanSchema,{io:"input"}),null,2)+"\n");return;
+      }
+      if(flag==="--ops-plan"){process.stdout.write(JSON.stringify(opsPlan(await loadFile(args[1])),null,2)+"\n");return;}
+      const report=flag==="--ops-demo"?namedOpsDemo(args[1]):await collectOps(await loadFile(args[1]));
+      const {createLocalServer}=await import("../src/server.ts");
+      const {readResultTextMode}=await import("../src/result-text.ts");
+      const server=createLocalServer(opsRegistry(report),{
+        serverInfo:{name:packageName,version},
+        textMode:readResultTextMode(process.env.HUGR_MCP_TEXT_MODE),
+        instructions:report.synthetic?"Synthetic OPS demo. No provider access.":"Host-bound read-only OPS evidence; no automated operational actions."
+      });
+      await server.connect(new StdioServerTransport());
+      return;
+    }
     if (releaseMode) {
       const flag=args[0], noArg=["--release-catalog","--release-schema"].includes(flag);
       if(args.length!==(noArg?1:2))throw Error("invalid_setup");
@@ -112,6 +136,9 @@ Review locally before launch. These checks do not test provider access.
   --preflight /path/selection.json  Validate a selection and its host configuration
   --investigation-plan /path/case.json  Preview questions and planned reads
   --provider-schemas  Print provider options and connection schemas
+  --ops-catalog  List opt-in incident and operations questions
+  --ops-schema  Print private OPS plan schema
+  --ops-plan /path/plan.json  Validate the OPS plan without provider access
   --release-catalog  List opt-in Release Intelligence questions and qualification scope
   --release-schema  Print the host-only Release Intelligence plan schema
   --release-plan /path/plan.json  Validate the release plan; no provider access
@@ -124,6 +151,8 @@ Launch through an MCP client. Stdio servers wait for requests.
   --investigate /path/case.json  Serve only the selected investigations (including opt-in revenue candidates)
   --investigate-release /path/plan.json  Serve one scoped Release Intelligence question
   --release-demo ID  Serve a synthetic release question (C01, R01, E01, G01)
+  --investigate-ops /path/plan.json  Collect and serve one host-bound OPS question
+  --ops-demo ID  Serve a synthetic OPS question (OPS-01, OPS-04, OPS-10, OPS-11, OPS-12)
   /path/sources.json  Analyze local records
   --migrations DIR REVISION HISTORY_PATH  Compare Supabase migrations with local history
   --replay /path/selection.json  Serve a saved encrypted batch
@@ -188,7 +217,9 @@ Supply read-only credentials through the host environment. API reads may incur c
       await server.connect(new StdioServerTransport());
     }
   } catch (error) {
-    if (releaseMode) {
+    if (opsMode) {
+      process.stderr.write("OPS Intelligence failed to start (invalid_setup). Use --ops-catalog, --ops-schema, --ops-plan or --investigate-ops. Verify the private absolute plan path and authorized read-only configuration.\n");
+    } else if (releaseMode) {
       const code=providerError&&error instanceof providerError?error.code:"invalid_setup";
       process.stderr.write("Release Intelligence failed to start ("+code+"). Use --release-catalog, --release-schema, --release-plan or --investigate-release. Verify the private absolute plan path and authorized read-only configuration.\n");
     } else if (provider) {

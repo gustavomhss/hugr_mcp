@@ -142,3 +142,30 @@ test("cancelled invocation starts no provider reads",async()=>{
  const {d,calls}=mock();d.signal=AbortSignal.abort();const r=await collectHandoff(host(),d);
  assert.equal(r.reason,"required_source_timeout");assert.equal(calls.length,0);
 });
+
+// Qualify the same real collectors through the public opt-in envelope and registry.
+test("OPS-10 product envelope, scope freeze, typed output and expiration",async()=>{
+ const {collectOps,opsPlan,opsRegistry}=await import("../../providers/ops-mcp.mjs");
+ const config=host();addDelivery(config);
+ const {d,calls}=mock(),plan={version:1,candidate:"OPS-10",config};
+ const preview=opsPlan(plan,{clock:d.clock});assert.equal(preview.providerAccess,"not_checked");
+ assert.equal(preview.status,"configuration_valid");assert.equal(calls.length,0);
+ const report=await collectOps(plan,d);
+ assert.equal(report.action,"prepare_next_commitment",JSON.stringify(report));assert.equal(report.synthetic,false);
+ assert.equal(report.operationalActionExecuted,false);assert.equal(report.causality,"not_established");
+ const n=calls.length,tool=[...opsRegistry(report,{clock:d.clock}).values()][0];
+ assert.equal(tool.descriptor.annotations.openWorldHint,false);
+ assert.equal(tool.descriptor.inputSchema.additionalProperties,false);
+ const signal=new AbortController().signal;
+ const result=await tool.invoke({},signal);
+ assert.equal(result.isError,undefined,JSON.stringify(result));
+ assert.deepEqual(result.structuredContent.findings,report);
+ assert.ok(Buffer.byteLength(JSON.stringify(result.structuredContent))<=20000);
+ assert.equal((await tool.invoke({scope:"do_not_echo"},signal)).isError,true);
+ assert.equal(calls.length,n);
+ const expired=[...opsRegistry(report,{clock:()=>report.validUntil*1000}).values()][0];
+ assert.equal(JSON.parse((await expired.invoke({},signal)).content[0].text).error,"snapshot_expired");
+ const missing=await collectOps(plan,{clock:d.clock,env:{},fetchImpl:async()=>{throw Error("must not read");},run:async()=>{throw Error("must not read");}});
+ assert.equal(missing.state,"inconclusive",JSON.stringify(missing));assert.equal(missing.operationalActionExecuted,false);
+ assert.equal(missing.synthetic,false);
+});

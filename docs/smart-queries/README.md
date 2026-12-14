@@ -167,3 +167,7 @@ node --import tsx --test providers/recipe-checkout.test.mjs providers/recipe-liv
 ```
 
 The [data candidates](integrations/01-data/ENTREGA.md) and [commerce candidates](integrations/03-commerce/ENTREGA.md) describe the separate adapter work. Additional drivers and transports in those candidates are outside this launcher's allowlist.
+
+## Operations Intelligence (OPS)
+
+The five scoped OPS questions use the existing operational MCP launcher rather than the general portable recipe composer. Follow the [OPS integration guide](04-incidents/INTEGRATION.md). The catalog records candidate lifecycle, unpublished status and live-account acceptance separately from offline/simulated qualification. Each plan binds one question to operator-authorized sources; synthetic demos cannot be represented as live observations.

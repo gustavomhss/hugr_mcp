@@ -173,3 +173,13 @@ export async function collectClosure(raw,dependencies={}){
   if(signal.aborted){base.sourceStatus.pd="timeout";delete base.point;}
   return report();
 }
+
+// Host-only opt-in launcher: expose the exact configuration schema and a
+// credential-free semantic preview. Never return the private source plan.
+export const hostConfigSchema=config;
+export function inspectHostConfig(raw,now){
+ const p=prepare(raw,now);
+ if(!p)throw Error("invalid_config");
+ const reason=p.domainError?.reason??(p.domainError===true?"invalid_evidence":p.historyFailure?"required_source_"+p.historyFailure:null)??(p.h.historyStatus!=="complete"?"required_source_"+p.h.historyStatus:!p.h.servicesComplete?"membership_incomplete":p.h.monitorRequired&&p.h.monitorStatus!=="complete"?"required_monitor_unavailable":null);
+ return {status:reason?"evidence_incomplete":"configuration_valid",reason:reason??null};
+}

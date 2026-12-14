@@ -204,3 +204,13 @@ export async function collectFrontier(raw,dependencies={}){
   }
   return report();
 }
+
+// Host-only opt-in launcher: expose the exact configuration schema and a
+// credential-free semantic preview. Never return the private source plan.
+export const hostConfigSchema=schema;
+export function inspectHostConfig(raw,now){
+ const p=plan(raw,now);
+ if(!p)throw Error("invalid_config");
+ const reason=p.domainError?.reason??(p.domainError===true?"invalid_evidence":p.historyFailure?"required_source_"+p.historyFailure:null);
+ return {status:reason?"evidence_incomplete":"configuration_valid",reason:reason??null};
+}

@@ -134,3 +134,7 @@ Use an absolute path to `packages/runtime/bin/hugr-mcp.mjs` as the Node argument
 ## Release Intelligence — next archive candidate
 
 Four opt-in release questions are integrated in the operational checkout: canary identity/check evidence, comparable retry evidence recovery, bounded rollout exposure and release obligation reconciliation. See [REL qualification and commands](docs/smart-queries/03-releases/QUALIFICATION.md). The existing published v1.1.0 archive is unchanged; the new discovery manifest explicitly records synthetic qualification and live-account acceptance as not run.
+
+## Incident & Operations Intelligence — opt-in archive candidate
+
+Five read-only questions are available in the operational checkout through `--ops-catalog`, `--ops-schema`, `--ops-plan`, `--investigate-ops` and `--ops-demo`. See the [OPS integration guide](docs/smart-queries/04-incidents/INTEGRATION.md) for the exact contract, synthetic examples, independent data prerequisites and qualification boundaries. These are not additions to the stable 108-diagnostic registry, and the previously published archive is unchanged. Live-account acceptance and comparative utility are not established.

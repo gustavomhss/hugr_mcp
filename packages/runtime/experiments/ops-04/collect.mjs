@@ -31,7 +31,7 @@ const schema=z.strictObject({
  crosswalkComplete:z.boolean(),
  incidentBindings:z.array(z.strictObject({incident:alias,senderIncidentId:z.string().min(1).max(200).refine(v=>!!v.trim()),
     pdIncidentId:providerId,senderAccount:alias,groupingAccount:alias})).max(26),
- sender:z.strictObject({account:alias,region:z.enum(["global","us","de"]),options:z.unknown()}),
+ sender:z.strictObject({account:alias,region:z.enum(["global","us","de"]),options:sentry["sentry/alert_noise_audit"].config}),
  grouping:z.strictObject({account:alias,region:z.enum(["us","eu"]),serviceId:providerId,since:time,
     revision:alias,cohortComplete:z.boolean(),reviewsComplete:z.boolean(),
     reviews:z.array(z.strictObject({alertId:providerId,problem:alias,groupingRevision:alias,reviewedAt:time})).max(64)}),
@@ -236,4 +236,14 @@ export async function collectCadence(raw,dependencies={}){
     result.witnesses.some(w=>!sender.earlyIds.has(w.later))))
    return report(domain("required_source_invalid_observation","verify_required_source",["sender_revision_projection"]));
  return result;
+}
+
+// Host-only opt-in launcher: expose the exact configuration schema and a
+// credential-free semantic preview. Never return the private source plan.
+export const hostConfigSchema=schema;
+export function inspectHostConfig(raw,now){
+ const p=prepare(raw,now);
+ if(!p)throw Error("invalid_config");
+ const reason=p.domainError?.reason??(p.domainError===true?"invalid_evidence":p.historyFailure?"required_source_"+p.historyFailure:null);
+ return {status:reason?"evidence_incomplete":"configuration_valid",reason:reason??null};
 }
