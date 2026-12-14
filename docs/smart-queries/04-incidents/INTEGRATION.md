@@ -1,6 +1,6 @@
 # Incident & Operations Intelligence — integration guide
 
-**Lifecycle:** opt-in candidate. This lane uses the existing `packages/runtime/bin/local-decisions.mjs` / experimental bundle and MCP observation protocol. It does not modify the published release, the 108 stable diagnostic identities or the original six investigation contracts. No automatic external action, credentials in plans, background agent, or telemetry.
+**Lifecycle:** opt-in candidate, merged into `main` in [PR #106](https://github.com/gustavomhss/hugr_mcp/pull/106). No OPS release has been published. This lane uses the existing `packages/runtime/bin/local-decisions.mjs` / experimental bundle and MCP observation protocol. It does not modify the published release, the 108 stable diagnostic identities or the original six investigation contracts. No automatic external action, credentials in plans, background agent, or telemetry.
 
 ## Discover and run
 
