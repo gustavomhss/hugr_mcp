@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { CollectionFailure } from "./transport.mjs";
 
 const alias = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,23}$/);
 const time = z.int().min(0).max(4102444799);
@@ -197,7 +198,7 @@ const cost = {
     check(end <= io.now && start >= io.now-62*day);
     const TimePeriod = {Start:iso(start).slice(0,10),End:iso(end).slice(0,10)};
     const instances = [], charges = [], cpu = [];
-    let billing = "complete", usage = "complete";
+    let billing = "complete", usage = "complete", billingUnavailable = false;
     for await (const [row,r] of instancesFor(io,databases,start,o.resolveByName)) {
       if (!history.observe(row,r)) {
         inventory = billing = usage = "partial";
@@ -211,25 +212,34 @@ const cost = {
       if (data.length === 24 && data.every(p=>p.samples === 60))
         cpu.push({id:row.id,meanBps:Math.round(data.reduce((s,p)=>s+p.value,0)*100/24)});
       else usage = "partial";
-      if (usageOnly) continue;
+      if (usageOnly || billingUnavailable) continue;
       check(o.acceptCostExplorerCharges===true);
-      const dimension = (Key,value) => ({Dimensions:{Key,Values:[value]}});
-      const result = await io.aws("ce","get-cost-and-usage",{
-        TimePeriod, Granularity:"DAILY", Metrics:["UnblendedCost"],
-        Filter:{And:[dimension("LINKED_ACCOUNT",io.accountId),dimension("REGION",io.region),
-          dimension("SERVICE","Amazon Relational Database Service"),
-          {Tags:{Key:exclusiveAllocationTag,Values:[row.tagValue],MatchOptions:["EQUALS","CASE_SENSITIVE"]}}]},
-      });
-      check(result.NextPageToken === undefined && Array.isArray(result.ResultsByTime) && result.ResultsByTime.length === 1);
-      const period = result.ResultsByTime[0], amount = period.Total?.UnblendedCost;
-      check(period.TimePeriod?.Start === TimePeriod.Start && period.TimePeriod.End === TimePeriod.End &&
-        typeof period.Estimated === "boolean" && amount?.Unit === "USD" &&
-        typeof amount.Amount === "string" && /^\d{1,11}(?:\.\d{1,32})?$/.test(amount.Amount));
-      if (period.Estimated) billing = "partial";
-      const [whole, fraction=""] = amount.Amount.split(".");
-      if (!/[1-9]/.test(amount.Amount)) continue;
-      const mills = Number(fraction.padEnd(3,"0").slice(0,3));
-      charges.push({id:row.id,members:[row.id],minor:Number(whole)*100+Math.round(mills/10)});
+      try {
+        const dimension = (Key,value) => ({Dimensions:{Key,Values:[value]}});
+        const result = await io.aws("ce","get-cost-and-usage",{
+          TimePeriod, Granularity:"DAILY", Metrics:["UnblendedCost"],
+          Filter:{And:[dimension("LINKED_ACCOUNT",io.accountId),dimension("REGION",io.region),
+            dimension("SERVICE","Amazon Relational Database Service"),
+            {Tags:{Key:exclusiveAllocationTag,Values:[row.tagValue],MatchOptions:["EQUALS","CASE_SENSITIVE"]}}]},
+        });
+        check(result.NextPageToken === undefined && Array.isArray(result.ResultsByTime) && result.ResultsByTime.length === 1);
+        const period = result.ResultsByTime[0], amount = period.Total?.UnblendedCost;
+        check(period.TimePeriod?.Start === TimePeriod.Start && period.TimePeriod.End === TimePeriod.End &&
+          typeof period.Estimated === "boolean" && amount?.Unit === "USD" &&
+          typeof amount.Amount === "string" && /^\d{1,11}(?:\.\d{1,32})?$/.test(amount.Amount));
+        if (period.Estimated) billing = "partial";
+        const [whole, fraction=""] = amount.Amount.split(".");
+        const mills = Number(fraction.padEnd(3,"0").slice(0,3));
+        // Zero is an observed value; absence of a line is not equivalent to zero spend.
+        charges.push({id:row.id,members:[row.id],minor:Number(whole)*100+Math.round(mills/10)});
+      } catch (error) {
+        if (error instanceof CollectionFailure) {
+          billing = "unavailable";
+          billingUnavailable = true;
+          continue;
+        }
+        throw error;
+      }
     }
     history.save();
     return {account,start,end,currency:"USD",inventory,billing:usageOnly?"unavailable":billing,usage,instances,charges,cpu,
