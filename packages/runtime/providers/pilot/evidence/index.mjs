@@ -143,7 +143,14 @@ function reconcile(input) {
   const linkComplete = financialComplete && s.complete.requests && !bad.requests.size && !counters.orphanRequests &&
     !(counters.unlinked || counters.unknownRevision || counters.mixedRevision || counters.mixedRoute || counters.otherRevision || counters.lateRevisionLink);
   for (const [key, n] of Object.entries(counters)) if (n && !['outsideOrders', 'afterCutoffAttempts', 'afterCutoffRequests', 'duplicateRefs'].includes(key)) gaps.add(key);
-  if (counters.duplicateRefs) against.add('Identical references were deduplicated.');
+  if (counters.duplicateRefs) {
+    gaps.add('duplicate_references_deduplicated');
+    against.add('Identical references were deduplicated.');
+  }
+  if (!s.complete.attempts) gaps.add('incomplete_attempts');
+  if (counters.unknownRevision || counters.unlinked) gaps.add('missing_revision');
+  if (linkComplete && eligible && !candidateOrders) gaps.add('no_candidate_traffic');
+  if (linkComplete && eligible && !baselineOrders) gaps.add('no_baseline_traffic');
   if (counters.recoveryAmbiguous) against.add('Same-second failure and full capture do not establish recovery order.');
   if (unresolved) against.add('Pending, partially captured and unattempted orders are not terminal failures.');
   if (recovered) against.add(String(recovered) + ' classified orders recovered after an earlier failure.');
@@ -193,16 +200,47 @@ function reconcile(input) {
   metrics.issuerGroups = issuers.size;
   if (issuer) against.add('Issuer concentration has a denominator; check authorization evidence and cohort mix independently.');
   if (issuerPopulation === eligible && issuers.size > 1 && !issuer) against.add('No issuer has an elevated failed-only rate against the remaining orders.');
+  // Missing payments or a missing control take precedence over side signals.
+  // Keep the action machine-readable alongside the operator explanation.
+  let action = 'withhold_total';
   let decision = 'Collect missing order and attempt evidence before concluding.';
-  if (financialComplete || rows.length) {
-    if (question === supported[0] && linkComplete && best !== null) decision = 'Review the candidate on route ' + best + '; verify competing explanations before rollout changes.';
-    else if (question === supported[0] && !linkComplete) decision = 'Follow up verified failures; obtain served revision and route links before attribution.';
-    else if (issuer) decision = 'Prioritize issuer authorization evidence for ' + issuer.issuer + ' and follow up failed-only orders.';
-    else if (rows.length) decision = 'Follow up failed-only orders; check unresolved payments separately.';
-    else decision = 'No verified terminal failures in the classified orders; inspect unresolved evidence.';
+  if (!financialComplete) {
+    if (rows.length) decision = 'Follow up verified failures. Withhold totals until coverage is complete.';
+  } else if (question === supported[0] && (!linkComplete || !matched)) {
+    action = 'withhold_revision';
+    decision = !linkComplete
+      ? 'Follow up verified failures; obtain served revision and route links before attribution.'
+      : 'No comparable traffic on both revisions. Withhold attribution and check served traffic by route.';
+  } else if (question === supported[0] && best !== null) {
+    action = 'review_candidate';
+    decision = 'Review the candidate on route ' + best + '; verify competing explanations before rollout changes.';
+  } else if (issuer && question === supported[0]) {
+    action = 'review_issuer';
+    decision = 'Prioritize issuer authorization evidence for ' + issuer.issuer + ' and follow up failed-only orders.';
+  } else if (rows.length) {
+    action = 'follow_up_orders';
+    decision = 'Follow up failed-only orders; check unresolved payments separately.';
+    if (issuer) decision += ' Also review issuer authorization evidence for ' + issuer.issuer + '.';
+  } else {
+    action = 'check_unresolved';
+    decision = 'No verified terminal failures in the classified orders; inspect unresolved evidence.';
   }
-  const status = !financialComplete && !eligible ? 'inconclusive' : gaps.size ? 'partial' : 'observed';
-  const summary = { status, decision, metrics, against: [...against].sort(), gaps: [...gaps].sort(), refs: [...witnesses].sort().slice(0, 12) };
+  // Even incomplete history can supply verifiable observations. Retain source
+  // witnesses, without turning those observations into an exhaustive total.
+  const refs = new Set();
+  let hasAttempt = false, hasRequest = false;
+  for (const order of orderMap.values()) {
+    const a = attemptMap.get(order.order)?.[0], r = requestMap.get(order.order)?.[0];
+    if (refs.size === 0 || (a && !hasAttempt) || (r && !hasRequest)) {
+      refs.add(order.ref);
+      if (a) { refs.add(a.ref); hasAttempt = true; }
+      if (r) { refs.add(r.ref); hasRequest = true; }
+    }
+    if (hasAttempt && hasRequest) break;
+  }
+  const status = !financialComplete && !eligible && !hasAttempt ? 'inconclusive' : gaps.size ? 'partial' : 'observed';
+  const summary = { status, action, decision, metrics, against: [...against].sort(), gaps: [...gaps].sort(),
+    refs: [...new Set([...refs, ...witnesses])].slice(0, 12).sort() };
   check(bytes(summary) <= LIMITS.summaryBytes, 'summary_size_limit');
   return { summary, rows, complete: financialComplete };
 }
