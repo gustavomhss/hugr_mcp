@@ -49,3 +49,7 @@ homologação integral. Sem promoção ao catálogo estável.
 ### Primeira execução da lane dedicada
 
 [Run 49200151807](https://github.com/gustavomhss/hugr_mcp/actions/runs/49200151807): 68 testes, 67 aprovados, 1 falha, zero skips. PostgreSQL, MongoDB, ClickHouse, Parquet real, S3 SDK em loopback e binder MCP oficial passaram. MySQL falhou exclusivamente na prontidão da instância descartável, antes da consulta. O teste agora usa o usuário inicializado pelo container para a base sintética, root somente pelo socket local dentro do container para grants, diagnóstico sanitizado de prontidão e identificação da imagem usada. A suíte inteira deve ser reexecutada, sem relaxar os asserts de leitura e recusa de escrita.
+
+### Diagnóstico da segunda execução
+
+[Run 49200487784](https://github.com/gustavomhss/hugr_mcp/actions/runs/49200487784): 67/68, zero skips; a falha MySQL foi `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` (mysql2 3.26.6), não uma regressão na consulta. O driver mantém a proteção introduzida em 3.26.0 ([aviso oficial](https://github.com/sidorares/node-mysql2/security/advisories/GHSA-cc6q-ch5m-cffx)). O teste usa a chave pública RSA do container recém-criado, lida pelo plano de controle Docker, com `allowPublicKeyRetrieval:false`. Nenhum downgrade nem recuperação de chave pela conexão de rede. A chave privada nunca é lida. Os testes de permissão continuam obrigatórios.

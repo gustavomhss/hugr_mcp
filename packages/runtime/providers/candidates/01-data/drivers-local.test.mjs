@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {setTimeout as sleep} from 'node:timers/promises';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,createPublicKey} from 'node:crypto';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -54,6 +54,7 @@ async function ready(connect,limit=60){
     try{return await connect();}catch(e){
       const code=String(e?.code??'unknown');
       last=/^[A-Za-z0-9_]{1,64}$/.test(code)?code:'unknown';
+      if(['PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED','ER_ACCESS_DENIED_ERROR'].includes(last))throw Error('fixture_authentication_failed:'+last);
       await sleep(1000);
     }
   }
@@ -95,7 +96,16 @@ test('MySQL real mysql2 execute, selected view, scope and read-only role',{timeo
   const root=secret(),adminPass=secret(),pass=secret();
   // Use the image's database-scoped initialized admin, not a remotely accessible root.
   await container('mysql:8.4',3306,{MYSQL_ROOT_PASSWORD:root,MYSQL_DATABASE:db,MYSQL_USER:admin,MYSQL_PASSWORD:adminPass},async (port,id)=>{
-    const connect=(user,password)=>mysql.createConnection({host:'127.0.0.1',port,database:db,user,password,connectTimeout:2000,supportBigNumbers:true,bigNumberStrings:true});
+    // mysql2 >=3.26 refuses unverified RSA key retrieval by default. Obtain the
+    // public key through Docker's local control plane, never through the DB socket.
+    // Only the freshly created fixture is read; no private key is accessed.
+    const serverPublicKey=await ready(async()=>{
+      const pem=await docker(['exec',id,'cat','/var/lib/mysql/public_key.pem'],5000);
+      const key=createPublicKey(pem);
+      assert.equal(key.asymmetricKeyType,'rsa');
+      return key;
+    },120);
+    const connect=(user,password)=>mysql.createConnection({host:'127.0.0.1',port,database:db,user,password,connectTimeout:2000,supportBigNumbers:true,bigNumberStrings:true,serverPublicKey,allowPublicKeyRetrieval:false});
     const a=await ready(()=>connect(admin,adminPass),120);let r;
     try{
       await a.query('CREATE TABLE fixture_records ('+ddl+')');
