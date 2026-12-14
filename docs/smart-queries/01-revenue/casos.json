@@ -1947,7 +1947,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -1972,7 +1974,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "observed",
@@ -2030,7 +2043,9 @@
             "price": "P1",
             "subtotalMinor": 1800,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "900"
           }
         ],
         "subscriptionsComplete": true,
@@ -2057,7 +2072,18 @@
               "F1"
             ]
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "observed",
@@ -2115,7 +2141,9 @@
             "price": "P1",
             "subtotalMinor": 1800,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "900"
           }
         ],
         "subscriptionsComplete": true,
@@ -2140,7 +2168,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "observed",
@@ -2195,7 +2234,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -2222,7 +2263,18 @@
               "F1"
             ]
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "not_observed",
@@ -2278,7 +2330,9 @@
             "price": "P1",
             "subtotalMinor": 1800,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "900"
           }
         ],
         "subscriptionsComplete": true,
@@ -2304,7 +2358,18 @@
             "features": []
           }
         ],
-        "collectionError": "timeout"
+        "collectionError": "timeout",
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -2355,7 +2420,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -2380,7 +2447,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -2431,7 +2509,9 @@
             "price": "P0",
             "subtotalMinor": -100,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "-50"
           },
           {
             "id": "L1",
@@ -2442,7 +2522,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -2467,7 +2549,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "observed",
@@ -2518,7 +2611,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           },
           {
             "id": "L2",
@@ -2529,7 +2624,9 @@
             "price": "P1",
             "subtotalMinor": 1800,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "900"
           }
         ],
         "subscriptionsComplete": true,
@@ -2554,7 +2651,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -2605,7 +2713,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -2630,7 +2740,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -2681,7 +2802,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -2706,7 +2829,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -2757,7 +2891,9 @@
             "price": "P0",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -2784,7 +2920,18 @@
               "F1"
             ]
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "observed",
@@ -4727,7 +4874,7 @@
             "dueBy": 1700000499,
             "pastDue": true,
             "hasEvidence": false,
-            "submissionCount": 0
+            "submissionCount": 1
           }
         ],
         "charges": [
@@ -4762,7 +4909,7 @@
           "secondsUntilDeadline": -1
         }
       },
-      "why": "Não afirmar status lost nem prometer possibilidade de envio."
+      "why": "Prazo expirado no snapshot e submissão tardia registrada; não afirmar lost ou possibilidade de enviar."
     },
     {
       "candidate": "REV-10",
@@ -4893,7 +5040,7 @@
     },
     {
       "candidate": "REV-10",
-      "scenario": "contradictory_deadline",
+      "scenario": "late_submission_without_count_conflict",
       "input": {
         "scope": {
           "service": "checkout",
@@ -4951,7 +5098,7 @@
         "reason": "conflicting_evidence",
         "action": null
       },
-      "why": "Prazo futuro e past_due=true divergem."
+      "why": "past_due=true descreve a última submissão e é incompatível com submission_count=0; não é conflito apenas por dueBy futuro."
     },
     {
       "candidate": "REV-10",
@@ -6462,7 +6609,9 @@
             "price": "P0",
             "subtotalMinor": 1000,
             "periodStart": 1699999800,
-            "periodEnd": 1700000000
+            "periodEnd": 1699999999,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "500"
           },
           {
             "id": "L1",
@@ -6473,7 +6622,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -6498,7 +6649,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "observed",
@@ -6510,7 +6672,7 @@
           "entitlementState": "confirmed_absent"
         }
       },
-      "why": "Fatura antiga finalizada após a migração não é a primeira regular do novo período."
+      "why": "Período antigo acaba um segundo antes do início-alvo; endpoints Stripe inclusivos tornam os períodos disjuntos apesar da finalização tardia."
     },
     {
       "candidate": "REV-06",
@@ -6554,7 +6716,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1699999900,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -6579,7 +6743,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -6630,7 +6805,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           },
           {
             "id": "L2",
@@ -6641,7 +6818,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -6666,7 +6845,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -6717,7 +6907,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -6742,7 +6934,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -6793,7 +6996,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -6818,7 +7023,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -6882,7 +7098,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -6933,7 +7160,9 @@
             "price": "P1",
             "subtotalMinor": 2000,
             "periodStart": 1700000000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -6958,7 +7187,18 @@
               "F1"
             ]
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "observed",
@@ -7013,7 +7253,9 @@
             "type": "regular",
             "price": "P1",
             "subtotalMinor": 2000,
-            "periodEnd": 1700000200
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
           }
         ],
         "subscriptionsComplete": true,
@@ -7038,7 +7280,18 @@
             "customer": "U1",
             "features": []
           }
-        ]
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
       },
       "expected": {
         "state": "inconclusive",
@@ -7742,8 +7995,1407 @@
         "action": null
       },
       "why": "Duplicata de warning na mesma lista viola cobertura."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "zero_due_by_response_not_allowed",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response",
+            "currency": "usd",
+            "reason": "credit_not_processed",
+            "dueBy": 0,
+            "pastDue": false,
+            "hasEvidence": false,
+            "submissionCount": 0
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 7000,
+                "state": "confirmed",
+                "currency": "usd",
+                "failureReason": null
+              }
+            ],
+            "currency": "usd",
+            "method": "card"
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "response_not_allowed",
+        "action": "review_no_response_allowed",
+        "metrics": {
+          "secondsUntilDeadline": null
+        }
+      },
+      "why": "O contrato define zero como instituição não permite resposta. Não interpretar como epoch ou prazo vencido."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "late_submission_future_deadline",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response",
+            "currency": "usd",
+            "reason": "credit_not_processed",
+            "dueBy": 1700001100,
+            "pastDue": true,
+            "hasEvidence": false,
+            "submissionCount": 1
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 7000,
+                "state": "confirmed",
+                "currency": "usd",
+                "failureReason": null
+              }
+            ],
+            "currency": "usd",
+            "method": "card"
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "late_submission_reported",
+        "action": "verify_late_submission",
+        "metrics": {
+          "secondsUntilDeadline": 600,
+          "submissionCount": 1
+        }
+      },
+      "why": "O prazo atual é futuro, mas a última submissão foi tardia; conferir entrega, não concluir que prazo venceu."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "prevented_is_not_lost_or_open",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "prevented",
+            "currency": "usd",
+            "reason": "credit_not_processed",
+            "dueBy": 1700001100,
+            "pastDue": false,
+            "hasEvidence": false,
+            "submissionCount": 0
+          }
+        ],
+        "charges": []
+      },
+      "expected": {
+        "state": "not_observed",
+        "reason": "no_open_dispute",
+        "action": "monitor_no_open_dispute",
+        "metrics": {
+          "prevented": 1
+        }
+      },
+      "why": "Enum explícito no OpenAPI. Não é disputa aberta nem perda."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "zero_deadline_does_not_outrank_real_due",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D2",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response",
+            "currency": "usd",
+            "reason": "credit_not_processed",
+            "dueBy": 0,
+            "pastDue": false,
+            "hasEvidence": false,
+            "submissionCount": 0
+          },
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response",
+            "currency": "usd",
+            "reason": "credit_not_processed",
+            "dueBy": 1700001100,
+            "pastDue": false,
+            "hasEvidence": false,
+            "submissionCount": 0
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 7000,
+                "state": "confirmed",
+                "currency": "usd",
+                "failureReason": null
+              }
+            ],
+            "currency": "usd",
+            "method": "card"
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "refund_records_available",
+        "action": "prepare_refund_record",
+        "priority": [
+          "D1"
+        ]
+      },
+      "why": "Sem resposta permitida não compete por prazo com D1. Reutilizar leitura da mesma charge."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "touching_inclusive_periods_conflict",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100,
+            "targetPeriodStart": 1700000000,
+            "targetPeriodEnd": 1700000200,
+            "expectedInvoiceFinalizedBy": 1700000400
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L0",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000010,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000,
+            "periodStart": 1699999800,
+            "periodEnd": 1700000000,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
+          },
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000,
+            "periodStart": 1700000000,
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "ambiguous_first_regular",
+        "action": null
+      },
+      "why": "Ambos endpoints da API são inclusivos. Período não idêntico compartilha o instante inicial alvo."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "quantity_and_unit_cancel_out",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100,
+            "targetPeriodStart": 1700000000,
+            "targetPeriodEnd": 1700000200,
+            "expectedInvoiceFinalizedBy": 1700000400
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000,
+            "periodStart": 1700000000,
+            "periodEnd": 1700000200,
+            "quantityDecimal": "4",
+            "unitAmountDecimal": "500"
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": [
+              "F1"
+            ]
+          }
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "billing_mismatch_only",
+        "action": "review_billing",
+        "metrics": {
+          "differenceMinor": 0,
+          "quantityMatch": false,
+          "unitMatch": false
+        }
+      },
+      "why": "4×500 = 2×1000; subtotal igual esconde erro de quantidade e valor unitário."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "fractional_quantity_not_supported",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100,
+            "targetPeriodStart": 1700000000,
+            "targetPeriodEnd": 1700000200,
+            "expectedInvoiceFinalizedBy": 1700000400
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000,
+            "periodStart": 1700000000,
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2.5",
+            "unitAmountDecimal": "800"
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "unsupported_price_model",
+        "action": null
+      },
+      "why": "Quantidade fracionária precisa de regra própria; não usar quantity inteiro legado."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "missing_full_precision_quantity",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100,
+            "targetPeriodStart": 1700000000,
+            "targetPeriodEnd": 1700000200,
+            "expectedInvoiceFinalizedBy": 1700000400
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000,
+            "periodStart": 1700000000,
+            "periodEnd": 1700000200,
+            "unitAmountDecimal": "1000",
+            "quantity": 2
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "missing_required",
+        "action": null
+      },
+      "why": "quantity pode truncar fração; não substitui decimal documentado."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "metered_target_not_supported",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100,
+            "targetPeriodStart": 1700000000,
+            "targetPeriodEnd": 1700000200,
+            "expectedInvoiceFinalizedBy": 1700000400
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000,
+            "periodStart": 1700000000,
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "metered",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "unsupported_price_model",
+        "action": null
+      },
+      "why": "Usage metered não é fixed quantity."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "transformed_quantity_not_supported",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100,
+            "targetPeriodStart": 1700000000,
+            "targetPeriodEnd": 1700000200,
+            "expectedInvoiceFinalizedBy": 1700000400
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000,
+            "periodStart": 1700000000,
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": {
+            "divideBy": 5,
+            "round": "up"
+          },
+          "customUnitAmount": null
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "unsupported_price_model",
+        "action": null
+      },
+      "why": "Transformação de quantity muda a regra."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "target_unit_mismatch_despite_matching_line",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100,
+            "targetPeriodStart": 1700000000,
+            "targetPeriodEnd": 1700000200,
+            "expectedInvoiceFinalizedBy": 1700000400
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000,
+            "periodStart": 1700000000,
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": [
+              "F1"
+            ]
+          }
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1200,
+          "unitAmountDecimal": "1200",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "billing_mismatch_only",
+        "action": "review_billing",
+        "metrics": {
+          "differenceMinor": 0,
+          "targetUnitMatch": false
+        }
+      },
+      "why": "Price atual diverge da expectativa aprovada; não declarar migração correta apenas pela linha."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "subtotal_arithmetic_conflict",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100,
+            "targetPeriodStart": 1700000000,
+            "targetPeriodEnd": 1700000200,
+            "expectedInvoiceFinalizedBy": 1700000400
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2100,
+            "periodStart": 1700000000,
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2",
+            "unitAmountDecimal": "1000"
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "conflicting_evidence",
+        "action": null
+      },
+      "why": "2×1000 não é 2100, não atribuir a desconto ou imposto sem prova."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "quantity_decimal_equivalent_integer",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100,
+            "targetPeriodStart": 1700000000,
+            "targetPeriodEnd": 1700000200,
+            "expectedInvoiceFinalizedBy": 1700000400
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000,
+            "periodStart": 1700000000,
+            "periodEnd": 1700000200,
+            "quantityDecimal": "2.000",
+            "unitAmountDecimal": "1000.00"
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ],
+        "targetPriceTerms": {
+          "id": "P1",
+          "currency": "usd",
+          "type": "recurring",
+          "billingScheme": "per_unit",
+          "usageType": "licensed",
+          "unitAmountMinor": 1000,
+          "unitAmountDecimal": "1000",
+          "transformQuantity": null,
+          "customUnitAmount": null
+        }
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "entitlement_mismatch_only",
+        "action": "review_entitlement",
+        "metrics": {
+          "quantityMatch": true,
+          "unitMatch": true
+        }
+      },
+      "why": "Decimais equivalentes a inteiros são aceitos por parse exato."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "prevented_and_inquiry_excluded",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "lost",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C1",
+                "created": 1699999500
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W2",
+                "charge": "C2",
+                "created": 1699999400
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "3",
+            "charge": "C3",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W3",
+                "charge": "C3",
+                "created": 1699999200
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "4",
+            "charge": "C4",
+            "opened": 1700000100,
+            "amountMinor": 100,
+            "result": "lost",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "5",
+            "charge": "C5",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W5",
+                "charge": "C5",
+                "created": 1700000100
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "6",
+            "charge": "C6",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W6",
+                "charge": "C6",
+                "created": 1699999800
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "D7",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 10000,
+            "result": "prevented",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C1",
+                "created": 1699999500
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "D8",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 20000,
+            "result": "warning_closed",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C1",
+                "created": 1699999500
+              }
+            ],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "warning_lost_value_concentrated",
+        "action": "review_warning_workflow",
+        "metrics": {
+          "nW": 3,
+          "nN": 3,
+          "lostWarningMinor": 900,
+          "lostOtherMinor": 100,
+          "excludedPrevented": 1,
+          "excludedInquiry": 1
+        }
+      },
+      "why": "Nem prevented nem warning_closed entram na coorte formal de outcomes."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "zero_loss_without_comparison_group",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "3",
+            "charge": "C3",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "4",
+            "charge": "C4",
+            "opened": 1700000100,
+            "amountMinor": 100,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "5",
+            "charge": "C5",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "6",
+            "charge": "C6",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "not_observed",
+        "reason": "no_observed_loss",
+        "action": "monitor_no_loss",
+        "metrics": {
+          "lostWarningMinor": 0,
+          "lostOtherMinor": 0,
+          "shareOfLostValueWithLead": null
+        }
+      },
+      "why": "Completude e nenhum lost sustentam zero observado; a comparação entre grupos continua indisponível."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "only_non_formal_disputes",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "warning_closed",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C1",
+                "created": 1699999500
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "prevented",
+            "warnings": [
+              {
+                "id": "W2",
+                "charge": "C2",
+                "created": 1699999400
+              }
+            ],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "no_data",
+        "action": null
+      },
+      "why": "Sem dispute formal decidida, não há denominador nem afirmar zero de perda do negócio."
     }
   ],
-  "revision": "R2",
-  "reviewBase": "e05d2f53554159fed081b6f98481d9bdcf33c39d"
+  "revision": "R3",
+  "reviewBase": "2b22304c3a02e7303b6631ed6c8cf235bee587fd",
+  "vendorContract": {
+    "repo": "stripe/openapi",
+    "commit": "bcfd59f49dcac84a84d63d304c62793dff6e5916",
+    "blob": "f1cedf38e0178538a3c72e750da80226df41e28c",
+    "apiVersion": "2026-09-30.endive"
+  }
 }
