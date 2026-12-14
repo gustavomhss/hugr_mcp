@@ -1,12 +1,12 @@
 # Connect HuGR MCP to your client
 
-Try the synthetic refund first. It needs Node.js 22.12+ and no credentials. Use a terminal to check that the launcher prints `1.1.0`.
+Try the synthetic refund first. It needs Node.js 22.12+ and no credentials. Use a terminal to check that the launcher prints `1.2.0`.
 
 ```sh
-npx --yes --ignore-scripts hugr-mcp@1.1.0 --version
+npx --yes --ignore-scripts hugr-mcp@1.2.0 --version
 ```
 
-Every example below starts the same local stdio server. To use GitHub Releases directly, replace the single argument `hugr-mcp@1.1.0` with two arguments, `--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.1.0/hugr-mcp-1.1.0.tgz` and `hugr-mcp`. The [wizard](setup.md) already uses that form.
+Every example below starts the same local stdio server. To use GitHub Releases directly, replace the single argument `hugr-mcp@1.2.0` with two arguments, `--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.2.0/hugr-mcp-1.2.0.tgz` and `hugr-mcp`. The [wizard](setup.md) already uses that form.
 
 ## Claude Desktop
 
@@ -17,7 +17,7 @@ Use the [local server configuration](https://modelcontextprotocol.io/docs/develo
   "mcpServers": {
     "hugr": {
       "command": "npx",
-      "args": ["--yes", "--ignore-scripts", "hugr-mcp@1.1.0", "--demo"]
+      "args": ["--yes", "--ignore-scripts", "hugr-mcp@1.2.0", "--demo"]
     }
   }
 }
@@ -30,7 +30,7 @@ Add this entry to your [MCP configuration](https://developers.openai.com/codex/m
 ```toml
 [mcp_servers.hugr]
 command = "npx"
-args = ["--yes", "--ignore-scripts", "hugr-mcp@1.1.0", "--demo"]
+args = ["--yes", "--ignore-scripts", "hugr-mcp@1.2.0", "--demo"]
 ```
 
 ## VS Code
@@ -40,7 +40,7 @@ Use [Add MCP Server](https://code.visualstudio.com/docs/copilot/customization/mc
 | Field | Value |
 | --- | --- |
 | Command | `npx` |
-| Arguments, in order | `--yes`, `--ignore-scripts`, `hugr-mcp@1.1.0`, `--demo` |
+| Arguments, in order | `--yes`, `--ignore-scripts`, `hugr-mcp@1.2.0`, `--demo` |
 
 Choose user scope for private settings. Review the process and arguments before trusting the server.
 

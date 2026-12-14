@@ -10,11 +10,14 @@
 
 ## Command line
 
-Invoke one form per process. Use absolute paths. Stdio servers reserve stdout for MCP. Other commands exit after producing their output. Check the exit status before parsing output. A failed startup exits nonzero with a diagnostic on stderr. Human-readable messages and wizard prompts may change.
+Invoke one form per process. Use absolute paths. Stdio servers reserve stdout for MCP. Studio stays open until stopped. Other non-server commands exit after producing their output. Check the exit status before parsing output. A failed startup exits nonzero with a diagnostic on stderr. Human-readable messages and wizard prompts may change.
 
 | Arguments | Behavior |
 | --- | --- |
 | `--help`, `--version` | Print usage or the installed version |
+| `studio` | Start [Smart Queries Studio](smart-queries/README.md) on loopback. Keep the printed link private and stop with Ctrl+C |
+| `--release-catalog`, `--release-schema`, `--release-plan PLAN` | Inspect [Release Intelligence](smart-queries/03-releases/QUALIFICATION.md) without contacting providers |
+| `--release-demo ID`, `--investigate-release PLAN` | Serve one synthetic or explicitly selected release question over stdio |
 | `--init SELECTION` | Interactively create a private selection or investigation case and print setup instructions |
 | `--schemas`, `--provider-schemas` | Print JSON arrays of local data schemas or provider connection and option schemas |
 | `--preflight SELECTION`, `--evidence-templates SELECTION` | Print local validation status or JSON templates for selected evidence. Preflight reports `providerAccess: "not_checked"` |
@@ -24,6 +27,8 @@ Invoke one form per process. Use absolute paths. Stdio servers reserve stdout fo
 | `--demo`, `SOURCES`, `--migrations DIR REVISION HISTORY_PATH` | Serve synthetic refunds, supplied local data or a local Supabase migration comparison |
 | `--providers SELECTION`, `--replay SELECTION` | Serve selected snapshots from collection or from matching unexpired encrypted history |
 | `--investigate CASE` | Serve only eligible [investigations](investigations.md) |
+
+The 1.2 launcher also accepts [Revenue cases](smart-queries/01-revenue/IMPLEMENTATION.md) through `--investigation-plan` and `--investigate`. Studio runs separately from stdio. Studio recipe versions describe question formats and are independent of the CLI release number.
 
 ## Discovery and results
 

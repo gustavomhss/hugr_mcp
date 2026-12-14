@@ -1,4 +1,4 @@
-# Publish HuGR MCP v1.1.0 on GitHub
+# Publish HuGR MCP v1.2.0 on GitHub
 
 Use a clean checkout of the reviewed commit, Node.js 22.12+, Git, `tar`, `unzip` and GitHub CLI authenticated to github.com. The operator needs Actions read access and permission to publish releases in `gustavomhss/hugr_mcp`. The script reads the active credential from `gh` internally.
 
@@ -16,13 +16,13 @@ The publisher checks the full Foundation job matrix and the digest of `hugr-mcp-
 
 ## Publish after review
 
-Review the preview and [release notes](releases/v1.1.0.md). When authorized, use the same run and source.
+Review the preview and [release notes](releases/v1.2.0.md). When authorized, use the same run and source.
 
 ```sh
 node scripts/publish-stable.mjs --run "$RUN_ID" --sha "$SOURCE_SHA" --publish
 ```
 
-The script repeats the checks and creates a draft with the CI link and all six hashes. It uploads `hugr-mcp-1.1.0.tgz`, `SHA256SUMS`, `build-receipt.json` and `acceptance-receipt.json` from CI, plus `investigation.json` and `investigation-apis.json` from the release commit. It verifies the draft target, notes, asset names, sizes and digests before publishing as the latest stable release. It then checks the published metadata, tag target and latest release ID.
+The script repeats the checks and creates a draft with the CI link and all six hashes. It uploads `hugr-mcp-1.2.0.tgz`, `SHA256SUMS`, `build-receipt.json` and `acceptance-receipt.json` from CI, plus `investigation.json` and `investigation-apis.json` from the release commit. It verifies the draft target, notes, asset names, sizes and digests before publishing as the latest stable release. It then checks the published metadata, tag target and latest release ID.
 
 An existing tag, draft or release blocks publication. If a write or final check fails, inspect the draft, public release and tag before taking any recovery action. The script never replaces or deletes them. The offline v0.1.0 preview and npm registry are separate.
 
@@ -37,12 +37,12 @@ node packages/runtime/test/beta-smoke.mjs --published
 Use the intended maintainer account. Confirm the version is unused and the registry is correct. From a fresh directory download the public assets and compare the archive SHA-256 with the verified publisher output. Stop on any mismatch. Publish the verified tarball directly. The workspace root is private.
 
 ```sh
-gh release download v1.1.0 --repo gustavomhss/hugr_mcp
+gh release download v1.2.0 --repo gustavomhss/hugr_mcp
 sha256sum --check SHA256SUMS
 npm whoami --registry=https://registry.npmjs.org/
-npm publish ./hugr-mcp-1.1.0.tgz --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org/
-npm view hugr-mcp@1.1.0 dist.integrity --registry=https://registry.npmjs.org/
-npx --yes --ignore-scripts hugr-mcp@1.1.0 --version
+npm publish ./hugr-mcp-1.2.0.tgz --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org/
+npm view hugr-mcp@1.2.0 dist.integrity --registry=https://registry.npmjs.org/
+npx --yes --ignore-scripts hugr-mcp@1.2.0 --version
 ```
 
 Compare the returned integrity with the local tarball's SHA-512 in base64, prefixed with `sha512-`. Use an empty cache for the final invocation. A registry failure does not undo the GitHub release.

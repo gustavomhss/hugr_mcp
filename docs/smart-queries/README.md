@@ -1,6 +1,6 @@
 # Build a Smart Query in Studio or JSON
 
-**Source preview** · Node 22.12+ · synthetic examples · no accounts required
+**HuGR MCP 1.2.0** · Node 22.12+ · synthetic examples · no accounts required
 
 A recipe describes a question with named inputs and checks. The operator selects files or read-only APIs and binds each input to a tool and period. Share the recipe alone. Keep the host selection and actual records private.
 
@@ -8,7 +8,7 @@ A recipe describes a question with named inputs and checks. The operator selects
 
 ## Run Studio with local providers
 
-With the [candidate archive](../experimental-distribution.md#studio-candidate) installed, run `npx hugr-mcp studio`. The public v1.1.0 release does not include this command.
+Run `npx --yes --ignore-scripts hugr-mcp@1.2.0 studio` in a terminal. No checkout is required. For live reads, set the [selected environment variables](live-sources.md) before launch.
 
 From the source checkout, run `pnpm install --frozen-lockfile` at the repository root. Set only the [environment variables for the selected providers](live-sources.md) in the terminal. Use scoped, read-only credentials. The public page and standalone HTML remain offline.
 
@@ -176,9 +176,9 @@ For an MCP client, set its working directory to `packages/runtime`, command to `
 
 Version 1 supports 2–8 named inputs and 1–8 steps. Each step uses source roles directly. No arbitrary expressions, step chaining or widening access from a recipe. One profile per selection. The launcher caps each recipe and host at 32 KiB and each evidence file at 1 MiB. It rejects ambiguous JSON members and incomplete bindings. The existing 20,000-byte observation limit applies. A tool name or a compatible JSON shape alone cannot establish accounting, population or timing equivalence.
 
-## Revenue investigations (separate opt-in source path)
+## Revenue investigations (separate opt-in commands)
 
-The [four Revenue Smart Queries](01-revenue/IMPLEMENTATION.md) use the existing investigation launcher with `kind: "revenue"`, rather than the portable Studio recipe compiler. They cover dispute/refund review, card-decline mix and recovery, billing/entitlement migration, and early-warning loss concentration. Implemented and merged in PR #91, with offline provider simulation and extracted-package MCP qualification. They are not part of the published v1.1.0 archive or promoted into the stable diagnostic catalog. See the [qualification receipt](01-revenue/IMPLEMENTATION.md#qualification-receipt--merged-2026-12-14).
+The [four Revenue Smart Queries](01-revenue/IMPLEMENTATION.md) use the existing investigation launcher with `kind: "revenue"`, rather than the portable Studio recipe compiler. They cover dispute/refund review, card-decline mix and recovery, billing/entitlement migration, and early-warning loss concentration. Implemented and merged in PR #91, with offline provider simulation and extracted-package MCP qualification. They ship in 1.2.0 as opt-in investigations. The 108 diagnostic IDs remain unchanged. See the [qualification receipt](01-revenue/IMPLEMENTATION.md#qualification-receipt--merged-2026-12-14).
 
 ## Contribute a question
 

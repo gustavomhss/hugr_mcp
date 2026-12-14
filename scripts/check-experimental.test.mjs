@@ -31,7 +31,7 @@ test("accepts only the eight declared files with safe archive modes", () => {
 
 test("binds the operational package and GitHub asset to a single release", () => {
   assert.equal(packageName, "hugr-mcp");
-  assert.equal(version, "1.1.0");
+  assert.equal(version, "1.2.0");
   assert.equal(tag, "v" + version);
   assert.equal(archiveName, packageName + "-" + version + ".tgz");
   assert.equal(archive, "https://github.com/gustavomhss/hugr_mcp/releases/download/" + tag + "/" + archiveName);
