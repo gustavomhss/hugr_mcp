@@ -1,0 +1,259 @@
+{
+  "scope": "synthetic-shop",
+  "environment": "production",
+  "route": "checkout",
+  "before": [
+    1700000100,
+    1700000220
+  ],
+  "after": [
+    1700000220,
+    1700000340
+  ],
+  "asOf": 1700000400,
+  "live": false,
+  "provider": "sentry",
+  "coverage": "complete",
+  "rows": [
+    {
+      "id": "span0",
+      "at": 1700000103,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span1",
+      "at": 1700000109,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span2",
+      "at": 1700000115,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span3",
+      "at": 1700000121,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span4",
+      "at": 1700000127,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span5",
+      "at": 1700000133,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span6",
+      "at": 1700000139,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span7",
+      "at": 1700000145,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span8",
+      "at": 1700000151,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span9",
+      "at": 1700000157,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span10",
+      "at": 1700000163,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span11",
+      "at": 1700000169,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span12",
+      "at": 1700000175,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span13",
+      "at": 1700000181,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span14",
+      "at": 1700000187,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span15",
+      "at": 1700000193,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span16",
+      "at": 1700000199,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span17",
+      "at": 1700000205,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span18",
+      "at": 1700000211,
+      "transaction": "checkout",
+      "span.duration": 180
+    },
+    {
+      "id": "span19",
+      "at": 1700000217,
+      "transaction": "checkout",
+      "span.duration": 900
+    },
+    {
+      "id": "span20",
+      "at": 1700000223,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span21",
+      "at": 1700000229,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span22",
+      "at": 1700000235,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span23",
+      "at": 1700000241,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span24",
+      "at": 1700000247,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span25",
+      "at": 1700000253,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span26",
+      "at": 1700000259,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span27",
+      "at": 1700000265,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span28",
+      "at": 1700000271,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span29",
+      "at": 1700000277,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span30",
+      "at": 1700000283,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span31",
+      "at": 1700000289,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span32",
+      "at": 1700000295,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span33",
+      "at": 1700000301,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span34",
+      "at": 1700000307,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span35",
+      "at": 1700000313,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span36",
+      "at": 1700000319,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span37",
+      "at": 1700000325,
+      "transaction": "checkout",
+      "span.duration": 110
+    },
+    {
+      "id": "span38",
+      "at": 1700000331,
+      "transaction": "checkout",
+      "span.duration": 720
+    },
+    {
+      "id": "span39",
+      "at": 1700000337,
+      "transaction": "checkout",
+      "span.duration": 900
+    }
+  ]
+}

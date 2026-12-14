@@ -18,7 +18,7 @@ node --import tsx studio/build.mjs studio.html
 3. In **Exchange**, open “Did completions fall?” and choose **Conflicting counts**. The disagreement blocks the conclusion. Try **Reconcile** to see the difference directly.
 4. **Save** stores a recipe in this browser when local storage is available. **Export recipe** downloads a portable JSON file. Share it with someone who can use **Exchange → Import recipe**. Choose an ID safe to share. Both actions omit source bindings, records and scenario settings. Opening a recipe restores default sample sources.
 
-Studio uses synthetic observations built from the repository fixtures through the local MCP collectors. It runs the same compiler and decision policy as the CLI. The page works offline, has no provider credentials or live connections, and never uploads a recipe. Exchange includes seven curated templates and up to 50 local saves. Sharing is by file or copied JSON. There is no hosted community directory. The importer accepts only these seven v1 structures with a custom ID, up to 32 KiB. Use the CLI for other supported recipes.
+Studio uses synthetic observations built from the repository fixtures through the local MCP collectors. It runs the same compiler and decision policy as the CLI. The page works offline, has no provider credentials or live connections, and never uploads a recipe. Exchange includes eight curated templates and up to 50 local saves. Sharing is by file or copied JSON. There is no hosted community directory. The importer accepts the seven v1 structures and the v2 checkout template with its selected conditions and a custom ID, up to 32 KiB. Use the CLI for other supported recipes.
 
 ### Replay a Studio export
 
@@ -31,7 +31,7 @@ node --import tsx studio/replay.mjs examples/recipes/verified-change.json csv js
 
 For a site build, pass a second argument pointing to the site root with a HuGR lockup under `folio/lockup.svg` and the Inter variable font under `assets/`. These assets are embedded only in that build. Serve it at `/tools/mcp/studio` alongside the catalog at `/tools/mcp`.
 
-## Try three questions
+## Try four questions
 
 Run `pnpm install --frozen-lockfile` at the repository root first. Then run the following commands.
 
@@ -43,6 +43,40 @@ node --import tsx bin/smart-queries.mjs check my-query.json examples/recipes/sho
 node --import tsx bin/smart-queries.mjs run my-query.json examples/recipes/shop.host.json
 node --import tsx bin/smart-queries.mjs run examples/recipes/paid-orders.json examples/recipes/orders.host.json
 ```
+
+### Did the revenue drop coincide with a deployment, higher p95 and more payment failures?
+
+Open **Checkout signals** or follow `#recipe=checkout_overlap`. The [portable v2 question](../../packages/runtime/examples/recipes/checkout-overlap.json) specifies which changes must occur. The [local selection](../../packages/runtime/examples/recipes/checkout.host.json) supplies the checkout, windows, providers, files and posted sales ledger. All records in this demo are synthetic.
+
+| Condition | Earlier two minutes | Later two minutes | Compatible evidence |
+| --- | ---: | ---: | --- |
+| Posted checkout revenue fell | R$1,200 | R$840 | Local postings linked to Stripe or AbacatePay |
+| Deployment success reported | 0 | 1 | Vercel or GitHub |
+| Sampled route p95 rose | 180 ms | 720 ms | Sentry or CloudWatch |
+| Failure rate rose | 1/20 | 4/20 | Mercado Pago or Stripe |
+
+Try the same export with every provider switched. Run from `packages/runtime` after installing dependencies.
+
+```sh
+node --import tsx studio/replay.mjs examples/recipes/checkout-overlap.json stripe vercel sentry mercadopago
+node --import tsx studio/replay.mjs examples/recipes/checkout-overlap.json abacatepay github cloudwatch stripe
+node --import tsx bin/smart-queries.mjs check examples/recipes/checkout-overlap.json examples/recipes/checkout.host.json
+node --import tsx bin/smart-queries.mjs run examples/recipes/checkout-overlap.json examples/recipes/checkout.host.json
+node --import tsx bin/smart-queries.mjs serve examples/recipes/checkout-overlap.json examples/recipes/checkout.host.json
+```
+
+The client can call only `sq_checkout_overlap` with `{}`. All four predicates hold in the example. The deployment report arrived eight seconds into the later window. The aggregate measurements cannot prove that a particular request ran the new revision or that the deployment caused a loss. Compare requests tagged with the old and new revisions next.
+
+**Compose a smaller question.** Uncheck a signal in Studio. The recipe omits that role and replay omits its file. Revenue and at least one additional condition remain. When using your own host, remove the same role from `sources`. Pass optional replay providers in revenue, deploy, latency, failures order, skipping omitted roles. An example link opens the full default. JSON preserves the selected conditions without embedding a provider or record.
+
+**Decision contract.** Version 2 supports one `coincide` operation across two to four explicitly typed roles. The CLI also accepts other subsets and either `increased` or `decreased` on scalar roles. Deploy uses `occurred`. Every selected predicate must hold for `coincided`. Complete evidence with a false condition produces `not_coincident`. Any selected evidence gap takes precedence and yields `inconclusive`. Per-role checks, sample sizes, digests, the first successful deployment report in the later window, limitations and a follow-up question accompany the result. Unsupported roles, incompatible contracts, duplicate records and scope mismatches reject the input.
+
+**Local exports.** Follow the [normalized examples](../../packages/runtime/examples/recipes/checkout/). These are HuGR file projections. The launcher makes no provider requests. The operator attests that the selected sources describe the same checkout. Each file repeats the scope, route alias, environment, mode, cutoff and two consecutive equal-length, half-open UTC intervals in seconds. The operator must select the correct project and account before export. The launcher checks the supplied fields and cannot independently establish their origin. Keep the host private and set `synthetic` accurately. Each file permits at most 2,048 rows within 1 MiB. Revenue has the tighter limits below.
+
+- **Revenue** sums positive BRL ledger postings by posting time in centavos. The example supports one posting per selected order, up to 64 orders, with a posted value no higher than the order value. The existing paid-order adapter validates each linked one-time payment using at most 128 payment rows. Both creation and posting must be in the selected span. Missing confirmations, partial captures, refunds or disputes prevent a complete comparison. This is a selected sales ledger, with no claim about company-wide revenue or causation.
+- **Deployment** counts successful reports in the later interval. Use Vercel READY timestamps in milliseconds or GitHub deployment status timestamps in ISO format with a timezone. Supply unique report IDs as strings. A success report gives no proof of traffic. A complete empty list means zero reports.
+- **Latency** uses nearest-rank p95 for one route, at least 20 observations per interval. Supply individual Sentry spans in milliseconds or CloudWatch points with SampleCount equal to one in milliseconds. Precomputed percentiles and averaged periods are ineligible.
+- **Failures** compares failed attempts divided by terminal attempts using exact cross multiplication. Supply Stripe charge creation seconds or Mercado Pago creation timestamps with a timezone. Rejected payments count as failures. Unresolved outcomes block the answer. Retries can produce multiple attempts for an order. No order-loss count is inferred.
 
 ### Did completed work fall, and do both exports agree?
 
@@ -101,7 +135,7 @@ For this example keep only CSV in the shop selection and set `bindings` to `{"ea
 
 | Rule | Meaning |
 | --- | --- |
-| `catalog` | Lists the six local projections currently enabled in this launcher. Only declared capability versions are eligible. The rest of the MCP catalog stays out of scope. |
+| `catalog` | Lists the six v1 projections and eight role-specific v2 projections currently enabled in this launcher. Only declared capability versions are eligible. The rest of the MCP catalog stays out of scope. |
 | `check` | Validates the recipe, host, roles, semantic constraints, window alignment and budget without opening source files. It cannot verify data quality. |
 | `compare` | Right minus left across consecutive equal-length UTC windows in Unix seconds, start inclusive and end exclusive. |
 | `reconcile` | Right minus left over the same interval on two different selected adapters. Cloud costs support comparison only. Payment inputs may also use `all` for the union of the two windows. |
@@ -118,7 +152,7 @@ Version 1 supports 2–8 named inputs and 1–8 steps. Each step uses source rol
 Exchange opens a public GitHub proposal form with empty prompts. Review your text before posting. It never submits a proposal automatically. For an implementation pull request, submit a recipe, a separate synthetic host and small synthetic fixtures, plus the expected answer, a counterexample and a missing-data case. Explain the decision and which change in evidence reverses it. Link any additional capability to the [qualification standard](../tool-standard.md). Test through the checkout and MCP with the commands below. No community registry or automatic execution of downloaded recipes is enabled.
 
 ```sh
-node --import tsx --test providers/recipes.test.mjs providers/recipe-focus.test.mjs providers/studio.test.mjs providers/candidates/01-data/*.test.mjs providers/candidates/02-delivery/*.test.mjs providers/candidates/03-commerce/*.test.mjs
+node --import tsx --test providers/recipe-checkout.test.mjs providers/recipes.test.mjs providers/recipe-focus.test.mjs providers/studio.test.mjs providers/candidates/01-data/*.test.mjs providers/candidates/02-delivery/*.test.mjs providers/candidates/03-commerce/*.test.mjs
 ```
 
 The [data candidates](integrations/01-data/ENTREGA.md) and [commerce candidates](integrations/03-commerce/ENTREGA.md) describe the separate adapter work. Additional drivers and transports in those candidates are outside this launcher's allowlist.

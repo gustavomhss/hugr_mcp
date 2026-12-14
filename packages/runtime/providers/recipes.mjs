@@ -6,6 +6,12 @@ import {
   paymentSource,
 } from "./recipe-payments.mjs";
 import { focusCatalog, focusHost, focusSource } from "./recipe-focus.mjs";
+import {
+  coincidenceSchema,
+  coincidenceCatalog,
+  planCheckout,
+  checkoutSnapshot,
+} from "./recipe-checkout.mjs";
 import { z } from "zod";
 import { resolve } from "node:path";
 import { loadBytes } from "./files.mjs";
@@ -32,13 +38,14 @@ const step = z.strictObject({
   right: role,
   as: role,
 });
-export const recipeSchema = z.strictObject({
+const comparisonSchema = z.strictObject({
   version: z.literal(1),
   id: role,
   inputs: z.record(role, capability),
   steps: z.array(step).min(1).max(8),
   output: role,
 });
+export const recipeSchema = z.union([comparisonSchema, coincidenceSchema]);
 const format = z.enum(["csv", "json"]);
 const hostSchema = z.strictObject({
   version: z.literal(1),
@@ -73,7 +80,7 @@ export const catalog = format.options
     name: collectors[sourceId(provider)].name,
     ...semantic,
   }))
-  .concat(paymentCatalog, focusCatalog);
+  .concat(paymentCatalog, focusCatalog, coincidenceCatalog);
 
 export async function readDocument(file) {
   const bytes = await loadBytes(file, 32768);
@@ -87,7 +94,8 @@ export function planRecipe(
   selection,
   now = Math.floor(Date.now() / 1000),
 ) {
-  const r = recipeSchema.safeParse(raw),
+  if (raw?.version === 2) return planCheckout(raw, selection, now);
+  const r = comparisonSchema.safeParse(raw),
     h = z.union([hostSchema, paymentHost, focusHost]).safeParse(selection);
   need(r.success, "invalid_recipe");
   need(h.success, "invalid_host");
@@ -221,6 +229,8 @@ const costResult = resultSchema.extend({
 });
 
 export async function snapshot(raw, selection, directory) {
+  if (raw?.version === 2)
+    return checkoutSnapshot(planRecipe(raw, selection), directory);
   const { recipe, host, bindings, sources, declarations, summary } = planRecipe(
     raw,
     selection,

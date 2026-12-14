@@ -1,0 +1,28 @@
+{
+  "scope": "synthetic-shop",
+  "environment": "production",
+  "route": "checkout",
+  "before": [
+    1700000100,
+    1700000220
+  ],
+  "after": [
+    1700000220,
+    1700000340
+  ],
+  "asOf": 1700000400,
+  "live": false,
+  "provider": "vercel",
+  "coverage": "complete",
+  "rows": [
+    {
+      "id": "d1",
+      "target": "production",
+      "ready": 1700000228000,
+      "readyState": "READY",
+      "gitSource": {
+        "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  ]
+}

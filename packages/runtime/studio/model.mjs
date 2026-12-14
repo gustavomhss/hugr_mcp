@@ -1,8 +1,24 @@
+import {
+  checkoutRecipe,
+  signals,
+  roles,
+  evaluateCoincidence,
+} from "../providers/coincidence.mjs";
 import { prepareQuery, decide } from "../providers/recipe-policy.mjs";
 import { parseUniqueJSON } from "../providers/candidates/01-data/json.mjs";
 import { need } from "../providers/candidates/01-data/composer.mjs";
 
 export const metrics = {
+  checkout: {
+    name: "Checkout signals",
+    sources: roles.map((k) => signals[k].providers[0]),
+    cases: [
+      "Signals align",
+      "Earlier deploy",
+      "Partial latency",
+      "Flat failure rate",
+    ],
+  },
   cloud: {
     name: "Cloud usage cost",
     capability: "cost.selected_resource_usage_billed.v1",
@@ -23,6 +39,11 @@ export const metrics = {
   },
 };
 export const names = {
+  github: "GitHub",
+  vercel: "Vercel",
+  cloudwatch: "CloudWatch",
+  sentry: "Sentry",
+  mercadopago: "Mercado Pago",
   aws: "AWS",
   azure: "Azure",
   stripe: "Stripe",
@@ -93,13 +114,35 @@ export const library = [
       "Compare AWS and Azure usage charges for one mapped workload over two days.",
   },
 ];
-export function recipeFor({ metric, op, verify, id }) {
+export const checkout = {
+  id: "checkout_overlap",
+  metric: "checkout",
+  op: "coincide",
+  verify: false,
+  title: "What coincided with the revenue drop?",
+  description:
+    "Check a deployment, route p95 and payment failures in the same checkout window.",
+};
+export const templates = [checkout, ...library];
+export function recipeFor({ metric, op, verify, id, selected = roles }) {
   need(
     typeof id === "string" &&
       /^[a-z][a-z0-9_]{0,31}$/.test(id) &&
       !["constructor", "prototype"].includes(id),
     "invalid_id",
   );
+  if (metric === "checkout") {
+    need(
+      selected.includes("revenue") &&
+        selected.length >= 2 &&
+        selected.every((k) => roles.includes(k)) &&
+        new Set(selected).size === selected.length,
+      "invalid_roles",
+    );
+    const recipe = checkoutRecipe(id);
+    for (const k of roles) if (!selected.includes(k)) delete recipe.inputs[k];
+    return recipe;
+  }
   need(metric !== "cloud" || (op === "compare" && !verify), "invalid_step");
   const cap = metrics[metric].capability;
   const [left, right] =
@@ -141,6 +184,16 @@ export function readRecipe(text) {
       Object.keys(a).every((k) => Object.hasOwn(b, k) && same(a[k], b[k]))
     );
   }
+  if (raw?.version === 2) {
+    const selected = roles.filter((k) => Object.hasOwn(raw.inputs ?? {}, k));
+    const config = {
+      ...checkout,
+      id: raw.id,
+      ...(selected.length === roles.length ? {} : { selected }),
+    };
+    if (same(recipeFor(config), raw)) return config;
+    throw Error("unsupported_shape");
+  }
   for (const entry of library) {
     const config = { ...entry, id: raw?.id };
     if (same(recipeFor(config), raw)) return config;
@@ -174,6 +227,18 @@ export function simulate(config, samples) {
   const { metric, scenario } = config;
   const recipe = recipeFor(config),
     sample = samples[metric][scenario];
+  if (metric === "checkout") {
+    const obs = Object.fromEntries(
+      Object.keys(recipe.inputs).map((k) => [
+        k,
+        sample.reports[k][config.choices[k]],
+      ]),
+    );
+    return {
+      recipe,
+      result: evaluateCoincidence(recipe, obs, sample.before, sample.after),
+    };
+  }
   const refs = bindingsFor(config);
   const bindings = {},
     observations = {},
@@ -198,7 +263,7 @@ export function simulate(config, samples) {
 
 // Share only the canonical template, never a custom ID or a host selection.
 export function exampleHash(config) {
-  const item = library.find(
+  const item = templates.find(
     (x) =>
       x.metric === config.metric &&
       x.op === config.op &&
@@ -208,7 +273,7 @@ export function exampleHash(config) {
   return "#recipe=" + item.id;
 }
 export function exampleFromHash(hash) {
-  return library.find((x) => hash === "#recipe=" + x.id);
+  return templates.find((x) => hash === "#recipe=" + x.id);
 }
 export function formatValue(x, unit, currency) {
   if (x === null) return "Unknown";

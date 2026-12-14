@@ -2,6 +2,11 @@
 // with the selected adapters, the operation and the evidence state.
 import { names } from "./model.mjs";
 const colors = {
+  github: "#232932",
+  vercel: "#171b24",
+  cloudwatch: "#a43779",
+  sentry: "#4a345f",
+  mercadopago: "#087cbe",
   aws: "#223345",
   azure: "#1276bf",
   stripe: "#6755d9",
@@ -10,8 +15,23 @@ const colors = {
   json: "#2255a1",
 };
 export function mark(src) {
-  const glyph =
-    src === "abacatepay"
+  const glyph = [
+    "github",
+    "vercel",
+    "sentry",
+    "cloudwatch",
+    "mercadopago",
+  ].includes(src)
+    ? '<text fill="white" x="16" y="20" text-anchor="middle" font-size="12" font-weight="700">' +
+      {
+        github: "GH",
+        vercel: "▲",
+        sentry: "S",
+        cloudwatch: "CW",
+        mercadopago: "MP",
+      }[src] +
+      "</text>"
+    : src === "abacatepay"
       ? '<path d="M16 5c-3 0-4 5-7 10a8 8 0 1 0 14 0c-3-5-4-10-7-10Z" fill="#ceef9c"/><circle cx="16" cy="19" r="4.6" fill="#755332"/>'
       : '<text fill="white" font-size="' +
         (src === "stripe" ? 26 : ["aws", "csv"].includes(src) ? 10 : 14) +

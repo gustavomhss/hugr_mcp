@@ -1,3 +1,5 @@
+import { roles, signals } from "../providers/coincidence.mjs";
+import { checkoutView, controls } from "./checkout.mjs";
 import {
   metrics,
   exampleFromHash,
@@ -5,6 +7,8 @@ import {
   formatValue,
   names,
   library,
+  templates,
+  checkout,
   simulate,
   readRecipe,
   recipeFor,
@@ -64,6 +68,10 @@ function store(items) {
 function use(entry) {
   const [first, second] = metrics[entry.metric].sources;
   config = { ...entry, first, second, scenario: 0 };
+  if (entry.metric === "checkout")
+    config.choices = Object.fromEntries(
+      roles.map((k) => [k, signals[k].providers[0]]),
+    );
   view = "answer";
 }
 function openRecipe(entry) {
@@ -107,6 +115,19 @@ function update() {
   const m = metrics[metric],
     comparing = op === "compare";
   $("metric").value = metric;
+  const isCheckout = metric === "checkout";
+  for (const id of ["operation", "ops", "sourceTitle", "sources"])
+    $(id).hidden = isCheckout;
+  $("mix").hidden = !isCheckout;
+  if (isCheckout) {
+    $("checkRow").hidden = $("only").hidden = true;
+    $("mix").innerHTML = controls(config);
+    $("sample").innerHTML = options(
+      m.cases.map((v, i) => [i, v]),
+      scenario,
+    );
+    return preview();
+  }
   for (const name of ["compare", "reconcile"])
     $(name).setAttribute("aria-pressed", op === name);
   $("swap").innerHTML = swap + "Swap";
@@ -145,6 +166,15 @@ function preview() {
     config,
     samples,
   );
+  if (metric === "checkout") {
+    for (const b of document.querySelectorAll("[data-view]"))
+      b.setAttribute("aria-pressed", b.dataset.view === view);
+    $("display").innerHTML =
+      view === "json"
+        ? `<div class="code"><button data-action="copy">Copy JSON</button><pre>${esc(json(recipe))}</pre></div>`
+        : checkoutView(result, recipe, view);
+    return;
+  }
   const { currency, delta, status } = result;
   const step = result.steps.find((s) => s.as === recipe.output);
   const a = observations[step.left],
@@ -238,7 +268,7 @@ function cards() {
   const search = $("search").value.toLowerCase().trim(),
     filter = $("filter").value;
   const saved = presets();
-  const items = [...saved, ...library];
+  const items = [...saved, ...templates];
   $("cards").innerHTML =
     items
       .map((c, i) => {
@@ -251,13 +281,22 @@ function cards() {
         )
           return "";
         if (
-          ![c.title, c.id, m.name, c.description, ...m.sources]
+          ![
+            c.title,
+            c.id,
+            m.name,
+            c.description,
+            ...m.sources,
+            ...(c.metric === "checkout"
+              ? roles.flatMap((k) => signals[k].providers.map((p) => names[p]))
+              : []),
+          ]
             .join(" ")
             .toLowerCase()
             .includes(search)
         )
           return "";
-        return `<article><div class="line"><div class="marks">${m.sources.map(mark).join("")}</div><small>${local ? "Saved here" : "HuGR · v1"}</small></div>
+        return `<article><div class="line"><div class="marks">${m.sources.map(mark).join("")}</div><small>${local ? "Saved here" : c.metric === "checkout" ? "HuGR · v2" : "HuGR · v1"}</small></div>
   <h2>${local ? esc(c.id.replaceAll("_", " ")) : c.title}</h2><p>${c.description}</p>
   <div class="line"><button data-open="${i}">Open in Studio ${open}</button>${local ? `<button data-remove="${i}">Remove</button>` : ""}</div></article>`;
       })
@@ -293,7 +332,7 @@ function show(action) {
   if (!$("shareExample").hidden) {
     const note = document.createElement("p");
     note.textContent =
-      "The example link works for people with access to this Studio host. Your ID and source choices stay private.";
+      "The link opens the full default example on this host. Use JSON to share your chosen conditions.";
     $("body").append(note);
   }
   $("submit").textContent = importing
@@ -366,7 +405,7 @@ $("prompt").onsubmit = (e) => {
         storage: "Storage unavailable. Export a file instead.",
         full: "Local library full. Remove a saved recipe first.",
       }[err.message] ||
-      "Unsupported recipe. Import an unchanged Studio v1 structure, without host data.";
+      "Choose an exported Studio recipe without host settings or records.";
   }
 };
 $("shareExample").onclick = async () => {
@@ -398,7 +437,29 @@ document.onclick = async (e) => {
     preview();
   }
 };
+$("mix").onchange = (e) => {
+  const k = e.target.dataset.key;
+  if (e.target.type === "checkbox") {
+    const current = config.selected ?? roles;
+    config.selected = roles.filter((r) =>
+      r === k ? e.target.checked : current.includes(r),
+    );
+  } else config.choices[k] = e.target.value;
+  update();
+  $("mix")
+    .querySelector(
+      e.target.type === "checkbox"
+        ? 'input[data-key="' + k + '"]'
+        : "#source_" + k,
+    )
+    ?.focus();
+};
 $("metric").onchange = (e) => {
+  if (e.target.value === "checkout") {
+    use(checkout);
+    return update();
+  }
+  if (config.metric === "checkout") use(library[0]);
   config.metric = e.target.value;
   if (config.metric === "cloud") {
     config.op = "compare";
