@@ -159,7 +159,7 @@ function stateReport(provider,o,rows,coverage) {
       if(records.get(t.failedId)==="failed"&&records.get(t.paidId)==="paid"){recovered++;recovery="observed_sequence";}
       else recovery="conflicting_evidence";
     }
-    if(hasFailed&&!hasPaid&&!hasPending&&!gap&&!ss.includes("other")) failedOnly++;
+    if(hasFailed&&!hasPaid&&!hasPending&&!gap&&!ss.includes("other")&&!ss.includes("expired")) failedOnly++;
     if(hasPending) pending++;
     if(ss.includes("other")) other++;
     if(ss.includes("won")&&u.reference==="unpaid") wonWithoutPaid++;
@@ -191,8 +191,8 @@ function gaReport(o,rows,coverage) {
   const periods=[0,1].map(i=>{
     const rs=[...days.values()].filter(r=>(r.at<o.split?0:1)===i);
     const units=o.units.filter(u=>(u.created<o.split?0:1)===i);
-    return {eventsStarted:safeSum(rs.filter(r=>r.event===eventNames[0]).map(r=>r.n)),
-      eventsCompleted:safeSum(rs.filter(r=>r.event===eventNames[1]).map(r=>r.n)),
+    return {eventsStarted:coverage==="complete"?safeSum(rs.filter(r=>r.event===eventNames[0]).map(r=>r.n)):null,
+      eventsCompleted:coverage==="complete"?safeSum(rs.filter(r=>r.event===eventNames[1]).map(r=>r.n)):null,
       referencePaid:units.filter(u=>u.reference==="paid").length,
       unknown:units.filter(u=>u.reference==="unknown").length};
   });
@@ -220,7 +220,7 @@ export function portable(provider,o,rows,coverage) {
     check(wanted.has(id),"scope_mismatch");
     check(!key.has(id),"conflicting_evidence"); key.set(id,r);
   }
-  const evidence=[]; let reason=null, value=0;
+  const evidence=[]; let reason=o.brlAttested&&o.oneTimeAttested&&o.noAdjustmentsAttested?null:"unproved_order_contract", value=0;
   for(const u of o.units) {
     if(u.ids.length!==1||u.expectedMinor===null||u.expectedMinor<=0||u.reference!=="paid") { reason="unproved_order_contract"; continue; }
     const r=key.get(u.ids[0]);
