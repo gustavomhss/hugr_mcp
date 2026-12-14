@@ -44,3 +44,7 @@ node benchmarks/investigation-pilot/evaluation.mjs probe packages/runtime/provid
 The launcher parses and executes the example YAML and JSON declarations with matching host selections. Parallel collection is opt-in through this launcher. Stripe and Sentry concurrency tests use simulated responses. Datadog is outside the v1.4 diagnostic registry. Deployment regression and payment failure support checkout sequences. Deployment and incident questions support service sequences. The fixed exposure comparison remains specific to deployment regression. Full blast radius analysis and additional event history bindings are pending.
 
 This pilot does not establish performance on real accounts, cost or token savings, large-scale streaming, a model comparison, or field equivalence across providers. Reading new data requires a fresh authorized selection. No release has been published.
+
+## Authoring a new query
+
+The [rollout authoring benchmark](../../benchmarks/investigation-pilot/AUTHORING.md) separates field discovery, declaration authoring and decision correctness from replay of one saved query. The model sees a synthetic question, syntax and a list of diagnostic IDs. The adapter runs the submitted declaration through an in-memory MCP client at two thresholds. Offline controls test six evidence variants including partial coverage and legitimate zero interruption time. CI never requires a model account.

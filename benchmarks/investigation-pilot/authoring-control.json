@@ -1,0 +1,38 @@
+{
+  "operation": "compose",
+  "inputs": {"sampleFloor": {"type": "integer", "min": 0, "max": 100}},
+  "from": [
+    {
+      "as": "traffic", "source": "sentry/latency_spike_investigation",
+      "on": ["routes[].route"],
+      "where": [{"field": "routes[].recentSamples", "op": "gt", "value": {"input": "sampleFloor"}}]
+    },
+    {
+      "as": "manifest", "source": "vercel/route_exposure_audit",
+      "on": ["rows[].route"],
+      "require": [
+        {"field": "baselineComplete", "op": "eq", "value": true},
+        {"field": "revisedComplete", "op": "eq", "value": true}
+      ],
+      "where": [{"field": "rows[].destination", "op": "eq", "value": "persistent"}]
+    },
+    {
+      "as": "rollout", "source": "sentry/deploy_regression_report",
+      "on": ["windows[].route"],
+      "where": [
+        {"field": "windows[].sufficientVolume", "op": "eq", "value": true},
+        {"field": "windows[].deltaPercentagePoints", "op": "gt", "value": 25}
+      ]
+    },
+    {
+      "as": "monitor", "source": "cloudflare/incident_triage",
+      "require": [{"field": "interruptionsComplete", "op": "eq", "value": true}]
+    }
+  ],
+  "select": {
+    "route": "traffic.routes[].route", "requests": "traffic.routes[].recentSamples",
+    "destination": "manifest.rows[].destination", "delta": "rollout.windows[].deltaPercentagePoints",
+    "minutes": "monitor.interruptedMinutes"
+  },
+  "limit": 1
+}

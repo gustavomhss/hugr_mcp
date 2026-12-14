@@ -1,0 +1,41 @@
+# Can a model compose a new rollout review?
+
+An operator wants to review routes before expanding a rollout. They need evidence from release traffic, latency samples, a routing manifest and an independent monitor. The operator may change the sample floor without changing the query. A complete monitor reporting zero minutes must still allow eligible routes through. Missing coverage must withhold the decision.
+
+## Participant view
+
+Start a fresh conversation. Give it only the text emitted by `prompt`. This includes a question, the grammar, a required parameter contract and 46 diagnostic IDs across the three relevant provider families. It omits the query, field paths, private selection, examples and expected outcomes. The model selects up to six IDs per inspection and gets their public field maps. The model submits one JSON declaration and may repair a rejected submission once. The first executable submission is frozen.
+
+From `packages/runtime` after a frozen install, use the optional command below to run the exchange through the existing free-only Muse transport with `OPENROUTER_API_KEY` set locally. Only synthetic data is used. The provider receives the prompt, model messages and requested public field maps or synthetic results. The trial issues at most six inference requests. The JSON result contains submitted actions, model usage and the local score. A network error is an incomplete trial.
+
+```sh
+node --import tsx ../../benchmarks/investigation-pilot/authoring-trial.mjs
+```
+
+For a manual text relay, run these commands instead. Supply the requested IDs after `inspect` and the unmodified JSON action on standard input for `run`. Relay only the resulting JSON. Keep the participant away from the repository and scoring material.
+
+```sh
+bench=../../benchmarks/investigation-pilot/authoring.mjs
+node --import tsx "$bench" prompt
+node --import tsx "$bench" inspect "$id1" "$id2"
+node --import tsx "$bench" run < submission.json
+```
+
+The benchmark adapter handles discovery, plan validation, saving, reopening and paging. It runs the pilot's actual `smart_query_saved` and `smart_query_page` through the SDK's in-memory transport. Sentry has three simulated reads per scenario. Vercel and Cloudflare use synthetic local observations. The two thresholds reuse the collection. The client cannot supply accounts, transports, filenames or credentials.
+
+## Evaluator view
+
+Run `node --test ../../benchmarks/investigation-pilot/authoring.test.mjs` from `packages/runtime`. CI uses a hand-authored [positive control](authoring-control.json) with one row per page, a deliberately misleading query and invalid actions. These checks require no inference and grant no evidence of independent model success.
+
+The [scorer](authoring-score.mjs) checks exact evidence values, route sets, withheld results, an unchanged declaration digest and one collection per scenario. The final answer must also identify both sets of routes, report the monitor duration and avoid causal attribution. Each complete scenario includes decoys at the threshold, with insufficient release traffic or with a new destination change. The monitor is independent of each route.
+
+| Scenario | More than 3 samples | More than 6 samples |
+| --- | --- | --- |
+| Initial evidence, two minutes interrupted | basket, offers | offers |
+| Changed traffic and configuration | gift, login | gift, login |
+| Complete monitor, zero minutes | basket, offers | offers |
+| Incomplete monitor | Inconclusive | Inconclusive |
+| Incomplete baseline manifest | Inconclusive | Inconclusive |
+| Incomplete revised manifest | Inconclusive | Inconclusive |
+
+Repeatability on unseen evidence is distinct from interpreting a new question. Only the first two reports go to the model. The remaining ten exercise the saved declaration. The trials use a related family of diagnostics to the existing route example with different rules, thresholds and records. The model gets a grammar and a provider shortlist. This experiment does not test unaided MCP discovery, compare competing scripts, measure live provider compatibility or establish overall product superiority.
