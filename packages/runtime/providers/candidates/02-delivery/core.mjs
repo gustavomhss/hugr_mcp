@@ -7,7 +7,7 @@ const core = (function deliveryCore(){
   const integer=x=>{check(Number.isSafeInteger(x)&&x>=0);return x};
   const numid=x=>String(integer(x));
   const bool=x=>{check(typeof x==="boolean");return x};
-  const time=x=>{check(typeof x==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(x));const n=Date.parse(x);check(Number.isFinite(n));return Math.floor(n/1000)};
+  const time=x=>{check(typeof x==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:?\d\d)$/.test(x));const n=Date.parse(x);check(Number.isFinite(n));return Math.floor(n/1000)};
   const identity=(a,b)=>check(a===b,"scope_mismatch");
   const arr=(x,max=100)=>{check(Array.isArray(x)&&x.length<=max,"invalid_response");return x};
   const unique=(rows,key)=>{check(new Set(rows.map(key)).size===rows.length,"conflicting_evidence");return rows};
@@ -23,7 +23,7 @@ const core = (function deliveryCore(){
   const body=async(io,path,query={})=>(await io.get(path,query)).body;
   const graph=async(io,operation,variables)=>{const r=await io.graph(operation,variables);check(r&&(!r.errors||Array.isArray(r.errors)&&r.errors.length===0)&&r.data,"invalid_response");return r.data};
   const inWindow=(t,o)=>t>=o.start&&t<o.end;
-  const ghState=x=>x.status!=="completed"?"pending":x.conclusion==="success"?"success":x.conclusion==="failure"?"failure":x.conclusion==="timed_out"?"failure":states(x.conclusion,["cancelled","skipped","neutral","action_required","stale","startup_failure"]);
+  const ghState=x=>states(x.status,["completed","queued","in_progress","requested","waiting","pending"])!=="completed"?"pending":x.conclusion==="success"?"success":x.conclusion==="failure"?"failure":x.conclusion==="timed_out"?"failure":states(x.conclusion,["cancelled","skipped","neutral","action_required","stale","startup_failure"]);
   const glState=s=>s==="success"||s==="failed"?s==="failed"?"failure":s:states(s,["created","waiting_for_resource","preparing","pending","running","canceled","skipped","manual","scheduled"]);
   const ciState=s=>s==="success"||s==="failed"?s==="failed"?"failure":s:states(s,["running","not_run","canceled","failing","on_hold","error","unauthorized"]);
   // Select only completed attempts with verified full revision and time.
@@ -59,7 +59,7 @@ const core = (function deliveryCore(){
     identity(d.id,o.deployment);identity(d.environment,o.environment);
     const statuses=[];
     let more=true;
-    for(let page=1;page<=4&&more;page++){
+    for(let page=1;page<=2&&more;page++){
       const r=await io.get(root+"/deployments/"+o.deployment+"/statuses",{per_page:"20",page:String(page)});
       const items=arr(r.body,20);statuses.push(...items);
       const link=r.headers?.get("link")??"";
