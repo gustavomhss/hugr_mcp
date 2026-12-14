@@ -1,0 +1,57 @@
+name: Smart Queries data qualification
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/sq-data-qualification.yml'
+      - 'packages/runtime/providers/candidates/01-data/**'
+      - 'packages/runtime/providers/tasks/bind.mjs'
+      - 'packages/runtime/src/server.ts'
+      - 'packages/runtime/src/observation-tool.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sq-data-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  synthetic:
+    name: Data candidates / isolated Linux drivers and MCP
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+      AWS_MAX_ATTEMPTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install frozen runtime
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Qualify candidates against disposable synthetic fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD | tee "$RUNNER_TEMP/sq-data-checkout.txt"
+          node --version | tee "$RUNNER_TEMP/sq-data-node.txt"
+          bash packages/runtime/providers/candidates/01-data/qualify-local.sh | tee "$RUNNER_TEMP/sq-data-qualification.tap"
+          grep -Eq '^# fail 0$' "$RUNNER_TEMP/sq-data-qualification.tap"
+          grep -Eq '^# skipped 0$' "$RUNNER_TEMP/sq-data-qualification.tap"
+          grep -Eq '^# cancelled 0$' "$RUNNER_TEMP/sq-data-qualification.tap"
+      - name: Retain qualification receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sq-data-qualification-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/sq-data-checkout.txt
+            ${{ runner.temp }}/sq-data-node.txt
+            ${{ runner.temp }}/sq-data-qualification.tap
+          if-no-files-found: warn
+          retention-days: 14
