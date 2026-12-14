@@ -47,7 +47,7 @@ function availability(o){
 }
 
 function decimalMicro(n){
- if(typeof n!=="number"||!Number.isFinite(n)||n<0||n>1e12)throw Error("invalid decimal");
+ if(typeof n!=="number"||!Number.isFinite(n)||n<0||n>Number.MAX_SAFE_INTEGER)throw Error("invalid decimal");
  const m=/^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(n));if(!m)throw Error("invalid decimal");
  const digits=BigInt(m[1]+(m[2]??"")),exp=6+Number(m[3]??0)-(m[2]?.length??0);
  if(exp>=0)return digits*10n**BigInt(exp);
@@ -187,8 +187,9 @@ function queue(o){
 
 function evaluatePerformance(candidate,input){
  if(!isObject(input)||!isObject(input.scope)||!["service","environment","accountAlias"].every(k=>isAlias(input.scope[k])))return invalid("missing_scope");
- const fn={"PERF-01":availability,"PERF-03":latency,"PERF-08":recovery,"PERF-02":queue}[candidate];
- if(!fn)return invalid("unknown_candidate");
+ const evaluators={"PERF-01":availability,"PERF-03":latency,"PERF-08":recovery,"PERF-02":queue};
+ if(!Object.hasOwn(evaluators,candidate))return invalid("unknown_candidate");
+ const fn=evaluators[candidate];
  try{return fn(input)}catch{return invalid("invalid_evidence")}
 }
 
