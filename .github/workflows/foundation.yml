@@ -92,6 +92,9 @@ jobs:
           node --import tsx test/provider-decisions-smoke.mjs
           node test/provider-tasks.mjs --all
           node --import tsx test/history-smoke.mjs
+      - name: Verify isolated commerce candidates through Node and MCP
+        working-directory: packages/runtime
+        run: node --import tsx --test providers/candidates/03-commerce/core.test.mjs providers/candidates/03-commerce/runtime.test.mjs
       - name: Verify the isolated PagerDuty observation candidate
         run: node packages/runtime/test/pagerduty-grouping-install-smoke.mjs
       - name: Verify the PagerDuty capture command without live access
