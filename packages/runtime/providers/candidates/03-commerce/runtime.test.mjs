@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {gzipSync,deflateRawSync,crc32} from "node:zlib";
 import {amplitudeArchive,intercomMetadata} from "./exports.mjs";
+import {runCommerceRecipe} from "./composition.mjs";
+import {evaluate} from "../01-data/composer.mjs";
 import {Client} from "@modelcontextprotocol/sdk/client/index.js";
 import {InMemoryTransport} from "@modelcontextprotocol/sdk/inMemory.js";
 import {collectTask,bindTask} from "../../tasks/bind.mjs";
@@ -204,4 +206,70 @@ test("Zendesk stale index, missing count, conflicting counts and wrong metrics I
  assert.equal((await entry.collect(opts,io)).coverage,"partial");
  io.get=async(path,q)=>path.endsWith("/metrics")?{ticket_metric:{ticket_id:999,status_updated_at:new Date((o.asOf-600)*1000).toISOString()}}:{count:0};
  await assert.rejects(entry.collect(opts,io),/scope_mismatch/);
+});
+
+const recipesFile=()=>readFile(new URL("./recipes.json",import.meta.url),"utf8").then(JSON.parse);
+const syntheticBudget={requests:64,bytes:4194304,millis:120000,chargeMinor:0};
+function commerceSources(){
+ return ["stripe","abacatepay"].map(provider=>{
+   const {o,rows}=portableFixture(provider);
+   return {id:key(provider+"_fully_paid"),options:o,io:local(provider,o,rows)};
+ });
+}
+test("all persisted recipe examples execute in actual shared composer, including explicit semantic refusal",async()=>{
+ const recipes=await recipesFile();
+ const {examples,budget}=JSON.parse(await readFile(new URL("./bindings.synthetic.json",import.meta.url),"utf8"));
+ for(const e of examples){
+   const recipe=recipes.find(r=>r.id===e.recipe);assert(recipe);
+   if(e.expected.error){
+     assert.throws(()=>evaluate(recipe,e.bindings,e.catalog,budget,e.observations),{code:e.expected.error});
+   }else{
+     const {result}=evaluate(recipe,e.bindings,e.catalog,budget,e.observations);
+     assert.equal(result.status,e.expected.status);assert.equal(result.delta,e.expected.delta);
+   }
+ }
+});
+test("actual shared composer runs collected Stripe and AbacatePay bindings both ways, plus consecutive windows",async()=>{
+ const [reconcile,compare]=await recipesFile(),sources=commerceSources();
+ const [s,a]=sources.map(x=>x.id);
+ for(const [left,right] of [[s,a],[a,s],[s,s],[a,a]]){
+   const selected=sources.filter(v=>[left,right].includes(v.id));
+   const {result}=await runCommerceRecipe({recipe:reconcile,bindings:{left,right},sources:selected,
+     parts:{left:"whole",right:"whole"},budget:syntheticBudget});
+   assert.equal(result.status,"equal");assert.equal(result.delta,0);
+   assert.deepEqual(result.origins.map(x=>x.id),[left,right]);
+   assert(result.origins.every(x=>x.evidence.length===1&&/^[a-f0-9]{64}$/.test(x.evidence[0])));
+   assert.match(result.semantic.population,/^[a-f0-9]{64}$/);
+ }
+ for(const [before,after] of [[s,a],[a,s]]){
+   const {result}=await runCommerceRecipe({recipe:compare,bindings:{before,after},sources,
+     parts:{before:"before",after:"after"},budget:syntheticBudget});
+   assert.equal(result.status,"different");assert.equal(result.delta,1100);
+ }
+});
+test("composition refuses different order universe, as-of or budget before provider collection",async()=>{
+ const [recipe]=await recipesFile();
+ const sources=commerceSources();
+ const args={recipe,bindings:{left:sources[0].id,right:sources[1].id},sources,parts:{left:"whole",right:"whole"},budget:syntheticBudget};
+ sources[1].options.units[0].expectedMinor+=1;
+ let reads=0;
+ for(const s of sources)Object.defineProperty(s.io,"snapshot",{get(){reads++;throw Error("unexpected collection");}});
+ await assert.rejects(runCommerceRecipe(args),{code:"semantic_mismatch"});assert.equal(reads,0);
+ sources[1].options.units[0].expectedMinor-=1;
+ sources[1].options.asOf-=1;
+ await assert.rejects(runCommerceRecipe(args),{code:"semantic_mismatch"});assert.equal(reads,0);
+ sources[1].options.asOf+=1;
+ await assert.rejects(runCommerceRecipe({...args,budget:{...syntheticBudget,requests:1}}),{code:"budget_exceeded"});assert.equal(reads,0);
+});
+test("actual composer remains inconclusive for partial Stripe capture and pending AbacatePay",async()=>{
+ const [recipe]=await recipesFile(),sources=commerceSources();
+ const args={recipe,bindings:{left:sources[0].id,right:sources[1].id},sources,parts:{left:"whole",right:"whole"},budget:syntheticBudget};
+ sources[0].io.snapshot.rows[0].amount_captured=600;
+ let {result}=await runCommerceRecipe(args);
+ assert.equal(result.status,"inconclusive");assert.equal(result.delta,null);
+ assert.equal(result.origins[0].value,null);
+ sources[0].io.snapshot.rows[0].amount_captured=1200;
+ sources[1].io.snapshot.rows[0].status="PENDING";sources[1].io.snapshot.rows[0].paidAmount=null;
+ ({result}=await runCommerceRecipe(args));
+ assert.equal(result.status,"inconclusive");assert.equal(result.origins[1].value,null);
 });
