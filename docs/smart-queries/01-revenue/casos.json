@@ -1,0 +1,4325 @@
+{
+  "version": 1,
+  "lane": "REV",
+  "synthetic": true,
+  "base": "92ed4784258da7f15e04cbde9569e37b95de4536",
+  "contract": "rev-discovery/1",
+  "note": "Entradas normalizadas de especificação, não argumentos do MCP 1.1.0; expected parcial literal e independente; why explica a decisão; todos os casos sintéticos. Estados e ações ainda não registrados. Nos testes comuns a falha da fonte é injetada antes da regra específica.",
+  "cases": [
+    {
+      "candidate": "REV-10",
+      "scenario": "confirmed_nominal_overlap",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 7000,
+                "state": "confirmed"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "confirmed_principal_overlap_bound",
+        "action": "review_confirmed_overlap",
+        "metrics": {
+          "captureMinor": 10000,
+          "refundSucceededMinor": 7000,
+          "disputeOpenMinor": 6000,
+          "nominalOverlapLowerMinor": 3000,
+          "nominalOverlapUpperMinor": 6000,
+          "hypotheticalCommitmentExcessMinor": 3000
+        }
+      },
+      "why": "7000+6000−10000=3000 mínimo nominal condicional; não é débito duplicado."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "counter_no_refunds",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "not_observed",
+        "reason": "no_refund_commitment",
+        "action": "standard_dispute_queue",
+        "metrics": {
+          "refundSucceededMinor": 0,
+          "refundPendingMinor": 0,
+          "nominalOverlapLowerMinor": 0,
+          "nominalOverlapUpperMinor": 0
+        }
+      },
+      "why": "Lista de refunds completa e vazia; disputa aberta não tem refund associado observado."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "missing_refund_page",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": false,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 7000,
+                "state": "confirmed"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "incomplete_pagination",
+        "action": null
+      },
+      "why": "Prefixo não é total; ranking interrompido."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "pending_not_confirmed",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 7000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 4000,
+                "state": "pending"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "hypothetical_commitment_excess",
+        "action": "review_pending_commitment",
+        "metrics": {
+          "refundSucceededMinor": 0,
+          "refundPendingMinor": 4000,
+          "nominalOverlapLowerMinor": 0,
+          "nominalOverlapUpperMinor": 0,
+          "hypotheticalCommitmentExcessMinor": 1000
+        }
+      },
+      "why": "Pendente 4000 + disputa 7000 excede captura em 1000 se refund completar; nenhum refund confirmado."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "requires_action_separate",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 7000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 4000,
+                "state": "requires_action"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "hypothetical_commitment_excess",
+        "action": "review_pending_commitment",
+        "metrics": {
+          "refundPendingMinor": 0,
+          "refundRequiresActionMinor": 4000,
+          "hypotheticalCommitmentExcessMinor": 1000
+        }
+      },
+      "why": "Requires_action não é pending comum nem confirmado, mas é compromisso hipotético."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "failed_refund_not_commitment",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 7000,
+                "state": "failed"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "not_observed",
+        "reason": "no_refund_commitment",
+        "action": "standard_dispute_queue",
+        "metrics": {
+          "refundSucceededMinor": 0,
+          "failedRefundMinor": 7000,
+          "nominalOverlapLowerMinor": 0
+        }
+      },
+      "why": "Falhou; não chamar de devolução confirmada ou obrigação aprovada."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "possible_not_certain_overlap",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 2000,
+                "state": "confirmed"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "possible_principal_overlap",
+        "action": "review_possible_overlap",
+        "metrics": {
+          "nominalOverlapLowerMinor": 0,
+          "nominalOverlapUpperMinor": 2000,
+          "hypotheticalCommitmentExcessMinor": 0
+        }
+      },
+      "why": "L=0 permite parcelas disjuntas; U=2000 permite sobreposição; sem conclusão de duplicidade."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "multiple_open_same_charge",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response"
+          },
+          {
+            "id": "D2",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 3000,
+            "status": "under_review"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "multiple_open_disputes",
+        "action": null
+      },
+      "why": "Dois valores podem sobrepor-se; v1 não agrega."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "no_open_disputes",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "won"
+          }
+        ],
+        "charges": []
+      },
+      "expected": {
+        "state": "not_observed",
+        "reason": "no_open_dispute",
+        "action": "monitor_no_open_dispute"
+      },
+      "why": "Nenhuma disputa aberta no escopo; não afirma que todas as cobranças não têm refunds."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "refund_wrong_charge",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C2",
+                "created": 1700000050,
+                "amountMinor": 7000,
+                "state": "confirmed"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "scope_mismatch",
+        "action": null
+      },
+      "why": "Não parear por valor."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "refund_unknown_status",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 7000,
+                "state": "unknown"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "missing_required",
+        "action": null
+      },
+      "why": "Status desconhecido não é zero nem falhou."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "refund_commitments_exceed_capture",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 8000,
+                "state": "confirmed"
+              },
+              {
+                "id": "R2",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 3000,
+                "state": "pending"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "conflicting_evidence",
+        "action": null
+      },
+      "why": "11000 em refunds > 10000 capturados; não forçar ranking."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "duplicate_refund_identity",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "D1",
+            "charge": "C1",
+            "created": 1700000100,
+            "amountMinor": 6000,
+            "status": "needs_response"
+          }
+        ],
+        "charges": [
+          {
+            "id": "C1",
+            "created": 1699999900,
+            "capturedMinor": 10000,
+            "status": "succeeded",
+            "captured": true,
+            "refundsComplete": true,
+            "refunds": [
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 4000,
+                "state": "confirmed"
+              },
+              {
+                "id": "R1",
+                "charge": "C1",
+                "created": 1700000050,
+                "amountMinor": 4000,
+                "state": "confirmed"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "duplicate_identity",
+        "action": null
+      },
+      "why": "Duplicata não é segunda devolução."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "control_mix_only",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 0
+        },
+        "groups": [
+          {
+            "brand": "A",
+            "baseline": {
+              "attempts": 80,
+              "declines": 0
+            },
+            "recent": {
+              "attempts": 20,
+              "declines": 0
+            }
+          },
+          {
+            "brand": "B",
+            "baseline": {
+              "attempts": 20,
+              "declines": 5
+            },
+            "recent": {
+              "attempts": 80,
+              "declines": 20
+            }
+          }
+        ]
+      },
+      "expected": {
+        "state": "not_observed",
+        "reason": "no_within_brand_signal",
+        "action": "monitor_mix",
+        "metrics": {
+          "baselineRate": 0.05,
+          "recentRate": 0.2,
+          "recentAtBaselineWeights": 0.05,
+          "deltaPercentagePoints": 0,
+          "flaggedBrands": []
+        },
+        "queue": null
+      },
+      "why": "5/100→20/100; pesos antigos 5%; nenhuma bandeira piorou."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "control_changed_brand_screen_only",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 0
+        },
+        "groups": [
+          {
+            "brand": "A",
+            "baseline": {
+              "attempts": 80,
+              "declines": 0
+            },
+            "recent": {
+              "attempts": 20,
+              "declines": 2
+            }
+          },
+          {
+            "brand": "B",
+            "baseline": {
+              "attempts": 20,
+              "declines": 5
+            },
+            "recent": {
+              "attempts": 80,
+              "declines": 20
+            }
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "missing_recovery_population",
+        "action": null,
+        "metrics": {
+          "baselineRate": 0.05,
+          "recentRate": 0.22,
+          "recentAtBaselineWeights": 0.13,
+          "deltaPercentagePoints": 8,
+          "flaggedBrands": [
+            "A"
+          ],
+          "excessRecentByBrand": {
+            "A": 2,
+            "B": 0
+          }
+        },
+        "screenAction": "review_network_brand",
+        "queue": null
+      },
+      "why": "22/100; A 10pp, B 0; taxa padronizada 13%. Tela orienta revisão de A, fila residual ainda não sustentada."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "screen_and_residual_queue",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 0
+        },
+        "groups": [
+          {
+            "brand": "A",
+            "baseline": {
+              "attempts": 80,
+              "declines": 0
+            },
+            "recent": {
+              "attempts": 20,
+              "declines": 2
+            }
+          },
+          {
+            "brand": "B",
+            "baseline": {
+              "attempts": 20,
+              "declines": 5
+            },
+            "recent": {
+              "attempts": 80,
+              "declines": 20
+            }
+          }
+        ],
+        "recovery": {
+          "flaggedDeclines": [
+            {
+              "charge": "C1",
+              "intent": "I1",
+              "brand": "A",
+              "created": 1700000020
+            },
+            {
+              "charge": "C2",
+              "intent": "I2",
+              "brand": "A",
+              "created": 1700000030
+            }
+          ],
+          "complete": true,
+          "intents": [
+            {
+              "id": "I1",
+              "created": 1700000010,
+              "complete": true,
+              "attempts": [
+                {
+                  "id": "C1",
+                  "created": 1700000020,
+                  "status": "failed"
+                },
+                {
+                  "id": "C3",
+                  "created": 1700000040,
+                  "status": "succeeded"
+                }
+              ]
+            },
+            {
+              "id": "I2",
+              "created": 1700000020,
+              "complete": true,
+              "attempts": [
+                {
+                  "id": "C2",
+                  "created": 1700000030,
+                  "status": "failed"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "unrecovered_flagged_intent",
+        "action": "review_unrecovered",
+        "metrics": {
+          "baselineRate": 0.05,
+          "recentRate": 0.22,
+          "recentAtBaselineWeights": 0.13,
+          "deltaPercentagePoints": 8,
+          "flaggedBrands": [
+            "A"
+          ],
+          "excessRecentByBrand": {
+            "A": 2,
+            "B": 0
+          }
+        },
+        "queue": {
+          "unit": "payment_intent",
+          "selectedIntents": 2,
+          "recovered": 1,
+          "failedOnly": 1,
+          "unresolved": 0,
+          "priority": [
+            "I2"
+          ]
+        }
+      },
+      "why": "Recusa A acima da taxa de referência; I1 recuperou, I2 não; duas intents distintas, não 2 pedidos ou receita."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "counter_all_flagged_recovered",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 0
+        },
+        "groups": [
+          {
+            "brand": "A",
+            "baseline": {
+              "attempts": 80,
+              "declines": 0
+            },
+            "recent": {
+              "attempts": 20,
+              "declines": 2
+            }
+          },
+          {
+            "brand": "B",
+            "baseline": {
+              "attempts": 20,
+              "declines": 5
+            },
+            "recent": {
+              "attempts": 80,
+              "declines": 20
+            }
+          }
+        ],
+        "recovery": {
+          "flaggedDeclines": [
+            {
+              "charge": "C1",
+              "intent": "I1",
+              "brand": "A",
+              "created": 1700000020
+            },
+            {
+              "charge": "C2",
+              "intent": "I2",
+              "brand": "A",
+              "created": 1700000030
+            }
+          ],
+          "complete": true,
+          "intents": [
+            {
+              "id": "I1",
+              "created": 1700000010,
+              "complete": true,
+              "attempts": [
+                {
+                  "id": "C1",
+                  "created": 1700000020,
+                  "status": "failed"
+                },
+                {
+                  "id": "C3",
+                  "created": 1700000040,
+                  "status": "succeeded"
+                }
+              ]
+            },
+            {
+              "id": "I2",
+              "created": 1700000020,
+              "complete": true,
+              "attempts": [
+                {
+                  "id": "C2",
+                  "created": 1700000030,
+                  "status": "failed"
+                },
+                {
+                  "id": "C4",
+                  "created": 1700000041,
+                  "status": "succeeded"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "all_flagged_recovered",
+        "action": "monitor_network",
+        "metrics": {
+          "baselineRate": 0.05,
+          "recentRate": 0.22,
+          "recentAtBaselineWeights": 0.13,
+          "deltaPercentagePoints": 8,
+          "flaggedBrands": [
+            "A"
+          ],
+          "excessRecentByBrand": {
+            "A": 2,
+            "B": 0
+          }
+        },
+        "queue": {
+          "selectedIntents": 2,
+          "recovered": 2,
+          "failedOnly": 0,
+          "unresolved": 0,
+          "priority": []
+        }
+      },
+      "why": "Deterioração de rede permanece, mas nenhuma intent selecionada precisa de fila residual."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "one_recovered_not_population",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 0
+        },
+        "groups": [
+          {
+            "brand": "A",
+            "baseline": {
+              "attempts": 80,
+              "declines": 0
+            },
+            "recent": {
+              "attempts": 20,
+              "declines": 2
+            }
+          },
+          {
+            "brand": "B",
+            "baseline": {
+              "attempts": 20,
+              "declines": 5
+            },
+            "recent": {
+              "attempts": 80,
+              "declines": 20
+            }
+          }
+        ],
+        "recovery": {
+          "flaggedDeclines": [
+            {
+              "charge": "C1",
+              "intent": "I1",
+              "brand": "A",
+              "created": 1700000020
+            },
+            {
+              "charge": "C2",
+              "intent": "I2",
+              "brand": "A",
+              "created": 1700000030
+            }
+          ],
+          "complete": false,
+          "intents": [
+            {
+              "id": "I1",
+              "created": 1700000010,
+              "complete": true,
+              "attempts": [
+                {
+                  "id": "C1",
+                  "created": 1700000020,
+                  "status": "failed"
+                },
+                {
+                  "id": "C3",
+                  "created": 1700000040,
+                  "status": "succeeded"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "missing_recovery_population",
+        "action": null,
+        "metrics": {
+          "baselineRate": 0.05,
+          "recentRate": 0.22,
+          "recentAtBaselineWeights": 0.13,
+          "deltaPercentagePoints": 8,
+          "flaggedBrands": [
+            "A"
+          ],
+          "excessRecentByBrand": {
+            "A": 2,
+            "B": 0
+          }
+        }
+      },
+      "why": "Uma intenção recuperada não mede as outras recusas."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "pending_intent_abstain",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 0
+        },
+        "groups": [
+          {
+            "brand": "A",
+            "baseline": {
+              "attempts": 80,
+              "declines": 0
+            },
+            "recent": {
+              "attempts": 20,
+              "declines": 2
+            }
+          },
+          {
+            "brand": "B",
+            "baseline": {
+              "attempts": 20,
+              "declines": 5
+            },
+            "recent": {
+              "attempts": 80,
+              "declines": 20
+            }
+          }
+        ],
+        "recovery": {
+          "flaggedDeclines": [
+            {
+              "charge": "C1",
+              "intent": "I1",
+              "brand": "A",
+              "created": 1700000020
+            },
+            {
+              "charge": "C2",
+              "intent": "I2",
+              "brand": "A",
+              "created": 1700000030
+            }
+          ],
+          "complete": true,
+          "intents": [
+            {
+              "id": "I1",
+              "created": 1700000010,
+              "complete": true,
+              "attempts": [
+                {
+                  "id": "C1",
+                  "created": 1700000020,
+                  "status": "failed"
+                },
+                {
+                  "id": "C3",
+                  "created": 1700000040,
+                  "status": "pending"
+                }
+              ]
+            },
+            {
+              "id": "I2",
+              "created": 1700000020,
+              "complete": true,
+              "attempts": [
+                {
+                  "id": "C2",
+                  "created": 1700000030,
+                  "status": "failed"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "unresolved_attempts",
+        "action": null
+      },
+      "why": "Uma pending não é falha final nem recuperação; não concluir ranking global."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "same_second_not_recovery",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 0
+        },
+        "groups": [
+          {
+            "brand": "A",
+            "baseline": {
+              "attempts": 80,
+              "declines": 0
+            },
+            "recent": {
+              "attempts": 20,
+              "declines": 2
+            }
+          },
+          {
+            "brand": "B",
+            "baseline": {
+              "attempts": 20,
+              "declines": 5
+            },
+            "recent": {
+              "attempts": 80,
+              "declines": 20
+            }
+          }
+        ],
+        "recovery": {
+          "flaggedDeclines": [
+            {
+              "charge": "C1",
+              "intent": "I1",
+              "brand": "A",
+              "created": 1700000020
+            },
+            {
+              "charge": "C2",
+              "intent": "I2",
+              "brand": "A",
+              "created": 1700000030
+            }
+          ],
+          "complete": true,
+          "intents": [
+            {
+              "id": "I1",
+              "created": 1700000010,
+              "complete": true,
+              "attempts": [
+                {
+                  "id": "C1",
+                  "created": 1700000020,
+                  "status": "failed"
+                },
+                {
+                  "id": "C3",
+                  "created": 1700000020,
+                  "status": "succeeded"
+                }
+              ]
+            },
+            {
+              "id": "I2",
+              "created": 1700000020,
+              "complete": true,
+              "attempts": [
+                {
+                  "id": "C2",
+                  "created": 1700000030,
+                  "status": "failed"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "clock_conflict",
+        "action": null
+      },
+      "why": "Ordem causal no mesmo segundo não é resolvida."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "insufficient_brand_coverage",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 50
+        },
+        "groups": [
+          {
+            "brand": "A",
+            "baseline": {
+              "attempts": 80,
+              "declines": 0
+            },
+            "recent": {
+              "attempts": 20,
+              "declines": 2
+            }
+          },
+          {
+            "brand": "B",
+            "baseline": {
+              "attempts": 20,
+              "declines": 5
+            },
+            "recent": {
+              "attempts": 80,
+              "declines": 20
+            }
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "insufficient_known_coverage",
+        "action": null
+      },
+      "why": "100/150=66,67% das decisões recentes reconhecidas; abaixo de 90%."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "brand_disappears",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 0
+        },
+        "groups": [
+          {
+            "brand": "A",
+            "baseline": {
+              "attempts": 80,
+              "declines": 0
+            },
+            "recent": {
+              "attempts": 0,
+              "declines": 0
+            }
+          },
+          {
+            "brand": "B",
+            "baseline": {
+              "attempts": 20,
+              "declines": 5
+            },
+            "recent": {
+              "attempts": 100,
+              "declines": 25
+            }
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "non_comparable_brand_mix",
+        "action": null
+      },
+      "why": "A ausente impede padronização completa, não imputar 0%."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "too_recent_to_assess",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000250
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 0
+        },
+        "groups": [
+          {
+            "brand": "A",
+            "baseline": {
+              "attempts": 80,
+              "declines": 0
+            },
+            "recent": {
+              "attempts": 20,
+              "declines": 2
+            }
+          },
+          {
+            "brand": "B",
+            "baseline": {
+              "attempts": 20,
+              "declines": 5
+            },
+            "recent": {
+              "attempts": 80,
+              "declines": 20
+            }
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "insufficient_followup",
+        "action": null
+      },
+      "why": "End + H=1700000500; status corrente não mede maturidade mínima."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "zero_denominators",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "minimumAttemptsPerBrand": 20,
+          "minimumKnownCoverageBps": 9000,
+          "thresholdBps": 500,
+          "minimumRecentExcess": 1,
+          "maturitySeconds": 300
+        },
+        "baselineStart": 1699999800,
+        "recentStart": 1700000000,
+        "duration": 200,
+        "networkComplete": true,
+        "unknownByWindow": {
+          "baseline": 0,
+          "recent": 0
+        },
+        "groups": []
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "no_data",
+        "action": null
+      },
+      "why": "Duas janelas vazias não são estabilidade."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "billing_correct_entitlement_absent",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "entitlement_mismatch_only",
+        "action": "review_entitlement",
+        "metrics": {
+          "expectedMinor": 2000,
+          "observedSubtotalMinor": 2000,
+          "differenceMinor": 0,
+          "priceMatch": true,
+          "entitlementState": "confirmed_absent"
+        }
+      },
+      "why": "2000 esperado e observado, feature ausente em lista completa após prazo."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "counter_billing_wrong_entitlement_present",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 1800
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": [
+              "F1"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "billing_mismatch_only",
+        "action": "review_billing",
+        "metrics": {
+          "expectedMinor": 2000,
+          "observedSubtotalMinor": 1800,
+          "differenceMinor": -200,
+          "priceMatch": true,
+          "entitlementState": "present"
+        }
+      },
+      "why": "Subtotal −200, feature presente; não inferir valor pago."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "both_axes_wrong",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 1800
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "both_mismatch",
+        "action": "review_billing_and_entitlement",
+        "metrics": {
+          "differenceMinor": -200,
+          "entitlementState": "confirmed_absent"
+        }
+      },
+      "why": "Abaixa subtotal e ausência coexistem, sem causalidade."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "both_correct_app_unknown",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": [
+              "F1"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "not_observed",
+        "reason": "no_stripe_mismatch",
+        "action": "verify_outside_stripe",
+        "metrics": {
+          "differenceMinor": 0,
+          "entitlementState": "present",
+          "applicationAccess": null
+        }
+      },
+      "why": "Dois sinais Stripe conformes; acesso app não verificado."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "entitlement_timeout",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 1800
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": false,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ],
+        "collectionError": "timeout"
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "timeout",
+        "action": null
+      },
+      "why": "Não escolher billing somente se segundo eixo não foi lido; subtotal observado continua testemunha."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "invoice_scan_incomplete",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100
+          }
+        ],
+        "invoicesComplete": false,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "incomplete_pagination",
+        "action": null
+      },
+      "why": "Prefixo não prova primeira regular."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "earlier_proration_ignored",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L0",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000010,
+            "type": "adjustment",
+            "price": "P0",
+            "subtotalMinor": -100
+          },
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "entitlement_mismatch_only",
+        "action": "review_entitlement"
+      },
+      "why": "L0 é ajuste, L1 primeira regular, expected subtotal 2000."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "tied_first_regular_lines",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000
+          },
+          {
+            "id": "L2",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 1800
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "ambiguous_first_regular",
+        "action": null
+      },
+      "why": "Duas candidatas no mesmo timestamp; não escolher por ID."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "rollout_not_due",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000600
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "eligibility_not_due",
+        "action": null
+      },
+      "why": "Ausência anterior ao prazo independente não prova divergência."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "wrong_recipient_link",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P1",
+            "subtotalMinor": 2000
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U2",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": []
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "scope_mismatch",
+        "action": null
+      },
+      "why": "Outro customer não pode representar o manifesto."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "wrong_price_same_subtotal",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "manifest": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "changeAt": 1700000000,
+            "targetPrice": "P1",
+            "unitMinor": 1000,
+            "quantity": 2,
+            "feature": "F1",
+            "expectedEntitlementAt": 1700000100
+          }
+        ],
+        "invoicesComplete": true,
+        "lines": [
+          {
+            "id": "L1",
+            "subscription": "S1",
+            "item": "I1",
+            "at": 1700000050,
+            "type": "regular",
+            "price": "P0",
+            "subtotalMinor": 2000
+          }
+        ],
+        "subscriptionsComplete": true,
+        "activeSubs": [
+          {
+            "customer": "U1",
+            "subscription": "S1",
+            "item": "I1",
+            "price": "P1",
+            "product": "PROD1",
+            "status": "active"
+          }
+        ],
+        "mappingComplete": true,
+        "priceProduct": "PROD1",
+        "attachedFeatures": [
+          "F1"
+        ],
+        "entitlementsComplete": true,
+        "entitlements": [
+          {
+            "customer": "U1",
+            "features": [
+              "F1"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "billing_mismatch_only",
+        "action": "review_billing",
+        "metrics": {
+          "differenceMinor": 0,
+          "priceMatch": false,
+          "entitlementState": "present"
+        }
+      },
+      "why": "Mesmo subtotal não comprova preço correto."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "warning_value_concentration",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "lost",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C1",
+                "created": 1699999500
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W2",
+                "charge": "C2",
+                "created": 1699999400
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "3",
+            "charge": "C3",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W3",
+                "charge": "C3",
+                "created": 1699999200
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "4",
+            "charge": "C4",
+            "opened": 1700000100,
+            "amountMinor": 100,
+            "result": "lost",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "5",
+            "charge": "C5",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W5",
+                "charge": "C5",
+                "created": 1700000100
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "6",
+            "charge": "C6",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W6",
+                "charge": "C6",
+                "created": 1699999800
+              }
+            ],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "warning_lost_value_concentrated",
+        "action": "review_warning_workflow",
+        "metrics": {
+          "nW": 3,
+          "nN": 3,
+          "lostWarningMinor": 900,
+          "lostOtherMinor": 100,
+          "shareOfDisputesWithLead": 0.5,
+          "shareOfLostValueWithLead": 0.9,
+          "gapBps": 4000
+        }
+      },
+      "why": "3/6 com lead suficiente; 900/1000 do valor perdido, diferença 40 pp."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "counter_warning_volume_not_value",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 100,
+            "result": "lost",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C1",
+                "created": 1699999500
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W2",
+                "charge": "C2",
+                "created": 1699999400
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "3",
+            "charge": "C3",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W3",
+                "charge": "C3",
+                "created": 1699999200
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "4",
+            "charge": "C4",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "lost",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "5",
+            "charge": "C5",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W5",
+                "charge": "C5",
+                "created": 1700000100
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "6",
+            "charge": "C6",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W6",
+                "charge": "C6",
+                "created": 1699999800
+              }
+            ],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "not_observed",
+        "reason": "warning_lost_value_not_concentrated",
+        "action": "review_other_segment",
+        "metrics": {
+          "nW": 3,
+          "nN": 3,
+          "lostWarningMinor": 100,
+          "lostOtherMinor": 900,
+          "shareOfDisputesWithLead": 0.5,
+          "shareOfLostValueWithLead": 0.1,
+          "gapBps": -4000
+        }
+      },
+      "why": "Mesma contagem; 100/1000 do valor perdido, diferença −40 pp; revisar outro segmento."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "warning_page_missing",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "lost",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C1",
+                "created": 1699999500
+              }
+            ],
+            "warningsComplete": false
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W2",
+                "charge": "C2",
+                "created": 1699999400
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "3",
+            "charge": "C3",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W3",
+                "charge": "C3",
+                "created": 1699999200
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "4",
+            "charge": "C4",
+            "opened": 1700000100,
+            "amountMinor": 100,
+            "result": "lost",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "5",
+            "charge": "C5",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W5",
+                "charge": "C5",
+                "created": 1700000100
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "6",
+            "charge": "C6",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W6",
+                "charge": "C6",
+                "created": 1699999800
+              }
+            ],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "incomplete_pagination",
+        "action": null
+      },
+      "why": "Sem warning completo não sabemos grupo."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "open_outcome_censoring",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "lost",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C1",
+                "created": 1699999500
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W2",
+                "charge": "C2",
+                "created": 1699999400
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "3",
+            "charge": "C3",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W3",
+                "charge": "C3",
+                "created": 1699999200
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "4",
+            "charge": "C4",
+            "opened": 1700000100,
+            "amountMinor": 100,
+            "result": "open",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "5",
+            "charge": "C5",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W5",
+                "charge": "C5",
+                "created": 1700000100
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "6",
+            "charge": "C6",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W6",
+                "charge": "C6",
+                "created": 1699999800
+              }
+            ],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "undecided_cohort",
+        "action": null
+      },
+      "why": "Perda de caso aberto ainda desconhecida; não classificar carteira inteira."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "lead_boundary_and_simultaneous",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "lost",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C1",
+                "created": 1699999500
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W2",
+                "charge": "C2",
+                "created": 1699999400
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "3",
+            "charge": "C3",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W3",
+                "charge": "C3",
+                "created": 1699999200
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "4",
+            "charge": "C4",
+            "opened": 1700000100,
+            "amountMinor": 100,
+            "result": "lost",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "5",
+            "charge": "C5",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W5",
+                "charge": "C5",
+                "created": 1700000100
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "6",
+            "charge": "C6",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W6",
+                "charge": "C6",
+                "created": 1699999800
+              }
+            ],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "observed",
+        "reason": "warning_lost_value_concentrated",
+        "action": "review_warning_workflow",
+        "metrics": {
+          "nW": 3,
+          "nN": 3
+        },
+        "rows": [
+          {
+            "dispute": "1",
+            "warningCategory": "sufficient"
+          },
+          {
+            "dispute": "5",
+            "warningCategory": "simultaneous"
+          },
+          {
+            "dispute": "6",
+            "warningCategory": "insufficient_lead"
+          }
+        ]
+      },
+      "why": "Exatamente 600 é suficiente, simultâneo 0 e 300 são insuficientes; sem prevenção."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "all_won_zero_loss",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C1",
+                "created": 1699999500
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W2",
+                "charge": "C2",
+                "created": 1699999400
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "3",
+            "charge": "C3",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W3",
+                "charge": "C3",
+                "created": 1699999200
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "4",
+            "charge": "C4",
+            "opened": 1700000100,
+            "amountMinor": 100,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "5",
+            "charge": "C5",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W5",
+                "charge": "C5",
+                "created": 1700000100
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "6",
+            "charge": "C6",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W6",
+                "charge": "C6",
+                "created": 1699999800
+              }
+            ],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "not_observed",
+        "reason": "no_observed_loss",
+        "action": "monitor_no_loss",
+        "metrics": {
+          "lostWarningMinor": 0,
+          "lostOtherMinor": 0,
+          "shareOfLostValueWithLead": null
+        }
+      },
+      "why": "Perda observada zero; share 0/0 null."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "no_comparable_group",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "lost",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "3",
+            "charge": "C3",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "4",
+            "charge": "C4",
+            "opened": 1700000100,
+            "amountMinor": 100,
+            "result": "lost",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "5",
+            "charge": "C5",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "6",
+            "charge": "C6",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "insufficient_group_population",
+        "action": null
+      },
+      "why": "Sem grupo com lead suficiente não há comparação de foco."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "warning_wrong_charge",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "policy": {
+          "leadSeconds": 600,
+          "minimumDecidedPerGroup": 3,
+          "concentrationGapBps": 2000,
+          "minLostMinor": 100
+        },
+        "disputesComplete": true,
+        "disputes": [
+          {
+            "id": "1",
+            "charge": "C1",
+            "opened": 1700000100,
+            "amountMinor": 900,
+            "result": "lost",
+            "warnings": [
+              {
+                "id": "W1",
+                "charge": "C999",
+                "created": 1700000000
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "2",
+            "charge": "C2",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W2",
+                "charge": "C2",
+                "created": 1699999400
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "3",
+            "charge": "C3",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W3",
+                "charge": "C3",
+                "created": 1699999200
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "4",
+            "charge": "C4",
+            "opened": 1700000100,
+            "amountMinor": 100,
+            "result": "lost",
+            "warnings": [],
+            "warningsComplete": true
+          },
+          {
+            "id": "5",
+            "charge": "C5",
+            "opened": 1700000100,
+            "amountMinor": 200,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W5",
+                "charge": "C5",
+                "created": 1700000100
+              }
+            ],
+            "warningsComplete": true
+          },
+          {
+            "id": "6",
+            "charge": "C6",
+            "opened": 1700000100,
+            "amountMinor": 300,
+            "result": "won",
+            "warnings": [
+              {
+                "id": "W6",
+                "charge": "C6",
+                "created": 1699999800
+              }
+            ],
+            "warningsComplete": true
+          }
+        ]
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "scope_mismatch",
+        "action": null
+      },
+      "why": "Warning deve ter exatamente a charge da disputa."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "common_missing_scope",
+      "input": {
+        "scope": null
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "missing_scope",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "common_invalid_window",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000000,
+          "observedAt": 1700000500
+        }
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "invalid_window",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "common_mode_mismatch",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        }
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "scope_mismatch",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "common_access_denied",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "access_denied"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "access_denied",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "common_rate_limited",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "rate_limited"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "rate_limited",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "common_timeout",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "timeout"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "timeout",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "common_stale",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "stale_data",
+          "collectedThrough": 1700000100,
+          "usedAt": 1700000501,
+          "maxAgeSeconds": 300
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "stale_data",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "common_conflict",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "conflicting_evidence"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "conflicting_evidence",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-10",
+      "scenario": "common_row_limit",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "read_limit"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "read_limit",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "common_missing_scope",
+      "input": {
+        "scope": null
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "missing_scope",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "common_invalid_window",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000000,
+          "observedAt": 1700000500
+        }
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "invalid_window",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "common_mode_mismatch",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        }
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "scope_mismatch",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "common_access_denied",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "access_denied"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "access_denied",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "common_rate_limited",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "rate_limited"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "rate_limited",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "common_timeout",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "timeout"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "timeout",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "common_stale",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "stale_data",
+          "collectedThrough": 1700000100,
+          "usedAt": 1700000501,
+          "maxAgeSeconds": 300
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "stale_data",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "common_conflict",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "conflicting_evidence"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "conflicting_evidence",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-01",
+      "scenario": "common_row_limit",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "read_limit"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "read_limit",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "common_missing_scope",
+      "input": {
+        "scope": null
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "missing_scope",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "common_invalid_window",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000000,
+          "observedAt": 1700000500
+        }
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "invalid_window",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "common_mode_mismatch",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        }
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "scope_mismatch",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "common_access_denied",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "access_denied"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "access_denied",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "common_rate_limited",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "rate_limited"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "rate_limited",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "common_timeout",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "timeout"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "timeout",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "common_stale",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "stale_data",
+          "collectedThrough": 1700000100,
+          "usedAt": 1700000501,
+          "maxAgeSeconds": 300
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "stale_data",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "common_conflict",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "conflicting_evidence"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "conflicting_evidence",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-06",
+      "scenario": "common_row_limit",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "read_limit"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "read_limit",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "common_missing_scope",
+      "input": {
+        "scope": null
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "missing_scope",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "common_invalid_window",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000000,
+          "observedAt": 1700000500
+        }
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "invalid_window",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "common_mode_mismatch",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "production",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        }
+      },
+      "expected": {
+        "state": "invalid",
+        "reason": "scope_mismatch",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "common_access_denied",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "access_denied"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "access_denied",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "common_rate_limited",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "rate_limited"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "rate_limited",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "common_timeout",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "timeout"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "timeout",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "common_stale",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "stale_data",
+          "collectedThrough": 1700000100,
+          "usedAt": 1700000501,
+          "maxAgeSeconds": 300
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "stale_data",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "common_conflict",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "conflicting_evidence"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "conflicting_evidence",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    },
+    {
+      "candidate": "REV-04",
+      "scenario": "common_row_limit",
+      "input": {
+        "scope": {
+          "service": "checkout",
+          "environment": "test",
+          "accountAlias": "shop",
+          "live": false,
+          "currency": "usd",
+          "selection": "accountWide",
+          "start": 1700000000,
+          "end": 1700000200,
+          "observedAt": 1700000500
+        },
+        "requiredSource": {
+          "status": "read_limit"
+        }
+      },
+      "expected": {
+        "state": "inconclusive",
+        "reason": "read_limit",
+        "action": null
+      },
+      "why": "Gate de admissão/coleta comum: não usar ausência ou falha como zero, não ampliar escopo, não produzir ação."
+    }
+  ]
+}
