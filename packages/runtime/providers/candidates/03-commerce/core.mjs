@@ -83,7 +83,7 @@ function eventReport(provider, o, rows, coverage) {
 }
 function rowId(provider,r) {
   const id=provider==="salesforce"?r.Id:r.id;
-  check((typeof id==="string"||count(id))&&alias(String(id))); return String(id);
+  check((typeof id==="string"||count(id))&&(alias(String(id))||provider==="shopify"&&/^gid:\/\/shopify\/Order\/\d{1,20}$/.test(String(id)))); return String(id);
 }
 function state(provider,r,o) {
   if(provider==="hubspot") {
@@ -101,6 +101,7 @@ function state(provider,r,o) {
     const ids=r.payments.map(p=>p.payment_attempt_id);
     check(ids.every(alias)&&unique(ids),"conflicting_evidence");
     const attempts=r.payments.map(p=>({status:p.status,created:isoSeconds(p.created_at),captured:p.captured_at==null?null:isoSeconds(p.captured_at)}));
+    check(attempts.every(p=>typeof p.status==="string"&&(p.status!=="captured"||p.captured!==null)));
     check(attempts.every(p=>p.created<o.asOf&&(p.captured===null||p.captured<o.asOf&&p.captured>=p.created)),"scope_mismatch");
     const paid=attempts.some(p=>p.status==="captured");
     const failed=attempts.some(p=>p.status==="error"||p.status==="dropped");
@@ -133,7 +134,9 @@ function stateReport(provider,o,rows,coverage) {
     const id=rowId(provider,r);
     check(wanted.has(id),"scope_mismatch");
     const s=state(provider,r,o);
-    if(records.has(id)) { check(records.get(id)===s,"conflicting_evidence"); duplicates++; continue; }
+    // A second snapshot with the same ID is not another attempt. Refuse it
+    // even if the coarse state agrees (amount/timing may differ).
+    if(records.has(id)) { fail("conflicting_evidence"); }
     records.set(id,s);
   }
   let missing=0, paid=0, failedOnly=0, mixed=0, pending=0, other=0, wonWithoutPaid=0, paidOpen=0, stateUnknown=0;
@@ -155,7 +158,7 @@ function stateReport(provider,o,rows,coverage) {
     if(ss.includes("open")&&u.reference==="paid") paidOpen++;
     evidence.push({alias:u.alias,states:ss,reference:u.reference});
   }
-  const complete=coverage==="complete"&&!missing&&!stateUnknown;
+  const complete=coverage==="complete"&&o.units.length>0&&!missing&&!stateUnknown;
   return {kind:relationships.includes(provider)?"relationship":"payment_states",coverage:complete?"complete":"partial",
     duplicates,missing,paid,failedOnly,mixed,pending,other,wonWithoutPaid,paidOpen,stateUnknown,evidence,
     decision:!complete?"inconclusive":relationships.includes(provider)?
@@ -184,7 +187,7 @@ function gaReport(o,rows,coverage) {
       referencePaid:units.filter(u=>u.reference==="paid").length,
       unknown:units.filter(u=>u.reference==="unknown").length};
   });
-  const complete=coverage==="complete"&&o.units.length>0&&!periods.some(p=>p.unknown);
+  const complete=coverage==="complete"&&o.utcAttested===true&&o.units.length>0&&!periods.some(p=>p.unknown);
   return {kind:"event_volume",coverage:complete?"complete":"partial",periods,
     decision:!complete?"inconclusive":periods.some(p=>p.eventsCompleted!==p.referencePaid)?"review_event_volume_not_conversion":"counts_match_not_identity"};
 }
@@ -200,7 +203,8 @@ export function analyze(provider,o,rows,coverage) {
 // orders, one provider object per order, face value fully paid, no refunds/disputes.
 // This is a snapshot of creation cohorts, NOT capture-date revenue or settlement.
 export function portable(provider,o,rows,coverage) {
-  check(["stripe","abacatepay"].includes(provider)&&Array.isArray(rows)&&rows.length<=128);
+  check(["stripe","abacatepay"].includes(provider)&&["complete","partial","absent"].includes(coverage)&&Array.isArray(rows)&&rows.length<=128);
+  if(coverage==="absent") check(rows.length===0);
   const key=new Map(), wanted=new Set(o.units.flatMap(u=>u.ids));
   for(const r of rows) {
     const id=rowId(provider,r);
