@@ -1,0 +1,26 @@
+{
+  "scope": "synthetic-shop",
+  "environment": "production",
+  "route": "checkout",
+  "before": [
+    1700000100,
+    1700000220
+  ],
+  "after": [
+    1700000220,
+    1700000340
+  ],
+  "asOf": 1700000400,
+  "live": false,
+  "provider": "github",
+  "coverage": "complete",
+  "rows": [
+    {
+      "id": "s1",
+      "environment": "production",
+      "created_at": "2023-11-14T22:17:08Z",
+      "state": "success",
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

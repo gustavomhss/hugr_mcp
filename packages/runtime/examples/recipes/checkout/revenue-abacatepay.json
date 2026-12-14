@@ -1,0 +1,39 @@
+{
+  "scope": "synthetic-shop",
+  "environment": "production",
+  "route": "checkout",
+  "before": [
+    1700000100,
+    1700000220
+  ],
+  "after": [
+    1700000220,
+    1700000340
+  ],
+  "asOf": 1700000400,
+  "live": false,
+  "provider": "abacatepay",
+  "coverage": "complete",
+  "rows": [
+    {
+      "id": "bill_A",
+      "externalId": "order-A",
+      "createdAt": "2023-11-14T22:15:10Z",
+      "devMode": true,
+      "status": "PAID",
+      "amount": 145000,
+      "paidAmount": 145000,
+      "customerFee": null
+    },
+    {
+      "id": "bill_B",
+      "externalId": "order-B",
+      "createdAt": "2023-11-14T22:17:18Z",
+      "devMode": true,
+      "status": "PAID",
+      "amount": 98000,
+      "paidAmount": 98000,
+      "customerFee": null
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 # Set up HuGR MCP by question
 
-Start in a terminal with Node.js 22.12+, `npx` and a private directory. Choose a new absolute filename for each run. This command downloads v1.1.0 from GitHub Releases. You can also [verify and extract the package](experimental-package-readme.md#obtain-and-verify-the-package) and run its launcher with the same arguments.
+Start in a terminal with Node.js 22.12+, `npx` and a private directory. Choose a new absolute filename for each run. This command downloads v1.3.0 from GitHub Releases. You can also [verify and extract the package](experimental-package-readme.md#obtain-and-verify-the-package) and run its launcher with the same arguments.
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.1.0/hugr-mcp-1.1.0.tgz hugr-mcp --init "$HOME/.hugr-mcp/case.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.3.0/hugr-mcp-1.3.0.tgz hugr-mcp --init "$HOME/.hugr-mcp/case.json"
 ```
 
 **Never enter credentials in the wizard or chat.** Setup validates locally and prints only MCP client JSON to stdout. Prompts and required environment variable names go to stderr. The private file can contain resource identifiers and observations. The wizard creates it with mode `0600`, refuses overwrites and limits it to 1 MiB.
@@ -17,7 +17,7 @@ A durable installation or extracted package prints absolute paths to Node and th
 2. Review the plan in the same terminal. Look for six entries in `questions` and `providerAccess` set to `not_checked`. The Cloudflare source in `collection` reads local monitor observations.
 
 ```sh
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.1.0/hugr-mcp-1.1.0.tgz hugr-mcp --investigation-plan "$HOME/.hugr-mcp/case.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.3.0/hugr-mcp-1.3.0.tgz hugr-mcp --investigation-plan "$HOME/.hugr-mcp/case.json"
 ```
 
 3. For clients using `mcpServers`, merge the printed `hugr` entry into your existing configuration. Keep other servers intact. Use the wizard's actual absolute path in place of the example path below. For other formats, see [MCP client setup](clients.md).
@@ -30,7 +30,7 @@ npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/rel
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.1.0/hugr-mcp-1.1.0.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.3.0/hugr-mcp-1.3.0.tgz",
         "hugr-mcp",
         "--investigate",
         "/absolute/private/case.json"

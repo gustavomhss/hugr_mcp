@@ -1,0 +1,63 @@
+{
+  "account": "aws-demo-account",
+  "resource": "aws-demo-resource",
+  "currency": "USD",
+  "provider": "aws",
+  "focusVersion": "1.0",
+  "basis": "BilledCost",
+  "periods": {
+    "before": {
+      "window": [
+        1704067200,
+        1704153600
+      ],
+      "exportId": "focus-aws-before",
+      "coverage": "complete",
+      "records": [
+        {
+          "recordId": "focus-aws-before-0",
+          "BillingAccountId": "aws-demo-account",
+          "ResourceId": "aws-demo-resource",
+          "BillingCurrency": "USD",
+          "ChargePeriodStart": 1704067200,
+          "ChargePeriodEnd": 1704110400,
+          "ChargeCategory": "Usage",
+          "ChargeClass": null,
+          "BilledCost": "90.00"
+        },
+        {
+          "recordId": "focus-aws-before-1",
+          "BillingAccountId": "aws-demo-account",
+          "ResourceId": "aws-demo-resource",
+          "BillingCurrency": "USD",
+          "ChargePeriodStart": 1704110400,
+          "ChargePeriodEnd": 1704153600,
+          "ChargeCategory": "Usage",
+          "ChargeClass": null,
+          "BilledCost": "30.25"
+        }
+      ]
+    },
+    "after": {
+      "window": [
+        1704153600,
+        1704240000
+      ],
+      "exportId": "focus-aws-after",
+      "coverage": "complete",
+      "records": [
+        {
+          "recordId": "focus-aws-after-0",
+          "BillingAccountId": "aws-demo-account",
+          "ResourceId": "aws-demo-resource",
+          "BillingCurrency": "USD",
+          "ChargePeriodStart": 1704153600,
+          "ChargePeriodEnd": 1704240000,
+          "ChargeCategory": "Usage",
+          "ChargeClass": null,
+          "BilledCost": "104.125"
+        }
+      ]
+    }
+  }
+}

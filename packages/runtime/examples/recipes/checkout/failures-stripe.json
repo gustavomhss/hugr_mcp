@@ -1,0 +1,299 @@
+{
+  "scope": "synthetic-shop",
+  "environment": "production",
+  "route": "checkout",
+  "before": [
+    1700000100,
+    1700000220
+  ],
+  "after": [
+    1700000220,
+    1700000340
+  ],
+  "asOf": 1700000400,
+  "live": false,
+  "provider": "stripe",
+  "coverage": "complete",
+  "rows": [
+    {
+      "id": "attempt0",
+      "created": 1700000103,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt1",
+      "created": 1700000109,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt2",
+      "created": 1700000115,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt3",
+      "created": 1700000121,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt4",
+      "created": 1700000127,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt5",
+      "created": 1700000133,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt6",
+      "created": 1700000139,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt7",
+      "created": 1700000145,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt8",
+      "created": 1700000151,
+      "object": "charge",
+      "livemode": false,
+      "status": "failed"
+    },
+    {
+      "id": "attempt9",
+      "created": 1700000157,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt10",
+      "created": 1700000163,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt11",
+      "created": 1700000169,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt12",
+      "created": 1700000175,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt13",
+      "created": 1700000181,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt14",
+      "created": 1700000187,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt15",
+      "created": 1700000193,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt16",
+      "created": 1700000199,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt17",
+      "created": 1700000205,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt18",
+      "created": 1700000211,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt19",
+      "created": 1700000217,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt20",
+      "created": 1700000223,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt21",
+      "created": 1700000229,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt22",
+      "created": 1700000235,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt23",
+      "created": 1700000241,
+      "object": "charge",
+      "livemode": false,
+      "status": "failed"
+    },
+    {
+      "id": "attempt24",
+      "created": 1700000247,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt25",
+      "created": 1700000253,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt26",
+      "created": 1700000259,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt27",
+      "created": 1700000265,
+      "object": "charge",
+      "livemode": false,
+      "status": "failed"
+    },
+    {
+      "id": "attempt28",
+      "created": 1700000271,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt29",
+      "created": 1700000277,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt30",
+      "created": 1700000283,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt31",
+      "created": 1700000289,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt32",
+      "created": 1700000295,
+      "object": "charge",
+      "livemode": false,
+      "status": "failed"
+    },
+    {
+      "id": "attempt33",
+      "created": 1700000301,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt34",
+      "created": 1700000307,
+      "object": "charge",
+      "livemode": false,
+      "status": "failed"
+    },
+    {
+      "id": "attempt35",
+      "created": 1700000313,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt36",
+      "created": 1700000319,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt37",
+      "created": 1700000325,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt38",
+      "created": 1700000331,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    },
+    {
+      "id": "attempt39",
+      "created": 1700000337,
+      "object": "charge",
+      "livemode": false,
+      "status": "succeeded"
+    }
+  ]
+}
