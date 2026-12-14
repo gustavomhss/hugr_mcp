@@ -73,36 +73,51 @@ export function histogram(bounds,counts,q=0.95) {
 // Rows from separately authorized sources. Ledger is authoritative only for its
 // own charge universe. Gateway and trace totals are retained, never added to it.
 export function reconcileAI(o,rows) {
-  requireThat(Array.isArray(rows)&&rows.length<=256);
+  requireThat(Array.isArray(rows)&&rows.length<=128&&natural(o.start)&&natural(o.end)&&o.start<o.end);
   const unique=new Map();let duplicates=0,conflicts=0;
   for(const r of rows) {
-    requireThat(r.scope===o.scope&&r.start>=o.start&&r.end<=o.end&&r.start<r.end,"scope_mismatch");
+    requireThat(r.scope===o.scope&&natural(r.start)&&natural(r.end)&&r.start>=o.start&&r.end<=o.end&&r.start<r.end,"scope_mismatch");
     requireThat(["provider","gateway","trace","estimate"].includes(r.layer)&&
       ["usage","cost"].includes(r.kind)&&typeof r.id==="string"&&r.id.length<=128&&
-      finite(r.value)&&r.value>=0&&typeof r.unit==="string");
-    const key=JSON.stringify([r.layer,r.kind,r.id]);
+      finite(r.value)&&["USD","token","request"].includes(r.unit));
+    requireThat(r.kind==="cost"?r.unit==="USD":r.unit!=="USD"&&natural(r.value));
+    requireThat(typeof r.billed==="boolean"&&(!r.billed||r.layer==="provider"&&r.kind==="cost"));
+    const key=JSON.stringify([r.layer,r.kind,r.unit,r.id]);
     const old=unique.get(key);
-    if(old){if(JSON.stringify(old)===JSON.stringify(r))duplicates++;else conflicts++;continue;}
+    if(old){
+      if(["start","end","value","billed"].every(k=>old[k]===r[k]))duplicates++;
+      else conflicts++;
+      continue;
+    }
     unique.set(key,r);
   }
   const data=[...unique.values()];
-  const ledger=data.filter(r=>r.layer==="provider"&&r.kind==="cost"&&r.unit==="USD"&&r.start===o.start&&r.end===o.end);
-  // Exactly one host-attested non-overlapping billed universe: multiple rows
-  // must be disjoint dimensions of the same source, not alternate ledgers.
+  const ledger=data.filter(r=>r.billed&&r.start===o.start&&r.end===o.end);
+  // Only the explicitly selected authoritative, complete invoice universe.
+  // Do not add provider reports, gateway costs, or calculated trace prices.
   const good=ledger.length===1&&o.costComplete&&ledger[0].id===o.ledgerId&&!conflicts;
-  const byLayer=["provider","gateway","trace","estimate"].map(layer=>{
-    const rs=data.filter(r=>r.layer===layer);
-    const groups=new Map();
-    for(const r of rs){
-      const key=JSON.stringify([r.kind,r.unit,r.start,r.end]);
-      groups.set(key,(groups.get(key)??0)+r.value);
-    }
-    return {layer,rows:rs.length,totals:[...groups].map(([k,value])=>{const [kind,unit,start,end]=JSON.parse(k);return {kind,unit,start,end,value};})};
-  });
+  const byLayer=["provider","gateway","trace","estimate"].map(layer=>({
+    layer,rows:data.filter(r=>r.layer===layer).map(({id,kind,unit,start,end,value,billed})=>({id,kind,unit,start,end,value,billed}))
+  }));
+  // IDs in this input are host-verified correlation aliases, not model names
+  // or raw trace IDs. Only exact same-unit, same-window request records join.
+  // Usage is retained separately when an aggregate or missing alias cannot join.
+  const gateway=data.filter(r=>r.layer==="gateway"&&r.kind==="usage"&&r.unit==="token");
+  const trace=data.filter(r=>r.layer==="trace"&&r.kind==="usage"&&r.unit==="token");
+  const traceById=new Map(trace.map(r=>[r.id,r]));
+  let matched=0,tokenMismatch=0,windowMismatch=0;
+  const joined=new Set();
+  for(const g of gateway){
+    const t=traceById.get(g.id);if(!t)continue;
+    if(g.start!==t.start||g.end!==t.end){windowMismatch++;continue;}
+    matched++;joined.add(t.id);if(g.value!==t.value)tokenMismatch++;
+  }
   const usd=good?ledger[0].value:null;
   const costPerWork=usd!==null&&o.workComplete&&natural(o.work)&&o.work>0?usd/o.work:null;
   return {scope:o.scope,window:[o.start,o.end],duplicates,conflicts,byLayer,billedUSD:usd,
-    costPerWork,work:o.work,decision:conflicts?"conflict":costPerWork===null?"inconclusive":"matched_ledger",
+    costPerWork,work:o.work,matched,tokenMismatch,windowMismatch,
+    unmatchedGateway:gateway.length-matched,unmatchedTrace:trace.length-joined.size,
+    decision:conflicts?"conflict":costPerWork===null?"inconclusive":"matched_ledger",
     limitations:["layers_not_additive","no_customer_attribution","trace_count_not_invoice"]};
 }
 export function costChange(a,b) {
