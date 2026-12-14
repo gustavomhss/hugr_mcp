@@ -174,6 +174,10 @@ For an MCP client, set its working directory to `packages/runtime`, command to `
 
 Version 1 supports 2–8 named inputs and 1–8 steps. Each step uses source roles directly. No arbitrary expressions, step chaining or widening access from a recipe. One profile per selection. The launcher caps each recipe and host at 32 KiB and each evidence file at 1 MiB. It rejects ambiguous JSON members and incomplete bindings. The existing 20,000-byte observation limit applies. A tool name or a compatible JSON shape alone cannot establish accounting, population or timing equivalence.
 
+## Revenue investigations (separate opt-in source path)
+
+The [four Revenue Smart Queries](01-revenue/IMPLEMENTATION.md) use the existing investigation launcher with `kind: "revenue"`, rather than the portable Studio recipe compiler. They cover dispute/refund review, card-decline mix and recovery, billing/entitlement migration, and early-warning loss concentration. Implemented and merged in PR #91, with offline provider simulation and extracted-package MCP qualification. They are not part of the published v1.1.0 archive or promoted into the stable diagnostic catalog. See the [qualification receipt](01-revenue/IMPLEMENTATION.md#qualification-receipt--merged-2026-12-14).
+
 ## Contribute a question
 
 Exchange opens a public GitHub proposal form with empty prompts. Review your text before posting. It never submits a proposal automatically. For an implementation pull request, submit a recipe, a separate synthetic host and small synthetic fixtures, plus the expected answer, a counterexample and a missing-data case. Explain the decision and which change in evidence reverses it. Link any additional capability to the [qualification standard](../tool-standard.md). Test through the checkout and MCP with the commands below. No community registry or automatic execution of downloaded recipes is enabled.
