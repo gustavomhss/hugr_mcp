@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {analyze,portable,validateSelection} from "./core.mjs";
-import {collectRows} from "./reads.mjs";
+import {collectRows,decodeEventExport} from "./reads.mjs";
 import {analyticsFixture,paymentFixture,relationshipFixture,gaFixture,portableFixture,local,start,split,end,asOf,ts,event,unit,options} from "./fixtures.mjs";
 for(const provider of ["posthog","mixpanel","amplitude"]){
  test(provider+" cohort decision, duplicate and missing instrumentation",()=>{
@@ -130,4 +130,45 @@ test("equal-age cutoff rejects unequal reference maturity and excludes late comp
  assert.equal(analyze("posthog",o,rows,"complete").missingCompletion,1);
  o.units[0].referenceAt+=1;
  assert.throws(()=>analyze("posthog",o,rows,"complete"),/invalid_config/);
+});
+
+test("Mixpanel API export fixed selected scope, timestamp unit, sanitized JSONL and limit",async()=>{
+ const {o,rows}=analyticsFixture("mixpanel");o.source="api";o.project="123";o.utcAttested=true;
+ const io={scope:o.scope,now:o.asOf,provider:"mixpanel",getText:async(path,q)=>{
+  assert.equal(path,"/api/2.0/export");
+  assert.equal(q.project_id,"123");assert.equal(q.time_in_ms,"false");
+  assert.equal(q.limit,"1001");assert.ok(q.where.includes('properties["checkout_id"] == "a"'));
+  return rows.map(r=>JSON.stringify({...r,properties:{...r.properties,irrelevant:"private fixture"}})).join("\n");
+ }};
+ const r=await collectRows("mixpanel",o,io);
+ assert.equal(r.coverage,"complete");assert.deepEqual(r.rows,rows);
+ io.getText=async()=>JSON.stringify({...rows[0],properties:{...rows[0].properties,checkout_id:"foreign"}});
+ await assert.rejects(()=>collectRows("mixpanel",o,io),/scope_mismatch/);
+ io.getText=async()=>Array.from({length:1001},()=>JSON.stringify(rows[0])).join("\n");
+ assert.equal((await collectRows("mixpanel",o,io)).coverage,"partial");
+});
+test("Amplitude selected JSONL export and incomplete upload coverage",async()=>{
+ const {o,rows}=analyticsFixture("amplitude");
+ const io=local("amplitude",o,rows);
+ delete io.snapshot.rows;
+ io.snapshot.jsonl=rows.map(r=>JSON.stringify({...r,device_id:"private fixture"})).join("\n");
+ io.snapshot.coverage="partial";
+ const r=await collectRows("amplitude",o,io);
+ assert.deepEqual(r.rows,rows);assert.equal(r.coverage,"partial");
+ assert.equal(analyze("amplitude",o,r.rows,r.coverage).paidDelta,null);
+ io.snapshot.jsonl="{";
+ await assert.rejects(()=>collectRows("amplitude",o,io),/invalid_response/);
+});
+test("support accepts metadata only; ticket content fails closed",async()=>{
+ for(const p of ["intercom","zendesk"]){
+  const {o,rows}=relationshipFixture(p);
+  const io=local(p,o,rows);
+  assert.equal((await collectRows(p,o,io)).coverage,"complete");
+  io.snapshot.rows=[{...rows[0],description:"private fixture"}];
+  await assert.rejects(()=>collectRows(p,o,io),/invalid_response/);
+ }
+});
+test("export input has a hard byte budget",()=>{
+ const {o}=analyticsFixture("mixpanel");
+ assert.throws(()=>decodeEventExport("mixpanel","x".repeat(2097153),o),/invalid_response/);
 });
