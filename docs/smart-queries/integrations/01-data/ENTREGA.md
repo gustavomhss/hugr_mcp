@@ -1,9 +1,6 @@
 # Entrega — candidatos de dados e composição declarativa
 
-Status: **experimental, sem promoção, sem validação em conta real**. Base da sessão
-`1123b0123fd41ce4ee1798e5abaea29fbbd2ed1c`. Nenhuma alteração no catálogo,
-workflow, dependências de produção, launcher ou manifests. O diretório
-`packages/runtime/providers/candidates/01-data/` é o único lugar com código.
+Status: **candidatos experimentais incorporados à main, qualificação sintética concluída, sem promoção ao catálogo estável ou validação em conta real**. Base histórica da sessão `1123b0123fd41ce4ee1798e5abaea29fbbd2ed1c`. Implementação no [PR #87](https://github.com/gustavomhss/hugr_mcp/pull/87), qualificação no [PR #92](https://github.com/gustavomhss/hugr_mcp/pull/92). A lane `.github/workflows/sq-data-qualification.yml` foi adicionada com autorização posterior. Nenhuma alteração do catálogo, dependências de produção, launcher ou manifests foi feita nesses dois PRs. A evolução posterior do Studio é indicada abaixo; ver [QUALIFICACAO.md](QUALIFICACAO.md) para a identidade do checkout e os recibos. O código dos candidatos reside em `packages/runtime/providers/candidates/01-data/`.
 
 ## Decisão que a ferramenta ajuda a tomar
 
@@ -37,31 +34,29 @@ calendários distintos não são equivalentes.
 ## Matriz de implementação
 
 Todos os alvos têm caminho de coleta concreto com contratos estritos e
-projeção comum, não catálogo de endpoints. "Mock" abaixo significa a
-superfície de driver/operação exercitada pelas fixtures; não é homologação do SDK,
-serviço ou permissões em conta. Consulte os recibos de execução separadamente.
+projeção comum, não catálogo de endpoints. Todos os 12 caminhos foram exercitados com fixtures; a coluna de permissões indica também o nível adicional de execução comprovado na lane Linux. Nenhuma execução em conta real foi autorizada. Para BigQuery e Snowflake, fixtures são a fronteira de teste deliberada.
 
 | Alvo | Leitura e modo | Fonte oficial / implementação | Permissões e limitações |
 |---|---|---|---|
-| PostgreSQL | Direto: pg.Client.query com texto fixo, binds $1–$4, ANY e LIMIT 129. | [node-postgres queries](https://node-postgres.com/features/queries) | SELECT na view hugr_cohort_evidence no schema isolado; role read-only e statement_timeout <= 10s; cliente pg fornecido pelo host. Mock; sem execução em servidor SQL nesta rodada. |
-| MySQL | Direto: mysql2 promise execute, binds fixos e LIMIT 129. | [mysql2 prepared statements](https://sidorares.github.io/node-mysql2/docs/documentation/prepared-statements) | SELECT na view no database selecionado, read-only, MAX_EXECUTION_TIME e timeout da conexão. Mock; sem servidor SQL. |
-| REST | Direto: GET registrado cohortEvidence, parâmetros fixos e cursor opaco. | [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch) | Endpoint HTTPS de host autorizado; token somente leitura, sem redirect. Contrato de endpoint específico, não API universal. Mock de Response e paginação. |
-| GraphQL | Direto: query CohortEvidence fixa, variáveis, paginação. | [GraphQL response](https://graphql.org/learn/response/) e [pagination](https://graphql.org/learn/pagination/) | Endpoint/schema explicitamente selecionado, autorização de leitura; sem mutation ou documento livre. Int epoch até 2038; qualquer errors impede conclusão. Mock de Response. |
+| PostgreSQL | Direto: pg.Client.query com texto fixo, binds $1–$4, ANY e LIMIT 129. | [node-postgres queries](https://node-postgres.com/features/queries) | SELECT na view hugr_cohort_evidence no schema isolado; role read-only e statement_timeout <= 10s; cliente pg fornecido pelo host. Driver e PostgreSQL 16 descartável aprovados: consulta, escopo, role SELECT e recusa de escrita. |
+| MySQL | Direto: mysql2 promise execute, binds fixos e LIMIT 129. | [mysql2 prepared statements](https://sidorares.github.io/node-mysql2/docs/documentation/prepared-statements) | SELECT na view no database selecionado, read-only, MAX_EXECUTION_TIME e timeout da conexão. Driver e MySQL 8.4 descartável aprovados: consulta, escopo, role SELECT e recusa de escrita, com chave pública confiável. |
+| REST | Direto: GET registrado cohortEvidence, parâmetros fixos e cursor opaco. | [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch) | Endpoint HTTPS de host autorizado; token somente leitura, sem redirect. Contrato de endpoint específico, não API universal. Mock e fetch HTTPS real em loopback aprovados, incluindo paginação e recusa de redirect. |
+| GraphQL | Direto: query CohortEvidence fixa, variáveis, paginação. | [GraphQL response](https://graphql.org/learn/response/) e [pagination](https://graphql.org/learn/pagination/) | Endpoint/schema explicitamente selecionado, autorização de leitura; sem mutation ou documento livre. Int epoch até 2038; qualquer errors impede conclusão. Mock e HTTPS real em loopback aprovados, incluindo paginação. |
 | CSV | Local: leitor separado, cabeçalho fixo, aspas, CRLF/LF, denominador vazio = null. | [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180.html) | Arquivo/bytes preselecionados pelo host, UTF-8; subconjunto restrito, IDs não sensíveis. Fixture textual e caminho local. |
 | JSON | Local: array estrito, nomes de campos repetidos rejeitados. | [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html) | Arquivo/bytes host, sem JSONPath ou caminhos de cliente. Fixture textual e caminho local. |
-| Parquet | Local: magic, schema, cursor de seis colunas e close; leitor distinto. | [Apache Parquet format](https://parquet.apache.org/docs/file-format/), [parquetjs-lite reader](https://github.com/ThiagoAnunciacao/parquetjs-lite) | Driver MIT opcional parquetjs-lite. Host deve isolar decodificador em processo com memória/CPU limitadas; bytes comprimidos não limitam alocação interna. Mock de cursor explicitamente NÃO é binário real; teste adicional gera binário com driver instalado. |
-| S3 | Direto: GetObjectCommand com Bucket/Key/VersionId fixados, versão verificada, stream para CSV/JSON/Parquet. | [AWS SDK v3 GetObject](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/client/s3/command/GetObjectCommand/) | s3:GetObjectVersion para objeto autorizado, KMS decrypt apenas quando necessário, sem listagem. Driver opcional @aws-sdk/client-s3. Custos explícitos e guard do host; fixture de transporte. |
+| Parquet | Local: magic, schema, cursor de seis colunas e close; leitor distinto. | [Apache Parquet format](https://parquet.apache.org/docs/file-format/), [parquetjs-lite reader](https://github.com/ThiagoAnunciacao/parquetjs-lite) | Driver MIT opcional parquetjs-lite. Host deve isolar decodificador em processo com memória/CPU limitadas; bytes comprimidos não limitam alocação interna. Mock de cursor e round-trip de arquivo Parquet binário com driver real aprovados. |
+| S3 | Direto: GetObjectCommand com Bucket/Key/VersionId fixados, versão verificada, stream para CSV/JSON/Parquet. | [AWS SDK v3 GetObject](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/client/s3/command/GetObjectCommand/) | s3:GetObjectVersion para objeto autorizado, KMS decrypt apenas quando necessário, sem listagem. Driver opcional @aws-sdk/client-s3. Custos explícitos e guard do host; SDK real contra endpoint HTTP sintético em loopback aprovado. Não é um bucket AWS real. |
 | BigQuery | Direto: createQueryJob, GoogleSQL com parâmetros, maximumBytesBilled, jobTimeoutMs, getQueryResults sem auto-pagination. | [Node client](https://cloud.google.com/nodejs/docs/reference/bigquery/latest/bigquery/bigquery), [getQueryResults](https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/jobs/getQueryResults) | Job user no projeto e leitura apenas na view selecionada, defaultDataset/location host; cliente @google-cloud/bigquery; próxima página torna parcial; cancel best-effort. Fixture somente. |
 | Snowflake | Direto: execute com binds fixos, aliases normalizados e LIMIT 129. | [Node execute](https://docs.snowflake.com/en/developer-guide/node-js/nodejs-driver-execute), [cost controls](https://docs.snowflake.com/en/user-guide/cost-controlling-controls) | Role SELECT/USAGE limitado ao warehouse/database/schema/view, statement/queue timeout e resource monitor do host; snowflake-sdk. Cancel best-effort, custo por query não garantido pelo monitor; fixture somente. |
-| ClickHouse | Direto: query com query_params, JSONEachRow, readonly, max_execution_time, max_bytes_to_read e overflow throw. | [JS client](https://clickhouse.com/docs/integrations/language-clients/js/index) | SELECT em view/database fixos, role read-only, cliente @clickhouse/client; maxScanBytes obrigatório e aprovação de custo se metered. Fixture somente. |
-| MongoDB | Direto: collection.find com filtro de scope/tempo/coortes, projection, limit e maxTimeMS, cursor close. | [Node find](https://www.mongodb.com/docs/drivers/node/current/crud/query/retrieve/), [cursor](https://www.mongodb.com/docs/drivers/node/current/crud/query/cursor/) | find na coleção/view previamente selecionada, role de leitura; driver mongodb com suporte ao signal. Fixture somente. |
+| ClickHouse | Direto: query com query_params, JSONEachRow, readonly, max_execution_time, max_bytes_to_read e overflow throw. | [JS client](https://clickhouse.com/docs/integrations/language-clients/js/index) | SELECT em view/database fixos, role read-only, cliente @clickhouse/client; maxScanBytes obrigatório e aprovação de custo se metered. Driver e ClickHouse 24.8 descartável aprovados, com grant SELECT e recusa de escrita. |
+| MongoDB | Direto: collection.find com filtro de scope/tempo/coortes, projection, limit e maxTimeMS, cursor close. | [Node find](https://www.mongodb.com/docs/drivers/node/current/crud/query/retrieve/), [cursor](https://www.mongodb.com/docs/drivers/node/current/crud/query/cursor/) | find na coleção/view previamente selecionada, role de leitura; driver mongodb com suporte ao signal. Driver e MongoDB 7.0 descartável aprovados, com role read e recusa de escrita. |
 
 ## Contrato e limites
 
 `index.mjs` exporta `collectors` com 12 IDs `01-data/<provider>_cohort`,
 `name`, `description`, `kind`, schemas Zod estritos de config/answer e
 `collect(options,io)`. Os modos local são CSV/JSON/Parquet; os demais direct.
-Nenhum é registrado globalmente. A escolha explícita de fonte, credenciais,
+Nenhum candidato deste registro é promovido ao catálogo estável. No checkout de origem há 12 IDs; o build com `HUGR_PACKAGED_STUDIO` restringe este grupo a REST, GraphQL, CSV e JSON para o Studio portátil. A disponibilidade de um template do Studio não implica a exposição de todos os drivers opcionais no pacote. A escolha explícita de fonte, credenciais,
 conexão, arquivo, operação, população e intervalo pertence ao host. O binder
 existente publica argumento vazio; não recebe SQL, URLs, paths, documentos,
 credenciais ou opções de conexão. Config não inclui destinos; `io.source`
@@ -108,7 +103,7 @@ windows)` valida tudo antes da coleta: IDs únicos, versão, operadores
 fechados, roles, eixos semânticos (capability, unit, grain, timeBasis,
 aggregation, scope/universo, currency), orçamento somado, janelas previstas.
 Nenhuma escolha de provider automática. Custos são contabilizados
-conservadoramente por role, mesmo quando o mesmo snapshot poderia ser reusado.
+conservadoramente por role por padrão. A evolução posterior admite `oncePerSource=true` apenas quando o host materializa um relatório imutável por fonte e projeta dele múltiplos roles; não presume deduplicação no caminho padrão.
 `evaluate(recipe, bindings, catalog, budget, observations)` revalida o plano,
 janelas efetivas e cobertura; calcula diferença assinada right-left, com
 origens e digest. Observações são evidências locais confiáveis do host, não
@@ -138,13 +133,10 @@ Em checkout completo (dependências congeladas do runtime já instaladas):
     cd packages/runtime
     node --import tsx --test providers/candidates/01-data/binder.test.mjs
 
-O teste de binder usa o servidor existente e InMemoryTransport oficial,
-registro isolado com exatamente 12 candidatos, descoberta/invocação e
-rejeição de parâmetros. Sem segundo servidor de produto. A suíte com driver
-Parquet real é opcional e deve rodar em CI de qualificação com versão pinada.
-SQL real e drivers externos não estão instalados neste ambiente; testes de
-mock não equivalem a execução no backend. O registro de execução efetiva
-deve ser lido junto a esta entrega; não promover antes de CI Linux, teste
-com os drivers reais em recursos sintéticos e revisão individual de fontes,
-custo, cancelamento, isolamento, permissões e schema. Nenhuma alteração
-nos 108 diagnósticos ou seis investigações existentes.
+O teste de binder usa o servidor existente e InMemoryTransport oficial, registro isolado com exatamente 12 candidatos, descoberta/invocação e rejeição de parâmetros. Sem segundo servidor de produto.
+
+Gate integral em Linux descartável com dependências congeladas do runtime e Docker:
+
+    bash packages/runtime/providers/candidates/01-data/qualify-local.sh
+
+O runner inclui `drivers-local.qualify.mjs`, que não é descoberto automaticamente pela suíte genérica de Node. A lane dedicada exige 0 falhas, 0 skips e 0 cancelados. Resultado mais recente reconciliado: [68/68 aprovados](https://github.com/gustavomhss/hugr_mcp/actions/runs/49339800039), incluindo Parquet real, os quatro bancos descartáveis e o binder. Ver [QUALIFICACAO.md](QUALIFICACAO.md) para as identidades das árvores verificadas e [VERIFICACAO.md](VERIFICACAO.md) para a primeira execução histórica. BigQuery e Snowflake ficam em fixtures; a validação de conta live, a política efetiva do host e a promoção individual não fazem parte desta entrega.
