@@ -3,6 +3,7 @@ import { signals } from "../providers/coincidence.mjs";
 import { checkoutView } from "./checkout.mjs";
 import { mark, diagram } from "./diagram.mjs";
 import { fields, sourcesFor, selection, liveName } from "./selection.mjs";
+import { mountDiscovery } from "./discovery-ui.mjs";
 
 const env = {
   stripe: "STRIPE_SECRET_KEY",
@@ -94,7 +95,7 @@ function formHTML(c) {
     checkout = c.metric === "checkout";
   const hasRevenue = entries.some(([k]) => k === "revenue");
   const paid = c.metric === "orders" || hasRevenue;
-  return `<div class="liveHead"><h2>Connect your data</h2><small>Private to this session. Set credentials in the terminal before starting Studio.</small></div>
+  return `<div class="liveHead"><h2>Connect your data</h2><small>Set credentials in the terminal. Save to keep this selection on your computer and connect your MCP client.</small></div>
   <form id="selection" autocomplete="off" spellcheck="false">
   <section>${grid(
     input("scope", "Scope alias", "store"),
@@ -219,12 +220,38 @@ export function localStudio() {
   if (key) history.replaceState(null, "", "/");
   const pane = document.getElementById("livePane");
   let previous,
-    sequence = 0;
-  return function render(c) {
+    sequence = 0,
+    invalidateForm;
+  async function post(path, body, ticket) {
+    if (!key) throw Error("reconnect");
+    const response = await fetch(path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Studio-Key": key,
+        ...(ticket ? { "X-Studio-Review": ticket } : {}),
+      },
+      credentials: "omit",
+      redirect: "error",
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error);
+    return data;
+  }
+  function reviewProfile(args) {
+    invalidateForm();
+    return post("/review", args);
+  }
+  function profile(action, args = {}, ticket) {
+    return post("/profiles", { action, ...args }, ticket);
+  }
+  function render(c, restored) {
     const generation = ++sequence;
     if (!c) {
       pane.replaceChildren();
       previous = undefined;
+      invalidateForm = undefined;
       return;
     }
     if (!key) {
@@ -234,9 +261,10 @@ export function localStudio() {
     }
     const find = (id) => pane.querySelector("#" + id);
     const saved =
-      previous === c.metric && find("selection")
+      restored ??
+      (previous === c.metric && find("selection")
         ? new FormData(find("selection"))
-        : null;
+        : null);
     previous = c.metric;
     pane.innerHTML = formHTML(c);
     const form = find("selection"),
@@ -312,20 +340,27 @@ export function localStudio() {
           continue;
         if (field.type === "checkbox") {
           // Confirm scope and coverage again after switching a binding.
-          if (field.name.endsWith(".public")) field.checked = true;
+          if (restored || field.name.endsWith(".public")) field.checked = true;
         } else field.value = saved.get(field.name);
       }
     invalidate();
+    invalidateForm = invalidate;
+    mountDiscovery(
+      form,
+      entries,
+      (body) => post("/discover", body),
+      invalidate,
+    );
     form.oninput = invalidate;
     find("clear").onclick = () => {
       previous = undefined;
       render(c);
     };
     async function send(execute) {
-      const body = JSON.stringify({
+      const body = {
         recipe: recipeFor(c),
         host: selection(c, new FormData(form)),
-      });
+      };
       const id = ticket;
       invalidate();
       form.inert = true;
@@ -333,28 +368,8 @@ export function localStudio() {
         ? "Collecting the selected signals…"
         : "Checking configuration…";
       try {
-        const response = await fetch(execute ? "/run" : "/review", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Studio-Key": key,
-            ...(execute ? { "X-Studio-Review": id } : {}),
-          },
-          credentials: "omit",
-          redirect: "error",
-          body,
-        });
-        const data = await response.json();
+        const data = await post(execute ? "/run" : "/review", body, id);
         if (generation !== sequence) return;
-        if (!response.ok) {
-          feedback.className = "problem";
-          feedback.textContent =
-            errors[data.error] ??
-            "Query stopped. Check coverage, scope and provider limits. (" +
-              data.error +
-              ")";
-          return;
-        }
         if (!execute) {
           ticket = data.id;
           review.hidden = true;
@@ -379,9 +394,10 @@ export function localStudio() {
           invalidate();
         };
         pane.scrollIntoView({ block: "start" });
-      } catch {
+      } catch (err) {
         feedback.className = "problem";
         feedback.textContent =
+          errors[err.message] ??
           "No result received. Check the local Studio process before trying again.";
       } finally {
         form.inert = false;
@@ -394,5 +410,6 @@ export function localStudio() {
     run.onclick = () => {
       if (ticket && form.reportValidity()) send(true);
     };
-  };
+  }
+  return { render, profile, reviewProfile, errors };
 }

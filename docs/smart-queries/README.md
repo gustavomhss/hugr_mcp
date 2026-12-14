@@ -1,6 +1,8 @@
 # Build a Smart Query in Studio or JSON
 
-**HuGR MCP 1.2.0** · Node 22.12+ · synthetic examples · no accounts required
+**HuGR MCP 1.3.0** · Node 22.12+ · synthetic examples · no accounts required
+
+For **1.3**, see [32 questions and two ways to use them](preview.md), [private profiles](saved.md), [provider discovery](discovery.md), [composition](composition.md) and [history](history.md). The pinned 1.2.0 package uses the earlier browser-only save flow.
 
 A recipe describes a question with named inputs and checks. The operator selects files or read-only APIs and binds each input to a tool and period. Share the recipe alone. Keep the host selection and actual records private.
 
@@ -8,7 +10,7 @@ A recipe describes a question with named inputs and checks. The operator selects
 
 ## Run Studio with local providers
 
-Run `npx --yes --ignore-scripts hugr-mcp@1.2.0 studio` in a terminal. No checkout is required. For live reads, set the [selected environment variables](live-sources.md) before launch.
+Run `npx --yes --ignore-scripts hugr-mcp@1.3.0 studio` in a terminal. No checkout is required. For live reads, set the [selected environment variables](live-sources.md) before launch.
 
 From the source checkout, run `pnpm install --frozen-lockfile` at the repository root. Set only the [environment variables for the selected providers](live-sources.md) in the terminal. Use scoped, read-only credentials. The public page and standalone HTML remain offline.
 
@@ -22,11 +24,11 @@ Open the private link printed by the command. Anyone on this machine with the li
 1. Open a recipe in **Exchange** or choose a measure. Switch from **Sample data** to **Live data**. To compare work, choose **Completed work**, select REST and GraphQL, and enable **Cross-check both periods**. Both endpoints must implement the [cohort contract](live-sources.md).
 2. Enter a scope alias, cohorts, UTC end time and minutes per period. Check the two adjacent periods. Mark coverage complete only if the source covers the whole selection. To switch sources, use the pickers or **Swap**. Reconfirm coverage after a change.
 3. **Review query** checks the selection and local connection settings without calling the providers. Check the request ceiling and selected sources. **Run query** reads once. Providers may charge for those reads. Check the result and **Evidence and checks**. Use **Edit selection** to review again.
-4. Switch back to sample data to clear the private form. **Save** and **Export recipe** contain only the question. To share a recipe with someone else, export it and have them import it into their own Studio.
+4. Switch back to sample data to clear the private form. **Export recipe** contains only the question. In local Studio, **Save** on the Live data tab also stores your private host selection on this computer. To share a recipe with someone else, export it and have them import it into their own Studio.
 
 For checkout, choose any two or more signals. Deployment and p95 need no order data. Posted revenue requires independent BRL postings. Payment mode selects test or production payment records, and never changes the other providers to sandboxes. For cloud cost, map both periods to [existing FOCUS exports](live-sources.md). The form expects a billing currency and exact object versions.
 
-Local Studio listens on an ephemeral IPv4 loopback port. The link carries a per-process key in the fragment. The page immediately removes it from the address bar and keeps it in memory. Reviews expire in five minutes and apply once to the exact request. Only one review is active at a time. Credentials and work endpoints stay in the host environment. The form, readings and results are private data. They are visible to this browser and the local process, and are excluded from recipe storage and sharing. There is no remote MCP listener.
+Local Studio listens on an ephemeral IPv4 loopback port. The link carries a per-process key in the fragment. The page immediately removes it from the address bar and keeps it in memory. Reviews expire in five minutes and apply once to the exact request. Only one review is active at a time. Credentials and work endpoints stay in the host environment. The form, readings and results are private data. Only the local browser and process need access. A private saved profile can include form inputs and entered order records. Portable recipes omit these fields. There is no remote MCP listener.
 
 ## Open offline Studio and Exchange
 
@@ -131,7 +133,7 @@ node --import tsx bin/smart-queries.mjs run examples/recipes/cloud-cost.json exa
 
 The [same recipe](../../packages/runtime/examples/recipes/cloud-cost.json) with [local host bindings](../../packages/runtime/examples/recipes/cloud.host.json) compares consecutive UTC days. AWS to Azure goes from USD 120.25 to USD 96.25. Reversing the providers compares USD 105.50 to USD 104.125. Each pair uses the earlier day from the first export and the later day from the second. The result is the change in selected billed usage. Traffic, capacity and rates can also change. The numbers alone cannot establish savings caused by migration.
 
-For private use, edit a copy of the host and provide normalized local JSON following [the AWS example](../../packages/runtime/examples/recipes/focus-aws.json) and [the Azure example](../../packages/runtime/examples/recipes/focus-azure.json). These are selected FOCUS 1.0 fields in a HuGR envelope. Convert timestamps to UTC seconds and preserve exact decimal strings. The Studio itself uses only synthetic fixtures.
+For private use, edit a copy of the host and provide normalized local JSON following [the AWS example](../../packages/runtime/examples/recipes/focus-aws.json) and [the Azure example](../../packages/runtime/examples/recipes/focus-azure.json). These are selected FOCUS 1.0 fields in a HuGR envelope. Convert timestamps to UTC seconds and preserve exact decimal strings. Offline Studio uses synthetic fixtures. Local Live data reads selected versioned objects.
 
 - Map a single logical workload to an authorized account and resource for each provider. Explicitly attest equivalence. The launcher checks identifiers and currency against each export and every selected row. Set `synthetic` to reflect your evidence. Remove unused sources. You can omit a period in a source if no role uses it.
 - Each period accepts up to 48 Usage rows with an empty or null ChargeClass. Use stable record IDs unique across both periods of the export. Only BilledCost in a single billing currency is accepted. MCP amounts are signed integer millionths, with up to six decimal places in the input. No conversion, taxes, credits or invoice totals are computed.
@@ -178,11 +180,11 @@ Version 1 supports 2–8 named inputs and 1–8 steps. Each step uses source rol
 
 ## Revenue investigations (separate opt-in commands)
 
-The [four Revenue Smart Queries](01-revenue/IMPLEMENTATION.md) use the existing investigation launcher with `kind: "revenue"`, rather than the portable Studio recipe compiler. They cover dispute/refund review, card-decline mix and recovery, billing/entitlement migration, and early-warning loss concentration. Implemented and merged in PR #91, with offline provider simulation and extracted-package MCP qualification. They ship in 1.2.0 as opt-in investigations. The 108 diagnostic IDs remain unchanged. See the [qualification receipt](01-revenue/IMPLEMENTATION.md#qualification-receipt--merged-2026-12-14).
+The [four Revenue Smart Queries](01-revenue/IMPLEMENTATION.md) use the existing investigation launcher with `kind: "revenue"`, rather than the portable Studio recipe compiler. They cover dispute/refund review, card-decline mix and recovery, billing/entitlement migration, and early-warning loss concentration. Implemented and merged in PR #91, with offline provider simulation and extracted-package MCP qualification. They ship in 1.3.0 as opt-in investigations. The 108 diagnostic IDs remain unchanged. See the [qualification receipt](01-revenue/IMPLEMENTATION.md#qualification-receipt--merged-2026-12-14).
 
 ## Performance & Availability (source checkout)
 
-The [four PERF Smart Queries](02-performance/IMPLEMENTATION.md) use the checkout launcher (`--performance-plan` and `--investigate-performance`), not the Studio recipe compiler or the published v1.2.0 archive. They compare availability under missing observations, prioritize modeled latency exposure, review sustained recovery with historical membership, and decompose queue growth by partition. Merged in [PR #111](https://github.com/gustavomhss/hugr_mcp/pull/111), with 76 frozen decision cases, simulated CloudWatch/EC2 and local evidence qualification through MCP. They retain scope/coverage limits and do not establish causality or validate live accounts. See the [implementation and qualification receipt](02-performance/IMPLEMENTATION.md#recibo-de-integracao--merged-2026-12-14).
+The [four PERF Smart Queries](02-performance/IMPLEMENTATION.md) use the checkout launcher (`--performance-plan` and `--investigate-performance`), not the Studio recipe compiler or the published v1.3.0 archive. They compare availability under missing observations, prioritize modeled latency exposure, review sustained recovery with historical membership, and decompose queue growth by partition. Merged in [PR #111](https://github.com/gustavomhss/hugr_mcp/pull/111), with 76 frozen decision cases, simulated CloudWatch/EC2 and local evidence qualification through MCP. They retain scope/coverage limits and do not establish causality or validate live accounts. See the [implementation and qualification receipt](02-performance/IMPLEMENTATION.md#recibo-de-integracao--merged-2026-12-14).
 
 ## Contribute a question
 

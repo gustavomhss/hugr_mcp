@@ -1,8 +1,17 @@
-// This private loopback page can only review and run fixed-window Studio recipes.
+// This private loopback page can review, save and run scoped Studio recipes.
 // No file reads from client paths, arbitrary endpoints or MCP network transport.
 import { createServer } from "node:http";
 import { randomBytes, createHash } from "node:crypto";
 import { once } from "node:events";
+import { resolve, basename } from "node:path";
+import { discover } from "./discovery.mjs";
+import {
+  fingerprint,
+  listProfiles,
+  loadProfile,
+  removeProfile,
+  saveProfile,
+} from "./profiles.mjs";
 import { planRecipe, snapshot } from "../providers/recipes.mjs";
 import { prepareLive } from "../providers/checkout-live.mjs";
 import { prepareSources } from "../providers/recipe-sources.mjs";
@@ -13,6 +22,10 @@ import { exact, need } from "../providers/candidates/01-data/composer.mjs";
 const nonce = () => randomBytes(32).toString("hex");
 const digest = (data) => createHash("sha256").update(data).digest("hex");
 const known = new Set([
+  "duplicate",
+  "full",
+  "storage",
+  "invalid_id",
   "invalid_host",
   "invalid_config",
   "same_source",
@@ -31,6 +44,48 @@ const known = new Set([
   "review_required",
   "too_large",
 ]);
+
+function mcpConfig(profile) {
+  const id = profile.recipe.id;
+  const launcher = resolve(process.argv[1]);
+  const entry =
+    basename(launcher) === "local.mjs"
+      ? resolve(launcher, "../../bin/local-decisions.mjs")
+      : launcher;
+  return {
+    mcpServers: {
+      [id]: {
+        command: process.execPath,
+        args: [entry, "--query-serve", id, fingerprint(profile)],
+      },
+    },
+  };
+}
+
+async function profiles(input, checkReview) {
+  const { action } = input;
+  if (action === "list") {
+    exact(input, ["action"]);
+    return { items: await listProfiles() };
+  }
+  if (action === "save") {
+    exact(input, ["action", "recipe", "host"]);
+    const profile = { recipe: input.recipe, host: input.host };
+    if (profile.host !== null) checkReview(JSON.stringify(profile));
+    await saveProfile(profile);
+    return { config: mcpConfig(profile) };
+  }
+  exact(input, ["action", "id"]);
+  if (action === "remove") {
+    await removeProfile(input.id);
+    return { removed: true };
+  }
+  need(action === "open" || action === "config", "invalid_config");
+  const profile = await loadProfile(input.id);
+  return action === "open"
+    ? profile
+    : { config: mcpConfig(profile), live: profile.host !== null };
+}
 async function read(req) {
   const chunks = [];
   let n = 0;
@@ -47,7 +102,14 @@ async function read(req) {
 export async function startStudio(html, deps = {}) {
   const key = nonce();
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-    .map(([, code]) => "'sha256-" + createHash("sha256").update(code.replace(/\r\n?/g, "\n")).digest("base64") + "'")
+    .map(
+      ([, code]) =>
+        "'sha256-" +
+        createHash("sha256")
+          .update(code.replace(/\r\n?/g, "\n"))
+          .digest("base64") +
+        "'",
+    )
     .join(" ");
   let review,
     running = false;
@@ -64,8 +126,7 @@ export async function startStudio(html, deps = {}) {
           "Referrer-Policy": "no-referrer",
           "X-Content-Type-Options": "nosniff",
           "Cross-Origin-Resource-Policy": "same-origin",
-          "Content-Security-Policy":
-            `default-src 'none'; script-src ${scripts || "'none'"}; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+          "Content-Security-Policy": `default-src 'none'; script-src ${scripts || "'none'"}; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
         });
         res.end(typeof value === "string" ? value : JSON.stringify(value));
       };
@@ -74,7 +135,7 @@ export async function startStudio(html, deps = {}) {
       if (req.method === "GET" && req.url === "/") return send(200, html);
       if (
         req.method !== "POST" ||
-        !["/review", "/run"].includes(req.url) ||
+        !["/review", "/run", "/profiles", "/discover"].includes(req.url) ||
         req.headers.origin !== origin ||
         req.headers["content-type"] !== "application/json" ||
         req.headers["x-studio-key"] !== key
@@ -83,9 +144,31 @@ export async function startStudio(html, deps = {}) {
       try {
         const body = await read(req);
         need(!running, "busy");
-        const previous = review;
-        review = undefined;
         const input = parseUniqueJSON(body);
+        const checkReview = (content) => {
+          const previous = review;
+          review = undefined;
+          need(
+            previous &&
+              previous.id === req.headers["x-studio-review"] &&
+              previous.hash === digest(content) &&
+              previous.expires > Date.now(),
+            "review_required",
+          );
+        };
+        if (req.url === "/profiles" || req.url === "/discover") {
+          running = true;
+          try {
+            if (req.url === "/profiles")
+              return send(200, await profiles(input, checkReview));
+            review = undefined;
+            return send(200, await discover(input, deps));
+          } finally {
+            running = false;
+          }
+        }
+        if (req.url === "/run") checkReview(body);
+        else review = undefined;
         exact(input, ["recipe", "host"]);
         const { recipe, host } = input;
         readRecipe(JSON.stringify(recipe));
@@ -112,13 +195,6 @@ export async function startStudio(html, deps = {}) {
             requests: plan.summary.budgetUpperBound.requests,
           });
         }
-        need(
-          previous &&
-            previous.id === req.headers["x-studio-review"] &&
-            previous.hash === digest(body) &&
-            previous.expires > Date.now(),
-          "review_required",
-        );
         running = true;
         try {
           const tool = await snapshot(recipe, host, undefined, deps);

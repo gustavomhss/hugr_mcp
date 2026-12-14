@@ -116,3 +116,67 @@ export function selection(c, data) {
   }
   return host;
 }
+
+// Rebuild only the controls represented by the private, validated profile.
+// Every value is assigned via a field's value/checked property, never HTML.
+export function restoreSelection(c, host) {
+  const form = new FormData();
+  const iso = (t) => new Date(t * 1000).toISOString().slice(0, 19);
+  const set = (k, v) => {
+    if (v == null || v === false) return;
+    form.set(
+      k,
+      v === true ? "on" : Array.isArray(v) ? v.join(", ") : String(v),
+    );
+  };
+  if (host.version === 2) {
+    for (const [k, src] of Object.entries(host.sources))
+      c.choices[k] = src.provider;
+  } else {
+    const provider = (k) => {
+      const name = host.bindings[k][0];
+      return name === "rest" ? "csv" : name === "graphql" ? "json" : name;
+    };
+    const [a, b] =
+      c.op === "reconcile"
+        ? ["left", "right"]
+        : c.verify
+          ? ["baseline", "recent"]
+          : ["before", "after"];
+    c.first = provider(a);
+    c.second = provider(b);
+  }
+  for (const k of ["scope", "currency", "cohorts", "environment", "route"])
+    set(k, host[k]);
+  set("same", host.sameCheckoutAttested);
+  set("equivalent", host.equivalentWorkloadAttested);
+  set("mode", host.live ? "live" : "test");
+  set("end", iso(host.after[1]));
+  set("minutes", (host.after[1] - host.after[0]) / 60);
+  for (const [k, p] of sourcesFor(c)) {
+    const src = host.sources[k];
+    const prefix = k + "." + p + ".";
+    for (const f of fields[p] ?? []) set(prefix + f, src.api[f]);
+    for (const f of ["account", "resource"]) set(prefix + f, src[f]);
+    set(prefix + "complete", src.coverage === "complete");
+    set(prefix + "dedicated", src.api.dedicatedCheckoutAttested);
+  }
+  const ledger = host.ledger ?? host;
+  set("brl", ledger.brlAttested);
+  set("oneTime", ledger.oneTimeAttested);
+  set("unadjusted", ledger.noAdjustmentsAttested);
+  for (const [i, order] of (ledger.orders ?? []).entries()) {
+    const prefix = "order." + (i + 1) + ".";
+    form.append("row", String(i + 1));
+    set(prefix + "alias", order.alias);
+    set(prefix + "amount", order.expectedMinor);
+    set(prefix + "created", iso(order.created));
+    for (const [k, id] of Object.entries(order.ids)) set(prefix + k, id);
+    const posting = ledger.postings?.find((p) => p.order === order.alias);
+    if (posting) {
+      set(prefix + "posted", posting.postedMinor);
+      set(prefix + "at", iso(posting.at));
+    }
+  }
+  return form;
+}

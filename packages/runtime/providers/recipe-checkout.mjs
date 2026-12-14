@@ -536,13 +536,17 @@ export async function checkoutSnapshot(plan, directory, deps) {
       : {}),
     ...decision,
   });
+  return bindCheckout(recipe, result);
+}
+
+export function bindCheckout(recipe, result) {
   return defineObservationTool({
     id: "recipes/" + recipe.id,
     name: "sq_" + recipe.id,
     input: obj({}),
     findings,
     description:
-      (host.synthetic ? "Synthetic example. " : "") +
+      (result.synthetic ? "Synthetic example. " : "") +
       "Check whether selected checkout signals coincided within the same window. No attribution or onset claim.",
     run: async () => result,
   });

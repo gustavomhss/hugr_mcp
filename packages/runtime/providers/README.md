@@ -8,7 +8,7 @@ See the [mock review by catalog ID](contracts/README.md) for the official API re
 
 ## Investigate across providers
 
-The [investigation guide](../../../docs/investigations.md) covers six opt-in questions, automatic collection for selected sources and a credential-free case. Use the [1.2 release](../../../docs/releases/v1.2.0.md) launcher or the source checkout.
+The [investigation guide](../../../docs/investigations.md) covers six opt-in questions, automatic collection for selected sources and a credential-free case. Use the [1.3 release](../../../docs/releases/v1.3.0.md) launcher or the source checkout.
 
 ## Try an operator question
 
