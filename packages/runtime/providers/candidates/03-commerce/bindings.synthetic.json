@@ -2,7 +2,7 @@
   "synthetic": true,
   "examples": [
     {
-      "recipe": "commerce_fully_paid_face_value_reconcile",
+      "recipe": "commerce_paid_face_reconcile",
       "bindings": {
         "left": "03-commerce/stripe_fully_paid",
         "right": "03-commerce/abacatepay_fully_paid"
@@ -16,7 +16,14 @@
           "timeBasis": "created_at",
           "aggregation": "sum",
           "scope": "synthetic-shop-order-universe-asof-1700000180",
-          "currency": "BRL"
+          "currency": "BRL",
+          "population": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cost": {
+            "requests": 1,
+            "bytes": 2097152,
+            "millis": 60000,
+            "chargeMinor": 0
+          }
         },
         {
           "id": "03-commerce/abacatepay_fully_paid",
@@ -26,7 +33,14 @@
           "timeBasis": "created_at",
           "aggregation": "sum",
           "scope": "synthetic-shop-order-universe-asof-1700000180",
-          "currency": "BRL"
+          "currency": "BRL",
+          "population": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cost": {
+            "requests": 1,
+            "bytes": 2097152,
+            "millis": 60000,
+            "chargeMinor": 0
+          }
         }
       ],
       "observations": {
@@ -38,8 +52,7 @@
           "value": 3500,
           "coverage": "complete",
           "evidence": [
-            "order-A",
-            "order-B"
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           ]
         },
         "right": {
@@ -50,18 +63,17 @@
           "value": 3500,
           "coverage": "complete",
           "evidence": [
-            "order-A",
-            "order-B"
+            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
           ]
         }
       },
       "expected": {
-        "status": "comparable",
-        "difference": 0
+        "status": "equal",
+        "delta": 0
       }
     },
     {
-      "recipe": "commerce_fully_paid_face_value_reconcile",
+      "recipe": "commerce_paid_face_reconcile",
       "bindings": {
         "left": "03-commerce/abacatepay_fully_paid",
         "right": "03-commerce/stripe_fully_paid"
@@ -75,7 +87,14 @@
           "timeBasis": "created_at",
           "aggregation": "sum",
           "scope": "synthetic-shop-order-universe-asof-1700000180",
-          "currency": "BRL"
+          "currency": "BRL",
+          "population": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cost": {
+            "requests": 1,
+            "bytes": 2097152,
+            "millis": 60000,
+            "chargeMinor": 0
+          }
         },
         {
           "id": "03-commerce/stripe_fully_paid",
@@ -85,7 +104,14 @@
           "timeBasis": "created_at",
           "aggregation": "sum",
           "scope": "synthetic-shop-order-universe-asof-1700000180",
-          "currency": "BRL"
+          "currency": "BRL",
+          "population": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cost": {
+            "requests": 1,
+            "bytes": 2097152,
+            "millis": 60000,
+            "chargeMinor": 0
+          }
         }
       ],
       "observations": {
@@ -97,8 +123,7 @@
           "value": 3500,
           "coverage": "complete",
           "evidence": [
-            "order-A",
-            "order-B"
+            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
           ]
         },
         "right": {
@@ -109,18 +134,17 @@
           "value": 3500,
           "coverage": "complete",
           "evidence": [
-            "order-A",
-            "order-B"
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           ]
         }
       },
       "expected": {
-        "status": "comparable",
-        "difference": 0
+        "status": "equal",
+        "delta": 0
       }
     },
     {
-      "recipe": "commerce_fully_paid_face_value_reconcile",
+      "recipe": "commerce_paid_face_reconcile",
       "bindings": {
         "left": "03-commerce/stripe_fully_paid",
         "right": "fixture/paid_at_not_creation"
@@ -134,7 +158,14 @@
           "timeBasis": "created_at",
           "aggregation": "sum",
           "scope": "synthetic-shop-order-universe-asof-1700000180",
-          "currency": "BRL"
+          "currency": "BRL",
+          "population": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cost": {
+            "requests": 1,
+            "bytes": 2097152,
+            "millis": 60000,
+            "chargeMinor": 0
+          }
         },
         {
           "id": "fixture/paid_at_not_creation",
@@ -144,7 +175,14 @@
           "timeBasis": "paid_at",
           "aggregation": "sum",
           "scope": "synthetic-shop-order-universe-asof-1700000180",
-          "currency": "BRL"
+          "currency": "BRL",
+          "population": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cost": {
+            "requests": 1,
+            "bytes": 2097152,
+            "millis": 60000,
+            "chargeMinor": 0
+          }
         }
       ],
       "observations": {
@@ -156,8 +194,7 @@
           "value": 3500,
           "coverage": "complete",
           "evidence": [
-            "order-A",
-            "order-B"
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           ]
         },
         "right": {
@@ -168,18 +205,16 @@
           "value": 3500,
           "coverage": "complete",
           "evidence": [
-            "order-A",
-            "order-B"
+            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
           ]
         }
       },
       "expected": {
-        "status": "incompatible",
-        "reason": "timeBasis"
+        "error": "semantic_mismatch"
       }
     },
     {
-      "recipe": "commerce_fully_paid_face_value_reconcile",
+      "recipe": "commerce_paid_face_reconcile",
       "bindings": {
         "left": "03-commerce/stripe_fully_paid",
         "right": "03-commerce/abacatepay_fully_paid"
@@ -193,7 +228,14 @@
           "timeBasis": "created_at",
           "aggregation": "sum",
           "scope": "synthetic-shop-order-universe-asof-1700000180",
-          "currency": "BRL"
+          "currency": "BRL",
+          "population": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cost": {
+            "requests": 1,
+            "bytes": 2097152,
+            "millis": 60000,
+            "chargeMinor": 0
+          }
         },
         {
           "id": "03-commerce/abacatepay_fully_paid",
@@ -203,7 +245,14 @@
           "timeBasis": "created_at",
           "aggregation": "sum",
           "scope": "synthetic-shop-order-universe-asof-1700000180",
-          "currency": "BRL"
+          "currency": "BRL",
+          "population": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cost": {
+            "requests": 1,
+            "bytes": 2097152,
+            "millis": 60000,
+            "chargeMinor": 0
+          }
         }
       ],
       "observations": {
@@ -215,8 +264,7 @@
           "value": 3500,
           "coverage": "complete",
           "evidence": [
-            "order-A",
-            "order-B"
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           ]
         },
         "right": {
@@ -230,11 +278,12 @@
         }
       },
       "expected": {
-        "status": "inconclusive"
+        "status": "inconclusive",
+        "delta": null
       }
     },
     {
-      "recipe": "commerce_fully_paid_face_value_compare",
+      "recipe": "commerce_paid_face_compare",
       "bindings": {
         "before": "03-commerce/stripe_fully_paid",
         "after": "03-commerce/abacatepay_fully_paid"
@@ -248,7 +297,14 @@
           "timeBasis": "created_at",
           "aggregation": "sum",
           "scope": "synthetic-shop-order-universe-asof-1700000180",
-          "currency": "BRL"
+          "currency": "BRL",
+          "population": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cost": {
+            "requests": 1,
+            "bytes": 2097152,
+            "millis": 60000,
+            "chargeMinor": 0
+          }
         },
         {
           "id": "03-commerce/abacatepay_fully_paid",
@@ -258,7 +314,14 @@
           "timeBasis": "created_at",
           "aggregation": "sum",
           "scope": "synthetic-shop-order-universe-asof-1700000180",
-          "currency": "BRL"
+          "currency": "BRL",
+          "population": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cost": {
+            "requests": 1,
+            "bytes": 2097152,
+            "millis": 60000,
+            "chargeMinor": 0
+          }
         }
       ],
       "observations": {
@@ -270,7 +333,7 @@
           "value": 1200,
           "coverage": "complete",
           "evidence": [
-            "order-A"
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           ]
         },
         "after": {
@@ -281,14 +344,21 @@
           "value": 2300,
           "coverage": "complete",
           "evidence": [
-            "order-B"
+            "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
           ]
         }
       },
       "expected": {
-        "status": "comparable",
-        "difference": 1100
+        "status": "different",
+        "delta": 1100
       }
     }
-  ]
+  ],
+  "budget": {
+    "requests": 64,
+    "bytes": 4194304,
+    "millis": 120000,
+    "chargeMinor": 0
+  },
+  "note": "Synthetic fingerprints and cost declarations are illustrative; runtime composition tests derive real source and population hashes from collected candidate reports."
 }
