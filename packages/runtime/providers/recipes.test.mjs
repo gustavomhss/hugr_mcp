@@ -244,3 +244,19 @@ test("reconciliation checks the entire selection, declines pending and partial c
     await assert.rejects(report(r, selection));
   }
 });
+
+test("the selection fingerprint follows the commercial population, not vendor-specific keys", () => {
+  const plan = (h) => planRecipe(orderRecipe, h).summary.populationSha256;
+  const a = plan(orders);
+  const h = structuredClone(orders);
+  h.orders.reverse();
+  h.orders[0].ids.stripe = "ch_alternate";
+  assert.equal(plan(h), a);
+  h.orders[0].expectedMinor++;
+  assert.notEqual(plan(h), a);
+  const q = planRecipe(recipe, host);
+  assert.notEqual(
+    q.summary.populationSha256,
+    planRecipe(recipe, { ...host, cohorts: ["slow"] }).summary.populationSha256,
+  );
+});

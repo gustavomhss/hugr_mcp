@@ -169,6 +169,7 @@ export function planRecipe(
   const summary = {
     id: recipe.id,
     recipeSha256: digest(recipe),
+    populationSha256: compiled.selected[main.left].population,
     synthetic: host.synthetic,
     bindings: { ...bindings },
     windows: { ...windows },
@@ -182,6 +183,7 @@ export function planRecipe(
 
 const status = z.enum(["equal", "different", "inconclusive"]);
 const resultSchema = z.strictObject({
+  populationSha256: z.string().regex(/^[a-f0-9]{64}$/),
   recipeSha256: z.string().regex(/^[a-f0-9]{64}$/),
   synthetic: z.boolean(),
   scope: z.string(),
@@ -268,6 +270,7 @@ export async function snapshot(raw, selection, directory) {
   const findings = resultSchema.parse({
     synthetic: host.synthetic,
     recipeSha256: summary.recipeSha256,
+    populationSha256: summary.populationSha256,
     scope: host.scope,
     cohorts: summary.cohorts,
     output: recipe.output,

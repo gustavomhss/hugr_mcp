@@ -109,6 +109,21 @@ export function paymentSource(provider, host, now) {
     decl: {
       ...fields,
       scope,
+      // Provider object IDs can differ. The common commercial population,
+      // order values, observation cutoff and environment must agree.
+      population: digest({
+        scope,
+        asOf,
+        live,
+        orders: options.units
+          .map(({ alias, created, expectedMinor, reference }) => ({
+            alias,
+            created,
+            expectedMinor,
+            reference,
+          }))
+          .sort((a, b) => (a.alias < b.alias ? -1 : a.alias > b.alias ? 1 : 0)),
+      }),
       cost: { requests: 1, bytes: MAX_BYTES, millis: 10000, chargeMinor: 0 },
     },
     input(bytes) {
