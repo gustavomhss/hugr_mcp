@@ -81,19 +81,10 @@ async function localBytes(s,signal) {
   return streamBytes(createReadStream(s.path,{signal}),signal);
 }
 const utf8=b=>{try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch{fail("invalid_response");}};
-export function readCSV(bytes) {
-  const s=utf8(bytes); const rows=[]; let record=[],field="",state="start",header=false;
+export function forEachCSVRow(bytes, visit) {
+  const s=utf8(bytes); let record=[],field="",state="start";
   function cell(){record.push(field);field="";state="start";}
-  function line(){
-    cell();
-    if(!header){need(record.length===cols.length&&record.every((v,i)=>v===cols[i]),"invalid_response");header=true;}
-    else {
-      need(record.length===cols.length,"invalid_response");
-      if(rows.length<N){const r=Object.fromEntries(cols.map((k,i)=>[k,record[i]]));
-        if(r.denominator==="")r.denominator=null;rows.push(r);}
-    }
-    record=[];
-  }
+  function line(){cell();visit(record);record=[];}
   for(let i=0;i<s.length;i++){
     const c=s[i];
     if(state==="quoted"){
@@ -112,6 +103,17 @@ export function readCSV(bytes) {
   }
   need(state!=="quoted","invalid_response");
   if(record.length||field.length||state!=="start")line();
+}
+export function readCSV(bytes) {
+  const rows=[];let header=false;
+  forEachCSVRow(bytes, record => {
+    need(record.length===cols.length,"invalid_response");
+    if(!header){need(record.every((v,i)=>v===cols[i]),"invalid_response");header=true;}
+    else if(rows.length<N){
+      const r=Object.fromEntries(cols.map((k,i)=>[k,record[i]]));
+      if(r.denominator==="")r.denominator=null;rows.push(r);
+    }
+  });
   need(header,"invalid_response");
   return {rows,truncated:rows.length>MAX_ROWS};
 }
@@ -232,6 +234,7 @@ async function http(s,o,signal,graphql){
     const r=await (s.fetchImpl??fetch)(url,{method:graphql?"POST":"GET",headers,body,
       redirect:"error",credentials:"omit",signal});
     if(!r.ok){await r.body?.cancel?.();throw Object.assign(new Error("upstream_failed"),{status:r.status});}
+    if(r.status===206||r.headers?.get("content-range")){await r.body?.cancel?.();fail("invalid_response");}
     if(Number(r.headers?.get("content-length"))>remaining){await r.body?.cancel?.();fail("response_too_large");}
     const bytes=await streamBytes(r.body,signal,remaining);remaining-=bytes.length;
     let p=parseUniqueJSON(utf8(bytes));

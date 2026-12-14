@@ -3,7 +3,8 @@
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { checkoutSnapshot, probeLive } from "../providers/recipe-checkout.mjs";
+import { liveTemplate } from "../providers/recipe-template.mjs";
+import { probeLive } from "../providers/recipe-checkout.mjs";
 import { createLocalServer } from "../src/server.ts";
 import {
   catalog,
@@ -16,7 +17,7 @@ import {
 const print = (data) =>
   process.stdout.write(JSON.stringify(data, null, 2) + "\n");
 const usage =
-  "node --import tsx bin/smart-queries.mjs catalog | schema | init | check RECIPE HOST | run RECIPE HOST | serve RECIPE HOST | probe-live HOST | run-live RECIPE HOST | serve-live RECIPE HOST";
+  "node --import tsx bin/smart-queries.mjs catalog | schema | init | init-live RECIPE | check RECIPE HOST | run RECIPE HOST | serve RECIPE HOST | probe-live HOST | run-live RECIPE HOST | serve-live RECIPE HOST";
 async function main(args) {
   const [command, recipePath, hostPath] = args;
   if (args.length === 1) {
@@ -30,6 +31,8 @@ async function main(args) {
         ),
       );
   }
+  if (args.length === 2 && command === "init-live")
+    return print(liveTemplate(await readDocument(recipePath)));
   if (args.length === 2 && command === "probe-live")
     return print(await probeLive(await readDocument(recipePath)));
   if (
@@ -41,10 +44,12 @@ async function main(args) {
     host = await readDocument(hostPath);
   if (command === "check") return print(planRecipe(recipe, host).summary);
   const live = command.endsWith("-live");
-  if (live && recipe?.version !== 2) throw Error("collection_mode_mismatch");
-  const tool = live
-    ? await checkoutSnapshot(planRecipe(recipe, host), undefined, {})
-    : await snapshot(recipe, host, dirname(resolve(hostPath)));
+  const tool = await snapshot(
+    recipe,
+    host,
+    dirname(resolve(hostPath)),
+    live ? {} : undefined,
+  );
   if (command === "run" || command === "run-live") {
     const response = await tool.invoke({}, new AbortController().signal);
     if (response.isError) throw Error("invalid report");
@@ -60,8 +65,13 @@ try {
   await main(process.argv.slice(2));
 } catch (error) {
   const known = [
+    "invalid_config",
+    "incompatible_basis",
+    "pagination_cycle",
+    "row_limit",
     "invalid_recipe",
     "invalid_host",
+    "unsupported_shape",
     "invalid_contract",
     "invalid_response",
     "invalid_roles",

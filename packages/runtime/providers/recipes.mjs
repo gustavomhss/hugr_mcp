@@ -25,7 +25,13 @@ import {
 import { digest, MAX_BYTES } from "./candidates/01-data/cohort.mjs";
 import { need, projectCatalog } from "./candidates/01-data/composer.mjs";
 
-import { budget, prepareQuery, decide } from "./recipe-policy.mjs";
+import {
+  liveSchema,
+  liveCosts,
+  prepareSources,
+  workProviders,
+} from "./recipe-sources.mjs";
+import { prepareQuery, decide } from "./recipe-policy.mjs";
 
 const role = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
 const capability = z
@@ -63,6 +69,7 @@ const hostSchema = z.strictObject({
   ),
   bindings: z.record(role, z.tuple([format, z.enum(["before", "after"])])),
 });
+const onlineHostSchema = liveSchema(hostSchema, role);
 const semantic = {
   capability: "work.completed.v1",
   unit: "count",
@@ -73,7 +80,7 @@ const semantic = {
 };
 const sourceId = (provider) => "01-data/" + provider + "_cohort";
 
-export const catalog = format.options
+export const catalog = [...format.options, ...workProviders.options]
   .map((provider) => ({
     provider,
     id: sourceId(provider),
@@ -95,12 +102,16 @@ export function planRecipe(
   now = Math.floor(Date.now() / 1000),
 ) {
   if (raw?.version === 2) return planCheckout(raw, selection, now);
+  const online = selection?.asOf === "now";
   const r = comparisonSchema.safeParse(raw),
-    h = z.union([hostSchema, paymentHost, focusHost]).safeParse(selection);
+    h = (
+      online ? onlineHostSchema : z.union([hostSchema, paymentHost, focusHost])
+    ).safeParse(selection);
   need(r.success, "invalid_recipe");
   need(h.success, "invalid_host");
   const recipe = r.data,
     host = h.data;
+  if (online) host.asOf = now;
   const { scope, before, after, cohorts } = host;
   const sources = new Map();
   for (const [provider, source] of Object.entries(host.sources)) {
@@ -158,9 +169,16 @@ export function planRecipe(
     used.add(provider);
   }
   need(used.size === sources.size, "unused_source");
+  const limits = online ? liveCosts(host, sources) : undefined;
   const declarations = [...sources.values()].map((s) => s.decl);
   const entries = declarations.map(({ name, ...entry }) => entry);
-  const { compiled, main } = prepareQuery(recipe, bindings, entries, windows);
+  const { compiled, main } = prepareQuery(
+    recipe,
+    bindings,
+    entries,
+    windows,
+    limits,
+  );
   const summary = {
     id: recipe.id,
     recipeSha256: digest(recipe),
@@ -171,13 +189,32 @@ export function planRecipe(
     scope,
     cohorts: cohorts ?? [],
     reads: sources.size,
-    budgetUpperBound: compiled.spent,
+    ...(online ? { collection: "api", asOf: now } : {}),
+    budgetUpperBound: online
+      ? {
+          ...compiled.spent,
+          millis: Math.min(60000, compiled.spent.millis),
+          chargeMinor: null,
+        }
+      : compiled.spent,
   };
-  return { recipe, host, bindings, sources, declarations, summary };
+  return {
+    recipe,
+    host,
+    bindings,
+    sources,
+    declarations,
+    summary,
+    online,
+    limits,
+  };
 }
 
 const status = z.enum(["equal", "different", "inconclusive"]);
 const resultSchema = z.strictObject({
+  collection: z
+    .strictObject({ mode: z.literal("api"), asOf: z.int() })
+    .optional(),
   populationSha256: z.string().regex(/^[a-f0-9]{64}$/),
   recipeSha256: z.string().regex(/^[a-f0-9]{64}$/),
   synthetic: z.boolean(),
@@ -228,25 +265,41 @@ const costResult = resultSchema.extend({
   ),
 });
 
-export async function snapshot(raw, selection, directory) {
-  if (raw?.version === 2)
-    return checkoutSnapshot(planRecipe(raw, selection), directory);
-  const { recipe, host, bindings, sources, declarations, summary } = planRecipe(
-    raw,
-    selection,
-  );
+export async function snapshot(raw, selection, directory, deps) {
+  const plan = planRecipe(raw, selection);
+  need(plan.online === (deps !== undefined), "collection_mode_mismatch");
+  if (raw.version === 2) return checkoutSnapshot(plan, directory, deps);
+  const {
+    recipe,
+    host,
+    bindings,
+    sources,
+    declarations,
+    summary,
+    online,
+    limits,
+  } = plan;
+  const read = online ? prepareSources(host, sources, deps) : undefined;
   const tools = [],
     reports = new Map(),
     analysis = [];
   for (const [provider, { id, entry, options, input, project }] of sources) {
-    const io = input(
-      await loadBytes(
-        resolve(directory, host.sources[provider].file),
-        MAX_BYTES,
-      ),
-    );
+    const io = read
+      ? await read(provider)
+      : input(
+          await loadBytes(
+            resolve(directory, host.sources[provider].file),
+            MAX_BYTES,
+          ),
+        );
     const data = await collectTask(
-      { id, entry, kind: "local", options, connection: {} },
+      {
+        id,
+        entry,
+        kind: online ? entry.kind : "local",
+        options,
+        connection: {},
+      },
       io,
     );
     const tool = bindTask(id, entry, data);
@@ -265,9 +318,10 @@ export async function snapshot(raw, selection, directory) {
       reports.get(provider)[period],
     ]),
   );
-  const decision = decide(recipe, bindings, projected, observations);
+  const decision = decide(recipe, bindings, projected, observations, limits);
   const schema = host.profile === "focus" ? costResult : resultSchema;
   const findings = schema.parse({
+    ...(online ? { collection: { mode: "api", asOf: host.asOf } } : {}),
     synthetic: host.synthetic,
     recipeSha256: summary.recipeSha256,
     populationSha256: summary.populationSha256,
