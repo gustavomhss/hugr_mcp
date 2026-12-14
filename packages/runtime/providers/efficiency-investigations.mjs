@@ -1,5 +1,6 @@
 // Explicit checkout-only EFF candidate. The six stable investigations stay unchanged.
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { defineObservationTool } from "../src/observation-tool.ts";
 import { errorResult } from "../src/registry.ts";
@@ -152,8 +153,10 @@ async function collectOne(entry, query, dependencies, clock, signal) {
     if (!f.answer || !f.query || !sha.safeParse(f.sourceSha256).success) throw new CollectionFailure("invalid_observation");
     // Fixed-task evidence has its own validated hash over options and answer.
     if (entry.id !== ids.pool && hash(normalized) !== f.sourceSha256) throw new CollectionFailure("invalid_observation");
+    // Schema parsing can reorder object keys (not array items). Match the validated
+    // task binder semantics; a changed value, missing field or different digest still fails.
     if (entry.id === ids.pool && (normalized.sourceSha256 !== f.sourceSha256 ||
-      JSON.stringify(normalized.answer) !== JSON.stringify(f.answer))) throw new CollectionFailure("invalid_observation");
+      !isDeepStrictEqual(normalized.answer, f.answer))) throw new CollectionFailure("invalid_observation");
     const through = clock();
     if (through < from || through >= tool.snapshot.validUntil) throw new CollectionFailure("evidence_stale");
     return { id: entry.id, answer: f.answer, query: f.query, digest: f.sourceSha256,

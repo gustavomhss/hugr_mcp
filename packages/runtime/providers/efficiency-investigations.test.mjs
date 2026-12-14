@@ -70,7 +70,7 @@ test("capacity binds direct Lambda and sampled Supabase, no writes, same snapsho
   assert.equal(t.calls.length,0);
   const registry=await investigateEfficiency(c,t.dependencies);
   const f=await ask(registry,capName);
-  assert.equal(f.answer.state,"supported");assert.equal(f.answer.decision,"review_smaller_plan");
+  assert.equal(f.answer.state,"supported",JSON.stringify({answer:f.answer,evidence:f.evidence}));assert.equal(f.answer.decision,"review_smaller_plan");
   assert.equal(f.answer.maxAdditionalWorkers,2);
   assert.deepEqual(f.answer.deficits,{lambdaSlots:10,poolConnections:{app:15}});
   assert.equal(f.answer.costImpactMinor,null);assert.equal(f.causality,"not_established");
@@ -143,7 +143,7 @@ test("official MCP client discovers only the candidate and rejects arbitrary arg
     const {tools}=await client.listTools();
     assert.deepEqual(tools.map(t=>t.name),[capName]);assert.equal(tools[0].annotations.readOnlyHint,true);
     const r=await client.callTool({name:capName,arguments:{detail:"evidence"}});
-    assert(!r.isError);assert.equal(r.structuredContent.findings.answer.maxAdditionalWorkers,2);
+    assert(!r.isError);assert.equal(r.structuredContent.findings.answer.maxAdditionalWorkers,2,JSON.stringify(r.structuredContent.findings));
     assert((await client.callTool({name:capName,arguments:{accountId:"other"}})).isError);
     assert((await client.callTool({name:"investigate_cost_anomaly",arguments:{}})).isError);
   }finally{await client.close();await server.close();}
