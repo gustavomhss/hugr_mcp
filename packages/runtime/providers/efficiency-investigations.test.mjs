@@ -90,6 +90,9 @@ test("capacity binds direct Lambda and sampled Supabase, no writes, same snapsho
   assert.equal(f.reviewInput.pools[0].reserve,10);
   assert.equal(f.reviewInput.pools[0].perReplica,15);
   assert.equal(f.evidence.length,2);assert.ok(f.evidence.every(r=>r.sourceSha256&&r.querySha256&&r.state==="available"));
+  assert.equal(f.evidence.find(r=>r.role==="pool").origin,"provider_api_plus_host_input");
+  assert.equal(f.reviewInput.pools[0].usageSource,"host_supplied");
+  assert.equal(f.evidence.find(r=>r.role==="lambda").origin,"provider_api");
   const count=t.calls.length;
   assert.deepEqual(await ask(registry,capName,{detail:"evidence"}),f);assert.equal(t.calls.length,count);
   assert((await registry.get(capName).invoke({proposed:999},new AbortController().signal)).isError);

@@ -210,7 +210,8 @@ const capacityReview = obj({
     capacity: units.nullable(), usedLatest: units.nullable(), peakUsed: units.nullable(), missingSamples: units,
     reserve: units, perReplica: units.nullable(), readAt: time, peakStart: time, peakEnd: time, cadenceSeconds: units,
     expectedSamples: units, peakBasis: z.enum(["instantaneous","complete_buckets"]),
-    complete: z.boolean(), scopeMatch: z.boolean(), collectedFrom: time, collectedThrough: time })).max(8).nullable(),
+    complete: z.boolean(), scopeMatch: z.boolean(), usageSource: z.literal("host_supplied"),
+    collectedFrom: time, collectedThrough: time })).max(8).nullable(),
   transport: reviewTransport,
 });
 const coverage = z.enum(["complete","partial","unavailable"]);
@@ -232,7 +233,8 @@ const rdsReview = obj({
   })).max(8),
   transport: reviewTransport,
 });
-const evidence = obj({ sourceId: z.string().max(80), role: z.enum(["lambda","pool","cpu","storage"]), name: alias.nullable(),
+const evidence = obj({ sourceId: z.string().max(80), role: z.enum(["lambda","pool","cpu","storage"]),
+  origin: z.enum(["provider_api","provider_api_plus_host_input"]), name: alias.nullable(),
   sourceSha256: sha.nullable(), querySha256: sha.nullable(), from: time, through: time,
   state: z.enum(["available","unavailable"]), reason: alias.nullable(), scopeDigest: sha,
   path: z.array(z.string().max(100)).max(4),
@@ -240,12 +242,13 @@ const evidence = obj({ sourceId: z.string().max(80), role: z.enum(["lambda","poo
   storageSamples: z.array(obj({ key: alias, samples: z.array(sample).max(3) })).max(8).optional(),
 });
 function toEvidence(role, r, entry) {
-  return { sourceId: entry.id, role, name: r.name ?? null, sourceSha256: r.digest ?? null,
+  return { sourceId: entry.id, role, origin:role==="pool"?"provider_api_plus_host_input":"provider_api",
+    name: r.name ?? null, sourceSha256: r.digest ?? null,
     querySha256: r.query ? hash(r.query) : null, from: r.from, through: r.through,
     state: r.error ? "unavailable" : "available", reason: r.error ?? null, scopeDigest: hash(entry),
     path: role === "storage" ? ["normalized.readings","findings.answer.volumes","findings.query"] :
       role === "cpu" ? ["findings.answer.instances","findings.query"] :
-      role === "pool" ? ["findings.answer.pools","findings.answer.peak.pools"] : ["findings.answer","findings.query"],
+      role === "pool" ? ["host_input.readings","findings.answer.pools","findings.answer.peak.pools"] : ["findings.answer","findings.query"],
     ...(role === "storage" && !r.error ? { storageSamples: r.normalized.volumes.map(key => ({
       key, samples: r.normalized.readings.filter(s => s.volume === key).map(({at,capacityMiB,freeMiB}) => ({at,capacityMiB,freeMiB})),
     })) } : {}),
@@ -275,7 +278,7 @@ function normalize(p, records, now) {
           f.requested===c.plan.nRequested&&f.maxAgeSeconds===c.plan.maxAgeSeconds&&
           f.peak?.start===c.supabase.peakWindow.start&&f.peak?.end===c.supabase.peakWindow.end&&
           f.peak?.cadenceSeconds===c.supabase.peakWindow.cadenceSeconds,
-        collectedFrom:b.from, collectedThrough:b.through };
+        usageSource:"host_supplied", collectedFrom:b.from, collectedThrough:b.through };
     });
     return {scope,plan:p.plan,execution,pools,transport};
   }
