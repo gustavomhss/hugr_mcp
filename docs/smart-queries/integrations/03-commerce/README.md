@@ -2,6 +2,12 @@
 
 Branch exclusiva `codex/sq-integrations-03-commerce` no repositório [gustavomhss/hugr_mcp](https://github.com/gustavomhss/hugr_mcp/tree/codex/sq-integrations-03-commerce). Base comum `fa9ce637cb6c6302f384211a6dc7214c5e24b0a9`. Cada sessão trabalha em uma branch independente. O ambiente é remoto e não exige acesso a um Mac.
 
+## Estado da entrega — concluída no escopo experimental
+
+Os 12 alvos e a portabilidade Stripe ↔ AbacatePay foram implementados e incorporados à main nos [PRs #89](https://github.com/gustavomhss/hugr_mcp/pull/89) e [#96](https://github.com/gustavomhss/hugr_mcp/pull/96). Consulte [ENTREGA.md](ENTREGA.md) e [QUALIFICACAO.md](QUALIFICACAO.md): 48/48 testes oficiais da suíte final, 21/21 jobs Foundation, sem falhas ou skips da suíte commerce. A coleta de pedidos pagos no Studio tem um ciclo de produto distinto; não se afirma promoção integral dos candidatos nem validação de contas reais.
+
+**A partir daqui: briefing original preservado para rastreabilidade.** Não interpretar as instruções históricas de início de sessão como trabalho ainda não implementado. As autorizações posteriores permitiram o gate Linux e os merges citados.
+
 ## Missão de implementação
 
 Entregue código executável e revisável para os **12 alvos** desta lista. Estão no escopo **PostHog, Mixpanel, Amplitude, Google Analytics, HubSpot, Intercom, Salesforce, Zendesk, Paddle, Mercado Pago, Shopify, AbacatePay**. O usuário quer resolver decisões difíceis com dados reais de APIs ou registros devidamente selecionados. Para cada alvo, implemente o adaptador, a projeção de evidência e ao menos um diagnóstico útil, que pode compartilhar o analisador com fontes equivalentes. Mostre o que muda na decisão ao usar a evidência. Um catálogo de nomes, respostas estáticas, listagens de endpoints e cálculos triviais são insuficientes.
