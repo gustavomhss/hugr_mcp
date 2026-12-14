@@ -1,0 +1,34 @@
+[
+  {
+    "id": "a0",
+    "scope": "shop",
+    "cohort": "fast",
+    "at": 0,
+    "numerator": 80,
+    "denominator": 100
+  },
+  {
+    "id": "b0",
+    "scope": "shop",
+    "cohort": "slow",
+    "at": 59,
+    "numerator": 20,
+    "denominator": 100
+  },
+  {
+    "id": "a1",
+    "scope": "shop",
+    "cohort": "fast",
+    "at": 60,
+    "numerator": 8,
+    "denominator": 10
+  },
+  {
+    "id": "b1",
+    "scope": "shop",
+    "cohort": "slow",
+    "at": 119,
+    "numerator": 58,
+    "denominator": 290
+  }
+]
