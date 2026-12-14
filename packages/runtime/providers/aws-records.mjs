@@ -226,7 +226,7 @@ const cost = {
         const period = result.ResultsByTime[0], amount = period.Total?.UnblendedCost;
         check(period.TimePeriod?.Start === TimePeriod.Start && period.TimePeriod.End === TimePeriod.End &&
           typeof period.Estimated === "boolean" && amount?.Unit === "USD" &&
-          typeof amount.Amount === "string" && /^\\d{1,11}(?:\\.\\d{1,32})?$/.test(amount.Amount));
+          typeof amount.Amount === "string" && /^\d{1,11}(?:\.\d{1,32})?$/.test(amount.Amount));
         if (period.Estimated) billing = "partial";
         const [whole, fraction=""] = amount.Amount.split(".");
         const mills = Number(fraction.padEnd(3,"0").slice(0,3));

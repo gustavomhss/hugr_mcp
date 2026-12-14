@@ -147,7 +147,8 @@ test("denied optional Cost Explorer preserves CPU and storage evidence without e
   const c=dbCase(true),t=fixtureTransport(c,{denyCost:true});
   const f=await ask(await investigateEfficiency(c,t.dependencies),rdsName);
   assert.equal(f.answer.state,"supported");
-  assert.equal(f.answer.rows[0].decision,"economic_review");
+  assert.equal(f.answer.rows[0].decision,"storage_first");
+  assert.equal(f.reviewInput.dbs[0].cpu.meanBps,2000);
   assert.equal(f.answer.rows[0].attributedCostMinor,null);
   assert.equal(f.answer.monetaryRank,"unavailable");
   assert.equal(f.answer.savingsMinor,null);

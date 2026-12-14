@@ -116,3 +116,7 @@ The latest implementation increment also makes each EFF report independently rep
 - Optional Cost Explorer failures are isolated from CPU collection. Authorization, rate-limit, timeout and bounded transport failures mark billing unavailable and stop further Cost Explorer calls, while preserving independently collected CPU/inventory evidence. The report distinguishes `not_requested`, `billing_unavailable`, `billing_partial` and complete exclusive attribution, alongside shared/unattributed totals and conflicts when available. A failed bill read is never converted to zero.
 - An exact-period Cost Explorer amount of zero is retained as observed zero, not mistaken for a missing charge. This corrects the underlying RDS collector behavior used by EFF and has a dedicated regression test.
 - These changes add no API operations, permissions, retries or billing inference. The candidate and Foundation gates must be rerun on this new code revision.
+
+## Follow-up correction to the billing-isolation regression
+
+The first CI run after this hardening caught an over-escaped decimal validation regex in the collector patch and an incorrect test expectation: the fixture's storage threshold is already inside the review horizon, so `storage_first` correctly outranks `economic_review` even when CPU evidence is preserved. The regex is corrected to validate ordinary decimal amounts; the assertion now checks both the storage-first decision and the preserved CPU observation. No oracle or production threshold was relaxed.
