@@ -1,0 +1,94 @@
+{
+  "sourceCommit": "be726770b7ca7ffde01f2ab4fb200b2ccb889ce0",
+  "runtime": "V8 isolated; source/test bodies read from GitHub; import/export wrappers replaced; minimal assert/test and UTF8 length shim; no node:test, Zod or MCP SDK",
+  "pass": 20,
+  "fail": 0,
+  "results": [
+    {
+      "test": "posthog cohort decision, duplicate and missing instrumentation",
+      "result": "PASS"
+    },
+    {
+      "test": "mixpanel cohort decision, duplicate and missing instrumentation",
+      "result": "PASS"
+    },
+    {
+      "test": "amplitude cohort decision, duplicate and missing instrumentation",
+      "result": "PASS"
+    },
+    {
+      "test": "fixed mix separates composition from within-segment movement",
+      "result": "PASS"
+    },
+    {
+      "test": "hubspot state disagreement and missing/foreign records",
+      "result": "PASS"
+    },
+    {
+      "test": "salesforce state disagreement and missing/foreign records",
+      "result": "PASS"
+    },
+    {
+      "test": "intercom state disagreement and missing/foreign records",
+      "result": "PASS"
+    },
+    {
+      "test": "zendesk state disagreement and missing/foreign records",
+      "result": "PASS"
+    },
+    {
+      "test": "paddle selected attempt/status diagnostic",
+      "result": "PASS"
+    },
+    {
+      "test": "mercadopago selected attempt/status diagnostic",
+      "result": "PASS"
+    },
+    {
+      "test": "shopify selected attempt/status diagnostic",
+      "result": "PASS"
+    },
+    {
+      "test": "abacatepay selected attempt/status diagnostic",
+      "result": "PASS"
+    },
+    {
+      "test": "recovery requires separate timed observation of a terminal failure",
+      "result": "PASS"
+    },
+    {
+      "test": "GA counts are not unique conversions; explicit zero versus missing",
+      "result": "PASS"
+    },
+    {
+      "test": "portable BRL face value: same independent order universe, not generic gross captures",
+      "result": "PASS"
+    },
+    {
+      "test": "portability rejects currency, refunds, wrong scope and absent data",
+      "result": "PASS"
+    },
+    {
+      "test": "host scope and selected records",
+      "result": "PASS"
+    },
+    {
+      "test": "PostHog fixed query, capped results and no arbitrary query input",
+      "result": "PASS"
+    },
+    {
+      "test": "AbacatePay exact selected ID, missing row and unexpected pagination",
+      "result": "PASS"
+    },
+    {
+      "test": "GA paginated response terminates on rowCount and thresholding is partial",
+      "result": "PASS"
+    }
+  ],
+  "notExecuted": [
+    "runtime.test.mjs",
+    "official Node test runner",
+    "CI",
+    "real provider APIs"
+  ]
+}
