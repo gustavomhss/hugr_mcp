@@ -1,4 +1,4 @@
-# HuGR MCP 1.2 distribution
+# HuGR MCP 1.3 distribution
 
 ## Delivery boundary
 
@@ -10,23 +10,23 @@ The package includes [six opt-in investigations](investigations.md) that combine
 
 ## Smart Queries Studio
 
-Version 1.2.0 adds `lib/studio.html` and the `hugr-mcp studio` command. The build prerenders synthetic samples, compiles a self-contained page and records its inputs. The Node bundle includes the existing loopback host and recipe engine. Optional Parquet and S3 SDK drivers remain outside this bundle. FOCUS exports on S3 use AWS CLI v2.
+Version 1.3.0 includes `lib/studio.html` and the `hugr-mcp studio` command. The build prerenders synthetic samples, compiles a self-contained page and records its inputs. The Node bundle includes the existing loopback host and recipe engine. Optional Parquet and S3 SDK drivers remain outside this bundle. FOCUS exports on S3 use AWS CLI v2.
 
 ## Run the stable release
 
 Use Node.js 22.12+ with `npx`. This command downloads the versioned GitHub release and lists the input schemas without provider credentials.
 
 ```sh
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.2.0/hugr-mcp-1.2.0.tgz hugr-mcp --provider-schemas
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.3.0/hugr-mcp-1.3.0.tgz hugr-mcp --provider-schemas
 ```
 
 To verify the archive before running it, download it with the matching build receipt and checksums, run `sha256sum --check SHA256SUMS` in the download directory and use that local copy.
 
 ```sh
-npx --offline --yes --ignore-scripts --package="$PWD/hugr-mcp-1.2.0.tgz" hugr-mcp --provider-schemas
+npx --offline --yes --ignore-scripts --package="$PWD/hugr-mcp-1.3.0.tgz" hugr-mcp --provider-schemas
 ```
 
-All 108 IDs already exist in `catalog/inventory.json`. Version 1.2 covers the operational interface. The separate offline qualification and inventory lifecycle remain unchanged. Local `--schemas` describes the 38 source analyzers, while `--provider-schemas` describes all 108 host-configured questions. A provider selection remains limited to 38 sources per process. The archive acceptance gate verifies installation and parity against the retained synthetic cases. Live account compatibility, operational utility and production adoption need their own evidence.
+All 108 IDs already exist in `catalog/inventory.json`. Version 1.3 covers the operational interface. The separate offline qualification and inventory lifecycle remain unchanged. Local `--schemas` describes the 38 source analyzers, while `--provider-schemas` describes all 108 host-configured questions. A provider selection remains limited to 38 sources per process. The archive acceptance gate verifies installation and parity against the retained synthetic cases. Live account compatibility, operational utility and production adoption need their own evidence.
 
 ## Build and inspect
 
@@ -62,7 +62,7 @@ The `Experimental decision artifact` lane must establish:
 To repeat the consumer check from a prepared checkout before publication, run the following command.
 
 ```sh
-node packages/runtime/test/beta-smoke.mjs --archive "$PWD/dist/experimental/hugr-mcp-1.2.0.tgz"
+node packages/runtime/test/beta-smoke.mjs --archive "$PWD/dist/experimental/hugr-mcp-1.3.0.tgz"
 ```
 
 After publication, `node packages/runtime/test/beta-smoke.mjs --published` uses an empty cache and fetches the tagged archive through the public GitHub URL. This separate check needs network access to GitHub. No provider credentials are required.

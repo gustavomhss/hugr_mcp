@@ -6,25 +6,25 @@
 
 In the [synthetic shop incident](docs/showcase.md), at the original route mix, p95 moved from **at most 100 ms** to **over 100 ms and at most 900 ms**. The histogram cannot tell a 1 ms increase from a much larger one. A database connection queue overlaps the whole two-minute measurement. A monitor interruption overlaps 35 seconds. Check request traces before blaming either one.
 
-[Download v1.2.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.2.0) · [Verify the package](docs/experimental-package-readme.md#obtain-and-verify-the-package) · [Guided setup](docs/setup.md) · [Upgrade to 1.2](docs/upgrade.md) · [MIT license](LICENSE)
+[Download v1.3.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.3.0) · [Verify the package](docs/experimental-package-readme.md#obtain-and-verify-the-package) · [Guided setup](docs/setup.md) · [Upgrade to 1.3](docs/upgrade.md) · [MIT license](LICENSE)
 
 HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diagnostics or investigate six questions across providers. You control the records and accounts each server can read.
 
-## Smart Queries 1.3 preview in this checkout
+## Smart Queries 1.3
 
 Did the build get slower even though the total artifact size stayed flat? [Try this question](docs/smart-queries/preview.md) with two synthetic build exports. Inspect the stages that slowed down and the files that grew. Use an MCP client to change the question or lock it to a single plan.
 
-The preview combines eight Studio recipes with 24 agent queries. Save a private profile, copy the MCP configuration, discover supported provider identifiers and [compare recurring runs](docs/smart-queries/history.md). These changes require this checkout or an archive built from it. The commands below target the published 1.2.0.
+The catalog combines eight Studio recipes with 24 agent queries. Save a private profile, copy the MCP configuration, discover supported provider identifiers and [compare recurring runs](docs/smart-queries/history.md).
 
 ## Try Smart Queries Studio
 
 Did a deployment coincide with slower checkout requests? Open **Checkout signals**, keep **Deployment** and **Route p95** selected, then switch between GitHub and Vercel. The question stays the same. Try the synthetic examples with Node.js 22.12+.
 
 ```sh
-npx --yes --ignore-scripts hugr-mcp@1.2.0 studio
+npx --yes --ignore-scripts hugr-mcp@1.3.0 studio
 ```
 
-Open the private terminal link on this machine. Explore eight templates in **Exchange** or [configure read-only providers](docs/smart-queries/README.md#run-studio-with-local-providers) in **Live data**. Review the request limit before running a query. Credentials stay in the host environment. Share only the exported recipe. Stop with Ctrl+C.
+Open the private terminal link on this machine. Explore eight Studio recipes and select **Agent queries** for 24 more questions in **Exchange** or [configure read-only providers](docs/smart-queries/README.md#run-studio-with-local-providers) in **Live data**. Review the request limit before running a query. Credentials stay in the host environment. Share only the exported recipe. Stop with Ctrl+C.
 
 ## Start here
 
@@ -32,7 +32,7 @@ The stable command is `hugr-mcp`. Use the [client guide](docs/clients.md) for Co
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts hugr-mcp@1.2.0 --init "$HOME/.hugr-mcp/first.json"
+npx --yes --ignore-scripts hugr-mcp@1.3.0 --init "$HOME/.hugr-mcp/first.json"
 ```
 
 Choose `investigate`, then `demo`, then `all`. Copy the printed server settings into your client. The demo uses local synthetic data. For one question, try the refund example below.
@@ -47,7 +47,7 @@ Try a synthetic Stripe refund with **Node.js 22.12+**, `npx` and an MCP client t
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.2.0/hugr-mcp-1.2.0.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.3.0/hugr-mcp-1.3.0.tgz",
         "hugr-mcp",
         "--demo"
       ]
@@ -68,7 +68,7 @@ Run the setup wizard in a terminal. Choose an unused filename in a private direc
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.2.0/hugr-mcp-1.2.0.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.3.0/hugr-mcp-1.3.0.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
 ```
 
 Choose `investigate`, then `demo`, then `all`. Add the printed server to your client and reconnect. This synthetic case uses local records and needs no provider credentials.
@@ -101,8 +101,8 @@ For [cross-provider investigations](docs/investigations.md), review your case wi
 
 ## Project status
 
-- **[v1.2.0](docs/releases/v1.2.0.md)** adds Smart Queries Studio, four opt-in Revenue investigations and four Release Intelligence questions. Review the [public contract](docs/public-contract.md) and [release notes and limits](docs/releases/v1.2.0.md) before adopting it. [82 diagnostics have an API mode and 26 use local inputs only](packages/runtime/providers/contracts/README.md). Some API modes also need independent evidence such as an approved plan or export. Provider tests use simulated responses reviewed against official references. Live account compatibility remains unverified.
-- **[v0.1.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0)** remains available for the 108 qualified offline snapshots. You supply observations. The [1.2 and offline tools](docs/experimental-distribution.md) share inventory IDs but have different names and contracts. Keep offline integrations pinned to the v0.1.0 archive or its extracted launcher. Both versions use the same executable name. Avoid a global replacement.
+- **[v1.3.0](docs/releases/v1.3.0.md)** adds private Studio profiles, resource discovery, recurring comparisons and 24 declarative queries for MCP agents. Review the [public contract](docs/public-contract.md) and [release notes and limits](docs/releases/v1.3.0.md) before adopting it. [82 diagnostics have an API mode and 26 use local inputs only](packages/runtime/providers/contracts/README.md). Some API modes also need independent evidence such as an approved plan or export. Provider tests use simulated responses reviewed against official references. Live account compatibility remains unverified.
+- **[v0.1.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0)** remains available for the 108 qualified offline snapshots. You supply observations. The [1.3 and offline tools](docs/experimental-distribution.md) share inventory IDs but have different names and contracts. Keep offline integrations pinned to the v0.1.0 archive or its extracted launcher. Both versions use the same executable name. Avoid a global replacement.
 
 HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR account, a hosted gateway or mandatory telemetry. Diagnostics never execute remediation. Review the reported coverage and the [security policy](SECURITY.md) before using sensitive data.
 
@@ -137,7 +137,7 @@ pnpm check
 
 ## Local installation (source checkout)
 
-For 1.2, use the [provider launcher](packages/runtime/providers/README.md). The following steps prepare the offline runtime and print its catalog. See [offline tool selection](docs/tool-selection.md) to limit the catalog.
+For 1.3, use the [provider launcher](packages/runtime/providers/README.md). The following steps prepare the offline runtime and print its catalog. See [offline tool selection](docs/tool-selection.md) to limit the catalog.
 
 ```sh
 corepack enable
@@ -149,4 +149,4 @@ Use an absolute path to `packages/runtime/bin/hugr-mcp.mjs` as the Node argument
 
 ## Release Intelligence
 
-Four opt-in release questions in the package cover canary identity/check evidence, comparable retry evidence recovery, bounded rollout exposure and release obligation reconciliation. See [REL qualification and commands](docs/smart-queries/03-releases/QUALIFICATION.md). Run `npx --yes --ignore-scripts hugr-mcp@1.2.0 --release-catalog` for the questions, sources and validation limits.
+Four opt-in release questions in the package cover canary identity/check evidence, comparable retry evidence recovery, bounded rollout exposure and release obligation reconciliation. See [REL qualification and commands](docs/smart-queries/03-releases/QUALIFICATION.md). Run `npx --yes --ignore-scripts hugr-mcp@1.3.0 --release-catalog` for the questions, sources and validation limits.

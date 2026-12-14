@@ -1,6 +1,6 @@
 # Compose Smart Queries with an MCP agent
 
-Use the [1.3 preview](preview.md) and its credential-free build example. The local Studio Exchange lists **24 agent queries** under **Agent queries**. Each card includes the question, required source IDs, interpretation limits and editable JSON. **Copy request** copies a template request. **Copy MCP config** formats the absolute selection file path you enter for a fixed server. That configuration requires the preview executable `hugr-mcp` on the client's PATH.
+Use the [1.3 guide](preview.md) and its credential-free build example. The local Studio Exchange lists **24 agent queries** under **Agent queries**. Each card includes the question, required source IDs, interpretation limits and editable JSON. **Copy request** copies a template request. **Copy MCP config** formats the absolute selection file path you enter for a fixed server. That configuration requires the 1.3 executable `hugr-mcp` on the client's PATH.
 
 ## Select the authorized sources
 

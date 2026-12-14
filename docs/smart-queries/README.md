@@ -1,8 +1,8 @@
 # Build a Smart Query in Studio or JSON
 
-**HuGR MCP 1.2.0** · Node 22.12+ · synthetic examples · no accounts required
+**HuGR MCP 1.3.0** · Node 22.12+ · synthetic examples · no accounts required
 
-For the **1.3 source preview**, see [32 questions and two ways to use them](preview.md), [private profiles](saved.md), [provider discovery](discovery.md), [composition](composition.md) and [history](history.md). The pinned 1.2.0 package uses the earlier browser-only save flow.
+For **1.3**, see [32 questions and two ways to use them](preview.md), [private profiles](saved.md), [provider discovery](discovery.md), [composition](composition.md) and [history](history.md). The pinned 1.2.0 package uses the earlier browser-only save flow.
 
 A recipe describes a question with named inputs and checks. The operator selects files or read-only APIs and binds each input to a tool and period. Share the recipe alone. Keep the host selection and actual records private.
 
@@ -10,7 +10,7 @@ A recipe describes a question with named inputs and checks. The operator selects
 
 ## Run Studio with local providers
 
-Run `npx --yes --ignore-scripts hugr-mcp@1.2.0 studio` in a terminal. No checkout is required. For live reads, set the [selected environment variables](live-sources.md) before launch.
+Run `npx --yes --ignore-scripts hugr-mcp@1.3.0 studio` in a terminal. No checkout is required. For live reads, set the [selected environment variables](live-sources.md) before launch.
 
 From the source checkout, run `pnpm install --frozen-lockfile` at the repository root. Set only the [environment variables for the selected providers](live-sources.md) in the terminal. Use scoped, read-only credentials. The public page and standalone HTML remain offline.
 
@@ -24,7 +24,7 @@ Open the private link printed by the command. Anyone on this machine with the li
 1. Open a recipe in **Exchange** or choose a measure. Switch from **Sample data** to **Live data**. To compare work, choose **Completed work**, select REST and GraphQL, and enable **Cross-check both periods**. Both endpoints must implement the [cohort contract](live-sources.md).
 2. Enter a scope alias, cohorts, UTC end time and minutes per period. Check the two adjacent periods. Mark coverage complete only if the source covers the whole selection. To switch sources, use the pickers or **Swap**. Reconfirm coverage after a change.
 3. **Review query** checks the selection and local connection settings without calling the providers. Check the request ceiling and selected sources. **Run query** reads once. Providers may charge for those reads. Check the result and **Evidence and checks**. Use **Edit selection** to review again.
-4. Switch back to sample data to clear the private form. **Export recipe** contains only the question. In the source preview, **Save** on the Live data tab also stores your private host selection on this computer. To share a recipe with someone else, export it and have them import it into their own Studio.
+4. Switch back to sample data to clear the private form. **Export recipe** contains only the question. In local Studio, **Save** on the Live data tab also stores your private host selection on this computer. To share a recipe with someone else, export it and have them import it into their own Studio.
 
 For checkout, choose any two or more signals. Deployment and p95 need no order data. Posted revenue requires independent BRL postings. Payment mode selects test or production payment records, and never changes the other providers to sandboxes. For cloud cost, map both periods to [existing FOCUS exports](live-sources.md). The form expects a billing currency and exact object versions.
 
@@ -180,7 +180,7 @@ Version 1 supports 2–8 named inputs and 1–8 steps. Each step uses source rol
 
 ## Revenue investigations (separate opt-in commands)
 
-The [four Revenue Smart Queries](01-revenue/IMPLEMENTATION.md) use the existing investigation launcher with `kind: "revenue"`, rather than the portable Studio recipe compiler. They cover dispute/refund review, card-decline mix and recovery, billing/entitlement migration, and early-warning loss concentration. Implemented and merged in PR #91, with offline provider simulation and extracted-package MCP qualification. They ship in 1.2.0 as opt-in investigations. The 108 diagnostic IDs remain unchanged. See the [qualification receipt](01-revenue/IMPLEMENTATION.md#qualification-receipt--merged-2026-12-14).
+The [four Revenue Smart Queries](01-revenue/IMPLEMENTATION.md) use the existing investigation launcher with `kind: "revenue"`, rather than the portable Studio recipe compiler. They cover dispute/refund review, card-decline mix and recovery, billing/entitlement migration, and early-warning loss concentration. Implemented and merged in PR #91, with offline provider simulation and extracted-package MCP qualification. They ship in 1.3.0 as opt-in investigations. The 108 diagnostic IDs remain unchanged. See the [qualification receipt](01-revenue/IMPLEMENTATION.md#qualification-receipt--merged-2026-12-14).
 
 ## Contribute a question
 
