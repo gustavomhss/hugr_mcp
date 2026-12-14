@@ -1,0 +1,23 @@
+{
+  "selected": ["vercel/deployment_failure_triage","sentry/deploy_regression_report"],
+  "evidence": {
+    "scope": {"environment":"production","start":1000,"end":4600,"complete":{"deployments":true,"traffic":true}},
+    "revisions": [
+      {"ref":"shop-a","team":"store","project":"shop"},
+      {"ref":"docs-a","team":"growth","project":"docs"},
+      {"ref":"shop-b","team":"store","project":"shop"}
+    ],
+    "deployments": [
+      {"ref":"d1","revision":"shop-a","at":1100,"outcome":"succeeded"},
+      {"ref":"d2","revision":"docs-a","at":1200,"outcome":"succeeded"},
+      {"ref":"d3","revision":"shop-b","at":1700,"outcome":"failed"}
+    ],
+    "traffic": [
+      {"ref":"q1","revision":"shop-a","at":1145,"result":"ok"},
+      {"ref":"q2","revision":"shop-a","at":1160,"result":"error"},
+      {"ref":"q3","revision":"shop-a","at":1180,"result":"error"},
+      {"ref":"q4","revision":"docs-a","at":1260,"result":"ok"},
+      {"ref":"q5","revision":"shop-b","at":1710,"result":"error"}
+    ]
+  }
+}

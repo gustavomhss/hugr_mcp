@@ -7,5 +7,14 @@
     "questions": ["investigate_incident_blast_radius", "investigate_deployment_regression"],
     "total": "Distinct mapped services with matching events in the production window.",
     "limits": "One match per mapped service. Only events inside the selected interval with increasing UTC seconds count. An incident after deployment does not establish causality or customer impact."
+  },
+  "revision": {
+    "population": "revisions",
+    "identity": "revision",
+    "dimensions": ["project", "team"],
+    "streams": ["deployments", "traffic"],
+    "questions": ["investigate_deployment_regression"],
+    "total": "Distinct project revisions observed in either stream with a matching sequence.",
+    "limits": "One match per project and commit. Only events inside the selected interval with increasing UTC seconds count. The same commit may have multiple deployments. An observed error does not establish regression or causation."
   }
 }

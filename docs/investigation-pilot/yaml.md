@@ -40,7 +40,7 @@ Expect `review_candidate` with four failed-only orders, one recovery and 40,000 
 
 ## Correlate events by order
 
-[Compose a sequence](correlation.md) to find candidate failures or recoveries, group distinct orders and retrieve the supporting events. The examples use the same shop fixture. [Switch to services](services.md) to correlate deployments and incident openings.
+[Compose a sequence](correlation.md) to find candidate failures or recoveries, group distinct orders and retrieve the supporting events. The examples use the same shop fixture. [Switch to services](services.md) to correlate deployments and incident openings. [Switch to revisions](revisions.md) to follow successful requests and errors on a deployed commit.
 
 ## Use provider APIs with the same declaration
 
@@ -62,4 +62,4 @@ A final integer argument sets a session ceiling of 0 to 192 provider reads, defa
 
 The declaration is one UTF-8 YAML 1.2 core or JSON mapping up to 32 KiB. Duplicate keys, tags, aliases and merge keys are rejected. Host JSON is separate and limited to 1 MiB in this launcher. MCP callers cannot change the host, budget, projection or plan. Provider credentials stay with the host.
 
-Linked reports support the deployment comparison, checkout sequences and service incident sequences. Other graph checks keep their original measurements and scopes. Inferring missing identities, arbitrary joins, Datadog and streaming large host inputs are outside this pilot. See [integration results](integration.md) for the separate in-memory scale exercise.
+Linked reports support the deployment comparison, checkout sequences, service incident sequences and revision traffic sequences. Other graph checks keep their original measurements and scopes. Inferring missing identities, arbitrary joins, Datadog and streaming large host inputs are outside this pilot. See [integration results](integration.md) for the separate in-memory scale exercise.

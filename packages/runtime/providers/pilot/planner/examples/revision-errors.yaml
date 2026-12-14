@@ -1,0 +1,14 @@
+question: investigate_deployment_regression
+use: [deployment_outcome, release_exposure]
+operation: correlate
+by: revision
+sequence:
+  - {from: deployments, outcome: succeeded}
+  - {from: traffic, result: ok, withinSeconds: 300}
+  - {from: traffic, result: error, withinSeconds: 600}
+outcome: any
+groupBy: project
+output:
+  view: rows
+  fields: [ref, project, trace]
+  limit: 50
