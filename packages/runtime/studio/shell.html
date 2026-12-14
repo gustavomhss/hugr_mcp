@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Smart Queries Studio · HuGR</title>
+<style>/*STYLES*/</style>
+<header><div class="wrap top">
+  <a class="brand" href="https://humangr.com/tools/mcp" aria-label="HuGR tools">HuGR</a>
+  <nav><a href="#studio" id="studioTab">Studio</a><a href="#exchange" id="exchangeTab">Exchange</a></nav>
+  <a class="guide" target="_blank" rel="noreferrer" href="https://github.com/gustavomhss/hugr_mcp/blob/codex/smart-queries-studio/docs/smart-queries/README.md">Guide ↗</a>
+</div></header>
+<main class="wrap">
+ <div class="intro"><div><h1>Smart Queries</h1><p id="intro"></p></div>
+ <div id="actions"></div></div>
+ <div role="alert" id="alert" hidden></div>
+ <section id="studio">
+ <div class="settings">
+ <label for="metric">Measure</label>
+ <select id="metric"><option value="orders">Paid order value · BRL</option><option value="shop">Completed work · Count</option></select>
+ <label id="operation">Operation</label>
+ <div class="segment" role="group" aria-labelledby="operation">
+ <button id="compare">Compare periods</button><button id="reconcile">Reconcile</button>
+ </div>
+ <div class="source-title"><b>Sources</b><button type="button" id="swap">Swap</button></div>
+ <div id="sources"></div>
+ <label id="checkRow"><input type="checkbox" id="verify"><span>Cross-check both periods<small>Withhold the change if the sources disagree.</small></span></label>
+ <div id="only"></div>
+ </div>
+ <div class="viewer">
+ <div class="tabs" role="group" aria-label="Preview">
+ <button data-view="answer">Result</button><button data-view="evidence">Evidence</button><button data-view="json">Recipe JSON</button>
+ </div>
+ <div id="display" aria-live="polite"></div>
+ <div class="scenario"><label for="sample">Synthetic data</label><select id="sample"></select></div>
+ </div>
+ </section>
+ <section id="exchange" hidden>
+ <div class="filters"><input id="search" type="search" placeholder="Search recipes" aria-label="Search recipes"><select id="filter" aria-label="Filter recipes"><option value="all">All recipes</option><option value="orders">Paid orders</option><option value="shop">Completed work</option><option value="saved">Saved on this device</option></select></div>
+ <div id="cards"></div>
+ </section>
+ <footer><span>Local preview · Synthetic records only</span><a href="https://github.com/gustavomhss/hugr_mcp" rel="noreferrer" target="_blank">GitHub ↗</a></footer>
+</main>
+<dialog id="modal"><form id="prompt">
+ <div class="line"><h2 id="modalTitle"></h2><button type="button" id="close" aria-label="Close">×</button></div>
+ <div id="body"></div><p id="error" role="alert"></p>
+ <div class="bottom"><button id="submit" class="primary"></button></div>
+</form></dialog>
+<div id="notice" role="status"></div>
+<script>/*SCRIPT*/</script>
+</html>

@@ -1,3 +1,5 @@
+import {parseUniqueJSON} from "./json.mjs";
+export {parseUniqueJSON};
 // Host-injected clients/resources only. No connection strings or destinations in MCP input.
 import {createReadStream} from "node:fs";
 import {need,fail,exact,compatible} from "./composer.mjs";
@@ -79,27 +81,6 @@ async function localBytes(s,signal) {
   return streamBytes(createReadStream(s.path,{signal}),signal);
 }
 const utf8=b=>{try{return new TextDecoder("utf-8",{fatal:true}).decode(b);}catch{fail("invalid_response");}};
-export function parseUniqueJSON(text) {
-  try {
-    const value=JSON.parse(text);
-    // JSON.parse normally keeps the last repeated object member. Detect and
-    // reject duplicate members before accepting the parsed representation.
-    const tokens=/"(?:\\.|[^"\\])*"|[{}\[\]:,]|true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
-    const stack=[]; let previous=null, m;
-    while((m=tokens.exec(text))) {
-      const t=m[0];
-      if(t==="{") stack.push(new Set());
-      else if(t==="[") stack.push(null);
-      else if(t==="}"||t==="]") stack.pop();
-      else if(t===":") {
-        const set=stack.at(-1), key=JSON.parse(previous);
-        need(set instanceof Set&&!set.has(key),"invalid_response");set.add(key);
-      }
-      previous=t;
-    }
-    return value;
-  }catch{fail("invalid_response");}
-}
 export function readCSV(bytes) {
   const s=utf8(bytes); const rows=[]; let record=[],field="",state="start",header=false;
   function cell(){record.push(field);field="";state="start";}

@@ -1,8 +1,35 @@
-# Write a Smart Query in JSON
+# Build a Smart Query in Studio or JSON
 
 **Source preview** · Node 22.12+ · synthetic examples · no accounts required
 
 A recipe describes a question with named inputs and checks. The operator selects the files and binds each input to a tool and period. Share the recipe alone. Keep the host selection and actual records private.
+
+## Open Studio and Exchange
+
+Run `pnpm install --frozen-lockfile` once at the repository root. Build one standalone HTML file and open it in a browser.
+
+```sh
+cd packages/runtime
+node --import tsx studio/build.mjs studio.html
+```
+
+1. In **Exchange**, search for “paid” and open “How did paid order value change?” in **Studio**. Compare R$12.00 and R$23.00, then swap Stripe and AbacatePay. **Recipe JSON** stays the same because source selection belongs to the host.
+2. Turn on **Cross-check both periods** and choose **Pending checkout**. The missing confirmation blocks the change. Open **Evidence** to inspect the checks, observation windows in UTC seconds and evidence digests.
+3. In **Exchange**, open “Did completions fall?” and choose **Conflicting counts**. The disagreement blocks the conclusion. Try **Reconcile** to see the difference directly.
+4. **Save** stores a recipe in this browser when local storage is available. **Export recipe** downloads a portable JSON file. Share it with someone who can use **Exchange → Import recipe**. Choose an ID safe to share. Both actions omit source bindings, records and scenario settings. Opening a recipe restores default sample sources.
+
+Studio uses synthetic observations built from the repository fixtures through the local MCP collectors. It runs the same compiler and decision policy as the CLI. The page works offline, has no provider credentials or live connections, and never uploads a recipe. Exchange includes six curated templates and up to 50 local saves. Sharing is by file or copied JSON. There is no hosted community directory. The importer accepts only these six v1 structures with a custom ID, up to 32 KiB. Use the CLI for other supported recipes.
+
+### Replay a Studio export
+
+From `packages/runtime`, supply the exported file and optionally two sample sources in display order. The command reconstructs the host from bundled examples and runs the default synthetic case. Additional failure scenarios are browser exercises. The **Evidence** panel shows the exact command for your selection.
+
+```sh
+node --import tsx studio/replay.mjs examples/recipes/paid-orders.json abacatepay stripe
+node --import tsx studio/replay.mjs examples/recipes/verified-change.json csv json
+```
+
+For a site build, pass a second argument pointing to the site root with a HuGR lockup under `folio/lockup.svg` and the Inter variable font under `assets/`. These assets are embedded only in that build. Serve it at `/tools/mcp/studio` alongside the catalog at `/tools/mcp`.
 
 ## Try two questions
 

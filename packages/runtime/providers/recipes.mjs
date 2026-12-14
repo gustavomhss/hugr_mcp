@@ -16,12 +16,9 @@ import {
   parseUniqueJSON,
 } from "./candidates/01-data/adapters.mjs";
 import { digest, MAX_BYTES } from "./candidates/01-data/cohort.mjs";
-import {
-  compile,
-  evaluate,
-  need,
-  projectCatalog,
-} from "./candidates/01-data/composer.mjs";
+import { need, projectCatalog } from "./candidates/01-data/composer.mjs";
+
+import { budget, prepareQuery, decide } from "./recipe-policy.mjs";
 
 const role = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);
 const capability = z
@@ -65,12 +62,6 @@ const semantic = {
   timeBasis: "completed_at_utc",
   aggregation: "sum_disjoint_records",
   currency: null,
-};
-const budget = {
-  requests: 8,
-  bytes: 8 * MAX_BYTES,
-  millis: 80000,
-  chargeMinor: 0,
 };
 const sourceId = (provider) => "01-data/" + provider + "_cohort";
 
@@ -152,20 +143,7 @@ export function planRecipe(
   need(used.size === sources.size, "unused_source");
   const declarations = [...sources.values()].map((s) => s.decl);
   const entries = declarations.map(({ name, ...entry }) => entry);
-  const compiled = compile(recipe, bindings, entries, budget, windows);
-  // Extra steps are explicit cross-checks. A dead or unrelated check cannot
-  // authorize a conclusion and comparing a file to itself proves nothing.
-  const main = recipe.steps.find((s) => s.as === recipe.output);
-  for (const s of recipe.steps) {
-    if (s.op === "reconcile")
-      need(bindings[s.left] !== bindings[s.right], "same_source");
-    if (s === main) continue;
-    need(
-      s.op === "reconcile" &&
-        [s.left, s.right].some((k) => k === main.left || k === main.right),
-      "unrelated_check",
-    );
-  }
+  const { compiled, main } = prepareQuery(recipe, bindings, entries, windows);
   const summary = {
     id: recipe.id,
     recipeSha256: digest(recipe),
@@ -251,22 +229,7 @@ export async function snapshot(raw, selection, directory) {
       reports.get(provider)[period],
     ]),
   );
-  const { steps, result } = evaluate(
-    recipe,
-    bindings,
-    projected,
-    budget,
-    observations,
-  );
-  const checks = Object.entries(steps)
-    .filter(([k]) => k !== recipe.output)
-    .map(([, v]) => v.status);
-  const verdict = checks.includes("different")
-    ? "conflict"
-    : checks.includes("inconclusive")
-      ? "inconclusive"
-      : result.status;
-  const blocked = verdict === "conflict" || verdict === "inconclusive";
+  const decision = decide(recipe, bindings, projected, observations);
   const findings = resultSchema.parse({
     synthetic: host.synthetic,
     recipeSha256: summary.recipeSha256,
@@ -274,16 +237,7 @@ export async function snapshot(raw, selection, directory) {
     scope: host.scope,
     cohorts: summary.cohorts,
     output: recipe.output,
-    status: verdict,
-    delta: blocked ? null : result.delta,
-    unit: result.semantic.unit,
-    currency: result.semantic.currency,
-    capability: result.semantic.capability,
-    steps: recipe.steps.map((s) =>
-      s.as === recipe.output && blocked
-        ? { ...s, status: "inconclusive", delta: null }
-        : { ...s, status: steps[s.as].status, delta: steps[s.as].delta },
-    ),
+    ...decision,
     inputs: Object.entries(observations).map(([role, o]) => ({
       role,
       tool: bindings[role],

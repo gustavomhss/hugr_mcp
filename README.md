@@ -92,7 +92,7 @@ HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR accou
 
 ## Explore and contribute
 
-- [Write a Smart Query in JSON](docs/smart-queries/README.md) — checkout preview with local evidence, portable bindings and MCP stdio examples.
+- [Build a Smart Query in Studio or JSON](docs/smart-queries/README.md) — source preview with an offline recipe library, synthetic replay and local MCP examples.
 
 - [When do investigation results help an agent?](benchmarks/decisions/README.md) In a paired study with Muse Ember, both paths scored 13/15 on small synthetic decisions. On five larger follow-ups, HuGR scored 5/5 and raw MCP scored 3/5 under the same response limit.
 
