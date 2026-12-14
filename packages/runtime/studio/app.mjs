@@ -81,8 +81,8 @@ function selectTemplate() {
 }
 function render() {
   const exchange = location.hash === "#exchange";
-  $("studio").hidden = exchange;
-  $("exchange").hidden = !exchange;
+  $("studioPane").hidden = exchange;
+  $("exchangePane").hidden = !exchange;
   for (const [id, active] of [
     ["studioTab", !exchange],
     ["exchangeTab", exchange],
@@ -338,7 +338,10 @@ $("prompt").onsubmit = (e) => {
   } catch (err) {
     $("error").textContent =
       {
-        invalid_id: "Use a valid recipe ID.",
+        invalid_id:
+          mode === "import"
+            ? "Expected a Studio recipe with a valid ID. Leave out host settings and records."
+            : "Use a valid recipe ID.",
         duplicate: "That ID is saved. Choose a new one.",
         storage: "Storage unavailable. Export a file instead.",
         full: "Local library full. Remove a saved recipe first.",
@@ -409,6 +412,9 @@ $("verify").onchange = (e) => {
   update();
 };
 $("search").oninput = $("filter").onchange = cards;
-window.onhashchange = render;
+window.onhashchange = () => {
+  render();
+  window.scrollTo(0, 0);
+};
 use(library[0]);
 render();

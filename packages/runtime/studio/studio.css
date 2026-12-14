@@ -189,7 +189,7 @@ textarea,
 .primary:hover {
   background: #0b4d9d;
 }
-#studio {
+#studioPane {
   display: grid;
   grid-template-columns: 36fr 60fr;
   align-items: stretch;
@@ -574,7 +574,7 @@ textarea {
     align-items: start;
     flex-flow: column;
   }
-  #studio {
+  #studioPane {
     grid-template-columns: 4fr 6fr;
     gap: 19px;
   }
@@ -618,7 +618,7 @@ textarea {
   .wrap {
     width: 91%;
   }
-  #studio {
+  #studioPane {
     grid-template-columns: 1fr;
     gap: 22px;
     padding-top: 18px;
