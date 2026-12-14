@@ -12,7 +12,11 @@ const unit=z.strictObject({alias:label,segment:label,created:time,ids:z.array(id
  expectedMinor:n.nullable(),referenceAt:time.optional(),timeline:z.strictObject({failedId:id,paidId:id,failedAt:time,paidAt:time}).optional()});
 const common={scope:label,start:time,split:time,end:time,asOf:time,units:z.array(unit).max(64),
  source:z.enum(["local","api"]),live:z.boolean(),coverageAttested:z.boolean(),project:label.optional(),
- stageMap:z.record(label,z.enum(["won","lost","open"])).optional(),utcAttested:z.boolean().optional(),followupSeconds:time.min(1).max(31*86400).optional()};
+ stageMap:z.record(label,z.enum(["won","lost","open"])).optional(),utcAttested:z.boolean().optional(),followupSeconds:time.min(1).max(31*86400).optional(),
+ amplitudeProjectWideAttested:z.boolean().optional(),amplitudeLateArrivalAttested:z.boolean().optional(),
+ amplitudeUploadWindow:z.strictObject({start:time,end:time}).optional(),
+ intercomExport:z.strictObject({job:label,snapshotAt:time,metadataOnlyAttested:z.boolean()}).optional(),
+ zendeskIndexAttested:z.boolean().optional()};
 export const config=z.strictObject(common);
 export const portabilityConfig=z.strictObject({...common,brlAttested:z.boolean(),oneTimeAttested:z.boolean(),noAdjustmentsAttested:z.boolean()});
 const cell=z.strictObject({units:n,starts:n,completed:n,paid:n});

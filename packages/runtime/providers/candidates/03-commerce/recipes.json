@@ -1,7 +1,7 @@
 [
   {
     "version": 1,
-    "id": "commerce_fully_paid_face_value_reconcile",
+    "id": "commerce_paid_face_reconcile",
     "inputs": {
       "left": "commerce.order.fully_paid_face_value.v1",
       "right": "commerce.order.fully_paid_face_value.v1"
@@ -18,7 +18,7 @@
   },
   {
     "version": 1,
-    "id": "commerce_fully_paid_face_value_compare",
+    "id": "commerce_paid_face_compare",
     "inputs": {
       "before": "commerce.order.fully_paid_face_value.v1",
       "after": "commerce.order.fully_paid_face_value.v1"
