@@ -233,8 +233,7 @@ const cost = {
         // Zero is an observed value; absence of a line is not equivalent to zero spend.
         charges.push({id:row.id,members:[row.id],minor:Number(whole)*100+Math.round(mills/10)});
       } catch (error) {
-        if (error instanceof CollectionFailure ||
-            (error instanceof Error && error.message === "Invalid or incomplete scoped AWS record")) {
+        if (error instanceof CollectionFailure) {
           billing = "unavailable";
           billingUnavailable = true;
           continue;

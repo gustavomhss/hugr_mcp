@@ -120,3 +120,5 @@ The latest implementation increment also makes each EFF report independently rep
 ## Follow-up correction to the billing-isolation regression
 
 The first CI run after this hardening caught an over-escaped decimal validation regex in the collector patch and an incorrect test expectation: the fixture's storage threshold is already inside the review horizon, so `storage_first` correctly outranks `economic_review` even when CPU evidence is preserved. The regex is corrected to validate ordinary decimal amounts; the assertion now checks both the storage-first decision and the preserved CPU observation. No oracle or production threshold was relaxed.
+
+Malformed or incomplete Cost Explorer payloads (for example a continuation token, mismatched period or invalid unit) remain fail-closed and invalidate the combined collector result. Only typed transport failures are downgraded to `billing_unavailable`, preserving the independent CPU observations; malformed data is never reclassified as an ordinary permission gap.
