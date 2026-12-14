@@ -38,7 +38,7 @@ export function amplitudeArchive(buffer){
       check(gz.length===uncompressed&&crc32(gz)===crc);
       const plain=gunzipSync(gz,{maxOutputLength:remaining+1});remaining-=plain.length;
       check(remaining>=0,"response_too_large");
-      decoded.push(utf8.decode(plain));p+=46+nl+el+cl;
+      decoded.push(utf8.decode(plain).replace(/\r?\n$/,""));p+=46+nl+el+cl;
     }
     check(p===end);
     return decoded.join("\n");
@@ -56,7 +56,7 @@ export function intercomMetadata(raw){
   }
   const [id,state]=fields(lines[0]);
   check(["conversation_id","Conversation ID","standard.conversation_id"].includes(id)&&
-    ["conversation_state","Conversation state","Conversation State","standard.conversation_state"].includes(state));
+    ["conversation_state","Conversation state","Conversation State","standard.conversation_state","State","state","Current state","Current State"].includes(state));
   return lines.slice(1).map(line=>{
     const [id,state]=fields(line);
     check(/^\d{1,20}$/.test(id)&&["open","closed","snoozed","opened"].includes(state.toLowerCase()));
