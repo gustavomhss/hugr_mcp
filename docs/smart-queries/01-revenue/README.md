@@ -2,6 +2,12 @@
 
 **Branch** `codex/sq-01-revenue` · **Frente** `REV` · **Base** [fa9ce637](https://github.com/gustavomhss/hugr_mcp/commit/fa9ce637cb6c6302f384211a6dc7214c5e24b0a9) · **Motor de referência** [hugr-mcp 1.1.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.1.0)
 
+## Estado da entrega — concluída
+
+As quatro Smart Queries selecionadas na frente REV foram implementadas, qualificadas offline e integradas à `main` no [PR #91](https://github.com/gustavomhss/hugr_mcp/pull/91), [merge e5314020](https://github.com/gustavomhss/hugr_mcp/commit/e53140207e67db3e6f96f8cf425519d80702f4b0). A [entrega e recibo de qualificação](IMPLEMENTATION.md) são a referência atual para execução e estado. Consulte a [especificação R3 histórica](propostas.md) e os [129 casos congelados](casos.json) para rastreabilidade. Candidatas opt-in no checkout e no pacote experimental construído na CI; não houve publicação de release, promoção de catálogo, validação live ou revisão independente.
+
+**A partir daqui: briefing original preservado como histórico.** As restrições de somente descoberta e sem merge pertenciam à primeira fase, posteriormente sucedida pela implementação autorizada. Não execute o prompt abaixo como novo trabalho pendente.
+
 ## Prompt para iniciar esta sessão
 
 ```text

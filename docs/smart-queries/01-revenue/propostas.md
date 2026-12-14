@@ -1,5 +1,7 @@
 # REV — Propostas de Smart Queries · descoberta e especificação
 
+> **Registro histórico congelado (R3).** O texto e as expectativas abaixo descrevem a fase de descoberta, não o estado atual da entrega. As quatro candidatas foram implementadas e integradas no [PR #91](https://github.com/gustavomhss/hugr_mcp/pull/91). Consulte [IMPLEMENTATION.md](IMPLEMENTATION.md) para os nomes MCP, o orçamento efetivo (inclui a identificação da conta), testes e estado de qualificação. A revisão independente, medição de utilidade e validação live continuam não realizadas; isso não significa que a implementação esteja pendente.
+
 **Decisão mais valiosa:** identificar qual disputa exige atenção primeiro pelo prazo real e quais registros de refund podem informar a resposta — sem confundir devolução, contestação, débito, recuperação ou evidência já submetida. **REV-10**, reformulada após revisão adversarial.
 
 > **Revise D1 primeiro:** o prazo Stripe termina em 10 minutos. A cobrança C1 foi de USD 100 e há USD 70 em reembolsos reportados como concluídos pelo Stripe. A disputa é de USD 60; confira a alegação do cliente e reúna o registro do refund. Nenhuma evidência foi reportada como submetida. Não há prova de débito duplicado, crédito bancário ou defesa suficiente. Não envie resposta nem emita reembolso automaticamente.
