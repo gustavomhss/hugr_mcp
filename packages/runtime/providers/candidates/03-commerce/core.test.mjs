@@ -58,6 +58,7 @@ test("GA counts are not unique conversions; explicit zero versus missing",()=>{
  assert.equal(a.decision,"review_event_volume_not_conversion");
  assert.equal(analyze("google_analytics",o,[],"complete").periods[0].eventsCompleted,0);
  assert.equal(analyze("google_analytics",o,[],"absent").decision,"inconclusive");
+ assert.equal(analyze("google_analytics",o,[],"absent").periods[0].eventsCompleted,null);
  assert.throws(()=>analyze("google_analytics",o,[...rows,rows[0]],"complete"),/conflicting_evidence/);
 });
 test("portable BRL face value: same independent order universe, not generic gross captures",()=>{
