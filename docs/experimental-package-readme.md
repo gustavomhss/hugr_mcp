@@ -8,6 +8,12 @@ This stable release covers 38 parameterized analyses and 70 questions configured
 
 This standalone MIT package uses no HuGR account, paid tier, hosted gateway or mandatory telemetry. Keep your provider credentials local and limit permissions to authorized read access. Provider charges may apply. The [v0.1.0 offline preview](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0) remains separate and unchanged.
 
+## Smart Queries Studio in this candidate
+
+Run `npx hugr-mcp studio` in a project with this package installed, or `node bin/hugr-mcp.mjs studio` inside the extracted package. The published v1.1.0 predates Studio. Open the private link printed in the terminal. Use sample data to try eight questions without credentials. Stop with Ctrl+C.
+
+For **Live data**, set only the [selected provider variables](https://github.com/gustavomhss/hugr_mcp/blob/main/docs/smart-queries/live-sources.md) in the process environment before launch. Use only trusted local machines and authorized read-only accounts. Anyone on the host with the private link can request reads. **Review query** checks your selection locally. **Run query** contacts providers once per collection and may incur provider fees. Keep the link and results private. Export only the recipe.
+
 ## Start the guided setup
 
 ```sh

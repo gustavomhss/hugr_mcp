@@ -80,6 +80,8 @@ export function verifyReceipts(files) {
     && checked.operatorExamples.producerImports === 60 && checked.operatorExamples.mappedExports === 60
     && checked.operatorExamples.completeResultReplay === true && checked.operatorExamples.unexpectedProviderReads === 0,
   "Incomplete package acceptance");
+  assert.deepEqual(checked.studio, { offlineInstall: true, npxStudio: true, sourceParity: true,
+    missingCredentialsBlocked: true, simulatedChange: -17, reviewConsumed: true });
   assert.deepEqual(checked.npxConsumer, { version, published: false, offline: true, demo: true, wizard: true,
     isolation: true, refreshPolicy: true });
   assert.deepEqual(checked.schemaParity, { local: 38, provider: 108 });

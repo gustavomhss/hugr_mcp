@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { browserInputs } from "./package-inputs.mjs";
 import { makeSamples } from "./samples.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -10,6 +11,7 @@ export async function bundle({ site, local = false } = {}) {
     absWorkingDir: here,
     entryPoints: ["app.mjs"],
     bundle: true,
+    metafile: true,
     platform: "browser",
     format: "iife",
     write: false,
@@ -18,6 +20,17 @@ export async function bundle({ site, local = false } = {}) {
       HUGR_SAMPLES: JSON.stringify(samples),
     },
   });
+  const inputs = Object.keys(result.metafile.inputs);
+  if (
+    inputs.some(
+      (path) =>
+        path !== "<define:HUGR_SAMPLES>" && !browserInputs.includes(path),
+    ) ||
+    result.warnings.length ||
+    result.outputFiles.length !== 1 ||
+    Object.values(result.metafile.outputs).some((out) => out.imports.length)
+  )
+    throw Error("Studio must use reviewed, self-contained browser sources");
   let shell = await readFile(here + "shell.html", "utf8");
   let style = await readFile(here + "studio.css", "utf8");
   if (local) style += await readFile(here + "live.css", "utf8");

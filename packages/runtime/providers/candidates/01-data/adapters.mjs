@@ -262,15 +262,20 @@ async function s3(s,o,signal){
   if(r.ContentLength!==undefined)need(bytes.length===r.ContentLength,"invalid_response");
   return decode(s.format,bytes,s,signal);
 }
-export const providers=Object.freeze(["postgresql","mysql","rest","graphql","csv","json","parquet","s3","bigquery","snowflake","clickhouse","mongodb"]);
-const operations={
-  postgresql:postgres,mysql,rest:(s,o,signal)=>http(s,o,signal,false),
+// Only browser-compatible recipe sources belong in the portable Studio.
+// The source checkout retains the full optional-driver qualification path.
+const recipeOperations={
+  rest:(s,o,signal)=>http(s,o,signal,false),
   graphql:(s,o,signal)=>http(s,o,signal,true),
-  csv:async(s,o,signal)=>decode("csv",await localBytes(s,signal),s,signal),
-  json:async(s,o,signal)=>decode("json",await localBytes(s,signal),s,signal),
+  csv:async(s,o,signal)=>readCSV(await localBytes(s,signal)),
+  json:async(s,o,signal)=>readJSON(await localBytes(s,signal)),
+};
+const operations=typeof HUGR_PACKAGED_STUDIO !== "undefined" && HUGR_PACKAGED_STUDIO ? recipeOperations : {
+  postgresql:postgres,mysql,...recipeOperations,
   parquet:async(s,o,signal)=>decode("parquet",await localBytes(s,signal),s,signal),
   s3,bigquery,snowflake,clickhouse,mongodb
 };
+export const providers=Object.freeze(Object.keys(operations));
 export async function collectProvider(provider,options,io){
   need(providers.includes(provider),"invalid_config");
   const o=structuredClone(validateOptions(options)),s=sourceFor(provider,o,io);

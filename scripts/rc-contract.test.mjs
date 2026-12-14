@@ -66,7 +66,7 @@ test("the documented CLI still exposes its command forms and release version", (
   assert.equal(run("--version"), version + "\n");
   const help = run("--help").split("\n").map(line => line.trim().split(/\s{2,}/)[0]);
   for (const form of [
-    "--version", "--investigation-plan /path/case.json", "--investigate /path/case.json",
+    "studio", "--version", "--investigation-plan /path/case.json", "--investigate /path/case.json",
     "--demo", "--migrations DIR REVISION HISTORY_PATH", "--init /path/selection.json", "--provider-schemas", "--preflight /path/selection.json",
     "--providers /path/selection.json", "--schemas", "/path/sources.json",
     "--evidence-templates /path/selection.json", "--collect-once /path/selection.json",

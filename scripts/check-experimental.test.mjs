@@ -21,7 +21,10 @@ const manifest = {
   files: expectedFiles.filter(path => path !== "package.json"),
 };
 
-test("accepts only the seven declared files with safe archive modes", () => {
+test("accepts only the eight declared files with safe archive modes", () => {
+  assert.equal(expectedFiles.length, 8);
+  assert(expectedFiles.includes("lib/studio.html"));
+  assert.throws(() => checkManifest({ ...manifest, files: manifest.files.filter(p => p !== "lib/studio.html") }));
   checkArchiveListing(entries.join("\n"), metadata.join("\n"));
   checkManifest(manifest);
 });
@@ -99,6 +102,8 @@ test("rejects source loaders, production registry, legacy handlers and fixture i
     checkProjectInput("packages/runtime/providers/" + name + ".mjs", decisions);
   }
   for (const path of [
+    "packages/runtime/studio/local.mjs", "packages/runtime/studio/bundle.mjs", "packages/runtime/studio/samples.mjs",
+    "packages/runtime/test/studio-api-preload.mjs", "packages/runtime/examples/recipes/checkout.host.json",
     "packages/runtime/bin/local-decisions.mjs", "packages/runtime/src/qualified.ts",
     "packages/stripe/src/tools/tl_ops_charge_refund_resolver/index.ts",
     "packages/runtime/providers/sentry.mock.mjs",
