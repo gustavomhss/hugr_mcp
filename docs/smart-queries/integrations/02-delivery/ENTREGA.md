@@ -1,6 +1,6 @@
 # Entrega — 02-delivery (candidatos isolados)
 
-Status: implementação experimental executável, qualificada em testes sintéticos nativos; não promovida ao catálogo estável. Ver [FECHAMENTO.md](./FECHAMENTO.md) e [VERIFICACAO.md](./VERIFICACAO.md). Somente os dois diretórios autorizados foram alterados. Nenhuma conta de provedor, credencial real, mutação ou publicação.
+Status: implementação experimental executável, integrada à main pelo [PR #94](https://github.com/gustavomhss/hugr_mcp/pull/94) após qualificação sintética nativa; não promovida ao catálogo estável. Ver [FECHAMENTO.md](./FECHAMENTO.md) e [VERIFICACAO.md](./VERIFICACAO.md). Somente os dois diretórios autorizados foram alterados. Nenhuma conta de provedor, credencial real, mutação ou publicação.
 
 ## Perguntas, contratos e fontes
 
@@ -54,8 +54,8 @@ Diretório `packages/runtime/providers/candidates/02-delivery/`:
 - `host.mjs`, `cli.mjs`, `demo.mjs`: seleção explícita, launcher MCP e demonstração sintética.
 - `fixtures.mjs`, `core.test.mjs`, `transport.test.mjs`, `binder.test.mjs`, `integration.test.mjs`, `stdio-harness.mjs`, `stdio-fixture.mjs`, `qualify.sh`: fixtures, testes nativos, stdio real e execução reproduzível.
 
-O relatório analítico é limitado a 48 evidências e 17.500 bytes, deixando margem para o envelope de 20.000 bytes. Dados fora de contrato ou limites falham explicitamente. O binder existente é reutilizado em teste isolado; o registry estável permanece intacto. A conexão futura requer credenciais fornecidas pelo host, não por input MCP. Não há drivers ou dependências de fornecedor adicionais além de HTTP/Node; Zod e SDK pertencem ao runtime existente.
+O relatório analítico é limitado a 48 evidências e 17.500 bytes, deixando margem para o envelope de 20.000 bytes. Dados fora de contrato ou limites falham explicitamente. O binder existente é reutilizado em teste isolado; o registry estável permanece intacto. A conexão do launcher isolado requer credenciais fornecidas pelo host, não por input MCP. A integração de checkout posterior também usa o mesmo transporte com leitura pública do GitHub explicitamente selecionada pelo operador; não envia token nesse modo. Ver [FECHAMENTO.md](FECHAMENTO.md). Não há drivers ou dependências de fornecedor adicionais além de HTTP/Node; Zod e SDK pertencem ao runtime existente.
 
 ## Estado e limites da qualificação
 
-Ver [VERIFICACAO.md](./VERIFICACAO.md): 214 testes nativos aprovados, cobrindo os 14 provedores, dois coletores FOCUS, transporte, binder, servidor MCP stdio e interpretador real. A seleção experimental é executável com as dependências normais do runtime. Não houve acesso live por restrição de escopo: permissões efetivas, disponibilidade por conta e dados reais não foram qualificados. Nenhuma promoção ao catálogo estável. A Foundation é uma verificação separada do monorepo; não substitui a suíte específica.
+Ver [VERIFICACAO.md](./VERIFICACAO.md): 214 testes nativos aprovados, cobrindo os 14 provedores, dois coletores FOCUS, transporte, binder, servidor MCP stdio e interpretador real. A seleção experimental é executável com as dependências normais do runtime. Não houve acesso live por restrição de escopo: permissões efetivas, disponibilidade por conta e dados reais não foram qualificados. Nenhuma promoção ao catálogo estável. A Foundation é uma verificação separada do monorepo; não substitui a suíte específica. Os dois gates Foundation do PR #94 passaram 21/21 antes e depois do merge. O recibo de 214 testes permanece vinculado aos blobs originais; o transporte posterior recebeu uma qualificação incremental de 15/15 testes nativos, sem substituir ou somar indevidamente a suíte original.

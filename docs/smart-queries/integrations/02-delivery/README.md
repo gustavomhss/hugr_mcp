@@ -1,5 +1,7 @@
 # HuGR Smart Queries · 02-delivery · Engenharia, cloud e entrega
 
+> **Estado em 2026-12-14:** implementação experimental executável incorporada à `main` ([PR #88](https://github.com/gustavomhss/hugr_mcp/pull/88) e [PR #94](https://github.com/gustavomhss/hugr_mcp/pull/94)). Consulte [ENTREGA](ENTREGA.md), [FECHAMENTO](FECHAMENTO.md) e [VERIFICAÇÃO](VERIFICACAO.md) para o estado atual, uso e recibos. O briefing abaixo permanece como registro histórico do escopo original (incluindo a restrição de não fazer merge que o operador posteriormente revogou). A versão original permanece no [commit fixado](https://github.com/gustavomhss/hugr_mcp/blob/8bf2075dedf9c497bdeafcd628aa92469947098e/docs/smart-queries/integrations/02-delivery/README.md).
+
 Branch exclusiva `codex/sq-integrations-02-delivery` no repositório [gustavomhss/hugr_mcp](https://github.com/gustavomhss/hugr_mcp/tree/codex/sq-integrations-02-delivery). Base comum `fa9ce637cb6c6302f384211a6dc7214c5e24b0a9`. Cada sessão trabalha em uma branch independente. O ambiente é remoto e não exige acesso a um Mac.
 
 ## Missão de implementação
