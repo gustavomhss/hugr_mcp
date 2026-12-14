@@ -35,6 +35,7 @@ const providerSources = new Set([
   "aws-metrics", "aws-records", "cloudflare", "stripe", "vercel", "pagerduty",
   "sentry", "sentry.pagination", "supabase", "session", "transport", "files", "history", "evidence", "artifacts",
   "refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "investigation-review",
+  "release-intelligence", "release-collection", "release-mcp",
   "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records", "tasks/cloudflare",
   "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel",
 ].map(name => "packages/runtime/providers/" + name + ".mjs"));
@@ -43,6 +44,8 @@ const entrySources = new Set([
   "packages/runtime/bin/configure-search.mjs",
   "packages/runtime/bin/configure-investigations.mjs",
   "packages/runtime/examples/investigation.json",
+  "packages/runtime/examples/release-intelligence.json",
+  "catalog/release-intelligence.json",
   "packages/runtime/bin/release.mjs",
   "packages/runtime/bin/local-decisions-main.mjs",
   "packages/runtime/bin/local-decisions-bundle.mjs",
@@ -434,6 +437,13 @@ export async function checkExperimental(directory) {
         error.code === 1 && error.stdout === "" && !error.stderr.includes("never_echo_this"));
     }
 
+    stage = "release-intelligence";
+    const [releaseIntelligence,...releaseExtra] = await runSmoke("release-intelligence-smoke.mjs",[launcher],temp,{timeout:120_000});
+    assert.equal(releaseExtra.length,0);
+    assert.deepEqual(releaseIntelligence,{releaseIntelligence:4,packagedLauncher:true,sourceParity:true,schemas:true,
+      modes:2,syntheticDemos:4,invalidArgumentRejection:true,credentialFreePreview:true,missingCredentialAbstention:true,
+      liveAccountAcceptance:"NOT_RUN"});
+
     stage = "npx-offline-stdio";
     const [consumer, ...extra] = await runSmoke("beta-smoke.mjs", ["--archive", archiveFile], temp, { timeout: 120_000 });
     assert.equal(extra.length, 0);
@@ -487,7 +497,7 @@ export async function checkExperimental(directory) {
       matrix: { primary: primary[0], counterexamples: counterexamples[0], localFiles: 3,
         duplicateIdRejected: true, fullResultModeParity: true, canonicalByteLimit: 20000 },
       fixtures, credentialFreeExample: true, selectedSourceRejection: true, simulatedRefunds: true,
-      history: history[0], operatorExamples: { passed: 108, producerImports: 60, mappedExports: 60,
+      releaseIntelligence, history: history[0], operatorExamples: { passed: 108, producerImports: 60, mappedExports: 60,
         completeResultReplay: true, unexpectedProviderReads: 0 },
       cwdIndependent: true, dependencyFreeRuntime: true, loaderEnvironmentCleared: true,
       runtimePathEmpty: true, fixturePreloadsBundled: true, liveAcceptance: "not_run", utility: "not_measured",

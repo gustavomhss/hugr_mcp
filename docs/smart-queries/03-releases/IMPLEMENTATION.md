@@ -90,3 +90,7 @@ REL-06 requires a real independent total and a census of the same final-request 
 No release is approved, promoted, rolled back or otherwise modified. No telemetry or new external dependency. Transport uses the existing 15 s per-read/60 s session deadline/32-read limit, plus one global 60 s deadline and a 64-read ceiling. No automatic retry. The observation adapter enforces the existing 20,000-byte atomic envelope limit. Host files are not selected by the MCP client. Evidence digests identify the normalized projection; they do not authenticate its origin.
 
 The pure analyzer was checked against all 75 frozen cases before committing. The mocked provider and stdio suite must pass the actual Linux CI before integration. Live provider compatibility, historical replay support, comparative utility benchmark, stable registry exposure and publication remain separate qualification gates. This is code, not only a design, but it is explicitly an isolated checkout candidate.
+
+## Subsequent product integration
+
+See [QUALIFICATION.md](QUALIFICATION.md) for the shared operational CLI, additive discovery catalog, optional direct corroboration and package acceptance path. This original implementation receipt is historical; its checkout-only limitations describe PR #86 before the follow-up. Published releases and live-account qualifications remain separate.
