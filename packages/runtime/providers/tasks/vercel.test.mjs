@@ -15,6 +15,7 @@ async function run(key, edit = () => {}, simulate = () => {}) {
   if (entry.kind !== "local") io.get = async (path, query) => {
     assert.ok(++reads <= 32);
     assert.equal(query.teamId, input.teamId);
+    if (path.startsWith("/v13/deployments/")) assert.equal(query.withGitRepoInfo, "true");
     const response = await task.mock({ path, query });
     simulate(response.body, path, query, response.headers);
     return response;

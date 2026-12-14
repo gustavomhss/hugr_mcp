@@ -117,12 +117,34 @@ function numberId(value) {
   );
   return String(value);
 }
+// Only use Link to decide whether to keep reading. Page URLs must never
+// control the request destination or replace the operator's selection.
+function githubNext(link, page, size) {
+  if (link === null) return size === 100;
+  const seen = new Set();
+  for (const part of link.split(/,\s*(?=<)/)) {
+    const rel = part
+      .trim()
+      .match(/^<[^<>]+>;\s*rel="(next|prev|first|last)"$/)?.[1];
+    need(rel && !seen.has(rel), "incomplete_evidence");
+    seen.add(rel);
+  }
+  need(
+    page > 1 || !(seen.has("prev") || seen.has("first")),
+    "incomplete_evidence",
+  );
+  need(!seen.has("last") || seen.has("next"), "incomplete_evidence");
+  need(size > 0, "incomplete_evidence");
+  return seen.has("next");
+}
+
 async function deployments(io, host, { provider, api: c }) {
   const rows = [];
   for (const id of c.deploymentIds) {
     if (provider === "vercel") {
       const { body: d } = await io.get("/v13/deployments/" + id, {
         teamId: c.teamId,
+        withGitRepoInfo: "true",
       });
       scope(
         d?.id === id &&
@@ -130,9 +152,10 @@ async function deployments(io, host, { provider, api: c }) {
           d.ownerId === c.teamId &&
           d.target === host.environment,
       );
+      need(d.gitSource?.sha, "incomplete_evidence");
       rows.push({
         ...picks(d, ["id", "ready", "readyState", "target"]),
-        gitSource: { sha: d.gitSource?.sha },
+        gitSource: { sha: d.gitSource.sha },
       });
       continue;
     }
@@ -140,6 +163,8 @@ async function deployments(io, host, { provider, api: c }) {
     const { body: d } = await io.get(path);
     scope(numberId(d?.id) === id && d.environment === host.environment);
     valid(typeof d.sha === "string" && /^[a-f0-9]{40}$/.test(d.sha));
+    const statusIds = new Set();
+    let probing = false;
     for (let page = 1; ; page++) {
       need(page <= 4, "read_limit");
       const { body, headers } = await io.get(path + "/statuses", {
@@ -149,9 +174,12 @@ async function deployments(io, host, { provider, api: c }) {
       valid(
         Array.isArray(body) &&
           body.length <= 100 &&
-          (page === 1 || body.length > 0),
+          (page === 1 || probing || body.length > 0),
       );
       for (const s of body) {
+        const statusId = numberId(s?.id);
+        need(!statusIds.has(statusId), "conflicting_evidence");
+        statusIds.add(statusId);
         scope(
           s.environment === undefined || s.environment === host.environment,
         );
@@ -171,15 +199,16 @@ async function deployments(io, host, { provider, api: c }) {
         const at = Date.parse(s.created_at) / 1000;
         if (s.state === "success" && at >= host.before[0] && at < host.after[1])
           rows.push({
-            id: numberId(s.id),
+            id: statusId,
             created_at: s.created_at,
             state: s.state,
             sha: d.sha,
             environment: d.environment,
           });
       }
-      // Rebuild the next request with the original repository and deployment.
-      if (!/rel="next"/.test(headers.get("link") ?? "")) break;
+      const link = headers.get("link");
+      if (!githubNext(link, page, body.length)) break;
+      probing = link === null;
     }
   }
   return full(rows);

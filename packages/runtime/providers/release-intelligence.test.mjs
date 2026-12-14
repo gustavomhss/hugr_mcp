@@ -39,6 +39,7 @@ function mockControl({alias="dpl_C",checks="complete",changed=false,wrongOwner=f
  const calls=[];let stages=0;
  const fetchImpl=async(url,init)=>{
    assert.equal(init.method,"GET");assert.equal(url.hostname,"api.vercel.com");assert.equal(url.searchParams.get("teamId"),v.teamId);
+   assert.equal(url.searchParams.get("withGitRepoInfo"),url.pathname.startsWith("/v13/deployments/")?"true":null);
    calls.push(url.pathname);
    if(url.pathname.endsWith("/rolling-release"))return Response.json({rollingRelease:{state:"ACTIVE",activeStage:{index:changed&&stages++>0?3:2,targetPercentage:10},canaryDeployment:{id:"dpl_A"},currentDeployment:{id:"dpl_B"}}});
    if(url.pathname==="/v4/aliases/alias_prod")return Response.json({uid:"alias_prod",projectId:v.projectId,deploymentId:alias});

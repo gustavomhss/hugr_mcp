@@ -121,6 +121,7 @@ function fake(mutate = () => {}) {
           ownerId: "team_test",
           projectId: "prj_test",
         };
+        if (q.get("withGitRepoInfo") !== "true") delete body.gitSource;
       } else if (hostname === "us.sentry.io") {
         assert.equal(path, "/api/0/organizations/shop/events/");
         assert.equal(q.get("project"), "123");
@@ -379,4 +380,56 @@ test("Rolling host freezes both completed intervals at plan time and never mixes
   assert.equal(f.status, "coincided");
   assert.deepEqual(f.before, base.before);
   assert.deepEqual(f.after, base.after);
+});
+
+test("A full GitHub status page with no Link must not suppress a later success", async () => {
+  const h = selection(2);
+  const deps = fake((path, rows, headers) => {
+    if (!path.endsWith("/statuses") || !headers.link) return;
+    delete headers.link;
+    rows.splice(
+      0,
+      1,
+      ...Array.from({ length: 100 }, (_, i) => ({ ...rows[0], id: 100 + i })),
+    );
+  });
+  const f = (await invoke(await open(h, deps))).structuredContent.findings;
+  assert.equal(f.status, "coincided");
+  assert.equal(f.checks.find((x) => x.key === "deploy").after, 1);
+});
+test("Reject ambiguous GitHub pagination and duplicated non-success statuses", async () => {
+  for (const link of [
+    '<https://ignored.invalid>; rel="nex"',
+    '<a>; rel="next", <b>; rel="next"',
+  ]) {
+    await assert.rejects(
+      open(
+        selection(2),
+        fake((path, rows, headers) => {
+          if (headers.link) headers.link = link;
+        }),
+      ),
+      /incomplete_evidence/,
+    );
+  }
+  await assert.rejects(
+    open(
+      selection(2),
+      fake((path, rows, headers) => {
+        if (headers.link) rows.push({ ...rows[0] });
+      }),
+    ),
+    /conflicting_evidence/,
+  );
+});
+test("Missing Vercel revision data cannot confirm a deploy", async () => {
+  await assert.rejects(
+    open(
+      selection(),
+      fake((path, body) => {
+        if (path.startsWith("/v13/deployments/")) delete body.gitSource;
+      }),
+    ),
+    /incomplete_evidence/,
+  );
 });
