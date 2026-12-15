@@ -18,6 +18,10 @@ export function projects(variant) {
     rows[2][2]=1900;
     rows[5][4]=7;
   }
+  return projectSnapshot(rows,variant);
+}
+
+export function projectSnapshot(rows,variant) {
   const organization='sample', currency=variant==='currency'?'GBP':'USD';
   const period={start:1700000000,end:1700086400,currency,coverage:'complete'};
   const before={...period,start:period.start-86400,end:period.start,rows:[]};
