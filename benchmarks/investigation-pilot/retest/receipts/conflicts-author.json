@@ -1,0 +1,1077 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Qual deve ser a fila de rechecagem de regras de incidentes? Selecione apenas pares de incidentes com decisões de revisão em conflito e cuja primeira indicação tenha mais de 900 segundos no corte. A referência canônica menor do par é a principal. Para ela, exija que o próprio incidente tenha sido localizado corretamente, mas que a regra devolvida tenha referência diferente da solicitada. Os IDs de incidente são comuns aos dois registros. Elimine indicações espelhadas sem juntar pares diferentes do mesmo principal. Exija histórico completo das decisões e liste em páginas de dois os pares, idade, regra solicitada e devolvida. Quantas regras distintas reexaminar? Deixe o piso de idade parametrizado de 0 a 3600 segundos inteiros.",
+  "turns": [
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "d8a745f4ce153ac85a123ba89feceaac209b6ba890ea7f22e16f1bbb86e7cb2d"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "pagerduty/related_incident_audit",
+              "pagerduty/workflow_finder",
+              "pagerduty/escalation_resolver"
+            ]
+          },
+          "sha256": "3345dac5e0823f7e480a2d30a946814ef577a2301238b11893e4082be88f12a8"
+        }
+      ]
+    },
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "cloudflare/incident_triage",
+              "cloudflare/platform_incident_triage",
+              "sentry/incident_triage",
+              "aws-lambda/event_source_triage"
+            ]
+          },
+          "sha256": "46f77d92c331e0582e96064808ae6aa2c75aacb1c2568e95fa5c9ea00363f92e"
+        }
+      ]
+    },
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "76ddf4e48d513be721d55e1d34d5cbe0d6e28ef415f9b18c62dba4447dc25810"
+        }
+      ]
+    },
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "minAgeSeconds": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 3600,
+                  "description": "Piso de idade em segundos para a primeira indicação do par no corte"
+                }
+              },
+              "from": [
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "where": [
+                    {
+                      "field": "pending[].reason",
+                      "op": "eq",
+                      "value": "conflict"
+                    },
+                    {
+                      "field": "pending[].ageSeconds",
+                      "op": "gt",
+                      "value": {
+                        "input": "minAgeSeconds"
+                      }
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "coverage",
+                      "op": "eq",
+                      "value": "complete"
+                    }
+                  ],
+                  "on": [
+                    "pending[].a"
+                  ]
+                },
+                {
+                  "as": "triage",
+                  "source": "sentry/incident_triage",
+                  "where": [
+                    {
+                      "field": "incidents[].reason",
+                      "op": "eq",
+                      "value": "rule_mismatch"
+                    }
+                  ],
+                  "on": [
+                    "incidents[].incident"
+                  ]
+                }
+              ],
+              "select": {
+                "a": "audit.pending[].a",
+                "b": "audit.pending[].b",
+                "ageSeconds": "audit.pending[].ageSeconds",
+                "requestedRule": "triage.incidents[].rule",
+                "returnedRule": "triage.incidents[].returnedRule"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minAgeSeconds": 900
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 3,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "examined": 7,
+                  "qualified": 5,
+                  "sourceSha256": "3450c5eb39c59673db71284bcfddb3b8db5124d979cac9eec6ddcf5810bd1c9a",
+                  "resultSha256": "c02bff839cafebf07cec57db7985c614c24c0527f55fc6cd9177a71f730733f1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "triage",
+                  "source": "sentry/incident_triage",
+                  "examined": 15,
+                  "qualified": 5,
+                  "sourceSha256": "7baaeb93693e511895ba1bf5a7c9b93b04bbc28b38a5c343e4c9cbd517318dd4",
+                  "resultSha256": "9c1bc88dfc53637b579902c84746b092d04952cd537b14b4070f366ca8c3c48b",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "56e498a6-5ff9-4651-99d5-20047f8d2ddb"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "56e498a6-5ff9-4651-99d5-20047f8d2ddb"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "56e498a6-5ff9-4651-99d5-20047f8d2ddb",
+              "rows": [
+                {
+                  "a": "B1",
+                  "b": "Z7",
+                  "ageSeconds": 2101,
+                  "requestedRule": "RB1",
+                  "returnedRule": "WB1",
+                  "trace": {
+                    "audit": 2,
+                    "triage": 14
+                  }
+                },
+                {
+                  "a": "Q2",
+                  "b": "V1",
+                  "ageSeconds": 1555,
+                  "requestedRule": "RQ2",
+                  "returnedRule": "WQ2",
+                  "trace": {
+                    "audit": 4,
+                    "triage": 1
+                  }
+                }
+              ],
+              "next": "AAAAAi1FQLjD74tbtp9TWlcCYnB6mTmNAwK2lXP_CrS2rGuv",
+              "returned": 2,
+              "total": 3,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor. Include the current summary’s reportId on every page."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "56e498a6-5ff9-4651-99d5-20047f8d2ddb",
+            "cursor": "AAAAAi1FQLjD74tbtp9TWlcCYnB6mTmNAwK2lXP_CrS2rGuv"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "56e498a6-5ff9-4651-99d5-20047f8d2ddb",
+              "rows": [
+                {
+                  "a": "B1",
+                  "b": "X5",
+                  "ageSeconds": 1001,
+                  "requestedRule": "RB1",
+                  "returnedRule": "WB1",
+                  "trace": {
+                    "audit": 5,
+                    "triage": 14
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 3,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "All pages were read. Stop paging."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "minAgeSeconds": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 3600,
+                  "description": "Piso de idade em segundos para a primeira indicação do par no corte"
+                }
+              },
+              "from": [
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "where": [
+                    {
+                      "field": "pending[].ageSeconds",
+                      "op": "gt",
+                      "value": {
+                        "input": "minAgeSeconds"
+                      }
+                    }
+                  ],
+                  "on": [
+                    "pending[].a"
+                  ]
+                },
+                {
+                  "as": "triage",
+                  "source": "sentry/incident_triage",
+                  "on": [
+                    "incidents[].incident"
+                  ]
+                }
+              ],
+              "select": {
+                "a": "audit.pending[].a",
+                "b": "audit.pending[].b",
+                "ageSeconds": "audit.pending[].ageSeconds",
+                "pendingReason": "audit.pending[].reason",
+                "coverage": "audit.coverage",
+                "unmatched": "audit.unmatchedDecisions",
+                "incident": "triage.incidents[].incident",
+                "returnedIncident": "triage.incidents[].returnedIncident",
+                "requestedRule": "triage.incidents[].rule",
+                "returnedRule": "triage.incidents[].returnedRule",
+                "triageReason": "triage.incidents[].reason"
+              },
+              "limit": 100
+            }
+          },
+          "data": {
+            "error": "revision_changes_scope_or_guard",
+            "hint": "Keep the original sources, aliases, arguments and prerequisites. A different scope requires a new session."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "on": [
+                    "pending[].a"
+                  ]
+                },
+                {
+                  "as": "triage",
+                  "source": "sentry/incident_triage",
+                  "on": [
+                    "incidents[].incident"
+                  ]
+                }
+              ],
+              "select": {
+                "a": "audit.pending[].a",
+                "b": "audit.pending[].b",
+                "ageSeconds": "audit.pending[].ageSeconds",
+                "pendingReason": "audit.pending[].reason",
+                "coverage": "audit.coverage",
+                "unmatched": "audit.unmatchedDecisions",
+                "incident": "triage.incidents[].incident",
+                "returnedIncident": "triage.incidents[].returnedIncident",
+                "requestedRule": "triage.incidents[].rule",
+                "returnedRule": "triage.incidents[].returnedRule",
+                "triageReason": "triage.incidents[].reason"
+              },
+              "limit": 100
+            }
+          },
+          "data": {
+            "error": "already_saved",
+            "digest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa",
+            "hint": "Use revise_query with the current digest and a corrected declaration."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "minAgeSeconds": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 3600,
+                  "description": "Piso de idade em segundos para a primeira indicação do par no corte"
+                }
+              },
+              "from": [
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "where": [
+                    {
+                      "field": "pending[].reason",
+                      "op": "eq",
+                      "value": "conflict"
+                    },
+                    {
+                      "field": "pending[].ageSeconds",
+                      "op": "gt",
+                      "value": {
+                        "input": "minAgeSeconds"
+                      }
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "coverage",
+                      "op": "eq",
+                      "value": "complete"
+                    }
+                  ],
+                  "on": [
+                    "pending[].a"
+                  ]
+                },
+                {
+                  "as": "triage",
+                  "source": "sentry/incident_triage",
+                  "on": [
+                    "incidents[].incident"
+                  ]
+                }
+              ],
+              "select": {
+                "a": "audit.pending[].a",
+                "b": "audit.pending[].b",
+                "ageSeconds": "audit.pending[].ageSeconds",
+                "pendingReason": "audit.pending[].reason",
+                "coverage": "audit.coverage",
+                "unmatched": "audit.unmatchedDecisions",
+                "incident": "triage.incidents[].incident",
+                "returnedIncident": "triage.incidents[].returnedIncident",
+                "requestedRule": "triage.incidents[].rule",
+                "returnedRule": "triage.incidents[].returnedRule",
+                "triageReason": "triage.incidents[].reason"
+              },
+              "limit": 100
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "6082890925604762604952332819a0c5aee5b9de9d1fa87cfc7c77a86d91c41b",
+            "previousDigest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minAgeSeconds": 900
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "6082890925604762604952332819a0c5aee5b9de9d1fa87cfc7c77a86d91c41b",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 5,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "examined": 7,
+                  "qualified": 5,
+                  "sourceSha256": "3450c5eb39c59673db71284bcfddb3b8db5124d979cac9eec6ddcf5810bd1c9a",
+                  "resultSha256": "c02bff839cafebf07cec57db7985c614c24c0527f55fc6cd9177a71f730733f1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "triage",
+                  "source": "sentry/incident_triage",
+                  "examined": 15,
+                  "qualified": 15,
+                  "sourceSha256": "7baaeb93693e511895ba1bf5a7c9b93b04bbc28b38a5c343e4c9cbd517318dd4",
+                  "resultSha256": "9c1bc88dfc53637b579902c84746b092d04952cd537b14b4070f366ca8c3c48b",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "e306c781-0230-42b9-a268-3b32c5e08813"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "e306c781-0230-42b9-a268-3b32c5e08813"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "e306c781-0230-42b9-a268-3b32c5e08813",
+              "rows": [
+                {
+                  "a": "F4",
+                  "b": "R3",
+                  "ageSeconds": 2200,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "F4",
+                  "returnedIncident": "F4",
+                  "requestedRule": "RF4",
+                  "returnedRule": "RF4",
+                  "triageReason": "matched",
+                  "trace": {
+                    "audit": 1,
+                    "triage": 9
+                  }
+                },
+                {
+                  "a": "B1",
+                  "b": "Z7",
+                  "ageSeconds": 2101,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "B1",
+                  "returnedIncident": "B1",
+                  "requestedRule": "RB1",
+                  "returnedRule": "WB1",
+                  "triageReason": "rule_mismatch",
+                  "trace": {
+                    "audit": 2,
+                    "triage": 14
+                  }
+                },
+                {
+                  "a": "J9",
+                  "b": "T6",
+                  "ageSeconds": 1600,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "J9",
+                  "returnedIncident": "Wrong",
+                  "requestedRule": "RJ9",
+                  "returnedRule": null,
+                  "triageReason": "incident_mismatch",
+                  "trace": {
+                    "audit": 3,
+                    "triage": 3
+                  }
+                },
+                {
+                  "a": "Q2",
+                  "b": "V1",
+                  "ageSeconds": 1555,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "Q2",
+                  "returnedIncident": "Q2",
+                  "requestedRule": "RQ2",
+                  "returnedRule": "WQ2",
+                  "triageReason": "rule_mismatch",
+                  "trace": {
+                    "audit": 4,
+                    "triage": 1
+                  }
+                },
+                {
+                  "a": "B1",
+                  "b": "X5",
+                  "ageSeconds": 1001,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "B1",
+                  "returnedIncident": "B1",
+                  "requestedRule": "RB1",
+                  "returnedRule": "WB1",
+                  "triageReason": "rule_mismatch",
+                  "trace": {
+                    "audit": 5,
+                    "triage": 14
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 5,
+              "total": 5,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "All pages were read. Stop paging."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minAgeSeconds": 0
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "6082890925604762604952332819a0c5aee5b9de9d1fa87cfc7c77a86d91c41b",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 6,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "examined": 7,
+                  "qualified": 6,
+                  "sourceSha256": "3450c5eb39c59673db71284bcfddb3b8db5124d979cac9eec6ddcf5810bd1c9a",
+                  "resultSha256": "c02bff839cafebf07cec57db7985c614c24c0527f55fc6cd9177a71f730733f1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "triage",
+                  "source": "sentry/incident_triage",
+                  "examined": 15,
+                  "qualified": 15,
+                  "sourceSha256": "7baaeb93693e511895ba1bf5a7c9b93b04bbc28b38a5c343e4c9cbd517318dd4",
+                  "resultSha256": "9c1bc88dfc53637b579902c84746b092d04952cd537b14b4070f366ca8c3c48b",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "a65c74ea-dd7e-405d-9653-8cf8467a1fa4"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a65c74ea-dd7e-405d-9653-8cf8467a1fa4"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "a65c74ea-dd7e-405d-9653-8cf8467a1fa4",
+              "rows": [
+                {
+                  "a": "F4",
+                  "b": "R3",
+                  "ageSeconds": 2200,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "F4",
+                  "returnedIncident": "F4",
+                  "requestedRule": "RF4",
+                  "returnedRule": "RF4",
+                  "triageReason": "matched",
+                  "trace": {
+                    "audit": 1,
+                    "triage": 9
+                  }
+                },
+                {
+                  "a": "B1",
+                  "b": "Z7",
+                  "ageSeconds": 2101,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "B1",
+                  "returnedIncident": "B1",
+                  "requestedRule": "RB1",
+                  "returnedRule": "WB1",
+                  "triageReason": "rule_mismatch",
+                  "trace": {
+                    "audit": 2,
+                    "triage": 14
+                  }
+                },
+                {
+                  "a": "J9",
+                  "b": "T6",
+                  "ageSeconds": 1600,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "J9",
+                  "returnedIncident": "Wrong",
+                  "requestedRule": "RJ9",
+                  "returnedRule": null,
+                  "triageReason": "incident_mismatch",
+                  "trace": {
+                    "audit": 3,
+                    "triage": 3
+                  }
+                },
+                {
+                  "a": "Q2",
+                  "b": "V1",
+                  "ageSeconds": 1555,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "Q2",
+                  "returnedIncident": "Q2",
+                  "requestedRule": "RQ2",
+                  "returnedRule": "WQ2",
+                  "triageReason": "rule_mismatch",
+                  "trace": {
+                    "audit": 4,
+                    "triage": 1
+                  }
+                },
+                {
+                  "a": "B1",
+                  "b": "X5",
+                  "ageSeconds": 1001,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "B1",
+                  "returnedIncident": "B1",
+                  "requestedRule": "RB1",
+                  "returnedRule": "WB1",
+                  "triageReason": "rule_mismatch",
+                  "trace": {
+                    "audit": 5,
+                    "triage": 14
+                  }
+                },
+                {
+                  "a": "E6",
+                  "b": "Y2",
+                  "ageSeconds": 900,
+                  "pendingReason": "conflict",
+                  "coverage": "complete",
+                  "unmatched": 0,
+                  "incident": "E6",
+                  "returnedIncident": "E6",
+                  "requestedRule": "RE6",
+                  "returnedRule": "WE6",
+                  "triageReason": "rule_mismatch",
+                  "trace": {
+                    "audit": 6,
+                    "triage": 11
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 6,
+              "total": 6,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "All pages were read. Stop paging."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6d83eb9d70d48bcf5badafaed924bf219ca230c2fcbca4c8137e6ac2c2ce045",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "6082890925604762604952332819a0c5aee5b9de9d1fa87cfc7c77a86d91c41b",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "minAgeSeconds": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 3600,
+                  "description": "Piso de idade em segundos para a primeira indicação do par no corte"
+                }
+              },
+              "from": [
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "where": [
+                    {
+                      "field": "pending[].reason",
+                      "op": "eq",
+                      "value": "conflict"
+                    },
+                    {
+                      "field": "pending[].ageSeconds",
+                      "op": "gt",
+                      "value": {
+                        "input": "minAgeSeconds"
+                      }
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "coverage",
+                      "op": "eq",
+                      "value": "complete"
+                    }
+                  ],
+                  "on": [
+                    "pending[].a"
+                  ]
+                },
+                {
+                  "as": "triage",
+                  "source": "sentry/incident_triage",
+                  "where": [
+                    {
+                      "field": "incidents[].reason",
+                      "op": "eq",
+                      "value": "rule_mismatch"
+                    }
+                  ],
+                  "on": [
+                    "incidents[].incident"
+                  ]
+                }
+              ],
+              "select": {
+                "a": "audit.pending[].a",
+                "b": "audit.pending[].b",
+                "ageSeconds": "audit.pending[].ageSeconds",
+                "requestedRule": "triage.incidents[].rule",
+                "returnedRule": "triage.incidents[].returnedRule"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa",
+            "previousDigest": "6082890925604762604952332819a0c5aee5b9de9d1fa87cfc7c77a86d91c41b"
+          }
+        }
+      ]
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 167,
+      "inputTokens": 1149,
+      "outputTokens": 394,
+      "elapsedMs": 1989,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 127,
+      "inputTokens": 3454,
+      "outputTokens": 202,
+      "elapsedMs": 1594,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 119,
+      "inputTokens": 4188,
+      "outputTokens": 199,
+      "elapsedMs": 2002,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 195,
+      "inputTokens": 5026,
+      "outputTokens": 258,
+      "elapsedMs": 1645,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 2651,
+      "inputTokens": 6765,
+      "outputTokens": 3114,
+      "elapsedMs": 14515,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 8,
+      "inputTokens": 10312,
+      "outputTokens": 61,
+      "elapsedMs": 1927,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 6,
+      "inputTokens": 10772,
+      "outputTokens": 82,
+      "elapsedMs": 1463,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 11095,
+      "outputTokens": 116,
+      "elapsedMs": 1698,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1850,
+      "inputTokens": 11364,
+      "outputTokens": 2267,
+      "elapsedMs": 12217,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 116,
+      "inputTokens": 13684,
+      "outputTokens": 372,
+      "elapsedMs": 2118,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 136,
+      "inputTokens": 14138,
+      "outputTokens": 549,
+      "elapsedMs": 2849,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 5,
+      "inputTokens": 14795,
+      "outputTokens": 58,
+      "elapsedMs": 872,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 15249,
+      "outputTokens": 67,
+      "elapsedMs": 1314,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 39,
+      "inputTokens": 15793,
+      "outputTokens": 92,
+      "elapsedMs": 1564,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 16282,
+      "outputTokens": 68,
+      "elapsedMs": 996,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 337,
+      "inputTokens": 16901,
+      "outputTokens": 782,
+      "elapsedMs": 5271,
+      "finish": "stop"
+    }
+  ],
+  "stop": "turn_limit"
+}

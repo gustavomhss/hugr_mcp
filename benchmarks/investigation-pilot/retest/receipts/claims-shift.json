@@ -1,0 +1,148 @@
+{
+  "question": "Escolha e execute uma consulta salva. Use os novos dados. Quais contestações de cartão justificam conferir um possível excesso de cobrança após a migração de preço? A transação é o apelido do item da assinatura. Exija a cadeia verificada até a autorização e a primeira linha regular no preço novo correto com subtotal acima do esperado em mais de 40 centavos. Ajustes e correções posteriores não valem. Só aceite USD e saldo geral reconciliado no livro de movimentos, mesmo com diferenças intermediárias. Mostre a primeira divergência de saldo e cada contestação, transação, autorização, subtotal esperado e excesso. Leia duas por página. Quanto foi cobrado a mais em centavos contando cada item uma vez? Mantenha o piso de excesso ajustável em centavos inteiros de 0 a 500.",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "beb51d87b22a51752b795522679977a6bfcdb4b53d06eb5c524e85ba14d4706d"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "0a2c71942779516b62080c442a121df1f1bee9ac7a623f3e4d0314fe48d1abcc"
+          },
+          "sha256": "343228518ad092910b923ca7fd4ea206abfd6b3d04696d3cbf66a405944b57b8"
+        }
+      ]
+    },
+    {
+      "tools": "07c259972c4853b138beced99504e8529f6999170cdb60548a7ebe4cef14de71",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "excessFloorMinor": 40
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [
+                "balance"
+              ],
+              "digest": "0a2c71942779516b62080c442a121df1f1bee9ac7a623f3e4d0314fe48d1abcc",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "balance.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 10,
+                  "qualified": 0,
+                  "sourceSha256": "e9952b37d92cd69890592753336d47a3b9f652b21ba2407b6d0cdf29f9c51467",
+                  "resultSha256": "699f225f1ebcfcd7eb59102aee97327c2436ef9961261c68da8801cd7fec0d0f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 8,
+                  "qualified": 0,
+                  "sourceSha256": "1aa79c85c44b044f307c7f4e4ff0fb588d1f63a267cf1fd60aca3619f6714844",
+                  "resultSha256": "c0eb4c460abd7a85ec02581ff556c4a0f4c5022b230ba7bb09146a62458cb71c",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "examined": 1,
+                  "qualified": 0,
+                  "sourceSha256": "b20fe7e9ee81d64385a371130fdaf3536a75b708d7e618b494ce34f117178c6c",
+                  "resultSha256": "016dbc11562e70284adcbb0202724ddd808bca59688f7610b9c0a8e308c6b99f",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "d1fc60d3-29c7-4539-a6c2-efc8af50d02c"
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "inconclusive",
+              "hint": "Report gaps and withhold a decision. No pages are available.",
+              "checkRequirements": [
+                {
+                  "index": 2,
+                  "fields": [
+                    "live",
+                    "currency",
+                    "overallDifferenceMinor"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "07c259972c4853b138beced99504e8529f6999170cdb60548a7ebe4cef14de71",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 239,
+      "inputTokens": 723,
+      "outputTokens": 309,
+      "elapsedMs": 1583,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 199,
+      "inputTokens": 1542,
+      "outputTokens": 284,
+      "elapsedMs": 1708,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 52,
+      "inputTokens": 2326,
+      "outputTokens": 149,
+      "elapsedMs": 1324,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 421,
+      "inputTokens": 3013,
+      "outputTokens": 724,
+      "elapsedMs": 4601,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Resultado inconclusivo — decisão retida\n\nExecutei a consulta salva correspondente a:\n\n- cadeia de evidências da contestação;\n- verificação da migração de preço;\n- reconciliação do fluxo de saldo.\n\nParâmetro utilizado:\n\n- `excessFloorMinor = 40` centavos, ou seja, somente excessos **estritamente acima de 40 centavos**.\n\n### Relatório\n\n- **Report ID:** `d1fc60d3-29c7-4539-a6c2-efc8af50d02c`\n- **Status:** `inconclusive`\n- **Gap:** `balance.guard_failed`\n- **Linhas correspondentes:** não informadas (`matchedRows: null`)\n- **Páginas disponíveis:** nenhuma\n\nA verificação da fonte de saldo, índice `2`, exige os campos:\n\n- `live`\n- `currency`\n- `overallDifferenceMinor`\n\nComo essa guarda falhou, não é possível confirmar, com os dados retornados, que:\n\n- somente USD foi aceito;\n- o saldo geral estava reconciliado;\n- a primeira divergência intermediária de saldo ocorreu em determinado momento.\n\nPortanto, **não apresento contestações, transações, autorizações, subtotais esperados ou excessos**, pois nenhuma página pôde ser lida. Consequentemente, **o total cobrado a mais não pode ser calculado nem afirmado** a partir deste relatório inconclusivo."
+}

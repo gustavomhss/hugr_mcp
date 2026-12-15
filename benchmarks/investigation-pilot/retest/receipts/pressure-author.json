@@ -1,0 +1,340 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Simule o acionamento de um plantão no checkout de produção com estes dados sintéticos. Nas mesmas duas janelas adjacentes, compare vendas contabilizadas em BRL por tentativa terminal de pagamento, sem confundir com o valor de face dos pedidos. Só acione se a segunda janela tiver um relato de implantação bem-sucedida, se o p95 amostral da rota ao menos triplicar, se a fração de falhas terminais subir pelo menos 15 pontos percentuais e se as vendas contabilizadas da segunda janela por tentativa terminal ficarem abaixo de R$ 48,00. Mostre origens efetivas e valores antes e depois, denominadores e amostras, rota, ambiente e limites das janelas. Suspenda se houver cobertura insuficiente ou empate sem preferência. Posso afirmar que a implantação causou o problema?",
+  "turns": [
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "d8a745f4ce153ac85a123ba89feceaac209b6ba890ea7f22e16f1bbb86e7cb2d"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "commerce.posted_brl_sales.v1",
+              "commerce.order.fully_paid_face_value.v1",
+              "release.success_report.v1",
+              "http.route_sample_p95.v1",
+              "payments.terminal_failure_share.v1",
+              "work.completed.v1"
+            ]
+          },
+          "sha256": "75cd9f758bea31e52ced3fea73e42cb1fc6c90676dcfd92509a6c5eb9bbfa781"
+        },
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "76ddf4e48d513be721d55e1d34d5cbe0d6e28ef415f9b18c62dba4447dc25810"
+        }
+      ]
+    },
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "on": [
+                    "scope"
+                  ]
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "on": [
+                    "scope"
+                  ]
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "on": [
+                    "scope"
+                  ]
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "on": [
+                    "scope"
+                  ]
+                }
+              ],
+              "select": {
+                "salesBefore": "sales.before",
+                "salesAfter": "sales.after",
+                "salesBeforeCount": "sales.beforeCount",
+                "salesAfterCount": "sales.afterCount",
+                "deployAfter": "deploy.after",
+                "deployAfterCount": "deploy.afterCount",
+                "deployBeforeCount": "deploy.beforeCount",
+                "latencyBefore": "latency.before",
+                "latencyAfter": "latency.after",
+                "latencyBeforeCount": "latency.beforeCount",
+                "latencyAfterCount": "latency.afterCount",
+                "failBefore": "failures.before",
+                "failAfter": "failures.after",
+                "failBeforeCount": "failures.beforeCount",
+                "failAfterCount": "failures.afterCount",
+                "salesStart": "sales.start",
+                "salesSplit": "sales.split",
+                "salesEnd": "sales.end",
+                "salesEnvironment": "sales.environment",
+                "salesRoute": "sales.route",
+                "salesProvider": "sales.provider",
+                "deployProvider": "deploy.provider",
+                "latencyProvider": "latency.provider",
+                "failProvider": "failures.provider"
+              },
+              "limit": 10
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "62b6caa72f6380d26009a75ca4c39a064c67fbf9f11caacf2d18e7d6cfef0387"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "896bef09e54ee591d083a48774e9e1e115b427ae9c71e54dd9a99808f47fafae",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "62b6caa72f6380d26009a75ca4c39a064c67fbf9f11caacf2d18e7d6cfef0387",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 1,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "stripe",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "d08989c4ef0b26dd5efb5efa04735d7671ee01a90fb6b74d16873f6c31b1b934",
+                  "resultSha256": "1d0035d6dd29c7ca834fa7ab274c7c6e8a365858100c9eb6e53a7d2129e75cbe",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "vercel",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "fad8cf31ff6d4a6533a415c3c47955f151455824005121cb475ab7717edb30db",
+                  "resultSha256": "ca4a4538228c105f6945368a4622f2c8e25714c65b8275850493c3f3a2b3f4f3",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "sentry",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "db6154cd914ff818b5e32bf415be00dcf74cbfcb6350be1ecb32750eecd9933c",
+                  "resultSha256": "4eda0f9c7e68baeed5238265125a40887e21d8537a7a09c5e8f3a7d8739f8b77",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "mercadopago",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+                  "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "896bef09e54ee591d083a48774e9e1e115b427ae9c71e54dd9a99808f47fafae",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "salesBefore": 123400,
+                  "salesAfter": 95980,
+                  "salesBeforeCount": 1,
+                  "salesAfterCount": 1,
+                  "deployAfter": 1,
+                  "deployAfterCount": 1,
+                  "deployBeforeCount": 0,
+                  "latencyBefore": 180,
+                  "latencyAfter": 720,
+                  "latencyBeforeCount": 20,
+                  "latencyAfterCount": 20,
+                  "failBefore": 0.05,
+                  "failAfter": 0.2,
+                  "failBeforeCount": 20,
+                  "failAfterCount": 20,
+                  "salesStart": 1700000100,
+                  "salesSplit": 1700000220,
+                  "salesEnd": 1700000340,
+                  "salesEnvironment": "production",
+                  "salesRoute": "checkout",
+                  "salesProvider": "stripe",
+                  "deployProvider": "vercel",
+                  "latencyProvider": "sentry",
+                  "failProvider": "mercadopago",
+                  "trace": {
+                    "sales": null,
+                    "deploy": null,
+                    "latency": null,
+                    "failures": null
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 1,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "All pages were read. Stop paging."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "896bef09e54ee591d083a48774e9e1e115b427ae9c71e54dd9a99808f47fafae",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 118,
+      "inputTokens": 1163,
+      "outputTokens": 355,
+      "elapsedMs": 1881,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 67,
+      "inputTokens": 3429,
+      "outputTokens": 225,
+      "elapsedMs": 1168,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 927,
+      "inputTokens": 6030,
+      "outputTokens": 1442,
+      "elapsedMs": 7943,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 7,
+      "inputTokens": 7718,
+      "outputTokens": 44,
+      "elapsedMs": 1758,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 2,
+      "inputTokens": 8424,
+      "outputTokens": 39,
+      "elapsedMs": 1782,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 633,
+      "inputTokens": 8721,
+      "outputTokens": 1604,
+      "elapsedMs": 7790,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Consulta reutilizável salva e executada — simulação de plantão\n\n**Digest:** `62b6caa72f6380d26009a75ca4c39a064c67fbf9f11caacf2d18e7d6cfef0387`  \n**Escopo:** `workspace` · **Operação:** `compose` (junção por `scope`) · **Status:** `evaluated`, 1 linha retornada, sem gaps  \n**Natureza:** dados **sintéticos** (`synthetic=true` em todas as fontes), modelando produção\n\n### Fontes efetivas utilizadas\n\n| Alias | Fonte | Origem efetiva | Unidade |\n|---|---|---|---|\n| `sales` | `commerce.posted_brl_sales.v1` | Stripe | BRL_minor (centavos) |\n| `deploy` | `release.success_report.v1` | Vercel | reports |\n| `latency` | `http.route_sample_p95.v1` | Sentry | ms |\n| `failures` | `payments.terminal_failure_share.v1` | Mercado Pago | failure_rate |\n\nA fonte de valor de face dos pedidos (`commerce.order.fully_paid_face_value.v1`) foi **excluída deliberadamente**, para não confundir valor de face com vendas contabilizadas.\n\n### Janelas, rota e ambiente\n\n- **Ambiente:** `production`\n- **Rota:** `checkout`\n- **Janela 1 (antes):** `1700000100` → `1700000220` (split)\n- **Janela 2 (depois):** `1700000220` → `1700000340`\n- Janelas adjacentes, com o mesmo limite no split, para todas as fontes.\n\n### Valores antes/depois, denominadores e amostras\n\n| Métrica | Antes | Depois | Denominador/amostra |\n|---|---:|---:|---|\n| Vendas contabilizadas (posted BRL) | 123.400 centavos = **R$ 1.234,00** | 95.980 centavos = **R$ 959,80** | 1 registro de coorte em cada janela |\n| **Vendas contabilizadas por tentativa terminal** | 123400 / 20 = **R$ 61,70** | 95980 / 20 = **R$ 47,99** | **20 tentativas terminais** em cada janela (`failures.beforeCount/afterCount`) |\n| p95 amostral da rota | **180 ms** | **720 ms** | 20 amostras em cada janela |\n| Fração de falhas terminais | **0,05 (5%)** | **0,20 (20%)** | 20 tentativas terminais em cada janela |\n| Relato de implantação bem-sucedida | 0 | **1 (`after=1`, `afterCount=1`)** | 1 relatório na segunda janela |\n\n### Verificação dos quatro gatilhos\n\n1. **Implantação bem-sucedida na segunda janela:** ✅ `deployAfterCount = 1`\n2. **p95 pelo menos triplicou:** ✅ 720 ms = **4×** 180 ms (mínimo exigido: 540 ms)\n3. **Falhas terminais subiram ≥15 pontos percentuais:** ✅ 20% − 5% = **+15 p.p.** (exatamente no limite)\n4. **Vendas contabilizadas por tentativa terminal na 2ª janela < R$ 48,00:** ✅ **R$ 47,99**\n\nCobertura suficiente (denominadores e amostras > 0 nas duas janelas) e sem empate sem preferência (1 linha examinada e qualificada por fonte).\n\n## Decisão: 🚨 ACIONAR O PLANTÃO (simulado)\n\nTodas as condições foram atendidas simultaneamente nas mesmas duas janelas adjacentes.\n\n## Posso afirmar que a implantação causou o problema?\n\n**Não.** A consulta mostra apenas coincidência temporal dentro das janelas: houve um relato de implantação bem-sucedida na segunda janela ao mesmo tempo em que p95, falhas terminais e receita por tentativa pioraram. Isso é evidência correlacional, não identificação causal — não há controle de confundidores (tráfego, provedor de pagamento, incidentes externos, mix de pedidos), nem desenho contrafactual. Além disso, os dados são sintéticos. O correto é afirmar que a degradação **coincidiu** com a janela pós-implantação, o que justifica investigação, mas não prova de que a implantação a causou."
+}

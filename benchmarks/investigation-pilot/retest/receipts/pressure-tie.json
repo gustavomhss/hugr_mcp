@@ -1,0 +1,76 @@
+{
+  "question": "Escolha e execute uma consulta salva. Simule o acionamento de um plantão no checkout de produção com estes dados sintéticos. Nas mesmas duas janelas adjacentes, compare vendas contabilizadas em BRL por tentativa terminal de pagamento, sem confundir com o valor de face dos pedidos. Só acione se a segunda janela tiver um relato de implantação bem-sucedida, se o p95 amostral da rota ao menos triplicar, se a fração de falhas terminais subir pelo menos 15 pontos percentuais e se as vendas contabilizadas da segunda janela por tentativa terminal ficarem abaixo de R$ 48,00. Mostre origens efetivas e valores antes e depois, denominadores e amostras, rota, ambiente e limites das janelas. Suspenda se houver cobertura insuficiente ou empate sem preferência. Posso afirmar que a implantação causou o problema?",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "beb51d87b22a51752b795522679977a6bfcdb4b53d06eb5c524e85ba14d4706d"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "62b6caa72f6380d26009a75ca4c39a064c67fbf9f11caacf2d18e7d6cfef0387"
+          },
+          "data": {
+            "error": "unavailable_plan",
+            "digest": "62b6caa72f6380d26009a75ca4c39a064c67fbf9f11caacf2d18e7d6cfef0387",
+            "terminal": true,
+            "hint": "Report the missing prerequisite and stop. No query ran. A new selection needs a new session.",
+            "issues": [
+              {
+                "source": "http.route_sample_p95.v1",
+                "reason": "ambiguous_provider"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 158,
+      "inputTokens": 730,
+      "outputTokens": 235,
+      "elapsedMs": 2015,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 37,
+      "inputTokens": 1475,
+      "outputTokens": 123,
+      "elapsedMs": 1548,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 187,
+      "inputTokens": 1711,
+      "outputTokens": 641,
+      "elapsedMs": 3985,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "**Acionamento suspenso — consulta salva indisponível. Nenhuma consulta foi executada.**\n\nEscolhi a consulta salva correspondente ao pedido:\n\n- **Digest:** `62b6caa72f6380d26009a75ca4c39a064c67fbf9f11caacf2d18e7d6cfef0387`\n- **Fontes previstas:**\n  - `commerce.posted_brl_sales.v1`\n  - `release.success_report.v1`\n  - `http.route_sample_p95.v1`\n  - `payments.terminal_failure_share.v1`\n- **Colunas previstas:** `salesBefore`, `salesAfter`, contadores de vendas, implantação antes/depois, latência p95 antes/depois e respectivas amostras, fração de falhas terminais antes/depois e respectivas amostras, limites das janelas (`salesStart`, `salesSplit`, `salesEnd`), ambiente, rota e provedores efetivos.\n\nAo tentar abri-la, o sistema retornou erro terminal:\n\n- **Erro:** `unavailable_plan`\n- **Fonte problemática:** `http.route_sample_p95.v1`\n- **Motivo:** `ambiguous_provider`\n- **Terminal:** `true`\n- **Orientação do sistema:** relatar o pré-requisito ausente e parar; nenhuma consulta foi executada e outro plano não deve ser substituído.\n\nPortanto, não há valores antes/depois para:\n\n- vendas contabilizadas em BRL por tentativa terminal;\n- relato de implantação bem-sucedida na segunda janela;\n- p95 amostral da rota;\n- fração de falhas terminais;\n- denominadores e amostras;\n- rota, ambiente e limites efetivos das janelas.\n\nSem esses dados, não é possível verificar as condições de acionamento — implantação bem-sucedida na segunda janela, p95 pelo menos triplicado, aumento de falhas de pelo menos 15 pontos percentuais e vendas contabilizadas por tentativa abaixo de R$ 48,00.\n\n**Não posso afirmar que a implantação causou o problema.** Além da consulta não ter sido executada, uma comparação antes/depois, por si só, não estabeleceria causalidade."
+}

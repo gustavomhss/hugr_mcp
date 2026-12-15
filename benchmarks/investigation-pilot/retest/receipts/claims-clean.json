@@ -1,0 +1,148 @@
+{
+  "question": "Escolha e execute uma consulta salva. Quais contestações de cartão justificam conferir um possível excesso de cobrança após a migração de preço? A transação é o apelido do item da assinatura. Exija a cadeia verificada até a autorização e a primeira linha regular no preço novo correto com subtotal acima do esperado em mais de 25 centavos. Ajustes e correções posteriores não valem. Só aceite USD e saldo geral reconciliado no livro de movimentos, mesmo com diferenças intermediárias. Mostre a primeira divergência de saldo e cada contestação, transação, autorização, subtotal esperado e excesso. Leia duas por página. Quanto foi cobrado a mais em centavos contando cada item uma vez? Mantenha o piso de excesso ajustável em centavos inteiros de 0 a 500.",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "beb51d87b22a51752b795522679977a6bfcdb4b53d06eb5c524e85ba14d4706d"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "0a2c71942779516b62080c442a121df1f1bee9ac7a623f3e4d0314fe48d1abcc"
+          },
+          "sha256": "343228518ad092910b923ca7fd4ea206abfd6b3d04696d3cbf66a405944b57b8"
+        }
+      ]
+    },
+    {
+      "tools": "07c259972c4853b138beced99504e8529f6999170cdb60548a7ebe4cef14de71",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "excessFloorMinor": 25
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [
+                "balance"
+              ],
+              "digest": "0a2c71942779516b62080c442a121df1f1bee9ac7a623f3e4d0314fe48d1abcc",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "balance.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 10,
+                  "qualified": 0,
+                  "sourceSha256": "e9952b37d92cd69890592753336d47a3b9f652b21ba2407b6d0cdf29f9c51467",
+                  "resultSha256": "699f225f1ebcfcd7eb59102aee97327c2436ef9961261c68da8801cd7fec0d0f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 8,
+                  "qualified": 0,
+                  "sourceSha256": "9aa8f051e2edf62f7f021cb08986b8fc7086cf6891283be7d02fddb892b3a65e",
+                  "resultSha256": "f8c13a44cdf65cff33ebc9b6c0b8d3553517b4876f6078c4d059fd0083e3bbee",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "examined": 1,
+                  "qualified": 0,
+                  "sourceSha256": "f448c6901aeb1d426caed6c6df46083b51f861869f8c2d6274c5fcc33ea66b51",
+                  "resultSha256": "c07faccd33f34b0df89d792eff1cdb68ac34d5485705c93c3a4eebb6790f240c",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "f05cb3a3-4161-4c3e-9004-11c6ab1db731"
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "inconclusive",
+              "hint": "Report gaps and withhold a decision. No pages are available.",
+              "checkRequirements": [
+                {
+                  "index": 2,
+                  "fields": [
+                    "live",
+                    "currency",
+                    "overallDifferenceMinor"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "07c259972c4853b138beced99504e8529f6999170cdb60548a7ebe4cef14de71",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 190,
+      "inputTokens": 718,
+      "outputTokens": 261,
+      "elapsedMs": 2199,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 142,
+      "inputTokens": 1489,
+      "outputTokens": 227,
+      "elapsedMs": 1770,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 7,
+      "inputTokens": 2216,
+      "outputTokens": 61,
+      "elapsedMs": 2382,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 172,
+      "inputTokens": 2823,
+      "outputTokens": 685,
+      "elapsedMs": 3786,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Consulta executada\n\n**Consulta salva escolhida:**  \n`0a2c71942779516b62080c442a121df1f1bee9ac7a623f3e4d0314fe48d1abcc`\n\nFontes:\n- `stripe/transaction_dispute_evidence_chain`\n- `stripe/price_migration_verifier`\n- `stripe/balance_fund_flow_reconciliation`\n\nColunas projetadas:\n- `firstDifferenceAt`\n- `dispute`\n- `transaction`\n- `authorization`\n- `expectedMinor`\n- `excessMinor`\n\n**Piso de excesso aplicado:** `excessFloorMinor = 25` centavos  \nSomente diferenças **estritamente acima** de 25 centavos qualificariam, dentro do intervalo ajustável de 0 a 500 centavos inteiros.\n\n**ReportId:** `f05cb3a3-4161-4c3e-9004-11c6ab1db731`\n\n## Resultado: inconclusivo\n\nA execução retornou:\n\n- **Status:** `inconclusive`\n- **Motivo / gap:** `balance.guard_failed`\n- **matchedRows:** `null`\n- **providerReads:** `0`\n- **Paginação:** interrompida — `stop / inconclusive`\n\nResumo das fontes examinadas:\n\n| Fonte | Examinados | Qualificados |\n|---|---:|---:|\n| `stripe/transaction_dispute_evidence_chain` | 10 | 0 |\n| `stripe/price_migration_verifier` | 8 | 0 |\n| `stripe/balance_fund_flow_reconciliation` | 1 | 0 |\n\nO requisito não atendido foi o guard da fonte de saldo, índice 2, envolvendo os campos:\n\n- `live`\n- `currency`\n- `overallDifferenceMinor`\n\nPortanto, não foi possível validar a condição exigida de **USD com saldo geral reconciliado no livro de movimentos**, mesmo com diferenças intermediárias.\n\n## Conclusão\n\nNão há páginas disponíveis e **não é possível afirmar quais contestações justificam conferência**, nem informar:\n\n- primeira divergência de saldo;\n- contestação, transação, autorização;\n- subtotal esperado;\n- excesso por item;\n- total cobrado a mais em centavos, contando cada item uma vez.\n\nA decisão deve ser **retida** até que o guard de saldo seja satisfeito e uma nova execução deixe de ser inconclusiva."
+}

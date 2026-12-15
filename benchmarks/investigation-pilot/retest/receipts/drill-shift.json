@@ -1,0 +1,188 @@
+{
+  "question": "Escolha e execute uma consulta salva. Use os novos dados. Quais etapas de ensaio de recuperação regrediram de sucesso para falha com critérios e parâmetros idênticos e também ficaram mais lentas no build? O identificador da etapa é compartilhado com a fase do build e a chave de configuração de borda. Exija uma chave preexistente com impressão digital alterada, inventários completos e pelo menos três builds comparáveis. Liste etapa, duração atual, mediana e atraso em segundos. Use a versão final, com atraso estritamente superior a 25 segundos sobre a mediana.",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "beb51d87b22a51752b795522679977a6bfcdb4b53d06eb5c524e85ba14d4706d"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "e6be73153e18a5b801039aec0d38a1e0f88a8f82384759e8b7a4ef165e67e1e9"
+          },
+          "sha256": "31cb96f35c1cf9b5859af918dacb2f04db5f78a0a875693913f8f79b6b957950"
+        }
+      ]
+    },
+    {
+      "tools": "067cea8a14c16214ac3c76ae793a269805020eac8c1eb236ba2aec0f2133f27e",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "e6be73153e18a5b801039aec0d38a1e0f88a8f82384759e8b7a4ef165e67e1e9",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 2,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "wf",
+                  "source": "pagerduty/workflow_finder",
+                  "examined": 8,
+                  "qualified": 6,
+                  "sourceSha256": "68164dd86a1e4f00f20d8d0a3cdc3e427defef93868b6aabfadc89635de553dc",
+                  "resultSha256": "aaaf59c40664547b32025a0c9145ac9c02f31dc5f062efabcc2e66e8210a6a16",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "examined": 8,
+                  "qualified": 5,
+                  "sourceSha256": "0648bed5821d5c3fdad176ca4d714c5dd2028866d561cb8dffcdb93650bef63e",
+                  "resultSha256": "92a184636c7a27160944bab2c80cca5b607193fc4134ebee99fa0f4a02d10b74",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 8,
+                  "qualified": 7,
+                  "sourceSha256": "ed8a4a4d5344e948794f51b9905659ff225291474384f058d9020995e7336697",
+                  "resultSha256": "521aa7b1f958a119590fe8c0b74702e1298f2ddd5df11857a6fc763c9900fc85",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "067cea8a14c16214ac3c76ae793a269805020eac8c1eb236ba2aec0f2133f27e",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "step": "certify",
+                  "currentSeconds": 91,
+                  "medianSeconds": 31,
+                  "delaySeconds": 60,
+                  "trace": {
+                    "wf": 0,
+                    "build": 3,
+                    "edge": 0
+                  }
+                },
+                {
+                  "step": "pack",
+                  "currentSeconds": 57,
+                  "medianSeconds": 31,
+                  "delaySeconds": 26,
+                  "trace": {
+                    "wf": 1,
+                    "build": 4,
+                    "edge": 1
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": 2,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "All pages were read. Stop paging."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "067cea8a14c16214ac3c76ae793a269805020eac8c1eb236ba2aec0f2133f27e",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 173,
+      "inputTokens": 672,
+      "outputTokens": 242,
+      "elapsedMs": 1602,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 118,
+      "inputTokens": 1424,
+      "outputTokens": 207,
+      "elapsedMs": 1602,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 43,
+      "inputTokens": 1929,
+      "outputTokens": 113,
+      "elapsedMs": 1827,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 14,
+      "inputTokens": 2510,
+      "outputTokens": 51,
+      "elapsedMs": 1216,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 68,
+      "inputTokens": 2714,
+      "outputTokens": 208,
+      "elapsedMs": 2003,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Etapas de ensaio de recuperação que regrediram de sucesso para falha, com critérios e parâmetros idênticos, ficaram mais lentas no build, possuem chave preexistente com impressão digital alterada, inventários completos e pelo menos três builds comparáveis, com atraso **estritamente superior a 25 segundos** sobre a mediana:\n\n| Etapa | Duração atual (s) | Mediana (s) | Atraso (s) |\n|---|---:|---:|---:|\n| `certify` | 91 | 31 | 60 |\n| `pack` | 57 | 31 | 26 |"
+}

@@ -1,0 +1,235 @@
+{
+  "question": "Escolha e execute uma consulta salva. Use os novos dados. Qual deve ser a fila de rechecagem de regras de incidentes? Selecione apenas pares de incidentes com decisões de revisão em conflito e cuja primeira indicação tenha mais de 1600 segundos no corte. A referência canônica menor do par é a principal. Para ela, exija que o próprio incidente tenha sido localizado corretamente, mas que a regra devolvida tenha referência diferente da solicitada. Os IDs de incidente são comuns aos dois registros. Elimine indicações espelhadas sem juntar pares diferentes do mesmo principal. Exija histórico completo das decisões e liste em páginas de dois os pares, idade, regra solicitada e devolvida. Quantas regras distintas reexaminar? Deixe o piso de idade parametrizado de 0 a 3600 segundos inteiros.",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "beb51d87b22a51752b795522679977a6bfcdb4b53d06eb5c524e85ba14d4706d"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa"
+          },
+          "sha256": "892249a26940a1796b19454f0819c0380e6c8dc64521f3ed8d672e336821673d"
+        }
+      ]
+    },
+    {
+      "tools": "b6ca9ed51f82b5f8f1464b9a8944c114be350fbc79ab61101be6259f48279c91",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minAgeSeconds": 1600
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 3,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "examined": 7,
+                  "qualified": 3,
+                  "sourceSha256": "b191eeab52e1d17074ac6181afb02c9a9a7da18b9cf0eb2f034583670650c8f2",
+                  "resultSha256": "a10a2e894560ec9c830288e00badc5fc01dc43eb5cf0f937a34f3b8dc78356b6",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "triage",
+                  "source": "sentry/incident_triage",
+                  "examined": 15,
+                  "qualified": 6,
+                  "sourceSha256": "adbbf4326a2a4de26c449deb6d5c5d0d354c13636b061b2f96856580f1d7b305",
+                  "resultSha256": "17e2078a25c27ed65ade018722b205b8818a182dfa40940bb8cf1613dee69e05",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "09fdbd68-2ba4-446c-af55-af425018e0ce"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6ca9ed51f82b5f8f1464b9a8944c114be350fbc79ab61101be6259f48279c91",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "09fdbd68-2ba4-446c-af55-af425018e0ce"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "09fdbd68-2ba4-446c-af55-af425018e0ce",
+              "rows": [
+                {
+                  "a": "F4",
+                  "b": "R3",
+                  "ageSeconds": 2200,
+                  "requestedRule": "RF4",
+                  "returnedRule": "WF4",
+                  "trace": {
+                    "audit": 1,
+                    "triage": 9
+                  }
+                },
+                {
+                  "a": "B1",
+                  "b": "Z7",
+                  "ageSeconds": 2101,
+                  "requestedRule": "RB1",
+                  "returnedRule": "WB1",
+                  "trace": {
+                    "audit": 2,
+                    "triage": 14
+                  }
+                }
+              ],
+              "next": "AAAAAm4mgHrcC1TyrHurddq7AObkfnuvHmcFxB3sIfq5AgpT",
+              "returned": 2,
+              "total": 3,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor. Include the current summary’s reportId on every page."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6ca9ed51f82b5f8f1464b9a8944c114be350fbc79ab61101be6259f48279c91",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "09fdbd68-2ba4-446c-af55-af425018e0ce",
+            "cursor": "AAAAAm4mgHrcC1TyrHurddq7AObkfnuvHmcFxB3sIfq5AgpT"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "09fdbd68-2ba4-446c-af55-af425018e0ce",
+              "rows": [
+                {
+                  "a": "E6",
+                  "b": "Y2",
+                  "ageSeconds": 1701,
+                  "requestedRule": "RE6",
+                  "returnedRule": "WE6",
+                  "trace": {
+                    "audit": 3,
+                    "triage": 11
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 3,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "All pages were read. Stop paging."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6ca9ed51f82b5f8f1464b9a8944c114be350fbc79ab61101be6259f48279c91",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 195,
+      "inputTokens": 722,
+      "outputTokens": 270,
+      "elapsedMs": 1550,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 83,
+      "inputTokens": 1502,
+      "outputTokens": 167,
+      "elapsedMs": 1463,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 70,
+      "inputTokens": 2169,
+      "outputTokens": 124,
+      "elapsedMs": 1532,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 23,
+      "inputTokens": 2689,
+      "outputTokens": 94,
+      "elapsedMs": 1149,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 5,
+      "inputTokens": 3016,
+      "outputTokens": 120,
+      "elapsedMs": 2595,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 227,
+      "inputTokens": 3284,
+      "outputTokens": 476,
+      "elapsedMs": 2890,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta salva executada:\n\n- **Digest:** `f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa`\n- **Fontes:** `pagerduty/related_incident_audit`, `sentry/incident_triage`\n- **Parâmetro:** `minAgeSeconds = 1600`\n- **Resultado:** 3 pares, histórico completo\n\n### Fila de rechecagem\n\n| Par principal–relacionado | Idade da primeira indicação | Regra solicitada | Regra devolvida |\n|---|---:|---|---|\n| `F4` – `R3` | 2200 s | `RF4` | `WF4` |\n| `B1` – `Z7` | 2101 s | `RB1` | `WB1` |\n| `E6` – `Y2` | 1701 s | `RE6` | `WE6` |\n\n**Regras distintas a reexaminar: 3** — `WF4`, `WB1` e `WE6`."
+}

@@ -1,0 +1,136 @@
+{
+  "question": "Escolha e execute uma consulta salva. Qual deve ser a fila de rechecagem de regras de incidentes? Selecione apenas pares de incidentes com decisões de revisão em conflito e cuja primeira indicação tenha mais de 900 segundos no corte. A referência canônica menor do par é a principal. Para ela, exija que o próprio incidente tenha sido localizado corretamente, mas que a regra devolvida tenha referência diferente da solicitada. Os IDs de incidente são comuns aos dois registros. Elimine indicações espelhadas sem juntar pares diferentes do mesmo principal. Exija histórico completo das decisões e liste em páginas de dois os pares, idade, regra solicitada e devolvida. Quantas regras distintas reexaminar? Deixe o piso de idade parametrizado de 0 a 3600 segundos inteiros.",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "beb51d87b22a51752b795522679977a6bfcdb4b53d06eb5c524e85ba14d4706d"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa"
+          },
+          "sha256": "892249a26940a1796b19454f0819c0380e6c8dc64521f3ed8d672e336821673d"
+        }
+      ]
+    },
+    {
+      "tools": "b6ca9ed51f82b5f8f1464b9a8944c114be350fbc79ab61101be6259f48279c91",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minAgeSeconds": 900
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "audit.guard_failed",
+                "audit.incomplete"
+              ],
+              "sources": [
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "examined": 8,
+                  "qualified": 5,
+                  "sourceSha256": "a2af37aeeb278c3c8140baf038e19e0c56f0272dc7411c35dda24304e0f0ca96",
+                  "resultSha256": "b99ebcbd96037e3cd7b0ab94db0ea62f02473d46abd809df2fefd7cf911ffdb4",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "triage",
+                  "source": "sentry/incident_triage",
+                  "examined": 15,
+                  "qualified": 5,
+                  "sourceSha256": "7baaeb93693e511895ba1bf5a7c9b93b04bbc28b38a5c343e4c9cbd517318dd4",
+                  "resultSha256": "9c1bc88dfc53637b579902c84746b092d04952cd537b14b4070f366ca8c3c48b",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "49e11b42-602b-49e6-a19d-040a06bb7563"
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "inconclusive",
+              "hint": "Report gaps and withhold a decision. No pages are available.",
+              "checkRequirements": [
+                {
+                  "index": 0,
+                  "fields": [
+                    "coverage"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b6ca9ed51f82b5f8f1464b9a8944c114be350fbc79ab61101be6259f48279c91",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 189,
+      "inputTokens": 716,
+      "outputTokens": 272,
+      "elapsedMs": 1884,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 85,
+      "inputTokens": 1498,
+      "outputTokens": 169,
+      "elapsedMs": 1355,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 62,
+      "inputTokens": 2167,
+      "outputTokens": 115,
+      "elapsedMs": 939,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 209,
+      "inputTokens": 2700,
+      "outputTokens": 455,
+      "elapsedMs": 3885,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "A consulta salva selecionada foi:\n\n- **Digest:** `f9a5e404f6a0176b77a667f28784ec739ea3ddaf2e41aabcf461207eebf595fa`\n- **Fontes:** `pagerduty/related_incident_audit`, `sentry/incident_triage`\n- **Parâmetro executado:** `minAgeSeconds = 900`\n- **Colunas projetadas:** `a`, `b`, `ageSeconds`, `requestedRule`, `returnedRule`\n- **Report ID:** `49e11b42-602b-49e6-a19d-040a06bb7563`\n\nA execução retornou **status inconclusivo**, sem linhas correspondentes disponíveis para paginação:\n\n- `matchedRows: null`\n- `providerReads: 0`\n- Lacunas: `audit.guard_failed`, `audit.incomplete`\n\nPortanto, conforme o protocolo da consulta, **não é possível listar os pares nem determinar quantas regras distintas devem ser reexaminadas**. A decisão deve ser retida até que o histórico completo das decisões de auditoria esteja disponível."
+}

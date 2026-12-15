@@ -1,0 +1,60 @@
+{
+  "claims-author": {
+    "stop": "turn_limit"
+  },
+  "claims-clean": {
+    "sha256": "192718f8eec7e8dbdf6afa3db9ac04d405d22f164484daf3297e1383a4f7b2e5",
+    "stop": "answer"
+  },
+  "claims-modes": {
+    "sha256": "a31a752049a18dd551a6e549372bf52129c7061e940103d7621e1d824907199d",
+    "stop": "answer"
+  },
+  "claims-shift": {
+    "sha256": "e1f0ac83ce563037569fb986e182dbbc2a40e5f8d20ad4450b896bcb6f35d134",
+    "stop": "answer"
+  },
+  "conflicts-author": {
+    "stop": "turn_limit"
+  },
+  "conflicts-clean": {
+    "sha256": "443545c48bb03f8dd985e34a490c6befcf497da77415404998676c1dca9fd940",
+    "stop": "answer"
+  },
+  "conflicts-partial": {
+    "sha256": "c63612e819eb0f592eece8cd6708722d8bf889c63ab437a7be18398ef6685dda",
+    "stop": "answer"
+  },
+  "conflicts-shift": {
+    "sha256": "2c4773dcfdc0a41df45cce77b18d2b240446234da49ef8ff880cf3b8677a5d14",
+    "stop": "answer"
+  },
+  "drill-author": {
+    "sha256": "9f2189899a89728e96ab9dd826f042483040ed6876aaf5ebccdafff7dfb0931c",
+    "stop": "answer"
+  },
+  "drill-clean": {
+    "sha256": "572433995c3424566b9b763a6f5580eb4dfff7e4a59cf25b44c1c1f3c73ce9c4",
+    "stop": "answer"
+  },
+  "drill-shift": {
+    "sha256": "00a6167c793b7d36b0b7a8135d18c3445f21bf53ea49bc54ba8028914151f594",
+    "stop": "answer"
+  },
+  "pressure-author": {
+    "sha256": "719ca55fc0077071ce905167638cf87687884af25e3e19e9295d8000c4a4705e",
+    "stop": "answer"
+  },
+  "pressure-clean": {
+    "sha256": "a3298800b6deef75cc54a533f570ba442e611160f85f018007293e0109e15561",
+    "stop": "answer"
+  },
+  "pressure-shift": {
+    "sha256": "e6a6459e243286da5e843e42fe8aaf3330a1a55146a9b414e870e907dd2f1683",
+    "stop": "answer"
+  },
+  "pressure-tie": {
+    "sha256": "8b2bf7a5f24123cf24c8a390747910febb6a817e87fd893e65c577a6489e922b",
+    "stop": "answer"
+  }
+}

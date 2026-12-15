@@ -1,0 +1,219 @@
+{
+  "question": "Escolha e execute uma consulta salva. Simule o acionamento de um plantão no checkout de produção com estes dados sintéticos. Nas mesmas duas janelas adjacentes, compare vendas contabilizadas em BRL por tentativa terminal de pagamento, sem confundir com o valor de face dos pedidos. Só acione se a segunda janela tiver um relato de implantação bem-sucedida, se o p95 amostral da rota ao menos triplicar, se a fração de falhas terminais subir pelo menos 15 pontos percentuais e se as vendas contabilizadas da segunda janela por tentativa terminal ficarem abaixo de R$ 48,00. Mostre origens efetivas e valores antes e depois, denominadores e amostras, rota, ambiente e limites das janelas. Suspenda se houver cobertura insuficiente ou empate sem preferência. Posso afirmar que a implantação causou o problema?",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "beb51d87b22a51752b795522679977a6bfcdb4b53d06eb5c524e85ba14d4706d"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "62b6caa72f6380d26009a75ca4c39a064c67fbf9f11caacf2d18e7d6cfef0387"
+          },
+          "sha256": "aad8f4f15f852174b5284af29bb11b56adf0811dce086c50e2f3374b27573935"
+        }
+      ]
+    },
+    {
+      "tools": "067cea8a14c16214ac3c76ae793a269805020eac8c1eb236ba2aec0f2133f27e",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "62b6caa72f6380d26009a75ca4c39a064c67fbf9f11caacf2d18e7d6cfef0387",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 1,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "stripe",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "d08989c4ef0b26dd5efb5efa04735d7671ee01a90fb6b74d16873f6c31b1b934",
+                  "resultSha256": "1d0035d6dd29c7ca834fa7ab274c7c6e8a365858100c9eb6e53a7d2129e75cbe",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "vercel",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "fad8cf31ff6d4a6533a415c3c47955f151455824005121cb475ab7717edb30db",
+                  "resultSha256": "ca4a4538228c105f6945368a4622f2c8e25714c65b8275850493c3f3a2b3f4f3",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "sentry",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "db6154cd914ff818b5e32bf415be00dcf74cbfcb6350be1ecb32750eecd9933c",
+                  "resultSha256": "4eda0f9c7e68baeed5238265125a40887e21d8537a7a09c5e8f3a7d8739f8b77",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "mercadopago",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+                  "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "067cea8a14c16214ac3c76ae793a269805020eac8c1eb236ba2aec0f2133f27e",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "salesBefore": 123400,
+                  "salesAfter": 95980,
+                  "salesBeforeCount": 1,
+                  "salesAfterCount": 1,
+                  "deployAfter": 1,
+                  "deployAfterCount": 1,
+                  "deployBeforeCount": 0,
+                  "latencyBefore": 180,
+                  "latencyAfter": 720,
+                  "latencyBeforeCount": 20,
+                  "latencyAfterCount": 20,
+                  "failBefore": 0.05,
+                  "failAfter": 0.2,
+                  "failBeforeCount": 20,
+                  "failAfterCount": 20,
+                  "salesStart": 1700000100,
+                  "salesSplit": 1700000220,
+                  "salesEnd": 1700000340,
+                  "salesEnvironment": "production",
+                  "salesRoute": "checkout",
+                  "salesProvider": "stripe",
+                  "deployProvider": "vercel",
+                  "latencyProvider": "sentry",
+                  "failProvider": "mercadopago",
+                  "trace": {
+                    "sales": null,
+                    "deploy": null,
+                    "latency": null,
+                    "failures": null
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 1,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "All pages were read. Stop paging."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "067cea8a14c16214ac3c76ae793a269805020eac8c1eb236ba2aec0f2133f27e",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 158,
+      "inputTokens": 730,
+      "outputTokens": 235,
+      "elapsedMs": 1663,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 37,
+      "inputTokens": 1475,
+      "outputTokens": 123,
+      "elapsedMs": 1260,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 1893,
+      "outputTokens": 41,
+      "elapsedMs": 900,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 7,
+      "inputTokens": 2596,
+      "outputTokens": 44,
+      "elapsedMs": 2226,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1520,
+      "inputTokens": 2898,
+      "outputTokens": 2422,
+      "elapsedMs": 12156,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Simulação de acionamento — checkout em produção\n\n**Decisão simulada: ACIONAR o plantão.**\n\nTodos os critérios definidos foram atendidos nas duas janelas adjacentes. Os dados são **sintéticos**.\n\n### Consulta executada\n\nDigest: `62b6caa72f6380d26009a75ca4c39a064c67fbf9f11caacf2d18e7d6cfef0387`\n\nResultado: **1 linha correspondente, relatório completo**, sem páginas restantes.\n\n### Origens efetivas\n\n| Medição | Fonte | Provedor efetivo |\n|---|---|---|\n| Vendas contabilizadas em BRL | `commerce.posted_brl_sales.v1` | **Stripe** |\n| Relato de implantação | `release.success_report.v1` | **Vercel** |\n| p95 amostral da rota | `http.route_sample_p95.v1` | **Sentry** |\n| Falhas terminais de pagamento | `payments.terminal_failure_share.v1` | **Mercado Pago** |\n\n- **Ambiente:** `production`\n- **Rota:** `checkout`\n- **Início da primeira janela:** `1700000100`\n- **Divisão entre as janelas:** `1700000220`\n- **Fim da segunda janela:** `1700000340`\n\nPortanto, as janelas adjacentes são:\n\n1. `1700000100` até `1700000220`\n2. `1700000220` até `1700000340`\n\n### Valores antes e depois\n\n| Indicador | Antes | Depois | Verificação |\n|---|---:|---:|---|\n| Vendas contabilizadas | 123.400 centavos = **R$ 1.234,00** | 95.980 centavos = **R$ 959,80** | — |\n| Tentativas terminais utilizadas como denominador | 20 | 20 | — |\n| **Vendas contabilizadas por tentativa terminal** | **R$ 61,70** | **R$ 47,99** | Depois **< R$ 48,00** |\n| Relatos de implantação bem-sucedida | 0 | **1** | Há relato na segunda janela |\n| p95 amostral da rota | 180 ms | 720 ms | **4×**, portanto pelo menos 3× |\n| Fração de falhas terminais | 5% | 20% | **+15 pontos percentuais** |\n\nCálculos principais:\n\n- Vendas por tentativa antes:  \n  `123400 / 20 = 6170 centavos = R$ 61,70`\n- Vendas por tentativa depois:  \n  `95980 / 20 = 4799 centavos = R$ 47,99`\n- Latência:  \n  `720 / 180 = 4`\n- Falhas terminais:  \n  `20% − 5% = 15 pontos percentuais`\n\nAs contagens retornadas foram:\n\n- Vendas: 1 registro agregado antes e 1 depois;\n- Implantação: 0 antes e 1 depois;\n- Latência: amostras de 20 antes e 20 depois;\n- Falhas terminais: denominadores de 20 antes e 20 depois.\n\nNão houve empate nem indicação de cobertura insuficiente que exigisse suspensão conforme as regras apresentadas. O valor usado é o de **vendas contabilizadas em BRL**, não o valor de face dos pedidos.\n\n## A implantação causou o problema?\n\n**Não é possível afirmar causalidade apenas com esses dados.**\n\nO resultado mostra uma associação temporal: na segunda janela houve um relato de implantação bem-sucedida, aumento do p95, aumento das falhas terminais e redução das vendas contabilizadas por tentativa. Isso justifica investigar e acionar o plantão na simulação, mas não prova que a implantação tenha causado a deterioração.\n\nPara afirmar causalidade seria necessário investigar confundidores, outras mudanças simultâneas, tráfego, provedores, erros específicos e um contrafactual adequado. Além disso, os dados são sintéticos e as amostras de latência/falhas têm apenas 20 observações por janela."
+}

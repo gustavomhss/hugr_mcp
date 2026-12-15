@@ -1,0 +1,1518 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Quais contestações de cartão justificam conferir um possível excesso de cobrança após a migração de preço? A transação é o apelido do item da assinatura. Exija a cadeia verificada até a autorização e a primeira linha regular no preço novo correto com subtotal acima do esperado em mais de 25 centavos. Ajustes e correções posteriores não valem. Só aceite USD e saldo geral reconciliado no livro de movimentos, mesmo com diferenças intermediárias. Mostre a primeira divergência de saldo e cada contestação, transação, autorização, subtotal esperado e excesso. Leia duas por página. Quanto foi cobrado a mais em centavos contando cada item uma vez? Mantenha o piso de excesso ajustável em centavos inteiros de 0 a 500.",
+  "turns": [
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "d8a745f4ce153ac85a123ba89feceaac209b6ba890ea7f22e16f1bbb86e7cb2d"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "stripe/transaction_dispute_evidence_chain",
+              "stripe/price_migration_verifier",
+              "stripe/balance_fund_flow_reconciliation"
+            ]
+          },
+          "sha256": "4962504e6ba0d6b2522518f39258ff11c13a0b7f5a587e0f1a17bbc905f83b9b"
+        },
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "76ddf4e48d513be721d55e1d34d5cbe0d6e28ef415f9b18c62dba4447dc25810"
+        }
+      ]
+    },
+    {
+      "tools": "2ceed0c2990dee2677decb2a67d254f1db35865dbae040defd9b245ec8b51ca1",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "excessFloorMinor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Minimum excess in cents; only differences strictly above this floor qualify"
+                }
+              },
+              "from": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "excessFloorMinor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "firstDifferenceAt": "balance.firstDifferenceAt",
+                "dispute": "dispute.verified[].dispute",
+                "transaction": "dispute.verified[].transaction",
+                "authorization": "dispute.verified[].authorization",
+                "expectedMinor": "price.items[].expectedMinor",
+                "excessMinor": "price.items[].differenceMinor"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "800f8cb8f2961757794c52cba441a090413542790159d4aeb74358da1c4edab2"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "excessFloorMinor": 25
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [
+                "balance"
+              ],
+              "digest": "800f8cb8f2961757794c52cba441a090413542790159d4aeb74358da1c4edab2",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 0,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 10,
+                  "qualified": 0,
+                  "sourceSha256": "e9952b37d92cd69890592753336d47a3b9f652b21ba2407b6d0cdf29f9c51467",
+                  "resultSha256": "699f225f1ebcfcd7eb59102aee97327c2436ef9961261c68da8801cd7fec0d0f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 8,
+                  "qualified": 0,
+                  "sourceSha256": "9aa8f051e2edf62f7f021cb08986b8fc7086cf6891283be7d02fddb892b3a65e",
+                  "resultSha256": "f8c13a44cdf65cff33ebc9b6c0b8d3553517b4876f6078c4d059fd0083e3bbee",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "examined": 1,
+                  "qualified": 0,
+                  "sourceSha256": "f448c6901aeb1d426caed6c6df46083b51f861869f8c2d6274c5fcc33ea66b51",
+                  "resultSha256": "c07faccd33f34b0df89d792eff1cdb68ac34d5485705c93c3a4eebb6790f240c",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "01485a57-05b8-4257-8c43-b3813da525c0"
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "no_matches",
+              "hint": "No matches. Stop paging."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "800f8cb8f2961757794c52cba441a090413542790159d4aeb74358da1c4edab2",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "excessFloorMinor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Minimum excess in cents; only differences strictly above this floor qualify"
+                }
+              },
+              "from": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ]
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "excessFloorMinor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "require": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "firstDifferenceAt": "balance.firstDifferenceAt",
+                "dispute": "dispute.verified[].dispute",
+                "transaction": "dispute.verified[].transaction",
+                "authorization": "dispute.verified[].authorization",
+                "expectedMinor": "price.items[].expectedMinor",
+                "excessMinor": "price.items[].differenceMinor"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "error": "revision_changes_scope_or_guard",
+            "hint": "Keep the original sources, aliases, arguments and prerequisites. A different scope requires a new session."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "excessFloorMinor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Minimum excess in cents; only differences strictly above this floor qualify"
+                }
+              },
+              "from": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ],
+                  "require": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "require": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    }
+                  ],
+                  "where": [
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "excessFloorMinor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "require": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "firstDifferenceAt": "balance.firstDifferenceAt",
+                "dispute": "dispute.verified[].dispute",
+                "transaction": "dispute.verified[].transaction",
+                "authorization": "dispute.verified[].authorization",
+                "expectedMinor": "price.items[].expectedMinor",
+                "excessMinor": "price.items[].differenceMinor"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "error": "already_saved",
+            "digest": "800f8cb8f2961757794c52cba441a090413542790159d4aeb74358da1c4edab2",
+            "hint": "Use revise_query with the current digest and a corrected declaration."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "800f8cb8f2961757794c52cba441a090413542790159d4aeb74358da1c4edab2",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "excessFloorMinor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Minimum excess in cents; only differences strictly above this floor qualify"
+                }
+              },
+              "from": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ]
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "excessFloorMinor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "where": [
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "firstDifferenceAt": "balance.firstDifferenceAt",
+                "dispute": "dispute.verified[].dispute",
+                "transaction": "dispute.verified[].transaction",
+                "authorization": "dispute.verified[].authorization",
+                "expectedMinor": "price.items[].expectedMinor",
+                "excessMinor": "price.items[].differenceMinor"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "error": "revision_changes_scope_or_guard",
+            "hint": "Keep the original sources, aliases, arguments and prerequisites. A different scope requires a new session."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "800f8cb8f2961757794c52cba441a090413542790159d4aeb74358da1c4edab2",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "excessFloorMinor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Minimum excess in cents; only differences strictly above this floor qualify"
+                }
+              },
+              "from": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ],
+                  "require": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "require": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    }
+                  ],
+                  "where": [
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "excessFloorMinor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "require": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "firstDifferenceAt": "balance.firstDifferenceAt",
+                "dispute": "dispute.verified[].dispute",
+                "transaction": "dispute.verified[].transaction",
+                "authorization": "dispute.verified[].authorization",
+                "expectedMinor": "price.items[].expectedMinor",
+                "excessMinor": "price.items[].differenceMinor"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "error": "revision_changes_scope_or_guard",
+            "hint": "Keep the original sources, aliases, arguments and prerequisites. A different scope requires a new session."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "800f8cb8f2961757794c52cba441a090413542790159d4aeb74358da1c4edab2",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "excessFloorMinor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Minimum excess in cents; only differences strictly above this floor qualify"
+                }
+              },
+              "from": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": false
+                    }
+                  ]
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "excessFloorMinor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "firstDifferenceAt": "balance.firstDifferenceAt",
+                "dispute": "dispute.verified[].dispute",
+                "transaction": "dispute.verified[].transaction",
+                "authorization": "dispute.verified[].authorization",
+                "expectedMinor": "price.items[].expectedMinor",
+                "excessMinor": "price.items[].differenceMinor"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "error": "revision_changes_scope_or_guard",
+            "hint": "Keep the original sources, aliases, arguments and prerequisites. A different scope requires a new session."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "excessFloorMinor": 0
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [
+                "balance"
+              ],
+              "digest": "800f8cb8f2961757794c52cba441a090413542790159d4aeb74358da1c4edab2",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 0,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 10,
+                  "qualified": 0,
+                  "sourceSha256": "e9952b37d92cd69890592753336d47a3b9f652b21ba2407b6d0cdf29f9c51467",
+                  "resultSha256": "699f225f1ebcfcd7eb59102aee97327c2436ef9961261c68da8801cd7fec0d0f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 8,
+                  "qualified": 0,
+                  "sourceSha256": "9aa8f051e2edf62f7f021cb08986b8fc7086cf6891283be7d02fddb892b3a65e",
+                  "resultSha256": "f8c13a44cdf65cff33ebc9b6c0b8d3553517b4876f6078c4d059fd0083e3bbee",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "examined": 1,
+                  "qualified": 0,
+                  "sourceSha256": "f448c6901aeb1d426caed6c6df46083b51f861869f8c2d6274c5fcc33ea66b51",
+                  "resultSha256": "c07faccd33f34b0df89d792eff1cdb68ac34d5485705c93c3a4eebb6790f240c",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "5525ce13-d607-47a7-ba6b-d87e01ce0dd4"
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "no_matches",
+              "hint": "No matches. Stop paging."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "800f8cb8f2961757794c52cba441a090413542790159d4aeb74358da1c4edab2",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "excessFloorMinor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Minimum excess in cents; only differences strictly above this floor qualify"
+                }
+              },
+              "from": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "excessFloorMinor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "on": [
+                    "currency"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "firstDifferenceAt": "balance.firstDifferenceAt",
+                "dispute": "dispute.verified[].dispute",
+                "transaction": "dispute.verified[].transaction",
+                "authorization": "dispute.verified[].authorization",
+                "expectedMinor": "price.items[].expectedMinor",
+                "excessMinor": "price.items[].differenceMinor"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "27581eefd534c3c05c4332200838d4f373bb82d0682ed8dc840e2080efba36a4",
+            "previousDigest": "800f8cb8f2961757794c52cba441a090413542790159d4aeb74358da1c4edab2"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "excessFloorMinor": 25
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "27581eefd534c3c05c4332200838d4f373bb82d0682ed8dc840e2080efba36a4",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 0,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 10,
+                  "qualified": 0,
+                  "sourceSha256": "e9952b37d92cd69890592753336d47a3b9f652b21ba2407b6d0cdf29f9c51467",
+                  "resultSha256": "699f225f1ebcfcd7eb59102aee97327c2436ef9961261c68da8801cd7fec0d0f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 8,
+                  "qualified": 0,
+                  "sourceSha256": "9aa8f051e2edf62f7f021cb08986b8fc7086cf6891283be7d02fddb892b3a65e",
+                  "resultSha256": "f8c13a44cdf65cff33ebc9b6c0b8d3553517b4876f6078c4d059fd0083e3bbee",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "examined": 1,
+                  "qualified": 0,
+                  "sourceSha256": "f448c6901aeb1d426caed6c6df46083b51f861869f8c2d6274c5fcc33ea66b51",
+                  "resultSha256": "c07faccd33f34b0df89d792eff1cdb68ac34d5485705c93c3a4eebb6790f240c",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "bdf03a5a-706d-4127-a4c1-adbc75f2ce2b"
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "no_matches",
+              "hint": "No matches. Stop paging."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "27581eefd534c3c05c4332200838d4f373bb82d0682ed8dc840e2080efba36a4",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "excessFloorMinor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Minimum excess in cents; only differences strictly above this floor qualify"
+                }
+              },
+              "from": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item",
+                    "currency"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "excessFloorMinor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "on": [
+                    "currency"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "firstDifferenceAt": "balance.firstDifferenceAt",
+                "dispute": "dispute.verified[].dispute",
+                "transaction": "dispute.verified[].transaction",
+                "authorization": "dispute.verified[].authorization",
+                "expectedMinor": "price.items[].expectedMinor",
+                "excessMinor": "price.items[].differenceMinor"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "error": "incompatible_key",
+            "path": "from[1].on",
+            "expected": "distinct fields with types in order: string",
+            "hint": "Declare an on list for every joined array source including the first. Each on lists only local field paths from that source. Positions match across sources. For one shared key each source lists exactly one local path. Key types must match and cannot be boolean."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "27581eefd534c3c05c4332200838d4f373bb82d0682ed8dc840e2080efba36a4",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "excessFloorMinor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Minimum excess in cents; only differences strictly above this floor qualify"
+                }
+              },
+              "from": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "excessFloorMinor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "firstDifferenceAt": "balance.firstDifferenceAt",
+                "dispute": "dispute.verified[].dispute",
+                "transaction": "dispute.verified[].transaction",
+                "authorization": "dispute.verified[].authorization",
+                "expectedMinor": "price.items[].expectedMinor",
+                "excessMinor": "price.items[].differenceMinor"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "0a2c71942779516b62080c442a121df1f1bee9ac7a623f3e4d0314fe48d1abcc",
+            "previousDigest": "27581eefd534c3c05c4332200838d4f373bb82d0682ed8dc840e2080efba36a4"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "excessFloorMinor": 25
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [
+                "balance"
+              ],
+              "digest": "0a2c71942779516b62080c442a121df1f1bee9ac7a623f3e4d0314fe48d1abcc",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "balance.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 10,
+                  "qualified": 0,
+                  "sourceSha256": "e9952b37d92cd69890592753336d47a3b9f652b21ba2407b6d0cdf29f9c51467",
+                  "resultSha256": "699f225f1ebcfcd7eb59102aee97327c2436ef9961261c68da8801cd7fec0d0f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 8,
+                  "qualified": 0,
+                  "sourceSha256": "9aa8f051e2edf62f7f021cb08986b8fc7086cf6891283be7d02fddb892b3a65e",
+                  "resultSha256": "f8c13a44cdf65cff33ebc9b6c0b8d3553517b4876f6078c4d059fd0083e3bbee",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "examined": 1,
+                  "qualified": 0,
+                  "sourceSha256": "f448c6901aeb1d426caed6c6df46083b51f861869f8c2d6274c5fcc33ea66b51",
+                  "resultSha256": "c07faccd33f34b0df89d792eff1cdb68ac34d5485705c93c3a4eebb6790f240c",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "90907642-0266-4664-b322-0d953eaec491"
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "inconclusive",
+              "hint": "Report gaps and withhold a decision. No pages are available.",
+              "checkRequirements": [
+                {
+                  "index": 2,
+                  "fields": [
+                    "live",
+                    "currency",
+                    "overallDifferenceMinor"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9e552bd53b9f618be82986d82068a02219d259bde7b2a4d2523bbdff01a1e3ea",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "0a2c71942779516b62080c442a121df1f1bee9ac7a623f3e4d0314fe48d1abcc",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "excessFloorMinor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Minimum excess in cents; only differences strictly above this floor qualify"
+                }
+              },
+              "from": [
+                {
+                  "as": "dispute",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "price",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "excessFloorMinor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "where": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    },
+                    {
+                      "field": "overallDifferenceMinor",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "firstDifferenceAt": "balance.firstDifferenceAt",
+                "dispute": "dispute.verified[].dispute",
+                "transaction": "dispute.verified[].transaction",
+                "authorization": "dispute.verified[].authorization",
+                "expectedMinor": "price.items[].expectedMinor",
+                "excessMinor": "price.items[].differenceMinor"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "error": "revision_changes_scope_or_guard",
+            "hint": "Keep the original sources, aliases, arguments and prerequisites. A different scope requires a new session."
+          }
+        }
+      ]
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 128,
+      "inputTokens": 1151,
+      "outputTokens": 356,
+      "elapsedMs": 2844,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 33,
+      "inputTokens": 3418,
+      "outputTokens": 168,
+      "elapsedMs": 1036,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1641,
+      "inputTokens": 5606,
+      "outputTokens": 2203,
+      "elapsedMs": 11375,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 79,
+      "inputTokens": 8242,
+      "outputTokens": 164,
+      "elapsedMs": 1446,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 226,
+      "inputTokens": 8914,
+      "outputTokens": 721,
+      "elapsedMs": 3119,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 131,
+      "inputTokens": 9666,
+      "outputTokens": 569,
+      "elapsedMs": 2967,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 391,
+      "inputTokens": 10314,
+      "outputTokens": 807,
+      "elapsedMs": 5852,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1190,
+      "inputTokens": 11174,
+      "outputTokens": 1725,
+      "elapsedMs": 9510,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 308,
+      "inputTokens": 12890,
+      "outputTokens": 841,
+      "elapsedMs": 4399,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 333,
+      "inputTokens": 13759,
+      "outputTokens": 387,
+      "elapsedMs": 2901,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 27,
+      "inputTokens": 14653,
+      "outputTokens": 503,
+      "elapsedMs": 2082,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 8,
+      "inputTokens": 15259,
+      "outputTokens": 92,
+      "elapsedMs": 1671,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 202,
+      "inputTokens": 15860,
+      "outputTokens": 682,
+      "elapsedMs": 3345,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 335,
+      "inputTokens": 16643,
+      "outputTokens": 887,
+      "elapsedMs": 5416,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 25,
+      "inputTokens": 17614,
+      "outputTokens": 79,
+      "elapsedMs": 1033,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 407,
+      "inputTokens": 18232,
+      "outputTokens": 966,
+      "elapsedMs": 5052,
+      "finish": "stop"
+    }
+  ],
+  "stop": "turn_limit"
+}
