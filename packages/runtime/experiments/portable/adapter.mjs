@@ -67,7 +67,10 @@ function unique(a){check(a.length===1);return a[0]}
 // physical locators and the independent digest of the accepted manifest.
 export async function connect(servers,raw,index) {
   check(sha(raw)===index.manifestSha256,'untrusted_manifest')
-  const profiles=compile(raw)
+  return openReader(servers,compile(raw),index,normalize)
+}
+
+export async function openReader(servers,profiles,index,decode) {
   check(Array.isArray(index.sources)&&index.sources.length<=100000,'index_size')
   const sources=structuredClone(index.sources)
   const session=await open({servers})
@@ -80,7 +83,7 @@ export async function connect(servers,raw,index) {
       check(typeof s.sha256==='string'&&/^[a-f0-9]{64}$/.test(s.sha256),'missing_commitment')
       const data=await session.operation().call(s.server,p.tool,bind(p,s),p.codec==='graph'?'auto':'text')
       const text=p.codec==='graph'?observations(data,s.locator.name):p.codec==='chunks'?chunks(data):data
-      return normalize(p,s,text)
+      return decode(p,s,text)
     }
   }
 }

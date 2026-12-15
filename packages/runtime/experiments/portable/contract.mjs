@@ -26,12 +26,20 @@ const rights=z.strictObject({...common,role:z.literal('rights'),claims:claims('r
   codes:z.strictObject({ALLOW:code,DENY:code,VOID:code}),time:z.enum(['s','ms','us','iso'])})
 const credits=z.strictObject({...common,role:z.literal('credits'),claims:claims('credits'),
   fields:shape('team credits'),unitsPerCredit:z.int().positive()})
+// V1 stays path-only. V2 adds named fields evaluated by trusted local code.
+const computed=z.strictObject({using:text,inputs:z.array(path).min(1).max(16)})
+const extended=profile=>profile.extend({fields:z.strictObject(Object.fromEntries(
+  Object.keys(profile.shape.fields.shape).map(k=>[k,z.union([path,computed])])))})
+export const hybridSchema=z.strictObject({version:z.literal('semantic-export/2'),
+  profiles:z.array(z.discriminatedUnion('role',[extended(rights),extended(credits)])).min(1).max(256)})
 export const schema=z.strictObject({version:z.literal('semantic-export/1'),
   profiles:z.array(z.discriminatedUnion('role',[rights,credits])).min(1).max(256)})
 const unique=values=>check(new Set(values.map(v=>JSON.stringify(v))).size===values.length,'duplicate_binding')
-export function compile(raw) {
+export const compile=raw=>parse(raw,schema)
+export const compileHybrid=raw=>parse(raw,z.union([schema,hybridSchema]))
+function parse(raw,contract) {
   check(typeof raw==='string'&&Buffer.byteLength(raw)<=1048576,'invalid_manifest')
-  const {profiles}=schema.parse(JSON.parse(raw))
+  const {profiles}=contract.parse(JSON.parse(raw))
   unique(profiles.map(p=>p.id))
   for(const p of profiles){
     unique(Object.values(p.envelope))
@@ -55,14 +63,14 @@ export function select(profiles,sources,role,org,snapshot) {
   return matches[0]
 }
 
-function get(value,path) {
+export function get(value,path) {
   for(const part of path){
     check(value!==null&&typeof value==='object'&&Array.isArray(value)===(typeof part==='number')&&Object.hasOwn(value,part))
     value=value[part]
   }
   return value
 }
-function unsigned(v){
+export function unsigned(v){
   if(typeof v==='number')check(Number.isSafeInteger(v)&&v>=0)
   else check(typeof v==='string'&&/^(0|[1-9][0-9]{0,39})$/.test(v))
   return BigInt(v)
@@ -83,7 +91,8 @@ function instant(v,unit){
   return iso
 }
 export function identifier(x){check(typeof x==='string'&&x.length>0&&x.isWellFormed());return x}
-export function normalize(p,s,raw) {
+export const normalize=(p,s,raw)=>normalizeWith(p,s,raw,get)
+export function normalizeWith(p,s,raw,resolveField) {
   check(typeof raw==='string'&&raw.isWellFormed()&&sha(raw)===s.sha256,'digest_mismatch')
   const body=JSON.parse(raw)
   for(const k of ['org','snapshot','profile'])check(get(body,p.envelope[k])===s[k],'wrong_scope')
@@ -93,7 +102,7 @@ export function normalize(p,s,raw) {
   const keys=new Set(),ids=new Set()
   function remember(set,key){check(!set.has(key),'duplicate_row');set.add(key)}
   return rows.map(row=>{
-    const field=k=>get(row,p.fields[k])
+    const field=k=>resolveField(row,p.fields[k])
     const id=k=>identifier(field(k))
     if(p.role==='credits'){
       const team=id('team'),n=unsigned(field('credits')),scale=BigInt(p.unitsPerCredit)
@@ -103,7 +112,8 @@ export function normalize(p,s,raw) {
     }
     const contract=id('contract'),revision=integer(unsigned(field('revision')))
     remember(keys,JSON.stringify([contract,revision]))
-    const effect=Object.keys(p.codes).find(k=>p.codes[k]===field('effect'))
+    const code=field('effect')
+    const effect=Object.keys(p.codes).find(k=>p.codes[k]===code)
     check(effect,'unknown_effect')
     const time=k=>instant(field(k),p.time)
     const record={contract,revision,effect,published:time('published')}
