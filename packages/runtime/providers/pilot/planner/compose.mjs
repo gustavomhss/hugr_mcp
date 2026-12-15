@@ -76,11 +76,11 @@ export function historicalProjection(raw) {
 
 // One array per alias avoids implicit products. Resolve every path and type
 // before collection. Identity fields have no defaults inferred from names.
-export function compileProjection(raw) {
-  return compile(expandMetrics(raw),true);
+export function compileProjection(raw,{inferOutput=false}={}) {
+  return compile(expandMetrics(raw),true,inferOutput);
 }
 
-function compile(raw,normalize) {
+function compile(raw,normalize,inferOutput=false) {
   const savedInput=Object.hasOwn(raw,'contracts');
   const parsed=(savedInput?pin:declaration).safeParse(raw);
   if (!parsed.success) throw compositionError(parsed.error);
@@ -169,6 +169,11 @@ function compile(raw,normalize) {
       'output_fields','select','the exact output.fields names and scalar types','Match the requested projection. Omit the automatic trace.');
     need(!intent.output.auditKeys||intent.output.coverage==='verified','output_audit_keys','output.auditKeys',
       'verified coverage','Use verified coverage to audit projected join keys or omit auditKeys.');
+    if(inferOutput&&!pinned){
+      // Only fill omissions after validating every explicitly supplied value.
+      intent.output.fields??=Object.fromEntries(projection.map(c=>[c.name,c.type]));
+      if(intent.join)intent.output.maxRows??=intent.join.maxRows;
+    }
     intent.limit=pageSize;
   }
   need(intent.limit!==undefined,'invalid_composition','limit','integer from 1 to 100','Set output.pageSize or limit.');

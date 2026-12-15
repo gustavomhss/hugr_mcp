@@ -1,3 +1,4 @@
+import {describeMeasurements} from '../catalog/measurements.mjs';
 // Source-only authoring grammar. Planning still checks field ownership, types,
 // bindings, coverage and budgets. Generating a schema never opens a provider.
 import { z } from 'zod';
@@ -5,7 +6,7 @@ import { correlationSchema, correlationContract } from '../correlation.mjs';
 import { relation } from '../catalog/relations.mjs';
 import { portable } from '../catalog/portable.mjs';
 import { declaration, maxColumns } from '../planner/compose.mjs';
-import { maxInputs } from '../planner/inputs.mjs';
+import { maxInputs,reference } from '../planner/inputs.mjs';
 import { outputLimits } from '../planner/core.mjs';
 import { authoringSelection } from './registry.mjs';
 
@@ -44,7 +45,7 @@ function correlate(by,streams) {
   return schema;
 }
 
-function compose(sources,historical) {
+function compose(sources,historical,compact) {
   if (!sources.length) throw TypeError('missing_capabilities');
   const schema=json(declaration);
   if(historical) {
@@ -67,6 +68,19 @@ function compose(sources,historical) {
   step.require.description='Scalar fields only. All guards must pass.';
   step.require.items.properties.field.not={pattern:'\\[\\]'};
   step.where.description='All filters must match the same row.';
+  if(compact){
+    // As with field paths, the compiler checks membership on the actual alias.
+    const metrics=sources.flatMap(source=>Object.entries(describeMeasurements({source}).measurements??{}))
+      .filter(([,m])=>m.metric);
+    for(const kind of ['where','require']){
+      const names=metrics.filter(([field])=>kind==='where'||!field.includes('[]')).map(([,m])=>m.metric);
+      if(!names.length)continue;
+      const raw=step[kind].items;
+      const value=kind==='require'?{type:'number'}:{anyOf:[{type:'number'},json(reference)]};
+      step[kind].items={oneOf:[raw,{type:'object',additionalProperties:false,required:['metric','op','value'],
+        properties:{metric:{enum:[...new Set(names)]},op:raw.properties.op,value}}]};
+    }
+  }
   Object.assign(step.on,{uniqueItems:true,
     description:'List local key paths on every joined array, including the first. Match by position and type. No booleans.'});
   join.description='Optional expansion for multiple matching rows on both sides. Requires keyed arrays.';
@@ -82,9 +96,9 @@ function compose(sources,historical) {
   return schema;
 }
 
-export function authoringSchema(raw,operation,{historical=false}={}) {
+export function authoringSchema(raw,operation,{historical=false,compact=false}={}) {
   const {entity,streams,sources}=authoringSelection(raw);
   if (operation==='correlate' && entity) return correlate(entity,streams);
-  if (operation==='compose' && sources) return compose(sources,historical);
+  if (operation==='compose' && sources) return compose(sources,historical,compact);
   throw TypeError('wrong_host_kind');
 }

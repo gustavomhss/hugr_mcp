@@ -1,7 +1,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
-import {discovery,savedLibrary} from '../../../packages/runtime/providers/pilot/host/discovery.mjs';
+import {discovery,savedLibrary,composeWorkspace} from '../../../packages/runtime/providers/pilot/host/discovery.mjs';
 import {museRequest} from '../authoring-trial.mjs';
 import {conversation} from '../autonomous/run.mjs';
 import {guides,withTools} from '../autonomous/session.mjs';
@@ -10,7 +10,7 @@ import {pool,question,ids} from './cases.mjs';
 export function session(arm,reuse,plans,fn){
   const f=pool(reuse);
   const author=reuse?savedLibrary(f,plans,{review:true}):
-    discovery(new Map([['workspace',f]]),guides,{review:true,compact:arm==='compact'});
+    arm==='workspace'?composeWorkspace(f,guides):discovery(new Map([['workspace',f]]),guides,{review:true,compact:arm==='compact'});
   return withTools(author,fn,{current:true});
 }
 
@@ -18,9 +18,10 @@ export const arms=['standard','compact'];
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const dir=process.argv[2];
   mkdirSync(dir);
-  const libraries={standard:[],compact:[]};
+  const workspace=process.argv[3]==='--workspace';
+  const libraries={standard:[],compact:[],workspace:[]};
   let last=0;
-  for(const reuse of [false,true])for(const id of ids)for(const arm of id===ids[0]?arms:arms.toReversed()){
+  for(const reuse of [false,true])for(const id of ids)for(const arm of workspace?['workspace']:id===ids[0]?arms:arms.toReversed()){
     const plans=libraries[arm];
     const mode=reuse?'reuse':'author';
     const {request,usage}=museRequest(true,8192);
