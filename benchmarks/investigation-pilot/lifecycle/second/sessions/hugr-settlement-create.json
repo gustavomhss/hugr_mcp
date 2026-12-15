@@ -1,0 +1,408 @@
+{
+  "arm": "hugr",
+  "id": "settlement",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "3b06a5acdc2221b87e2b38e2c58a326c7ec1999c5c2ab5ecc51702804ced980c",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"stripe/balance_fund_flow_reconciliation\",\"on\":[\"intervals[].at\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"metric\":\"balanceGap\",\"op\":\"lt\",\"value\":-17}]},{\"as\":\"s2\",\"source\":\"stripe/price_migration_verifier\",\"on\":[\"items[].at\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"gt\",\"value\":0}]},{\"as\":\"s3\",\"source\":\"cloudflare/bgp_anomaly_investigation\",\"on\":[\"timeline[].at\"],\"require\":[{\"field\":\"inventoryComplete\",\"op\":\"eq\",\"value\":true},{\"field\":\"noticesComplete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"timeline[].classification\",\"op\":\"eq\",\"value\":\"coincides\"}]},{\"as\":\"s4\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].acknowledgedAt\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"field\":\"transfers[].lateSeconds\",\"op\":\"gt\",\"value\":80}]},{\"as\":\"s5\",\"source\":\"payments.terminal_failure_share.v1\",\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":0.15}]}],\"select\":{\"at\":\"s1.intervals[].at\",\"invoice\":\"s2.items[].item\",\"notice\":\"s3.timeline[].id\",\"gap\":\"s1.intervals[].differenceMinor\",\"deviation\":\"s2.items[].differenceMinor\",\"origin\":\"s5.provider\"},\"output\":{\"pageSize\":4,\"join\":{\"mode\":\"many_to_many\",\"maxRows\":12}}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1203,
+        "inputTokens": 2045,
+        "outputTokens": 1644,
+        "elapsedMs": 8509,
+        "finish": "stop"
+      },
+      "error": "{\"error\":\"invalid_composition\",\"path\":\"output\",\"expected\":\"pageSize 1 to 100, optional coverage, maxRows and fields\",\"hint\":\"Use complete or verified coverage. Map output field names to string, number or boolean.\"}"
+    },
+    {
+      "promptHash": "a9a56229c8c58b9be1a8c5807dfd3f6ba949977cc93e41aed8ce9865054552b4",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"stripe/balance_fund_flow_reconciliation\",\"on\":[\"intervals[].at\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"metric\":\"balanceGap\",\"op\":\"lt\",\"value\":-17}]},{\"as\":\"s2\",\"source\":\"stripe/price_migration_verifier\",\"on\":[\"items[].at\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"gt\",\"value\":0}]},{\"as\":\"s3\",\"source\":\"cloudflare/bgp_anomaly_investigation\",\"on\":[\"timeline[].at\"],\"require\":[{\"field\":\"inventoryComplete\",\"op\":\"eq\",\"value\":true},{\"field\":\"noticesComplete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"timeline[].classification\",\"op\":\"eq\",\"value\":\"coincides\"}]},{\"as\":\"s4\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].acknowledgedAt\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"field\":\"transfers[].lateSeconds\",\"op\":\"gt\",\"value\":80}]},{\"as\":\"s5\",\"source\":\"payments.terminal_failure_share.v1\",\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":0.15}]}],\"select\":{\"at\":\"s1.intervals[].at\",\"invoice\":\"s2.items[].item\",\"notice\":\"s3.timeline[].id\",\"gap\":\"s1.intervals[].differenceMinor\",\"deviation\":\"s2.items[].differenceMinor\",\"origin\":\"s5.provider\"},\"join\":{\"mode\":\"many_to_many\",\"maxRows\":12},\"output\":{\"pageSize\":4,\"coverage\":\"verified\",\"maxRows\":12,\"fields\":{\"at\":\"number\",\"invoice\":\"string\",\"notice\":\"string\",\"gap\":\"number\",\"deviation\":\"number\",\"origin\":\"string\"}}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 817,
+        "inputTokens": 2500,
+        "outputTokens": 1246,
+        "elapsedMs": 6374,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "9eeb7a74c4813654e7ee6869ad2770110cab9918f1769f1dd6bbe6bf2d479fb9",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999715,
+            "invoice": "P1000I1",
+            "notice": "P1000N1",
+            "gap": -28,
+            "deviation": 19,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999715,
+            "invoice": "P1000I1",
+            "notice": "P1000N0",
+            "gap": -28,
+            "deviation": 19,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999715,
+            "invoice": "P1000I0",
+            "notice": "P1000N1",
+            "gap": -28,
+            "deviation": 18,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999715,
+            "invoice": "P1000I0",
+            "notice": "P1000N0",
+            "gap": -28,
+            "deviation": 18,
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "at": 1699999745,
+            "invoice": "P1254I1",
+            "notice": "P1254N1",
+            "gap": -50,
+            "deviation": 21,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999745,
+            "invoice": "P1254I1",
+            "notice": "P1254N0",
+            "gap": -50,
+            "deviation": 21,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999745,
+            "invoice": "P1254I0",
+            "notice": "P1254N1",
+            "gap": -50,
+            "deviation": 20,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999745,
+            "invoice": "P1254I0",
+            "notice": "P1254N0",
+            "gap": -50,
+            "deviation": 20,
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "at": 1699999775,
+            "invoice": "P1508I0",
+            "notice": "P1508N0",
+            "gap": -41,
+            "deviation": 22,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999805,
+            "invoice": "P1762I0",
+            "notice": "P1762N0",
+            "gap": -32,
+            "deviation": 24,
+            "origin": "mercadopago"
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s5"
+        ],
+        "digest": "9eeb7a74c4813654e7ee6869ad2770110cab9918f1769f1dd6bbe6bf2d479fb9",
+        "status": "evaluated",
+        "verifiedRows": 10,
+        "auditRows": 68,
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 12
+        },
+        "providerReads": 0,
+        "matchedRows": 10,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "stripe/balance_fund_flow_reconciliation",
+            "examined": 12,
+            "qualified": 6,
+            "classification": {
+              "included": 4,
+              "excluded": 8,
+              "indeterminate": 0
+            },
+            "sourceSha256": "5eea33e254eb1b28c43ad26c94508ec40a88a70f5bec2f1b4af958bd78a3bc34",
+            "resultSha256": "5c1c22db72f75638bd67b2dff5652572cc916ffc6524c9f3c70c6a5e0a32efc3",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "stripe/price_migration_verifier",
+            "examined": 16,
+            "qualified": 7,
+            "classification": {
+              "included": 6,
+              "excluded": 10,
+              "indeterminate": 0
+            },
+            "sourceSha256": "f2b101114f33739cf0d1a8270414a035b40c6f6269f132a3d80db3e07dc5f59a",
+            "resultSha256": "fb131edb38dca8e796a8751184ba76cdc943485b711f9db4d2596f66094d2d52",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "cloudflare/bgp_anomaly_investigation",
+            "examined": 28,
+            "qualified": 27,
+            "classification": {
+              "included": 6,
+              "excluded": 22,
+              "indeterminate": 0
+            },
+            "sourceSha256": "114808921f5f6ff80c6d4fc76c9efb89e7c4c062a7a3bc11a2b4bf44d49dc452",
+            "resultSha256": "895140c4e98c4ede2a9a8a3701699d458d06418c2bad2a87e91f3e3f81c6a474",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 12,
+            "qualified": 10,
+            "classification": {
+              "included": 4,
+              "excluded": 8,
+              "indeterminate": 0
+            },
+            "sourceSha256": "500709d41be0bb9a541a3e2f9e01c13ffc5317a60e17df963dfff2c079d971c4",
+            "resultSha256": "2e666bd29d9f1a412c0fef87f7615bd011d1a0ab65e6138a81456107be8265ca",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "mercadopago",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+            "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "at": 1699999715,
+              "invoice": "P1000I1",
+              "notice": "P1000N1",
+              "gap": -28,
+              "deviation": 19,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 0,
+                "s2": 14,
+                "s3": 1,
+                "s4": 0,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999715,
+              "invoice": "P1000I1",
+              "notice": "P1000N0",
+              "gap": -28,
+              "deviation": 19,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 0,
+                "s2": 14,
+                "s3": 2,
+                "s4": 0,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999715,
+              "invoice": "P1000I0",
+              "notice": "P1000N1",
+              "gap": -28,
+              "deviation": 18,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 0,
+                "s2": 15,
+                "s3": 1,
+                "s4": 0,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999715,
+              "invoice": "P1000I0",
+              "notice": "P1000N0",
+              "gap": -28,
+              "deviation": 18,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 0,
+                "s2": 15,
+                "s3": 2,
+                "s4": 0,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999745,
+              "invoice": "P1254I1",
+              "notice": "P1254N1",
+              "gap": -50,
+              "deviation": 21,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 2,
+                "s2": 10,
+                "s3": 7,
+                "s4": 2,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999745,
+              "invoice": "P1254I1",
+              "notice": "P1254N0",
+              "gap": -50,
+              "deviation": 21,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 2,
+                "s2": 10,
+                "s3": 8,
+                "s4": 2,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999745,
+              "invoice": "P1254I0",
+              "notice": "P1254N1",
+              "gap": -50,
+              "deviation": 20,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 2,
+                "s2": 11,
+                "s3": 7,
+                "s4": 2,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999745,
+              "invoice": "P1254I0",
+              "notice": "P1254N0",
+              "gap": -50,
+              "deviation": 20,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 2,
+                "s2": 11,
+                "s3": 8,
+                "s4": 2,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999775,
+              "invoice": "P1508I0",
+              "notice": "P1508N0",
+              "gap": -41,
+              "deviation": 22,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 4,
+                "s2": 7,
+                "s3": 13,
+                "s4": 4,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999805,
+              "invoice": "P1762I0",
+              "notice": "P1762N0",
+              "gap": -32,
+              "deviation": 24,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 6,
+                "s2": 5,
+                "s3": 17,
+                "s4": 6,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "38a997e81fa9922bb401505e09a46d7276b79f0eb722390d902b7e5f5904ec71",
+    "text": "{\"count\":10,\"ids\":[1699999715,1699999745,1699999775,1699999805],\"total\":151,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 357,
+      "inputTokens": 528,
+      "outputTokens": 401,
+      "elapsedMs": 6161,
+      "finish": "stop"
+    }
+  }
+}

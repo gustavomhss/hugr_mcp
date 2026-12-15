@@ -1,0 +1,386 @@
+{
+  "hugr-pipeline-create": {
+    "hash": "00732315c728a7b5c446943bbf628f9431eaf682d33fb43abaafbb6e32c96486",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 5056,
+    "answer": 411,
+    "tokens": 5467,
+    "elapsedMs": 16684,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "hugr-pipeline-reuse": {
+    "hash": "40a48292fbb91363cae4bd0065702cdedf51b14787c09ad1e6c3b5f59cde0484",
+    "report": false,
+    "decision": false,
+    "exact": false,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 411,
+    "tokens": 411,
+    "elapsedMs": 2341,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "hugr-pipeline-policy": {
+    "hash": "02be0a6dd384370b0f93d5342f54bdfdf41409372a2c88ae233f410eaf12659b",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4482,
+    "answer": 411,
+    "tokens": 4893,
+    "elapsedMs": 11860,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "hugr-pipeline-provider": {
+    "hash": "c1a09cbbdb4dc326de3813b2e2202204db5f7b6d91054d8bfd66606f742c4fcf",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 411,
+    "tokens": 411,
+    "elapsedMs": 3050,
+    "substitution": false,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "hugr-pipeline-output": {
+    "hash": "b596061aa8d29564091feec468bff6495079476ca68c725ec208f2deab8a076a",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4559,
+    "answer": 411,
+    "tokens": 4970,
+    "elapsedMs": 10632,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "js-pipeline-create": {
+    "hash": "edd6299693cff14f1e6049343c22f90ea6915c4a141145a3e834add6719f9334",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4543,
+    "answer": 411,
+    "tokens": 4954,
+    "elapsedMs": 14495,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "js-pipeline-reuse": {
+    "hash": "30ba91341c792deaa8e633584aaa03933272be541426ce17836b3b6933e7b9f3",
+    "report": false,
+    "decision": false,
+    "exact": false,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 411,
+    "tokens": 411,
+    "elapsedMs": 3163,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "js-pipeline-policy": {
+    "hash": "3b6629f7c31c700ad812571d1de14df77e01a52ba5abccf37a5b80dbfdfc257c",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4416,
+    "answer": 411,
+    "tokens": 4827,
+    "elapsedMs": 9507,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "js-pipeline-provider": {
+    "hash": "a0669ca4abb3fb24a5696dd6d28d2f4b07b766d0927d0ce9abb4848298cd8d39",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 411,
+    "tokens": 411,
+    "elapsedMs": 2366,
+    "substitution": false,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "js-pipeline-output": {
+    "hash": "129ee782093f33d5f03487fab146ecf9cb35d58ae72edac63085cbadfe5b288d",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4265,
+    "answer": 411,
+    "tokens": 4676,
+    "elapsedMs": 8777,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "hugr-settlement-create": {
+    "hash": "8e1eaaec2774c00fdda326516e1b9f426797dfcd7cdbb1610032ef431de98c25",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 2,
+    "rejected": 1,
+    "edits": 7435,
+    "answer": 929,
+    "tokens": 8364,
+    "elapsedMs": 21044,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "hugr-settlement-reuse": {
+    "hash": "ffb417018f775a6680bcf9b13fd7cf45a8da3d4f5cff21c353e128a30bf4d28f",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 1090,
+    "tokens": 1090,
+    "elapsedMs": 3247,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "hugr-settlement-policy": {
+    "hash": "6a31f646c64a6103bee156fdad83163a91912f5451368570aa0250fc04c8b550",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 3699,
+    "answer": 1023,
+    "tokens": 4722,
+    "elapsedMs": 7927,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "hugr-settlement-provider": {
+    "hash": "9a0976e18849138cf5924ac77dadb282ad54b293ec9cfc596f084ff3b1f042ff",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 956,
+    "tokens": 956,
+    "elapsedMs": 3314,
+    "substitution": true,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "hugr-settlement-output": {
+    "hash": "5b39b3e5aeb5a79ff1ba543659b0332559cb0ff253fe22316243a105d646f55b",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 3973,
+    "answer": 1223,
+    "tokens": 5196,
+    "elapsedMs": 34543,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-settlement-create": {
+    "hash": "fddf344385ac2a76be5a8427f667a91ffc01b5f906fcf417a351a1cc33a85a77",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 3692,
+    "answer": 929,
+    "tokens": 4621,
+    "elapsedMs": 11639,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-settlement-reuse": {
+    "hash": "51710a5cc4d2bd02b77071807bf2ba3c4abdcf665719d3f680cfcde7010b733c",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 1060,
+    "tokens": 1060,
+    "elapsedMs": 3298,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-settlement-policy": {
+    "hash": "f84b07c3e4648ce6b6101b6bb110e69db3f1121348f3b6102a0949aea819d3a4",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 3763,
+    "answer": 1025,
+    "tokens": 4788,
+    "elapsedMs": 10131,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-settlement-provider": {
+    "hash": "f0b39543b4a7a22277676974956f4b5abdaeeca3fc26579c223a4b3473c96388",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 956,
+    "tokens": 956,
+    "elapsedMs": 2422,
+    "substitution": true,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-settlement-output": {
+    "hash": "08e0efd90ec07337c86c5e259b933864f72201f94211946279c58a4f7c062c68",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 3725,
+    "answer": 1253,
+    "tokens": 4978,
+    "elapsedMs": 9358,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  }
+}

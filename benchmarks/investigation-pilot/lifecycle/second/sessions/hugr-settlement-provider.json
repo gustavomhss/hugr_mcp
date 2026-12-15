@@ -1,0 +1,378 @@
+{
+  "arm": "hugr",
+  "id": "settlement",
+  "stage": "provider",
+  "prior": "ce9f57bd3bc4f5ff700bbf3d09f171c2846fa8049aaf3cfa8e6eecdca45460d3",
+  "attempts": [],
+  "result": {
+    "digest": "ce9f57bd3bc4f5ff700bbf3d09f171c2846fa8049aaf3cfa8e6eecdca45460d3",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999740,
+            "invoice": "P2521I1",
+            "notice": "P2521N1",
+            "gap": 42,
+            "deviation": -20,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I1",
+            "notice": "P2521N0",
+            "gap": 42,
+            "deviation": -20,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I0",
+            "notice": "P2521N1",
+            "gap": 42,
+            "deviation": -19,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I0",
+            "notice": "P2521N0",
+            "gap": 42,
+            "deviation": -19,
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "at": 1699999770,
+            "invoice": "P2775I1",
+            "notice": "P2775N1",
+            "gap": 33,
+            "deviation": -22,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I1",
+            "notice": "P2775N0",
+            "gap": 33,
+            "deviation": -22,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I0",
+            "notice": "P2775N1",
+            "gap": 33,
+            "deviation": -21,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I0",
+            "notice": "P2775N0",
+            "gap": 33,
+            "deviation": -21,
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "at": 1699999800,
+            "invoice": "P3029I0",
+            "notice": "P3029N0",
+            "gap": 55,
+            "deviation": -23,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999830,
+            "invoice": "P3283I0",
+            "notice": "P3283N0",
+            "gap": 46,
+            "deviation": -25,
+            "origin": "stripe"
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s5"
+        ],
+        "digest": "ce9f57bd3bc4f5ff700bbf3d09f171c2846fa8049aaf3cfa8e6eecdca45460d3",
+        "status": "evaluated",
+        "verifiedRows": 10,
+        "auditRows": 68,
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 12
+        },
+        "providerReads": 0,
+        "matchedRows": 10,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "stripe/balance_fund_flow_reconciliation",
+            "examined": 12,
+            "qualified": 6,
+            "classification": {
+              "included": 4,
+              "excluded": 8,
+              "indeterminate": 0
+            },
+            "sourceSha256": "c4015ae307e7cc1398ef5d492d5bfaa3a83e035a68a984712fb308ebd2362de3",
+            "resultSha256": "de44d98834cbc0848f74e2742bc461f8972e79da2175797e34e6fad8c862c73e",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "stripe/price_migration_verifier",
+            "examined": 16,
+            "qualified": 8,
+            "classification": {
+              "included": 6,
+              "excluded": 10,
+              "indeterminate": 0
+            },
+            "sourceSha256": "49c888e3f6e8bf15917c71478c2a73a519ab421d494bf5c9218abfba2ab57aa8",
+            "resultSha256": "455a6c23e3cb1a59c83cff0536552139d5e0c6cc106d674bab96a0b7f894eefb",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "cloudflare/bgp_anomaly_investigation",
+            "examined": 28,
+            "qualified": 27,
+            "classification": {
+              "included": 6,
+              "excluded": 22,
+              "indeterminate": 0
+            },
+            "sourceSha256": "72a651d054c8da01ad51219876e5c9cfbd816303f318619f19a4ab9a94c8c3a5",
+            "resultSha256": "dbf57faab4b59bd85b2a6aad5f5b6b82e9841750d38dbed7c8ebe0684b770dc9",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 12,
+            "qualified": 10,
+            "classification": {
+              "included": 4,
+              "excluded": 8,
+              "indeterminate": 0
+            },
+            "sourceSha256": "3814e267c8616cd9152e8ec0e353903a26e5b0fe3ca40d24d9fbc4118290fda4",
+            "resultSha256": "f0ed880adce0153321e4e0151454bfc849bba0843417ccaf875f6d8a9f4f34b7",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "stripe",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "5529d9213d4f8b8c581d6b8c6fa46442b4a68dae739bf8718344bd30f9054a88",
+            "resultSha256": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef8916ebc1b50d186808",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "at": 1699999740,
+              "invoice": "P2521I1",
+              "notice": "P2521N1",
+              "gap": 42,
+              "deviation": -20,
+              "origin": "stripe",
+              "trace": {
+                "s1": 1,
+                "s2": 12,
+                "s3": 4,
+                "s4": 1,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999740,
+              "invoice": "P2521I1",
+              "notice": "P2521N0",
+              "gap": 42,
+              "deviation": -20,
+              "origin": "stripe",
+              "trace": {
+                "s1": 1,
+                "s2": 12,
+                "s3": 5,
+                "s4": 1,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999740,
+              "invoice": "P2521I0",
+              "notice": "P2521N1",
+              "gap": 42,
+              "deviation": -19,
+              "origin": "stripe",
+              "trace": {
+                "s1": 1,
+                "s2": 13,
+                "s3": 4,
+                "s4": 1,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999740,
+              "invoice": "P2521I0",
+              "notice": "P2521N0",
+              "gap": 42,
+              "deviation": -19,
+              "origin": "stripe",
+              "trace": {
+                "s1": 1,
+                "s2": 13,
+                "s3": 5,
+                "s4": 1,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999770,
+              "invoice": "P2775I1",
+              "notice": "P2775N1",
+              "gap": 33,
+              "deviation": -22,
+              "origin": "stripe",
+              "trace": {
+                "s1": 3,
+                "s2": 8,
+                "s3": 10,
+                "s4": 3,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999770,
+              "invoice": "P2775I1",
+              "notice": "P2775N0",
+              "gap": 33,
+              "deviation": -22,
+              "origin": "stripe",
+              "trace": {
+                "s1": 3,
+                "s2": 8,
+                "s3": 11,
+                "s4": 3,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999770,
+              "invoice": "P2775I0",
+              "notice": "P2775N1",
+              "gap": 33,
+              "deviation": -21,
+              "origin": "stripe",
+              "trace": {
+                "s1": 3,
+                "s2": 9,
+                "s3": 10,
+                "s4": 3,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999770,
+              "invoice": "P2775I0",
+              "notice": "P2775N0",
+              "gap": 33,
+              "deviation": -21,
+              "origin": "stripe",
+              "trace": {
+                "s1": 3,
+                "s2": 9,
+                "s3": 11,
+                "s4": 3,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999800,
+              "invoice": "P3029I0",
+              "notice": "P3029N0",
+              "gap": 55,
+              "deviation": -23,
+              "origin": "stripe",
+              "trace": {
+                "s1": 5,
+                "s2": 6,
+                "s3": 15,
+                "s4": 5,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999830,
+              "invoice": "P3283I0",
+              "notice": "P3283N0",
+              "gap": 46,
+              "deviation": -25,
+              "origin": "stripe",
+              "trace": {
+                "s1": 7,
+                "s2": 4,
+                "s3": 19,
+                "s4": 7,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "62be9dc9f950fafd0d33dcadcbdce8b00cb03fbc7a9114d0b6f33635d1d7f22f",
+    "text": "{\"count\":10,\"ids\":[1699999740,1699999770,1699999800,1699999830],\"total\":176,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 414,
+      "inputTokens": 498,
+      "outputTokens": 458,
+      "elapsedMs": 3314,
+      "finish": "stop"
+    }
+  }
+}

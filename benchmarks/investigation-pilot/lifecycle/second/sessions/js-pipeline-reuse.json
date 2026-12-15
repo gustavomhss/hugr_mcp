@@ -1,0 +1,29 @@
+{
+  "arm": "js",
+  "id": "pipeline",
+  "stage": "reuse",
+  "prior": "0a168501ce0a8095a1d3a5e5939465bce4853612746f5cdfcaec53b4b9152fa5",
+  "attempts": [],
+  "result": {
+    "digest": "0a168501ce0a8095a1d3a5e5939465bce4853612746f5cdfcaec53b4b9152fa5",
+    "provider": "github",
+    "output": {
+      "status": "reported",
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "8177de1723399c53242b9adab5788c35b56cf29690a2200f68090783a201999a",
+    "text": "{\"count\":0,\"ids\":[],\"total\":0,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 265,
+      "inputTokens": 122,
+      "outputTokens": 289,
+      "elapsedMs": 3163,
+      "finish": "stop"
+    }
+  }
+}

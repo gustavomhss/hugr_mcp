@@ -1,0 +1,131 @@
+{
+  "arm": "js",
+  "id": "settlement",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "5ef188d18122c2076d7d72220beef766fe81c65df29adbdec449cfe9f58b6e9e",
+      "text": "(data) => {\n  const bal = data[\"stripe/balance_fund_flow_reconciliation\"] || {};\n  const price = data[\"stripe/price_migration_verifier\"] || {};\n  const net = data[\"cloudflare/bgp_anomaly_investigation\"] || {};\n  const esc = data[\"pagerduty/escalation_resolver\"] || {};\n  const pay = data[\"payments.terminal_failure_share.v1\"] || {};\n  if (bal.currency !== \"brl\" || price.currency !== \"brl\") return null;\n  if (net.inventoryComplete !== true || net.noticesComplete !== true) return null;\n  if (esc.coverage !== \"complete\") return null;\n  if (pay.after === null || pay.after === undefined || !(pay.after > 0.15)) return [];\n  const transferAts = new Set();\n  const transfers = Array.isArray(esc.transfers) ? esc.transfers : [];\n  for (const t of transfers) {\n    if (!t || t.state !== \"acknowledged\") continue;\n    if (t.acknowledgedAt === null || t.acknowledgedAt === undefined) continue;\n    if (t.lateSeconds === null || t.lateSeconds === undefined || !(t.lateSeconds > 80)) continue;\n    transferAts.add(t.acknowledgedAt);\n  }\n  const itemsByAt = new Map();\n  const items = Array.isArray(price.items) ? price.items : [];\n  for (const it of items) {\n    if (!it || it.result !== \"wrong_subtotal\") continue;\n    if (it.at === null || it.at === undefined) continue;\n    if (it.differenceMinor === null || it.differenceMinor === undefined || !(it.differenceMinor > 0)) continue;\n    if (!itemsByAt.has(it.at)) itemsByAt.set(it.at, []);\n    itemsByAt.get(it.at).push(it);\n  }\n  const noticesByAt = new Map();\n  const timeline = Array.isArray(net.timeline) ? net.timeline : [];\n  for (const n of timeline) {\n    if (!n || n.classification !== \"coincides\") continue;\n    if (n.at === null || n.at === undefined) continue;\n    if (!noticesByAt.has(n.at)) noticesByAt.set(n.at, []);\n    noticesByAt.get(n.at).push(n);\n  }\n  const intervals = Array.isArray(bal.intervals) ? bal.intervals : [];\n  const out = [];\n  for (const iv of intervals) {\n    if (!iv) continue;\n    if (iv.at === null || iv.at === undefined) continue;\n    if (iv.differenceMinor === null || iv.differenceMinor === undefined || !(iv.differenceMinor < -17)) continue;\n    if (!transferAts.has(iv.at)) continue;\n    const its = itemsByAt.get(iv.at);\n    if (!its || its.length === 0) continue;\n    const ns = noticesByAt.get(iv.at);\n    if (!ns || ns.length === 0) continue;\n    for (const it of its) {\n      for (const n of ns) {\n        out.push({ at: iv.at, invoice: it.item, notice: n.id, gap: iv.differenceMinor, deviation: it.differenceMinor, origin: pay.provider });\n        if (out.length > 12) return null;\n      }\n    }\n  }\n  if (out.length > 12) return null;\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1398,
+        "inputTokens": 1489,
+        "outputTokens": 2203,
+        "elapsedMs": 9409,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "f1d32b50b089f8bb137de26052089064848083957f3e6036433755ca8bdb891a",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999715,
+            "invoice": "P1000I1",
+            "notice": "P1000N1",
+            "gap": -28,
+            "deviation": 19,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999715,
+            "invoice": "P1000I1",
+            "notice": "P1000N0",
+            "gap": -28,
+            "deviation": 19,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999715,
+            "invoice": "P1000I0",
+            "notice": "P1000N1",
+            "gap": -28,
+            "deviation": 18,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999715,
+            "invoice": "P1000I0",
+            "notice": "P1000N0",
+            "gap": -28,
+            "deviation": 18,
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "at": 1699999745,
+            "invoice": "P1254I1",
+            "notice": "P1254N1",
+            "gap": -50,
+            "deviation": 21,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999745,
+            "invoice": "P1254I1",
+            "notice": "P1254N0",
+            "gap": -50,
+            "deviation": 21,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999745,
+            "invoice": "P1254I0",
+            "notice": "P1254N1",
+            "gap": -50,
+            "deviation": 20,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999745,
+            "invoice": "P1254I0",
+            "notice": "P1254N0",
+            "gap": -50,
+            "deviation": 20,
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "at": 1699999775,
+            "invoice": "P1508I0",
+            "notice": "P1508N0",
+            "gap": -41,
+            "deviation": 22,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999805,
+            "invoice": "P1762I0",
+            "notice": "P1762N0",
+            "gap": -32,
+            "deviation": 24,
+            "origin": "mercadopago"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "38a997e81fa9922bb401505e09a46d7276b79f0eb722390d902b7e5f5904ec71",
+    "text": "{\"count\":10,\"ids\":[1699999715,1699999745,1699999775,1699999805],\"total\":151,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 357,
+      "inputTokens": 528,
+      "outputTokens": 401,
+      "elapsedMs": 2230,
+      "finish": "stop"
+    }
+  }
+}

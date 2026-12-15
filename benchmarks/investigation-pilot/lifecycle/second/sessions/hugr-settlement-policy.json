@@ -1,0 +1,393 @@
+{
+  "arm": "hugr",
+  "id": "settlement",
+  "stage": "policy",
+  "prior": "9eeb7a74c4813654e7ee6869ad2770110cab9918f1769f1dd6bbe6bf2d479fb9",
+  "attempts": [
+    {
+      "promptHash": "491a52c4db69ab3626920561c5bdc9563ef39e2457001275ec1dd239ec137681",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"stripe/balance_fund_flow_reconciliation\",\"on\":[\"intervals[].at\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"metric\":\"balanceGap\",\"op\":\"gt\",\"value\":26}]},{\"as\":\"s2\",\"source\":\"stripe/price_migration_verifier\",\"on\":[\"items[].at\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"lt\",\"value\":0}]},{\"as\":\"s3\",\"source\":\"cloudflare/bgp_anomaly_investigation\",\"on\":[\"timeline[].at\"],\"require\":[{\"field\":\"inventoryComplete\",\"op\":\"eq\",\"value\":true},{\"field\":\"noticesComplete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"timeline[].classification\",\"op\":\"eq\",\"value\":\"coincides\"}]},{\"as\":\"s4\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].acknowledgedAt\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"field\":\"transfers[].lateSeconds\",\"op\":\"gt\",\"value\":115}]},{\"as\":\"s5\",\"source\":\"payments.terminal_failure_share.v1\",\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":0.15}]}],\"select\":{\"at\":\"s1.intervals[].at\",\"invoice\":\"s2.items[].item\",\"notice\":\"s3.timeline[].id\",\"gap\":\"s1.intervals[].differenceMinor\",\"deviation\":\"s2.items[].differenceMinor\",\"origin\":\"s5.provider\"},\"join\":{\"mode\":\"many_to_many\",\"maxRows\":12},\"output\":{\"pageSize\":4,\"coverage\":\"verified\",\"auditKeys\":true}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 770,
+        "inputTokens": 2479,
+        "outputTokens": 1220,
+        "elapsedMs": 4849,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "ce9f57bd3bc4f5ff700bbf3d09f171c2846fa8049aaf3cfa8e6eecdca45460d3",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999740,
+            "invoice": "P2521I1",
+            "notice": "P2521N1",
+            "gap": 42,
+            "deviation": -20,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I1",
+            "notice": "P2521N0",
+            "gap": 42,
+            "deviation": -20,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I0",
+            "notice": "P2521N1",
+            "gap": 42,
+            "deviation": -19,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I0",
+            "notice": "P2521N0",
+            "gap": 42,
+            "deviation": -19,
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "at": 1699999770,
+            "invoice": "P2775I1",
+            "notice": "P2775N1",
+            "gap": 33,
+            "deviation": -22,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I1",
+            "notice": "P2775N0",
+            "gap": 33,
+            "deviation": -22,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I0",
+            "notice": "P2775N1",
+            "gap": 33,
+            "deviation": -21,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I0",
+            "notice": "P2775N0",
+            "gap": 33,
+            "deviation": -21,
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "at": 1699999800,
+            "invoice": "P3029I0",
+            "notice": "P3029N0",
+            "gap": 55,
+            "deviation": -23,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999830,
+            "invoice": "P3283I0",
+            "notice": "P3283N0",
+            "gap": 46,
+            "deviation": -25,
+            "origin": "mercadopago"
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s5"
+        ],
+        "digest": "ce9f57bd3bc4f5ff700bbf3d09f171c2846fa8049aaf3cfa8e6eecdca45460d3",
+        "status": "evaluated",
+        "verifiedRows": 10,
+        "auditRows": 68,
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 12
+        },
+        "providerReads": 0,
+        "matchedRows": 10,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "stripe/balance_fund_flow_reconciliation",
+            "examined": 12,
+            "qualified": 6,
+            "classification": {
+              "included": 4,
+              "excluded": 8,
+              "indeterminate": 0
+            },
+            "sourceSha256": "c4015ae307e7cc1398ef5d492d5bfaa3a83e035a68a984712fb308ebd2362de3",
+            "resultSha256": "de44d98834cbc0848f74e2742bc461f8972e79da2175797e34e6fad8c862c73e",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "stripe/price_migration_verifier",
+            "examined": 16,
+            "qualified": 8,
+            "classification": {
+              "included": 6,
+              "excluded": 10,
+              "indeterminate": 0
+            },
+            "sourceSha256": "49c888e3f6e8bf15917c71478c2a73a519ab421d494bf5c9218abfba2ab57aa8",
+            "resultSha256": "455a6c23e3cb1a59c83cff0536552139d5e0c6cc106d674bab96a0b7f894eefb",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "cloudflare/bgp_anomaly_investigation",
+            "examined": 28,
+            "qualified": 27,
+            "classification": {
+              "included": 6,
+              "excluded": 22,
+              "indeterminate": 0
+            },
+            "sourceSha256": "72a651d054c8da01ad51219876e5c9cfbd816303f318619f19a4ab9a94c8c3a5",
+            "resultSha256": "dbf57faab4b59bd85b2a6aad5f5b6b82e9841750d38dbed7c8ebe0684b770dc9",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 12,
+            "qualified": 10,
+            "classification": {
+              "included": 4,
+              "excluded": 8,
+              "indeterminate": 0
+            },
+            "sourceSha256": "3814e267c8616cd9152e8ec0e353903a26e5b0fe3ca40d24d9fbc4118290fda4",
+            "resultSha256": "f0ed880adce0153321e4e0151454bfc849bba0843417ccaf875f6d8a9f4f34b7",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "mercadopago",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+            "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "at": 1699999740,
+              "invoice": "P2521I1",
+              "notice": "P2521N1",
+              "gap": 42,
+              "deviation": -20,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 1,
+                "s2": 12,
+                "s3": 4,
+                "s4": 1,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999740,
+              "invoice": "P2521I1",
+              "notice": "P2521N0",
+              "gap": 42,
+              "deviation": -20,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 1,
+                "s2": 12,
+                "s3": 5,
+                "s4": 1,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999740,
+              "invoice": "P2521I0",
+              "notice": "P2521N1",
+              "gap": 42,
+              "deviation": -19,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 1,
+                "s2": 13,
+                "s3": 4,
+                "s4": 1,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999740,
+              "invoice": "P2521I0",
+              "notice": "P2521N0",
+              "gap": 42,
+              "deviation": -19,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 1,
+                "s2": 13,
+                "s3": 5,
+                "s4": 1,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999770,
+              "invoice": "P2775I1",
+              "notice": "P2775N1",
+              "gap": 33,
+              "deviation": -22,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 3,
+                "s2": 8,
+                "s3": 10,
+                "s4": 3,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999770,
+              "invoice": "P2775I1",
+              "notice": "P2775N0",
+              "gap": 33,
+              "deviation": -22,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 3,
+                "s2": 8,
+                "s3": 11,
+                "s4": 3,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999770,
+              "invoice": "P2775I0",
+              "notice": "P2775N1",
+              "gap": 33,
+              "deviation": -21,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 3,
+                "s2": 9,
+                "s3": 10,
+                "s4": 3,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999770,
+              "invoice": "P2775I0",
+              "notice": "P2775N0",
+              "gap": 33,
+              "deviation": -21,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 3,
+                "s2": 9,
+                "s3": 11,
+                "s4": 3,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999800,
+              "invoice": "P3029I0",
+              "notice": "P3029N0",
+              "gap": 55,
+              "deviation": -23,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 5,
+                "s2": 6,
+                "s3": 15,
+                "s4": 5,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999830,
+              "invoice": "P3283I0",
+              "notice": "P3283N0",
+              "gap": 46,
+              "deviation": -25,
+              "origin": "mercadopago",
+              "trace": {
+                "s1": 7,
+                "s2": 4,
+                "s3": 19,
+                "s4": 7,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "3d989097f40075cff2870d900313bcbf45fa46853cc1b4b4798b4c47743e57f1",
+    "text": "{\"count\":10,\"ids\":[1699999740,1699999770,1699999800,1699999830],\"total\":176,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 422,
+      "inputTokens": 528,
+      "outputTokens": 495,
+      "elapsedMs": 3078,
+      "finish": "stop"
+    }
+  }
+}

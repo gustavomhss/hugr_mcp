@@ -1,0 +1,165 @@
+{
+  "arm": "js",
+  "id": "settlement",
+  "stage": "output",
+  "prior": "1a653fae4cf61d2292e427552a5ebb598c46ac3e1dcc01f51b72ba69b6c2c98d",
+  "attempts": [
+    {
+      "promptHash": "790560d59748dac280fa41de498cab62669b56f0ba8a0b0121ecd63d2e971f45",
+      "text": "(data) => {\n  const bal = data[\"stripe/balance_fund_flow_reconciliation\"] || {};\n  const price = data[\"stripe/price_migration_verifier\"] || {};\n  const net = data[\"cloudflare/bgp_anomaly_investigation\"] || {};\n  const esc = data[\"pagerduty/escalation_resolver\"] || {};\n  const pay = data[\"payments.terminal_failure_share.v1\"] || {};\n  if (bal.currency !== \"brl\" || price.currency !== \"brl\") return null;\n  if (net.inventoryComplete !== true || net.noticesComplete !== true) return null;\n  if (esc.coverage !== \"complete\") return null;\n  if (pay.after === null || pay.after === undefined || !(pay.after > 0.15)) return [];\n  const transfersByAt = new Map();\n  const transfers = Array.isArray(esc.transfers) ? esc.transfers : [];\n  for (const t of transfers) {\n    if (!t || t.state !== \"acknowledged\") continue;\n    if (t.acknowledgedAt === null || t.acknowledgedAt === undefined) continue;\n    if (t.lateSeconds === null || t.lateSeconds === undefined || !(t.lateSeconds > 115)) continue;\n    if (!transfersByAt.has(t.acknowledgedAt)) transfersByAt.set(t.acknowledgedAt, []);\n    transfersByAt.get(t.acknowledgedAt).push(t);\n  }\n  const itemsByAt = new Map();\n  const items = Array.isArray(price.items) ? price.items : [];\n  for (const it of items) {\n    if (!it || it.result !== \"wrong_subtotal\") continue;\n    if (it.at === null || it.at === undefined) continue;\n    if (it.differenceMinor === null || it.differenceMinor === undefined || !(it.differenceMinor < 0)) continue;\n    if (!itemsByAt.has(it.at)) itemsByAt.set(it.at, []);\n    itemsByAt.get(it.at).push(it);\n  }\n  const noticesByAt = new Map();\n  const timeline = Array.isArray(net.timeline) ? net.timeline : [];\n  for (const n of timeline) {\n    if (!n || n.classification !== \"coincides\") continue;\n    if (n.at === null || n.at === undefined) continue;\n    if (!noticesByAt.has(n.at)) noticesByAt.set(n.at, []);\n    noticesByAt.get(n.at).push(n);\n  }\n  const intervals = Array.isArray(bal.intervals) ? bal.intervals : [];\n  const out = [];\n  for (const iv of intervals) {\n    if (!iv) continue;\n    if (iv.at === null || iv.at === undefined) continue;\n    if (iv.differenceMinor === null || iv.differenceMinor === undefined || !(iv.differenceMinor > 26)) continue;\n    const ts = transfersByAt.get(iv.at);\n    if (!ts || ts.length === 0) continue;\n    const its = itemsByAt.get(iv.at);\n    if (!its || its.length === 0) continue;\n    const ns = noticesByAt.get(iv.at);\n    if (!ns || ns.length === 0) continue;\n    for (const it of its) {\n      for (const n of ns) {\n        for (const t of ts) {\n          out.push({ at: iv.at, invoice: it.item, notice: n.id, gap: iv.differenceMinor, deviation: it.differenceMinor, origin: pay.provider, balance: iv.balanceMinor, late: t.lateSeconds, transfer: t.transfer });\n          if (out.length > 12) return null;\n        }\n      }\n    }\n  }\n  if (out.length > 12) return null;\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 613,
+        "inputTokens": 2254,
+        "outputTokens": 1471,
+        "elapsedMs": 6757,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "f1ea29418d71798ca3575efacda225115ecc821d92c17077966a06cca3449651",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999738,
+            "invoice": "P3915I1",
+            "notice": "P3915N1",
+            "gap": 45,
+            "deviation": -20,
+            "origin": "stripe",
+            "balance": 207,
+            "late": 130,
+            "transfer": "P3915"
+          },
+          {
+            "at": 1699999738,
+            "invoice": "P3915I1",
+            "notice": "P3915N0",
+            "gap": 45,
+            "deviation": -20,
+            "origin": "stripe",
+            "balance": 207,
+            "late": 130,
+            "transfer": "P3915"
+          }
+        ],
+        [
+          {
+            "at": 1699999738,
+            "invoice": "P3915I0",
+            "notice": "P3915N1",
+            "gap": 45,
+            "deviation": -19,
+            "origin": "stripe",
+            "balance": 207,
+            "late": 130,
+            "transfer": "P3915"
+          },
+          {
+            "at": 1699999738,
+            "invoice": "P3915I0",
+            "notice": "P3915N0",
+            "gap": 45,
+            "deviation": -19,
+            "origin": "stripe",
+            "balance": 207,
+            "late": 130,
+            "transfer": "P3915"
+          }
+        ],
+        [
+          {
+            "at": 1699999768,
+            "invoice": "P4169I1",
+            "notice": "P4169N1",
+            "gap": 36,
+            "deviation": -22,
+            "origin": "stripe",
+            "balance": 283,
+            "late": 136,
+            "transfer": "P4169"
+          },
+          {
+            "at": 1699999768,
+            "invoice": "P4169I1",
+            "notice": "P4169N0",
+            "gap": 36,
+            "deviation": -22,
+            "origin": "stripe",
+            "balance": 283,
+            "late": 136,
+            "transfer": "P4169"
+          }
+        ],
+        [
+          {
+            "at": 1699999768,
+            "invoice": "P4169I0",
+            "notice": "P4169N1",
+            "gap": 36,
+            "deviation": -21,
+            "origin": "stripe",
+            "balance": 283,
+            "late": 136,
+            "transfer": "P4169"
+          },
+          {
+            "at": 1699999768,
+            "invoice": "P4169I0",
+            "notice": "P4169N0",
+            "gap": 36,
+            "deviation": -21,
+            "origin": "stripe",
+            "balance": 283,
+            "late": 136,
+            "transfer": "P4169"
+          }
+        ],
+        [
+          {
+            "at": 1699999798,
+            "invoice": "P4423I0",
+            "notice": "P4423N0",
+            "gap": 58,
+            "deviation": -23,
+            "origin": "stripe",
+            "balance": 390,
+            "late": 142,
+            "transfer": "P4423"
+          },
+          {
+            "at": 1699999828,
+            "invoice": "P4677I0",
+            "notice": "P4677N0",
+            "gap": 49,
+            "deviation": -25,
+            "origin": "stripe",
+            "balance": 497,
+            "late": 148,
+            "transfer": "P4677"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "311d3856616814be71c87a2216ee466d469c03d3306684f0a21fb3026201a341",
+    "text": "{\"count\":10,\"ids\":[1699999738,1699999768,1699999798,1699999828],\"total\":188,\"decision\":\"review\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 539,
+      "inputTokens": 640,
+      "outputTokens": 613,
+      "elapsedMs": 2601,
+      "finish": "stop"
+    }
+  }
+}

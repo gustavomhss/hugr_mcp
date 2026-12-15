@@ -23,7 +23,8 @@ export function summarize(report,arm,stories=['release','credit']){
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  for(const name of ['initial','documented']){
+  const second=process.argv.includes('--second');
+  for(const name of second?['second/scores']:['initial','documented']){
     const report=JSON.parse(readFileSync(new URL(name+'.json',import.meta.url),'utf8'));
     console.log(name);
     console.table(Object.fromEntries(['hugr','js'].map(arm=>[arm,summarize(report,arm,stories=['release','credit'])])));

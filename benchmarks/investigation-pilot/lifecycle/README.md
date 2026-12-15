@@ -61,3 +61,5 @@ node --import tsx "$base/evaluate.mjs" "$out/initial" > "$out/initial.json"
 node --import tsx "$base/run.mjs" "$out/full" --full
 node --import tsx "$base/evaluate.mjs" "$out/full" --full > "$out/documented.json"
 ```
+
+[Second paired trial with new pipeline and settlement problems](second/README.md)

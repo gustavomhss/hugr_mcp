@@ -1,0 +1,449 @@
+{
+  "arm": "hugr",
+  "id": "settlement",
+  "stage": "output",
+  "prior": "ce9f57bd3bc4f5ff700bbf3d09f171c2846fa8049aaf3cfa8e6eecdca45460d3",
+  "attempts": [
+    {
+      "promptHash": "43425e7a9fac4537199b1ac5116841817644653482a88d67ca1239b22f16b77f",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"stripe/balance_fund_flow_reconciliation\",\"on\":[\"intervals[].at\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"metric\":\"balanceGap\",\"op\":\"gt\",\"value\":26}]},{\"as\":\"s2\",\"source\":\"stripe/price_migration_verifier\",\"on\":[\"items[].at\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"lt\",\"value\":0}]},{\"as\":\"s3\",\"source\":\"cloudflare/bgp_anomaly_investigation\",\"on\":[\"timeline[].at\"],\"require\":[{\"field\":\"inventoryComplete\",\"op\":\"eq\",\"value\":true},{\"field\":\"noticesComplete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"timeline[].classification\",\"op\":\"eq\",\"value\":\"coincides\"}]},{\"as\":\"s4\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].acknowledgedAt\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"field\":\"transfers[].lateSeconds\",\"op\":\"gt\",\"value\":115}]},{\"as\":\"s5\",\"source\":\"payments.terminal_failure_share.v1\",\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":0.15}]}],\"select\":{\"at\":\"s1.intervals[].at\",\"invoice\":\"s2.items[].item\",\"notice\":\"s3.timeline[].id\",\"gap\":\"s1.intervals[].differenceMinor\",\"deviation\":\"s2.items[].differenceMinor\",\"origin\":\"s5.provider\",\"balance\":\"s1.intervals[].balanceMinor\",\"late\":\"s4.transfers[].lateSeconds\",\"transfer\":\"s4.transfers[].transfer\"},\"join\":{\"mode\":\"many_to_many\",\"maxRows\":12},\"output\":{\"pageSize\":2}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1080,
+        "inputTokens": 2472,
+        "outputTokens": 1501,
+        "elapsedMs": 8006,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "22f0e75275d1d3531c2bbbe80f0fc9aef2878cf5b3be6c5d759d7f902b6fb59a",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999738,
+            "invoice": "P3915I1",
+            "notice": "P3915N1",
+            "gap": 45,
+            "deviation": -20,
+            "origin": "stripe",
+            "balance": 207,
+            "late": 130,
+            "transfer": "P3915"
+          },
+          {
+            "at": 1699999738,
+            "invoice": "P3915I1",
+            "notice": "P3915N0",
+            "gap": 45,
+            "deviation": -20,
+            "origin": "stripe",
+            "balance": 207,
+            "late": 130,
+            "transfer": "P3915"
+          }
+        ],
+        [
+          {
+            "at": 1699999738,
+            "invoice": "P3915I0",
+            "notice": "P3915N1",
+            "gap": 45,
+            "deviation": -19,
+            "origin": "stripe",
+            "balance": 207,
+            "late": 130,
+            "transfer": "P3915"
+          },
+          {
+            "at": 1699999738,
+            "invoice": "P3915I0",
+            "notice": "P3915N0",
+            "gap": 45,
+            "deviation": -19,
+            "origin": "stripe",
+            "balance": 207,
+            "late": 130,
+            "transfer": "P3915"
+          }
+        ],
+        [
+          {
+            "at": 1699999768,
+            "invoice": "P4169I1",
+            "notice": "P4169N1",
+            "gap": 36,
+            "deviation": -22,
+            "origin": "stripe",
+            "balance": 283,
+            "late": 136,
+            "transfer": "P4169"
+          },
+          {
+            "at": 1699999768,
+            "invoice": "P4169I1",
+            "notice": "P4169N0",
+            "gap": 36,
+            "deviation": -22,
+            "origin": "stripe",
+            "balance": 283,
+            "late": 136,
+            "transfer": "P4169"
+          }
+        ],
+        [
+          {
+            "at": 1699999768,
+            "invoice": "P4169I0",
+            "notice": "P4169N1",
+            "gap": 36,
+            "deviation": -21,
+            "origin": "stripe",
+            "balance": 283,
+            "late": 136,
+            "transfer": "P4169"
+          },
+          {
+            "at": 1699999768,
+            "invoice": "P4169I0",
+            "notice": "P4169N0",
+            "gap": 36,
+            "deviation": -21,
+            "origin": "stripe",
+            "balance": 283,
+            "late": 136,
+            "transfer": "P4169"
+          }
+        ],
+        [
+          {
+            "at": 1699999798,
+            "invoice": "P4423I0",
+            "notice": "P4423N0",
+            "gap": 58,
+            "deviation": -23,
+            "origin": "stripe",
+            "balance": 390,
+            "late": 142,
+            "transfer": "P4423"
+          },
+          {
+            "at": 1699999828,
+            "invoice": "P4677I0",
+            "notice": "P4677N0",
+            "gap": 49,
+            "deviation": -25,
+            "origin": "stripe",
+            "balance": 497,
+            "late": 148,
+            "transfer": "P4677"
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s5"
+        ],
+        "digest": "22f0e75275d1d3531c2bbbe80f0fc9aef2878cf5b3be6c5d759d7f902b6fb59a",
+        "status": "evaluated",
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 12
+        },
+        "providerReads": 0,
+        "matchedRows": 10,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "stripe/balance_fund_flow_reconciliation",
+            "examined": 12,
+            "qualified": 6,
+            "sourceSha256": "a4ce3b785e553c27a8e1bacd7475f26984d8a6b64221afa0d8d005c75d9064a5",
+            "resultSha256": "c1d0e60842a8fbe6a8f3d92f14aad8a5c818718b10fef56153afd416e55af0a8",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "stripe/price_migration_verifier",
+            "examined": 16,
+            "qualified": 8,
+            "sourceSha256": "9a9e0dec31a1ebb03dc7458ea10f83948e65309e944de81832b19c9501177050",
+            "resultSha256": "6dccabf59b82c676966bd9bd6397e70b1630440d6038c42be15fc64ea431baf0",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "cloudflare/bgp_anomaly_investigation",
+            "examined": 28,
+            "qualified": 27,
+            "sourceSha256": "c890cdd92b2d39e5b96f69bbd1cd71c023cc2671948a616ca3bfb9c394a610c0",
+            "resultSha256": "f3c3dbefbfb387e98d861114bd5d1d6999b41942190572dfbc9fa1be6565d959",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 12,
+            "qualified": 10,
+            "sourceSha256": "afe9d046399dd5a1ab15c43b5b8a8a8c21e0c53eea02eae7168e553a1b340e33",
+            "resultSha256": "c177cb243ca58beabc645f3cabb3baf5edb2ced78a7baf46440a809ae67f67bb",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "stripe",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "5529d9213d4f8b8c581d6b8c6fa46442b4a68dae739bf8718344bd30f9054a88",
+            "resultSha256": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef8916ebc1b50d186808",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "at": 1699999738,
+              "invoice": "P3915I1",
+              "notice": "P3915N1",
+              "gap": 45,
+              "deviation": -20,
+              "origin": "stripe",
+              "balance": 207,
+              "late": 130,
+              "transfer": "P3915",
+              "trace": {
+                "s1": 1,
+                "s2": 12,
+                "s3": 4,
+                "s4": 1,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999738,
+              "invoice": "P3915I1",
+              "notice": "P3915N0",
+              "gap": 45,
+              "deviation": -20,
+              "origin": "stripe",
+              "balance": 207,
+              "late": 130,
+              "transfer": "P3915",
+              "trace": {
+                "s1": 1,
+                "s2": 12,
+                "s3": 5,
+                "s4": 1,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999738,
+              "invoice": "P3915I0",
+              "notice": "P3915N1",
+              "gap": 45,
+              "deviation": -19,
+              "origin": "stripe",
+              "balance": 207,
+              "late": 130,
+              "transfer": "P3915",
+              "trace": {
+                "s1": 1,
+                "s2": 13,
+                "s3": 4,
+                "s4": 1,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999738,
+              "invoice": "P3915I0",
+              "notice": "P3915N0",
+              "gap": 45,
+              "deviation": -19,
+              "origin": "stripe",
+              "balance": 207,
+              "late": 130,
+              "transfer": "P3915",
+              "trace": {
+                "s1": 1,
+                "s2": 13,
+                "s3": 5,
+                "s4": 1,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999768,
+              "invoice": "P4169I1",
+              "notice": "P4169N1",
+              "gap": 36,
+              "deviation": -22,
+              "origin": "stripe",
+              "balance": 283,
+              "late": 136,
+              "transfer": "P4169",
+              "trace": {
+                "s1": 3,
+                "s2": 8,
+                "s3": 10,
+                "s4": 3,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999768,
+              "invoice": "P4169I1",
+              "notice": "P4169N0",
+              "gap": 36,
+              "deviation": -22,
+              "origin": "stripe",
+              "balance": 283,
+              "late": 136,
+              "transfer": "P4169",
+              "trace": {
+                "s1": 3,
+                "s2": 8,
+                "s3": 11,
+                "s4": 3,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999768,
+              "invoice": "P4169I0",
+              "notice": "P4169N1",
+              "gap": 36,
+              "deviation": -21,
+              "origin": "stripe",
+              "balance": 283,
+              "late": 136,
+              "transfer": "P4169",
+              "trace": {
+                "s1": 3,
+                "s2": 9,
+                "s3": 10,
+                "s4": 3,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999768,
+              "invoice": "P4169I0",
+              "notice": "P4169N0",
+              "gap": 36,
+              "deviation": -21,
+              "origin": "stripe",
+              "balance": 283,
+              "late": 136,
+              "transfer": "P4169",
+              "trace": {
+                "s1": 3,
+                "s2": 9,
+                "s3": 11,
+                "s4": 3,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999798,
+              "invoice": "P4423I0",
+              "notice": "P4423N0",
+              "gap": 58,
+              "deviation": -23,
+              "origin": "stripe",
+              "balance": 390,
+              "late": 142,
+              "transfer": "P4423",
+              "trace": {
+                "s1": 5,
+                "s2": 6,
+                "s3": 15,
+                "s4": 5,
+                "s5": null
+              }
+            },
+            {
+              "at": 1699999828,
+              "invoice": "P4677I0",
+              "notice": "P4677N0",
+              "gap": 49,
+              "deviation": -25,
+              "origin": "stripe",
+              "balance": 497,
+              "late": 148,
+              "transfer": "P4677",
+              "trace": {
+                "s1": 7,
+                "s2": 4,
+                "s3": 19,
+                "s4": 7,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "311d3856616814be71c87a2216ee466d469c03d3306684f0a21fb3026201a341",
+    "text": "{\"count\":10,\"ids\":[1699999738,1699999768,1699999798,1699999828],\"total\":188,\"decision\":\"review\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 539,
+      "inputTokens": 640,
+      "outputTokens": 583,
+      "elapsedMs": 26537,
+      "finish": "stop"
+    }
+  }
+}

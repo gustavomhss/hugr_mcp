@@ -1,0 +1,144 @@
+{
+  "arm": "hugr",
+  "id": "pipeline",
+  "stage": "policy",
+  "prior": "4a1233785e5110a7cf29a75a1fe6235c3a9a246a26f8a1ff1f0586043f66ab69",
+  "attempts": [
+    {
+      "promptHash": "6a0ccd97dbc3407116aceb5d3dd25076ee60fa9e81426438639ff4771dfae4e5",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"aws-lambda/event_source_triage\",\"on\":[\"rows[].id\"],\"where\":[{\"field\":\"rows[].beforeResidual\",\"op\":\"eq\",\"value\":0},{\"field\":\"rows[].afterResidual\",\"op\":\"eq\",\"value\":0},{\"field\":\"rows[].identityCheck\",\"op\":\"eq\",\"value\":\"checked\"},{\"metric\":\"openingChange\",\"op\":\"lt\",\"value\":-9}]},{\"as\":\"s2\",\"source\":\"vercel/build_cache_health\",\"on\":[\"rows[].stage\"],\"where\":[{\"metric\":\"stageChange\",\"op\":\"gt\",\"value\":35}]},{\"as\":\"s3\",\"source\":\"sentry/incident_triage\",\"on\":[\"incidents[].incident\"],\"where\":[{\"field\":\"incidents[].reason\",\"op\":\"eq\",\"value\":\"rule_mismatch\"}]},{\"as\":\"s4\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"s5\",\"source\":\"cloudflare/platform_incident_triage\",\"require\":[{\"field\":\"residual\",\"op\":\"eq\",\"value\":0}],\"where\":[{\"field\":\"growth\",\"op\":\"gt\",\"value\":100}]},{\"as\":\"s6\",\"source\":\"release.success_report.v1\",\"where\":[{\"field\":\"afterCount\",\"op\":\"gt\",\"value\":0}]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":9},\"select\":{\"worker\":\"s1.scope\",\"error\":\"s4.checks[].error\",\"boundary\":\"s1.rows[].boundaryDifference\",\"slow\":\"s2.rows[].deltaSeconds\",\"rule\":\"s3.incidents[].rule\",\"origin\":\"s6.provider\"},\"output\":{\"pageSize\":4,\"coverage\":\"verified\",\"auditKeys\":true}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1566,
+        "inputTokens": 2484,
+        "outputTokens": 1998,
+        "elapsedMs": 9840,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "9a40bf6ea0577d15711b1a3c792520dd02d9cc2a922eec3f29b7baf975b9da82",
+    "provider": "github",
+    "output": {
+      "status": "reported",
+      "pages": []
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s5",
+          "s6"
+        ],
+        "digest": "9a40bf6ea0577d15711b1a3c792520dd02d9cc2a922eec3f29b7baf975b9da82",
+        "status": "evaluated",
+        "verifiedRows": 0,
+        "auditRows": 52,
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 9
+        },
+        "providerReads": 0,
+        "matchedRows": 0,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "aws-lambda/event_source_triage",
+            "examined": 12,
+            "qualified": 0,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "c1521562ae44ee4f8ab6dfa1f7ade512a998c862b64e751b1d9e437007af60eb",
+            "resultSha256": "a2b9dd742d4724c20a950848358963554c9534032e5508454dcb408f5853b708",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "vercel/build_cache_health",
+            "examined": 12,
+            "qualified": 11,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "6131f8286040a739d6e61db0b9fa1ec95568ba678eadf08f07f844ef3a8ca82e",
+            "resultSha256": "c44f73856018aa74691169466bb7593dc0f01045a30ec7ceac07ac2af22dc62d",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "sentry/incident_triage",
+            "examined": 12,
+            "qualified": 11,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "bbda5043621a2b2cf0d9bc05518dbfe1f20e76932e4bffb310929726a85e3343",
+            "resultSha256": "bf0b41915a2b5b55acfb7848d772203747626d9e98cb512e69e044b3e82a874c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "sentry/replay_evidence_harvest",
+            "examined": 16,
+            "qualified": 15,
+            "classification": {
+              "included": 0,
+              "excluded": 16,
+              "indeterminate": 0
+            },
+            "sourceSha256": "c075500d5e0663a86c34249f628007424b1beb812768eb6103c3beb2464bba4d",
+            "resultSha256": "f12654c6a46195dd067fb1a40f6d8047f5ce82e6ab5e66109a37f69e93435175",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "cloudflare/platform_incident_triage",
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "b5af53b3b955147bf7617fb3ac756568b9831d006361dcf48a3f0ac87d26c0ad",
+            "resultSha256": "498da9ebede04488c3acf7d9c11cc699c7a59bbcd34ec88d808bd104b630785c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s6",
+            "source": "release.success_report.v1",
+            "provider": "github",
+            "unit": "reports",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "55a629db3d9f994b9a72848969529b35599db72b540ca7bbf3d779e60d520dff",
+            "resultSha256": "11e30787924f6f4b340a7ac538ff70beaa9bebde580a7525cc75adbdcf7013b4",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "8177de1723399c53242b9adab5788c35b56cf29690a2200f68090783a201999a",
+    "text": "{\"count\":0,\"ids\":[],\"total\":0,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 265,
+      "inputTokens": 122,
+      "outputTokens": 289,
+      "elapsedMs": 2020,
+      "finish": "stop"
+    }
+  }
+}

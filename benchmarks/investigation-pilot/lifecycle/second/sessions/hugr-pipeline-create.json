@@ -1,0 +1,144 @@
+{
+  "arm": "hugr",
+  "id": "pipeline",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "bcb83aa52da242ca8c2109e7078e77b5b4b9fa58712d011176a4c3d341b8a314",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"aws-lambda/event_source_triage\",\"on\":[\"scope\"],\"where\":[{\"field\":\"rows[].beforeResidual\",\"op\":\"eq\",\"value\":0},{\"field\":\"rows[].afterResidual\",\"op\":\"eq\",\"value\":0},{\"field\":\"rows[].identityCheck\",\"op\":\"eq\",\"value\":\"checked\"},{\"metric\":\"openingChange\",\"op\":\"gt\",\"value\":7}]},{\"as\":\"s2\",\"source\":\"vercel/build_cache_health\",\"on\":[\"project\"],\"where\":[{\"metric\":\"stageChange\",\"op\":\"gt\",\"value\":24}]},{\"as\":\"s3\",\"source\":\"sentry/incident_triage\",\"on\":[\"report\"],\"where\":[{\"field\":\"incidents[].reason\",\"op\":\"eq\",\"value\":\"rule_mismatch\"}]},{\"as\":\"s4\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"example\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"s5\",\"source\":\"cloudflare/platform_incident_triage\",\"require\":[{\"field\":\"residual\",\"op\":\"eq\",\"value\":0}],\"where\":[{\"field\":\"growth\",\"op\":\"gt\",\"value\":100}]},{\"as\":\"s6\",\"source\":\"release.success_report.v1\",\"where\":[{\"field\":\"afterCount\",\"op\":\"gt\",\"value\":0}]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":9},\"select\":{\"worker\":\"s1.scope\",\"error\":\"s4.checks[].error\",\"boundary\":\"s1.rows[].boundaryDifference\",\"slow\":\"s2.rows[].deltaSeconds\",\"rule\":\"s3.incidents[].rule\",\"origin\":\"s6.provider\"},\"output\":{\"pageSize\":4,\"coverage\":\"verified\",\"auditKeys\":true}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 2578,
+        "inputTokens": 2116,
+        "outputTokens": 2940,
+        "elapsedMs": 15133,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "4a1233785e5110a7cf29a75a1fe6235c3a9a246a26f8a1ff1f0586043f66ab69",
+    "provider": "github",
+    "output": {
+      "status": "reported",
+      "pages": []
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s5",
+          "s6"
+        ],
+        "digest": "4a1233785e5110a7cf29a75a1fe6235c3a9a246a26f8a1ff1f0586043f66ab69",
+        "status": "evaluated",
+        "verifiedRows": 0,
+        "auditRows": 52,
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 9
+        },
+        "providerReads": 0,
+        "matchedRows": 0,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "aws-lambda/event_source_triage",
+            "examined": 12,
+            "qualified": 0,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "8e7b1f7a139cff3807d0f4442291743d0756288c2fab03463fb699065999fe45",
+            "resultSha256": "b51cb0a4613ae02ba6eeea6b6878c703bc09165f4785ae022e43123a0e66b02e",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "vercel/build_cache_health",
+            "examined": 12,
+            "qualified": 11,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "23edfc6d9ba0f0c7f7483ca36f2adfd4f0434de6243c588f1c19fb7cc0c32a9b",
+            "resultSha256": "a7380acc0692bcf315af9c9967cb3f4be51968ce3ae2b63a11c26232aa8b10bf",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "sentry/incident_triage",
+            "examined": 12,
+            "qualified": 11,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "1677e089b64f257868dda423832a67d4524c9e04039868dced25c83686b85b74",
+            "resultSha256": "a22ccbde610079fe1ffe4fef4a38d87ffe412d3f14db90b9afbb5dcabd58506f",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "sentry/replay_evidence_harvest",
+            "examined": 16,
+            "qualified": 15,
+            "classification": {
+              "included": 0,
+              "excluded": 16,
+              "indeterminate": 0
+            },
+            "sourceSha256": "cd344736756b8c9f3f0a0a738802039cb60baf33a8a5b1acc7f27fc260f6f100",
+            "resultSha256": "e4d861a9fda6c09a5156fd9c457a22759ee6721941b80f8d668f86cc241f713d",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "cloudflare/platform_incident_triage",
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "b5af53b3b955147bf7617fb3ac756568b9831d006361dcf48a3f0ac87d26c0ad",
+            "resultSha256": "498da9ebede04488c3acf7d9c11cc699c7a59bbcd34ec88d808bd104b630785c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s6",
+            "source": "release.success_report.v1",
+            "provider": "github",
+            "unit": "reports",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "55a629db3d9f994b9a72848969529b35599db72b540ca7bbf3d779e60d520dff",
+            "resultSha256": "11e30787924f6f4b340a7ac538ff70beaa9bebde580a7525cc75adbdcf7013b4",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "8177de1723399c53242b9adab5788c35b56cf29690a2200f68090783a201999a",
+    "text": "{\"count\":0,\"ids\":[],\"total\":0,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 265,
+      "inputTokens": 122,
+      "outputTokens": 289,
+      "elapsedMs": 1551,
+      "finish": "stop"
+    }
+  }
+}

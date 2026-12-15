@@ -1,0 +1,131 @@
+{
+  "arm": "js",
+  "id": "settlement",
+  "stage": "policy",
+  "prior": "f1d32b50b089f8bb137de26052089064848083957f3e6036433755ca8bdb891a",
+  "attempts": [
+    {
+      "promptHash": "27f7c5a4e612432e398b2988034a597a03608a69597681fe704750623f342b43",
+      "text": "(data) => {\n  const bal = data[\"stripe/balance_fund_flow_reconciliation\"] || {};\n  const price = data[\"stripe/price_migration_verifier\"] || {};\n  const net = data[\"cloudflare/bgp_anomaly_investigation\"] || {};\n  const esc = data[\"pagerduty/escalation_resolver\"] || {};\n  const pay = data[\"payments.terminal_failure_share.v1\"] || {};\n  if (bal.currency !== \"brl\" || price.currency !== \"brl\") return null;\n  if (net.inventoryComplete !== true || net.noticesComplete !== true) return null;\n  if (esc.coverage !== \"complete\") return null;\n  if (pay.after === null || pay.after === undefined || !(pay.after > 0.15)) return [];\n  const transferAts = new Set();\n  const transfers = Array.isArray(esc.transfers) ? esc.transfers : [];\n  for (const t of transfers) {\n    if (!t || t.state !== \"acknowledged\") continue;\n    if (t.acknowledgedAt === null || t.acknowledgedAt === undefined) continue;\n    if (t.lateSeconds === null || t.lateSeconds === undefined || !(t.lateSeconds > 115)) continue;\n    transferAts.add(t.acknowledgedAt);\n  }\n  const itemsByAt = new Map();\n  const items = Array.isArray(price.items) ? price.items : [];\n  for (const it of items) {\n    if (!it || it.result !== \"wrong_subtotal\") continue;\n    if (it.at === null || it.at === undefined) continue;\n    if (it.differenceMinor === null || it.differenceMinor === undefined || !(it.differenceMinor < 0)) continue;\n    if (!itemsByAt.has(it.at)) itemsByAt.set(it.at, []);\n    itemsByAt.get(it.at).push(it);\n  }\n  const noticesByAt = new Map();\n  const timeline = Array.isArray(net.timeline) ? net.timeline : [];\n  for (const n of timeline) {\n    if (!n || n.classification !== \"coincides\") continue;\n    if (n.at === null || n.at === undefined) continue;\n    if (!noticesByAt.has(n.at)) noticesByAt.set(n.at, []);\n    noticesByAt.get(n.at).push(n);\n  }\n  const intervals = Array.isArray(bal.intervals) ? bal.intervals : [];\n  const out = [];\n  for (const iv of intervals) {\n    if (!iv) continue;\n    if (iv.at === null || iv.at === undefined) continue;\n    if (iv.differenceMinor === null || iv.differenceMinor === undefined || !(iv.differenceMinor > 26)) continue;\n    if (!transferAts.has(iv.at)) continue;\n    const its = itemsByAt.get(iv.at);\n    if (!its || its.length === 0) continue;\n    const ns = noticesByAt.get(iv.at);\n    if (!ns || ns.length === 0) continue;\n    for (const it of its) {\n      for (const n of ns) {\n        out.push({ at: iv.at, invoice: it.item, notice: n.id, gap: iv.differenceMinor, deviation: it.differenceMinor, origin: pay.provider });\n        if (out.length > 12) return null;\n      }\n    }\n  }\n  if (out.length > 12) return null;\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 716,
+        "inputTokens": 2233,
+        "outputTokens": 1530,
+        "elapsedMs": 6945,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "1a653fae4cf61d2292e427552a5ebb598c46ac3e1dcc01f51b72ba69b6c2c98d",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999740,
+            "invoice": "P2521I1",
+            "notice": "P2521N1",
+            "gap": 42,
+            "deviation": -20,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I1",
+            "notice": "P2521N0",
+            "gap": 42,
+            "deviation": -20,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I0",
+            "notice": "P2521N1",
+            "gap": 42,
+            "deviation": -19,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I0",
+            "notice": "P2521N0",
+            "gap": 42,
+            "deviation": -19,
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "at": 1699999770,
+            "invoice": "P2775I1",
+            "notice": "P2775N1",
+            "gap": 33,
+            "deviation": -22,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I1",
+            "notice": "P2775N0",
+            "gap": 33,
+            "deviation": -22,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I0",
+            "notice": "P2775N1",
+            "gap": 33,
+            "deviation": -21,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I0",
+            "notice": "P2775N0",
+            "gap": 33,
+            "deviation": -21,
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "at": 1699999800,
+            "invoice": "P3029I0",
+            "notice": "P3029N0",
+            "gap": 55,
+            "deviation": -23,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999830,
+            "invoice": "P3283I0",
+            "notice": "P3283N0",
+            "gap": 46,
+            "deviation": -25,
+            "origin": "mercadopago"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "3d989097f40075cff2870d900313bcbf45fa46853cc1b4b4798b4c47743e57f1",
+    "text": "{\"count\":10,\"ids\":[1699999740,1699999770,1699999800,1699999830],\"total\":176,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 422,
+      "inputTokens": 528,
+      "outputTokens": 497,
+      "elapsedMs": 3186,
+      "finish": "stop"
+    }
+  }
+}

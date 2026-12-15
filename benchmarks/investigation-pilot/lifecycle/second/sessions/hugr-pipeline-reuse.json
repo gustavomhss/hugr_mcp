@@ -1,0 +1,129 @@
+{
+  "arm": "hugr",
+  "id": "pipeline",
+  "stage": "reuse",
+  "prior": "4a1233785e5110a7cf29a75a1fe6235c3a9a246a26f8a1ff1f0586043f66ab69",
+  "attempts": [],
+  "result": {
+    "digest": "4a1233785e5110a7cf29a75a1fe6235c3a9a246a26f8a1ff1f0586043f66ab69",
+    "provider": "github",
+    "output": {
+      "status": "reported",
+      "pages": []
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s5",
+          "s6"
+        ],
+        "digest": "4a1233785e5110a7cf29a75a1fe6235c3a9a246a26f8a1ff1f0586043f66ab69",
+        "status": "evaluated",
+        "verifiedRows": 0,
+        "auditRows": 52,
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 9
+        },
+        "providerReads": 0,
+        "matchedRows": 0,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "aws-lambda/event_source_triage",
+            "examined": 12,
+            "qualified": 0,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "7ebc6db85ea5be5dfbea9fda0a9e57214a005573ca67daacde988b6be10d1c1c",
+            "resultSha256": "842a8b6c49214e05c5c8bdd77e24c62aa87de343a52ef940b5282f254c4cb763",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "vercel/build_cache_health",
+            "examined": 12,
+            "qualified": 11,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "f3191203feb7026c680ffe680f61347420d5a8dd33525b4e3daa139e5ff82eff",
+            "resultSha256": "952fe5833c145a16af23e5ee32422a4fa316833667245452d37d1b0521bbbca0",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "sentry/incident_triage",
+            "examined": 12,
+            "qualified": 11,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "adb754b58da1519934739f58ee637d8aa956b2ac810ce9d8459a2bd792156be8",
+            "resultSha256": "561525670c3a64f546a4f32a77708cd5b89a715683f94f21feeb6e3bfa005414",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "sentry/replay_evidence_harvest",
+            "examined": 16,
+            "qualified": 15,
+            "classification": {
+              "included": 0,
+              "excluded": 16,
+              "indeterminate": 0
+            },
+            "sourceSha256": "cd51795cd4c400678f195b72957807ba48be44cfb8a6f3cdce17878347b69f64",
+            "resultSha256": "33e0cf112d48c9886276d85208a16e985bcf4d94c799561319131d915d4a8e9c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "cloudflare/platform_incident_triage",
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "b5af53b3b955147bf7617fb3ac756568b9831d006361dcf48a3f0ac87d26c0ad",
+            "resultSha256": "498da9ebede04488c3acf7d9c11cc699c7a59bbcd34ec88d808bd104b630785c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s6",
+            "source": "release.success_report.v1",
+            "provider": "github",
+            "unit": "reports",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "55a629db3d9f994b9a72848969529b35599db72b540ca7bbf3d779e60d520dff",
+            "resultSha256": "11e30787924f6f4b340a7ac538ff70beaa9bebde580a7525cc75adbdcf7013b4",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "8177de1723399c53242b9adab5788c35b56cf29690a2200f68090783a201999a",
+    "text": "{\"count\":0,\"ids\":[],\"total\":0,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 265,
+      "inputTokens": 122,
+      "outputTokens": 289,
+      "elapsedMs": 2341,
+      "finish": "stop"
+    }
+  }
+}

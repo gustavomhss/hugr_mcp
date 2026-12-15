@@ -1,0 +1,44 @@
+{
+  "arm": "js",
+  "id": "pipeline",
+  "stage": "output",
+  "prior": "59c5410a0691b456f002c25d354410330faca0dcf5caa38058613768a065cc8c",
+  "attempts": [
+    {
+      "promptHash": "84de511a774a4ad8c5dfd8ca6e03bcad7c59c766bb998ce9cdc1dbceaf771ed2",
+      "text": "(data) => {\n  const lambda = data && data[\"aws-lambda/event_source_triage\"];\n  const vercel = data && data[\"vercel/build_cache_health\"];\n  const incidentSrc = data && data[\"sentry/incident_triage\"];\n  const replay = data && data[\"sentry/replay_evidence_harvest\"];\n  const cloudflare = data && data[\"cloudflare/platform_incident_triage\"];\n  const release = data && data[\"release.success_report.v1\"];\n  if (!cloudflare || cloudflare.residual === null || cloudflare.residual === undefined || cloudflare.residual !== 0) return null;\n  if (cloudflare.growth === null || cloudflare.growth === undefined || !(cloudflare.growth > 100)) return [];\n  if (!release || release.afterCount === null || release.afterCount === undefined || !(release.afterCount >= 1) || release.provider === null || release.provider === undefined) return [];\n  const lambdaRows = lambda && Array.isArray(lambda.rows) ? lambda.rows : [];\n  const vercelRows = vercel && Array.isArray(vercel.rows) ? vercel.rows : [];\n  const incidents = incidentSrc && Array.isArray(incidentSrc.incidents) ? incidentSrc.incidents : [];\n  const checks = replay && Array.isArray(replay.checks) ? replay.checks : [];\n  const slowByStage = new Map();\n  for (const r of vercelRows) {\n    if (!r || r.stage === null || r.stage === undefined) continue;\n    if (r.seconds === null || r.seconds === undefined) continue;\n    if (r.medianSeconds === null || r.medianSeconds === undefined) continue;\n    if (r.deltaSeconds === null || r.deltaSeconds === undefined) continue;\n    if (r.samples === null || r.samples === undefined || !(r.samples >= 3)) continue;\n    if (!(r.deltaSeconds > 35)) continue;\n    if (!slowByStage.has(r.stage)) slowByStage.set(r.stage, r);\n  }\n  const incidentById = new Map();\n  for (const inc of incidents) {\n    if (!inc || inc.incident === null || inc.incident === undefined) continue;\n    if (inc.reason !== \"rule_mismatch\") continue;\n    if (inc.rule === null || inc.rule === undefined) continue;\n    if (inc.returnedRule === null || inc.returnedRule === undefined) continue;\n    if (inc.rule === inc.returnedRule) continue;\n    if (!incidentById.has(inc.incident)) incidentById.set(inc.incident, inc);\n  }\n  const replayByIssue = new Map();\n  for (const c of checks) {\n    if (!c || c.issue === null || c.issue === undefined) continue;\n    if (c.error === null || c.error === undefined) continue;\n    if (c.result !== \"confirmed\") continue;\n    if (!replayByIssue.has(c.issue)) replayByIssue.set(c.issue, []);\n    replayByIssue.get(c.issue).push(c);\n  }\n  const out = [];\n  const seen = new Set();\n  for (const row of lambdaRows) {\n    if (!row || row.id === null || row.id === undefined) continue;\n    if (row.beforeResidual === null || row.beforeResidual === undefined || row.beforeResidual !== 0) continue;\n    if (row.afterResidual === null || row.afterResidual === undefined || row.afterResidual !== 0) continue;\n    if (row.boundaryDifference === null || row.boundaryDifference === undefined) continue;\n    if (!(row.boundaryDifference > 9)) continue;\n    if (row.identityCheck !== \"checked\") continue;\n    const worker = row.id;\n    const slowRow = slowByStage.get(worker);\n    if (!slowRow) continue;\n    const inc = incidentById.get(worker);\n    if (!inc) continue;\n    const replayList = replayByIssue.get(worker);\n    if (!replayList || replayList.length === 0) continue;\n    for (const chk of replayList) {\n      const key = worker + \"\\u0000\" + chk.error;\n      if (seen.has(key)) continue;\n      seen.add(key);\n      out.push({ worker: worker, error: chk.error, boundary: row.boundaryDifference, slow: slowRow.deltaSeconds, rule: inc.rule, origin: release.provider, observed: inc.returnedRule, median: slowRow.medianSeconds, growth: cloudflare.growth });\n    }\n  }\n  if (out.length > 9) return null;\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 761,
+        "inputTokens": 2533,
+        "outputTokens": 1732,
+        "elapsedMs": 6601,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "bb151d69971615aa514d87b8eb53e998b930d85a5abe22e1109cc68ebf93c385",
+    "provider": "vercel",
+    "output": {
+      "status": "reported",
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "8177de1723399c53242b9adab5788c35b56cf29690a2200f68090783a201999a",
+    "text": "{\"count\":0,\"ids\":[],\"total\":0,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 265,
+      "inputTokens": 122,
+      "outputTokens": 289,
+      "elapsedMs": 2176,
+      "finish": "stop"
+    }
+  }
+}

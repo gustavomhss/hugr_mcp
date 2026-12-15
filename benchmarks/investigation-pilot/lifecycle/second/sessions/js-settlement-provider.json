@@ -1,0 +1,116 @@
+{
+  "arm": "js",
+  "id": "settlement",
+  "stage": "provider",
+  "prior": "1a653fae4cf61d2292e427552a5ebb598c46ac3e1dcc01f51b72ba69b6c2c98d",
+  "attempts": [],
+  "result": {
+    "digest": "1a653fae4cf61d2292e427552a5ebb598c46ac3e1dcc01f51b72ba69b6c2c98d",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999740,
+            "invoice": "P2521I1",
+            "notice": "P2521N1",
+            "gap": 42,
+            "deviation": -20,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I1",
+            "notice": "P2521N0",
+            "gap": 42,
+            "deviation": -20,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I0",
+            "notice": "P2521N1",
+            "gap": 42,
+            "deviation": -19,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999740,
+            "invoice": "P2521I0",
+            "notice": "P2521N0",
+            "gap": 42,
+            "deviation": -19,
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "at": 1699999770,
+            "invoice": "P2775I1",
+            "notice": "P2775N1",
+            "gap": 33,
+            "deviation": -22,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I1",
+            "notice": "P2775N0",
+            "gap": 33,
+            "deviation": -22,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I0",
+            "notice": "P2775N1",
+            "gap": 33,
+            "deviation": -21,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999770,
+            "invoice": "P2775I0",
+            "notice": "P2775N0",
+            "gap": 33,
+            "deviation": -21,
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "at": 1699999800,
+            "invoice": "P3029I0",
+            "notice": "P3029N0",
+            "gap": 55,
+            "deviation": -23,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999830,
+            "invoice": "P3283I0",
+            "notice": "P3283N0",
+            "gap": 46,
+            "deviation": -25,
+            "origin": "stripe"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "62be9dc9f950fafd0d33dcadcbdce8b00cb03fbc7a9114d0b6f33635d1d7f22f",
+    "text": "{\"count\":10,\"ids\":[1699999740,1699999770,1699999800,1699999830],\"total\":176,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 414,
+      "inputTokens": 498,
+      "outputTokens": 458,
+      "elapsedMs": 2422,
+      "finish": "stop"
+    }
+  }
+}

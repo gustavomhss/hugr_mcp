@@ -1,0 +1,116 @@
+{
+  "arm": "js",
+  "id": "settlement",
+  "stage": "reuse",
+  "prior": "f1d32b50b089f8bb137de26052089064848083957f3e6036433755ca8bdb891a",
+  "attempts": [],
+  "result": {
+    "digest": "f1d32b50b089f8bb137de26052089064848083957f3e6036433755ca8bdb891a",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999720,
+            "invoice": "P1697I1",
+            "notice": "P1697N1",
+            "gap": -45,
+            "deviation": 19,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999720,
+            "invoice": "P1697I1",
+            "notice": "P1697N0",
+            "gap": -45,
+            "deviation": 19,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999720,
+            "invoice": "P1697I0",
+            "notice": "P1697N1",
+            "gap": -45,
+            "deviation": 18,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999720,
+            "invoice": "P1697I0",
+            "notice": "P1697N0",
+            "gap": -45,
+            "deviation": 18,
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "at": 1699999750,
+            "invoice": "P1951I1",
+            "notice": "P1951N1",
+            "gap": -36,
+            "deviation": 21,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999750,
+            "invoice": "P1951I1",
+            "notice": "P1951N0",
+            "gap": -36,
+            "deviation": 21,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999750,
+            "invoice": "P1951I0",
+            "notice": "P1951N1",
+            "gap": -36,
+            "deviation": 20,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999750,
+            "invoice": "P1951I0",
+            "notice": "P1951N0",
+            "gap": -36,
+            "deviation": 20,
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "at": 1699999780,
+            "invoice": "P2205I0",
+            "notice": "P2205N0",
+            "gap": -58,
+            "deviation": 22,
+            "origin": "mercadopago"
+          },
+          {
+            "at": 1699999810,
+            "invoice": "P2459I0",
+            "notice": "P2459N0",
+            "gap": -49,
+            "deviation": 24,
+            "origin": "mercadopago"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "a4859a56c9e2dcda99eca52f5e2da1fe6e88d14dcacf78e679965b7e30b53ba5",
+    "text": "{\"count\":10,\"ids\":[1699999720,1699999750,1699999780,1699999810],\"total\":188,\"decision\":\"review\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 488,
+      "inputTokens": 528,
+      "outputTokens": 532,
+      "elapsedMs": 3298,
+      "finish": "stop"
+    }
+  }
+}
