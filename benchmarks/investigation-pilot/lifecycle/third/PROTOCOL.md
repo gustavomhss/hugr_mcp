@@ -10,3 +10,7 @@ Use the [original five stages and exact scoring](../PROTOCOL.md), including smal
 Require the complete multiset of typed rows, page sizes, provider attribution and full decision object. Count the action alone separately. Recheck each saved artifact offline on five hidden variants per stage, covering strict boundaries, true empty sets, incomplete coverage, expansion or extra matches and global conditions. Missing artifacts fail scheduled checks. A cycle requires all five exact decisions with correct reports, both immutable runs, verified substitution and all 25 hidden checks.
 
 Separately replay the prior bad query and deliberately altered controls to test warning precision and scope. Keep these probes outside model accuracy, token and timing totals. No claim about the causal effect of warnings follows from the comparison of different problems or from a single trajectory per arm.
+
+## Separate repair diagnostic
+
+The first new creations did not trigger semantic advice. For a direct test of the product, present the old pipeline failure to the same model in two independent contexts, once with an empty-result notice and once with that same notice plus the public semantic warnings. Use the original prompt, one edit, and the original independent answer request if executable. No reference, correctness feedback or human edits. Score visible rows and the full answer, preserving failed repairs. This known problem is excluded from the new lifecycle totals.
