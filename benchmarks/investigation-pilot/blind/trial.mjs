@@ -10,13 +10,14 @@ import {hash,observe,replay} from './session.mjs';
 const guide=name=>readFileSync(new URL('../../../skills/hugr-'+name+'/SKILL.md',import.meta.url),'utf8');
 const base=c=>c.fixture(c.variants[0]);
 
-export function authorPrompt(c,guided) {
+export function authorPrompt(c,guided,fieldContext=false) {
   const {host}=base(c);
   const selected=authoringSelection(host);
   const op=selected.entity?'correlate':'compose';
   const schema=authoringSchema(host,op);
   const fields=selected.sources?.map(id=>{
-    const {fields,allowedValues}=catalogEntry(id);
+    const {fields,allowedValues,nullableFields,fieldNotes}=catalogEntry(id);
+    if(fieldContext) return {source:id,fields,allowedValues,nullableFields,fieldNotes};
     return {source:id,fields,allowedValues};
   });
   return [
@@ -36,8 +37,8 @@ export function executionPrompt(c,guided) {
   ].join('\n');
 }
 
-export async function author(c,guided,request) {
-  const prompt=authorPrompt(c,guided);
+export async function author(c,guided,request,fieldContext=false) {
+  const prompt=authorPrompt(c,guided,fieldContext);
   const trials=[];
   let content=prompt;
   for(let i=0;i<2;i++) {

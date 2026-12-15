@@ -8,7 +8,8 @@ import {author,authorPrompt,execute,assess} from './trial.mjs';
 import {hash} from './session.mjs';
 import {restore} from './verify.mjs';
 
-if(process.argv.length!==3) throw Error('Supply an output directory');
+const fieldContext=process.argv[3]==='--field-context';
+if(process.argv.length!==(fieldContext?4:3)) throw Error('Supply an output directory and optional --field-context');
 const dir=resolve(process.argv[2]);
 mkdirSync(dir,{recursive:true});
 const read=file=>JSON.parse(readFileSync(file,'utf8'));
@@ -21,13 +22,13 @@ async function run(c,guided) {
   let preparation,saved;
   if(existsSync(plan)) {
     preparation=read(plan);
-    if(preparation.trials[0].promptHash!==hash(authorPrompt(c,guided))) throw Error('changed prompt');
+    if(preparation.trials[0].promptHash!==hash(authorPrompt(c,guided,fieldContext))) throw Error('changed prompt');
     saved=(await restore(c,guided,preparation)).saved;
   } else {
     const {request,usage}=museRequest(false,8192);
-    const {saved:query,...outcome}=await author(c,guided,request);
+    const {saved:query,...outcome}=await author(c,guided,request,fieldContext);
     saved=query;
-    preparation={...outcome,usage};
+    preparation={...outcome,usage,fieldContext};
     write(plan,preparation);
   }
   const receipt={id:c.id,arm,preparation};
@@ -43,6 +44,7 @@ async function run(c,guided) {
   console.log(c.id,arm,receipt.pass?'PASS':'MISS');
 }
 for(const [i,c] of cases.entries()) {
+  if(fieldContext&&c.operation!=='compose') continue;
   const arms=i%2?[true,false]:[false,true];
   await Promise.all(arms.map(async guided=>{
     try {await run(c,guided);}

@@ -20,6 +20,49 @@ function allowedValues(root,fields) {
   return result;
 }
 
+// Keep public semantics outside the runtime contract digest. They describe
+// provider populations, not recipes, account options or observed values.
+const meanings=new Map([
+  ['sentry/pre_deploy_baseline_snapshot',{
+    minimumTotal:'Lower bound across selected manifest projects.',
+    exactTotal:'Unresolved issues in the selected manifest. Zero is exact. Null if any selected count is unknown or a lower bound.',
+    excludedProjects:'Release projects outside the selection. Always null with a supplied manifest. Available only with release discovery.',
+    releaseExactTotal:'All release projects. Always null with a supplied manifest. Requires release discovery, no exclusions and exact counts.',
+    'projects[].basis':'Whether a project count is exact, a lower bound or unmapped.',
+    'projects[].comparison':'Issue count compared with the configured limit. Unknown if there is insufficient evidence.',
+  }],
+  ['supabase/fleet_cost_audit',{
+    decision:'Compared means complete statements and budget coverage with charge lines. Empty means complete without lines. Partial means incomplete coverage.',
+    duplicateLines:'Repeated identical lines are deduplicated before comparison.',
+    'reconciliation.totalDeltaMinor':'Signed gross change including unassigned charges. The sum of assigned and unassigned changes.',
+    'reconciliation.assignedDeltaMinor':'Signed change in charges assigned to all projects.',
+    'reconciliation.unassignedDeltaMinor':'Signed change in charges without a project.',
+    'projects[].budgetMinor':'Current budget in minor units. Zero is a valid budget.',
+    'projects[].overMinor':'Positive excess over budget or zero. Null for missing budget or incomplete current charges.',
+    'categories[].deltaMinor':'Signed change within a project and category. Multiple categories may share a project.',
+  }],
+]);
+
+// The existing flat field index erases null branches. Follow nullable
+// parents as well, so a nullable object marks its child paths too.
+function nullablePaths(root,fields) {
+  const result=new Set();
+  function visit(node,path,nullable) {
+    if(!node) return;
+    const variants=node.anyOf??node.oneOf;
+    if(variants) {
+      const possible=nullable||variants.some(v=>v.type==='null');
+      for(const child of variants) visit(child,path,possible);
+    }
+    if((nullable||node.type==='null')&&Object.hasOwn(fields,path)&&fields[path]!=='array') result.add(path);
+    if(node.items) visit(node.items,path+'[]',nullable);
+    for(const [name,child] of Object.entries(node.properties??{}))
+      visit(child,path?path+'.'+name:name,nullable);
+  }
+  visit(root,'',false);
+  return [...result].sort();
+}
+
 export function catalogEntry(id) {
   const contracts=diagnosticContracts();
   if (id===undefined) return {sources:[...contracts.keys()].sort(),capabilities:[...portable.keys()]};
@@ -28,6 +71,7 @@ export function catalogEntry(id) {
   if (!contract) throw TypeError('unknown_source');
   const {fields}=diagnosticFields([id])[id];
   return {source:id,input:structuredClone(contract.input),allowedValues:allowedValues(contract.answer,fields),
+    nullableFields:nullablePaths(contract.answer,fields),fieldNotes:{...meanings.get(id)},
     fields:Object.fromEntries(Object.entries(fields).filter(([,type])=>type!=='array'))};
 }
 

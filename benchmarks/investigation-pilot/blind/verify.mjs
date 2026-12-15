@@ -7,9 +7,9 @@ export async function restore(c,guided,preparation) {
   const result=await author(c,guided,async()=>{
     const trial=queue.shift();
     return {done_reason:trial.finish,message:{content:trial.text}};
-  });
+  },preparation.fieldContext);
   const {saved,...recorded}=result;
-  const {usage,...expected}=preparation;
+  const {usage,fieldContext,...expected}=preparation;
   assert.deepEqual(recorded,expected);
   assert.equal(queue.length,0);
   assert.equal(usage.length,preparation.trials.length);

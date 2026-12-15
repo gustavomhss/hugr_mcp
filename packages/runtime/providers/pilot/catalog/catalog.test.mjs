@@ -52,3 +52,23 @@ test('catalog search ranks distinct signals within selection and returns copies 
   options['rows[].destination'].push('made_up');
   assert.ok(!catalogEntry(manifest).allowedValues['rows[].destination'].includes('made_up'));
 });
+
+test('catalog preserves nullable fields through object and array paths across the registry',async()=>{
+  const {catalogEntry}=await import('./diagnostics.mjs');
+  for(const source of catalogEntry().sources) {
+    const {fields,nullableFields,fieldNotes}=catalogEntry(source);
+    for(const key of [...nullableFields,...Object.keys(fieldNotes)]) assert.ok(Object.hasOwn(fields,key),source+':'+key);
+  }
+  const charges=catalogEntry('supabase/fleet_cost_audit');
+  assert.ok(charges.nullableFields.includes('reconciliation.totalDeltaMinor'));
+  assert.ok(charges.nullableFields.includes('projects[].budgetMinor'));
+  assert.ok(!charges.nullableFields.includes('duplicateLines'));
+  const name='sentry/pre_deploy_baseline_snapshot';
+  const selected=catalogEntry(name);
+  assert.ok(selected.nullableFields.includes('projects[].count'));
+  assert.ok(selected.nullableFields.includes('exactTotal'));
+  assert.ok(!selected.nullableFields.includes('minimumTotal'));
+  assert.match(selected.fieldNotes.excludedProjects,/supplied manifest/);
+  selected.fieldNotes.exactTotal='modified';
+  assert.match(catalogEntry(name).fieldNotes.exactTotal,/Zero is exact/);
+});
