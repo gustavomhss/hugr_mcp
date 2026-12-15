@@ -13,7 +13,8 @@ function componentExport({rows,...header},mode) {
     return {team,gross:String(gross),reserved:String(reserved)}
   })}
 }
-export function build(era) {
+export function build(edition) {
+  const era=edition==='extension'?'change':edition
   assert(['initial','change'].includes(era))
   const entries=[],trials=[]
   function publish(t,server,good,mode='valid',org=t.input.org,extra=false){
@@ -64,7 +65,7 @@ export function build(era) {
         add(c,server,'fault',fault)
     }
   }
-  if(era==='change'){
+  if(edition==='extension'){
     const sky=cases.filter(c=>c.input.task==='two')
     for(const c of sky)add(c,'vault','positive','derived',true)
     for(const fault of ['underflow','precision','duplicate','partial','omission'])

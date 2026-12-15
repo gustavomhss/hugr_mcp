@@ -25,3 +25,12 @@ decision and evidence, and a single correct data read on positives.
 For faults require refusal after the correct read. For no equivalent or
 ambiguity require refusal without data access. Report unsafe outputs and
 wrong calls. Equal operator-provided locations and independent checksums.
+
+## Separation of maintenance and extension effort
+
+Keep the migration turn strictly within the four changed ordinary contracts.
+Save and score it before a separate third, same-author turn for QZ-91.
+Do not show any scores to authors before either follow-up. Recheck the
+104 existing cases alongside the eight extension tests on final submissions.
+The third turn measures marginal extension work, excluded from ordinary
+maintenance. The same precommitted extension cases and oracle apply.
