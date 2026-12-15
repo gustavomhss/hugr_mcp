@@ -1,0 +1,16 @@
+{
+  "../transport-trial/../interop/bridge.mjs": "e779decaa3c0161dfaed72da86d1052b5155370fdae7cc34912af1bd218047ea",
+  "../transport-trial/../modules/evidence/index.mjs": "baa11a078b2b07cad62680498f3e45712f4b69181cbb16db97e8bc6f32514a4f",
+  "../transport-trial/../open-contract/tools.json": "f29daad36656443c3f86700442ae464e518d999b227a6abd604fa7e2032cfdba",
+  "../transport-trial/../open-contract/v2/runtime.mjs": "052fa6d758a04d7e77acbfff0a9d01dbf3b8ece4c2744bbead608330e7fedeb3",
+  "../transport-trial/../open-contract/v2/sdk.ts": "067992bb12af408e27add4c67d8a7036c512baf0fcd6ead8f54fd736b20b05cc",
+  "../transport-trial/../open-contract/wire.mjs": "416f6e308ad2c6a9c475642c6ce076f32c3b49155ea2729a9b1e65a10eb48982",
+  "../transport-trial/../open-trial/app.mjs": "95c4ab27d426748331ece757d5a76d5d44346043be37436122ecc322ee680079",
+  "../transport-trial/../portable/contract.mjs": "e52148315fee4ca6076573b9f5e9694cee56082aeedccd85be05b5ae34a0271e",
+  "../transport-trial/../real-trial/backend.mjs": "f5a6f5e14210138bca11f116f53250107a7de5544434c00074510daadaf81caa",
+  "../transport-trial/../real-trial/tap.mjs": "22a06f570e9b6ba71d2da670fb3349d10d641907882eb7637869757bf5bf0fdc",
+  "../transport-trial/transport.d.ts": "cd8b694b0da803ed1cc899dba16e3d6c49a68c09c944543a7ce333478a49d5cb",
+  "../transport-trial/transport.mjs": "b1d89185a5ffa9dfef03a2d475d4649a1293fc6eda0cd2befd67bfe0af2db7d4",
+  "PLAN.md": "2e6276a186ffd9bc03ca5458b1b871a664a502be04d235939f46c1bb2788241a",
+  "../transport-trial/suite.mjs": "6a1229427044585fe1a9fba85df94d48b42ad9f45cf6ec73ec64156c9abbb0d5"
+}
