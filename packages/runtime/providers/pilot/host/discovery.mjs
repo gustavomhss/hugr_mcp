@@ -7,6 +7,7 @@ import {authoringSelection,preparePilot} from './registry.mjs';
 import {authoringSchema} from './authoring.mjs';
 import {parseDeclaration} from './declaration.mjs';
 import {catalogEntry} from '../catalog/diagnostics.mjs';
+import {portable} from '../catalog/portable.mjs';
 import {relation} from '../catalog/relations.mjs';
 import {compilerIssue} from '../planner/diagnostics.mjs';
 
@@ -25,13 +26,35 @@ function registry() {
   return {tools,add};
 }
 
+// Operator opt-in. Publish only contract flags, never connection settings,
+// filenames, balances or values inferred from the question or result.
+function declaredModes(config,sources) {
+  if(config.publishDataModes!==true) return {};
+  const {host}=config;
+  const result={};
+  for(const id of sources) {
+    const profile=portable.get(id)?.profile;
+    if(profile) {
+      const synthetic=host.measurements?.[profile]?.synthetic;
+      if(typeof synthetic==='boolean') result[id]={synthetic};
+    } else {
+      const live=host.sources?.find(s=>s.id===id)?.options?.live;
+      if(typeof live==='boolean'&&catalogEntry(id).fields.live==='boolean') result[id]={live};
+    }
+  }
+  return result;
+}
+
 export function discovery(scopes,guides=new Map()) {
   const {tools,add}=registry(),scope=z.string().min(1).max(64);
   let accepted;
   add('list_scopes','List authorized datasets, event streams and diagnostic sources. No provider reads.',{},()=>({
-    scopes:[...scopes].map(([scope,{host}])=>{
-      const {entity,streams,sources}=authoringSelection(host);
-      if(sources) return {scope,sources};
+    scopes:[...scopes].map(([scope,config])=>{
+      const {entity,streams,sources}=authoringSelection(config.host);
+      if(sources) {
+        const modes=declaredModes(config,sources);
+        return {scope,sources,...Object.keys(modes).length?{modes}:{}};
+      }
       const {capabilities,total}=relation(entity,streams);
       return {scope,entity,streams,capabilities,total};
     }),
@@ -75,6 +98,17 @@ export function discovery(scopes,guides=new Map()) {
     const planned=preparePilot(host,spec,reads,deps);
     if(!planned.plan.ready) return {error:'unavailable_plan'};
     const saved=planned.save();
+    if(config.publishDataModes===true&&spec.operation==='compose') {
+      const modes=declaredModes(config,saved.intent.from.map(s=>s.source));
+      for(const {as,source,require=[],where=[]} of saved.intent.from) {
+        for(const {field,value} of [...require,...where]) {
+          const known=modes[source]?.[field];
+          if(typeof known==='boolean'&&typeof value==='boolean'&&value!==known)
+            return {error:'unavailable_data_mode',as,field,available:known,
+              hint:'This scope cannot supply the requested mode. If that mode is mandatory, stop.'};
+        }
+      }
+    }
     const previous=accepted?.saved;
     if(previous) {
       if(saved.digest===previous.digest) return {error:'unchanged_query',digest:saved.digest};
