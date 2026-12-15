@@ -1,0 +1,9 @@
+{"id":"amber","elapsedMs":169,"value":{"decision":"monitor","count":0,"minor":0,"routes":{},"orders":[]},"score":{"exact":false,"decision":true,"total":false,"orders":false}}
+{"id":"cobalt","elapsedMs":136,"value":{"decision":"monitor","count":0,"minor":0,"routes":{},"orders":[]},"score":{"exact":false,"decision":false,"total":false,"orders":false}}
+{"id":"linen","elapsedMs":119,"value":{"decision":"monitor","count":0,"minor":0,"routes":{},"orders":[]},"score":{"exact":true,"decision":true,"total":true,"orders":true}}
+{"id":"opal","elapsedMs":126,"value":{"decision":"unknown","count":null,"minor":null,"routes":null,"orders":null},"score":{"exact":true,"decision":true,"total":true,"orders":true}}
+{"id":"jade","elapsedMs":118,"value":{"decision":"unknown","count":null,"minor":null,"routes":null,"orders":null},"score":{"exact":true,"decision":true,"total":true,"orders":true}}
+{"id":"north","elapsedMs":123,"value":{"decision":"monitor","count":0,"minor":0,"routes":{},"orders":[]},"score":{"exact":false,"decision":true,"total":false,"orders":false}}
+{"id":"south","elapsedMs":124,"value":{"decision":"monitor","count":0,"minor":0,"routes":{},"orders":[]},"score":{"exact":false,"decision":true,"total":false,"orders":false}}
+{"id":"east","elapsedMs":123,"value":{"decision":"monitor","count":0,"minor":0,"routes":{},"orders":[]},"score":{"exact":false,"decision":true,"total":false,"orders":false}}
+{"id":"west","elapsedMs":124,"value":{"decision":"monitor","count":0,"minor":0,"routes":{},"orders":[]},"score":{"exact":false,"decision":true,"total":false,"orders":false}}

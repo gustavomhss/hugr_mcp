@@ -95,3 +95,7 @@ Without guidance, the model counted the same two-minute monitor interruption on 
 node --import tsx ../../benchmarks/investigation-pilot/routing-trial.mjs
 node --import tsx ../../benchmarks/investigation-pilot/transfer-trial.mjs
 ```
+
+## Checkout retry comparison
+
+[Compare direct vendor MCP results, saved plans with and without guidance, SQLite and a hand-written script](checkout/README.md). The study separates authoring failures, execution accuracy, multi-store isolation and local scale.
