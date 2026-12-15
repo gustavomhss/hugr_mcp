@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compose a HuGR Event Sequence"
+  short_description: "Link ordered events for one order or mapped entity"
+  default_prompt: "Use $hugr-compose-correlation to draft and validate a HuGR sequence for services with an incident within 15 minutes after a successful deployment."

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { diagnosticContracts } from '../../composition/contracts.mjs';
 import { catalogEntry } from '../catalog/diagnostics.mjs';
 import { portable } from '../catalog/portable.mjs';
+import { invalid, compositionError } from './diagnostics.mjs';
 import { digest } from './index.mjs';
 import { name, reference, definitions, compileInputs } from './inputs.mjs';
 
@@ -14,12 +15,15 @@ const input=z.strictObject({
   where:predicates(z.union([value,reference])).optional(),require:predicates(value).optional(),
   on:z.array(field).min(1).max(8).optional(),
 });
-const declaration=z.strictObject({
+export const maxColumns=24;
+export const declaration=z.strictObject({
   operation:z.literal('compose'),inputs:definitions.optional(),from:z.array(input).min(1).max(38),
   join:z.strictObject({mode:z.literal('many_to_many'),maxRows:z.int().min(1).max(1_000_000)}).optional(),
   select:z.record(name,z.string().max(129)),limit:z.int().min(1).max(100),
 });
-const need=(ok,code)=>{if (!ok) throw TypeError(code);};
+const need=(ok,code,path,expected,hint=hints.get(code))=>{
+  if (!ok) throw invalid(code,path,expected,hint);
+};
 const hash=z.string().regex(/^[a-f0-9]{64}$/);
 const pin=z.strictObject({version:z.literal(1),intent:declaration,contracts:hash,digest:hash});
 
@@ -41,74 +45,98 @@ export function projectionIssue(error) {
 // One array per alias avoids implicit products. Resolve every path and type
 // before collection. Identity fields have no defaults inferred from names.
 export function compileProjection(raw) {
-  const pinned=Object.hasOwn(raw,'contracts') ? pin.parse(raw) : null;
-  const intent=pinned?.intent??declaration.parse(raw);
-  need(intent.from.length>=2 || portable.has(intent.from[0].source),'missing_input');
+  const savedInput=Object.hasOwn(raw,'contracts');
+  const parsed=(savedInput?pin:declaration).safeParse(raw);
+  if (!parsed.success) throw compositionError(parsed.error);
+  const pinned=savedInput?parsed.data:null;
+  const intent=pinned?.intent??parsed.data;
+  need(intent.from.length>=2 || portable.has(intent.from[0].source),'missing_input','from',
+    'at least two diagnostic sources or one portable capability','Add another diagnostic or use a portable capability.');
   const slots=compileInputs(intent.inputs);
   const columns=Object.entries(intent.select);
-  need(!Object.hasOwn(intent.select,'trace') && columns.length>0 && columns.length<=24,'projection_size');
+  need(!Object.hasOwn(intent.select,'trace') && columns.length>0 && columns.length<=maxColumns,'projection_size','select',
+    '1 to '+maxColumns+' columns','Choose distinct column names. The name trace is reserved.');
   const contracts=diagnosticContracts(), inputs=new Map();
   const ids=[...new Set(intent.from.map(s=>s.source))];
   const used=new Set();
-  function resolve(alias,path) {
+  function resolve(alias,path,location) {
     const item=inputs.get(alias);
-    need(item && Object.hasOwn(item.fields,path),'unknown_field');
+    need(item && Object.hasOwn(item.fields,path),'unknown_field',location,
+      location.startsWith('select')?'alias.field from a declared source':'a local catalog field');
     const type=item.fields[path];
     if (path.includes('[].')) {
       const rows=path.split('[]')[0];
-      need(!item.rows || item.rows===rows,'ambiguous_rows');
+      need(!item.rows || item.rows===rows,'ambiguous_rows',location,'one array per alias');
       item.rows=rows;
     }
     used.add(alias);
     return type;
   }
   let keyTypes;
-  for (const step of intent.from) {
+  for (const [index,step] of intent.from.entries()) {
+    const at='from['+index+']';
     const {as,source,args={},where=[],require:guards=[],on}=step;
-    need(!inputs.has(as),'duplicate_alias');
+    need(!inputs.has(as),'duplicate_alias',at+'.as','a unique alias','Rename this alias and update its references in select.');
+    need(contracts.has(source)||portable.has(source),'unknown_source',at+'.source','a catalog ID','Copy the source ID from the catalog.');
     const {input,fields}=catalogEntry(source);
     // The host may bind required scope arguments. The actual bound tool
     // validates the complete invocation before it can return an answer.
+    const argumentsValid=ok=>need(ok,'invalid_arguments',at+'.args','arguments matching the source schema',
+      'Check the published argument names, types, ranges and allowed values.');
     const literals={};
     for (const [key,v] of Object.entries(args)) {
-      need(Object.hasOwn(input.properties,key),'invalid_arguments');
-      if (typeof v==='object' && !Array.isArray(v)) slots.checkArgument(v.input,input.properties[key]);
+      argumentsValid(Object.hasOwn(input.properties,key));
+      if (typeof v==='object' && !Array.isArray(v)) slots.checkArgument(v.input,input.properties[key],at+'.args');
       else literals[key]=v;
     }
-    need(z.fromJSONSchema({...input,required:[]}).safeParse(literals).success,'invalid_arguments');
+    argumentsValid(z.fromJSONSchema({...input,required:[]}).safeParse(literals).success);
     if (portable.get(source)?.profile==='focus')
-      need(guards.some(g=>g.field==='currency' && g.op==='eq' && /^[A-Z]{3}$/.test(g.value)),'currency_required');
+      need(guards.some(g=>g.field==='currency' && g.op==='eq' && /^[A-Z]{3}$/.test(g.value)),'currency_required',
+        at+'.require','a currency guard','Require currency with op: eq and a three-letter uppercase code.');
     inputs.set(as,{...step,fields});
-    need(guards.every(g=>!g.field.includes('[]')),'invalid_guard');
-    for (const rule of [...where,...guards]) {
-      const type=resolve(as,rule.field);
-      need(type===slots.predicateType(rule.value) && (rule.op==='eq'||type==='number'),'invalid_predicate');
+    const guard=guards.findIndex(g=>g.field.includes('[]'));
+    need(guard<0,'invalid_guard',at+'.require['+guard+'].field','a scalar field');
+    for (const [kind,rules] of [['where',where],['require',guards]]) {
+      for (const [i,rule] of rules.entries()) {
+        const location=at+'.'+kind+'['+i+']';
+        const type=resolve(as,rule.field,location+'.field');
+        need(type===slots.predicateType(rule.value,location+'.value.input'),'invalid_predicate',location+'.value',type);
+        need(rule.op==='eq'||type==='number','invalid_predicate',location+'.op','eq');
+      }
     }
     if (on) {
-      need(on.every(path=>Object.hasOwn(fields,path)),'unknown_key_field');
-      const types=on.map(path=>resolve(as,path));
+      const bad=on.findIndex(path=>!Object.hasOwn(fields,path));
+      need(bad<0,'unknown_key_field',at+'.on['+bad+']','a local catalog field');
+      const types=on.map((path,i)=>resolve(as,path,at+'.on['+i+']'));
       need(new Set(on).size===on.length && !types.includes('boolean') &&
-        (!keyTypes || keyTypes.join()===types.join()),'incompatible_key');
+        (!keyTypes || keyTypes.join()===types.join()),'incompatible_key',at+'.on',
+        keyTypes?'distinct fields with types in order: '+keyTypes.join(', '):'distinct string or number fields');
       keyTypes=types;
     }
   }
-  const projection=columns.map(([name,ref])=>{
+  const projection=columns.map(([name,ref],index)=>{
+    const location='select['+index+']';
     const i=ref.indexOf('.'),as=ref.slice(0,i),path=ref.slice(i+1);
-    need(i>0,'invalid_projection');
-    return {name,as,path,type:resolve(as,path)};
+    need(i>0,'invalid_projection',location,'alias.field','Prefix the field with the source alias and a dot.');
+    return {name,as,path,type:resolve(as,path,location)};
   });
   const steps=[...inputs.values()], keyed=steps.filter(s=>s.on);
-  need(used.size===steps.length,'unused_source');
-  need(keyed.length!==1,'unpaired_key');
+  const unused=steps.findIndex(s=>!used.has(s.as));
+  need(unused<0,'unused_source','from['+unused+']','a referenced source','Select a field, apply a predicate or use a join key.');
   const arrays=steps.filter(s=>s.rows);
-  if (intent.join) need(arrays.length>=2 && keyed.length>=2,'many_requires_keyed_arrays');
-  need(keyed.length ? arrays.every(s=>s.on) : arrays.length<=1,'explicit_key_required');
+  const missing=arrays.find(s=>!s.on);
+  const keyPath='from['+steps.indexOf(missing??keyed[0])+'].on';
+  need(keyed.length!==1,'unpaired_key',keyPath,'matching key lists on two or more sources');
+  if (intent.join) need(arrays.length>=2 && keyed.length>=2,'many_requires_keyed_arrays','join',
+    'at least two keyed array sources','Use array fields with matching on lists or omit join.');
+  need(keyed.length ? !missing : arrays.length<=1,'explicit_key_required',keyPath,'an on list for each joined array');
   const body={version:1,intent,contracts:digest(ids.map(id=>[id,contracts.get(id)??portable.get(id)]))};
   const saved={...body,digest:digest(body)};
   if (pinned) {
-    need(pinned.contracts===body.contracts,'changed_contract');
-    need(pinned.digest===saved.digest,'saved_digest_mismatch');
+    need(pinned.contracts===body.contracts,'changed_contract','contracts','the original saved contract','Recompile the original declaration.');
+    need(pinned.digest===saved.digest,'saved_digest_mismatch','digest','the original saved contract','Recompile the original declaration.');
   }
-  need(Buffer.byteLength(JSON.stringify(saved,null,2))+1<=32768,'saved_query_too_large');
+  need(Buffer.byteLength(JSON.stringify(saved,null,2))+1<=32768,'saved_query_too_large','$',
+    'a saved query of at most 32768 bytes','Reduce the number of fields or inputs.');
   return {ids,steps,projection,saved,input:slots.finish()};
 }

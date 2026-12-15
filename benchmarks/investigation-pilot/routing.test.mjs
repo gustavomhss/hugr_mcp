@@ -15,7 +15,7 @@ const {choose,questions}=await import('./routing-trial.mjs');
 const {transfer}=await import('./transfer-trial.mjs');
 const sha=data=>createHash('sha256').update(data).digest('hex');
 
-test('pilot artifact installs from a clean directory with both guides and their references',t=>{
+test('pilot artifact installs from a clean directory with all three guides and their references',t=>{
   const root=mkdtempSync(join(tmpdir(),'hugr-skills-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const dest=join(root,'bundle');
@@ -31,9 +31,9 @@ test('pilot artifact installs from a clean directory with both guides and their 
   const actual=readdirSync(dest,{recursive:true,withFileTypes:true}).filter(f=>!f.isDirectory())
     .map(f=>join(f.parentPath,f.name).slice(dest.length+1).replaceAll('\\','/'));
   assert.deepEqual(actual.sort(),[...files,'SHA256SUMS'].sort());
-  assert.equal(files.length,7);
+  assert.equal(files.length,10);
   assert.ok(files.includes('LICENSE'));
-  for (const name of ['hugr-run-query','hugr-compose-query']) {
+  for (const name of ['hugr-run-query','hugr-compose-query','hugr-compose-correlation']) {
     const base='skills/'+name+'/';
     const guide=read(base+'SKILL.md');
     if (name==='hugr-run-query') assert.equal(sha(guide),receipts.revised.skillSha256);

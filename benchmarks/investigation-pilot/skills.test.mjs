@@ -66,3 +66,30 @@ for (const id of ['run','initialRun']) test('saved query skill replays '+id+' ov
   assert.equal(actual.verified,id==='run');
   assert.equal(actual.pass,id==='run');
 });
+
+test('sequence guide examples save and return one event path per order or mapped service',async()=>{
+  const {parseDeclaration}=await import('../../packages/runtime/providers/pilot/host/declaration.mjs');
+  const guide=read('../../skills/hugr-compose-correlation/references/sequences.md');
+  const examples=[...guide.matchAll(/```yaml\n([\s\S]*?)```/g)].map(m=>parseDeclaration(m[1]));
+  assert.deepEqual(examples.map(q=>q.by),['order','service']);
+  for (const query of examples) {
+    const order=query.by==='order';
+    const host=JSON.parse(read('../../packages/runtime/examples/pilot/'+(order?'shop':'services')+'.json'));
+    const candidate=preparePilot(host,query);
+    assert.equal(candidate.plan.ready,true);
+    assert.equal(candidate.plan.providerReads,0);
+    assert.equal(candidate.plan.route,'linked');
+    const session=preparePilot(host,candidate.save()).open();
+    const call=async tool=>(await session.tools.get(tool).invoke({},new AbortController().signal)).structuredContent.findings;
+    try {
+      const summary=await call('smart_query_saved');
+      assert.equal(summary.status,'observed');
+      assert.equal(order?summary.matchedOrders:summary.matchedServices,order?1:2);
+      const {rows,next}=await call('smart_query_page');
+      assert.equal(next,null);
+      assert.deepEqual(rows.map(({ref,trace})=>[ref,trace.map(e=>[e.ref,e.at])]),order?
+        [['o4',[['r4',105],['a4',110],['retry_4',218]]]]:
+        [['billing',[['d4',2800],['i4',3700]]],['catalog',[['d2',1400],['i1',1420]]]]);
+    } finally { session.close(); }
+  }
+});

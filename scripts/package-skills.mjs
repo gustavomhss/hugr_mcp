@@ -8,7 +8,11 @@ import { pathToFileURL } from 'node:url';
 export function packageSkills(destination) {
   mkdirSync(destination);
   const files=['LICENSE'];
-  for (const [name,reference] of [['hugr-compose-query','authoring'],['hugr-run-query','launcher']]) {
+  for (const [name,reference] of [
+    ['hugr-compose-query','authoring'],
+    ['hugr-compose-correlation','sequences'],
+    ['hugr-run-query','launcher'],
+  ]) {
     for (const file of ['SKILL.md','agents/openai.yaml','references/'+reference+'.md']) {
       files.push('skills/'+name+'/'+file);
     }

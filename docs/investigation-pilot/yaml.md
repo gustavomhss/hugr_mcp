@@ -6,18 +6,22 @@ Use [catalog composition](compose.md) to filter and join diagnostic answers from
 
 ## Agent skills
 
-Use [`$hugr-compose-query`](../../skills/hugr-compose-query/SKILL.md) to turn a question into a validated declaration. Use [`$hugr-run-query`](../../skills/hugr-run-query/SKILL.md) to run a saved query and interpret the evidence. Each folder contains standalone instructions and a separate reference for the source CLI. Only the execution skill is needed for an attached MCP server serving a saved plan.
+| What you want to do | Skill |
+| --- | --- |
+| Filter diagnostic rows, join them on shared keys or change a query’s columns | [`$hugr-compose-query`](../../skills/hugr-compose-query/SKILL.md) |
+| Find a sequence of events for the same order, service, revision or application | [`$hugr-compose-correlation`](../../skills/hugr-compose-correlation/SKILL.md) |
+| Execute a saved plan, change declared input values, page through evidence or explain gaps | [`$hugr-run-query`](../../skills/hugr-run-query/SKILL.md) |
 
-If one diagnostic answers the question, call it directly. When the choice matters, name the skill explicitly. [Selection trials](../../benchmarks/investigation-pilot/AUTHORING.md#selection-and-saved-plan-transfer) include a direct refund request that the model misclassified.
+Call a single diagnostic directly when it answers the question. A server exposing only `smart_query_saved` and `smart_query_page` can execute its existing plan. Authoring requires an interface that exposes the contracts, such as the source CLI.
 
-Start at the repository root, or download the **hugr-smart-query-skills** artifact for the matching Foundation run on GitHub Actions. The artifact name ends in the checkout SHA. It contains both guides, their references, UI metadata, the MIT license and SHA-256 checksums. After extracting it, run `shasum -a 256 -c SHA256SUMS` from the directory containing `skills/` and check that all seven files pass.
+Start at the repository root, or download the **hugr-smart-query-skills** artifact for the matching Foundation run on GitHub Actions. The artifact name ends in the checkout SHA. It contains all three guides, their references, UI metadata, the MIT license and SHA-256 checksums. After extracting it, run `shasum -a 256 -c SHA256SUMS` from the directory containing `skills/` and check that all ten files pass.
 
-To build the same directory locally, run `node scripts/package-skills.mjs ./hugr-skills` with an unused output path. For Codex, run these commands from the checkout or extracted directory. They install both skills and leave existing copies alone.
+To build the same directory locally, run `node scripts/package-skills.mjs ./hugr-skills` with an unused output path. For Codex, run these commands from the checkout or extracted directory. They install all three skills and leave existing copies alone.
 
 ```sh
 dest="${CODEX_HOME:-$HOME/.codex}/skills"
 mkdir -p "$dest"
-for name in hugr-compose-query hugr-run-query; do
+for name in hugr-compose-query hugr-compose-correlation hugr-run-query; do
   if [ ! -e "$dest/$name" ] && [ ! -L "$dest/$name" ]; then
     cp -R "skills/$name" "$dest/$name"
   fi
@@ -28,11 +32,26 @@ In a new session, try these prompts with the example host or a configured server
 
 > Use $hugr-compose-query with the synthetic build-growth host to find stages slower than a configurable threshold and show project artifact growth. Save the validated query.
 
+> Use $hugr-compose-correlation with the synthetic services host to find services where an incident opened within 15 minutes after a successful deployment. Group by team and include the event trace. Validate without collecting data.
+
 > Use $hugr-run-query to list all matching stages above 30 seconds. Report growth once per project and flag gaps.
 
-The skills provide instructions. The operator supplies a source checkout or an attached server and authorized selection. The published 1.4 package stays unchanged. See [model trials](../../benchmarks/investigation-pilot/AUTHORING.md#skill-trials) for observed behavior and limits.
+The skills provide instructions. The operator supplies a source checkout or an attached server and authorized selection. The published 1.4 package stays unchanged. Earlier [selection trials](../../benchmarks/investigation-pilot/AUTHORING.md#selection-and-saved-plan-transfer) covered two skills and included a misclassified direct refund request. Name the skill explicitly when the choice matters.
+
+### Inspect a declaration before saving
+
+From `packages/runtime` after installation, inspect the [Draft 7 JSON Schema](authoring-schema.md) for each synthetic host. For relational queries, inspect the selected diagnostic separately for field paths, units and arguments. A schema describes the declaration structure. Always use `plan` to check the actual query against the host.
+
+```sh
+node bin/local-pilot.mjs schema "$PWD/examples/build-growth.json" compose
+node bin/local-pilot.mjs catalog vercel/build_cache_health
+node bin/local-pilot.mjs schema "$PWD/examples/pilot/services.json" correlate
+node bin/local-pilot.mjs plan "$PWD/examples/pilot/services.json" "$PWD/providers/pilot/planner/examples/service-incidents.yaml" 0
+```
 
 ## Which orders failed after a release?
+
+Run from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile

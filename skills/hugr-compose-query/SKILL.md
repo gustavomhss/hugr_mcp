@@ -1,11 +1,11 @@
 ---
 name: hugr-compose-query
-description: Create, debug or adapt a reusable HuGR Smart Query from an investigation question. Use for catalog discovery, cross-provider evidence joins and typed YAML or JSON declarations in the HuGR source pilot. For an existing saved query use hugr-run-query.
+description: Write or edit a relational HuGR Smart Query in YAML or JSON to filter diagnostic rows, join sources by equality, project columns or define typed inputs. Use hugr-compose-correlation for ordered events and hugr-run-query to execute a saved plan.
 ---
 
-# Compose a HuGR Smart Query
+# Compose a relational HuGR Smart Query
 
-Start with the decision and what one output row represents. Prefer a direct diagnostic when it already answers the question. For ordered event histories use a supported `correlate` contract. A shared time window alone cannot link individual events.
+Start with the decision and what one output row represents. Prefer a direct diagnostic when it already answers the question. If event order matters, use a supported `correlate` contract. Equality joins cannot establish chronology.
 
 ## Discover
 

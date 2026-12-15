@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { invalid } from './diagnostics.mjs';
 
 export const name=z.string().regex(/^[a-z][a-zA-Z0-9_]{0,31}$/).refine(k=>!Object.hasOwn(Object.prototype,k));
 export const reference=z.strictObject({input:name});
@@ -12,7 +13,8 @@ const definition=z.discriminatedUnion('type',[
   z.strictObject({type:z.literal('string'),description,
     enum:z.array(z.string().min(1).max(160)).min(1).max(32).refine(a=>new Set(a).size===a.length)}),
 ]);
-export const definitions=z.record(name,definition).refine(d=>Object.keys(d).length>0 && Object.keys(d).length<=16);
+export const maxInputs=16;
+export const definitions=z.record(name,definition).refine(d=>Object.keys(d).length>0 && Object.keys(d).length<=maxInputs);
 
 function schema(d) {
   if (d.type==='string') return z.enum(d.enum);
@@ -28,31 +30,33 @@ export function compileInputs(declared={}) {
     const type=schema(d);
     return [key,d.description?type.describe(d.description):type];
   })));
-  function use(key) {
-    if (!Object.hasOwn(declared,key)) throw TypeError('unknown_input');
+  function use(key,path) {
+    if (!Object.hasOwn(declared,key)) throw invalid('unknown_input',path,'a declared input','Reference a name declared under inputs.');
     used.add(key);
     return declared[key];
   }
-  function predicateType(value) {
+  function predicateType(value,path) {
     if (typeof value!=='object') return typeof value;
-    const {type}=use(value.input);
+    const {type}=use(value.input,path);
     return type==='integer'?'number':type;
   }
-  function checkArgument(key,property) {
-    const d=use(key);
+  function checkArgument(key,property,path) {
+    const d=use(key,path);
+    const incompatible=()=>invalid('incompatible_argument',path,'a compatible input',
+      'Match the argument type and restrict every input value to its published domain.');
     // For ranges accept simple numeric bounds only. Enumerated strings
     // and booleans can be checked exhaustively against the diagnostic.
     if (d.type==='integer' || d.type==='number') {
       if (!(property.type==='number' || (property.type==='integer' && d.type==='integer')) ||
           Object.keys(property).some(k=>!['type','description','title','minimum','maximum','exclusiveMinimum','exclusiveMaximum'].includes(k)))
-        throw TypeError('incompatible_argument');
+        throw incompatible();
     }
     const values=d.enum??(d.type==='boolean'?[true,false]:[d.min,d.max]);
     const validator=z.fromJSONSchema(property);
-    if (!values.every(v=>validator.safeParse(v).success)) throw TypeError('incompatible_argument');
+    if (!values.every(v=>validator.safeParse(v).success)) throw incompatible();
   }
   function finish() {
-    if (used.size!==Object.keys(declared).length) throw TypeError('unused_input');
+    if (used.size!==Object.keys(declared).length) throw invalid('unused_input','inputs','only referenced inputs','Use each input in args or where, or remove it.');
     return input;
   }
   return {predicateType,checkArgument,finish};

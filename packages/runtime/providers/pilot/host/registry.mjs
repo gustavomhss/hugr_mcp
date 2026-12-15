@@ -168,14 +168,26 @@ function bindSelection(raw) {
   return { linked, host, config };
 }
 
+function selectedMeasurements(config) {
+  return [...portable.values()].filter(s=>config.measurements?.[s.profile] &&
+    (!s.role || config.measurements[s.profile].sources?.[s.role])).map(s=>s.source);
+}
+
+// Project only public catalog IDs. No provider bindings, values or evidence.
+export function authoringSelection(raw) {
+  const {linked,config,entity='order',streams}=bindSelection(raw);
+  if (!linked) return {sources:[...config.sources.map(s=>s.id),...selectedMeasurements(config)]};
+  const {events,capabilities}=relation(entity,streams);
+  const available=Object.keys(events).filter(key=>capabilities.some(c=>
+    c.requires.includes(key) && (!config.selected || config.selected.includes(c.source))));
+  return {entity,streams:available};
+}
+
 export function findCapabilities(raw, text) {
   const {host,entity,streams,config} = bindSelection(raw);
   const found = host.discover(text);
   if (config.sources) {
-    if (config.measurements) {
-      found.capabilities=[...portable.values()].filter(s=>config.measurements[s.profile] &&
-        (!s.role || config.measurements[s.profile].sources?.[s.role])).map(s=>s.source);
-    }
+    if (config.measurements) found.capabilities=selectedMeasurements(config);
     found.diagnostics=findDiagnostics(config.sources,text);
     if (found.diagnostics.length) found.missing=found.missing.filter(m=>m!=='no_matching_capability' && m!=='no_matching_selected_capability');
   }

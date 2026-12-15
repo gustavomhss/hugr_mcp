@@ -1,7 +1,10 @@
 // Pure pilot compiler; no provider I/O or user-code evaluation.
 import { correlationSpec, correlationContract } from "../correlation.mjs";
 
+import { invalid } from "./diagnostics.mjs";
 import { entities, relation, collectionsFor, queryStreams } from "../catalog/relations.mjs";
+
+export const outputLimits=Object.freeze({fields:16,limit:100});
 
 export function makePlanner({contracts,preflight,digest}) {
   const questions=new Set(["investigate_deployment_regression","investigate_payment_failure","investigate_revenue_drop","investigate_latency_spike","investigate_incident_blast_radius","investigate_cost_anomaly"]);
@@ -10,30 +13,54 @@ export function makePlanner({contracts,preflight,digest}) {
   const types=["number","string","boolean"];
   const own=(o,k)=>Object.hasOwn(o,k);
   const plain=o=>o!==null&&typeof o==="object"&&!Array.isArray(o)&&(Object.getPrototypeOf(o)===Object.prototype||Object.getPrototypeOf(o)===null);
-  const need=(ok,code="invalid_request")=>{if(!ok)throw new TypeError(code);};
+  const need=(ok,code="invalid_request",detail)=>{
+    if(!ok)throw detail ? invalid(code,...detail) : new TypeError(code);
+  };
   const clone=v=>JSON.parse(JSON.stringify(v));
   const token=v=>typeof v==="string"&&/^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,99}$/.test(v)&&!["constructor","prototype","__proto__"].includes(v);
   const source=v=>token(v)&&/^[a-z][a-z0-9_-]*\/[a-z][a-z0-9_]*$/.test(v);
   const path=v=>typeof v==="string"&&v.length<=96&&/^[A-Za-z][A-Za-z0-9_]*(?:\[\])?(?:\.[A-Za-z][A-Za-z0-9_]*){0,4}$/.test(v)&&v.split(".").every(k=>!["constructor","prototype","__proto__"].includes(k.replace("[]","")));
   const scalar=v=>typeof v==="boolean"||(typeof v==="number"&&Number.isFinite(v)&&Math.abs(v)<=Number.MAX_SAFE_INTEGER)||(typeof v==="string"&&v.length<=160);
   const hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
-  function exact(o,required,optional=[]){need(plain(o)&&required.every(k=>own(o,k))&&Object.keys(o).every(k=>required.includes(k)||optional.includes(k)));}
-  function list(v,max,check,min=0){need(Array.isArray(v)&&v.length>=min&&v.length<=max);for(const x of v)need(check(x));}
-  function unique(v,max,check,min=0){list(v,max,check,min);need(new Set(v).size===v.length);}
+  function exact(o,required,optional=[],detail){
+    need(plain(o)&&required.every(k=>own(o,k))&&Object.keys(o).every(k=>required.includes(k)||optional.includes(k)),undefined,detail);
+  }
+  function list(v,max,check,min=0,detail){
+    need(Array.isArray(v)&&v.length>=min&&v.length<=max,undefined,detail);
+    for(const x of v)need(check(x),undefined,detail);
+  }
+  function unique(v,max,check,min=0,detail){
+    list(v,max,check,min,detail);
+    need(new Set(v).size===v.length,undefined,detail);
+  }
   function validateIntent(i){
     const correlate=i?.operation==="correlate";
-    exact(i,["question","use","operation"],correlate?["by","sequence","outcome","groupBy","output"]:["checks","output"]);
+    const required=["question","use","operation"];
+    const optional=correlate?["by","sequence","outcome","groupBy","output"]:["checks","output"];
+    const missing=plain(i)&&required.find(k=>!own(i,k));
+    exact(i,required,optional,missing?[missing,"a required property","Supply "+missing+" from the query schema."]:
+      ["$","only "+[...required,...optional].join(", "),"Use the query schema and remove extra properties."]);
     if(correlate)correlationSpec(i);
-    need(questions.has(i.question));unique(i.use,6,token,1);need(["check","compare_exposure","correlate"].includes(i.operation));
+    need(questions.has(i.question),undefined,["question","a catalog question ID","Copy a supported question from the catalog."]);
+    unique(i.use,6,token,1,["use","a list of distinct card IDs","List each required card once."]);
+    need(["check","compare_exposure","correlate"].includes(i.operation),undefined,
+      ["operation","a supported operation","Choose the operation from the query schema."]);
     if(i.operation==="check"){
       list(i.checks,24,()=>true,1);
       for(const c of i.checks){exact(c,["card","field","op","value"]);need(i.use.includes(c.card)&&path(c.field)&&["eq","gt","lt","count_gt"].includes(c.op)&&scalar(c.value));}
       need(new Set(i.checks.map(c=>JSON.stringify([c.card,c.field,c.op,c.value]))).size===i.checks.length);
     }else need(!own(i,"checks"));
     if(own(i,"output")){
-      const o=i.output;need(plain(o)&&["summary","rows"].includes(o.view));
-      if(o.view==="summary")exact(o,["view"]);
-      else{exact(o,["view","fields","limit"]);unique(o.fields,16,path,1);need(Number.isSafeInteger(o.limit)&&o.limit>=1&&o.limit<=100,"invalid_page_limit");}
+      const o=i.output;
+      need(plain(o)&&["summary","rows"].includes(o.view),undefined,["output.view","summary or rows","Use view: rows to select fields."]);
+      if(o.view==="summary")exact(o,["view"],[],["output","only view: summary","Remove fields and limit for a summary."]);
+      else{
+        const key=["fields","limit"].find(k=>!own(o,k));
+        exact(o,["view","fields","limit"],[],[key?"output."+key:"output","view, fields and limit","Include only these three properties for rows."]);
+        unique(o.fields,outputLimits.fields,path,1,["output.fields","1 to "+outputLimits.fields+" distinct field paths","List each published field once."]);
+        need(Number.isSafeInteger(o.limit)&&o.limit>=1&&o.limit<=outputLimits.limit,"invalid_page_limit",
+          ["output.limit","integer from 1 to "+outputLimits.limit,"Set a page size, e.g. limit: 25."]);
+      }
     }
   }
   function validateHost(cards,selected,available){

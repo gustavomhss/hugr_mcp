@@ -1,11 +1,12 @@
 // Only the local catalog supplies event fields and matching semantics.
 import { z } from 'zod';
 import { entities, relation, correlationContract } from './catalog/relations.mjs';
+import { invalid } from './planner/diagnostics.mjs';
 export { correlationContract };
 
-const schemas = new Map(entities.map(by=>{
-  const {events,outcome,groupBy} = relation(by);
-  const [minimum,maximum]=correlationContract(by).sequence.steps;
+export function correlationSchema(by,streams) {
+  const {events,outcome,groupBy} = relation(by,streams);
+  const [minimum,maximum]=correlationContract(by,streams).sequence.steps;
   const steps = Object.entries(events).map(([from,{field,values}])=>
     z.strictObject({from:z.literal(from),[field]:z.enum(values)}));
   const first = z.discriminatedUnion('from',steps);
@@ -13,11 +14,43 @@ const schemas = new Map(entities.map(by=>{
     step.extend({withinSeconds:z.int().min(1).max(30*86400)})));
   const sequence = z.tuple([first,later],later).refine(items =>
     items.length<=maximum && new Set(items.map(s=>s.from)).size>=minimum);
-  return [by,z.strictObject({by:z.literal(by),sequence,outcome:z.enum(outcome),groupBy:z.enum(groupBy)})];
-}));
+  return z.strictObject({by:z.literal(by),sequence,outcome:z.enum(outcome),groupBy:z.enum(groupBy)});
+}
+const schemas = new Map(entities.map(by=>[by,correlationSchema(by)]));
+function correlationError({by,sequence,groupBy},issue) {
+  const fail=(...args)=>invalid('invalid_correlation',...args);
+  const choice=(path,values,input)=> {
+    // Select the equivalent scalar only if it is a published catalog literal.
+    const example=values.find(v=>Array.isArray(input) && input.length===1 && input[0]===v)??values[0];
+    return fail(path,'one string from: '+values.join(', '),
+      'Use a scalar, e.g. '+path+': '+example+'.'+(Array.isArray(input)?' Remove the list brackets.':''));
+  };
+  if (!issue) return choice('by',entities,by);
+  const {events,outcome,groupBy:groups}=relation(by);
+  const [key,i,field]=issue.path;
+  if (key==='groupBy') return choice(key,groups,groupBy);
+  if (key==='outcome') return choice(key,outcome);
+  const streams=Object.keys(events);
+  if (!Number.isInteger(i)) {
+    const [min,max]=correlationContract(by).sequence.steps;
+    return fail('sequence',min+' to '+max+' ordered steps',
+      'Use at least '+min+' distinct streams from: '+streams.join(', ')+'.');
+  }
+  const path='sequence['+i+']', step=sequence[i];
+  const event=streams.includes(step?.from)?events[step.from]:null;
+  if (!event) return fail(path+'.from','one stream from: '+streams.join(', '),
+    'Set from on each step and include the filter for that stream.');
+  if (field==='withinSeconds' || (!i && issue.keys?.includes('withinSeconds')))
+    return i===0 ? fail(path+'.withinSeconds','absent on the first step','Remove withinSeconds from the first step.') :
+      fail(path+'.withinSeconds','integer from 1 to 2592000','Set a time bound in seconds after the previous step.');
+  if (field===event.field) return fail(path+'.'+event.field,'one string from: '+event.values.join(', '),
+    'Use the '+event.field+' filter for this stream.');
+  return fail(path,'only from, '+event.field+(i?', withinSeconds':''),'Remove extra step properties.');
+}
+
 export function correlationSpec({by,sequence,outcome,groupBy}) {
   const parsed = schemas.get(by)?.safeParse({by,sequence,outcome,groupBy});
-  if (!parsed?.success) throw new TypeError('invalid_correlation');
+  if (!parsed?.success) throw correlationError({by,sequence,groupBy},parsed?.error.issues[0]);
   return parsed.data;
 }
 

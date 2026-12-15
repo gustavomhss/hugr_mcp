@@ -1,4 +1,4 @@
 interface:
-  display_name: "Compose a HuGR Smart Query"
-  short_description: "Discover sources, join evidence and validate a query"
-  default_prompt: "Use $hugr-compose-query to turn my question into a reusable, validated HuGR query."
+  display_name: "Compose a Relational HuGR Query"
+  short_description: "Join diagnostic rows and validate filters and columns"
+  default_prompt: "Use $hugr-compose-query to join diagnostic rows by project and make the filter threshold configurable."

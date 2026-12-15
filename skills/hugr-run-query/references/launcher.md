@@ -22,4 +22,6 @@ Configure the MCP client's stdio command with absolute launcher, host and query 
 node "$PWD/bin/local-pilot.mjs" serve "$host" "$query" "$reads"
 ```
 
-For ordered event correlations inspect the linked report's own scope and trace references. Linked traces identify source events and times. Their schema differs from composition offsets.
+For ordered correlations, `run` prints the summary under `findings`. Read the count for the selected entity (`matchedOrders`, `matchedServices`, `matchedRevisions` or `matchedApplications`). A null count withholds the result. Check `gaps` and `omittedGroups`. An order's original value in minor units cannot establish loss or recovered cash.
+
+For event evidence, use `serve` with a rows projection. Call `smart_query_saved` with `{}` and page the same session. A projected `trace` shows one matching sequence of event references and UTC seconds per entity. Multiple possible sequences still count once.

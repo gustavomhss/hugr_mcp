@@ -4,11 +4,12 @@ Use a HuGR MCP source checkout with the pilot launcher and installed dependencie
 
 ```sh
 node bin/local-pilot.mjs find "$host" "$question"
+node bin/local-pilot.mjs schema "$host" compose
 node bin/local-pilot.mjs catalog "$source"
 node bin/local-pilot.mjs plan "$host" "$query" "$reads"
 ```
 
-Use `catalog` without an ID to list all registered IDs. Check `fields`, `allowedValues` and `input`. Use `args` for diagnostic arguments the host leaves open. Keep fixed scope private. For portable measurements check `bindings`, `issues`, units and windows in the plan. FOCUS costs require a literal currency equality guard. Resolve ambiguous provider choices through the host.
+Use `schema` for the declaration structure and source IDs. Inspect each source with `catalog` for its actual field paths. Use `catalog` without an ID to list all registered IDs. Check `fields`, `allowedValues` and `input`. Use `args` for diagnostic arguments the host leaves open. Keep fixed scope private. For portable measurements check `bindings`, `issues`, units and windows in the plan. FOCUS costs require a literal currency equality guard. Resolve ambiguous provider choices through the host.
 
 ## Minimal example
 
