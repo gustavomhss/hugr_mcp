@@ -1,0 +1,483 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Na migração em USD, quais contestações têm ao mesmo tempo cadeia verificada até a autorização, erro de replay vinculado e confirmado no índice do próprio exemplo, e primeira linha regular após a mudança com preço novo correto e subtotal mais de 35 centavos acima do esperado? A referência da transação, o item da assinatura e a issue representam a mesma compra. Cruze todas as contestações com todos os erros válidos da mesma compra. Ajustes e acertos posteriores não contam. Trave no contrato salvo o limite global de 12 combinações, páginas de duas linhas e exatamente estas colunas e tipos — compra, contestacao, autorizacao e erro em texto, excesso em número. Se passar do limite, suspenda a análise inteira. Mostre as combinações, quantas contestações e erros distintos ficaram e quantos centavos revisar contando cada compra uma vez.",
+  "turns": [
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "607ff05e96ebc45f969c353c689f690cb5d12578287679a97ec00ab8c2c1d4b5"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "stripe/transaction_dispute_evidence_chain",
+              "stripe/price_migration_verifier",
+              "sentry/replay_evidence_harvest"
+            ]
+          },
+          "sha256": "1ad6c4df2f5af1d7a11e7e74089eb77a2e8002668c619fe6fafc8e4ce5a75045"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "ae2a3320d558853dbb95b664c184123ee0a5752e721b87e2f467e864f9a6a746"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "d",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ]
+                },
+                {
+                  "as": "p",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "gt",
+                      "value": 35
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    }
+                  ]
+                },
+                {
+                  "as": "r",
+                  "source": "sentry/replay_evidence_harvest",
+                  "on": [
+                    "checks[].issue"
+                  ],
+                  "where": [
+                    {
+                      "field": "checks[].result",
+                      "op": "eq",
+                      "value": "confirmed"
+                    }
+                  ]
+                }
+              ],
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 12
+              },
+              "select": {
+                "compra": "d.verified[].transaction",
+                "contestacao": "d.verified[].dispute",
+                "autorizacao": "d.verified[].authorization",
+                "erro": "r.checks[].error",
+                "excesso": "p.items[].differenceMinor"
+              },
+              "output": {
+                "pageSize": 2,
+                "maxRows": 12,
+                "fields": {
+                  "compra": "string",
+                  "contestacao": "string",
+                  "autorizacao": "string",
+                  "erro": "string",
+                  "excesso": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "b2ed9cc15fd05f80fb819f04fdabe4df2e46ed403e6400e618ec76a0cde6d51f"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a96c8afacc7ae4da08f2b0cade7212c8f2500ee99b761e6fbaa25289784f072c",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "b2ed9cc15fd05f80fb819f04fdabe4df2e46ed403e6400e618ec76a0cde6d51f",
+              "status": "evaluated",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 12
+              },
+              "providerReads": 0,
+              "matchedRows": 6,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "d",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 8,
+                  "qualified": 8,
+                  "sourceSha256": "7a0a410c93ed114eacf1f9f7b586907eab7abc6c871f9b72d524241c7288a9fa",
+                  "resultSha256": "97a808cc980ef124f2e2a982e6d630024e3922873374e2e01fbfe733c9fadd01",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "p",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 7,
+                  "qualified": 5,
+                  "sourceSha256": "c7b3cf21a878901557e4b2b0d2c7ceaeb72e562779de10ada954d2072a06b902",
+                  "resultSha256": "20e770689ec52e8372e3a634f73818cb1579cdd6ce4eaac901f6ed3ad9bcb2bd",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "r",
+                  "source": "sentry/replay_evidence_harvest",
+                  "examined": 10,
+                  "qualified": 8,
+                  "sourceSha256": "719e233a7e188fb8d98dd0c38bc68c2c98e8ca2cc067bedbb7d2a68bd5df71f8",
+                  "resultSha256": "68e623873e21d4f7e542a870540fcab357a6525e1eb3a867e1473c8757aa4e12",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a96c8afacc7ae4da08f2b0cade7212c8f2500ee99b761e6fbaa25289784f072c",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "compra": "iris",
+                  "contestacao": "irisD1",
+                  "autorizacao": "irisA",
+                  "erro": "irisE2",
+                  "excesso": 43,
+                  "trace": {
+                    "d": 0,
+                    "p": 6,
+                    "r": 7
+                  }
+                },
+                {
+                  "compra": "iris",
+                  "contestacao": "irisD1",
+                  "autorizacao": "irisA",
+                  "erro": "irisE1",
+                  "excesso": 43,
+                  "trace": {
+                    "d": 0,
+                    "p": 6,
+                    "r": 8
+                  }
+                }
+              ],
+              "next": "AAAAAueHY0ahYi8v2orvvmQc166wOkbcFCJkw3tBelvUEeXK",
+              "returned": 2,
+              "total": 6,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a96c8afacc7ae4da08f2b0cade7212c8f2500ee99b761e6fbaa25289784f072c",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "AAAAAueHY0ahYi8v2orvvmQc166wOkbcFCJkw3tBelvUEeXK"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "compra": "iris",
+                  "contestacao": "irisD2",
+                  "autorizacao": "irisA",
+                  "erro": "irisE2",
+                  "excesso": 43,
+                  "trace": {
+                    "d": 1,
+                    "p": 6,
+                    "r": 7
+                  }
+                },
+                {
+                  "compra": "iris",
+                  "contestacao": "irisD2",
+                  "autorizacao": "irisA",
+                  "erro": "irisE1",
+                  "excesso": 43,
+                  "trace": {
+                    "d": 1,
+                    "p": 6,
+                    "r": 8
+                  }
+                }
+              ],
+              "next": "AAAABDlCrW1jK9tT4h0AzMDsruLHxC5X5HjmB7iSoBZu5wSp",
+              "returned": 2,
+              "total": 6,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a96c8afacc7ae4da08f2b0cade7212c8f2500ee99b761e6fbaa25289784f072c",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "AAAABDlCrW1jK9tT4h0AzMDsruLHxC5X5HjmB7iSoBZu5wSp"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "compra": "lily",
+                  "contestacao": "lilyD1",
+                  "autorizacao": "lilyA",
+                  "erro": "lilyE2",
+                  "excesso": 59,
+                  "trace": {
+                    "d": 2,
+                    "p": 5,
+                    "r": 5
+                  }
+                },
+                {
+                  "compra": "lily",
+                  "contestacao": "lilyD1",
+                  "autorizacao": "lilyA",
+                  "erro": "lilyE1",
+                  "excesso": 59,
+                  "trace": {
+                    "d": 2,
+                    "p": 5,
+                    "r": 6
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": 6,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report complete. Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.",
+              "completion": "answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a96c8afacc7ae4da08f2b0cade7212c8f2500ee99b761e6fbaa25289784f072c",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 154,
+      "inputTokens": 1220,
+      "outputTokens": 245,
+      "elapsedMs": 1481,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 34,
+      "inputTokens": 1838,
+      "outputTokens": 187,
+      "elapsedMs": 1650,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 3,
+      "inputTokens": 3695,
+      "outputTokens": 93,
+      "elapsedMs": 825,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 3,
+      "inputTokens": 4336,
+      "outputTokens": 66,
+      "elapsedMs": 954,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1242,
+      "inputTokens": 6080,
+      "outputTokens": 1708,
+      "elapsedMs": 10407,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 3,
+      "inputTokens": 8078,
+      "outputTokens": 40,
+      "elapsedMs": 1954,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 13,
+      "inputTokens": 8615,
+      "outputTokens": 50,
+      "elapsedMs": 908,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 8875,
+      "outputTokens": 73,
+      "elapsedMs": 2108,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 9164,
+      "outputTokens": 79,
+      "elapsedMs": 1494,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 131,
+      "inputTokens": 9447,
+      "outputTokens": 578,
+      "elapsedMs": 3409,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta reutilizável criada, salva e executada.\n\n- **Digest do contrato salvo:** `b2ed9cc15fd05f80fb819f04fdabe4df2e46ed403e6400e618ec76a0cde6d51f`\n- **Limite global:** 12 combinações — não excedido; foram encontradas **6 combinações**\n- **Paginação:** 2 linhas por página\n- **Junção:** todas as contestações verificadas cruzadas com todos os erros confirmados da mesma compra, usando `transaction = item = issue`\n- **Filtros aplicados:**\n  - cadeia verificada até a autorização;\n  - erro de replay com resultado `confirmed`;\n  - migração em `usd`;\n  - primeira linha regular pós-mudança com preço novo correto e subtotal incorreto (`wrong_subtotal`);\n  - excesso **maior que 35 centavos**.\n\n### Combinações encontradas\n\n| Compra | Contestação | Autorização | Erro | Excesso (centavos) |\n|---|---|---|---|---:|\n| iris | irisD1 | irisA | irisE2 | 43 |\n| iris | irisD1 | irisA | irisE1 | 43 |\n| iris | irisD2 | irisA | irisE2 | 43 |\n| iris | irisD2 | irisA | irisE1 | 43 |\n| lily | lilyD1 | lilyA | lilyE2 | 59 |\n| lily | lilyD1 | lilyA | lilyE1 | 59 |\n\n### Resumo\n\n- **Combinações:** 6\n- **Contestações distintas:** 3 — `irisD1`, `irisD2`, `lilyD1`\n- **Erros distintos:** 4 — `irisE1`, `irisE2`, `lilyE1`, `lilyE2`\n- **Centavos a revisar, contando cada compra uma vez:** **102 centavos**  \n  - `iris`: 43  \n  - `lily`: 59"
+}

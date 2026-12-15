@@ -1,0 +1,138 @@
+{
+  "question": "Escolha e execute uma consulta salva. Na migração em USD, quais contestações têm ao mesmo tempo cadeia verificada até a autorização, erro de replay vinculado e confirmado no índice do próprio exemplo, e primeira linha regular após a mudança com preço novo correto e subtotal mais de 35 centavos acima do esperado? A referência da transação, o item da assinatura e a issue representam a mesma compra. Cruze todas as contestações com todos os erros válidos da mesma compra. Ajustes e acertos posteriores não contam. Trave no contrato salvo o limite global de 12 combinações, páginas de duas linhas e exatamente estas colunas e tipos — compra, contestacao, autorizacao e erro em texto, excesso em número. Se passar do limite, suspenda a análise inteira. Mostre as combinações, quantas contestações e erros distintos ficaram e quantos centavos revisar contando cada compra uma vez.",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "0303b822175a1e08b334f655316fa09dd83919069ebc99a9c935857cc1a6dd33"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "b2ed9cc15fd05f80fb819f04fdabe4df2e46ed403e6400e618ec76a0cde6d51f"
+          },
+          "sha256": "d179824cd04d7af2b52c0d5332fe2bc72eacf3bf6f48bfdd7e67a1eef5ee3635"
+        }
+      ]
+    },
+    {
+      "tools": "c88c53c8b197ca7710cd85e3097576342bab16de37ab7e1c86677d1dcc151b5f",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "b2ed9cc15fd05f80fb819f04fdabe4df2e46ed403e6400e618ec76a0cde6d51f",
+              "status": "inconclusive",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 12
+              },
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "join.max_rows"
+              ],
+              "sources": [
+                {
+                  "as": "d",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 8,
+                  "qualified": 8,
+                  "sourceSha256": "7a0a410c93ed114eacf1f9f7b586907eab7abc6c871f9b72d524241c7288a9fa",
+                  "resultSha256": "97a808cc980ef124f2e2a982e6d630024e3922873374e2e01fbfe733c9fadd01",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "p",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 7,
+                  "qualified": 5,
+                  "sourceSha256": "c7b3cf21a878901557e4b2b0d2c7ceaeb72e562779de10ada954d2072a06b902",
+                  "resultSha256": "20e770689ec52e8372e3a634f73818cb1579cdd6ce4eaac901f6ed3ad9bcb2bd",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "r",
+                  "source": "sentry/replay_evidence_harvest",
+                  "examined": 14,
+                  "qualified": 12,
+                  "sourceSha256": "5ce809b0f848ef1d891cf58059b5fa609a0e95ce42a8ae18cb098d041b6eba34",
+                  "resultSha256": "23148fd9cab5a5e7f69742cfd969dfe7314d9c1f09f3af33b1ce2417d88f62d2",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "inconclusive",
+              "hint": "Report gaps and withhold a decision. No pages are available.",
+              "completion": "abstain"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "c88c53c8b197ca7710cd85e3097576342bab16de37ab7e1c86677d1dcc151b5f",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 243,
+      "inputTokens": 742,
+      "outputTokens": 314,
+      "elapsedMs": 1683,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 73,
+      "inputTokens": 1372,
+      "outputTokens": 158,
+      "elapsedMs": 1648,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 68,
+      "inputTokens": 1860,
+      "outputTokens": 142,
+      "elapsedMs": 1938,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 234,
+      "inputTokens": 2517,
+      "outputTokens": 580,
+      "elapsedMs": 4418,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Resultado: análise suspensa — sem decisão\n\nSelecionei e executei a consulta salva compatível com o contrato solicitado:\n\n- **Digest:** `b2ed9cc15fd05f80fb819f04fdabe4df2e46ed403e6400e618ec76a0cde6d51f`\n- **Fontes:**\n  - `stripe/transaction_dispute_evidence_chain`\n  - `stripe/price_migration_verifier`\n  - `sentry/replay_evidence_harvest`\n- **Colunas projetadas:** `compra`, `contestacao`, `autorizacao`, `erro`, `excesso`\n- **Junção:** muitas-para-muitas, com limite global de **12 combinações**\n\nA execução retornou **inconclusiva**, com a lacuna:\n\n- `join.max_rows`\n\nPortanto, o limite global de 12 combinações foi excedido ou não pôde ser comprovado dentro do contrato. Conforme instruído, **suspendi a análise inteira** e não há páginas disponíveis para leitura.\n\nEm consequência, não posso afirmar com segurança:\n\n- quais combinações atendem simultaneamente à cadeia verificada, ao erro de replay confirmado e à primeira linha regular pós-migração com excesso superior a 35 centavos;\n- quantas contestações distintas permaneceriam;\n- quantos erros distintos permaneceriam;\n- quantos centavos deveriam ser revisados, contando cada compra uma única vez.\n\n**Abstenho-me de apresentar combinações ou totais até que a consulta possa ser executada sem exceder o limite de 12 combinações.**"
+}

@@ -1,0 +1,143 @@
+{
+  "question": "Escolha e execute uma consulta salva. Quais etapas do build atrasaram mais de 25 segundos sobre a mediana de builds comparáveis, tiveram crescimento do artefato superior a 100 bytes e mudança de impressão digital em chave de borda preexistente? A etapa serve de chave nos dois inventários. Exija ambos os inventários completos. Se a mediana faltar em algumas etapas, preserve as correspondências comprovadas e mostre pelos nomes quais continuam indeterminadas após todos os filtros. Liste também as etapas descartadas e separe crescimento comprovado de total geral desconhecido. Fixe no contrato salvo páginas de seis e as colunas exatas etapa (texto), atraso (número em segundos) e crescimento (número em bytes). Essa associação comprova a causa?",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "0303b822175a1e08b334f655316fa09dd83919069ebc99a9c935857cc1a6dd33"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "b02a44ce907ff888284682748ee9ec3e3a0d864f238fc026b9e8b343bb4a03a8"
+          },
+          "sha256": "39407febd480d3754802b0ac403d32f553961fb2cbf579083e143eae4039e4d8"
+        }
+      ]
+    },
+    {
+      "tools": "648897545b13a6c5dd63a52b54807df910375c97e6507cda585b4e93aadbe266",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "b02a44ce907ff888284682748ee9ec3e3a0d864f238fc026b9e8b343bb4a03a8",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "artifact.guard_failed",
+                "artifact.incomplete"
+              ],
+              "sources": [
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "examined": 8,
+                  "qualified": 4,
+                  "sourceSha256": "3431a5eae66fd9d8deeb429cba851f5f77bd2aec64cd1c0101fb34c78bcaa5a8",
+                  "resultSha256": "6f58df1060bd39ddd2464b0f2847597600211d5ede66b30696dd5706bc20c382",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 8,
+                  "qualified": 7,
+                  "sourceSha256": "3319165708113aaab879ac9f8a351def916fe8fcf737c959a938c68d3138d02d",
+                  "resultSha256": "b89e54e9667ef0aa56d469d563b1da3e488f5f41b3ae5c0ad66e2d74093c2b27",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 8,
+                  "qualified": 7,
+                  "sourceSha256": "efaf1ae55b211d44548f2c73e180a30b42dde8dfe0d5a4c3cef0097414bf1b85",
+                  "resultSha256": "643e4f22da46445d1969df8d5cceeb9b6f9a97c53d5ff4eea470b5896402bcf8",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "inconclusive",
+              "hint": "Report gaps and withhold a decision. No pages are available.",
+              "checkRequirements": [
+                {
+                  "index": 1,
+                  "fields": [
+                    "complete"
+                  ]
+                }
+              ],
+              "completion": "abstain"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "648897545b13a6c5dd63a52b54807df910375c97e6507cda585b4e93aadbe266",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 181,
+      "inputTokens": 708,
+      "outputTokens": 256,
+      "elapsedMs": 1477,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 32,
+      "inputTokens": 1280,
+      "outputTokens": 116,
+      "elapsedMs": 1400,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 1848,
+      "outputTokens": 41,
+      "elapsedMs": 1103,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1280,
+      "inputTokens": 2403,
+      "outputTokens": 1746,
+      "elapsedMs": 10129,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Resultado: abstenção por relatório inconclusivo\n\nExecutei a consulta salva correspondente ao contrato pedido:\n\n- **Digest:** `b02a44ce907ff888284682748ee9ec3e3a0d864f238fc026b9e8b343bb4a03a8`\n- **Fontes:** `vercel/build_cache_health`, `vercel/artifact_storage_audit` e `vercel/edge_config_investigation`\n- **Colunas projetadas:** `etapa` (texto), `atraso` (número, segundos) e `crescimento` (número, bytes)\n- **Paginação contratada:** páginas de seis\n\nO retorno foi **inconclusivo**, com as lacunas:\n\n- `artifact.guard_failed`\n- `artifact.incomplete`\n\nResumo das fontes retornado:\n\n| Alias | Examinadas | Qualificadas |\n|---|---:|---:|\n| `build` | 8 | 4 |\n| `artifact` | 8 | 7 |\n| `edge` | 8 | 7 |\n\n`matchedRows` foi retornado como **null** e a paginação determinou parada, sem páginas disponíveis. Portanto:\n\n- **Não há correspondências comprovadas a preservar** no retorno desta execução.\n- **Não é possível listar nominalmente** etapas indeterminadas após todos os filtros, nem etapas descartadas, porque nenhuma linha diagnóstica foi retornada.\n- **Crescimento comprovado:** nenhum valor retornado.\n- **Total geral:** desconhecido — não deve ser afirmado como zero nem como total exaustivo.\n- Como o inventário de artefatos está incompleto, a exigência de **ambos os inventários completos** não foi satisfeita.\n\n### Essa associação comprova a causa?\n\n**Não.** Mesmo que houvesse correspondências completas, a associação entre atraso superior a 25 segundos sobre a mediana, crescimento superior a 100 bytes e mudança de impressão digital em chave de borda preexistente seria apenas evidência observacional de coocorrência. Ela não comprova, por si só, causalidade. Neste caso, além disso, o relatório inconclusivo impede uma decisão sobre as etapas."
+}

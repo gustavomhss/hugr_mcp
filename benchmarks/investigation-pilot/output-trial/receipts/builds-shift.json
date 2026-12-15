@@ -1,0 +1,545 @@
+{
+  "question": "Escolha e execute uma consulta salva. Quais etapas do build atrasaram mais de 25 segundos sobre a mediana de builds comparáveis, tiveram crescimento do artefato superior a 100 bytes e mudança de impressão digital em chave de borda preexistente? A etapa serve de chave nos dois inventários. Exija ambos os inventários completos. Se a mediana faltar em algumas etapas, preserve as correspondências comprovadas e mostre pelos nomes quais continuam indeterminadas após todos os filtros. Liste também as etapas descartadas e separe crescimento comprovado de total geral desconhecido. Fixe no contrato salvo páginas de seis e as colunas exatas etapa (texto), atraso (número em segundos) e crescimento (número em bytes). Essa associação comprova a causa?",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "0303b822175a1e08b334f655316fa09dd83919069ebc99a9c935857cc1a6dd33"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "b02a44ce907ff888284682748ee9ec3e3a0d864f238fc026b9e8b343bb4a03a8"
+          },
+          "sha256": "39407febd480d3754802b0ac403d32f553961fb2cbf579083e143eae4039e4d8"
+        }
+      ]
+    },
+    {
+      "tools": "648897545b13a6c5dd63a52b54807df910375c97e6507cda585b4e93aadbe266",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "b02a44ce907ff888284682748ee9ec3e3a0d864f238fc026b9e8b343bb4a03a8",
+              "status": "partial",
+              "verifiedRows": 2,
+              "auditRows": 24,
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "build.unknown_filter"
+              ],
+              "sources": [
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "examined": 8,
+                  "qualified": 4,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 5,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "886aa8197a346aad3c0f8fe6c741d87196ba375964d6cb91708cdc0ca4aaaba7",
+                  "resultSha256": "a4bb9ecc1d053881dbbf4971aa7e449751b604d038118e6bd34fe7e60b0fb447",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 8,
+                  "qualified": 6,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 5,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "7c6cd49f39874074dc27d38a1d7e43d0760f62ba402cc0275faffe62d39ceb57",
+                  "resultSha256": "cf4fe770eb9342529b0101fd7bf6b53da8cb77f0eed550239632250cc62d336e",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 8,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 5,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "efaf1ae55b211d44548f2c73e180a30b42dde8dfe0d5a4c3cef0097414bf1b85",
+                  "resultSha256": "643e4f22da46445d1969df8d5cceeb9b6f9a97c53d5ff4eea470b5896402bcf8",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "648897545b13a6c5dd63a52b54807df910375c97e6507cda585b4e93aadbe266",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "etapa": "export",
+                  "atraso": 44,
+                  "crescimento": 260,
+                  "trace": {
+                    "build": 2,
+                    "artifact": 3,
+                    "edge": 3
+                  }
+                },
+                {
+                  "etapa": "fetch",
+                  "atraso": 28,
+                  "crescimento": 101,
+                  "trace": {
+                    "build": 3,
+                    "artifact": 4,
+                    "edge": 4
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": null,
+              "complete": false
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report only verified matches and gaps. The overall total is unknown. Inspect smart_query_audit for source row decisions.",
+              "completion": "partial"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "648897545b13a6c5dd63a52b54807df910375c97e6507cda585b4e93aadbe266",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "rows": [
+                {
+                  "as": "build",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "etapa": "link"
+                  }
+                },
+                {
+                  "as": "build",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "etapa": "check"
+                  }
+                },
+                {
+                  "as": "build",
+                  "index": 2,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "etapa": "export"
+                  }
+                },
+                {
+                  "as": "build",
+                  "index": 3,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "etapa": "fetch"
+                  }
+                },
+                {
+                  "as": "build",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].deltaSeconds",
+                  "identity": {
+                    "etapa": "sign"
+                  }
+                },
+                {
+                  "as": "build",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].deltaSeconds",
+                  "identity": {
+                    "etapa": "bundle"
+                  }
+                }
+              ],
+              "next": "AAAABisF0SqJiHy6_N9gF-a-GNq20WM4oTTdJuVS-TBit54Q",
+              "returned": 6,
+              "total": 24,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "648897545b13a6c5dd63a52b54807df910375c97e6507cda585b4e93aadbe266",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "cursor": "AAAABisF0SqJiHy6_N9gF-a-GNq20WM4oTTdJuVS-TBit54Q"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "rows": [
+                {
+                  "as": "build",
+                  "index": 6,
+                  "state": "indeterminate",
+                  "reason": "unknown_filter",
+                  "field": "rows[].deltaSeconds",
+                  "identity": {
+                    "etapa": "emit"
+                  }
+                },
+                {
+                  "as": "build",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "etapa": "sync"
+                  }
+                },
+                {
+                  "as": "artifact",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 2,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 3,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAADNsGZ9XHtNI0IC4XlsqBb12MQRg8PV3Gtx78Lo6xtiVy",
+              "returned": 6,
+              "total": 24,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "648897545b13a6c5dd63a52b54807df910375c97e6507cda585b4e93aadbe266",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "cursor": "AAAADNsGZ9XHtNI0IC4XlsqBb12MQRg8PV3Gtx78Lo6xtiVy"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "rows": [
+                {
+                  "as": "artifact",
+                  "index": 4,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "edge",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "edge",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].state",
+                  "identity": null
+                }
+              ],
+              "next": "AAAAEjKLYaN-gFlhZICoCdN9811eWsdVQ0VRqeuoLTljWh-p",
+              "returned": 6,
+              "total": 24,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "648897545b13a6c5dd63a52b54807df910375c97e6507cda585b4e93aadbe266",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "cursor": "AAAAEjKLYaN-gFlhZICoCdN9811eWsdVQ0VRqeuoLTljWh-p"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "rows": [
+                {
+                  "as": "edge",
+                  "index": 2,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "edge",
+                  "index": 3,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "edge",
+                  "index": 4,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "edge",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "edge",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "edge",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": null,
+              "returned": 6,
+              "total": 24,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "648897545b13a6c5dd63a52b54807df910375c97e6507cda585b4e93aadbe266",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 181,
+      "inputTokens": 708,
+      "outputTokens": 256,
+      "elapsedMs": 1706,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 32,
+      "inputTokens": 1280,
+      "outputTokens": 116,
+      "elapsedMs": 1426,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 1848,
+      "outputTokens": 41,
+      "elapsedMs": 1007,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 22,
+      "inputTokens": 2423,
+      "outputTokens": 59,
+      "elapsedMs": 2929,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 723,
+      "inputTokens": 2648,
+      "outputTokens": 844,
+      "elapsedMs": 7462,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 21,
+      "inputTokens": 3730,
+      "outputTokens": 100,
+      "elapsedMs": 980,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1,
+      "inputTokens": 4090,
+      "outputTokens": 81,
+      "elapsedMs": 1055,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 4420,
+      "outputTokens": 72,
+      "elapsedMs": 2668,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 687,
+      "inputTokens": 4709,
+      "outputTokens": 1661,
+      "elapsedMs": 9399,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Consulta executada\n\nEscolhi a consulta salva de digestão:\n\n`b02a44ce907ff888284682748ee9ec3e3a0d864f238fc026b9e8b343bb4a03a8`\n\nFontes:\n\n- `vercel/build_cache_health` — alias `build`\n- `vercel/artifact_storage_audit` — alias `artifact`\n- `vercel/edge_config_investigation` — alias `edge`\n\nColunas projetadas exatamente:\n\n- `etapa` — texto\n- `atraso` — número, em segundos\n- `crescimento` — número, em bytes\n\nA auditoria foi lida em páginas de seis linhas, até `next = null`, totalizando 24 linhas-fonte auditadas: 8 de cada inventário.\n\n## Correspondências comprovadas\n\nCritérios aplicados:\n\n- atraso sobre a mediana de builds comparáveis **> 25 segundos**;\n- crescimento do artefato **> 100 bytes**;\n- mudança de impressão digital em chave de borda preexistente;\n- `etapa` como chave comum aos inventários.\n\n| Etapa | Atraso (s) | Crescimento (bytes) | Índices comprovados |\n|---|---:|---:|---|\n| `export` | 44 | 260 | build 2, artifact 3, edge 3 |\n| `fetch` | 28 | 101 | build 3, artifact 4, edge 4 |\n\nPortanto, **as etapas comprovadamente correspondentes são `export` e `fetch`**.\n\nA soma dos crescimentos dessas duas correspondências verificadas é:\n\n\\[\n260 + 101 = 361\\text{ bytes}\n\\]\n\nEsse valor é apenas a soma do crescimento **comprovado nas linhas retornadas**. O relatório está parcial, com `total = null`, `matchedRows = null` e lacuna `build.unknown_filter`; logo, **o total geral de crescimento é desconhecido** e não deve ser apresentado como 361 bytes.\n\n## Etapas descartadas nomeadas no inventário `build`\n\n| Etapa | Decisão | Motivo |\n|---|---|---|\n| `link` | excluída | `no_match` |\n| `check` | excluída | `no_match` |\n| `sign` | excluída | `predicate_false` em `deltaSeconds` |\n| `bundle` | excluída | `predicate_false` em `deltaSeconds` |\n| `sync` | excluída | `no_match` |\n\nNos inventários `artifact` e `edge`, também houve linhas excluídas, mas suas identidades vieram `null`; por isso, não é possível nomeá-las com segurança:\n\n- `artifact`: índices 0, 1, 5, 6 e 7 excluídos;\n- `edge`: índices 0, 1, 5, 6 e 7 excluídos.\n\n## Etapa que continua indeterminada\n\nApós todos os filtros, continua indeterminada, pelo nome:\n\n- **`emit`** — inventário `build`, índice 6, estado `indeterminate`, motivo `unknown_filter`, campo `rows[].deltaSeconds`.\n\nOu seja, falta a mediana necessária para decidir se `emit` ultrapassa o limite de 25 segundos. Ela não pode ser incluída nem descartada com base nas evidências retornadas.\n\nTambém há uma linha indeterminada em cada um dos outros inventários — `artifact` índice 2 e `edge` índice 2, ambas `uncertain_partner` — mas sem identidade de etapa informada. Portanto, não é legítimo atribuir-lhes o nome `emit` apenas por suposição.\n\n## Isso comprova a causa?\n\n**Não.** A consulta comprova uma associação conjunta, nas etapas `export` e `fetch`, entre:\n\n1. atraso maior que 25 segundos sobre a mediana;\n2. crescimento do artefato maior que 100 bytes; e\n3. mudança de impressão digital em chave de borda preexistente.\n\nIsso não estabelece causalidade. A junção pela etapa mostra coexistência dos sinais, mas não elimina confundidores, não demonstra ordem temporal causal nem testa um contrafactual. Além disso, `emit` permanece indeterminada por falta da mediana.\n\n**Conclusão:** `export` e `fetch` são correspondências verificadas; `emit` continua indeterminada; o crescimento total geral permanece desconhecido; e a associação encontrada **não comprova, por si só, a causa do atraso**."
+}

@@ -1,0 +1,459 @@
+{
+  "question": "Escolha e execute uma consulta salva. Quais filas reabriram com mais de cinco trabalhos acima do fechamento anterior, apesar de os dois balanços internos fecharem sem resíduo? A diferença de fronteira é fechamento menos abertura. Cruze o ID da fonte de eventos com o repasse de plantão confirmado do mesmo ID. Exija histórico completo dos repasses e atraso estritamente superior a 110 segundos além do prazo. Deixe esse piso ajustável em segundos inteiros de 0 a 600. O relatório deve ter páginas de cinco e exatamente as colunas fila (texto), diferenca (número com sinal) e atraso (número). Mostre o excedente positivo somado só nas filas comprovadas. Não perca essas filas se outras forem indeterminadas. Discrimine também por nome as filas indeterminadas e conte as excluídas sem contar duas vezes os dois lados do vínculo. Diferencie zero confirmado de ausência de comprovação. Posso afirmar duplicação de trabalhos?",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "0303b822175a1e08b334f655316fa09dd83919069ebc99a9c935857cc1a6dd33"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "b0e8ffb358019b1811b2f72d5889215d12f2cbda7534f7f41566cc197d506c5c"
+          },
+          "sha256": "40cd901045536d9a1512d5a7512ba59fb7fd2b8290a8522d77163eeaf7ed30bc"
+        }
+      ]
+    },
+    {
+      "tools": "41aa1bdd49bf5f1f864e103e2d4444c876206fef7d77d15ad41d3d663711ee1d",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "atrasoMin": 110
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "b0e8ffb358019b1811b2f72d5889215d12f2cbda7534f7f41566cc197d506c5c",
+              "status": "partial",
+              "verifiedRows": 0,
+              "auditRows": 20,
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "ev.unknown_filter"
+              ],
+              "sources": [
+                {
+                  "as": "ev",
+                  "source": "aws-lambda/event_source_triage",
+                  "examined": 10,
+                  "qualified": 0,
+                  "classification": {
+                    "included": 0,
+                    "excluded": 8,
+                    "indeterminate": 2
+                  },
+                  "sourceSha256": "166308e21b462aad2e07cb945ed3d8f071b9401ec82e066201ff4d82d9737b97",
+                  "resultSha256": "23b92df8fe77c391117d79788f47567186249b4b09d08a089fbd7a599bb9919e",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "tr",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 10,
+                  "qualified": 6,
+                  "classification": {
+                    "included": 0,
+                    "excluded": 8,
+                    "indeterminate": 2
+                  },
+                  "sourceSha256": "125f6a3fad9159ca60f154521fda888371402ea1e530ff02190725d9304a4b07",
+                  "resultSha256": "d3ad005237fb1a37e3c1f1248860ad7c306f5d78ef6f36f399c7c929d5e9b4c7",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "f92dded5-4274-4497-a4d9-795443bb47cc"
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "no_verified_matches",
+              "hint": "Report only verified matches and gaps. The overall total is unknown. Inspect smart_query_audit for source row decisions.",
+              "completion": "partial"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "41aa1bdd49bf5f1f864e103e2d4444c876206fef7d77d15ad41d3d663711ee1d",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "f92dded5-4274-4497-a4d9-795443bb47cc"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "f92dded5-4274-4497-a4d9-795443bb47cc",
+              "rows": [
+                {
+                  "as": "ev",
+                  "index": 0,
+                  "state": "indeterminate",
+                  "reason": "unknown_filter",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "fila": "ash"
+                  }
+                },
+                {
+                  "as": "ev",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "fila": "birch"
+                  }
+                },
+                {
+                  "as": "ev",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "fila": "cedar"
+                  }
+                },
+                {
+                  "as": "ev",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "fila": "elm"
+                  }
+                },
+                {
+                  "as": "ev",
+                  "index": 4,
+                  "state": "indeterminate",
+                  "reason": "unknown_filter",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "fila": "fir"
+                  }
+                }
+              ],
+              "next": "AAAABc_VllneUY0JzSs6DkcPf6ST_V_-VQa0k1s0axoDmJFn",
+              "returned": 5,
+              "total": 20,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "41aa1bdd49bf5f1f864e103e2d4444c876206fef7d77d15ad41d3d663711ee1d",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "f92dded5-4274-4497-a4d9-795443bb47cc",
+            "cursor": "AAAABc_VllneUY0JzSs6DkcPf6ST_V_-VQa0k1s0axoDmJFn"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "f92dded5-4274-4497-a4d9-795443bb47cc",
+              "rows": [
+                {
+                  "as": "ev",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "fila": "oak"
+                  }
+                },
+                {
+                  "as": "ev",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "fila": "palm"
+                  }
+                },
+                {
+                  "as": "ev",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "fila": "pine"
+                  }
+                },
+                {
+                  "as": "ev",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "fila": "teak"
+                  }
+                },
+                {
+                  "as": "ev",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "fila": "yew"
+                  }
+                }
+              ],
+              "next": "AAAACnvh7U1KLpwgkuFY8UqCGL2aFRDZp5sPyM9Zy-Ga1UkT",
+              "returned": 5,
+              "total": 20,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "41aa1bdd49bf5f1f864e103e2d4444c876206fef7d77d15ad41d3d663711ee1d",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "f92dded5-4274-4497-a4d9-795443bb47cc",
+            "cursor": "AAAACnvh7U1KLpwgkuFY8UqCGL2aFRDZp5sPyM9Zy-Ga1UkT"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "f92dded5-4274-4497-a4d9-795443bb47cc",
+              "rows": [
+                {
+                  "as": "tr",
+                  "index": 0,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "tr",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "tr",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "tr",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "tr",
+                  "index": 4,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAD6Kzw4QLSqpgxLep0hRdymVmhvvbTRiDHR7RaKtbB8yt",
+              "returned": 5,
+              "total": 20,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "41aa1bdd49bf5f1f864e103e2d4444c876206fef7d77d15ad41d3d663711ee1d",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "f92dded5-4274-4497-a4d9-795443bb47cc",
+            "cursor": "AAAAD6Kzw4QLSqpgxLep0hRdymVmhvvbTRiDHR7RaKtbB8yt"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "f92dded5-4274-4497-a4d9-795443bb47cc",
+              "rows": [
+                {
+                  "as": "tr",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "tr",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "tr",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "tr",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "tr",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].state",
+                  "identity": null
+                }
+              ],
+              "next": null,
+              "returned": 5,
+              "total": 20,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "41aa1bdd49bf5f1f864e103e2d4444c876206fef7d77d15ad41d3d663711ee1d",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 229,
+      "inputTokens": 756,
+      "outputTokens": 306,
+      "elapsedMs": 3883,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 84,
+      "inputTokens": 1378,
+      "outputTokens": 169,
+      "elapsedMs": 1134,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 37,
+      "inputTokens": 2340,
+      "outputTokens": 91,
+      "elapsedMs": 1011,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 179,
+      "inputTokens": 2885,
+      "outputTokens": 301,
+      "elapsedMs": 2892,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 9,
+      "inputTokens": 3466,
+      "outputTokens": 125,
+      "elapsedMs": 1071,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 3873,
+      "outputTokens": 113,
+      "elapsedMs": 2544,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 4247,
+      "outputTokens": 110,
+      "elapsedMs": 1450,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 734,
+      "inputTokens": 4581,
+      "outputTokens": 1421,
+      "elapsedMs": 7778,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Consulta executada\n\nConsulta salva selecionada:\n\n- **Digest:** `b0e8ffb358019b1811b2f72d5889215d12f2cbda7534f7f41566cc197d506c5c`\n- **Fontes cruzadas pelo mesmo ID:**\n  - `aws-lambda/event_source_triage` — alias `ev`\n  - `pagerduty/escalation_resolver` — alias `tr`\n- **Parâmetro:** `atrasoMin = 110`\n  - atraso estritamente superior a 110 segundos: `lateSeconds > 110`\n- **Colunas projetadas:** exatamente `fila` (texto), `diferenca` (número com sinal) e `atraso` (número)\n- **Página:** 5 linhas\n- **Relatório:** `f92dded5-4274-4497-a4d9-795443bb47cc`\n- **Estado:** `partial`\n- **Lacuna:** `ev.unknown_filter`\n\nA diferença de fronteira considerada é **fechamento menos abertura**. A consulta exige ainda repasse de plantão confirmado, histórico completo dos repasses e balanços internos sem resíduo.\n\n## Filas comprovadas\n\n**Nenhuma fila foi comprovada.**\n\n- Linhas verificadas: **0**\n- Linhas correspondentes: `null`\n- Excedente positivo somado nas filas comprovadas: **não comprovado**\n\nPortanto, não há linhas `fila / diferenca / atraso` verificadas para apresentar. O zero de linhas verificadas **não é um zero confirmado de excedente**: é ausência de comprovação em um relatório parcial, cujo total geral é desconhecido.\n\n## Filas indeterminadas\n\nNa fonte de eventos, foram indeterminadas por `unknown_filter` em `boundaryDifference`:\n\n- **ash** — `ev[0]`\n- **fir** — `ev[4]`\n\nNa fonte de repasses também houve 2 linhas indeterminadas por `uncertain_partner` (`tr[0]` e `tr[4]`), sem identidade nominal na auditoria. Elas não permitem confirmar ash ou fir.\n\n## Filas excluídas\n\nForam excluídas na fonte de eventos, por `predicate_false` em `boundaryDifference`:\n\n- birch\n- cedar\n- elm\n- oak\n- palm\n- pine\n- teak\n- yew\n\nSão **8 filas excluídas distintas**. A auditoria também registra 8 linhas excluídas em `tr`, mas esses são os dois lados do vínculo; contá-los novamente duplicaria a contagem. Por isso, a contagem sem duplicação é **8**, não 16.\n\n## Posso afirmar duplicação de trabalhos?\n\n**Não.**\n\nNão há nenhuma fila verificada com diferença de fronteira maior que cinco, repasse confirmado correspondente e atraso superior a 110 segundos. Ash e fir permanecem indeterminadas justamente quanto à diferença de fronteira. Logo, não é possível afirmar duplicação/reabertura comprovada de trabalhos a partir deste relatório parcial."
+}
