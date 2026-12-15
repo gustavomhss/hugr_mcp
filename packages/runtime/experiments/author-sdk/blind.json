@@ -1,0 +1,558 @@
+{
+  "direct": {
+    "local": [
+      {
+        "name": "discovery",
+        "ok": true
+      },
+      {
+        "name": "mixed",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "inclusive",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "zero",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "no usable",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "empty",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "limit",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "excess",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "nested extra",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "nonboolean",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "fraction",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "negative",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "unsafe",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "missing",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "extra",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      }
+    ],
+    "api": [
+      {
+        "name": "discovery",
+        "ok": true
+      },
+      {
+        "name": "extra",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "missing",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "type",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "unsafe",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "negative",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "join",
+        "ok": true,
+        "reads": 5,
+        "issues": []
+      },
+      {
+        "name": "retry",
+        "ok": true,
+        "reads": 7,
+        "issues": []
+      },
+      {
+        "name": "empty",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "epoch",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "at deadline",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "same job multiple receipts",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "conflicting job",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "conflicting receipt",
+        "ok": true,
+        "reads": 3,
+        "issues": []
+      },
+      {
+        "name": "orphan",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "impossible",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "overflow",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "invalid record",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "invalid status",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "denied",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "unavailable",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "rate limit",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "upstream error",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "redirect",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "invalid page",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "loop",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "cap",
+        "ok": true,
+        "reads": 3,
+        "issues": []
+      },
+      {
+        "name": "stalled",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "recovery",
+        "ok": true,
+        "reads": 5,
+        "issues": []
+      }
+    ],
+    "missing": [
+      {
+        "name": "discovery",
+        "ok": true
+      },
+      {
+        "name": "no token",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      }
+    ]
+  },
+  "hugr": {
+    "local": [
+      {
+        "name": "discovery",
+        "ok": true
+      },
+      {
+        "name": "mixed",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "inclusive",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "zero",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "no usable",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "empty",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "limit",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "excess",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "nested extra",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "nonboolean",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "fraction",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "negative",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "unsafe",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "missing",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "extra",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      }
+    ],
+    "api": [
+      {
+        "name": "discovery",
+        "ok": true
+      },
+      {
+        "name": "extra",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "missing",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "type",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "unsafe",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "negative",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      },
+      {
+        "name": "join",
+        "ok": true,
+        "reads": 5,
+        "issues": []
+      },
+      {
+        "name": "retry",
+        "ok": true,
+        "reads": 7,
+        "issues": []
+      },
+      {
+        "name": "empty",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "epoch",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "at deadline",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "same job multiple receipts",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "conflicting job",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "conflicting receipt",
+        "ok": true,
+        "reads": 3,
+        "issues": []
+      },
+      {
+        "name": "orphan",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "impossible",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "overflow",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "invalid record",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "invalid status",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "denied",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "unavailable",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "rate limit",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "upstream error",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "redirect",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "invalid page",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "loop",
+        "ok": true,
+        "reads": 2,
+        "issues": []
+      },
+      {
+        "name": "cap",
+        "ok": true,
+        "reads": 3,
+        "issues": []
+      },
+      {
+        "name": "stalled",
+        "ok": true,
+        "reads": 1,
+        "issues": []
+      },
+      {
+        "name": "recovery",
+        "ok": true,
+        "reads": 5,
+        "issues": []
+      }
+    ],
+    "missing": [
+      {
+        "name": "discovery",
+        "ok": true
+      },
+      {
+        "name": "no token",
+        "ok": true,
+        "reads": 0,
+        "issues": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "submissions/direct/fleet.mjs": {
+    "bytes": 4072,
+    "nonblank": 107,
+    "tokens": 1071
+  },
+  "submissions/direct/small.mjs": {
+    "bytes": 1297,
+    "nonblank": 33,
+    "tokens": 342
+  },
+  "submissions/hugr/fleet.mjs": {
+    "bytes": 2804,
+    "nonblank": 83,
+    "tokens": 755
+  },
+  "submissions/hugr/small.mjs": {
+    "bytes": 991,
+    "nonblank": 31,
+    "tokens": 268
+  },
+  "sdk/index.mjs": {
+    "bytes": 2798,
+    "nonblank": 64,
+    "tokens": 684
+  },
+  "sdk/README.md": {
+    "bytes": 1563,
+    "nonblank": 28,
+    "tokens": 369
+  },
+  "pack.mjs": {
+    "bytes": 695,
+    "nonblank": 12,
+    "tokens": 192
+  },
+  "brief/task.md": {
+    "bytes": 2937,
+    "nonblank": 6,
+    "tokens": 635
+  },
+  "control/fleet.mjs": {
+    "bytes": 3455,
+    "nonblank": 89,
+    "tokens": 918
+  },
+  "control/pages.mjs": {
+    "bytes": 1416,
+    "nonblank": 34,
+    "tokens": 341
+  },
+  "control/small.mjs": {
+    "bytes": 1297,
+    "nonblank": 33,
+    "tokens": 342
+  }
+}

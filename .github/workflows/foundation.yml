@@ -44,6 +44,12 @@ jobs:
       - run: pnpm test:kernel
       - run: pnpm test:shared
       - run: pnpm test:shared:upstream
+      - name: Replay standalone MCP authoring study in clean npm consumers
+        working-directory: packages/runtime/experiments/author-sdk
+        run: |
+          dest="$(mktemp -d)"
+          node install.mjs "$dest"
+          node trial.mjs "$dest"
   workspace:
     name: Workspace / ${{ matrix.workspace }}
     needs: plan

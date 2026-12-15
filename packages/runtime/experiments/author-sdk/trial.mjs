@@ -3,7 +3,7 @@ import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js'
 import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {join,resolve} from 'node:path'
-import {writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {isDeepStrictEqual as same} from 'node:util'
 import {small,fleet,input} from './cases.mjs'
 
@@ -101,7 +101,7 @@ async function run(arm,file,env,cases) {
 
 const report={}
 try {
-  for (const arm of ['direct','hugr']) {
+  for (const arm of ['direct','hugr','helper']) {
     const local = await run(arm,'small',{},small.map(([name,args,answer])=>({name,args,answer,noIO:true})))
     const api = await run(arm,'fleet',config,fleet)
     const missing = await run(arm,'fleet',{...config,TOKEN:''},[{name:'no token',noIO:true}])
@@ -112,6 +112,11 @@ try {
     }
   }
   writeFileSync(join(root,'results.json'),JSON.stringify(report,null,2)+'\n')
+  const {direct,hugr,helper}=report
+  const frozen=JSON.parse(readFileSync(new URL('blind.json',import.meta.url)))
+  if (!same({direct,hugr},frozen) || !same(helper,direct) ||
+      Object.values(report).some(groups=>Object.values(groups).flat().some(r=>!r.ok)))
+    throw Error('MCP authoring replay mismatch')
 } finally {
   service.close()
   service.closeAllConnections()

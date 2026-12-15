@@ -1,3 +1,4 @@
+import {control} from './control.mjs'
 import {execFileSync} from 'node:child_process'
 import {copyFileSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
@@ -8,7 +9,9 @@ const root = resolve(process.argv[2])
 const npm = (cwd, ...args) => execFileSync('npm', [...args, '--ignore-scripts', '--no-fund', '--no-audit'], {cwd, stdio:'inherit'})
 const sdk = join(root,'sdk')
 execFileSync(process.execPath, [join(repo,'pack.mjs'),sdk], {stdio:'inherit'})
-for (const arm of ['direct','hugr']) {
+const adapter = join(root,'control')
+control(adapter)
+for (const arm of ['direct','hugr','helper']) {
   const location = join(root,arm)
   mkdirSync(location)
   // Install locked production dependencies into a fresh root. No links back
@@ -25,7 +28,10 @@ for (const arm of ['direct','hugr']) {
     extra.push(join(sdk,'hugr-author-preview-0.0.0-trial.tgz'))
   }
   writeFileSync(join(dir,'package.json'),JSON.stringify({name:'sample-servers',version:'1.0.0',private:true,type:'module',dependencies}))
-  for (const file of ['small.mjs','fleet.mjs']) copyFileSync(join(repo,'submissions',arm,file),join(dir,file))
+  const files = ['small.mjs','fleet.mjs']
+  if (arm==='helper') files.push('pages.mjs')
+  const source = arm==='helper' ? adapter : join(repo,'submissions',arm)
+  for (const file of files) copyFileSync(join(source,file),join(dir,file))
   npm(dir, 'pack','--silent')
   npm(location,'install','--offline','--no-save',join(dir,'sample-servers-1.0.0.tgz'),...extra)
   npm(location,'ls','--omit=dev','@modelcontextprotocol/sdk','zod','sample-servers','--depth=1')
