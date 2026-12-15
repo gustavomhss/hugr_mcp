@@ -108,6 +108,8 @@ HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR accou
 
 ## Explore and contribute
 
+- [Try the Smart Query skills](docs/investigation-pilot/yaml.md#agent-skills) in the source pilot. Ask your agent to build a reusable query or run a saved plan with a different threshold. The published 1.4 CLI remains unchanged.
+
 - [Build a Smart Query in Studio or JSON](docs/smart-queries/README.md) — an offline recipe library, synthetic replay, a [local provider form](docs/smart-queries/README.md#run-studio-with-local-providers) and [opt-in API collection for all eight templates](docs/smart-queries/live-sources.md).
 - [Revenue Smart Queries](docs/smart-queries/01-revenue/IMPLEMENTATION.md) — four opt-in Stripe investigations with simulated provider tests.
 - [Performance & Availability Smart Queries](docs/smart-queries/02-performance/IMPLEMENTATION.md) — four checkout-only candidates for bounded availability, robust latency review, sustained recovery and queue growth. Qualified with synthetic evidence and simulated AWS reads; not included in the published v1.4.0 package.

@@ -110,6 +110,16 @@ jobs:
         shell: bash
         run: node packages/runtime/test/install-smoke.mjs --compiled | tee "$RUNNER_TEMP/compiled.json"
       - run: node packages/runtime/test/compiled-check.mjs "$RUNNER_TEMP/source.json" "$RUNNER_TEMP/compiled.json"
+      - name: Package source pilot skills
+        run: |
+          node scripts/package-skills.mjs "$RUNNER_TEMP/hugr-skills"
+          cd "$RUNNER_TEMP/hugr-skills"
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hugr-smart-query-skills-${{ github.sha }}
+          path: ${{ runner.temp }}/hugr-skills/
+          if-no-files-found: error
   distribution:
     name: Standalone distribution artifact
     runs-on: ubuntu-latest

@@ -74,3 +74,24 @@ node --import tsx ../../benchmarks/investigation-pilot/saved-trial.mjs
 **Run.** The second command gives the [execution skill](../../skills/hugr-run-query/SKILL.md) and the two real MCP tool descriptors to the model. The SDK client relays arguments and results. The server uses the documented synthetic build example with a page size of one and an install duration of 35 seconds. The two qualifying stages slowed by 50 and 15 seconds. The project growth of 30 bytes appears twice. No stage exceeded 50 seconds. The first trial returned the right answer but fetched an extra empty page, failing the four-call check. After clarifying when the summary suffices, the next trial used two summaries and two pages, returning the same correct answer. The score and call budget stayed fixed.
 
 CI replays the recorded actions without model access, using fresh report IDs and cursors. It also runs the guide's YAML on the unchanged build host. These trials do not measure automatic skill selection, live provider compatibility or success on unrelated questions.
+
+## Selection and saved-plan transfer
+
+**Which skill fits?** Muse Ember 1.1 chose among the two real frontmatter descriptions, a single diagnostic and no HuGR action. Each synthetic English or Portuguese prompt started a fresh session. The model saw four named functions and had to choose exactly one without arguments. The first run scored 11/12. We clarified that execution requires a saved plan. The repeat scored 11/12 on the same questions and 4/4 on additional questions. In both runs the model chose the execution guide for a direct English Stripe refund request. It chose the direct diagnostic for a similar Portuguese request. This measures a constrained choice with Muse. Native Codex discovery and downstream execution after selection remain untested.
+
+**Does the guide change the answer?** A separate paired test supplied the same MCP descriptors with and without the execution guide. We reused the earlier saved rollout composition with a one-row page size and changed the synthetic inputs. Each session made three simulated Sentry reads. Vercel and Cloudflare used local records. The model had to report two routes and one monitor duration, distinguish an incomplete manifest from a known empty result, and avoid unnecessary pages.
+
+| Three requests | Correct answers | Exact call sequences | MCP calls | Total inference tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Without guide | 2/3 | 1/3 | 7 | 17,371 |
+| Original guide | 3/3 | 2/3 | 6 | 19,360 |
+| Revised guide | 3/3 | 3/3 | 5 | 16,593 |
+
+Without guidance, the model counted the same two-minute monitor interruption on each route and reported four minutes. Both guided runs reported two minutes. The first guide still led to a page request after a withheld count. We clarified when to stop. On the same cases the revised guide stopped at the summary for both zero and null and preserved the gap code for the latter. All arms used the same answer and call criteria. The repeat is a development result on known examples. The small sample cannot establish general savings.
+
+[Recorded choices, calls, skill hashes and usage](routing-receipts.json) include the failures. Run from `packages/runtime` using the optional free-only OpenRouter setup above. The commands below use the current guides. The transfer command runs both arms. Selection costs are separate from execution. CI checks the packaging and replays the evidence offline with new server-issued IDs.
+
+```sh
+node --import tsx ../../benchmarks/investigation-pilot/routing-trial.mjs
+node --import tsx ../../benchmarks/investigation-pilot/transfer-trial.mjs
+```

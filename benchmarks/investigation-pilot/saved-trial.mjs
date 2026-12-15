@@ -1,5 +1,5 @@
 // Exercise the run skill with actual MCP descriptors and ephemeral pages.
-// Only the synthetic build fixture and the documented query are available.
+// All scenarios use synthetic fixtures and fixed queries.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -23,8 +23,13 @@ export async function runSaved(request) {
   const stages=host.sources.find(s=>s.id==='vercel/build_cache_health').options.records.at(-1).stages;
   stages.find(s=>s.stage==='install').seconds=35;
   query.limit=1;
-  const saved=preparePilot(host,query).save();
-  const session=preparePilot(host,saved).open();
+  return evaluateSaved(request,{host,query,task,
+    expected:{stages:{compile:50,install:15},projectGrowthBytes:30,above50:0,synthetic:true},
+    path:[{seconds:5,matched:2},{returned:1,more:true},{returned:1,more:false},{seconds:50,matched:0}]});
+}
+export async function evaluateSaved(request,{host,query,task,expected,path,reads=0,deps,withSkill=true}) {
+  const saved=preparePilot(host,query,reads,deps).save();
+  const session=preparePilot(host,saved,reads,deps).open();
   const server=createLocalServer(session.tools);
   const client=new Client({name:'saved-trial',version:'1'});
   const [local,remote]=InMemoryTransport.createLinkedPair();
@@ -35,7 +40,8 @@ export async function runSaved(request) {
     const tools=listing.tools.map(({name,description,inputSchema})=>({
       type:'function',function:{name,description,parameters:inputSchema},
     }));
-    const messages=[{role:'user',content:task+'\nUsage skill\n'+read('../../skills/hugr-run-query/SKILL.md')}];
+    const guide=withSkill?'\nUsage skill\n'+read('../../skills/hugr-run-query/SKILL.md'):'';
+    const messages=[{role:'user',content:task+guide}];
     const calls=[];
     for (let turn=0;turn<6;turn++) {
       const {message,done_reason}=await request(messages,tools);
@@ -43,9 +49,8 @@ export async function runSaved(request) {
       if (!message.tool_calls.length) {
         let answer;
         try { answer=JSON.parse(message.content); } catch { return {calls,pass:false,reason:'format'}; }
-        const correct=same(answer,{stages:{compile:50,install:15},projectGrowthBytes:30,above50:0,synthetic:true});
-        const verified=same(calls,[{seconds:5,matched:2},{returned:1,more:true},
-          {returned:1,more:false},{seconds:50,matched:0}]);
+        const correct=same(answer,expected);
+        const verified=same(calls,path);
         return {calls,answer,correct,verified,pass:correct && verified};
       }
       const {name,arguments:args}=message.tool_calls[0].function;
@@ -53,7 +58,7 @@ export async function runSaved(request) {
       const reply=await client.callTool({name,arguments:args});
       if (reply.isError) return {calls,pass:false,reason:'invalid_call'};
       const f=reply.structuredContent.findings;
-      calls.push(name==='smart_query_saved'?{seconds:args.seconds,matched:f.matchedRows}:
+      calls.push(name==='smart_query_saved'?{...args,matched:f.matchedRows}:
         {returned:f.returned,more:f.next!==null});
       messages.push(message,{role:'tool',tool_name:name,content:JSON.stringify(reply.structuredContent)});
     }

@@ -8,7 +8,11 @@ Use [catalog composition](compose.md) to filter and join diagnostic answers from
 
 Use [`$hugr-compose-query`](../../skills/hugr-compose-query/SKILL.md) to turn a question into a validated declaration. Use [`$hugr-run-query`](../../skills/hugr-run-query/SKILL.md) to run a saved query and interpret the evidence. Each folder contains standalone instructions and a separate reference for the source CLI. Only the execution skill is needed for an attached MCP server serving a saved plan.
 
-For Codex, copy either skill directory from the repository root into your skills directory. The following installs both and leaves existing copies alone.
+If one diagnostic answers the question, call it directly. When the choice matters, name the skill explicitly. [Selection trials](../../benchmarks/investigation-pilot/AUTHORING.md#selection-and-saved-plan-transfer) include a direct refund request that the model misclassified.
+
+Start at the repository root, or download the **hugr-smart-query-skills** artifact for the matching Foundation run on GitHub Actions. The artifact name ends in the checkout SHA. It contains both guides, their references, UI metadata, the MIT license and SHA-256 checksums. After extracting it, run `shasum -a 256 -c SHA256SUMS` from the directory containing `skills/` and check that all seven files pass.
+
+To build the same directory locally, run `node scripts/package-skills.mjs ./hugr-skills` with an unused output path. For Codex, run these commands from the checkout or extracted directory. They install both skills and leave existing copies alone.
 
 ```sh
 dest="${CODEX_HOME:-$HOME/.codex}/skills"

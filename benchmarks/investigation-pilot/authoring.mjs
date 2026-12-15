@@ -45,7 +45,7 @@ export function inspect(ids,contracts=false) {
 const data=[['basket',5,2,true,4],['offers',8,3,true,4],['billing',3,3,true,4],
   ['gift',7,1,true,4],['login',9,4,false,4],['search',10,1,true,1]];
 
-function fixture(change) {
+export function fixture(change) {
   const rows=structuredClone(data);
   if (change==='shift') {
     rows[0][1]=3;

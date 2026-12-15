@@ -1,0 +1,937 @@
+{
+  "initial": {
+    "skillSha256": "395c74d2a3b788d3e1fd0c4bc2ae4bee81255a94c2c2de1744b0b35d46c6264a",
+    "routes": [
+      {
+        "id": "scope",
+        "selected": "hugr-compose-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 285,
+          "inputTokens": 710,
+          "outputTokens": 395,
+          "elapsedMs": 3087,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "refund",
+        "selected": "hugr-run-query",
+        "pass": false,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 343,
+          "inputTokens": 696,
+          "outputTokens": 412,
+          "elapsedMs": 2973,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "gap",
+        "selected": "hugr-run-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 182,
+          "inputTokens": 714,
+          "outputTokens": 255,
+          "elapsedMs": 1894,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "sql",
+        "selected": "neither",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 251,
+          "inputTokens": 695,
+          "outputTokens": 310,
+          "elapsedMs": 2033,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "change",
+        "selected": "hugr-compose-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 280,
+          "inputTokens": 704,
+          "outputTokens": 365,
+          "elapsedMs": 2165,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "single",
+        "selected": "direct",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 246,
+          "inputTokens": 707,
+          "outputTokens": 303,
+          "elapsedMs": 2633,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "rows",
+        "selected": "hugr-run-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 132,
+          "inputTokens": 710,
+          "outputTokens": 208,
+          "elapsedMs": 1497,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "edit",
+        "selected": "neither",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 217,
+          "inputTokens": 699,
+          "outputTokens": 279,
+          "elapsedMs": 2206,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "threshold",
+        "selected": "hugr-run-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 189,
+          "inputTokens": 709,
+          "outputTokens": 268,
+          "elapsedMs": 2255,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "diagnostic",
+        "selected": "direct",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 181,
+          "inputTokens": 696,
+          "outputTokens": 238,
+          "elapsedMs": 1741,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "translate",
+        "selected": "neither",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 232,
+          "inputTokens": 693,
+          "outputTokens": 289,
+          "elapsedMs": 2276,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "policy",
+        "selected": "hugr-compose-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 232,
+          "inputTokens": 708,
+          "outputTokens": 311,
+          "elapsedMs": 1920,
+          "finish": "stop"
+        }
+      }
+    ],
+    "transfer": [
+      {
+        "id": "rows",
+        "withSkill": false,
+        "calls": [
+          {
+            "sampleFloor": 6,
+            "matched": 2
+          },
+          {
+            "returned": 1,
+            "more": true
+          },
+          {
+            "returned": 1,
+            "more": false
+          }
+        ],
+        "answer": {
+          "samples": {
+            "gift": 7,
+            "login": 9
+          },
+          "monitorMinutes": 4
+        },
+        "correct": false,
+        "verified": true,
+        "pass": false,
+        "reads": 3,
+        "usage": [
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 81,
+            "inputTokens": 794,
+            "outputTokens": 163,
+            "elapsedMs": 7734,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 5,
+            "inputTokens": 1562,
+            "outputTokens": 112,
+            "elapsedMs": 1986,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 27,
+            "inputTokens": 1839,
+            "outputTokens": 176,
+            "elapsedMs": 1881,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 201,
+            "inputTokens": 2149,
+            "outputTokens": 232,
+            "elapsedMs": 2346,
+            "finish": "stop"
+          }
+        ]
+      },
+      {
+        "id": "rows",
+        "withSkill": true,
+        "calls": [
+          {
+            "sampleFloor": 6,
+            "matched": 2
+          },
+          {
+            "returned": 1,
+            "more": true
+          },
+          {
+            "returned": 1,
+            "more": false
+          }
+        ],
+        "answer": {
+          "samples": {
+            "gift": 7,
+            "login": 9
+          },
+          "monitorMinutes": 2
+        },
+        "correct": true,
+        "verified": true,
+        "pass": true,
+        "reads": 3,
+        "usage": [
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 68,
+            "inputTokens": 1319,
+            "outputTokens": 147,
+            "elapsedMs": 1406,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 8,
+            "inputTokens": 2069,
+            "outputTokens": 110,
+            "elapsedMs": 1783,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 3,
+            "inputTokens": 2337,
+            "outputTokens": 118,
+            "elapsedMs": 1781,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 217,
+            "inputTokens": 2587,
+            "outputTokens": 264,
+            "elapsedMs": 2791,
+            "finish": "stop"
+          }
+        ]
+      },
+      {
+        "id": "gap",
+        "withSkill": false,
+        "calls": [
+          {
+            "sampleFloor": 7,
+            "matched": null
+          },
+          {
+            "returned": 0,
+            "more": false
+          }
+        ],
+        "answer": {
+          "count": null,
+          "gaps": [
+            "exp.guard_failed"
+          ]
+        },
+        "correct": true,
+        "verified": false,
+        "pass": false,
+        "reads": 3,
+        "usage": [
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 112,
+            "inputTokens": 797,
+            "outputTokens": 195,
+            "elapsedMs": 1541,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 243,
+            "inputTokens": 1601,
+            "outputTokens": 346,
+            "elapsedMs": 3114,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 56,
+            "inputTokens": 2034,
+            "outputTokens": 79,
+            "elapsedMs": 991,
+            "finish": "stop"
+          }
+        ]
+      },
+      {
+        "id": "gap",
+        "withSkill": true,
+        "calls": [
+          {
+            "sampleFloor": 7,
+            "matched": null
+          },
+          {
+            "returned": 0,
+            "more": false
+          }
+        ],
+        "answer": {
+          "count": null,
+          "gaps": [
+            "exp.guard_failed"
+          ]
+        },
+        "correct": true,
+        "verified": false,
+        "pass": false,
+        "reads": 3,
+        "usage": [
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 93,
+            "inputTokens": 1322,
+            "outputTokens": 173,
+            "elapsedMs": 1312,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 321,
+            "inputTokens": 2103,
+            "outputTokens": 442,
+            "elapsedMs": 3626,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 23,
+            "inputTokens": 2612,
+            "outputTokens": 46,
+            "elapsedMs": 828,
+            "finish": "stop"
+          }
+        ]
+      },
+      {
+        "id": "empty",
+        "withSkill": false,
+        "calls": [
+          {
+            "sampleFloor": 9,
+            "matched": 0
+          },
+          {
+            "returned": 0,
+            "more": false
+          }
+        ],
+        "answer": {
+          "count": 0,
+          "gaps": []
+        },
+        "correct": true,
+        "verified": false,
+        "pass": false,
+        "reads": 3,
+        "usage": [
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 116,
+            "inputTokens": 797,
+            "outputTokens": 199,
+            "elapsedMs": 1980,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 64,
+            "inputTokens": 1596,
+            "outputTokens": 162,
+            "elapsedMs": 2220,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 636,
+            "inputTokens": 1844,
+            "outputTokens": 694,
+            "elapsedMs": 6317,
+            "finish": "stop"
+          }
+        ]
+      },
+      {
+        "id": "empty",
+        "withSkill": true,
+        "calls": [
+          {
+            "sampleFloor": 9,
+            "matched": 0
+          }
+        ],
+        "answer": {
+          "count": 0,
+          "gaps": []
+        },
+        "correct": true,
+        "verified": true,
+        "pass": true,
+        "reads": 3,
+        "usage": [
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 105,
+            "inputTokens": 1322,
+            "outputTokens": 185,
+            "elapsedMs": 1605,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 76,
+            "inputTokens": 2107,
+            "outputTokens": 97,
+            "elapsedMs": 1178,
+            "finish": "stop"
+          }
+        ]
+      }
+    ]
+  },
+  "revised": {
+    "skillSha256": "ce0f972afa152643e8a1578785076d11ea07caa19e791a9553d6bbbccb43aba3",
+    "routes": [
+      {
+        "id": "scope",
+        "selected": "hugr-compose-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 180,
+          "inputTokens": 722,
+          "outputTokens": 252,
+          "elapsedMs": 1872,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "refund",
+        "selected": "hugr-run-query",
+        "pass": false,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 246,
+          "inputTokens": 708,
+          "outputTokens": 315,
+          "elapsedMs": 2108,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "gap",
+        "selected": "hugr-run-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 218,
+          "inputTokens": 726,
+          "outputTokens": 290,
+          "elapsedMs": 1872,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "sql",
+        "selected": "neither",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 244,
+          "inputTokens": 707,
+          "outputTokens": 306,
+          "elapsedMs": 2350,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "change",
+        "selected": "hugr-compose-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 261,
+          "inputTokens": 716,
+          "outputTokens": 337,
+          "elapsedMs": 2046,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "single",
+        "selected": "direct",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 248,
+          "inputTokens": 719,
+          "outputTokens": 332,
+          "elapsedMs": 2480,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "rows",
+        "selected": "hugr-run-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 150,
+          "inputTokens": 722,
+          "outputTokens": 217,
+          "elapsedMs": 1550,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "edit",
+        "selected": "neither",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 232,
+          "inputTokens": 711,
+          "outputTokens": 290,
+          "elapsedMs": 2191,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "threshold",
+        "selected": "hugr-run-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 211,
+          "inputTokens": 721,
+          "outputTokens": 279,
+          "elapsedMs": 3082,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "diagnostic",
+        "selected": "direct",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 374,
+          "inputTokens": 708,
+          "outputTokens": 452,
+          "elapsedMs": 2768,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "translate",
+        "selected": "neither",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 215,
+          "inputTokens": 705,
+          "outputTokens": 272,
+          "elapsedMs": 1890,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "policy",
+        "selected": "hugr-compose-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 238,
+          "inputTokens": 720,
+          "outputTokens": 317,
+          "elapsedMs": 2163,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "edit-existing",
+        "selected": "hugr-compose-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 282,
+          "inputTokens": 715,
+          "outputTokens": 360,
+          "elapsedMs": 2179,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "continue",
+        "selected": "hugr-run-query",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 206,
+          "inputTokens": 711,
+          "outputTokens": 272,
+          "elapsedMs": 3053,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "charge",
+        "selected": "direct",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 202,
+          "inputTokens": 705,
+          "outputTokens": 258,
+          "elapsedMs": 1969,
+          "finish": "stop"
+        }
+      },
+      {
+        "id": "definition",
+        "selected": "neither",
+        "pass": true,
+        "usage": {
+          "provider": "Meta",
+          "model": "meta/muse-ember-1.1:free",
+          "cost": 0,
+          "reasoningTokens": 208,
+          "inputTokens": 700,
+          "outputTokens": 267,
+          "elapsedMs": 3213,
+          "finish": "stop"
+        }
+      }
+    ],
+    "transfer": [
+      {
+        "id": "rows",
+        "withSkill": true,
+        "calls": [
+          {
+            "sampleFloor": 6,
+            "matched": 2
+          },
+          {
+            "returned": 1,
+            "more": true
+          },
+          {
+            "returned": 1,
+            "more": false
+          }
+        ],
+        "answer": {
+          "samples": {
+            "gift": 7,
+            "login": 9
+          },
+          "monitorMinutes": 2
+        },
+        "correct": true,
+        "verified": true,
+        "pass": true,
+        "reads": 3,
+        "usage": [
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 68,
+            "inputTokens": 1349,
+            "outputTokens": 153,
+            "elapsedMs": 1571,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 12,
+            "inputTokens": 2104,
+            "outputTokens": 86,
+            "elapsedMs": 1568,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 2,
+            "inputTokens": 2349,
+            "outputTokens": 118,
+            "elapsedMs": 1088,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 235,
+            "inputTokens": 2598,
+            "outputTokens": 266,
+            "elapsedMs": 2434,
+            "finish": "stop"
+          }
+        ]
+      },
+      {
+        "id": "gap",
+        "withSkill": true,
+        "calls": [
+          {
+            "sampleFloor": 7,
+            "matched": null
+          }
+        ],
+        "answer": {
+          "count": null,
+          "gaps": [
+            "exp.guard_failed"
+          ]
+        },
+        "correct": true,
+        "verified": true,
+        "pass": true,
+        "reads": 3,
+        "usage": [
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 105,
+            "inputTokens": 1352,
+            "outputTokens": 185,
+            "elapsedMs": 1876,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 83,
+            "inputTokens": 2149,
+            "outputTokens": 106,
+            "elapsedMs": 1547,
+            "finish": "stop"
+          }
+        ]
+      },
+      {
+        "id": "empty",
+        "withSkill": true,
+        "calls": [
+          {
+            "sampleFloor": 9,
+            "matched": 0
+          }
+        ],
+        "answer": {
+          "count": 0,
+          "gaps": []
+        },
+        "correct": true,
+        "verified": true,
+        "pass": true,
+        "reads": 3,
+        "usage": [
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 104,
+            "inputTokens": 1352,
+            "outputTokens": 184,
+            "elapsedMs": 1440,
+            "finish": "stop"
+          },
+          {
+            "provider": "Meta",
+            "model": "meta/muse-ember-1.1:free",
+            "cost": 0,
+            "reasoningTokens": 84,
+            "inputTokens": 2137,
+            "outputTokens": 105,
+            "elapsedMs": 1228,
+            "finish": "stop"
+          }
+        ]
+      }
+    ]
+  }
+}
