@@ -1,4 +1,5 @@
-import {sources,stages} from './world.mjs';
+import {describeAvailability} from '../../../packages/runtime/providers/pilot/host/availability.mjs';
+import {world,sources,stages} from './world.mjs';
 import {catalogEntry} from '../../../packages/runtime/providers/pilot/catalog/diagnostics.mjs';
 import {describeMeasurements} from '../../../packages/runtime/providers/pilot/catalog/measurements.mjs';
 import {composeGuide} from '../../../packages/runtime/providers/pilot/host/compact.mjs';
@@ -9,9 +10,15 @@ export const fields=(id,i)=>id==='release'?
 export const pageSize=i=>i===4?2:4;
 const money='In the price verifier, wrong_subtotal means the target price is correct but the first regular line differs. differenceMinor = observed minus expected. Only verified dispute links and confirmed replay checks qualify.';
 const drift='In the rehearsal comparison, regressed means a pass turned into a failure without a parameter or criterion change. In the two inventories, changed requires an existing key in both. delta = revised minus baseline bytes.';
-function schema(id){
+function schema(id,i,full){
+  const f=full?{...world(id,i),publishDataModes:true}:null;
   return sources(id).map(source=>{
-    const {fields,measurements}=describeMeasurements(catalogEntry(source));
+    const {fields,measurements,allowedValues,nullableFields,fieldNotes}=describeMeasurements(catalogEntry(source));
+    if(full){
+      const config=f.host.sources.find(s=>s.id===source);
+      const mode=config?{live:config.options.live}:{synthetic:true};
+      return {source,fields,measurements,allowedValues,nullableFields,fieldNotes,...describeAvailability(f,source),mode};
+    }
     return {source,fields,...measurements?{measurements}:{}};
   });
 }
@@ -29,10 +36,12 @@ function rules(id,i){
   return info+' Exija histórico completo de repasses (coverage = complete, estado acknowledged). Se uma pré-condição de cobertura ou moeda falhar, suspenda tudo. Um limiar não atingido produz zero linhas. Nomes de colunas exatos: '+output+'.';
 }
 
-export function authorPrompt(arm,id,i,prior){
+export function authorPrompt(arm,id,i,prior,full=false){
   const common='Gere um artefato reutilizável para dados sintéticos. Sem exemplos resolvidos. Preserve provedores intercambiáveis pelos IDs de medição. '+
-    rules(id,i)+'\n'+(id==='release'?drift:money)+'\nContratos de leitura. Campos com [] indicam arrays no objeto de resposta. '+JSON.stringify(schema(id));
-  const sqlike='Devolva só a declaração YAML ou JSON HuGR, operation compose. Use os IDs de source exatamente. output.pageSize = '+pageSize(i)+'. Não declare inputs. Valores escalares de contexto ficam sem on. where filtra, require suspende o relatório se falso. '+JSON.stringify(composeGuide);
+    rules(id,i)+'\n'+(id==='release'?drift:money)+'\nContratos de leitura. Campos com [] indicam arrays no objeto de resposta. '+JSON.stringify(schema(id,i,full))+
+    (full?'\nUse somente as condições pedidas. Respeite allowedValues e unavailableFields. mode descreve os dados vinculados, inclusive em simulação. A ausência de um campo opcional não exigido não suspende o relatório.':'');
+  const sqlike='Devolva só a declaração YAML ou JSON HuGR, operation compose. Use os IDs de source exatamente. output.pageSize = '+pageSize(i)+'. Não declare inputs. Valores escalares de contexto ficam sem on. where filtra, require suspende o relatório se falso. '+(full?'Formato do arquivo, direto na raiz: '+JSON.stringify(composeGuide.declaration)+'\n'+
+    composeGuide.rules.join(' ')+' Paths in on, where and require are local to the source. Use the alias prefix only in select.':JSON.stringify(composeGuide));
   const js='Devolva só uma expressão função JavaScript síncrona (data) => { ... }. data[source] é o objeto de resposta normalizado de cada contrato (exemplo genérico data["id"].rows). Retorne o array de objetos, [] se vazio ou null quando suspenso. Não use bibliotecas, async, APIs do host ou markdown. A paginação de '+pageSize(i)+' linhas é externa.';
   return common+'\n'+(arm==='hugr'?sqlike:js)+'\nEtapa '+stages[i]+(prior?'\nAtualize o artefato anterior e forneça a versão completa.\n'+prior:'');
 }

@@ -11,11 +11,11 @@ const arms=['hugr','js'];
 export function repair(prompt,last){
   return prompt+'\nA tentativa abaixo foi rejeitada. Corrija uma vez e responda com o artefato inteiro.\n'+last.text+'\nErro: '+last.error;
 }
-export async function phase(arm,id,i,prior,ask){
+export async function phase(arm,id,i,prior,ask,full=false){
   const r={arm,id,stage:stages[i],prior:prior?.digest??null,attempts:[]};
   let current=prior,result;
   if(change(i)){
-    const prompt=authorPrompt(arm,id,i,prior?.text);
+    const prompt=authorPrompt(arm,id,i,prior?.text,full);
     for(let n=0;n<2;n++){
       const attempt=await ask(n?repair(prompt,r.attempts[0]):prompt);
       r.attempts.push(attempt);
@@ -60,7 +60,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
         writeFileSync(path,JSON.stringify({inProgress:calls},null,2)+'\n');
         return turn;
       };
-      const {current,r}=await phase(arm,id,i,previous.get(key),ask);
+      const {current,r}=await phase(arm,id,i,previous.get(key),ask,process.argv[3]==='--full');
       previous.set(key,current);
       writeFileSync(path,JSON.stringify(r,null,2)+'\n');
       console.log(arm,id,stage,r.attempts.length,r.result?.output.status??r.error??'invalid');
