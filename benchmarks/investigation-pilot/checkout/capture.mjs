@@ -37,8 +37,9 @@ async function collect(directory,stripe) {
   } finally { await client.close(); }
 }
 const multi=process.argv[3]==="stores";
-for(const id of multi?stores:ids) {
-  const data=vendorData(multi?tenant(id):sample(id));
+const scale=process.argv[3]==="library"?await import('../scale-library/batch.mjs'):null;
+for(const id of scale?scale.batches:multi?stores:ids) {
+  const data=vendorData(scale?scale.batch(id):multi?tenant(id):sample(id));
   const directory=mkdtempSync(join(tmpdir(),'checkout-'));
   try {
     writeFileSync(join(directory,'input.json'),JSON.stringify(data));

@@ -256,16 +256,20 @@ function authoring(scopes,guides,{historical=false,compact=false,review=false,re
 
 // One trusted, local collection of saved compositions. Never accept a path,
 // provider preference or plan from the caller. Revalidate on open, before I/O.
-export function savedLibrary({host,reads,deps,expectedOutput,expectedComparisons},plans,{completion=true,review=false,verifySelection=review}={}) {
+export function savedLibrary(config,plans,options={}) {
+  return librarySession(config,plans,options,'compose');
+}
+
+function librarySession({host,reads,deps,expectedOutput,expectedComparisons},plans,{completion=true,review=false,verifySelection=review},operation) {
   const {tools,add}=registry();
   const available=new Map();
   for(const plan of plans) {
-    if(plan?.intent?.operation!=='compose'||!(/^[a-f0-9]{64}$/).test(plan.digest))
+    if(plan?.intent?.operation!==operation||!(/^[a-f0-9]{64}$/).test(plan.digest))
       throw TypeError('invalid_saved_plan');
     available.set(plan.digest,structuredClone(plan));
   }
   let accepted,selected,blocked,closed=false;
-  add('list_saved','List saved queries by digest, source contracts, input definitions and projected columns.',{},()=>({
+  if(operation==='compose')add('list_saved','List saved queries by digest, source contracts, input definitions and projected columns.',{},()=>({
     queries:(selected?[selected]:[...available.keys()].sort()).map(digest=>{
       const {from,select,inputs}=available.get(digest).intent;
       const item={digest,sources:[...new Set(from.map(s=>s.source))],inputs:inputs??{},columns:Object.keys(select)};
@@ -305,7 +309,9 @@ export function savedLibrary({host,reads,deps,expectedOutput,expectedComparisons
         }
         for(const checks of [expectedComparisons,verifySelection?expect:undefined]){
           if(checks===undefined)continue;
-          const issue=checkIntent(prepared.save(),checks);
+          const issue=operation==='correlate'?
+            (Array.isArray(checks)&&checks.length===0?undefined:{error:'unexpected_expectation'}):
+            checkIntent(prepared.save(),checks);
           if(issue){
             blocked.issues=[{reason:issue.error}];
             return structuredClone(blocked);
@@ -327,7 +333,8 @@ export function savedLibrary({host,reads,deps,expectedOutput,expectedComparisons
 // The same reviewed library owns the prepared session and read budget.
 export function savedWorkspace(config,plans) {
   const copies=Array.from(plans,p=>structuredClone(p));
-  const library=savedLibrary(config,copies,{review:true});
+  const operation=copies[0]?.intent?.operation==='correlate'?'correlate':'compose';
+  const library=librarySession(config,copies,{review:true},operation);
   const {tools,add}=registry();
   const close=registerSaved(add,library,copies);
   return {tools,close,get selected(){return library.accepted?.saved.digest;}};

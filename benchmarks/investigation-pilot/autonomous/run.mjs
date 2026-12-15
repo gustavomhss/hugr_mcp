@@ -30,7 +30,7 @@ export async function conversation(question,{request,usage},checkpoint,session) 
       messages.push(message);
       for(const {function:{name,arguments:args}} of message.tool_calls) {
         const data=await call(name,args);
-        const show=name==='run_saved'||name==='next_saved'||name==='find_saved'||name==='smart_query_saved'||name==='smart_query_page'||name==='smart_query_audit'||name==='save_query'||name==='revise_query'||name==='confirm_query'||name==='preview_query'||data.error;
+        const show=name==='run_script'||name==='run_saved'||name==='next_saved'||name==='find_saved'||name==='smart_query_saved'||name==='smart_query_page'||name==='smart_query_audit'||name==='save_query'||name==='revise_query'||name==='confirm_query'||name==='preview_query'||data.error;
         step.calls.push({name,args,...show?{data}:{sha256:hash(data)}});
         messages.push({role:'tool',tool_name:name,content:JSON.stringify(data)});
       }

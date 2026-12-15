@@ -1,4 +1,6 @@
 import {z} from 'zod';
+import {bindPilot} from './index.mjs';
+import {queryStreams,sourcesFor} from '../catalog/relations.mjs';
 import {expectations,reviewIntent} from './review.mjs';
 import {compileProjection} from '../planner/compose.mjs';
 
@@ -12,13 +14,24 @@ function describe({digest,intent}){
     filters:filters.map(f=>f.kind+' '+(f.meaning?f.meaning+' ('+f.unit+')':f.test))};
 }
 
+// Validate against the public contracts before advertising a card. The
+// selected plan is checked again on the actual binding before collection.
+function orderedCard(plan){
+  const {by,sequence,outcome,groupBy,output}=plan.intent;
+  const streams=queryStreams(plan.intent);
+  const host=bindPilot({selected:sourcesFor(by,streams),deferred:true,entity:by,streams});
+  if(host.reuse(plan).status!=='ready')throw TypeError('invalid_saved_plan');
+  return {by,sequence,outcome,groupBy,columns:output.fields??[],view:output.view,
+    sources:plan.capabilities.map(({source})=>({source})),...output.limit?{pageSize:output.limit}:{}};
+}
+
 export function registerSaved(add,library,plans){
+  const ordered=plans[0]?.intent.operation==='correlate';
   const byDigest=new Map(plans.map(p=>[p.digest,p]));
   const cards=new Map(),columns=new Set(),sources=new Set();
   for(const digest of [...byDigest.keys()].sort()){
     const plan=byDigest.get(digest);
-    const {saved}=compileProjection(plan);
-    const card=describe(saved);
+    const card=ordered?orderedCard(plan):describe(compileProjection(plan).saved);
     for(const name of card.columns)columns.add(name);
     for(const {source} of card.sources)sources.add(source);
     cards.set(digest,card);
@@ -39,11 +52,16 @@ export function registerSaved(add,library,plans){
       return failed;
     }finally{busy=false;}
   };
-  add('find_saved','Start here. Filter by ONE distinctive output column or source. If nextOffset is null you have all matches for that filter. Check direction, limits and inputs. Stop if no exact match.',
-    {column:options(columns).optional(),source:options(sources).optional(),offset:z.int().nonnegative().optional()},
-    guard(({column,source,offset=0})=>{
+  add('find_saved',ordered?
+    'Search saved event sequences. Use windows for the ordered list of maximum gaps in seconds after the first event. Check events, outcome, grouping and coverage. No exact match means stop.':
+    'Start here. Filter by ONE distinctive output column or source. If nextOffset is null you have all matches for that filter. Check direction, limits and inputs. Stop if no exact match.',
+    {...ordered?{windows:z.array(z.int().positive()).min(1).max(16).optional(),
+      outcome:options(new Set([...cards.values()].map(c=>c.outcome))).optional()}: {},
+      column:options(columns).optional(),source:options(sources).optional(),offset:z.int().nonnegative().optional()},
+    guard(({column,source,windows,outcome,offset=0})=>{
       const matching=[...cards].filter(([digest,c])=>(!locked||locked===digest)&&
-        (!column||c.columns.includes(column))&&(!source||c.sources.some(s=>s.source===source)));
+        (!windows||(windows.length===c.sequence.length-1&&windows.every((n,i)=>n===c.sequence[i+1].withinSeconds)))&&
+        (!outcome||c.outcome===outcome)&&(!column||c.columns.includes(column))&&(!source||c.sources.some(s=>s.source===source)));
       const queries=matching.slice(offset,offset+5).map(([digest,card])=>{
         seen.add(digest);
         return {digest,...structuredClone(card)};
@@ -58,7 +76,7 @@ export function registerSaved(add,library,plans){
     const pages=[];
     const {session,saved}=library.accepted;
     const tool=session.tools.get(stream==='rows'?'smart_query_page':'smart_query_audit');
-    const limit=Math.max(1,Math.min(4,Math.floor(50/saved.intent.limit)));
+    const limit=Math.max(1,Math.min(4,Math.floor(50/(saved.intent.limit??saved.intent.output.limit))));
     while(pages.length<limit){
       const reply=await tool.invoke({...report.reportId?{reportId:report.reportId}:{},
         ...state.cursor?{cursor:state.cursor}:{}},signal);
@@ -73,13 +91,14 @@ export function registerSaved(add,library,plans){
     return pages;
   }
   const remaining=()=>Object.fromEntries([...streams].map(([name,state])=>[name,state.part]));
-  add('run_saved','Run the exact match once. Copy ONLY names in its expectMetrics into expect[].metric, one per entry. Supply signed comparisons from the question (lt/gt/eq). Use [] if empty. Input values go in inputs alone. A terminal error ends this session. Returns summary and first pages. Follow remaining.rows to the end. Use remaining.audit for source decisions. Partial totals are unknown. Abstain on inconclusive.',
-    {digest:z.string().regex(/^[a-f0-9]{64}$/),expect:expectations,inputs:z.record(z.string(),z.unknown()).optional()},
-    guard(async({digest,expect,inputs={}},signal)=>{
+  add('run_saved',ordered?
+    'Run one listed digest after checking every step. Read the summary and pages. Continue while remaining.rows exists. Withhold totals on gaps.':
+    'Run the exact match once. Copy ONLY names in its expectMetrics into expect[].metric, one per entry. Supply signed comparisons from the question (lt/gt/eq). Use [] if empty. Input values go in inputs alone. A terminal error ends this session. Returns summary and first pages. Follow remaining.rows to the end. Use remaining.audit for source decisions. Partial totals are unknown. Abstain on inconclusive.',
+    {digest:z.string().regex(/^[a-f0-9]{64}$/),...ordered?{}:{expect:expectations,inputs:z.record(z.string(),z.unknown()).optional()}},
+    guard(async({digest,expect=[],inputs={}},signal)=>{
       if(report)return {error:'already_run',remaining:remaining()};
       if(!seen.has(digest))return {error:'find_first'};
-      const {input}=compileProjection(byDigest.get(digest));
-      if(!input.safeParse(inputs).success)return {error:'invalid_inputs',required:structuredClone(cards.get(digest).inputs)};
+      if(!ordered&&!compileProjection(byDigest.get(digest)).input.safeParse(inputs).success)return {error:'invalid_inputs',required:structuredClone(cards.get(digest).inputs)};
       locked=digest;
       const result=await library.tools.get('open_saved').invoke({digest,expect},signal);
       if(!result.structuredContent.opened){
@@ -91,7 +110,9 @@ export function registerSaved(add,library,plans){
       if(reply.isError||closed||signal.aborted)throw Error('summary_unavailable');
       report=reply.structuredContent.findings;
       if(report.status!=='inconclusive'){
-        if(report.matchedRows||report.verifiedRows)streams.set('rows',{part:1});
+        const count=ordered?Object.entries(report).find(([k])=>k.startsWith('matched'))?.[1]:
+          report.matchedRows??report.verifiedRows;
+        if(count&&library.accepted.session.tools.has('smart_query_page'))streams.set('rows',{part:1});
         if(report.auditRows)streams.set('audit',{part:1});
       }
       const pages=streams.has('rows')?await block('rows',signal):[];
