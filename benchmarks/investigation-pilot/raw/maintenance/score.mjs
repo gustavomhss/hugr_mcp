@@ -24,7 +24,7 @@ export function revision(arm,version){
   return {script,adapter,query:query?JSON.parse(query):old.query};
 }
 
-async function evaluate(input,source,pins){
+export async function evaluate(input,source,pins){
   const {policy,stores}=input,reference=expected(input);
   const result={hash:hash(source),expected:reference};
   let link;

@@ -51,3 +51,5 @@ node --import tsx "$base/score.mjs" --review
 ```
 
 Real customer authorization, evolving vendor contracts, retries, rate limits, deployment, retention, support costs and discovery burden remain unmeasured. The study establishes that at least one raw model-authored program can solve this task on the given interfaces. It cannot establish general model rankings or savings in inference cost.
+
+[Six months of synthetic maintenance and cross-author adapter reuse](maintenance/README.md) follow the reviewed submissions.

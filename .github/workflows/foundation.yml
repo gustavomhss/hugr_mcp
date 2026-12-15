@@ -178,6 +178,9 @@ jobs:
       - name: Replay Luna and Astra raw and HuGR fleet reports
         working-directory: packages/runtime
         run: node --import tsx --test ../../benchmarks/investigation-pilot/raw/replay.test.mjs
+      - name: Replay six months of synthetic checkout maintenance and adapter reuse
+        working-directory: packages/runtime
+        run: node --import tsx --test ../../benchmarks/investigation-pilot/raw/maintenance/replay.test.mjs
       - name: Score the operational review cases
         run: node --test benchmarks/rc/replay.test.mjs
       - run: pnpm build:experimental
