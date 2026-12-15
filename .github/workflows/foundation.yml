@@ -98,6 +98,9 @@ jobs:
       - name: Replay equal-manifest comparison and withheld revision
         working-directory: packages/runtime/experiments/portable-trial
         run: sh replay.sh
+      - name: Reproduce first publication, ordinary maintenance and derived balances
+        working-directory: packages/runtime/experiments/cost-trial
+        run: sh replay.sh
   interop:
     name: Read-only MCP interoperability
     runs-on: ubuntu-latest
