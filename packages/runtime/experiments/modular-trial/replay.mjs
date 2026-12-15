@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {copyFileSync,cpSync,existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
+import {constants,copyFileSync,cpSync,existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {resolve,join} from 'node:path'
 
@@ -11,7 +11,7 @@ const node=process.execPath
 const env=Object.fromEntries(['PATH','HOME','TMPDIR','LANG','SystemRoot'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))
 const npm=(cwd,...args)=>execFileSync('npm',[...args,'--ignore-scripts','--no-audit','--no-fund'],{cwd,stdio:'inherit'})
 const sdk=join(dest,'artifacts')
-execFileSync(node,[join(base,'../modules/pack.mjs'),sdk],{stdio:'inherit'})
+execFileSync(node,[join(base,'../modules/pack.mjs'),sdk],{cwd:join(base,'../modules'),stdio:'inherit'})
 const archives=readdirSync(sdk).filter(f=>f.endsWith('.tgz')).map(f=>join(sdk,f))
 assert.equal(archives.length,5)
 const setter=join(dest,'setter')
@@ -52,6 +52,6 @@ const ids=rows=>rows.map(({task,name})=>[task,name])
 assert.deepEqual(ids(results.direct),ids(results.modular))
 for (const arm of Object.keys(results)) {
   const file=join(base,'receipts',arm+'.json')
-  if (record) copyFileSync(join(dest,arm+'.json'),file,1)
+  if (record) copyFileSync(join(dest,arm+'.json'),file,constants.COPYFILE_EXCL)
   else assert.deepEqual(outcomes(results[arm]),outcomes(JSON.parse(readFileSync(file))))
 }

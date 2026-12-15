@@ -1,0 +1,453 @@
+[
+  {
+    "task": "one",
+    "name": "tool contract",
+    "ok": true
+  },
+  {
+    "task": "one",
+    "name": "split and rejoin",
+    "ok": true,
+    "requests": 5
+  },
+  {
+    "task": "one",
+    "name": "unknown may suffice",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "unknown cannot suffice",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "empty calendar",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "same input fresh snapshot data",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "revision collisions",
+    "ok": true,
+    "requests": 6
+  },
+  {
+    "task": "one",
+    "name": "last minute",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "minute zero",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "dense ledger",
+    "ok": true,
+    "requests": 11
+  },
+  {
+    "task": "one",
+    "name": "wrong scope",
+    "ok": true,
+    "requests": 1
+  },
+  {
+    "task": "one",
+    "name": "deleted invalid",
+    "ok": true,
+    "requests": 1
+  },
+  {
+    "task": "one",
+    "name": "wrong type",
+    "ok": true,
+    "requests": 1
+  },
+  {
+    "task": "one",
+    "name": "extra row key",
+    "ok": true,
+    "requests": 1
+  },
+  {
+    "task": "one",
+    "name": "zero width",
+    "ok": true,
+    "requests": 1
+  },
+  {
+    "task": "one",
+    "name": "bad id",
+    "ok": true,
+    "requests": 1
+  },
+  {
+    "task": "one",
+    "name": "fractional",
+    "ok": true,
+    "requests": 1
+  },
+  {
+    "task": "one",
+    "name": "job zero",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "void conflict outside",
+    "ok": true,
+    "requests": 3
+  },
+  {
+    "task": "one",
+    "name": "limit conflict",
+    "ok": true,
+    "requests": 3
+  },
+  {
+    "task": "one",
+    "name": "snapshot drift",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "bad cursor",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "bad page key",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "too many rows",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "cursor loop",
+    "ok": true,
+    "requests": 3
+  },
+  {
+    "task": "one",
+    "name": "page ceiling",
+    "ok": true,
+    "requests": 10
+  },
+  {
+    "task": "one",
+    "name": "bad JSON",
+    "ok": true,
+    "requests": 1
+  },
+  {
+    "task": "one",
+    "name": "HTTP 307",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "HTTP 429",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "HTTP 503",
+    "ok": true,
+    "requests": 2
+  },
+  {
+    "task": "one",
+    "name": "stalled body",
+    "ok": true,
+    "requests": 1
+  },
+  {
+    "task": "one",
+    "name": "extra input",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "one",
+    "name": "invalid depot",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "one",
+    "name": "untrimmed id",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "one",
+    "name": "over horizon",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "one",
+    "name": "excess duration",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "one",
+    "name": "missing",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "one",
+    "name": "string number",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "one",
+    "name": "negative time",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "one",
+    "name": "noninteger",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "one",
+    "name": "origin suffix",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "one",
+    "name": "bad pass",
+    "ok": true,
+    "requests": 0
+  },
+  {
+    "task": "two",
+    "name": "tool contract",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "unlicensed",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "parallel scopes",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "simultaneous disputes",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "relocated and retracted",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "obsolete collision",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "adjacent winners",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "key-like identifiers",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "deep ancestry large export",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "wide schedule",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "overlaps 0",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "overlaps 1",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "overlaps 2",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "highest conflict",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "irrelevant conflict",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "catalog priority",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "unrelated cycle",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "dangling parent",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "duplicate node",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "obsolete broken reference",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "missing work",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "repeat works",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "repeat markets",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "empty works",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "empty catalog",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "wildcard market input",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "extra",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "extra catalog key",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "excess horizon",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "reverse interval",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "invalid market",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "too many claims",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "extra claim key",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "invalid time",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "fraction",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "empty interval",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "bad effect",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "zero version",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "coercion",
+    "ok": true
+  },
+  {
+    "task": "two",
+    "name": "omitted market",
+    "ok": true
+  }
+]

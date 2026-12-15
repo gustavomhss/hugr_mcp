@@ -50,6 +50,15 @@ jobs:
           dest="$(mktemp -d)"
           node install.mjs "$dest"
           node trial.mjs "$dest"
+      - name: Verify modular SDK tarballs and replay unseen challenges
+        working-directory: packages/runtime/experiments/modules
+        run: |
+          dest="$(mktemp -d)"
+          sh verify.sh "$dest/sdk"
+          cd ../modular-trial
+          cp compatibility.mjs "$dest/sdk/app/"
+          node "$dest/sdk/app/compatibility.mjs"
+          node replay.mjs "$dest/round"
   workspace:
     name: Workspace / ${{ matrix.workspace }}
     needs: plan
