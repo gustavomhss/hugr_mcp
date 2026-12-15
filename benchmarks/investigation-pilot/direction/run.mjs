@@ -7,10 +7,10 @@ import {conversation} from '../autonomous/run.mjs';
 import {guides,withTools} from '../autonomous/session.mjs';
 import {mirrored as pool,nextQuestion as question,ids} from './cases.mjs';
 
-export function session(reuse,plans,fn){
+export function session(reuse,plans,fn,{retryExpectations=true}={}){
   const f=pool(reuse);
   const host=reuse?savedLibrary(f,plans,{review:true}):
-    discovery(new Map([['workspace',f]]),guides,{review:true});
+    discovery(new Map([['workspace',f]]),guides,{review:true,retryExpectations});
   return withTools(host,fn,{current:true});
 }
 

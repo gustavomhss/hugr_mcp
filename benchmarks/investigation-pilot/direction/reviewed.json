@@ -1,6 +1,10 @@
 {
   "down-author": "turn_limit",
   "down-reuse": "c5a29e7f76fdc01da2c129178ae731cdcbea46314332022a4cf19b8c79dc6670",
+  "mirror-down-author": "turn_limit",
+  "mirror-down-reuse": "f6c9ddbf22c30be5f05f09f505c508c9614fcbc983f169940264b2d666781782",
+  "mirror-up-author": "1017c97792df8b1dfe668f8d8dd5bfcb42374a33207dc24dccd7ccb111e43d02",
+  "mirror-up-reuse": "95d99246a50d40ac064ca5cb68ae401efa068d8f9ee584172b8f9929c890b7bb",
   "up-author": "805a68fb1906f02b3d2284522c0ed17d312fd94da7f80498068b54e08938cba7",
   "up-reuse": "d8fa17feae9468cd76784ce8fe10bb7a83403848440d5f45b7cdbca8cec0b7c7"
 }

@@ -44,6 +44,45 @@ limit: 25
 
 For project `store`, compilation took 50 seconds longer than its baseline. Some files grew by 30 bytes while the total stayed unchanged. The query selects these signals for investigation. It cannot tell whether the file changes caused the slowdown.
 
+## Review the direction before saving
+
+Suppose a queue closed with 40 jobs and reopened with 47. The question asks for an increase of more than five. The diagnostic reports closing minus opening, so the raw field is −7. A filter of `boundaryDifference > 5` would exclude this queue and include a drop of seven.
+
+`node bin/local-pilot.mjs catalog aws-lambda/event_source_triage` shows the formula, units and conditions for unknown values. The metric `openingChange` follows the next opening relative to the previous closing. Its factor is −1. A ready composition's `plan` includes a review with the following interpretation for an alias named `q`.
+
+| Raw filter | Equivalent comparison | Example that matches | Example on the excluded boundary |
+| --- | --- | --- | --- |
+| `q.rows[].boundaryDifference < -5` | `q.openingChange > 5` | opening +6, raw −6 | opening +5, raw −5 |
+| `q.rows[].boundaryDifference > 5` | `q.openingChange < -5` | opening −6, raw +6 | opening −5, raw +5 |
+
+The preview shows sources, join keys, filters, output columns and coverage. Numeric probes use the runtime comparator with synthetic field values at and around the threshold, its reflection, zero and null. Input references use both ends of the declared range. These are per-condition examples. They do not simulate whole provider records or prove that a row can satisfy the entire join.
+
+For the build example above, write the comparisons you want independently of the filters. The operator can require them with a local file.
+
+```sh
+checks="$(mktemp)"
+cat > "$checks" <<'JSON'
+[
+  {"metric":"cache.stageChange","op":"gt","value":0},
+  {"metric":"assets.netChange","op":"eq","value":0}
+]
+JSON
+node bin/local-pilot.mjs save "$host" "$query" --expect "$checks"
+```
+
+Try changing the first `gt` to `lt`. A mismatch exits with an error on stderr, often with a concrete counterexample. No saved bytes go to stdout. Keep previous saves in separate files so shell redirection cannot truncate them. A successful checked save has the same digest and format as a normal save. The expectation file is independent of the saved query.
+
+### MCP authoring host
+
+Enable `discovery(scopes, guides, {review:true})` and `savedLibrary(config, plans, {review:true})` in the source pilot. Existing integrations can opt in separately. The fixed-plan stdio server still executes only its configured query.
+
+1. Inspect the scoped measurement index and the source catalog. Call `save_query` or `revise_query` with a composition. The response includes a preview without opening an execution session. A revision leaves the last confirmed report available.
+2. Submit `confirm_query` with the current review digest and `expect`. Supply one entry per filter carrying a named metric, including repeated bounds. Use an empty list if none are present. For a variable comparison use `{"input":"floor"}` or `{"input":"floor","negate":true}` for a reversed sign. A missing or surplus metric name can be corrected with the same digest. A conflicting direction or threshold requires a new preview.
+3. For reuse, inspect the comparisons in `list_saved`. Pass the desired comparisons with the selected digest to `open_saved`. If no query matches, stop. A mismatch closes selection before provider reads.
+4. Hosts with an independent requirement can pin the same list as `expectedComparisons` on the scope and library configuration. This also rejects dropping a required metric. Use `expectedOutput` separately for column and paging requirements.
+
+The [measurement definitions](../../packages/runtime/providers/pilot/catalog/measurements.mjs) cover selected fields in six diagnostics. Only named metrics support direction checks. The host checks the exact alias, operator, input reference and signed threshold. It cannot infer the user's intent, verify every filter or catch a model that repeats the same error in both the declaration and the expectation. Review the [paired direction trials](../../benchmarks/investigation-pilot/direction) for observed failure cases.
+
 ## Reuse the same query with different inputs
 
 Which checkout had a deployment, slow responses and a high share of failed payments in the same window? The [threshold query](../../packages/runtime/providers/pilot/planner/examples/compose-thresholds.yaml) joins four portable measurements and includes sales for comparison. The operator sets two thresholds. From `packages/runtime`, use the [synthetic values](../../packages/runtime/examples/pilot/thresholds.json).

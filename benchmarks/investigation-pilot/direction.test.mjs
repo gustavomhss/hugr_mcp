@@ -126,7 +126,7 @@ async function restore(id,reuse,plans,followup=false){
   const r=json('./direction/receipts/'+key);
   assert.equal(r.question,(followup?nextQuestion:question)(id,reuse));
   assert.equal(r.stop==='answer'?hash(r.answer):r.stop,reviewed[key]);
-  const saved=await replayCalls(r,fn=>(followup?current:session)(reuse,plans,fn));
+  const saved=await replayCalls(r,fn=>followup?current(reuse,plans,fn,{retryExpectations:false}):session(reuse,plans,fn));
   return {r,saved,actions:events(r)};
 }
 
@@ -160,4 +160,96 @@ test('reviewed selection rejects a reversed comparison even with no host-supplie
     assert.equal(author.accepted,undefined);
     assert.deepEqual(await call('open_saved',{digest:saved.digest,expect:expect('up')}),response);
   });
+});
+
+test('two workspaces with identical declarations require different confirmations, with no private data in the preview',async()=>{
+  const app=discovery(new Map([['workspace',pool()],['elsewhere',pool()]]),new Map(),{review:true});
+  await withTools(app,async({call,author})=>{
+    const args=variant('down');
+    const first=await call('save_query',args);
+    const second=await call('save_query',{...args,scope:'elsewhere'});
+    assert.equal(second.review.scope,'elsewhere');
+    assert.notEqual(first.review.digest,second.review.digest);
+    assert.doesNotMatch(JSON.stringify(second.review),/mica|cobalt|opal|amber/);
+    assert.equal((await call('confirm_query',{digest:first.review.digest,expect:expect('down')})).error,'stale_review');
+    assert.equal(author.accepted,undefined);
+    assert.ok((await call('confirm_query',{digest:second.review.digest,expect:expect('down')})).saved);
+    assert.equal(author.accepted.scope,'elsewhere');
+  },{current:true});
+});
+
+test('one Portuguese question with no answer injection, new sources selected only by the model',async()=>{
+  for(const reuse of [false,true]){
+    const f=mirrored(reuse);
+    assert.ok(!('expectedComparisons' in f||'expectedOutput' in f));
+    for(const id of ids){
+      assert.doesNotMatch(nextQuestion(id,reuse),/aws|pagerduty|boundaryDifference|openingChange|_query/iu);
+    }
+  }
+  await current(false,[],async({call})=>{
+    const [scope]=(await call('list_scopes',{})).scopes;
+    assert.equal(new Set(scope.sources).size,26);
+    assert.ok(scope.measurements['aws-lambda/event_source_triage'].some(x=>x.includes('openingChange')));
+    assert.ok(Object.keys(scope.measurements).every(id=>scope.sources.includes(id)));
+  });
+});
+
+for(const id of ids)test('current confirmation can recover from the recorded extra metric without a new declaration / '+id,async()=>{
+  const r=json('./direction/receipts/mirror-'+id+'-author');
+  const actions=events(r);
+  const attempts=actions.filter(a=>a.name==='confirm_query');
+  assert.equal(attempts[0].data.error,'unexpected_expectation');
+  assert.equal(attempts[1].data.error,'stale_review');
+  await current(false,[],async({author,call})=>{
+    for(const action of actions.slice(0,actions.indexOf(attempts[0]))){
+      const value=await call(action.name,action.args);
+      if(action.sha256)assert.equal(hash(value),action.sha256);
+      else assert.deepEqual(value,action.data);
+    }
+    const {digest}=attempts[0].args;
+    const result=await call('confirm_query',attempts[0].args);
+    assert.equal(result.error,'unexpected_expectation');
+    assert.deepEqual(result.metrics,attempts[1].args.expect.map(e=>e.metric));
+    assert.equal(author.accepted,undefined);
+    assert.equal((await call('confirm_query',{digest,expect:[]})).error,'missing_expectation');
+    assert.equal(author.accepted,undefined);
+    const ok=await call('confirm_query',attempts[1].args);
+    assert.ok(ok.saved);
+    assert.equal(ok.digest,attempts.at(-1).data.digest);
+    assert.equal((await call('confirm_query',attempts[1].args)).error,'stale_review');
+  });
+});
+
+test('mirrored follow-up / both saved signs, one author turn limit and independently selected clean reuses',async()=>{
+  const authors=[];
+  for(const id of ids){
+    const {r,saved,actions}=await restore(id,false,[],true);
+    const q=saved.intent.from.find(s=>s.source==='aws-lambda/event_source_triage');
+    const rule=q.where.find(r=>r.field==='rows[].boundaryDifference');
+    assert.deepEqual([rule.op,rule.value],id==='up'?['lt',-6]:['gt',6]);
+    authors.push(saved);
+    if(id==='up'){
+      assert.equal(r.stop,'answer');
+      grade(id,false,actions,saved,true);
+    }else{
+      // Correct rows from a plan do not count as an answer. The model
+      // still had two unread audit pages when its turn allowance ran out.
+      assert.equal(r.stop,'turn_limit');
+      assert.equal(r.answer,undefined);
+      const data=rows(pages(actions,'smart_query_page'));
+      assert.deepEqual(Object.fromEntries(data.map(x=>[x.fila,[x.diferenca,x.atraso]])),mirroredExpected.down.author.rows);
+      const audit=pages(actions,'smart_query_audit');
+      assert.equal(rows(audit).length,12);
+      assert.equal(audit.at(-1).data.findings.total,24);
+      assert.ok(audit.at(-1).data.findings.next);
+    }
+  }
+  for(const [i,id] of ids.entries()){
+    const {r,saved,actions}=await restore(id,true,authors,true);
+    assert.equal(r.stop,'answer');
+    assert.equal(actions[0].name,'list_saved');
+    assert.equal(actions.find(c=>c.name==='open_saved').args.digest,authors[i].digest);
+    assert.equal(saved.digest,authors[i].digest);
+    grade(id,true,actions,saved,true);
+  }
 });

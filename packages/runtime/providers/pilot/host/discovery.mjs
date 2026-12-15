@@ -1,6 +1,7 @@
 // Opt-in authoring tools for one local pilot session. Only public catalog
 // metadata crosses the discovery boundary. No prompt or ranking input.
 import {z} from 'zod';
+import {digest as fingerprint} from '../planner/index.mjs';
 import {isDeepStrictEqual as same} from 'node:util';
 import {describeMeasurements,measurementIndex} from '../catalog/measurements.mjs';
 import {reviewIntent,checkIntent,expectations} from './review.mjs';
@@ -49,7 +50,7 @@ function declaredModes(config,sources) {
   return result;
 }
 
-export function discovery(scopes,guides=new Map(),{historical=false,review=false}={}) {
+export function discovery(scopes,guides=new Map(),{historical=false,review=false,retryExpectations=true}={}) {
   const {tools,add}=registry(),scope=z.string().min(1).max(64);
   let accepted;
   add('list_scopes','List authorized datasets, event streams and diagnostic sources. No provider reads.',{},()=>({
@@ -155,12 +156,17 @@ export function discovery(scopes,guides=new Map(),{historical=false,review=false
         if(conflict)return conflict;
       }
       if(review){
+        // Equal declarations in different scopes share a saved digest. Bind
+        // confirmation to the workspace when the host offers multiple scopes.
+        const ticket=scopes.size>1?fingerprint([scope,saved.digest]):saved.digest;
         if(!confirmation){
-          pending={scope,raw:structuredClone(raw),digest:saved.digest};
-          return {saved:false,review:reviewIntent(saved),
+          const preview=reviewIntent(saved);
+          const metrics=preview.filters.flatMap(f=>f.metric?[f.metric]:[]);
+          pending={scope,raw:structuredClone(raw),digest:ticket,metrics};
+          return {saved:false,review:{...preview,digest:ticket,...scopes.size>1?{scope}:{}},
             hint:'Review the formula and examples against the question. If wrong, resubmit the corrected declaration. Otherwise call confirm_query with the review digest and expected comparisons for every named metric. Use [] if none.'};
         }
-        if(confirmation.digest!==saved.digest)return {error:'stale_review'};
+        if(confirmation.digest!==ticket)return {error:'stale_review'};
         const conflict=checkIntent(saved,confirmation.expect);
         if(conflict)return conflict;
       }
@@ -179,7 +185,16 @@ export function discovery(scopes,guides=new Map(),{historical=false,review=false
     {digest,expect:expectations},args=>{
       if(closed)return {error:'session_closed'};
       if(!pending||pending.digest!==args.digest)return {error:'stale_review'};
-      return pin(pending.scope,pending.raw,args);
+      const draft=pending;
+      const result=pin(draft.scope,draft.raw,args);
+      // A missing or surplus name can be corrected against exactly this
+      // preview. A contradictory comparison still requires a fresh preview.
+      if(retryExpectations&&['unexpected_expectation','missing_expectation'].includes(result.error)){
+        pending=draft;
+        return {...result,metrics:draft.metrics,
+          hint:'Retry confirm_query with this digest. Include only the listed metric names, once per occurrence. Check their directions against the original question.'};
+      }
+      return result;
     });
   add('save_query',review?'Compile and preview a composition before saving. Inspect all comparisons. Correct mistakes with save_query again or accept with confirm_query. Ordered correlations save directly.':'Compile the first declaration. Returns its digest and exposes execution tools. Use revise_query for a local correction.',
     {scope,declaration},({scope,declaration})=>accepted?
