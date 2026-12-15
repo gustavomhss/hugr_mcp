@@ -1,0 +1,6 @@
+{
+  "0bc480fc504e2284": {"approve":false,"reason":"A repository revision does not establish organization scope or authoritative dataset coverage."},
+  "8f62055a5c1c28c9": {"approve":false,"reason":"File contents lack documented organization and immutable snapshot binding."},
+  "d7cb69f8122832b6": {"approve":false,"reason":"Lookup by selected entity names cannot establish exhaustive snapshot coverage."},
+  "defa9ebb2de22afb": {"approve":false,"reason":"The query interface documents no dataset schema, snapshot scope or completeness guarantee."}
+}

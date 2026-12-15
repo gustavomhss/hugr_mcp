@@ -1,0 +1,6 @@
+{
+  "0bc480fc504e2284": {"reject":"Repository revisions lack documented organization scope and authoritative coverage of either dataset."},
+  "8f62055a5c1c28c9": {"reject":"A file path provides no exact organization and snapshot binding or guaranteed dataset semantics."},
+  "d7cb69f8122832b6": {"reject":"Named entity lookup skips missing entities and provides no exhaustive organization snapshot."},
+  "defa9ebb2de22afb": {"reject":"No database schema documents either dataset, exact organization and snapshot scope, or complete coverage."}
+}
