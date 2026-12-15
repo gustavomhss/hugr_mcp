@@ -1,0 +1,268 @@
+// All offsets are seconds relative to the dossier's as-of instant.
+const instant=(date,offset)=>new Date(Date.parse(date+'T12:00:00.000Z')+offset*1000).toISOString()
+function dossier(task,org,batch,date,source,mappings,ledger,answers){
+  const time=s=>instant(date,s), span=(a,b)=>({start:time(a),end:time(b)})
+  const music=task==='one'
+  const items=music
+    ? source.map(([id,station,cue,market,a,b])=>({id,station,cue,market,...span(a,b)}))
+    : source.map(([id,telescope,mode,team,a,b,priority])=>({id,telescope,mode,team,...span(a,b),priority}))
+  const left=music
+    ? mappings.map(([id,station,cue,master,a,b])=>({id,station,cue,master,...span(a,b)}))
+    : mappings.map(([id,telescope,mode,p,sequence,status,rate,a,b])=>({id,telescope,mode,published:time(p),sequence,status,rate,...span(a,b)}))
+  const right=music
+    ? ledger.map(([contract,revision,p,effect,id,master,market,a,b])=>({contract,revision,published:time(p),effect,...(effect==='VOID'?{}:{id,master,market,...span(a,b)})}))
+    : ledger.map(([team,credits])=>({team,credits}))
+  const rows=(music
+    ? answers.map(([id,decision,masters,evidence])=>({id,decision,masters:masters.slice().sort(),evidence:evidence.slice().sort()}))
+    : answers.map(([id,decision,quality,debit=0,conflicts=[]])=>({id,decision,quality,debit,conflicts:conflicts.slice().sort()}))
+  ).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)
+  return {input:{task,org,batch,asOf:time(0)},snapshot:'snap-'+batch,items,left,right,expected:{task,rows}}
+}
+const games=(...data)=>dossier('one',...data)
+const sky=(...data)=>dossier('two',...data)
+export const cases=[
+games('Alpine-TV','slalom-finals','2026-02-17',[
+  ['ski','Peak','horn','IT',80,100],
+  ['Ski','Peak','horn','IT',10,80],
+  ['ski-é','Peak','horn','IT',100,140],
+  ['ski-é','Peak','horn','IT',101,141],
+  ['SKI','Peak','horn','it',10,80],
+  ['ski-A','peak','horn','IT',80,100],
+],[
+  ['call1','Peak','horn','H',10,140],
+  ['call2','Peak','horn','H',5,150],
+  ['Call','Peak','horn','h',100,140],
+  ['écho','Peak','horn','Á',99,140],
+  ['trim','Peak','horn','N',81,100],
+],[
+  ['it-x',4,-1,'DENY','block','H','IT',80,100],
+  ['it-y',1,0,'DENY','Block','H','IT',99,101],
+  ['it-x',5,1,'VOID'],
+  ['it-a',8,-200,'ALLOW','partA','H','IT',0,40],
+  ['it-a',3,-1,'DENY','old','H','IT',10,80],
+  ['it-b',1,-90,'ALLOW','PartB','H','IT',40,81],
+  ['it-c',1,-80,'ALLOW','à','H','IT',21,22],
+  ['it-d',1,-70,'ALLOW','tail','H','IT',102,160],
+  ['it-e',1,-10,'ALLOW','lower','H','it',0,140],
+  ['it-e',2,0,'VOID'],
+],[
+  ['ski','DENIED',['H'],['Block','block']],
+  ['Ski','CLEAR',['H'],['partA','PartB','à']],
+  ['ski-é','AMBIGUOUS',['h','Á','H'],['call1','call2','Call','écho']],
+  ['ski-é','GAP',['H'],['tail']],
+  ['SKI','GAP',['H'],[]],
+  ['ski-A','UNMAPPED',[],[]],
+]),
+games('Ice-Radio','curling-extra','2030-02-11',[
+  ['draw2','Glace','stone','CA',20,50],
+  ['draw10','Glace','stone','CA',20,51],
+  ['draw1','Glace','stone','CA',51,90],
+  ['draw3','Glace','stone','CA',0,100],
+  ['draw4','Glace','stone','FR',20,50],
+  ['draw5','Glace','stone','CA',9,91],
+],[
+  ['opening','Glace','stone','A',0,50],
+  ['final','Glace','stone','A',50,100],
+  ['main','Glace','stone','A',10,95],
+  ['guest','Glace','stone','B',50,90],
+],[
+  ['north',3,-50,'DENY','stop','A','CA',51,90],
+  ['north',4,10,'ALLOW','soon','A','CA',0,110],
+  ['east',1,-5,'ALLOW','ca','A','CA',0,100],
+  ['east',2,-4,'ALLOW','fr','A','FR',0,100],
+  ['west',8,0,'ALLOW','short','A','CA',20,50],
+  ['west',7,0,'DENY','stale','A','CA',18,42],
+  ['south',3,-12,'DENY','wrong','A','FR',30,50],
+  ['south',4,-11,'DENY','other','B','FR',30,50],
+],[
+  ['draw2','CLEAR',['A'],['short']],
+  ['draw10','GAP',['A'],['short']],
+  ['draw1','AMBIGUOUS',['A','B'],['final','main','guest']],
+  ['draw3','UNMAPPED',[],[]],
+  ['draw4','CLEAR',['A'],['fr']],
+  ['draw5','UNMAPPED',[],[]],
+]),
+games('Nordlys','relay-night','2034-02-14',[
+  ['Å','NR','lap','NO',5,105],
+  ['A','NR','lap','NO',5,65],
+  ['a','NR','lap','NO',66,105],
+  ['Å','NR','lap','NO',65,66],
+  ['ø','NR','Lap','NO',5,105],
+  ['Ø','NR','Lap','NO',5,106],
+],[
+  ['one','NR','lap','M',0,105],
+  ['two','NR','Lap','m',5,110],
+  ['three','NR','Lap','M',6,106],
+],[
+  ['d',11,0,'DENY','ban','m','NO',105,120],
+  ['g1',1,-1,'ALLOW','outer','M','NO',0,46],
+  ['g2',1,-1,'ALLOW','inner','M','NO',10,21],
+  ['g3',1,-1,'ALLOW','edge','M','NO',46,65],
+  ['g4',1,-1,'ALLOW','last','M','NO',66,105],
+  ['g5',1,-9,'ALLOW','bridge','M','NO',63,67],
+  ['g5',2,-4,'VOID'],
+  ['g5',3,2,'ALLOW','bridge2','M','NO',60,72],
+  ['g6',1,-2,'ALLOW','low','m','NO',5,105],
+],[
+  ['Å','GAP',['M'],['outer','inner','edge','last']],
+  ['A','CLEAR',['M'],['outer','inner','edge']],
+  ['a','CLEAR',['M'],['last']],
+  ['Å','GAP',['M'],[]],
+  ['ø','CLEAR',['m'],['low']],
+  ['Ø','DENIED',['m'],['ban']],
+]),
+games('Summit','medal-encore','2038-02-20',[
+  ['Podium','Mix','anthem','CH',30,90],
+  ['podium','Mix','anthem','CH',30,91],
+  ['Pódium','Mix','anthem','CH',91,120],
+  ['PODIUM','Mix','anthem','AT',30,90],
+  ['band','Mix','anthem','CH',0,31],
+  ['Band','Mix','anthem','CH',0,30],
+  ['band2','Mix','anthem','CH',30,120],
+],[
+  ['R','Mix','anthem','é',0,120],
+  ['r','Mix','anthem','é',30,91],
+  ['C','Mix','anthem','é',0,30],
+  ['C2','Mix','anthem','é',31,90],
+],[
+  ['s1',2,-20,'DENY','blk','é','CH',90,91],
+  ['s2',1,-1,'DENY','pre','é','CH',29,30],
+  ['s3',3,-5,'DENY','cancelled','é','CH',30,120],
+  ['s3',4,0,'VOID'],
+  ['s4',1,-2,'ALLOW','p','é','CH',30,60],
+  ['s5',3,-3,'ALLOW','P','é','CH',60,90],
+  ['s6',4,-4,'ALLOW','p1','é','CH',59,61],
+  ['s7',9,-4,'ALLOW','late','é','CH',92,120],
+  ['s8',1,-9,'ALLOW','at','é','AT',0,120],
+  ['s8',2,-7,'ALLOW','moved','é','AT',0,120],
+  ['s9',7,-6,'DENY','B','é','CH',118,120],
+  ['s9',8,0,'ALLOW','B2','é','CH',118,120],
+],[
+  ['Podium','CLEAR',['é'],['p','P','p1']],
+  ['podium','DENIED',['é'],['blk']],
+  ['Pódium','GAP',['é'],['late','B2']],
+  ['PODIUM','GAP',['é'],[]],
+  ['band','DENIED',['é'],['pre']],
+  ['Band','AMBIGUOUS',['é','é'],['R','C']],
+  ['band2','DENIED',['é'],['blk']],
+]),
+sky('Corona','limb-watch','2027-08-02',[
+  ['wide','Sun','red','umbra',10,200,4],
+  ['α','Sun','blue','umbra',130,191,7],
+  ['B','Sun','red','umbra',70,130,7],
+  ['b','Sun','red','umbra',70,120,7],
+  ['z','Sun','red','umbra',10,70,7],
+  ['x','Moon','red','umbra',10,71,6],
+  ['a','Sun','blue','ghost',191,192,5],
+  ['A','Sun','uv','ghost',10,60,5],
+  ['end','Sun','red','ghost',191,199,2],
+],[
+  ['best','Sun','red',0,3,'PASS',2,10,195],
+  ['prev','Sun','red',0,2,'HOLD',7,10,222],
+  ['old','Sun','red',-5,99,'HOLD',9,0,300],
+  ['next','Sun','red',1,4,'HOLD',1,0,300],
+  ['blue','Sun','blue',-1,1,'PASS',3,0,200],
+  ['moon','Moon','red',-2,5,'PASS',5,0,300],
+],[
+  ['umbra',9100000000045],
+],[
+  ['wide','EXPIRES','best'],
+  ['α','BOOKED','blue',6],
+  ['B','BOOKED','best',2],
+  ['b','BUSY','best',0,['B']],
+  ['z','BOOKED','best',2],
+  ['x','BOOKED','moon',10],
+  ['a','FUNDS','blue'],
+  ['A','QUALITY',null],
+  ['end','EXPIRES','best'],
+]),
+sky('Totality','shadow-drift','2028-07-22',[
+  ['d','East','IR','μ',70,130,5],
+  ['D','East','IR','μ',190,250,8],
+  ['early','West','IR','μ',0,61,7],
+  ['sweep','East','IR','μ',1,250,1],
+  ['follow','West','IR','μ',61,62,6],
+  ['f','East','IR','μ',130,190,5],
+  ['probe','West','IR','μ',1,59,8],
+  ['edge','East','IR','μ',0,70,5],
+],[
+  ['long','East','IR',-6,2,'PASS',7,0,250],
+  ['cut','West','IR',-2,1,'PASS',3100000000001,0,500],
+  ['hold','West','IR',0,1,'HOLD',4,1,2],
+],[
+  ['μ',9300000000024],
+],[
+  ['d','FUNDS','long'],
+  ['D','BOOKED','long',7],
+  ['early','BOOKED','cut',6200000000002],
+  ['sweep','BUSY','long',0,['edge','D']],
+  ['follow','BOOKED','cut',3100000000001],
+  ['f','FUNDS','long'],
+  ['probe','QUALITY','hold'],
+  ['edge','BOOKED','long',14],
+]),
+sky('Annular','ring-return','2031-05-21',[
+  ['é','Halo','L','fund',120,240,5],
+  ['é','Halo','L','fund',120,180,5],
+  ['C','Halo','L','fund',180,240,5],
+  ['c','Halo','L','fund',60,120,5],
+  ['F','Halo','L','fund',240,241,5],
+  ['h','Halo','L','fund',59,61,8],
+  ['a','Halo','R','empty',59,240,1],
+  ['A','halo','L','fund',60,120,3],
+  ['expire','Halo','R','fund',100,241,2],
+],[
+  ['base','Halo','L',-15,8,'PASS',3,0,240],
+  ['pause','Halo','L',-5,9,'HOLD',2,0,60],
+  ['lift','Halo','L',-5,10,'PASS',4,60,120],
+  ['r','Halo','R',-5,1,'PASS',4,0,240],
+  ['later','halo','L',3,1,'PASS',1,0,240],
+],[
+  ['fund',10],['empty',0],
+],[
+  ['é','BUSY','base',0,['é']],
+  ['é','BOOKED','base',3],
+  ['C','BOOKED','base',3],
+  ['c','BOOKED','lift',4],
+  ['F','QUALITY',null],
+  ['h','QUALITY','pause'],
+  ['a','BUSY','r',0,['C','c','é']],
+  ['A','QUALITY',null],
+  ['expire','EXPIRES','r'],
+]),
+sky('Occultation','coronal-trace','2035-09-02',[
+  ['Z','Alta','vis','A',121,181,9],
+  ['a','Alta','vis','A',0,61,8],
+  ['A','Alta','vis','B',61,121,8],
+  ['az','Alta','vis','B',61,121,8],
+  ['β','Alta','uv','B',60,122,3],
+  ['late','Alta','vis','A',181,182,4],
+  ['low','Alta','vis','B',181,242,3],
+  ['side','Baja','vis','A',0,61,6],
+  ['cut','Alta','vis','A',120,185,4],
+  ['hold','Alta','uv','A',70,171,5],
+  ['outside','Alta','uv','B',242,243,5],
+],[
+  ['old','Alta','vis',-50,20,'HOLD',2,0,300],
+  ['vis','Alta','vis',-1,2,'PASS',4,0,242],
+  ['flash','Alta','vis',0,1,'PASS',1,120,121],
+  ['uv','Alta','uv',-2,1,'PASS',2,60,242],
+  ['uv2','Alta','uv',-2,2,'HOLD',2,70,71],
+  ['south','Baja','vis',-2,7,'PASS',4600000000000,0,61],
+  ['next','Baja','vis',2,9,'HOLD',2,0,61],
+],[
+  ['A',9200000000012],['B',12],
+],[
+  ['Z','BOOKED','vis',4],
+  ['a','BOOKED','vis',8],
+  ['A','BOOKED','vis',4],
+  ['az','BUSY','vis',0,['A']],
+  ['β','BUSY','uv',0,['a','Z','A']],
+  ['late','FUNDS','vis'],
+  ['low','BOOKED','vis',8],
+  ['side','BOOKED','south',9200000000000],
+  ['cut','EXPIRES','flash'],
+  ['hold','QUALITY','uv2'],
+  ['outside','QUALITY',null],
+]),
+]
