@@ -44,9 +44,17 @@ function correlate(by,streams) {
   return schema;
 }
 
-function compose(sources) {
+function compose(sources,historical) {
   if (!sources.length) throw TypeError('missing_capabilities');
   const schema=json(declaration);
+  if(historical) {
+    delete schema.properties.output;
+    schema.required.push('limit');
+  } else {
+    schema.anyOf=[{required:['limit']},{required:['output']}];
+    schema.properties.output.description='Prefer pageSize for rows per page. maxRows checks join.maxRows across pages. fields checks exact column types. verified permits a verified subset for unknown row filters. Default complete. auditKeys includes selected row join keys even for exclusions.';
+    schema.properties.limit.description='Legacy page size. If given must equal output.pageSize.';
+  }
   const {from,inputs,select,join}=schema.properties;
   const step=from.items.properties;
   step.source.enum=sources;
@@ -74,9 +82,9 @@ function compose(sources) {
   return schema;
 }
 
-export function authoringSchema(raw,operation) {
+export function authoringSchema(raw,operation,{historical=false}={}) {
   const {entity,streams,sources}=authoringSelection(raw);
   if (operation==='correlate' && entity) return correlate(entity,streams);
-  if (operation==='compose' && sources) return compose(sources);
+  if (operation==='compose' && sources) return compose(sources,historical);
   throw TypeError('wrong_host_kind');
 }

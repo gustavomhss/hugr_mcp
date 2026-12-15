@@ -47,7 +47,7 @@ function declaredModes(config,sources) {
   return result;
 }
 
-export function discovery(scopes,guides=new Map()) {
+export function discovery(scopes,guides=new Map(),{historical=false}={}) {
   const {tools,add}=registry(),scope=z.string().min(1).max(64);
   let accepted;
   add('list_scopes','List authorized datasets, event streams and diagnostic sources. No provider reads.',{},()=>({
@@ -73,7 +73,7 @@ export function discovery(scopes,guides=new Map()) {
     });
   add('query_schema','Read the declaration grammar for a scope and operation. Correlate ordered events or compose diagnostic tables. Host-bound arguments can be omitted.',
     {scope,operation:z.enum(['compose','correlate'])},({scope,operation})=>({
-      schema:authoringSchema(scopes.get(scope).host,operation),
+      schema:authoringSchema(scopes.get(scope).host,operation,{historical}),
     }));
   if(guides.size) add('read_skill','Read an optional public usage guide.',
     {name:z.enum([...guides.keys()])},({name})=>({guide:guides.get(name)}));
@@ -104,6 +104,13 @@ export function discovery(scopes,guides=new Map()) {
     if(!['compose','correlate'].includes(spec.operation)||['plan','intent','capabilities','digest','contracts'].some(k=>Object.hasOwn(spec,k)))
       return {error:'declaration_required'};
     const {host,reads,deps}=config;
+    // An independent consumer contract cannot be dropped by a model revision.
+    const expected=accepted?.saved.intent.output??config.expectedOutput;
+    if(expected&&spec.operation==='compose') {
+      if(spec.output&&!same(expected,spec.output)) return {error:'output_contract_changed',
+        hint:'Keep the original output contract or omit output to inherit it.'};
+      spec.output=expected;
+    }
     const planned=preparePilot(host,spec,reads,deps);
     if(!planned.plan.ready) return {error:'unavailable_plan'};
     const saved=planned.save();
@@ -118,6 +125,8 @@ export function discovery(scopes,guides=new Map()) {
         }
       }
     }
+    if(config.expectedOutput&&spec.operation==='compose'&&!same(saved.intent.output,config.expectedOutput))
+      return {error:'output_contract_changed'};
     const issue=checkConstraints(config,saved.intent)??checkAvailability(config,saved.intent);
     if(issue) return issue;
     const previous=accepted?.saved;
@@ -158,7 +167,7 @@ export function discovery(scopes,guides=new Map()) {
 
 // One trusted, local collection of saved compositions. Never accept a path,
 // provider preference or plan from the caller. Revalidate on open, before I/O.
-export function savedLibrary({host,reads,deps},plans,{completion=true}={}) {
+export function savedLibrary({host,reads,deps,expectedOutput},plans,{completion=true}={}) {
   const {tools,add}=registry();
   const available=new Map();
   for(const plan of plans) {
@@ -187,6 +196,10 @@ export function savedLibrary({host,reads,deps},plans,{completion=true}={}) {
       blocked={error:'unavailable_plan',digest,terminal:true,
         hint:'Report the missing prerequisite and stop. No query ran. A new selection needs a new session.'};
       try {
+        if(expectedOutput&&!same(saved.intent.output,expectedOutput)) {
+          blocked.issues=[{reason:'output_contract_changed'}];
+          return structuredClone(blocked);
+        }
         const prepared=preparePilot(host,saved,reads,deps);
         if(!prepared.plan.ready) {
           const {issues=[],missing=[]}=prepared.plan;

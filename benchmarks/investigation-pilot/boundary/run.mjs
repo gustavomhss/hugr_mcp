@@ -10,7 +10,7 @@ import {batches,promptFor} from './questions.mjs';
 
 export function session(mode,plans,fn) {
   const f=pool(['shift','tie','partial'].includes(mode)?mode:'base');
-  const host=['author','mandatory','conflict'].includes(mode)?discovery(new Map([['workspace',f]]),guides):savedLibrary(f,plans);
+  const host=['author','mandatory','conflict'].includes(mode)?discovery(new Map([['workspace',f]]),guides,{historical:true}):savedLibrary(f,plans);
   return withTools(host,fn,{current:true});
 }
 

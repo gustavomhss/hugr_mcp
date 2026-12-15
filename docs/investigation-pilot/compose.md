@@ -97,6 +97,42 @@ The [route declaration](../../packages/runtime/providers/pilot/planner/examples/
 
 The [MCP test](../../packages/runtime/providers/pilot/host/compose.test.mjs) supplies synthetic traffic, route policies and monitor observations. Its result includes the `cart` route and one minute of monitor interruption. The monitor has no route key. The report identifies it in `context`. There is no claim of an outage on that route.
 
+### Output contracts and verified subsets
+
+A report can have five combinations and use three pages. A query with `join: {mode: many_to_many, maxRows: 32}` can request pages of two and check the projected names and types before saving.
+
+```yaml
+output:
+  pageSize: 2
+  maxRows: 32
+  fields:
+    item: string
+    adjustment: number
+```
+
+- `pageSize` sets the page size from 1 to 100. The byte ceiling still applies. Omit the older `limit` or give it the same value. Existing declarations using only `limit` retain their behavior.
+- Optional `maxRows` checks the declared many-to-many expansion ceiling. Optional `fields` checks the entire projection excluding the automatic trace. Types are string, number and boolean. A projected value can still be null.
+- A client that already knows the requested shape can supply the same object as `expectedOutput` on the discovery scope and saved-library configuration. The author may omit `output` to inherit it. Conflicts fail before pinning. The contract is part of the digest and persists across revisions. A library with an independent requirement refuses a saved plan lacking the matching contract. Without an independent requirement the compiler can only compare the declarations it receives.
+
+For example, a shift report may have comparable ledgers for some queues and an unknown boundary for others. To accept individually verified matches, use the following block **instead of** the previous example.
+
+```yaml
+output:
+  pageSize: 2
+  coverage: verified
+  auditKeys: true
+```
+
+Default coverage is `complete`. The verified mode tolerates unknown row predicates whose impact can be isolated. Failed prerequisites, incomplete source answers, missing keys, ambiguous unique lookups and expansion overflow still withhold the report. Keep explicit coverage requirements for any source whose completeness matters.
+
+1. Call `smart_query_saved`. On a partial report, `verifiedRows` counts proven combinations, `matchedRows` stays null and `gaps` names the affected sources. A verified count of zero still leaves the overall count unknown. Never treat a subtotal as the population total.
+2. Read `smart_query_page` through its last cursor. Partial pages keep `complete: false` and `total: null` even on the last page. Discovery signals `completion: partial` when the verified subset is exhausted.
+3. For source-level decisions use `smart_query_audit` with its own cursor. Pass the same current report ID to both streams when the plan takes parameters. Audit pages cover input rows, including exclusions, so their total counts audit entries. Each record identifies a source alias and zero-based row index. They refer to the returned diagnostic answer identified by the source and result digests.
+4. A row is included if it contributes to a verified combination, excluded if a predicate is false or no match is possible, or indeterminate if its own predicate or a required partner is unresolved. A repeated row contributes once to its source count even when several combinations use it. Unkeyed scalar context has no audit rows.
+5. With `auditKeys: true`, selected row-level join keys can appear even on excluded records. Enable this only when those identifiers may be disclosed. The default omits identities. No audit call collects another provider snapshot.
+
+[Regression cases](../../benchmarks/investigation-pilot/output.test.mjs) replay the original model declarations with explicit contracts. The [exhaustive join test](../../packages/runtime/providers/pilot/evidence/classification.test.mjs) checks 729 combinations of true, false and unknown filters against a separate enumeration.
+
 ### Authoring rules
 
 - `catalog` lists the public source IDs and [portable measurements](portable.md). Pass one ID to see its published input schema and projectable scalar fields. A path such as `rows[].stage` refers to a single row in a collection. `find` searches selected IDs and fields alongside the curated capabilities. A catalog listing grants no access.

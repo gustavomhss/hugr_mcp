@@ -41,7 +41,7 @@ export function discovery(scopes,guides=new Map()) {
     ({sources})=>sources?{entries:sources.map(id=>catalogEntry(id))}:catalogEntry());
   add('query_schema','Read the declaration grammar for a scope and operation. Correlate ordered events or compose diagnostic tables. Host-bound arguments can be omitted.',
     {scope,operation:z.enum(['compose','correlate'])},({scope,operation})=>({
-      schema:authoringSchema(scopes.get(scope).host,operation),
+      schema:authoringSchema(scopes.get(scope).host,operation,{historical:true}),
     }));
   if(guides.size) add('read_skill','Read an optional public usage guide.',
     {name:z.enum([...guides.keys()])},({name})=>({guide:guides.get(name)}));

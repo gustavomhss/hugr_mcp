@@ -16,10 +16,16 @@ const input=z.strictObject({
   on:z.array(field).min(1).max(8).optional(),
 });
 export const maxColumns=24;
+const pageSize=z.int().min(1).max(100);
+export const outputContract=z.strictObject({
+  pageSize,coverage:z.enum(['complete','verified']).optional(),auditKeys:z.boolean().optional(),
+  maxRows:z.int().min(1).max(1_000_000).optional(),
+  fields:z.record(name,z.enum(['string','number','boolean'])).optional(),
+});
 export const declaration=z.strictObject({
   operation:z.literal('compose'),inputs:definitions.optional(),from:z.array(input).min(1).max(38),
   join:z.strictObject({mode:z.literal('many_to_many'),maxRows:z.int().min(1).max(1_000_000)}).optional(),
-  select:z.record(name,z.string().max(129)),limit:z.int().min(1).max(100),
+  select:z.record(name,z.string().max(129)),limit:pageSize.optional(),output:outputContract.optional(),
 });
 const need=(ok,code,path,expected,hint=hints.get(code))=>{
   if (!ok) throw invalid(code,path,expected,hint);
@@ -152,6 +158,19 @@ function compile(raw,normalize) {
     need(i>0,'invalid_projection',location,'alias.field','Prefix the field with the source alias and a dot.');
     return {name,as,path,type:resolve(as,path,location)};
   });
+  if(intent.output) {
+    const {pageSize,maxRows,fields}=intent.output;
+    need((!pinned&&intent.limit===undefined)||intent.limit===pageSize,'output_page_size','limit',
+      'output.pageSize','Remove limit or match output.pageSize. join.maxRows bounds expansion across all pages.');
+    need(maxRows===undefined||intent.join?.maxRows===maxRows,'output_expansion','join.maxRows',
+      'output.maxRows','Use the requested expansion cap on the many-to-many join.');
+    need(!fields||(Object.keys(fields).length===projection.length&&projection.every(c=>fields[c.name]===c.type)),
+      'output_fields','select','the exact output.fields names and scalar types','Match the requested projection. Omit the automatic trace.');
+    need(!intent.output.auditKeys||intent.output.coverage==='verified','output_audit_keys','output.auditKeys',
+      'verified coverage','Use verified coverage to audit projected join keys or omit auditKeys.');
+    intent.limit=pageSize;
+  }
+  need(intent.limit!==undefined,'invalid_composition','limit','integer from 1 to 100','Set output.pageSize or limit.');
   const steps=[...inputs.values()], keyed=steps.filter(s=>s.on);
   const unused=steps.findIndex(s=>!used.has(s.as));
   need(unused<0,'unused_source','from['+unused+']','a referenced source','Select a field, apply a predicate or use a join key.');

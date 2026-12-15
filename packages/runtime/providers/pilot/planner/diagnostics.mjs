@@ -50,6 +50,8 @@ export function compositionError(error) {
   }
   if (root==='inputs') return fail('inputs','a mapping of typed inputs','Declare numeric min and max, string enum or boolean type. Reference with {input: name}.');
   if (root==='select') return fail('select','a mapping of column names to alias.field strings','Give each column a short name starting with a lowercase letter.');
+  if (root==='output') return fail('output','pageSize 1 to 100, optional coverage, maxRows and fields',
+    'Use complete or verified coverage. Map output field names to string, number or boolean.');
   if (root==='limit') return fail('limit','integer from 1 to 100','Set the page size, e.g. limit: 25.');
   if (root==='digest' || root==='contracts' || root==='version') return fail(root,'an unmodified saved query','Recompile the original declaration.');
   return fail('$','operation, from, select, limit and optional inputs, join','Use operation: compose and remove unsupported properties.');

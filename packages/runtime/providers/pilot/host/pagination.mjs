@@ -24,8 +24,10 @@ function blocked(data,saved) {
 const finish=' Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.';
 const advice=' Continue while pages remain. At the end, answer within scope or abstain on gaps.';
 
-function completionGuide(guide,covered) {
+function completionGuide(guide,covered,partial) {
   if(guide.action!=='stop') return {...guide,completion:'continue'};
+  if(partial&&covered) return {...guide,completion:'partial',
+    hint:'Report only verified matches and gaps. The overall total is unknown. Inspect smart_query_audit for source row decisions.'};
   if(!covered) return {...guide,completion:'abstain',hint:guide.reason==='inconclusive'?
     guide.hint:'Incomplete evidence. Report the gap and withhold a decision.'};
   const scope=guide.reason==='no_matches'?'Zero matches for this query.':'Report complete.';
@@ -40,7 +42,7 @@ export function pagedSession(session,saved,{completion=true}={}) {
   const reference=dynamic?' Include the current summary’s reportId on every page.':'';
   const begin=first+reference;
   let guidance,reportId,cursor,busy=false,closed=false;
-  let covered,expected,read;
+  let covered,expected,read,partial;
   const close=()=>{
     closed=true;
     session.close();
@@ -73,25 +75,28 @@ export function pagedSession(session,saved,{completion=true}={}) {
           cursor=data.next;
           if(completion) {
             read+=data.returned;
-            covered&&=data.complete===true&&data.returned===data.rows.length&&
-              data.total===expected&&(cursor!==null?read<expected:read===expected);
+            covered&&=data.complete===!partial&&data.returned===data.rows.length&&
+              data.total===(partial?null:expected)&&(cursor!==null?read<expected:read===expected);
           }
           guidance=cursor===null?{action:'stop',reason:'end_of_report',hint:'All pages were read. Stop paging.'}:
             {action:'next',hint:later+reference};
         } else if(!guidance||data.reportId!==reportId) {
           reportId=data.reportId;
           cursor=undefined;
-          const count=Object.entries(data).find(([key])=>key.startsWith('matched'))?.[1];
+          partial=data.status==='partial'&&Number.isSafeInteger(data.verifiedRows)&&data.verifiedRows>=0&&
+            data.matchedRows===null&&!!data.gaps?.length;
+          const count=partial?data.verifiedRows:Object.entries(data).find(([key])=>key.startsWith('matched'))?.[1];
           if(completion) {
             expected=count;
             read=0;
-            covered=['observed','evaluated'].includes(data.status)&&!data.gaps?.length;
+            covered=partial||['observed','evaluated'].includes(data.status)&&!data.gaps?.length;
           }
           guidance=data.status==='inconclusive'?blocked(data,saved):
+            partial&&count===0?{action:'stop',reason:'no_verified_matches',hint:'No verified matches. Total unknown.'}:
             count===0?{action:'stop',reason:'no_matches',hint:'No matches. Stop paging.'}:
             !paged?{action:'stop',reason:'summary_only'}:{action:'first',hint:begin};
         }
-        if(completion) guidance=completionGuide(guidance,covered);
+        if(completion) guidance=completionGuide(guidance,covered,partial);
         return {...reply,_meta:{...reply._meta,'hugr/pagination':structuredClone(guidance)}};
       } finally {busy=false;}
     }});

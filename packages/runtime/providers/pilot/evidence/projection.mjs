@@ -1,4 +1,5 @@
 import { compare, read } from '../../composition/v2.mjs';
+import { classify } from './classification.mjs';
 import { pagedReport } from './index.mjs';
 
 const missing=new Set(['unknown','inconclusive','unavailable','conflicting_evidence']);
@@ -36,6 +37,7 @@ function indexedRows(blocks,length,context,steps,projection) {
 
 export function project({steps,projection,saved},results,providerReads) {
   const gaps=new Set(), sources=[], sets=[];
+  const verified=saved.intent.output?.coverage==='verified';
   for (const [i,step] of steps.entries()) {
     const {as,source,rows,on,where=[]}=step;
     const {answer,...receipt}=results[i];
@@ -45,26 +47,45 @@ export function project({steps,projection,saved},results,providerReads) {
     if (!Array.isArray(data)) gap('missing_array');
     if (answer.complete===false || answer.coverage==='partial' ||
         (rows==='rows' && answer.rowSummary?.omittedRows>0)) gap('incomplete');
-    const items=[];
+    const items=[],candidates=[],decisions=[];
+    // Only explicitly requested, already projected row keys may appear on
+    // excluded records. Never copy a whole source row to the audit.
+    const keys=saved.intent.output?.auditKeys?projection.filter(c=>
+      c.as===as&&c.path.includes('[].')&&on?.includes(c.path)):[];
     for (const [index,row] of (Array.isArray(data)?data:[]).entries()) {
       const item={answer,row,index:rows?index:null};
       const checks=where.map(r=>compare(cell(item,r.field),r.op,r.value));
-      if (checks.includes(false)) continue;
-      if (checks.includes(null)) { gap('unknown_filter'); continue; }
+      if(verified&&rows) {
+        if(keys.length) item.identity=Object.fromEntries(keys.map(c=>[c.name,cell(item,c.path)??null]));
+        decisions.push(item);
+      }
+      if(checks.includes(false)) {
+        item.failed=where[checks.indexOf(false)].field;
+        continue;
+      }
+      if(checks.includes(null)) {
+        if(!verified||!rows) { gap('unknown_filter'); continue; }
+        item.unknown=where[checks.indexOf(null)].field;
+      }
       if (on) {
         const key=on.map(path=>cell(item,path));
         if (!key.every(keyPart)) { gap('missing_key'); continue; }
         item.key=JSON.stringify(key);
       }
-      items.push(item);
+      if(verified) candidates.push(item);
+      if(!item.unknown) items.push(item);
     }
     sources.push({as,source,...receipt,examined:Array.isArray(data)?data.length:0,qualified:items.length});
-    sets.push({as,items,on,rows});
+    sets.push({as,items,on,rows,candidates,decisions});
   }
   const keyed=sets.filter(s=>s.on);
   const base=keyed[0]??sets.find(s=>s.rows)??sets[0];
   const many=saved.intent.join;
-  const lookups=keyed.slice(1).map(({as,items})=>{
+  const lookups=keyed.slice(1).map(({as,items,candidates})=>{
+    // An unresolved duplicate might invalidate a unique lookup. Do not
+    // promote its other candidate to a verified match.
+    if(verified&&!many&&new Set(candidates.map(item=>item.key)).size!==candidates.length)
+      gaps.add(as+'.ambiguous_key');
     const index=new Map();
     for (const item of items) {
       if (!index.has(item.key)) index.set(item.key,[]);
@@ -93,9 +114,20 @@ export function project({steps,projection,saved},results,providerReads) {
     }
   }
   const joined=indexedRows(blocks,gaps.size?0:count,context.map(s=>[s.as,s.items[0]]),steps,projection);
-  const complete=!gaps.size;
+  const audit=verified&&!gaps.size?classify(sets,sources):undefined;
+  const uncertain=new Set();
+  if(audit) for(const row of audit) if(row.reason==='unknown_filter') uncertain.add(row.as+'.unknown_filter');
+  const partial=uncertain.size>0;
+  const complete=!gaps.size&&!partial;
   const summary={scope:'returned_answers',context:sets.filter(s=>!s.on && !s.rows).map(s=>s.as),
     ...(many?{join:many}:{}),digest:saved.digest,providerReads,sources,
-    status:complete?'evaluated':'inconclusive',gaps:[...gaps],matchedRows:complete?joined.length:null};
-  return pagedReport({summary,rows:joined,complete},[...projection.map(p=>p.name),'trace']);
+    status:complete?'evaluated':partial?'partial':'inconclusive',
+    gaps:partial?[...uncertain]:[...gaps],matchedRows:complete?joined.length:null,
+    ...audit?{verifiedRows:joined.length,auditRows:audit.length}:{}};
+  const report=pagedReport({summary,rows:joined,complete},[...projection.map(p=>p.name),'trace']);
+  if(!audit) return report;
+  const fields=['as','index','state','reason','field'];
+  if(saved.intent.output.auditKeys) fields.push('identity');
+  const ledger=pagedReport({summary:{},rows:audit,complete:true},fields);
+  return Object.freeze({...report,readAudit:ledger.readPage,close(){ledger.close();report.close();}});
 }

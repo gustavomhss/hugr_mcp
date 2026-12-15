@@ -14,7 +14,7 @@ export function authorPrompt(c,guided,fieldContext=false) {
   const {host}=base(c);
   const selected=authoringSelection(host);
   const op=selected.entity?'correlate':'compose';
-  const schema=authoringSchema(host,op);
+  const schema=authoringSchema(host,op,{historical:true});
   const fields=selected.sources?.map(id=>{
     const {fields,allowedValues,nullableFields,fieldNotes}=catalogEntry(id);
     if(fieldContext) return {source:id,fields,allowedValues,nullableFields,fieldNotes};

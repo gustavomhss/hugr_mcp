@@ -13,11 +13,13 @@ import { defineObservationTool } from '../../../src/observation-tool.ts';
 
 const object=z.strictObject, count=z.int().nonnegative(), hash=z.string().regex(/^[a-f0-9]{64}$/);
 const summary=object({
-  scope:z.literal('returned_answers'),context:z.array(z.string()),digest:hash,status:z.enum(['evaluated','inconclusive']),
+  scope:z.literal('returned_answers'),context:z.array(z.string()),digest:hash,status:z.enum(['evaluated','inconclusive','partial']),
+  verifiedRows:count.optional(),auditRows:count.optional(),
   join:object({mode:z.literal('many_to_many'),maxRows:count}).optional(),
   providerReads:count,matchedRows:count.nullable(),gaps:z.array(z.string()),
   sources:z.array(object({as:z.string(),source:z.string(),provider:z.string().optional(),
     unit:z.string().optional(),synthetic:z.boolean().optional(),examined:count,qualified:count,
+    classification:object({included:count,excluded:count,indeterminate:count}).optional(),
     sourceSha256:hash,resultSha256:hash,startedAt:count})).max(38),
 });
 const cursor=z.string().regex(/^[A-Za-z0-9_-]{48}$/);
@@ -45,7 +47,9 @@ function registry(compiled,collect) {
   const description=dynamic?
     'Run with the declared inputs against one snapshot. Changed inputs replace the active report. Pass its reportId to smart_query_page.':
     'Collect selected diagnostics once and summarize matches within returned answers.';
-  add('smart_query_saved',description,compiled.input,dynamic?summary.extend(reference):summary,async (values,signal)=>{
+  const notice=compiled.saved.intent.output?.coverage==='verified'?
+    ' Partial reports contain only verified combinations. Never claim an exhaustive total. Use smart_query_audit for source row decisions.':'';
+  add('smart_query_saved',description+notice,compiled.input,dynamic?summary.extend(reference):summary,async (values,signal)=>{
     if (busy) throw Error('busy');
     busy=true;
     try {
@@ -84,6 +88,24 @@ function registry(compiled,collect) {
       const page=report.readPage({fields,limit,...args});
       return dynamic?{...page,reportId}:page;
     });
+  if(compiled.saved.intent.output?.coverage==='verified') {
+    const auditKeys=compiled.saved.intent.output.auditKeys;
+    const audit=object({as:z.string(),index:count,state:z.enum(['included','excluded','indeterminate']),
+      reason:z.enum(['matched','predicate_false','unknown_filter','uncertain_partner','no_match']),
+      field:z.string().nullable(),...auditKeys?{
+        identity:z.record(z.string(),z.union([z.number(),z.string()]).nullable()).nullable(),
+      }:{}});
+    const auditFields=Object.keys(audit.shape);
+    add('smart_query_audit','Trace each source row by alias and zero-based index. Counts refer to input rows, not joined combinations. Use the audit cursor only.',
+      object({...reference,cursor:cursor.optional()}),object({...reference,rows:z.array(audit).max(limit),
+        next:cursor.nullable(),returned:count,total:count,complete:z.literal(true)}),
+      async ({reportId,...args})=>{
+        active();
+        if(!report?.readAudit||(dynamic&&reportId!==currentId)) throw Error('audit_unavailable');
+        const page=report.readAudit({fields:auditFields,limit,...args});
+        return dynamic?{...page,reportId}:page;
+      });
+  }
   return {tools,close};
 }
 
@@ -101,6 +123,7 @@ export function prepareComposition(config,raw,maxReads,deps) {
   const cap=Math.min(z.int().min(0).max(192).parse(maxReads),providerSources.length*32);
   const plan={route:'compose',digest:saved.digest,sources:ids,missing,providerSources,maxProviderReads:cap,
     ...(ids.some(id=>portable.has(id))?{bindings,issues}:{}),
+    ...(saved.intent.output?{output:structuredClone(saved.intent.output)}:{}),
     ...(saved.intent.inputs?{inputSchema:z.toJSONSchema(compiled.input,{io:'input'})}:{}),
     ...(saved.intent.join?{expansion:{...saved.intent.join}}:{}),
     join:steps.filter(s=>s.on).map(({as,on})=>({as,on:[...on]})),
