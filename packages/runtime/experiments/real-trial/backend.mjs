@@ -4,14 +4,14 @@ import {createServer} from 'node:net'
 import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {writeFileSync as write,mkdirSync,realpathSync} from 'node:fs'
-import {entries,tools} from './scope.mjs'
+import {entries as previousEntries,tools} from './scope.mjs'
 
 export const here=fileURLToPath(new URL('.',import.meta.url))
 export const root=realpathSync(process.argv[2])
 const base=resolve(process.env.SERVER_HOME||join(here,'servers'))
 const git=join(root,'repo'), files=join(root,'data'),mem=join(root,'memory.jsonl'),db=join(root,'ledger.db')
 const run=(cmd,args,opts={})=>execFileSync(cmd,args,{encoding:'utf8',...opts}).trim()
-export function seed(){
+export function seed(entries=previousEntries){
   const repo=(...a)=>run('git',a,{cwd:git,env:{PATH:process.env.PATH,GIT_CONFIG_NOSYSTEM:'1',HOME:root}})
   mkdirSync(git)
   mkdirSync(files)

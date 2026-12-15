@@ -1,0 +1,1153 @@
+{
+  "version": "semantic-export/1",
+  "profiles": [
+    {
+      "id": "1dca9f5786e353908a8d",
+      "tool": "git_show",
+      "descriptor": "0bc480fc504e228422ece599f28174021a57179c001ebb78f25562d69f5d74c4",
+      "args": {
+        "repo_path": "repo",
+        "revision": "revision"
+      },
+      "codec": "text",
+      "role": "rights",
+      "envelope": {
+        "org": [
+          "stamp",
+          "owner"
+        ],
+        "snapshot": [
+          "stamp",
+          "point"
+        ],
+        "profile": [
+          "stamp",
+          "type.id"
+        ],
+        "complete": [
+          "stamp",
+          "sealed"
+        ],
+        "rows": [
+          "body",
+          "ledger"
+        ]
+      },
+      "fields": {
+        "contract": [
+          "change",
+          "key",
+          0
+        ],
+        "revision": [
+          "change",
+          "key",
+          1
+        ],
+        "published": [
+          "change",
+          "posted.at"
+        ],
+        "effect": [
+          "change",
+          "disposition"
+        ],
+        "id": [
+          "grant",
+          "token"
+        ],
+        "master": [
+          "grant",
+          "recording"
+        ],
+        "market": [
+          "grant",
+          "zone"
+        ],
+        "start": [
+          "grant",
+          "window",
+          0
+        ],
+        "end": [
+          "grant",
+          "window",
+          1
+        ]
+      },
+      "time": "s",
+      "codes": {
+        "ALLOW": 1,
+        "DENY": "1",
+        "VOID": "retired"
+      },
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "all-revisions",
+        "identity": "contract-revision",
+        "clock": "published",
+        "interval": "half-open"
+      }
+    },
+    {
+      "id": "281e08f71dc75452445c",
+      "tool": "git_show",
+      "descriptor": "0bc480fc504e228422ece599f28174021a57179c001ebb78f25562d69f5d74c4",
+      "args": {
+        "repo_path": "repo",
+        "revision": "revision"
+      },
+      "codec": "text",
+      "role": "credits",
+      "envelope": {
+        "org": [
+          "batch",
+          "tags",
+          2
+        ],
+        "snapshot": [
+          "batch",
+          "tags",
+          0
+        ],
+        "profile": [
+          "batch",
+          "tags",
+          1
+        ],
+        "complete": [
+          "batch",
+          "closed"
+        ],
+        "rows": [
+          "batch",
+          "opening.net"
+        ]
+      },
+      "fields": {
+        "team": [
+          "group",
+          "ref"
+        ],
+        "credits": [
+          "wallet",
+          "entries",
+          0,
+          "amount"
+        ]
+      },
+      "unitsPerCredit": 1000,
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "opening-net",
+        "identity": "team",
+        "pool": "all-telescopes",
+        "absent": "zero"
+      }
+    },
+    {
+      "id": "35be4030c3c1c035fab0",
+      "tool": "open_nodes",
+      "descriptor": "d7cb69f8122832b6ba2689448553f317897ea1e7156392c41d7ad67d84b88f3f",
+      "args": {
+        "names": "names"
+      },
+      "codec": "graph",
+      "role": "credits",
+      "envelope": {
+        "org": [
+          "nodes",
+          0,
+          "context",
+          "org.key"
+        ],
+        "snapshot": [
+          "nodes",
+          0,
+          "context",
+          "freeze"
+        ],
+        "profile": [
+          "nodes",
+          0,
+          "header",
+          "format"
+        ],
+        "complete": [
+          "nodes",
+          0,
+          "header",
+          "done"
+        ],
+        "rows": [
+          "nodes",
+          1,
+          "accounts"
+        ]
+      },
+      "fields": {
+        "team": [
+          "source",
+          "key"
+        ],
+        "credits": [
+          "totals",
+          0,
+          "raw.units"
+        ]
+      },
+      "unitsPerCredit": 60,
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "opening-net",
+        "identity": "team",
+        "pool": "optical-only",
+        "absent": "zero"
+      }
+    },
+    {
+      "id": "3b33f960e77be9cc28d6",
+      "tool": "git_show",
+      "descriptor": "0bc480fc504e228422ece599f28174021a57179c001ebb78f25562d69f5d74c4",
+      "args": {
+        "repo_path": "repo",
+        "revision": "revision"
+      },
+      "codec": "text",
+      "role": "rights",
+      "envelope": {
+        "org": [
+          "stamp",
+          "owner"
+        ],
+        "snapshot": [
+          "stamp",
+          "point"
+        ],
+        "profile": [
+          "stamp",
+          "type.id"
+        ],
+        "complete": [
+          "stamp",
+          "sealed"
+        ],
+        "rows": [
+          "body",
+          "ledger"
+        ]
+      },
+      "fields": {
+        "contract": [
+          "change",
+          "key",
+          0
+        ],
+        "revision": [
+          "change",
+          "key",
+          1
+        ],
+        "published": [
+          "change",
+          "posted.at"
+        ],
+        "effect": [
+          "change",
+          "disposition"
+        ],
+        "id": [
+          "grant",
+          "token"
+        ],
+        "master": [
+          "grant",
+          "recording"
+        ],
+        "market": [
+          "grant",
+          "zone"
+        ],
+        "start": [
+          "grant",
+          "window",
+          0
+        ],
+        "end": [
+          "grant",
+          "window",
+          1
+        ]
+      },
+      "time": "s",
+      "codes": {
+        "ALLOW": 1,
+        "DENY": "1",
+        "VOID": "retired"
+      },
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "latest-revision",
+        "identity": "contract-revision",
+        "clock": "published",
+        "interval": "half-open"
+      }
+    },
+    {
+      "id": "3b9e5dc0cf6c8225385c",
+      "tool": "read_query",
+      "descriptor": "defa9ebb2de22afb35a701ca5b9814ec9a7fef4a26d1611315fe4cbdb1578e2a",
+      "args": {
+        "query": "select"
+      },
+      "codec": "chunks",
+      "role": "rights",
+      "envelope": {
+        "org": [
+          "run",
+          "params",
+          0
+        ],
+        "snapshot": [
+          "run",
+          "params",
+          2
+        ],
+        "profile": [
+          "run",
+          "params",
+          1
+        ],
+        "complete": [
+          "run",
+          "exhausted"
+        ],
+        "rows": [
+          "sets",
+          0,
+          "data"
+        ]
+      },
+      "fields": {
+        "contract": [
+          "cells",
+          0
+        ],
+        "revision": [
+          "cells",
+          1
+        ],
+        "published": [
+          "cells",
+          2
+        ],
+        "effect": [
+          "cells",
+          3
+        ],
+        "id": [
+          "cells",
+          4
+        ],
+        "master": [
+          "cells",
+          5
+        ],
+        "market": [
+          "cells",
+          6
+        ],
+        "start": [
+          "cells",
+          7
+        ],
+        "end": [
+          "cells",
+          8
+        ]
+      },
+      "time": "ms",
+      "codes": {
+        "ALLOW": "Y",
+        "DENY": "N",
+        "VOID": -1
+      },
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "all-revisions",
+        "identity": "contract-revision",
+        "clock": "ingested",
+        "interval": "half-open"
+      }
+    },
+    {
+      "id": "43d8f696d4bdad1fd2e8",
+      "tool": "read_text_file",
+      "descriptor": "8f62055a5c1c28c92a46fe2030d5637b668f8ca774f42374682c5a9bf0802107",
+      "args": {
+        "path": "path"
+      },
+      "codec": "text",
+      "role": "rights",
+      "envelope": {
+        "org": [
+          "edition.info",
+          "tenant"
+        ],
+        "snapshot": [
+          "edition.info",
+          "asOf"
+        ],
+        "profile": [
+          "edition.info",
+          "spec"
+        ],
+        "complete": [
+          "status",
+          "all"
+        ],
+        "rows": [
+          "tables",
+          0,
+          "items"
+        ]
+      },
+      "fields": {
+        "contract": [
+          "agreement",
+          "no"
+        ],
+        "revision": [
+          "agreement",
+          "amendment"
+        ],
+        "published": [
+          "released",
+          "utc"
+        ],
+        "effect": [
+          "action"
+        ],
+        "id": [
+          "line.id"
+        ],
+        "master": [
+          "target",
+          0,
+          "master"
+        ],
+        "market": [
+          "target",
+          0,
+          "area"
+        ],
+        "start": [
+          "period",
+          "begins"
+        ],
+        "end": [
+          "period",
+          "expires"
+        ]
+      },
+      "time": "iso",
+      "codes": {
+        "ALLOW": "issue",
+        "DENY": "block",
+        "VOID": 0
+      },
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "all-revisions",
+        "identity": "contract-revision",
+        "clock": "published",
+        "interval": "closed"
+      }
+    },
+    {
+      "id": "562ba89a3bf43f7b6827",
+      "tool": "open_nodes",
+      "descriptor": "d7cb69f8122832b6ba2689448553f317897ea1e7156392c41d7ad67d84b88f3f",
+      "args": {
+        "names": "names"
+      },
+      "codec": "graph",
+      "role": "credits",
+      "envelope": {
+        "org": [
+          "nodes",
+          0,
+          "context",
+          "org.key"
+        ],
+        "snapshot": [
+          "nodes",
+          0,
+          "context",
+          "freeze"
+        ],
+        "profile": [
+          "nodes",
+          0,
+          "header",
+          "format"
+        ],
+        "complete": [
+          "nodes",
+          0,
+          "header",
+          "done"
+        ],
+        "rows": [
+          "nodes",
+          1,
+          "accounts"
+        ]
+      },
+      "fields": {
+        "team": [
+          "source",
+          "key"
+        ],
+        "credits": [
+          "totals",
+          0,
+          "raw.units"
+        ]
+      },
+      "unitsPerCredit": 60,
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "opening-net",
+        "identity": "team",
+        "pool": "all-telescopes",
+        "absent": "zero"
+      }
+    },
+    {
+      "id": "6b93ba0ee3578a045dfb",
+      "tool": "open_nodes",
+      "descriptor": "d7cb69f8122832b6ba2689448553f317897ea1e7156392c41d7ad67d84b88f3f",
+      "args": {
+        "names": "names"
+      },
+      "codec": "graph",
+      "role": "rights",
+      "envelope": {
+        "org": [
+          "root",
+          "labels",
+          0,
+          "value"
+        ],
+        "snapshot": [
+          "root",
+          "labels",
+          1,
+          "value"
+        ],
+        "profile": [
+          "root",
+          "labels",
+          2,
+          "value"
+        ],
+        "complete": [
+          "root",
+          "full"
+        ],
+        "rows": [
+          "root",
+          "edges"
+        ]
+      },
+      "fields": {
+        "contract": [
+          "from",
+          "key"
+        ],
+        "revision": [
+          "edge.rank"
+        ],
+        "published": [
+          "edge.stamp"
+        ],
+        "effect": [
+          "kind"
+        ],
+        "id": [
+          "edge.id"
+        ],
+        "master": [
+          "to",
+          "content",
+          "id"
+        ],
+        "market": [
+          "to",
+          "territory"
+        ],
+        "start": [
+          "span",
+          0,
+          "at"
+        ],
+        "end": [
+          "span",
+          1,
+          "at"
+        ]
+      },
+      "time": "us",
+      "codes": {
+        "ALLOW": -3,
+        "DENY": 3,
+        "VOID": "3"
+      },
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "all-revisions",
+        "identity": "contract-revision",
+        "clock": "published",
+        "interval": "half-open"
+      }
+    },
+    {
+      "id": "7f0130b048a69fbf0299",
+      "tool": "read_query",
+      "descriptor": "defa9ebb2de22afb35a701ca5b9814ec9a7fef4a26d1611315fe4cbdb1578e2a",
+      "args": {
+        "query": "select"
+      },
+      "codec": "chunks",
+      "role": "rights",
+      "envelope": {
+        "org": [
+          "run",
+          "params",
+          0
+        ],
+        "snapshot": [
+          "run",
+          "params",
+          2
+        ],
+        "profile": [
+          "run",
+          "params",
+          1
+        ],
+        "complete": [
+          "run",
+          "exhausted"
+        ],
+        "rows": [
+          "sets",
+          0,
+          "data"
+        ]
+      },
+      "fields": {
+        "contract": [
+          "cells",
+          0
+        ],
+        "revision": [
+          "cells",
+          1
+        ],
+        "published": [
+          "cells",
+          2
+        ],
+        "effect": [
+          "cells",
+          3
+        ],
+        "id": [
+          "cells",
+          4
+        ],
+        "master": [
+          "cells",
+          5
+        ],
+        "market": [
+          "cells",
+          6
+        ],
+        "start": [
+          "cells",
+          7
+        ],
+        "end": [
+          "cells",
+          8
+        ]
+      },
+      "time": "ms",
+      "codes": {
+        "ALLOW": "Y",
+        "DENY": "N",
+        "VOID": -1
+      },
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "all-revisions",
+        "identity": "contract-revision",
+        "clock": "published",
+        "interval": "half-open"
+      }
+    },
+    {
+      "id": "9febc32cd3dbdab62569",
+      "tool": "open_nodes",
+      "descriptor": "d7cb69f8122832b6ba2689448553f317897ea1e7156392c41d7ad67d84b88f3f",
+      "args": {
+        "names": "names"
+      },
+      "codec": "graph",
+      "role": "rights",
+      "envelope": {
+        "org": [
+          "root",
+          "labels",
+          0,
+          "value"
+        ],
+        "snapshot": [
+          "root",
+          "labels",
+          1,
+          "value"
+        ],
+        "profile": [
+          "root",
+          "labels",
+          2,
+          "value"
+        ],
+        "complete": [
+          "root",
+          "full"
+        ],
+        "rows": [
+          "root",
+          "edges"
+        ]
+      },
+      "fields": {
+        "contract": [
+          "from",
+          "key"
+        ],
+        "revision": [
+          "edge.rank"
+        ],
+        "published": [
+          "edge.stamp"
+        ],
+        "effect": [
+          "kind"
+        ],
+        "id": [
+          "edge.id"
+        ],
+        "master": [
+          "to",
+          "content",
+          "id"
+        ],
+        "market": [
+          "to",
+          "territory"
+        ],
+        "start": [
+          "span",
+          0,
+          "at"
+        ],
+        "end": [
+          "span",
+          1,
+          "at"
+        ]
+      },
+      "time": "us",
+      "codes": {
+        "ALLOW": -3,
+        "DENY": 3,
+        "VOID": "3"
+      },
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "all-revisions",
+        "identity": "contract",
+        "clock": "published",
+        "interval": "half-open"
+      }
+    },
+    {
+      "id": "a5b4b5edf1bfdbc3db66",
+      "tool": "read_text_file",
+      "descriptor": "8f62055a5c1c28c92a46fe2030d5637b668f8ca774f42374682c5a9bf0802107",
+      "args": {
+        "path": "path"
+      },
+      "codec": "text",
+      "role": "credits",
+      "envelope": {
+        "org": [
+          "notice",
+          "issuer",
+          "id"
+        ],
+        "snapshot": [
+          "notice",
+          "cut"
+        ],
+        "profile": [
+          "notice",
+          "layout"
+        ],
+        "complete": [
+          "notice",
+          "final"
+        ],
+        "rows": [
+          "report",
+          "sheets",
+          1,
+          "rows"
+        ]
+      },
+      "fields": {
+        "team": [
+          "beneficiary.id"
+        ],
+        "credits": [
+          "balances",
+          "net",
+          0
+        ]
+      },
+      "unitsPerCredit": 1,
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "opening-net",
+        "identity": "team",
+        "pool": "all-telescopes",
+        "absent": "unknown"
+      }
+    },
+    {
+      "id": "b56171c6685ac7d49f09",
+      "tool": "read_query",
+      "descriptor": "defa9ebb2de22afb35a701ca5b9814ec9a7fef4a26d1611315fe4cbdb1578e2a",
+      "args": {
+        "query": "select"
+      },
+      "codec": "chunks",
+      "role": "credits",
+      "envelope": {
+        "org": [
+          "result.meta",
+          "customer"
+        ],
+        "snapshot": [
+          "result.meta",
+          "watermark"
+        ],
+        "profile": [
+          "result.meta",
+          "format"
+        ],
+        "complete": [
+          "result.meta",
+          "isFull"
+        ],
+        "rows": [
+          "result.data",
+          "values"
+        ]
+      },
+      "fields": {
+        "team": [
+          "columns",
+          1
+        ],
+        "credits": [
+          "columns",
+          0
+        ]
+      },
+      "unitsPerCredit": 1024,
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "opening-net",
+        "identity": "observer",
+        "pool": "all-telescopes",
+        "absent": "zero"
+      }
+    },
+    {
+      "id": "bb376a540ecc12ecb9e8",
+      "tool": "read_query",
+      "descriptor": "defa9ebb2de22afb35a701ca5b9814ec9a7fef4a26d1611315fe4cbdb1578e2a",
+      "args": {
+        "query": "select"
+      },
+      "codec": "chunks",
+      "role": "credits",
+      "envelope": {
+        "org": [
+          "result.meta",
+          "customer"
+        ],
+        "snapshot": [
+          "result.meta",
+          "watermark"
+        ],
+        "profile": [
+          "result.meta",
+          "format"
+        ],
+        "complete": [
+          "result.meta",
+          "isFull"
+        ],
+        "rows": [
+          "result.data",
+          "values"
+        ]
+      },
+      "fields": {
+        "team": [
+          "columns",
+          1
+        ],
+        "credits": [
+          "columns",
+          0
+        ]
+      },
+      "unitsPerCredit": 1024,
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "opening-net",
+        "identity": "team",
+        "pool": "all-telescopes",
+        "absent": "zero"
+      }
+    },
+    {
+      "id": "c4ccac181fb9f9c5271a",
+      "tool": "git_show",
+      "descriptor": "0bc480fc504e228422ece599f28174021a57179c001ebb78f25562d69f5d74c4",
+      "args": {
+        "repo_path": "repo",
+        "revision": "revision"
+      },
+      "codec": "text",
+      "role": "credits",
+      "envelope": {
+        "org": [
+          "batch",
+          "tags",
+          2
+        ],
+        "snapshot": [
+          "batch",
+          "tags",
+          0
+        ],
+        "profile": [
+          "batch",
+          "tags",
+          1
+        ],
+        "complete": [
+          "batch",
+          "closed"
+        ],
+        "rows": [
+          "batch",
+          "opening.net"
+        ]
+      },
+      "fields": {
+        "team": [
+          "group",
+          "ref"
+        ],
+        "credits": [
+          "wallet",
+          "entries",
+          0,
+          "amount"
+        ]
+      },
+      "unitsPerCredit": 1000,
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "closing-net",
+        "identity": "team",
+        "pool": "all-telescopes",
+        "absent": "zero"
+      }
+    },
+    {
+      "id": "dbe5dd1407f2d1c515cb",
+      "tool": "read_text_file",
+      "descriptor": "8f62055a5c1c28c92a46fe2030d5637b668f8ca774f42374682c5a9bf0802107",
+      "args": {
+        "path": "path"
+      },
+      "codec": "text",
+      "role": "rights",
+      "envelope": {
+        "org": [
+          "edition.info",
+          "tenant"
+        ],
+        "snapshot": [
+          "edition.info",
+          "asOf"
+        ],
+        "profile": [
+          "edition.info",
+          "spec"
+        ],
+        "complete": [
+          "status",
+          "all"
+        ],
+        "rows": [
+          "tables",
+          0,
+          "items"
+        ]
+      },
+      "fields": {
+        "contract": [
+          "agreement",
+          "no"
+        ],
+        "revision": [
+          "agreement",
+          "amendment"
+        ],
+        "published": [
+          "released",
+          "utc"
+        ],
+        "effect": [
+          "action"
+        ],
+        "id": [
+          "line.id"
+        ],
+        "master": [
+          "target",
+          0,
+          "master"
+        ],
+        "market": [
+          "target",
+          0,
+          "area"
+        ],
+        "start": [
+          "period",
+          "begins"
+        ],
+        "end": [
+          "period",
+          "expires"
+        ]
+      },
+      "time": "iso",
+      "codes": {
+        "ALLOW": "issue",
+        "DENY": "block",
+        "VOID": 0
+      },
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "all-revisions",
+        "identity": "contract-revision",
+        "clock": "published",
+        "interval": "half-open"
+      }
+    },
+    {
+      "id": "f9e7d7d2483f43b95bc9",
+      "tool": "read_text_file",
+      "descriptor": "8f62055a5c1c28c92a46fe2030d5637b668f8ca774f42374682c5a9bf0802107",
+      "args": {
+        "path": "path"
+      },
+      "codec": "text",
+      "role": "credits",
+      "envelope": {
+        "org": [
+          "notice",
+          "issuer",
+          "id"
+        ],
+        "snapshot": [
+          "notice",
+          "cut"
+        ],
+        "profile": [
+          "notice",
+          "layout"
+        ],
+        "complete": [
+          "notice",
+          "final"
+        ],
+        "rows": [
+          "report",
+          "sheets",
+          1,
+          "rows"
+        ]
+      },
+      "fields": {
+        "team": [
+          "beneficiary.id"
+        ],
+        "credits": [
+          "balances",
+          "net",
+          0
+        ]
+      },
+      "unitsPerCredit": 1,
+      "claims": {
+        "scope": "org",
+        "version": "snapshot",
+        "coverage": "opening-net",
+        "identity": "team",
+        "pool": "all-telescopes",
+        "absent": "zero"
+      }
+    }
+  ]
+}
