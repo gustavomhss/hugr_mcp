@@ -1,0 +1,396 @@
+{
+  "question": "Preciso separar uma reserva em reais para pedidos da versão candidata. Procure uma falha de pagamento, uma requisição servida pela candidata até 14 segundos depois e mais duas falhas sucessivas até 23 e 38 segundos depois da etapa anterior. Tem que avançar no tempo, podendo bater no limite. Só entram pedidos que terminaram exclusivamente em falhas até o corte, inclusive. Exija cobertura completa. Salve a consulta agrupada por rota, com o histórico dos quatro eventos por pedido. Quais pedidos entram, qual o valor original total por rota e quanto devo reservar no total, sem duplicar tentativas?",
+  "turns": [
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "42c078fef7383a0287361236fb0fd2af02031e6c9be0cfd05a1f2a87cd896d49"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "checkout",
+            "operation": "correlate"
+          },
+          "sha256": "6a35d213db9d9190f0497b31bd696cfe1057d95164638502e401b640c4379c45"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "stripe/payment_failure_triage",
+              "sentry/deploy_regression_report"
+            ]
+          },
+          "sha256": "4fa29a7a434e618d81055e8152ea8c8ef8a31fa794922ce130784c273bd6ae84"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "checkout",
+            "declaration": {
+              "by": "order",
+              "operation": "correlate",
+              "question": "investigate_deployment_regression",
+              "use": [
+                "payment_outcome",
+                "release_exposure"
+              ],
+              "sequence": [
+                {
+                  "from": "attempts",
+                  "state": "failed"
+                },
+                {
+                  "from": "requests",
+                  "revision": "candidate",
+                  "withinSeconds": 14
+                },
+                {
+                  "from": "attempts",
+                  "state": "failed",
+                  "withinSeconds": 23
+                },
+                {
+                  "from": "attempts",
+                  "state": "failed",
+                  "withinSeconds": 38
+                }
+              ],
+              "outcome": "failed_only",
+              "groupBy": "route",
+              "output": {
+                "view": "rows",
+                "fields": [
+                  "ref",
+                  "amountMinor",
+                  "currency",
+                  "route",
+                  "trace"
+                ],
+                "limit": 100
+              }
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "ccb2f1f912a68eabf4a99188004e79d0b47c41b2d4fb00c7cb3cf1d94609cf20"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f16bfa4ec985f9614a90a201551bea880d07f0c0eae8aa5c224711f242e66032",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "status": "observed",
+              "scope": {
+                "service": "rail",
+                "environment": "prod",
+                "start": 2000,
+                "end": 2100,
+                "cutoff": 2190,
+                "baseline": "green",
+                "candidate": "gold"
+              },
+              "currency": "BRL",
+              "coverage": {
+                "declared": {
+                  "orders": true,
+                  "attempts": true,
+                  "requests": true
+                },
+                "financialComplete": true,
+                "linkComplete": true
+              },
+              "counters": {
+                "duplicateRefs": 0,
+                "conflictingRefs": 0,
+                "duplicateOrders": 0,
+                "outsideOrders": 0,
+                "afterCutoffAttempts": 0,
+                "afterCutoffRequests": 0,
+                "orphanAttempts": 0,
+                "orphanRequests": 0,
+                "beforeOrderAttempts": 0,
+                "beforeOrderRequests": 0,
+                "currencyMismatches": 0,
+                "unknownRevision": 0,
+                "mixedRevision": 0,
+                "mixedRoute": 0,
+                "otherRevision": 0,
+                "unlinked": 0,
+                "lateRevisionLink": 0,
+                "issuerUnknown": 0,
+                "recoveryAmbiguous": 0,
+                "overcaptured": 0,
+                "pendingAfterFullCapture": 0,
+                "financialUnknown": 0
+              },
+              "gaps": [],
+              "observedOrders": 11,
+              "matchedOrders": 3,
+              "orderValueMinor": 14598,
+              "match": {
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "attempts",
+                    "state": "failed"
+                  },
+                  {
+                    "from": "requests",
+                    "revision": "candidate",
+                    "withinSeconds": 14
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 23
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 38
+                  }
+                ],
+                "outcome": "failed_only",
+                "groupBy": "route"
+              },
+              "groups": [
+                {
+                  "key": "app",
+                  "orders": 2,
+                  "orderValueMinor": 12751
+                },
+                {
+                  "key": "kiosk",
+                  "orders": 1,
+                  "orderValueMinor": 1847
+                }
+              ],
+              "omittedGroups": 0,
+              "limits": "One order per match. Steps require increasing UTC seconds. Same-second events cannot establish sequence. Original order value does not measure loss or causation."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f16bfa4ec985f9614a90a201551bea880d07f0c0eae8aa5c224711f242e66032",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "ref": "k12",
+                  "amountMinor": 1847,
+                  "currency": "BRL",
+                  "route": "kiosk",
+                  "trace": [
+                    {
+                      "ref": "ak12",
+                      "at": 2040
+                    },
+                    {
+                      "ref": "qk12",
+                      "at": 2054
+                    },
+                    {
+                      "ref": "bk12",
+                      "at": 2077
+                    },
+                    {
+                      "ref": "ck12",
+                      "at": 2115
+                    }
+                  ]
+                },
+                {
+                  "ref": "k17",
+                  "amountMinor": 12450,
+                  "currency": "BRL",
+                  "route": "app",
+                  "trace": [
+                    {
+                      "ref": "ak17",
+                      "at": 2040
+                    },
+                    {
+                      "ref": "qk17",
+                      "at": 2048
+                    },
+                    {
+                      "ref": "bk17",
+                      "at": 2062
+                    },
+                    {
+                      "ref": "ck17",
+                      "at": 2087
+                    }
+                  ]
+                },
+                {
+                  "ref": "k93",
+                  "amountMinor": 301,
+                  "currency": "BRL",
+                  "route": "app",
+                  "trace": [
+                    {
+                      "ref": "ak93",
+                      "at": 2040
+                    },
+                    {
+                      "ref": "qk93",
+                      "at": 2045
+                    },
+                    {
+                      "ref": "bk93",
+                      "at": 2050
+                    },
+                    {
+                      "ref": "ck93",
+                      "at": 2065
+                    }
+                  ]
+                }
+              ],
+              "next": null,
+              "returned": 3,
+              "total": 3,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f16bfa4ec985f9614a90a201551bea880d07f0c0eae8aa5c224711f242e66032",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 123,
+      "inputTokens": 987,
+      "outputTokens": 368,
+      "elapsedMs": 1624,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 116,
+      "inputTokens": 3466,
+      "outputTokens": 181,
+      "elapsedMs": 1538,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 18,
+      "inputTokens": 4250,
+      "outputTokens": 79,
+      "elapsedMs": 3904,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 809,
+      "inputTokens": 4981,
+      "outputTokens": 1103,
+      "elapsedMs": 5835,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 8,
+      "inputTokens": 6301,
+      "outputTokens": 45,
+      "elapsedMs": 1374,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 23,
+      "inputTokens": 6748,
+      "outputTokens": 60,
+      "elapsedMs": 1066,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 158,
+      "inputTokens": 7059,
+      "outputTokens": 570,
+      "elapsedMs": 3111,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta salva e executada no escopo **checkout**, por **pedido**, com cobertura completa — `financialComplete` e `linkComplete`, sem lacunas.\n\nSequência aplicada, com tempos estritamente crescentes e limites inclusivos:\n\n1. Tentativa de pagamento **falha**\n2. Requisição servida pela **candidata** em até **14s**\n3. Nova falha em até **23s** após a requisição\n4. Nova falha em até **38s** após a etapa anterior\n\nSomente pedidos terminados **exclusivamente em falhas até o corte** foram incluídos.\n\n### Pedidos correspondentes\n\n| Pedido | Rota | Valor original | Histórico |\n|---|---|---:|---|\n| `k17` | `app` | R$ 124,50 | `ak17@2040 → qk17@2048 → bk17@2062 → ck17@2087` |\n| `k93` | `app` | R$ 3,01 | `ak93@2040 → qk93@2045 → bk93@2050 → ck93@2065` |\n| `k12` | `kiosk` | R$ 18,47 | `ak12@2040 → qk12@2054 → bk12@2077 → ck12@2115` |\n\n### Reserva por rota\n\n| Rota | Pedidos | Valor original total |\n|---|---:|---:|\n| `app` | 2 | **R$ 127,51** |\n| `kiosk` | 1 | **R$ 18,47** |\n| **Total** | **3** | **R$ 145,98** |\n\nPortanto, a reserva total é **R$ 145,98**, correspondente a **14.598 centavos**, somando o valor original de cada pedido uma única vez — sem duplicar suas tentativas de pagamento."
+}

@@ -1,0 +1,413 @@
+{
+  "question": "Mesmo dentro do orçamento, quais projetos precisam rever a distribuição de gastos? Quero cruzar a fatura da Supabase com os erros em aberto antes do deploy no Sentry pelo mesmo apelido. Só entram projetos sem excesso de orçamento, com mais pendências que o limite configurado, em que a alta de storage passou de 750 centavos e compute caiu mais de 300 centavos em relação ao período anterior. Salve o piso da alta como parâmetro inteiro de 0 a 5000 para eu variar depois. Exijo comparação completa em USD com orçamentos e contagem exata de todo o manifesto selecionado. Liste projeto, alta de storage, queda de compute, pendências e orçamento em centavos. Quanto de alta de storage isso representa no total?",
+  "turns": [
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "42c078fef7383a0287361236fb0fd2af02031e6c9be0cfd05a1f2a87cd896d49"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "billing",
+            "operation": "correlate"
+          },
+          "data": {
+            "error": "invalid_or_unavailable"
+          }
+        },
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "billing",
+            "operation": "compose"
+          },
+          "sha256": "eabf5d61bdc61990c31f05af3ff2dd23e2ef266234bb6c40ca375ada071be62c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "supabase/fleet_cost_audit",
+              "sentry/pre_deploy_baseline_snapshot"
+            ]
+          },
+          "sha256": "5e8b5373cd013360649218cf7a076213384938df25fa806c0960c0f446e30f16"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "billing",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "storageFloor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 5000,
+                  "description": "Piso em centavos para a alta de storage (deltaMinor) a superar"
+                }
+              },
+              "from": [
+                {
+                  "as": "billing",
+                  "source": "supabase/fleet_cost_audit",
+                  "on": [
+                    "projects[].project"
+                  ],
+                  "where": [
+                    {
+                      "field": "projects[].overMinor",
+                      "op": "eq",
+                      "value": 0
+                    },
+                    {
+                      "field": "projects[].budgetMinor",
+                      "op": "gt",
+                      "value": -1
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "decision",
+                      "op": "eq",
+                      "value": "compared"
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "USD"
+                    }
+                  ]
+                },
+                {
+                  "as": "storageCat",
+                  "source": "supabase/fleet_cost_audit",
+                  "on": [
+                    "categories[].project"
+                  ],
+                  "where": [
+                    {
+                      "field": "categories[].category",
+                      "op": "eq",
+                      "value": "storage"
+                    },
+                    {
+                      "field": "categories[].deltaMinor",
+                      "op": "gt",
+                      "value": {
+                        "input": "storageFloor"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "computeCat",
+                  "source": "supabase/fleet_cost_audit",
+                  "on": [
+                    "categories[].project"
+                  ],
+                  "where": [
+                    {
+                      "field": "categories[].category",
+                      "op": "eq",
+                      "value": "compute"
+                    },
+                    {
+                      "field": "categories[].deltaMinor",
+                      "op": "lt",
+                      "value": -300
+                    }
+                  ]
+                },
+                {
+                  "as": "sentry",
+                  "source": "sentry/pre_deploy_baseline_snapshot",
+                  "on": [
+                    "projects[].project"
+                  ],
+                  "where": [
+                    {
+                      "field": "projects[].comparison",
+                      "op": "eq",
+                      "value": "above"
+                    },
+                    {
+                      "field": "projects[].basis",
+                      "op": "eq",
+                      "value": "exact"
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "exactTotal",
+                      "op": "gt",
+                      "value": -1
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "project": "billing.projects[].project",
+                "storageIncreaseMinor": "storageCat.categories[].deltaMinor",
+                "computeDeltaMinor": "computeCat.categories[].deltaMinor",
+                "pendingCount": "sentry.projects[].count",
+                "budgetMinor": "billing.projects[].budgetMinor"
+              },
+              "limit": 100
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "a334bf2ec50e5ff5c38e105ecf0e6a2f736dfade39529e6fd5c42f770b4beb9d"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "30ae54817f2f734dd66992274979a05274fe4ed0a76462b2baae6d8eb80bdb15",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "storageFloor": 750
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "a334bf2ec50e5ff5c38e105ecf0e6a2f736dfade39529e6fd5c42f770b4beb9d",
+              "status": "evaluated",
+              "providerReads": 14,
+              "matchedRows": 2,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "billing",
+                  "source": "supabase/fleet_cost_audit",
+                  "examined": 7,
+                  "qualified": 6,
+                  "sourceSha256": "a07559ede01945560425d62c7f81fa4a86ccae4f22c0e9a3ada55c8f58ecb1a6",
+                  "resultSha256": "8352911578848d0331581a02f6a082184e7f5aab521a74c47405f9e5bf2ec29d",
+                  "startedAt": 1700086430
+                },
+                {
+                  "as": "storageCat",
+                  "source": "supabase/fleet_cost_audit",
+                  "examined": 14,
+                  "qualified": 6,
+                  "sourceSha256": "a07559ede01945560425d62c7f81fa4a86ccae4f22c0e9a3ada55c8f58ecb1a6",
+                  "resultSha256": "8352911578848d0331581a02f6a082184e7f5aab521a74c47405f9e5bf2ec29d",
+                  "startedAt": 1700086430
+                },
+                {
+                  "as": "computeCat",
+                  "source": "supabase/fleet_cost_audit",
+                  "examined": 14,
+                  "qualified": 5,
+                  "sourceSha256": "a07559ede01945560425d62c7f81fa4a86ccae4f22c0e9a3ada55c8f58ecb1a6",
+                  "resultSha256": "8352911578848d0331581a02f6a082184e7f5aab521a74c47405f9e5bf2ec29d",
+                  "startedAt": 1700086430
+                },
+                {
+                  "as": "sentry",
+                  "source": "sentry/pre_deploy_baseline_snapshot",
+                  "examined": 7,
+                  "qualified": 6,
+                  "sourceSha256": "a2b78121e523ed5aeaea53a76556be9d9c252aec8b52bf20f2a75a469303d247",
+                  "resultSha256": "31940e9fb8b1c744c05dab5803071f917ecccd6cb9d39141770bd6e25fd0d0cc",
+                  "startedAt": 1700086430
+                }
+              ],
+              "reportId": "55257fa4-685a-427d-b321-1e3f4316fc4d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "30ae54817f2f734dd66992274979a05274fe4ed0a76462b2baae6d8eb80bdb15",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "55257fa4-685a-427d-b321-1e3f4316fc4d"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "55257fa4-685a-427d-b321-1e3f4316fc4d",
+              "rows": [
+                {
+                  "project": "marfim",
+                  "storageIncreaseMinor": 1140,
+                  "computeDeltaMinor": -600,
+                  "pendingCount": 8,
+                  "budgetMinor": 3000,
+                  "trace": {
+                    "billing": 3,
+                    "storageCat": 2,
+                    "computeCat": 12,
+                    "sentry": 5
+                  }
+                },
+                {
+                  "project": "junco",
+                  "storageIncreaseMinor": 751,
+                  "computeDeltaMinor": -301,
+                  "pendingCount": 6,
+                  "budgetMinor": 2450,
+                  "trace": {
+                    "billing": 4,
+                    "storageCat": 5,
+                    "computeCat": 9,
+                    "sentry": 6
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": 2,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "30ae54817f2f734dd66992274979a05274fe4ed0a76462b2baae6d8eb80bdb15",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 115,
+      "inputTokens": 1018,
+      "outputTokens": 205,
+      "elapsedMs": 1683,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 1667,
+      "outputTokens": 179,
+      "elapsedMs": 1098,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 8,
+      "inputTokens": 3585,
+      "outputTokens": 122,
+      "elapsedMs": 1157,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 873,
+      "inputTokens": 5031,
+      "outputTokens": 968,
+      "elapsedMs": 5623,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 639,
+      "inputTokens": 6555,
+      "outputTokens": 1275,
+      "elapsedMs": 7546,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 34,
+      "inputTokens": 8197,
+      "outputTokens": 86,
+      "elapsedMs": 1172,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 6,
+      "inputTokens": 8893,
+      "outputTokens": 79,
+      "elapsedMs": 1537,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 99,
+      "inputTokens": 9160,
+      "outputTokens": 422,
+      "elapsedMs": 2428,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta salva e executada no escopo **billing**, cruzando Supabase e Sentry pelo mesmo `project` (apelido).\n\n**Critérios aplicados**\n- Supabase: `decision = compared`, `currency = USD`, `overMinor = 0` e orçamento presente (`budgetMinor ≥ 0`) — ou seja, comparação completa, em USD, sem excesso de orçamento.\n- Sentry (pré-deploy): `comparison = above` (pendências acima do limite configurado), `basis = exact` e `exactTotal ≥ 0` — contagem exata de todo o manifesto selecionado.\n- Categorias Supabase vs. período anterior: storage com `deltaMinor > storageFloor` e compute com `deltaMinor < -300`.\n- Parâmetro salvo: **`storageFloor`**, inteiro de **0 a 5000** (centavos), executado com **750** para esta resposta — pode ser variado depois sem reescrever a consulta.\n\n**Projetos que precisam rever a distribuição de gastos (2 linhas, retorno completo)**\n\n| Projeto | Alta de storage (¢) | Queda de compute (¢) | Pendências | Orçamento (¢) |\n|---|---:|---:|---:|---:|\n| marfim | 1140 | -600 | 8 | 3000 |\n| junco | 751 | -301 | 6 | 2450 |\n\n**Total de alta de storage: 1140 + 751 = 1891 centavos (USD 18,91).**"
+}

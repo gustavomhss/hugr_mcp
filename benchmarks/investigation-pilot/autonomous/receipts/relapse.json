@@ -1,0 +1,494 @@
+{
+  "question": "Quais aplicações deram sinal de falsa recuperação em produção? Depois de um deploy bem-sucedido quero uma requisição OK em até 17 s, uma captura em até 31 s, uma requisição com erro em até 13 s, a abertura de um incidente em até 47 s e outra tentativa de pagamento com falha em até 20 s. Cada prazo começa no evento anterior, com avanço estrito e limite incluso. As requisições têm de ser da revisão implantada. Para pagamentos e incidentes só temos o vínculo com a aplicação. Preciso do total distinto por nível de criticidade e das referências dos seis eventos de cada aplicação. Por restrição do consumidor, grave a consulta com uma aplicação por página e leia todas. Com histórico incompleto suspenda a conclusão. Dá para afirmar que o mesmo cliente sofreu a falha?",
+  "turns": [
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "42c078fef7383a0287361236fb0fd2af02031e6c9be0cfd05a1f2a87cd896d49"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "apps",
+            "operation": "correlate"
+          },
+          "sha256": "b1c457b54e6de82d4cd1bdec2a8e18486308985a577872184af76364baadde23"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "vercel/deployment_failure_triage",
+              "sentry/deploy_regression_report",
+              "pagerduty/incident_health_snapshot",
+              "stripe/payment_failure_triage"
+            ]
+          },
+          "sha256": "b74f3d7c75f5d5185d4bad0b279cdc9e259c774f083ef7f782b4fae6e8fc103d"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "apps",
+            "declaration": {
+              "by": "application",
+              "sequence": [
+                {
+                  "from": "deployments",
+                  "outcome": "succeeded"
+                },
+                {
+                  "from": "traffic",
+                  "result": "ok",
+                  "withinSeconds": 17
+                },
+                {
+                  "from": "payments",
+                  "state": "captured",
+                  "withinSeconds": 31
+                },
+                {
+                  "from": "traffic",
+                  "result": "error",
+                  "withinSeconds": 13
+                },
+                {
+                  "from": "incidents",
+                  "event": "opened",
+                  "withinSeconds": 47
+                },
+                {
+                  "from": "payments",
+                  "state": "failed",
+                  "withinSeconds": 20
+                }
+              ],
+              "outcome": "any",
+              "groupBy": "tier",
+              "operation": "correlate",
+              "question": "investigate_deployment_regression",
+              "use": [
+                "deployment_outcome",
+                "release_exposure",
+                "service_impact",
+                "payment_outcome"
+              ],
+              "output": {
+                "view": "rows",
+                "fields": [
+                  "ref",
+                  "tier",
+                  "trace"
+                ],
+                "limit": 1
+              }
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "39c5beec65597e01821e0d1d3feab2b42216d199b0641a5fd84e5327db0d0f0e"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f16bfa4ec985f9614a90a201551bea880d07f0c0eae8aa5c224711f242e66032",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "status": "observed",
+              "scope": {
+                "start": 1000,
+                "end": 4600,
+                "environment": "production",
+                "complete": {
+                  "deployments": true,
+                  "traffic": true,
+                  "incidents": true,
+                  "payments": true
+                }
+              },
+              "match": {
+                "by": "application",
+                "sequence": [
+                  {
+                    "from": "deployments",
+                    "outcome": "succeeded"
+                  },
+                  {
+                    "from": "traffic",
+                    "result": "ok",
+                    "withinSeconds": 17
+                  },
+                  {
+                    "from": "payments",
+                    "state": "captured",
+                    "withinSeconds": 31
+                  },
+                  {
+                    "from": "traffic",
+                    "result": "error",
+                    "withinSeconds": 13
+                  },
+                  {
+                    "from": "incidents",
+                    "event": "opened",
+                    "withinSeconds": 47
+                  },
+                  {
+                    "from": "payments",
+                    "state": "failed",
+                    "withinSeconds": 20
+                  }
+                ],
+                "outcome": "any",
+                "groupBy": "tier"
+              },
+              "selectedApplications": 11,
+              "matchedApplications": 3,
+              "gaps": [],
+              "omittedGroups": 0,
+              "groups": [
+                {
+                  "key": "critical",
+                  "applications": 2
+                },
+                {
+                  "key": "standard",
+                  "applications": 1
+                }
+              ],
+              "limits": "One match per mapped application. Deployment and request events must share a revision. Incident and payment events are linked only by application and time. A match does not prove causation, individual customer impact or financial loss."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f16bfa4ec985f9614a90a201551bea880d07f0c0eae8aa5c224711f242e66032",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "ref": "cairo",
+                  "tier": "critical",
+                  "trace": [
+                    {
+                      "ref": "d-cairo",
+                      "at": 1200,
+                      "from": "deployments",
+                      "revision": "build-cairo"
+                    },
+                    {
+                      "ref": "o-cairo",
+                      "at": 1209,
+                      "from": "traffic",
+                      "revision": "build-cairo"
+                    },
+                    {
+                      "ref": "c-cairo",
+                      "at": 1220,
+                      "from": "payments"
+                    },
+                    {
+                      "ref": "r-cairo",
+                      "at": 1225,
+                      "from": "traffic",
+                      "revision": "build-cairo"
+                    },
+                    {
+                      "ref": "i-cairo",
+                      "at": 1250,
+                      "from": "incidents"
+                    },
+                    {
+                      "ref": "p-cairo",
+                      "at": 1265,
+                      "from": "payments"
+                    }
+                  ]
+                }
+              ],
+              "next": "AAAAARWizp4nRx0kG7_pVwSy8uZTvmnCAFZX84hz7O_FA4J0",
+              "returned": 1,
+              "total": 3,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f16bfa4ec985f9614a90a201551bea880d07f0c0eae8aa5c224711f242e66032",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "AAAAARWizp4nRx0kG7_pVwSy8uZTvmnCAFZX84hz7O_FA4J0"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "ref": "delta",
+                  "tier": "critical",
+                  "trace": [
+                    {
+                      "ref": "d-delta",
+                      "at": 1200,
+                      "from": "deployments",
+                      "revision": "build-delta"
+                    },
+                    {
+                      "ref": "o-delta",
+                      "at": 1212,
+                      "from": "traffic",
+                      "revision": "build-delta"
+                    },
+                    {
+                      "ref": "c-delta",
+                      "at": 1233,
+                      "from": "payments"
+                    },
+                    {
+                      "ref": "r-delta",
+                      "at": 1244,
+                      "from": "traffic",
+                      "revision": "build-delta"
+                    },
+                    {
+                      "ref": "i-delta",
+                      "at": 1248,
+                      "from": "incidents"
+                    },
+                    {
+                      "ref": "p-delta",
+                      "at": 1260,
+                      "from": "payments"
+                    }
+                  ]
+                }
+              ],
+              "next": "AAAAAp-DiEIJlgOBJRhk6SzKFZntW4eK_h61M8Q19naXjiQT",
+              "returned": 1,
+              "total": 3,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f16bfa4ec985f9614a90a201551bea880d07f0c0eae8aa5c224711f242e66032",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "AAAAAp-DiEIJlgOBJRhk6SzKFZntW4eK_h61M8Q19naXjiQT"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "ref": "luna",
+                  "tier": "standard",
+                  "trace": [
+                    {
+                      "ref": "d-luna",
+                      "at": 1200,
+                      "from": "deployments",
+                      "revision": "build-luna"
+                    },
+                    {
+                      "ref": "o-luna",
+                      "at": 1217,
+                      "from": "traffic",
+                      "revision": "build-luna"
+                    },
+                    {
+                      "ref": "c-luna",
+                      "at": 1248,
+                      "from": "payments"
+                    },
+                    {
+                      "ref": "r-luna",
+                      "at": 1261,
+                      "from": "traffic",
+                      "revision": "build-luna"
+                    },
+                    {
+                      "ref": "i-luna",
+                      "at": 1308,
+                      "from": "incidents"
+                    },
+                    {
+                      "ref": "p-luna",
+                      "at": 1328,
+                      "from": "payments"
+                    }
+                  ]
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 3,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f16bfa4ec985f9614a90a201551bea880d07f0c0eae8aa5c224711f242e66032",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 178,
+      "inputTokens": 1034,
+      "outputTokens": 355,
+      "elapsedMs": 4804,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 15,
+      "inputTokens": 2918,
+      "outputTokens": 130,
+      "elapsedMs": 2345,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 138,
+      "inputTokens": 4620,
+      "outputTokens": 216,
+      "elapsedMs": 1279,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 213,
+      "inputTokens": 5935,
+      "outputTokens": 517,
+      "elapsedMs": 2310,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 6668,
+      "outputTokens": 41,
+      "elapsedMs": 1339,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 41,
+      "inputTokens": 6970,
+      "outputTokens": 119,
+      "elapsedMs": 1305,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 2,
+      "inputTokens": 7302,
+      "outputTokens": 83,
+      "elapsedMs": 1357,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 7594,
+      "outputTokens": 72,
+      "elapsedMs": 1076,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 219,
+      "inputTokens": 7849,
+      "outputTokens": 733,
+      "elapsedMs": 3526,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Resultado\n\nForam encontradas **3 aplicações distintas** com a sequência completa de falsa recuperação em produção:\n\n| Nível de criticidade (`tier`) | Aplicações distintas |\n|---|---:|\n| `critical` | **2** |\n| `standard` | **1** |\n| **Total** | **3** |\n\nA consulta foi gravada com **uma aplicação por página** e todas as páginas foram lidas: 3 linhas retornadas, `complete: true` e cursor final `null`.\n\nO histórico estava completo nos quatro fluxos — `deployments`, `traffic`, `incidents` e `payments` — sem lacunas reportadas. Portanto, não foi necessário suspender a conclusão.\n\n### Sequência verificada\n\nPara cada aplicação:\n\n1. Deploy bem-sucedido;\n2. Requisição `ok` em até **17 s**;\n3. Pagamento capturado em até **31 s**;\n4. Requisição com erro em até **13 s**;\n5. Incidente aberto em até **47 s**;\n6. Nova tentativa de pagamento com falha em até **20 s**.\n\nCada intervalo foi calculado a partir do evento anterior, com avanço estrito no tempo e limite inclusivo. As requisições compartilharam a revisão do deploy correspondente.\n\n### Referências dos seis eventos\n\n| Aplicação | Tier | Deploy | Req. OK | Captura | Req. erro | Incidente | Pagamento falho |\n|---|---|---|---|---|---|---|---|\n| `cairo` | `critical` | `d-cairo` | `o-cairo` | `c-cairo` | `r-cairo` | `i-cairo` | `p-cairo` |\n| `delta` | `critical` | `d-delta` | `o-delta` | `c-delta` | `r-delta` | `i-delta` | `p-delta` |\n| `luna` | `standard` | `d-luna` | `o-luna` | `c-luna` | `r-luna` | `i-luna` | `p-luna` |\n\n## O mesmo cliente sofreu a falha?\n\n**Não é possível afirmar isso.** Pagamentos e incidentes estão vinculados apenas à aplicação e ao tempo; não há vínculo comprovado com o mesmo cliente, pedido ou tentativa específica. A correspondência demonstra a sequência temporal por aplicação, mas não prova causalidade nem impacto sobre um cliente individual."
+}

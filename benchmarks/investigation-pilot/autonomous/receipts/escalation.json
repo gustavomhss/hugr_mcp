@@ -1,0 +1,246 @@
+{
+  "question": "Posso encerrar a revisão dos serviços em produção? A regra é reabrir para cada serviço com um incidente aberto, seguido em até 90 s por um deploy que falhou, outro deploy bem-sucedido até 80 s depois dessa falha e nova abertura de incidente em até 45 s após o sucesso. Tem que avançar no tempo, limites inclusos. Salve a investigação por equipe, com as referências de cada serviço e dos quatro eventos. Se algum dos históricos estiver incompleto, suspenda a decisão e diga qual evidência falta, sem cravar uma contagem.",
+  "turns": [
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "42c078fef7383a0287361236fb0fd2af02031e6c9be0cfd05a1f2a87cd896d49"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "operations",
+            "operation": "correlate"
+          },
+          "sha256": "c6d06529993dced7e11be255755db50391d7a39c2d9e2e9f40c9d0cf460e7c6e"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "vercel/deployment_failure_triage",
+              "pagerduty/incident_health_snapshot"
+            ]
+          },
+          "sha256": "d66e6cde724b7f43a15c9001e59bedd69442914caef636194bcec1e63584d15b"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "operations",
+            "declaration": {
+              "operation": "correlate",
+              "by": "service",
+              "question": "investigate_deployment_regression",
+              "use": [
+                "deployment_outcome",
+                "service_impact"
+              ],
+              "outcome": "any",
+              "groupBy": "team",
+              "sequence": [
+                {
+                  "from": "incidents",
+                  "event": "opened"
+                },
+                {
+                  "from": "deployments",
+                  "outcome": "failed",
+                  "withinSeconds": 90
+                },
+                {
+                  "from": "deployments",
+                  "outcome": "succeeded",
+                  "withinSeconds": 80
+                },
+                {
+                  "from": "incidents",
+                  "event": "opened",
+                  "withinSeconds": 45
+                }
+              ],
+              "output": {
+                "view": "rows",
+                "fields": [
+                  "ref",
+                  "trace"
+                ],
+                "limit": 50
+              }
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "a5642f1e65d132b4516025d69d532442b28001c5dc2000aacad4faf694b5cd31"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f16bfa4ec985f9614a90a201551bea880d07f0c0eae8aa5c224711f242e66032",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "status": "inconclusive",
+              "scope": {
+                "start": 1000,
+                "end": 4600,
+                "environment": "production",
+                "complete": {
+                  "deployments": true,
+                  "incidents": false
+                }
+              },
+              "match": {
+                "by": "service",
+                "sequence": [
+                  {
+                    "from": "incidents",
+                    "event": "opened"
+                  },
+                  {
+                    "from": "deployments",
+                    "outcome": "failed",
+                    "withinSeconds": 90
+                  },
+                  {
+                    "from": "deployments",
+                    "outcome": "succeeded",
+                    "withinSeconds": 80
+                  },
+                  {
+                    "from": "incidents",
+                    "event": "opened",
+                    "withinSeconds": 45
+                  }
+                ],
+                "outcome": "any",
+                "groupBy": "team"
+              },
+              "selectedServices": 3,
+              "matchedServices": null,
+              "gaps": [
+                "incomplete_incidents"
+              ],
+              "omittedGroups": 0,
+              "groups": [],
+              "limits": "One match per mapped service. Only events inside the selected interval with increasing UTC seconds count. An incident after deployment does not establish causality or customer impact."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f16bfa4ec985f9614a90a201551bea880d07f0c0eae8aa5c224711f242e66032",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 91,
+      "inputTokens": 983,
+      "outputTokens": 324,
+      "elapsedMs": 1650,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 29,
+      "inputTokens": 3418,
+      "outputTokens": 94,
+      "elapsedMs": 1989,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 66,
+      "inputTokens": 4095,
+      "outputTokens": 129,
+      "elapsedMs": 1115,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 371,
+      "inputTokens": 4693,
+      "outputTokens": 652,
+      "elapsedMs": 3161,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 5538,
+      "outputTokens": 41,
+      "elapsedMs": 1520,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 151,
+      "inputTokens": 5786,
+      "outputTokens": 346,
+      "elapsedMs": 2166,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Não é possível encerrar a revisão dos serviços em produção com a evidência atual.\n\nSalvei a investigação no escopo `operations`, agrupada por **equipe**, para serviços que apresentem, em ordem temporal estrita e com limites inclusos:\n\n1. Incidente aberto;\n2. Deploy com falha em até **90 s**;\n3. Deploy bem-sucedido em até **80 s** após a falha;\n4. Novo incidente aberto em até **45 s** após o sucesso.\n\nContudo, o resultado foi **inconclusivo**: o histórico de **deployments está completo**, mas o histórico de **incidents está incompleto** (`incomplete_incidents`). Portanto, falta a evidência completa das aberturas de incidentes necessária para verificar o primeiro e o quarto eventos da sequência.\n\nSem esse histórico completo, suspendo a decisão e não afirmo nenhuma contagem de serviços reabertos."
+}
