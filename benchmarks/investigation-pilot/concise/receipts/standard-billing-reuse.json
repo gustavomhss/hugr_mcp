@@ -1,0 +1,154 @@
+{
+  "question": "Escolha e execute uma consulta salva. Na migração em USD, quais compras ficaram mais de 29 centavos abaixo do subtotal esperado na primeira linha regular após a troca, mesmo com o novo preço correto? Desconsidere ajustes e correções posteriores. Exija também mudança de impressão digital de uma chave de borda já existente, com inventário completo, cadeia de contestação verificada até a autorização e erro de replay vinculado e confirmado no índice do próprio exemplo. Item da assinatura, transação, chave de borda e issue identificam a mesma compra. Cruze todas as contestações com todos os erros válidos por compra. Fixe no contrato páginas de duas linhas, no máximo sete combinações no relatório inteiro e exatamente compra, disputa, autorizacao e erro (texto) e desvio (número, subtotal observado menos esperado). Acima do teto suspenda toda a análise. Liste as combinações, conte disputas e erros distintos e some o valor a menor em centavos contando cada compra uma vez.",
+  "turns": [
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "999a3c944eb0f47a986a8bb8cfe7ce05064974a1c115af45e904385afa9dd143"
+        }
+      ]
+    },
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "b04d9e5919f4410280e7109ff41567bf66c03847929de088fc1b5cc886529efc",
+            "expect": [
+              {
+                "metric": "pm.subtotalChange",
+                "op": "lt",
+                "value": -29
+              }
+            ]
+          },
+          "sha256": "3c55143ca8e64ff9b492a8f77156065ace9d5b3a73bf1de3210e029afabc9cd3"
+        }
+      ]
+    },
+    {
+      "tools": "b0c50a33a640e88fd58210bb5e9d8f6b86210585a2fc3395a0e9ae4331f80730",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "b04d9e5919f4410280e7109ff41567bf66c03847929de088fc1b5cc886529efc",
+              "status": "inconclusive",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 7
+              },
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "join.max_rows"
+              ],
+              "sources": [
+                {
+                  "as": "pm",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 7,
+                  "qualified": 6,
+                  "sourceSha256": "610f42dfeedee148213ca50709040a8afad7fe39e652a9659b3ab67ebcc27da2",
+                  "resultSha256": "78d5ecc638d2bafcb65bfa678347a7c2c658ec5f6bd7fd17611562788e5ccdbb",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "disp",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 8,
+                  "qualified": 8,
+                  "sourceSha256": "7a0a410c93ed114eacf1f9f7b586907eab7abc6c871f9b72d524241c7288a9fa",
+                  "resultSha256": "97a808cc980ef124f2e2a982e6d630024e3922873374e2e01fbfe733c9fadd01",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 7,
+                  "qualified": 5,
+                  "sourceSha256": "f310d890a1046b8862533f8c7944922b8b1aa64c1c6dba6a8f7944bcee50927a",
+                  "resultSha256": "60f9fb650d3d7f41b52f963eef2fb578581cd74721b4fe3c5fa11f98166291f4",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "replay",
+                  "source": "sentry/replay_evidence_harvest",
+                  "examined": 12,
+                  "qualified": 10,
+                  "sourceSha256": "fa24769692c86cffb3b882cab8f34c44145db5ddbba7a6dba2356ffb435f391d",
+                  "resultSha256": "6ece17576dc385f6ae0b978507bcc6763047b61224f63b38e2ad2aaef1383a55",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "inconclusive",
+              "hint": "Report gaps and withhold a decision. No pages are available.",
+              "completion": "abstain"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b0c50a33a640e88fd58210bb5e9d8f6b86210585a2fc3395a0e9ae4331f80730",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 212,
+      "inputTokens": 988,
+      "outputTokens": 287,
+      "elapsedMs": 1544,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 285,
+      "inputTokens": 1589,
+      "outputTokens": 400,
+      "elapsedMs": 2114,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 2315,
+      "outputTokens": 41,
+      "elapsedMs": 1018,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 136,
+      "inputTokens": 2976,
+      "outputTokens": 322,
+      "elapsedMs": 3091,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "**Abstenção — análise suspensa**\n\nA consulta salva selecionada foi executada, mas o relatório retornou **inconclusivo**, com o gap:\n\n- `join.max_rows`\n\nO cruzamento de todas as contestações com todos os erros válidos por compra excedeu o teto contratual de **7 combinações** no relatório inteiro. Conforme instruído, acima desse teto toda a análise deve ser suspensa.\n\nPortanto, não é possível listar com segurança as combinações de `compra`, `disputa`, `autorizacao`, `erro` e `desvio`, nem calcular de forma confiável:\n\n- o número de disputas distintas;\n- o número de erros distintos;\n- a soma do valor a menor em centavos, contando cada compra uma vez.\n\nNenhuma página adicional está disponível para esse resultado inconclusivo."
+}

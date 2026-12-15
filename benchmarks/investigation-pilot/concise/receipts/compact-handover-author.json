@@ -1,0 +1,1169 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Na virada dos workers, quais filas reabriram com mais de quatro trabalhos a menos que no fechamento anterior, sem resíduo interno em nenhuma das duas janelas? Considere só casos que também tiveram etapa de build mais de 20 s acima da mediana comparável, artefato mais de 80 bytes menor e repasse de plantão confirmado mais de 124 segundos além do prazo. O piso de atraso do repasse deve ser ajustável, inteiro de 0 a 600. ID da fonte de eventos, etapa, chave do artefato e repasse identificam o mesmo worker. Exija inventário de artefatos e histórico de repasses completos. Preserve os casos comprovados e audite também os demais por nome, distinguindo os indeterminados dos excluídos após todos os filtros. Fixe páginas de 12 e colunas exatas worker (texto), fronteira (fechamento menos abertura), duracao (desvio da mediana), bytes (revisado menos anterior) e atraso (além do prazo), todas as medidas numéricas. Quantos trabalhos e bytes a menos estão comprovados? Dá para afirmar o total geral ou a causa?",
+  "turns": [
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "50e776ce6dd00a019d91fee39dce28227ab80f0bfd424a1e0d5224e4387a4454"
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "aws-lambda/event_source_triage",
+              "vercel/build_cache_health",
+              "vercel/artifact_storage_audit",
+              "pagerduty/escalation_resolver",
+              "work.completed.v1"
+            ]
+          },
+          "sha256": "02abf9df887c2e904b7628fe3afbaa0ff9c1d222d1f8326a525dba65d73fc1a3"
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "ae2a3320d558853dbb95b664c184123ee0a5752e721b87e2f467e864f9a6a746"
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "preview_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "lateFloor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 600,
+                  "description": "Piso em segundos para atraso do repasse além do prazo"
+                }
+              },
+              "from": [
+                {
+                  "as": "event",
+                  "source": "aws-lambda/event_source_triage",
+                  "on": [
+                    "rows[].id"
+                  ],
+                  "where": [
+                    {
+                      "metric": "openingChange",
+                      "op": "lt",
+                      "value": -4
+                    },
+                    {
+                      "field": "rows[].beforeResidual",
+                      "op": "eq",
+                      "value": 0
+                    },
+                    {
+                      "field": "rows[].afterResidual",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "on": [
+                    "rows[].stage"
+                  ],
+                  "where": [
+                    {
+                      "metric": "stageChange",
+                      "op": "gt",
+                      "value": 20
+                    }
+                  ]
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "on": [
+                    "rows[].key"
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ],
+                  "where": [
+                    {
+                      "metric": "artifactChange",
+                      "op": "lt",
+                      "value": -80
+                    }
+                  ]
+                },
+                {
+                  "as": "handoff",
+                  "source": "pagerduty/escalation_resolver",
+                  "on": [
+                    "transfers[].transfer"
+                  ],
+                  "require": [
+                    {
+                      "field": "coverage",
+                      "op": "eq",
+                      "value": "complete"
+                    }
+                  ],
+                  "where": [
+                    {
+                      "field": "transfers[].lateSeconds",
+                      "op": "gt",
+                      "value": {
+                        "input": "lateFloor"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "worker": "event.rows[].id",
+                "fronteira": "event.rows[].boundaryDifference",
+                "duracao": "build.rows[].deltaSeconds",
+                "bytes": "artifact.rows[].delta",
+                "atraso": "handoff.transfers[].lateSeconds"
+              },
+              "output": {
+                "pageSize": 12,
+                "coverage": "verified",
+                "auditKeys": true,
+                "fields": {
+                  "worker": "string",
+                  "fronteira": "number",
+                  "duracao": "number",
+                  "bytes": "number",
+                  "atraso": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "saved": false,
+            "review": {
+              "digest": "e23a448871398426126631fc74bb20cdc5bc421f1d4e1c871b7058395140bc46",
+              "sources": [
+                {
+                  "as": "event",
+                  "source": "aws-lambda/event_source_triage",
+                  "on": [
+                    "rows[].id"
+                  ]
+                },
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "on": [
+                    "rows[].stage"
+                  ]
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "on": [
+                    "rows[].key"
+                  ]
+                },
+                {
+                  "as": "handoff",
+                  "source": "pagerduty/escalation_resolver",
+                  "on": [
+                    "transfers[].transfer"
+                  ]
+                }
+              ],
+              "filters": [
+                {
+                  "kind": "where",
+                  "test": "event.rows[].boundaryDifference > 4",
+                  "unit": "source units",
+                  "formula": "previous closing - next opening",
+                  "metric": "event.openingChange",
+                  "meaning": "event.openingChange < -4",
+                  "positive": "next opening exceeds previous closing",
+                  "negative": "next opening is below previous closing",
+                  "examples": [
+                    {
+                      "metricValue": -5,
+                      "raw": 5,
+                      "matched": true
+                    },
+                    {
+                      "metricValue": -4,
+                      "raw": 4,
+                      "matched": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "where",
+                  "test": "event.rows[].beforeResidual = 0",
+                  "unit": "source units",
+                  "formula": "previous opening + admitted - completed - other terminal - closing"
+                },
+                {
+                  "kind": "where",
+                  "test": "event.rows[].afterResidual = 0",
+                  "unit": "source units",
+                  "formula": "next opening + admitted - completed - other terminal - closing"
+                },
+                {
+                  "kind": "where",
+                  "test": "build.rows[].deltaSeconds > 20",
+                  "unit": "seconds",
+                  "formula": "current duration - comparable median",
+                  "metric": "build.stageChange",
+                  "meaning": "build.stageChange > 20",
+                  "positive": "current duration exceeds comparable median",
+                  "negative": "current duration is below comparable median",
+                  "examples": [
+                    {
+                      "metricValue": 21,
+                      "raw": 21,
+                      "matched": true
+                    },
+                    {
+                      "metricValue": 19,
+                      "raw": 19,
+                      "matched": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "require",
+                  "test": "artifact.complete = true"
+                },
+                {
+                  "kind": "where",
+                  "test": "artifact.rows[].delta < -80",
+                  "unit": "bytes",
+                  "formula": "revised size - baseline size",
+                  "metric": "artifact.artifactChange",
+                  "meaning": "artifact.artifactChange < -80",
+                  "positive": "revised size exceeds baseline size",
+                  "negative": "revised size is below baseline size",
+                  "examples": [
+                    {
+                      "metricValue": -81,
+                      "raw": -81,
+                      "matched": true
+                    },
+                    {
+                      "metricValue": -80,
+                      "raw": -80,
+                      "matched": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "require",
+                  "test": "handoff.coverage = \"complete\""
+                },
+                {
+                  "kind": "where",
+                  "test": "handoff.transfers[].lateSeconds > $lateFloor",
+                  "unit": "seconds",
+                  "formula": "max(0, acknowledgement - request - deadline duration)"
+                }
+              ],
+              "join": {
+                "mode": "unique"
+              },
+              "select": {
+                "worker": "event.rows[].id",
+                "fronteira": "event.rows[].boundaryDifference",
+                "duracao": "build.rows[].deltaSeconds",
+                "bytes": "artifact.rows[].delta",
+                "atraso": "handoff.transfers[].lateSeconds"
+              },
+              "output": {
+                "pageSize": 12,
+                "coverage": "verified",
+                "auditKeys": true,
+                "fields": {
+                  "worker": "string",
+                  "fronteira": "number",
+                  "duracao": "number",
+                  "bytes": "number",
+                  "atraso": "number"
+                }
+              },
+              "scope": "workspace"
+            },
+            "confirmMetrics": [
+              "event.openingChange",
+              "build.stageChange",
+              "artifact.artifactChange"
+            ],
+            "hint": "Check against the question. Call confirm_query with this digest and expect ONLY for confirmMetrics. Use [] when empty. To correct a draft, call preview_query again."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "confirm_query",
+          "args": {
+            "digest": "e23a448871398426126631fc74bb20cdc5bc421f1d4e1c871b7058395140bc46",
+            "expect": [
+              {
+                "metric": "event.openingChange",
+                "op": "lt",
+                "value": -4
+              },
+              {
+                "metric": "build.stageChange",
+                "op": "gt",
+                "value": 20
+              },
+              {
+                "metric": "artifact.artifactChange",
+                "op": "lt",
+                "value": -80
+              }
+            ]
+          },
+          "data": {
+            "saved": true,
+            "digest": "e23a448871398426126631fc74bb20cdc5bc421f1d4e1c871b7058395140bc46"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "7b1ccc5ad26fbff1ec3295f760caeb4be108dce77d2c26aea9cb9e75c453b7cd",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "lateFloor": 124
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "e23a448871398426126631fc74bb20cdc5bc421f1d4e1c871b7058395140bc46",
+              "status": "partial",
+              "verifiedRows": 2,
+              "auditRows": 48,
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "event.unknown_filter",
+                "build.unknown_filter"
+              ],
+              "sources": [
+                {
+                  "as": "event",
+                  "source": "aws-lambda/event_source_triage",
+                  "examined": 12,
+                  "qualified": 8,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 8,
+                    "indeterminate": 2
+                  },
+                  "sourceSha256": "dced0577cebba883169c40a0c13a52f898e3b126b90117e97d9e5b5f0dff3225",
+                  "resultSha256": "cb08dbb555617d623ad119aefb5b0841649968782b46de1fae0972b425266c33",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "examined": 12,
+                  "qualified": 9,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 8,
+                    "indeterminate": 2
+                  },
+                  "sourceSha256": "685dcb415d155d75b0619707e2e9a72223d5bb8129442f982215cc67be271a1c",
+                  "resultSha256": "0c5d6d67af2484edfefaf6bcace16f861ac1ccc3d15efd8e4fd32b0b68fff679",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 12,
+                  "qualified": 9,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 8,
+                    "indeterminate": 2
+                  },
+                  "sourceSha256": "ad8c3dbd2c7b82a3a585f19e177ef11974f32498f85e64cd57f100306ff6bccb",
+                  "resultSha256": "37babbbb5190feab11290d8ae1f9b66dd0b70732a51a3e53203732aa69eed2be",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "handoff",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 12,
+                  "qualified": 11,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 8,
+                    "indeterminate": 2
+                  },
+                  "sourceSha256": "4d4c5d47c216f14f2892adeade9ec1ad3b43eab6d5f39b3c9f798859a0a96f76",
+                  "resultSha256": "03635e6399454b6474dd3949fa3a786f625b1a2dd160401ccdd72237091babc0",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "7b1ccc5ad26fbff1ec3295f760caeb4be108dce77d2c26aea9cb9e75c453b7cd",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683",
+              "rows": [
+                {
+                  "worker": "nord",
+                  "fronteira": 7,
+                  "duracao": 25,
+                  "bytes": -95,
+                  "atraso": 125,
+                  "trace": {
+                    "event": 5,
+                    "build": 6,
+                    "artifact": 5,
+                    "handoff": 5
+                  }
+                },
+                {
+                  "worker": "zen",
+                  "fronteira": 9,
+                  "duracao": 44,
+                  "bytes": -300,
+                  "atraso": 155,
+                  "trace": {
+                    "event": 11,
+                    "build": 2,
+                    "artifact": 11,
+                    "handoff": 11
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": null,
+              "complete": false
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report only verified matches and gaps. The overall total is unknown. Inspect smart_query_audit for source row decisions.",
+              "completion": "partial"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "7b1ccc5ad26fbff1ec3295f760caeb4be108dce77d2c26aea9cb9e75c453b7cd",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683",
+              "rows": [
+                {
+                  "as": "event",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].afterResidual",
+                  "identity": {
+                    "worker": "dune"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "flint"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 2,
+                  "state": "indeterminate",
+                  "reason": "unknown_filter",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "worker": "haze"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "larch"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "worker": "moss"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 5,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "worker": "nord"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "plum"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": {
+                    "worker": "reed"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "salt"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "worker": "soot"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "tide"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "worker": "zen"
+                  }
+                }
+              ],
+              "next": "AAAADIBy6m3O6ZmDcvMqxMr0PyOw154RbnCvnzHwilF6eZd-",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "7b1ccc5ad26fbff1ec3295f760caeb4be108dce77d2c26aea9cb9e75c453b7cd",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683",
+            "cursor": "AAAADIBy6m3O6ZmDcvMqxMr0PyOw154RbnCvnzHwilF6eZd-"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683",
+              "rows": [
+                {
+                  "as": "build",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 2,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 4,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 6,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 11,
+                  "state": "indeterminate",
+                  "reason": "unknown_filter",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                }
+              ],
+              "next": "AAAAGLug0GYfZid5EJSG4mWWi6PSWWA-yB6ROJrhWTg1svAK",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "7b1ccc5ad26fbff1ec3295f760caeb4be108dce77d2c26aea9cb9e75c453b7cd",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683",
+            "cursor": "AAAAGLug0GYfZid5EJSG4mWWi6PSWWA-yB6ROJrhWTg1svAK"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683",
+              "rows": [
+                {
+                  "as": "artifact",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 2,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 5,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAJAs8xVoW7porOUMXbpEcbeFcjIziCtKZGEe3I2tnjKxh",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "7b1ccc5ad26fbff1ec3295f760caeb4be108dce77d2c26aea9cb9e75c453b7cd",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683",
+            "cursor": "AAAAJAs8xVoW7porOUMXbpEcbeFcjIziCtKZGEe3I2tnjKxh"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "5652f04d-e59b-4076-b35c-eb60cf8e3683",
+              "rows": [
+                {
+                  "as": "handoff",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 2,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 5,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": null,
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "7b1ccc5ad26fbff1ec3295f760caeb4be108dce77d2c26aea9cb9e75c453b7cd",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 14,
+      "inputTokens": 1491,
+      "outputTokens": 82,
+      "elapsedMs": 1338,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 2074,
+      "outputTokens": 57,
+      "elapsedMs": 1240,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 114,
+      "inputTokens": 2716,
+      "outputTokens": 214,
+      "elapsedMs": 1573,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 326,
+      "inputTokens": 4627,
+      "outputTokens": 408,
+      "elapsedMs": 3309,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 777,
+      "inputTokens": 6694,
+      "outputTokens": 1380,
+      "elapsedMs": 7508,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 114,
+      "inputTokens": 8741,
+      "outputTokens": 269,
+      "elapsedMs": 2580,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 26,
+      "inputTokens": 9779,
+      "outputTokens": 107,
+      "elapsedMs": 2144,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 16,
+      "inputTokens": 10590,
+      "outputTokens": 89,
+      "elapsedMs": 1027,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 14,
+      "inputTokens": 10897,
+      "outputTokens": 87,
+      "elapsedMs": 1211,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 10,
+      "inputTokens": 11468,
+      "outputTokens": 125,
+      "elapsedMs": 1626,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 12029,
+      "outputTokens": 111,
+      "elapsedMs": 1312,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 12578,
+      "outputTokens": 111,
+      "elapsedMs": 1485,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 260,
+      "inputTokens": 13107,
+      "outputTokens": 623,
+      "elapsedMs": 4319,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta reutilizável criada, salva e executada com `lateFloor = 124` segundos, dentro do intervalo ajustável de 0 a 600.\n\n### Casos comprovados\n\n| worker | fronteira | duracao | bytes | atraso |\n|---|---:|---:|---:|---:|\n| nord | 7 | 25 | -95 | 125 |\n| zen | 9 | 44 | -300 | 155 |\n\n- **Trabalhos a menos comprovados:** \\(7 + 9 = \\mathbf{16}\\)\n- **Bytes a menos comprovados:** \\(-95 + (-300) = \\mathbf{-395}\\) bytes, ou seja, **395 bytes a menos**\n\n### Auditoria dos demais workers\n\n**Indeterminados:**\n- `haze` — filtro desconhecido em `boundaryDifference`\n- `reed` — parceiro incerto na junção\n\n**Excluídos após todos os filtros:**\n- `dune`, `flint`, `larch`, `moss`, `plum`, `salt`, `soot`, `tide`\n\n### Limitações\n\nNão é possível afirmar o **total geral**, porque o relatório é parcial: há lacunas `event.unknown_filter` e `build.unknown_filter`, além de casos indeterminados. Portanto, os 16 trabalhos e 395 bytes são apenas os valores **comprovados** nos dois casos verificados.\n\nTambém não é possível afirmar a **causa**: a consulta comprova a coocorrência dos critérios por igualdade de identidade entre as fontes, mas não estabelece causalidade nem cronologia entre os eventos."
+}

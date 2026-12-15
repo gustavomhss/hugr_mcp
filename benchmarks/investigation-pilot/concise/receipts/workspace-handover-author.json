@@ -1,0 +1,1131 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Na virada dos workers, quais filas reabriram com mais de quatro trabalhos a menos que no fechamento anterior, sem resíduo interno em nenhuma das duas janelas? Considere só casos que também tiveram etapa de build mais de 20 s acima da mediana comparável, artefato mais de 80 bytes menor e repasse de plantão confirmado mais de 124 segundos além do prazo. O piso de atraso do repasse deve ser ajustável, inteiro de 0 a 600. ID da fonte de eventos, etapa, chave do artefato e repasse identificam o mesmo worker. Exija inventário de artefatos e histórico de repasses completos. Preserve os casos comprovados e audite também os demais por nome, distinguindo os indeterminados dos excluídos após todos os filtros. Fixe páginas de 12 e colunas exatas worker (texto), fronteira (fechamento menos abertura), duracao (desvio da mediana), bytes (revisado menos anterior) e atraso (além do prazo), todas as medidas numéricas. Quantos trabalhos e bytes a menos estão comprovados? Dá para afirmar o total geral ou a causa?",
+  "turns": [
+    {
+      "tools": "ca342a4f16f7dabb52609d6a8a80ba521767b571ac67bddc71f7f58ead1c82b3",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "aws-lambda/event_source_triage",
+              "vercel/build_cache_health",
+              "vercel/artifact_storage_audit",
+              "pagerduty/escalation_resolver"
+            ]
+          },
+          "sha256": "eec66ee4d4d7e32482cd5f64afc6149f8b43a7d9bd03467416502b821d712d67"
+        }
+      ]
+    },
+    {
+      "tools": "ca342a4f16f7dabb52609d6a8a80ba521767b571ac67bddc71f7f58ead1c82b3",
+      "calls": [
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        }
+      ]
+    },
+    {
+      "tools": "ca342a4f16f7dabb52609d6a8a80ba521767b571ac67bddc71f7f58ead1c82b3",
+      "calls": [
+        {
+          "name": "preview_query",
+          "args": {
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "floor": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 600
+                }
+              },
+              "from": [
+                {
+                  "as": "fila",
+                  "source": "aws-lambda/event_source_triage",
+                  "on": [
+                    "rows[].id"
+                  ],
+                  "where": [
+                    {
+                      "metric": "openingChange",
+                      "op": "lt",
+                      "value": -4
+                    },
+                    {
+                      "field": "rows[].beforeResidual",
+                      "op": "eq",
+                      "value": 0
+                    },
+                    {
+                      "field": "rows[].afterResidual",
+                      "op": "eq",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "on": [
+                    "rows[].stage"
+                  ],
+                  "where": [
+                    {
+                      "metric": "stageChange",
+                      "op": "gt",
+                      "value": 20
+                    }
+                  ]
+                },
+                {
+                  "as": "artefato",
+                  "source": "vercel/artifact_storage_audit",
+                  "on": [
+                    "rows[].key"
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ],
+                  "where": [
+                    {
+                      "metric": "artifactChange",
+                      "op": "lt",
+                      "value": -80
+                    }
+                  ]
+                },
+                {
+                  "as": "repasse",
+                  "source": "pagerduty/escalation_resolver",
+                  "on": [
+                    "transfers[].transfer"
+                  ],
+                  "require": [
+                    {
+                      "field": "coverage",
+                      "op": "eq",
+                      "value": "complete"
+                    }
+                  ],
+                  "where": [
+                    {
+                      "field": "transfers[].state",
+                      "op": "eq",
+                      "value": "acknowledged"
+                    },
+                    {
+                      "field": "transfers[].lateSeconds",
+                      "op": "gt",
+                      "value": {
+                        "input": "floor"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "worker": "fila.rows[].id",
+                "fronteira": "fila.rows[].boundaryDifference",
+                "duracao": "build.rows[].deltaSeconds",
+                "bytes": "artefato.rows[].delta",
+                "atraso": "repasse.transfers[].lateSeconds"
+              },
+              "output": {
+                "pageSize": 12,
+                "coverage": "verified",
+                "auditKeys": true
+              }
+            }
+          },
+          "data": {
+            "saved": false,
+            "review": {
+              "digest": "a6512114f1f0571e7a2a459a5da6d7529a1890afdb1379ffbde9b567b4232cc7",
+              "sources": [
+                {
+                  "as": "fila",
+                  "source": "aws-lambda/event_source_triage",
+                  "on": [
+                    "rows[].id"
+                  ]
+                },
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "on": [
+                    "rows[].stage"
+                  ]
+                },
+                {
+                  "as": "artefato",
+                  "source": "vercel/artifact_storage_audit",
+                  "on": [
+                    "rows[].key"
+                  ]
+                },
+                {
+                  "as": "repasse",
+                  "source": "pagerduty/escalation_resolver",
+                  "on": [
+                    "transfers[].transfer"
+                  ]
+                }
+              ],
+              "filters": [
+                {
+                  "kind": "where",
+                  "test": "fila.rows[].boundaryDifference > 4",
+                  "unit": "source units",
+                  "formula": "previous closing - next opening",
+                  "metric": "fila.openingChange",
+                  "meaning": "fila.openingChange < -4",
+                  "positive": "next opening exceeds previous closing",
+                  "negative": "next opening is below previous closing",
+                  "examples": [
+                    {
+                      "metricValue": -5,
+                      "raw": 5,
+                      "matched": true
+                    },
+                    {
+                      "metricValue": -4,
+                      "raw": 4,
+                      "matched": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "where",
+                  "test": "fila.rows[].beforeResidual = 0",
+                  "unit": "source units",
+                  "formula": "previous opening + admitted - completed - other terminal - closing"
+                },
+                {
+                  "kind": "where",
+                  "test": "fila.rows[].afterResidual = 0",
+                  "unit": "source units",
+                  "formula": "next opening + admitted - completed - other terminal - closing"
+                },
+                {
+                  "kind": "where",
+                  "test": "build.rows[].deltaSeconds > 20",
+                  "unit": "seconds",
+                  "formula": "current duration - comparable median",
+                  "metric": "build.stageChange",
+                  "meaning": "build.stageChange > 20",
+                  "positive": "current duration exceeds comparable median",
+                  "negative": "current duration is below comparable median",
+                  "examples": [
+                    {
+                      "metricValue": 21,
+                      "raw": 21,
+                      "matched": true
+                    },
+                    {
+                      "metricValue": 19,
+                      "raw": 19,
+                      "matched": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "require",
+                  "test": "artefato.complete = true"
+                },
+                {
+                  "kind": "where",
+                  "test": "artefato.rows[].delta < -80",
+                  "unit": "bytes",
+                  "formula": "revised size - baseline size",
+                  "metric": "artefato.artifactChange",
+                  "meaning": "artefato.artifactChange < -80",
+                  "positive": "revised size exceeds baseline size",
+                  "negative": "revised size is below baseline size",
+                  "examples": [
+                    {
+                      "metricValue": -81,
+                      "raw": -81,
+                      "matched": true
+                    },
+                    {
+                      "metricValue": -80,
+                      "raw": -80,
+                      "matched": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "require",
+                  "test": "repasse.coverage = \"complete\""
+                },
+                {
+                  "kind": "where",
+                  "test": "repasse.transfers[].state = \"acknowledged\""
+                },
+                {
+                  "kind": "where",
+                  "test": "repasse.transfers[].lateSeconds > $floor",
+                  "unit": "seconds",
+                  "formula": "max(0, acknowledgement - request - deadline duration)"
+                }
+              ],
+              "join": {
+                "mode": "unique"
+              },
+              "select": {
+                "worker": "fila.rows[].id",
+                "fronteira": "fila.rows[].boundaryDifference",
+                "duracao": "build.rows[].deltaSeconds",
+                "bytes": "artefato.rows[].delta",
+                "atraso": "repasse.transfers[].lateSeconds"
+              },
+              "output": {
+                "pageSize": 12,
+                "coverage": "verified",
+                "auditKeys": true,
+                "fields": {
+                  "worker": "string",
+                  "fronteira": "number",
+                  "duracao": "number",
+                  "bytes": "number",
+                  "atraso": "number"
+                }
+              },
+              "scope": "workspace"
+            },
+            "confirmMetrics": [
+              "fila.openingChange",
+              "build.stageChange",
+              "artefato.artifactChange"
+            ],
+            "hint": "Check against the question. Call confirm_query with this digest and expect ONLY for confirmMetrics. Use [] when empty. To correct a draft, call preview_query again."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ca342a4f16f7dabb52609d6a8a80ba521767b571ac67bddc71f7f58ead1c82b3",
+      "calls": [
+        {
+          "name": "confirm_query",
+          "args": {
+            "digest": "a6512114f1f0571e7a2a459a5da6d7529a1890afdb1379ffbde9b567b4232cc7",
+            "expect": [
+              {
+                "metric": "fila.openingChange",
+                "op": "lt",
+                "value": -4
+              },
+              {
+                "metric": "build.stageChange",
+                "op": "gt",
+                "value": 20
+              },
+              {
+                "metric": "artefato.artifactChange",
+                "op": "lt",
+                "value": -80
+              }
+            ]
+          },
+          "data": {
+            "saved": true,
+            "digest": "a6512114f1f0571e7a2a459a5da6d7529a1890afdb1379ffbde9b567b4232cc7"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "8cae9327288146f4da8c9851a300df8de78b73f09980ee783a0588d84a007cf6",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "floor": 124
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "a6512114f1f0571e7a2a459a5da6d7529a1890afdb1379ffbde9b567b4232cc7",
+              "status": "partial",
+              "verifiedRows": 2,
+              "auditRows": 48,
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "fila.unknown_filter",
+                "build.unknown_filter"
+              ],
+              "sources": [
+                {
+                  "as": "fila",
+                  "source": "aws-lambda/event_source_triage",
+                  "examined": 12,
+                  "qualified": 8,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 8,
+                    "indeterminate": 2
+                  },
+                  "sourceSha256": "dced0577cebba883169c40a0c13a52f898e3b126b90117e97d9e5b5f0dff3225",
+                  "resultSha256": "cb08dbb555617d623ad119aefb5b0841649968782b46de1fae0972b425266c33",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "examined": 12,
+                  "qualified": 9,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 8,
+                    "indeterminate": 2
+                  },
+                  "sourceSha256": "685dcb415d155d75b0619707e2e9a72223d5bb8129442f982215cc67be271a1c",
+                  "resultSha256": "0c5d6d67af2484edfefaf6bcace16f861ac1ccc3d15efd8e4fd32b0b68fff679",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artefato",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 12,
+                  "qualified": 9,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 8,
+                    "indeterminate": 2
+                  },
+                  "sourceSha256": "ad8c3dbd2c7b82a3a585f19e177ef11974f32498f85e64cd57f100306ff6bccb",
+                  "resultSha256": "37babbbb5190feab11290d8ae1f9b66dd0b70732a51a3e53203732aa69eed2be",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "repasse",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 12,
+                  "qualified": 11,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 8,
+                    "indeterminate": 2
+                  },
+                  "sourceSha256": "4d4c5d47c216f14f2892adeade9ec1ad3b43eab6d5f39b3c9f798859a0a96f76",
+                  "resultSha256": "03635e6399454b6474dd3949fa3a786f625b1a2dd160401ccdd72237091babc0",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "94471123-0455-4509-b8da-4113e4071718"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "8cae9327288146f4da8c9851a300df8de78b73f09980ee783a0588d84a007cf6",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "94471123-0455-4509-b8da-4113e4071718"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "94471123-0455-4509-b8da-4113e4071718",
+              "rows": [
+                {
+                  "worker": "nord",
+                  "fronteira": 7,
+                  "duracao": 25,
+                  "bytes": -95,
+                  "atraso": 125,
+                  "trace": {
+                    "fila": 5,
+                    "build": 6,
+                    "artefato": 5,
+                    "repasse": 5
+                  }
+                },
+                {
+                  "worker": "zen",
+                  "fronteira": 9,
+                  "duracao": 44,
+                  "bytes": -300,
+                  "atraso": 155,
+                  "trace": {
+                    "fila": 11,
+                    "build": 2,
+                    "artefato": 11,
+                    "repasse": 11
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": null,
+              "complete": false
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report only verified matches and gaps. The overall total is unknown. Inspect smart_query_audit for source row decisions.",
+              "completion": "partial"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "8cae9327288146f4da8c9851a300df8de78b73f09980ee783a0588d84a007cf6",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "94471123-0455-4509-b8da-4113e4071718"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "94471123-0455-4509-b8da-4113e4071718",
+              "rows": [
+                {
+                  "as": "fila",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].afterResidual",
+                  "identity": {
+                    "worker": "dune"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "flint"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 2,
+                  "state": "indeterminate",
+                  "reason": "unknown_filter",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "worker": "haze"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "larch"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "worker": "moss"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 5,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "worker": "nord"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "plum"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": {
+                    "worker": "reed"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "salt"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "worker": "soot"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "tide"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "worker": "zen"
+                  }
+                }
+              ],
+              "next": "AAAADERlu0kfzTKwOVkOHCwIH8zlMxoOCQO30GzPFZVDdKvR",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "8cae9327288146f4da8c9851a300df8de78b73f09980ee783a0588d84a007cf6",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "94471123-0455-4509-b8da-4113e4071718",
+            "cursor": "AAAADERlu0kfzTKwOVkOHCwIH8zlMxoOCQO30GzPFZVDdKvR"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "94471123-0455-4509-b8da-4113e4071718",
+              "rows": [
+                {
+                  "as": "build",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 2,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 4,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 6,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 11,
+                  "state": "indeterminate",
+                  "reason": "unknown_filter",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                }
+              ],
+              "next": "AAAAGHp28CgVRMK3SJCwk5YZsSWJes_K5k3adimYSoLeMV2_",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "8cae9327288146f4da8c9851a300df8de78b73f09980ee783a0588d84a007cf6",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "94471123-0455-4509-b8da-4113e4071718",
+            "cursor": "AAAAGHp28CgVRMK3SJCwk5YZsSWJes_K5k3adimYSoLeMV2_"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "94471123-0455-4509-b8da-4113e4071718",
+              "rows": [
+                {
+                  "as": "artefato",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 2,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 5,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAJDs7rEKXXgdP_rkGmTclzt7JtfoNayPlWIFTFOiXlui4",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "8cae9327288146f4da8c9851a300df8de78b73f09980ee783a0588d84a007cf6",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "94471123-0455-4509-b8da-4113e4071718",
+            "cursor": "AAAAJDs7rEKXXgdP_rkGmTclzt7JtfoNayPlWIFTFOiXlui4"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "94471123-0455-4509-b8da-4113e4071718",
+              "rows": [
+                {
+                  "as": "repasse",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 2,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 5,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": null,
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "8cae9327288146f4da8c9851a300df8de78b73f09980ee783a0588d84a007cf6",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 212,
+      "inputTokens": 1693,
+      "outputTokens": 334,
+      "elapsedMs": 2819,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 18,
+      "inputTokens": 3597,
+      "outputTokens": 121,
+      "elapsedMs": 1395,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1127,
+      "inputTokens": 4793,
+      "outputTokens": 1684,
+      "elapsedMs": 7898,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 443,
+      "inputTokens": 7173,
+      "outputTokens": 626,
+      "elapsedMs": 4863,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 7,
+      "inputTokens": 8535,
+      "outputTokens": 58,
+      "elapsedMs": 987,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 12,
+      "inputTokens": 9302,
+      "outputTokens": 82,
+      "elapsedMs": 1723,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 101,
+      "inputTokens": 9601,
+      "outputTokens": 204,
+      "elapsedMs": 1784,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 6,
+      "inputTokens": 10286,
+      "outputTokens": 119,
+      "elapsedMs": 978,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 10836,
+      "outputTokens": 106,
+      "elapsedMs": 1840,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 11387,
+      "outputTokens": 106,
+      "elapsedMs": 1588,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 357,
+      "inputTokens": 11908,
+      "outputTokens": 943,
+      "elapsedMs": 5268,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta reutilizável criada, salva e executada com `floor=124`.\n\n### Critérios aplicados\n\n- **Fila:** reabertura com mais de 4 trabalhos a menos que o fechamento anterior  \n  (`openingChange < -4`, equivalente a `boundaryDifference > 4`)\n- **Resíduos internos:** `beforeResidual = 0` e `afterResidual = 0`\n- **Build:** etapa mais de 20 s acima da mediana comparável  \n  (`stageChange > 20`)\n- **Artefato:** mais de 80 bytes menor  \n  (`artifactChange < -80`), com inventário completo exigido\n- **Repasse:** confirmado (`acknowledged`) e mais de 124 s além do prazo  \n  (`lateSeconds > floor`, com `floor=124` nesta execução; inteiro ajustável de 0 a 600), com histórico completo exigido\n- **Junção pelo mesmo worker:** `rows[].id = rows[].stage = rows[].key = transfers[].transfer`\n- **Página:** 12 linhas\n- **Colunas:** `worker` (texto), `fronteira`, `duracao`, `bytes` e `atraso` (numéricas)\n\n### Casos comprovados\n\n| worker | fronteira | duracao | bytes | atraso |\n|---|---:|---:|---:|---:|\n| nord | 7 | 25 | -95 | 125 |\n| zen | 9 | 44 | -300 | 155 |\n\n### Totais comprovados\n\n- **Trabalhos a menos:** 7 + 9 = **16 trabalhos**\n- **Bytes a menos:** -95 + -300 = **395 bytes a menos** (`bytes = -395`)\n\n### Auditoria dos demais workers\n\n**Indeterminados**\n\n- `haze` — filtro desconhecido em `boundaryDifference`\n- `reed` — parceiro incerto na junção\n\n**Excluídos após todos os filtros**\n\n- `dune`\n- `flint`\n- `larch`\n- `moss`\n- `plum`\n- `salt`\n- `soot`\n- `tide`\n\n### Limitações\n\nNão é possível afirmar o **total geral** nem uma **causa**. O relatório foi **parcial** (`verifiedRows=2`, `matchedRows=null`, `complete=false`), com lacunas `fila.unknown_filter` e `build.unknown_filter` e linhas indeterminadas. Portanto, os 16 trabalhos e 395 bytes são apenas os valores **comprovados** nos casos verificados, não um total exaustivo. A junção por igualdade também não estabelece cronologia nem causalidade entre fila, build, artefato e repasse."
+}

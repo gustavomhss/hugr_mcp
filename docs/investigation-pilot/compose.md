@@ -83,6 +83,48 @@ Enable `discovery(scopes, guides, {review:true})` and `savedLibrary(config, plan
 
 The [measurement definitions](../../packages/runtime/providers/pilot/catalog/measurements.mjs) cover selected fields in six diagnostics. Only named metrics support direction checks. The host checks the exact alias, operator, input reference and signed threshold. It cannot infer the user's intent, verify every filter or catch a model that repeats the same error in both the declaration and the expectation. Review the [paired direction trials](../../benchmarks/investigation-pilot/direction) for observed failure cases.
 
+## Author with a single workspace
+
+When an operator has already selected the diagnostic sources, use `composeWorkspace(config, guides)` from [the discovery host](../../packages/runtime/providers/pilot/host/discovery.mjs). It exposes the selected IDs in the input schema of `catalog`. The question stays with the agent. No classifier, model service or extra server is required.
+
+1. Call `catalog` with up to six selected IDs. The result includes their contracts and a short composition guide. An optional `read_skill` remains available when the host supplies guides.
+2. Call `preview_query` with the declaration. Check the join keys, signed comparisons and output. For a correction before saving, repeat the preview. For a revision, also submit the last confirmed digest.
+3. Call `confirm_query` with the preview digest and independent comparisons for exactly the names in `confirmMetrics`. Use an empty array if the list is empty. The existing execution session is available only after confirmation. A failed revision keeps the last confirmed plan intact.
+
+The workspace is bound to the operator's selection. The client cannot supply a different scope. For multiple diagnostic workspaces, `discovery(scopes, guides, {compact:true})` keeps explicit scope selection and canonical schema access. Mixed and event-only selections use the full reviewed interface. Clean reuse still uses `savedLibrary(config, plans, {review:true})`.
+
+### Write the comparison in the direction of the question
+
+In either reviewed interface a named metric can replace a raw field in a numeric predicate. Use only metrics published by the source. For example, these alternatives select the same rows when a queue opens more than four jobs below its previous closing count.
+
+```yaml
+# Opening change as asked by the user
+where: [{metric: openingChange, op: lt, value: -4}]
+```
+
+```yaml
+# Equivalent provider field stored in the saved plan
+where: [{field: 'rows[].boundaryDifference', op: gt, value: 4}]
+```
+
+Projection and join paths stay in the raw source contract. A reversed metric accepts a literal. For variable thresholds on a reversed metric, compare the raw field with a signed input and check its negation at confirmation. Normalization happens before validation. Equivalent declarations with the same explicit output contract produce the same saved digest. A metric from another diagnostic, a simultaneous field and metric, and a conflicting output type are rejected.
+
+### Local YAML
+
+The [short build example](../../packages/runtime/providers/pilot/planner/examples/compose-compact.yaml) lets the compiler pin column types from the validated projection. Pass `--compact` immediately after the query path for planning and saving. Use `output.pageSize`. For many-to-many queries, declare `join.maxRows` once. The compiler copies the ceiling into the output contract. It never selects an expansion strategy or join key. An explicit type, cap or host contract still has to match.
+
+```sh
+host="$PWD/examples/build-growth.json"
+query="$PWD/providers/pilot/planner/examples/compose-compact.yaml"
+node bin/local-pilot.mjs schema "$host" compose --compact
+node bin/local-pilot.mjs plan "$host" "$query" --compact
+saved="$(mktemp)"
+node bin/local-pilot.mjs save "$host" "$query" --compact > "$saved"
+node bin/local-pilot.mjs run "$host" "$saved"
+```
+
+Use the same optional `--expect` file as above to enforce independent comparisons on save. The [paired trials](../../benchmarks/investigation-pilot/concise) include both the initial compact design and the subsequent single-workspace experiment.
+
 ## Reuse the same query with different inputs
 
 Which checkout had a deployment, slow responses and a high share of failed payments in the same window? The [threshold query](../../packages/runtime/providers/pilot/planner/examples/compose-thresholds.yaml) joins four portable measurements and includes sales for comparison. The operator sets two thresholds. From `packages/runtime`, use the [synthetic values](../../packages/runtime/examples/pilot/thresholds.json).

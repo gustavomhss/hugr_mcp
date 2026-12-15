@@ -1,0 +1,14 @@
+{
+  "compact-billing-author": "b9d6425603b6a2a4937c6ce9903c5a0a3a9fb7a24f449f4783faad7f4b27bc0c",
+  "compact-billing-reuse": "3268c767f7d8c5a9f28d8b9782e898b5a718bd35b3f96dd9352bebc3b17f1cd4",
+  "compact-handover-author": "3fe3e6162d548868117ae062bbc479204aec381837e5eefbab0e42e02f37d688",
+  "compact-handover-reuse": "ac9362d7bd652208849c1ff0d4ddce48a384cfae201dbc07aa1e35360423ad0f",
+  "standard-billing-author": "9eccefb524536347311d540424d524d1b872e7a87d808362e5a996541c6b8120",
+  "standard-billing-reuse": "55c3b5fc064dfb1a265852ac6d21324c33e81fa6cd2d391dbc8b4b916e912712",
+  "standard-handover-author": "a606e4d53284e91de78116bb16aff9a326ed1af8f2cbc056eab6cc8b626e888d",
+  "standard-handover-reuse": "d98f83e7b5ba9d62f10307e76d4413f2c1c42be1f6601775b735731050959a7c",
+  "workspace-billing-author": "ae09285a40a4a26e23c84f35a3636eea5dd7da0fe5090c610c5747d76c0f54fd",
+  "workspace-billing-reuse": "1ec74391b184618c7edecb0e7233016126fa2529daa5af40a5b2b92885258387",
+  "workspace-handover-author": "632192cbae76698b11395e6c6a86403bfce44c1a1925c982441828885858d00c",
+  "workspace-handover-reuse": "5dd2d00bab2b5719eed874dd7cf52c39adc1fa3a9999bb074c90e72d5ae758e6"
+}

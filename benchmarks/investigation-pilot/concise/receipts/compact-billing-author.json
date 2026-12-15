@@ -1,0 +1,802 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Na migração em USD, quais compras ficaram mais de 29 centavos abaixo do subtotal esperado na primeira linha regular após a troca, mesmo com o novo preço correto? Desconsidere ajustes e correções posteriores. Exija também mudança de impressão digital de uma chave de borda já existente, com inventário completo, cadeia de contestação verificada até a autorização e erro de replay vinculado e confirmado no índice do próprio exemplo. Item da assinatura, transação, chave de borda e issue identificam a mesma compra. Cruze todas as contestações com todos os erros válidos por compra. Fixe no contrato páginas de duas linhas, no máximo sete combinações no relatório inteiro e exatamente compra, disputa, autorizacao e erro (texto) e desvio (número, subtotal observado menos esperado). Acima do teto suspenda toda a análise. Liste as combinações, conte disputas e erros distintos e some o valor a menor em centavos contando cada compra uma vez.",
+  "turns": [
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "50e776ce6dd00a019d91fee39dce28227ab80f0bfd424a1e0d5224e4387a4454"
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "stripe/price_migration_verifier",
+              "stripe/transaction_dispute_evidence_chain",
+              "sentry/replay_evidence_harvest",
+              "supabase/edge_deploy_readiness"
+            ]
+          },
+          "sha256": "8b475b813276fd1b3de7742e57649d4743a7f6cf8645d5e5646d94ff72678070"
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "vercel/edge_config_investigation",
+              "stripe/webhook_delivery_lag_vs_edge",
+              "sentry/incident_triage"
+            ]
+          },
+          "sha256": "672b62bbdd0f944b16442d1f0e68d7e34e9246a888ae7d8f1305631218c66e47"
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "ae2a3320d558853dbb95b664c184123ee0a5752e721b87e2f467e864f9a6a746"
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "preview_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "pm",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "require": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    }
+                  ],
+                  "where": [
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "metric": "subtotalChange",
+                      "op": "lt",
+                      "value": -29
+                    }
+                  ]
+                },
+                {
+                  "as": "disp",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ],
+                  "require": [
+                    {
+                      "field": "live",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "on": [
+                    "rows[].key"
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].state",
+                      "op": "eq",
+                      "value": "changed"
+                    }
+                  ]
+                },
+                {
+                  "as": "rep",
+                  "source": "sentry/replay_evidence_harvest",
+                  "on": [
+                    "checks[].issue"
+                  ],
+                  "where": [
+                    {
+                      "field": "checks[].result",
+                      "op": "eq",
+                      "value": "confirmed"
+                    }
+                  ]
+                }
+              ],
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 7
+              },
+              "select": {
+                "compra": "pm.items[].item",
+                "disputa": "disp.verified[].dispute",
+                "autorizacao": "disp.verified[].authorization",
+                "erro": "rep.checks[].error",
+                "desvio": "pm.items[].differenceMinor"
+              },
+              "output": {
+                "pageSize": 2,
+                "fields": {
+                  "compra": "string",
+                  "disputa": "string",
+                  "autorizacao": "string",
+                  "erro": "string",
+                  "desvio": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "error": "unavailable_data_mode",
+            "as": "pm",
+            "field": "live",
+            "available": false,
+            "hint": "This scope cannot supply the requested mode. If that mode is mandatory, stop."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "preview_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "pm",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "require": [
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "usd"
+                    }
+                  ],
+                  "where": [
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "metric": "subtotalChange",
+                      "op": "lt",
+                      "value": -29
+                    }
+                  ]
+                },
+                {
+                  "as": "disp",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ]
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "on": [
+                    "rows[].key"
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].state",
+                      "op": "eq",
+                      "value": "changed"
+                    }
+                  ]
+                },
+                {
+                  "as": "rep",
+                  "source": "sentry/replay_evidence_harvest",
+                  "on": [
+                    "checks[].issue"
+                  ],
+                  "where": [
+                    {
+                      "field": "checks[].result",
+                      "op": "eq",
+                      "value": "confirmed"
+                    }
+                  ]
+                }
+              ],
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 7
+              },
+              "select": {
+                "compra": "pm.items[].item",
+                "disputa": "disp.verified[].dispute",
+                "autorizacao": "disp.verified[].authorization",
+                "erro": "rep.checks[].error",
+                "desvio": "pm.items[].differenceMinor"
+              },
+              "output": {
+                "pageSize": 2,
+                "fields": {
+                  "compra": "string",
+                  "disputa": "string",
+                  "autorizacao": "string",
+                  "erro": "string",
+                  "desvio": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "saved": false,
+            "review": {
+              "digest": "2c40925630b51651aaf9848d9a65d32f9893ff56835baa33a18e55e0cf8c44ec",
+              "sources": [
+                {
+                  "as": "pm",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ]
+                },
+                {
+                  "as": "disp",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "on": [
+                    "verified[].transaction"
+                  ]
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "on": [
+                    "rows[].key"
+                  ]
+                },
+                {
+                  "as": "rep",
+                  "source": "sentry/replay_evidence_harvest",
+                  "on": [
+                    "checks[].issue"
+                  ]
+                }
+              ],
+              "filters": [
+                {
+                  "kind": "require",
+                  "test": "pm.currency = \"usd\""
+                },
+                {
+                  "kind": "where",
+                  "test": "pm.items[].result = \"wrong_subtotal\""
+                },
+                {
+                  "kind": "where",
+                  "test": "pm.items[].differenceMinor < -29",
+                  "unit": "currency minor units",
+                  "formula": "first regular subtotal - expected subtotal",
+                  "metric": "pm.subtotalChange",
+                  "meaning": "pm.subtotalChange < -29",
+                  "positive": "first regular subtotal exceeds expected subtotal",
+                  "negative": "first regular subtotal is below expected subtotal",
+                  "examples": [
+                    {
+                      "metricValue": -30,
+                      "raw": -30,
+                      "matched": true
+                    },
+                    {
+                      "metricValue": -29,
+                      "raw": -29,
+                      "matched": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "require",
+                  "test": "edge.complete = true"
+                },
+                {
+                  "kind": "where",
+                  "test": "edge.rows[].state = \"changed\""
+                },
+                {
+                  "kind": "where",
+                  "test": "rep.checks[].result = \"confirmed\""
+                }
+              ],
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 7
+              },
+              "select": {
+                "compra": "pm.items[].item",
+                "disputa": "disp.verified[].dispute",
+                "autorizacao": "disp.verified[].authorization",
+                "erro": "rep.checks[].error",
+                "desvio": "pm.items[].differenceMinor"
+              },
+              "output": {
+                "pageSize": 2,
+                "coverage": "complete",
+                "maxRows": 7,
+                "fields": {
+                  "compra": "string",
+                  "disputa": "string",
+                  "autorizacao": "string",
+                  "erro": "string",
+                  "desvio": "number"
+                }
+              },
+              "scope": "workspace"
+            },
+            "confirmMetrics": [
+              "pm.subtotalChange"
+            ],
+            "hint": "Check against the question. Call confirm_query with this digest and expect ONLY for confirmMetrics. Use [] when empty. To correct a draft, call preview_query again."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e4bb180ab05fdbe510e547669dfbcfd6445dda2ad9299a63b2a3199514522f86",
+      "calls": [
+        {
+          "name": "confirm_query",
+          "args": {
+            "digest": "2c40925630b51651aaf9848d9a65d32f9893ff56835baa33a18e55e0cf8c44ec",
+            "expect": [
+              {
+                "metric": "pm.subtotalChange",
+                "op": "lt",
+                "value": -29
+              }
+            ]
+          },
+          "data": {
+            "saved": true,
+            "digest": "2c40925630b51651aaf9848d9a65d32f9893ff56835baa33a18e55e0cf8c44ec"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "32face166ce6e83e43e11ab32031fa291b03b9667d82767a1de1321096495738",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "2c40925630b51651aaf9848d9a65d32f9893ff56835baa33a18e55e0cf8c44ec",
+              "status": "evaluated",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 7
+              },
+              "providerReads": 0,
+              "matchedRows": 6,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "pm",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 7,
+                  "qualified": 5,
+                  "sourceSha256": "73beaf882233a8537e596789f3d4fa186c02742ac6bdc3a22cdc4fe93b65f2c2",
+                  "resultSha256": "487798714fcea804621cf3c0aa7d2020b500009b4a1915e5ac34229b0631b86a",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "disp",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 8,
+                  "qualified": 8,
+                  "sourceSha256": "7a0a410c93ed114eacf1f9f7b586907eab7abc6c871f9b72d524241c7288a9fa",
+                  "resultSha256": "97a808cc980ef124f2e2a982e6d630024e3922873374e2e01fbfe733c9fadd01",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 7,
+                  "qualified": 6,
+                  "sourceSha256": "61808b404615b8fddbf2fb7c4e9ad8d56c56f9c3362d9dff8470292f38fd54b3",
+                  "resultSha256": "f2b01455d0207b008da4d8f69bc1bb784a75c9dd3d5dfc5bc85beb4f72c1d2c4",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "rep",
+                  "source": "sentry/replay_evidence_harvest",
+                  "examined": 11,
+                  "qualified": 9,
+                  "sourceSha256": "0f467c66c9ba81b911ca52ee8b02514d875a401334b27431698c2c5c323ff0b5",
+                  "resultSha256": "9ff18ad7ba2e54888153b8130d6c2f32cc7d62b451dcf2d95ca58df911043d0b",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "32face166ce6e83e43e11ab32031fa291b03b9667d82767a1de1321096495738",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "compra": "lily",
+                  "disputa": "lilyD1",
+                  "autorizacao": "lilyA",
+                  "erro": "lilyE2",
+                  "desvio": -59,
+                  "trace": {
+                    "pm": 5,
+                    "disp": 2,
+                    "edge": 4,
+                    "rep": 5
+                  }
+                },
+                {
+                  "compra": "lily",
+                  "disputa": "lilyD1",
+                  "autorizacao": "lilyA",
+                  "erro": "lilyE1",
+                  "desvio": -59,
+                  "trace": {
+                    "pm": 5,
+                    "disp": 2,
+                    "edge": 4,
+                    "rep": 6
+                  }
+                }
+              ],
+              "next": "AAAAArv4MPLEDN7gE-7mJfgaV8kDuK-x-A-0PNYfbw4SJi53",
+              "returned": 2,
+              "total": 6,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "32face166ce6e83e43e11ab32031fa291b03b9667d82767a1de1321096495738",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "AAAAArv4MPLEDN7gE-7mJfgaV8kDuK-x-A-0PNYfbw4SJi53"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "compra": "iris",
+                  "disputa": "irisD1",
+                  "autorizacao": "irisA",
+                  "erro": "irisE2",
+                  "desvio": -43,
+                  "trace": {
+                    "pm": 6,
+                    "disp": 0,
+                    "edge": 2,
+                    "rep": 7
+                  }
+                },
+                {
+                  "compra": "iris",
+                  "disputa": "irisD1",
+                  "autorizacao": "irisA",
+                  "erro": "irisE1",
+                  "desvio": -43,
+                  "trace": {
+                    "pm": 6,
+                    "disp": 0,
+                    "edge": 2,
+                    "rep": 8
+                  }
+                }
+              ],
+              "next": "AAAABIXev3mehl3Io98HUd845lUXtzcO-aKgGV7U9571a44M",
+              "returned": 2,
+              "total": 6,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "32face166ce6e83e43e11ab32031fa291b03b9667d82767a1de1321096495738",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "AAAABIXev3mehl3Io98HUd845lUXtzcO-aKgGV7U9571a44M"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "compra": "iris",
+                  "disputa": "irisD2",
+                  "autorizacao": "irisA",
+                  "erro": "irisE2",
+                  "desvio": -43,
+                  "trace": {
+                    "pm": 6,
+                    "disp": 1,
+                    "edge": 2,
+                    "rep": 7
+                  }
+                },
+                {
+                  "compra": "iris",
+                  "disputa": "irisD2",
+                  "autorizacao": "irisA",
+                  "erro": "irisE1",
+                  "desvio": -43,
+                  "trace": {
+                    "pm": 6,
+                    "disp": 1,
+                    "edge": 2,
+                    "rep": 8
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": 6,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report complete. Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.",
+              "completion": "answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "32face166ce6e83e43e11ab32031fa291b03b9667d82767a1de1321096495738",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 165,
+      "inputTokens": 1450,
+      "outputTokens": 249,
+      "elapsedMs": 2058,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 210,
+      "inputTokens": 2200,
+      "outputTokens": 310,
+      "elapsedMs": 1949,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 64,
+      "inputTokens": 3576,
+      "outputTokens": 152,
+      "elapsedMs": 1168,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 87,
+      "inputTokens": 4617,
+      "outputTokens": 140,
+      "elapsedMs": 1486,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 535,
+      "inputTokens": 5342,
+      "outputTokens": 640,
+      "elapsedMs": 4992,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 794,
+      "inputTokens": 7618,
+      "outputTokens": 1365,
+      "elapsedMs": 8790,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 23,
+      "inputTokens": 9004,
+      "outputTokens": 464,
+      "elapsedMs": 2488,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 327,
+      "inputTokens": 9953,
+      "outputTokens": 470,
+      "elapsedMs": 4221,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 10728,
+      "outputTokens": 41,
+      "elapsedMs": 3294,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 35,
+      "inputTokens": 11386,
+      "outputTokens": 72,
+      "elapsedMs": 1277,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 11690,
+      "outputTokens": 77,
+      "elapsedMs": 1109,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 11986,
+      "outputTokens": 72,
+      "elapsedMs": 1670,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 223,
+      "inputTokens": 12264,
+      "outputTokens": 692,
+      "elapsedMs": 6488,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta reutilizável criada, salva e executada no escopo `workspace`.\n\n- **Digest salvo:** `2c40925630b51651aaf9848d9a65d32f9893ff56835baa33a18e55e0cf8c44ec`\n- **Contrato:** páginas de **2 linhas**, máximo de **7 combinações** no relatório inteiro — foram retornadas **6**, portanto o teto não foi excedido.\n- **Colunas exatas:** `compra`, `disputa`, `autorizacao`, `erro` (texto) e `desvio` (número).\n- **Critérios aplicados:** migração em USD; primeira linha regular após a troca com subtotal mais de 29 centavos abaixo do esperado (`desvio < -29`), com preço novo correto (`wrong_subtotal`); chave de borda existente alterada, com inventário completo; cadeia de disputa verificada até a autorização; erro de replay confirmado. Todas as disputas foram cruzadas com todos os erros válidos por compra.\n\n### Combinações encontradas\n\n| compra | disputa | autorizacao | erro | desvio |\n|---|---|---|---|---:|\n| lily | lilyD1 | lilyA | lilyE2 | -59 |\n| lily | lilyD1 | lilyA | lilyE1 | -59 |\n| iris | irisD1 | irisA | irisE2 | -43 |\n| iris | irisD1 | irisA | irisE1 | -43 |\n| iris | irisD2 | irisA | irisE2 | -43 |\n| iris | irisD2 | irisA | irisE1 | -43 |\n\n### Totais\n\n- **Combinações:** 6\n- **Disputas distintas:** 3 — `lilyD1`, `irisD1`, `irisD2`\n- **Erros distintos:** 4 — `lilyE1`, `lilyE2`, `irisE1`, `irisE2`\n- **Soma dos desvios, contando cada compra uma vez:**  \n  `lily (-59) + iris (-43) = -102` centavos"
+}

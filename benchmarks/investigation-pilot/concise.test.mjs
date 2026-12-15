@@ -64,3 +64,26 @@ test('provider-free questions, identical initial tool set across tasks and no ex
     }
   }
 });
+
+const reviewed=json('reviewed');
+for(const arm of [...arms,'workspace'])test(arm+' / exact declarations, reports, pages, audits, first selections and final answers',async()=>{
+  const plans=[];
+  for(const reuse of [false,true])for(const [i,id] of ids.entries()){
+    const key=arm+'-'+id+'-'+(reuse?'reuse':'author');
+    const r=json('receipts/'+key);
+    assert.equal(r.question,question(id,reuse));
+    assert.equal(r.stop,'answer');
+    assert.equal(hash(r.answer),reviewed[key]);
+    const plan=await replayCalls(r,fn=>session(arm,reuse,plans,fn));
+    const events=actions(r);
+    if(reuse){
+      assert.equal(events[0].name,'list_saved');
+      assert.equal(events.find(c=>c.name==='open_saved').args.digest,plans[i].digest);
+      assert.equal(plan.digest,plans[i].digest);
+    }else{
+      assert.equal(events.find(c=>c.data?.saved).data.digest,plan.digest);
+      plans.push(plan);
+    }
+    verify(id,reuse,plan,events);
+  }
+});

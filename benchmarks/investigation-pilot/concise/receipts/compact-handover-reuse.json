@@ -1,0 +1,797 @@
+{
+  "question": "Escolha e execute uma consulta salva. Na virada dos workers, quais filas reabriram com mais de quatro trabalhos a menos que no fechamento anterior, sem resíduo interno em nenhuma das duas janelas? Considere só casos que também tiveram etapa de build mais de 20 s acima da mediana comparável, artefato mais de 80 bytes menor e repasse de plantão confirmado mais de 150 segundos além do prazo. O piso de atraso do repasse deve ser ajustável, inteiro de 0 a 600. ID da fonte de eventos, etapa, chave do artefato e repasse identificam o mesmo worker. Exija inventário de artefatos e histórico de repasses completos. Preserve os casos comprovados e audite também os demais por nome, distinguindo os indeterminados dos excluídos após todos os filtros. Fixe páginas de 12 e colunas exatas worker (texto), fronteira (fechamento menos abertura), duracao (desvio da mediana), bytes (revisado menos anterior) e atraso (além do prazo), todas as medidas numéricas. Quantos trabalhos e bytes a menos estão comprovados? Dá para afirmar o total geral ou a causa?",
+  "turns": [
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "ed34abdb48b791695b98502ae7cdc017da69e2825953cf1307460e9f5bf75429"
+        }
+      ]
+    },
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "e23a448871398426126631fc74bb20cdc5bc421f1d4e1c871b7058395140bc46",
+            "expect": [
+              {
+                "metric": "event.openingChange",
+                "op": "lt",
+                "value": -4
+              },
+              {
+                "metric": "build.stageChange",
+                "op": "gt",
+                "value": 20
+              },
+              {
+                "metric": "artifact.artifactChange",
+                "op": "lt",
+                "value": -80
+              }
+            ]
+          },
+          "sha256": "6b8b201f43fbbb92965d1d2bf26cf102c72e93be275002f703215b31ea1b26d0"
+        }
+      ]
+    },
+    {
+      "tools": "05996311850c30f59d3c7ee788ac69a5d8a8ca9c35950c367e301139c5f7629b",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "lateFloor": 150
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "e23a448871398426126631fc74bb20cdc5bc421f1d4e1c871b7058395140bc46",
+              "status": "partial",
+              "verifiedRows": 2,
+              "auditRows": 48,
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "build.unknown_filter"
+              ],
+              "sources": [
+                {
+                  "as": "event",
+                  "source": "aws-lambda/event_source_triage",
+                  "examined": 12,
+                  "qualified": 8,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 9,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "dced0577cebba883169c40a0c13a52f898e3b126b90117e97d9e5b5f0dff3225",
+                  "resultSha256": "cb08dbb555617d623ad119aefb5b0841649968782b46de1fae0972b425266c33",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "examined": 12,
+                  "qualified": 9,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 9,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "685dcb415d155d75b0619707e2e9a72223d5bb8129442f982215cc67be271a1c",
+                  "resultSha256": "0c5d6d67af2484edfefaf6bcace16f861ac1ccc3d15efd8e4fd32b0b68fff679",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 12,
+                  "qualified": 9,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 9,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "ad8c3dbd2c7b82a3a585f19e177ef11974f32498f85e64cd57f100306ff6bccb",
+                  "resultSha256": "37babbbb5190feab11290d8ae1f9b66dd0b70732a51a3e53203732aa69eed2be",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "handoff",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 12,
+                  "qualified": 10,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 9,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "71ed8cd41b953e4b95b2af90a52fe2dc5d116f631cb7b8d6d2210f0d5957d98c",
+                  "resultSha256": "f8045fbc5311a2599bf159803bc882c5cf1c3b980eb59b4e8f64c9b17d038d41",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05996311850c30f59d3c7ee788ac69a5d8a8ca9c35950c367e301139c5f7629b",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35",
+              "rows": [
+                {
+                  "worker": "tide",
+                  "fronteira": 5,
+                  "duracao": 21,
+                  "bytes": -110,
+                  "atraso": 181,
+                  "trace": {
+                    "event": 10,
+                    "build": 8,
+                    "artifact": 10,
+                    "handoff": 10
+                  }
+                },
+                {
+                  "worker": "zen",
+                  "fronteira": 9,
+                  "duracao": 44,
+                  "bytes": -300,
+                  "atraso": 155,
+                  "trace": {
+                    "event": 11,
+                    "build": 2,
+                    "artifact": 11,
+                    "handoff": 11
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": null,
+              "complete": false
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report only verified matches and gaps. The overall total is unknown. Inspect smart_query_audit for source row decisions.",
+              "completion": "partial"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05996311850c30f59d3c7ee788ac69a5d8a8ca9c35950c367e301139c5f7629b",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35",
+              "rows": [
+                {
+                  "as": "event",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].afterResidual",
+                  "identity": {
+                    "worker": "dune"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "flint"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "haze"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "larch"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "worker": "moss"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "nord"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "plum"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": {
+                    "worker": "reed"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "salt"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "worker": "soot"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 10,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "worker": "tide"
+                  }
+                },
+                {
+                  "as": "event",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "worker": "zen"
+                  }
+                }
+              ],
+              "next": "AAAADFJxS25ycERNqPeOBLN0FtBKWuhjwAiyzhjW-YLH_i6H",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05996311850c30f59d3c7ee788ac69a5d8a8ca9c35950c367e301139c5f7629b",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35",
+            "cursor": "AAAADFJxS25ycERNqPeOBLN0FtBKWuhjwAiyzhjW-YLH_i6H"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35",
+              "rows": [
+                {
+                  "as": "build",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 2,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 8,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 11,
+                  "state": "indeterminate",
+                  "reason": "unknown_filter",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                }
+              ],
+              "next": "AAAAGFgNrprgB4QkWwiXN9eCsys40tHsBqqbXut5zme7HoID",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05996311850c30f59d3c7ee788ac69a5d8a8ca9c35950c367e301139c5f7629b",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35",
+            "cursor": "AAAAGFgNrprgB4QkWwiXN9eCsys40tHsBqqbXut5zme7HoID"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35",
+              "rows": [
+                {
+                  "as": "artifact",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 10,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artifact",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAJNwGoJocbvf3kSbX6xamX7Njl_bOnaYOHTzzPLMTTtEI",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05996311850c30f59d3c7ee788ac69a5d8a8ca9c35950c367e301139c5f7629b",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35",
+            "cursor": "AAAAJNwGoJocbvf3kSbX6xamX7Njl_bOnaYOHTzzPLMTTtEI"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "a5805cc4-0d6f-4f06-a11a-e661dfcf7b35",
+              "rows": [
+                {
+                  "as": "handoff",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 10,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "handoff",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": null,
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05996311850c30f59d3c7ee788ac69a5d8a8ca9c35950c367e301139c5f7629b",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 253,
+      "inputTokens": 1029,
+      "outputTokens": 332,
+      "elapsedMs": 1663,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 967,
+      "inputTokens": 1652,
+      "outputTokens": 1159,
+      "elapsedMs": 8148,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 36,
+      "inputTokens": 3542,
+      "outputTokens": 130,
+      "elapsedMs": 2738,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 42,
+      "inputTokens": 4379,
+      "outputTokens": 117,
+      "elapsedMs": 1268,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 179,
+      "inputTokens": 4717,
+      "outputTokens": 297,
+      "elapsedMs": 2051,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 57,
+      "inputTokens": 5494,
+      "outputTokens": 173,
+      "elapsedMs": 1414,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1,
+      "inputTokens": 6102,
+      "outputTokens": 120,
+      "elapsedMs": 1051,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 6658,
+      "outputTokens": 112,
+      "elapsedMs": 1226,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 471,
+      "inputTokens": 7191,
+      "outputTokens": 1136,
+      "elapsedMs": 7571,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Consulta executada\n\nConsulta salva correspondente aos filtros:\n\n- `event.openingChange < -4`\n- `build.stageChange > 20`\n- `artifact.artifactChange < -80`\n- Piso ajustável de atraso do repasse: **`lateFloor = 150` segundos**\n\nColunas projetadas: `worker`, `fronteira`, `duracao`, `bytes`, `atraso`.\n\nO relatório foi **parcial**, com lacuna `build.unknown_filter`. Portanto, somente os casos verificados abaixo podem ser afirmados.\n\n## Casos comprovados\n\n| worker | fronteira | duracao | bytes | atraso |\n|---|---:|---:|---:|---:|\n| tide | 5 | 21 | -110 | 181 |\n| zen | 9 | 44 | -300 | 155 |\n\nInterpretação das colunas:\n\n- `fronteira`: fechamento menos abertura — valores positivos indicam reabertura com menos trabalhos que no fechamento anterior.\n- `duracao`: desvio acima da mediana comparável, em segundos.\n- `bytes`: artefato revisado menos anterior.\n- `atraso`: repasse confirmado além do prazo, em segundos.\n\n### Totais comprovados\n\n- **Trabalhos a menos:** \\(5 + 9 = \\mathbf{14}\\)\n- **Bytes a menos:** \\(-110 + (-300) = \\mathbf{-410}\\) bytes, ou seja, **410 bytes a menos**\n\n## Auditoria dos demais workers\n\n### Indeterminado\n\n- **reed** — `indeterminate / uncertain_partner` na fonte de eventos. Também há uma linha indeterminada em build por `unknown_filter`, além de indeterminados correspondentes nas demais fontes. Reed não pode ser incluído nem excluído com segurança.\n\n### Excluídos após os filtros\n\n- **dune** — excluído por `predicate_false` em `afterResidual`\n- **flint** — excluído por `no_match`\n- **haze** — excluído por `no_match`\n- **larch** — excluído por `no_match`\n- **moss** — excluído por `predicate_false` em `boundaryDifference`\n- **nord** — excluído por `no_match`\n- **plum** — excluído por `no_match`\n- **salt** — excluído por `no_match`\n- **soot** — excluído por `predicate_false` em `boundaryDifference`\n\nEm cada fonte foram examinadas 12 linhas: 2 incluídas, 9 excluídas e 1 indeterminada.\n\n## O que não pode ser afirmado\n\n- **Não dá para afirmar o total geral:** o relatório é parcial, `matchedRows` e `total` são desconhecidos e existe indeterminado por `build.unknown_filter`.\n- **Não dá para afirmar a causa:** os resultados comprovam apenas a coexistência dos critérios filtrados nos casos verificados; não estabelecem causalidade entre atraso de repasse, duração de build, tamanho do artefato e redução de trabalhos.\n\n**Resposta comprovada: 14 trabalhos a menos e 410 bytes a menos, nos workers `tide` e `zen`.**"
+}

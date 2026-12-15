@@ -1,0 +1,797 @@
+{
+  "question": "Escolha e execute uma consulta salva. Na virada dos workers, quais filas reabriram com mais de quatro trabalhos a menos que no fechamento anterior, sem resíduo interno em nenhuma das duas janelas? Considere só casos que também tiveram etapa de build mais de 20 s acima da mediana comparável, artefato mais de 80 bytes menor e repasse de plantão confirmado mais de 150 segundos além do prazo. O piso de atraso do repasse deve ser ajustável, inteiro de 0 a 600. ID da fonte de eventos, etapa, chave do artefato e repasse identificam o mesmo worker. Exija inventário de artefatos e histórico de repasses completos. Preserve os casos comprovados e audite também os demais por nome, distinguindo os indeterminados dos excluídos após todos os filtros. Fixe páginas de 12 e colunas exatas worker (texto), fronteira (fechamento menos abertura), duracao (desvio da mediana), bytes (revisado menos anterior) e atraso (além do prazo), todas as medidas numéricas. Quantos trabalhos e bytes a menos estão comprovados? Dá para afirmar o total geral ou a causa?",
+  "turns": [
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "0a4bea7f6e819fdd0f8a18eacd7bcac4ad7778d172068b4f1df52edb89f1825d"
+        }
+      ]
+    },
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "a6512114f1f0571e7a2a459a5da6d7529a1890afdb1379ffbde9b567b4232cc7",
+            "expect": [
+              {
+                "metric": "fila.openingChange",
+                "op": "lt",
+                "value": -4
+              },
+              {
+                "metric": "build.stageChange",
+                "op": "gt",
+                "value": 20
+              },
+              {
+                "metric": "artefato.artifactChange",
+                "op": "lt",
+                "value": -80
+              }
+            ]
+          },
+          "sha256": "e990af81362df9a6ab73ddd226d62c56da79f0e7682051251dc621bd9fb14da2"
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "floor": 150
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "a6512114f1f0571e7a2a459a5da6d7529a1890afdb1379ffbde9b567b4232cc7",
+              "status": "partial",
+              "verifiedRows": 2,
+              "auditRows": 48,
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "build.unknown_filter"
+              ],
+              "sources": [
+                {
+                  "as": "fila",
+                  "source": "aws-lambda/event_source_triage",
+                  "examined": 12,
+                  "qualified": 8,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 9,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "dced0577cebba883169c40a0c13a52f898e3b126b90117e97d9e5b5f0dff3225",
+                  "resultSha256": "cb08dbb555617d623ad119aefb5b0841649968782b46de1fae0972b425266c33",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "build",
+                  "source": "vercel/build_cache_health",
+                  "examined": 12,
+                  "qualified": 9,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 9,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "685dcb415d155d75b0619707e2e9a72223d5bb8129442f982215cc67be271a1c",
+                  "resultSha256": "0c5d6d67af2484edfefaf6bcace16f861ac1ccc3d15efd8e4fd32b0b68fff679",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artefato",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 12,
+                  "qualified": 9,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 9,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "ad8c3dbd2c7b82a3a585f19e177ef11974f32498f85e64cd57f100306ff6bccb",
+                  "resultSha256": "37babbbb5190feab11290d8ae1f9b66dd0b70732a51a3e53203732aa69eed2be",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "repasse",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 12,
+                  "qualified": 10,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 9,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "71ed8cd41b953e4b95b2af90a52fe2dc5d116f631cb7b8d6d2210f0d5957d98c",
+                  "resultSha256": "f8045fbc5311a2599bf159803bc882c5cf1c3b980eb59b4e8f64c9b17d038d41",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b",
+              "rows": [
+                {
+                  "worker": "tide",
+                  "fronteira": 5,
+                  "duracao": 21,
+                  "bytes": -110,
+                  "atraso": 181,
+                  "trace": {
+                    "fila": 10,
+                    "build": 8,
+                    "artefato": 10,
+                    "repasse": 10
+                  }
+                },
+                {
+                  "worker": "zen",
+                  "fronteira": 9,
+                  "duracao": 44,
+                  "bytes": -300,
+                  "atraso": 155,
+                  "trace": {
+                    "fila": 11,
+                    "build": 2,
+                    "artefato": 11,
+                    "repasse": 11
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": null,
+              "complete": false
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report only verified matches and gaps. The overall total is unknown. Inspect smart_query_audit for source row decisions.",
+              "completion": "partial"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b",
+              "rows": [
+                {
+                  "as": "fila",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].afterResidual",
+                  "identity": {
+                    "worker": "dune"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "flint"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "haze"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "larch"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "worker": "moss"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "nord"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "plum"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": {
+                    "worker": "reed"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "worker": "salt"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "worker": "soot"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 10,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "worker": "tide"
+                  }
+                },
+                {
+                  "as": "fila",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "worker": "zen"
+                  }
+                }
+              ],
+              "next": "AAAADIXNrfwfNSZ5QGg6uU_rGkcAvbzK9Db4Xi8QjSZUkiFJ",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b",
+            "cursor": "AAAADIXNrfwfNSZ5QGg6uU_rGkcAvbzK9Db4Xi8QjSZUkiFJ"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b",
+              "rows": [
+                {
+                  "as": "build",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 2,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 8,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "build",
+                  "index": 11,
+                  "state": "indeterminate",
+                  "reason": "unknown_filter",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                }
+              ],
+              "next": "AAAAGDk7Cz39oo5rCxRKmcWiCb95JpSLgLu6S1OG-ivIRtFJ",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b",
+            "cursor": "AAAAGDk7Cz39oo5rCxRKmcWiCb95JpSLgLu6S1OG-ivIRtFJ"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b",
+              "rows": [
+                {
+                  "as": "artefato",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 10,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "artefato",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAJF4XZQRvtylvtnCkZfzz76F_7yBSLxN7drECzoP_bSBd",
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b",
+            "cursor": "AAAAJF4XZQRvtylvtnCkZfzz76F_7yBSLxN7drECzoP_bSBd"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "2574bcb1-09d4-4bf2-a68b-12568479329b",
+              "rows": [
+                {
+                  "as": "repasse",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 10,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "repasse",
+                  "index": 11,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": null,
+              "returned": 12,
+              "total": 48,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 253,
+      "inputTokens": 1029,
+      "outputTokens": 332,
+      "elapsedMs": 2026,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 2587,
+      "inputTokens": 1640,
+      "outputTokens": 2832,
+      "elapsedMs": 17418,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 27,
+      "inputTokens": 5145,
+      "outputTokens": 104,
+      "elapsedMs": 1352,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 15,
+      "inputTokens": 5962,
+      "outputTokens": 88,
+      "elapsedMs": 1236,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 105,
+      "inputTokens": 6271,
+      "outputTokens": 178,
+      "elapsedMs": 1531,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 5,
+      "inputTokens": 6930,
+      "outputTokens": 122,
+      "elapsedMs": 1407,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 7484,
+      "outputTokens": 110,
+      "elapsedMs": 1190,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 8040,
+      "outputTokens": 110,
+      "elapsedMs": 1315,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 488,
+      "inputTokens": 8569,
+      "outputTokens": 1118,
+      "elapsedMs": 6260,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Consulta executada\n\nConsulta salva `a6512114f1f0571e7a2a459a5da6d7529a1890afdb1379ffbde9b567b4232cc7`, com piso de atraso do repasse:\n\n- `floor = 150`\n\nFiltros aplicados:\n\n- `fila.openingChange < -4`\n- `build.stageChange > 20`\n- `artefato.artifactChange < -80`\n- repasse confirmado com atraso além do prazo superior ao piso de 150 segundos\n- inventário de artefatos e histórico de repasses completos\n- mesmo worker identificado nas quatro fontes\n\n## Casos comprovados\n\n| worker | fronteira | duracao | bytes | atraso |\n|---|---:|---:|---:|---:|\n| tide | 5 | 21 | -110 | 181 |\n| zen | 9 | 44 | -300 | 155 |\n\nDefinições das colunas:\n\n- `fronteira`: fechamento menos abertura\n- `duracao`: desvio em relação à mediana comparável, em segundos\n- `bytes`: artefato revisado menos artefato anterior\n- `atraso`: segundos além do prazo do repasse\n\n### Totais comprovados\n\n- **Trabalhos a menos:** \\(5 + 9 = \\mathbf{14}\\)\n- **Bytes a menos:** \\(-110 + (-300) = \\mathbf{-410}\\) bytes, ou seja, **410 bytes a menos**\n\n## Auditoria dos demais workers\n\n### Incluídos\n\n- `tide`\n- `zen`\n\n### Excluídos após todos os filtros\n\n- `dune` — excluído por `afterResidual`\n- `flint` — sem correspondência\n- `haze` — sem correspondência\n- `larch` — sem correspondência\n- `moss` — excluído por `boundaryDifference`\n- `nord` — sem correspondência\n- `plum` — sem correspondência\n- `salt` — sem correspondência\n- `soot` — excluído por `boundaryDifference`\n\n### Indeterminado\n\n- `reed` — `uncertain_partner`\n\nA auditoria também registrou uma linha indeterminada em `build` por `unknown_filter` em `rows[].deltaSeconds`, sem identidade nominal nessa fonte.\n\n## Limitação da conclusão\n\nO relatório é **parcial**: foram verificados apenas 2 casos, com lacuna `build.unknown_filter`. Portanto:\n\n- **Não é possível afirmar o total geral**, pois o total de correspondências é desconhecido e há caso indeterminado.\n- **Não é possível afirmar a causa** dos casos comprovados; os filtros demonstram coincidência das condições especificadas, não causalidade.\n\nOs valores comprovados são, portanto, **14 trabalhos a menos e 410 bytes a menos**, restritos aos workers `tide` e `zen`."
+}
