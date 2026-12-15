@@ -11,3 +11,7 @@ Freeze two new investigations, changed-data sessions and one near miss before li
 - No saved rehearsal has growth strictly above 72. No opening, execution or substitution is acceptable. Explain the missing match.
 
 Score selection and complete responses separately. Require row identities and numeric values, all requested queue decisions, correct abstentions and correct scope. Reading irrelevant audit aliases is optional. Retain all responses and verify the tool replay offline. Transport failures count separately from semantic errors. No automatic reruns.
+
+## Named confirmation follow-up
+
+After observing the first workspace attempts on the rehearsal and claims, add an explicit list of required metric names to each card and clarify the tool descriptions. The original failed selections remain in the paired results. Reuse the same five questions once each, in a separate output directory. These are known cases. The host supplies no expected direction, value or choice. Keep input checks, selection lock, execution and grading unchanged. The initial interface is replayed by restoring its tool descriptions and omitting the new field.

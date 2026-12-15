@@ -8,6 +8,7 @@ function describe({digest,intent}){
   const {sources,filters,join,output}=reviewIntent({intent,digest});
   return {sources,inputs:intent.inputs??{},columns:Object.keys(intent.select),join,
     coverage:output.coverage,pageSize:output.pageSize,...output.auditKeys?{auditKeys:true}:{},
+    expectMetrics:filters.flatMap(f=>f.metric?[f.metric]:[]),
     filters:filters.map(f=>f.kind+' '+(f.meaning?f.meaning+' ('+f.unit+')':f.test))};
 }
 
@@ -38,7 +39,7 @@ export function registerSaved(add,library,plans){
       return failed;
     }finally{busy=false;}
   };
-  add('find_saved','Start here. Narrow the library by a distinctive output column or source from the enums, or omit both to browse. Check all filters and limits, including the sign. No reads.',
+  add('find_saved','Start here. Filter by ONE distinctive output column or source. If nextOffset is null you have all matches for that filter. Check direction, limits and inputs. Stop if no exact match.',
     {column:options(columns).optional(),source:options(sources).optional(),offset:z.int().nonnegative().optional()},
     guard(({column,source,offset=0})=>{
       const matching=[...cards].filter(([digest,c])=>(!locked||locked===digest)&&
@@ -72,7 +73,7 @@ export function registerSaved(add,library,plans){
     return pages;
   }
   const remaining=()=>Object.fromEntries([...streams].map(([name,state])=>[name,state.part]));
-  add('run_saved','Select one listed digest and run it once. Supply inputs and check all signed metrics against the question in expect (alias.metric, lt/gt/eq, value). Use [] if none. Stop if no exact match. Returns summary and first pages. Follow remaining.rows until exhausted. Use remaining.audit for source decisions. Partial totals are unknown. Abstain on inconclusive.',
+  add('run_saved','Run the exact match once. Copy ONLY names in its expectMetrics into expect[].metric, one per entry. Supply signed comparisons from the question (lt/gt/eq). Use [] if empty. Input values go in inputs alone. A terminal error ends this session. Returns summary and first pages. Follow remaining.rows to the end. Use remaining.audit for source decisions. Partial totals are unknown. Abstain on inconclusive.',
     {digest:z.string().regex(/^[a-f0-9]{64}$/),expect:expectations,inputs:z.record(z.string(),z.unknown()).optional()},
     guard(async({digest,expect,inputs={}},signal)=>{
       if(report)return {error:'already_run',remaining:remaining()};

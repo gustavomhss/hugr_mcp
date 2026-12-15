@@ -45,6 +45,14 @@ export async function replayCalls(receipt,session) {
         const result=await call(name,params);
         if(sha256) {assert.equal(hash(result),sha256);continue;}
         const expected=structuredClone(data);
+        // A static saved workspace owns its cursors. Only the fresh summary
+        // has a random report ID and the client never sends it back.
+        if(name==='run_saved'&&expected.summary?.reportId){
+          const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+          assert.match(expected.summary.reportId,uuid);
+          assert.match(result.summary.reportId,uuid);
+          expected.summary.reportId=result.summary.reportId;
+        }
         for(const key of ['next','reportId']) {
           const recorded=expected.findings?.[key],fresh=result.findings?.[key];
           if(!recorded) continue;
