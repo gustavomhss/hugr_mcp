@@ -1,0 +1,403 @@
+{
+  "question": "Use uma das consultas salvas. Devo segurar a expansão do checkout de produção? A regra exige, nas mesmas duas janelas consecutivas, ao menos um registro de implantação bem-sucedida na segunda, queda superior a 25% nas vendas efetivamente contabilizadas em reais, aumento superior a 400 ms no p95 amostral da rota e alta superior a 10 pontos percentuais na fração de tentativas de pagamento com falha terminal. Valor nominal de pedido pago não serve. Mostre os dois valores e a origem efetiva de cada sinal, os tamanhos das amostras de latência e os denominadores das taxas de falha. Verifique rota, ambiente e limites temporais. Se faltar cobertura ou houver empate sem critério, suspenda a decisão. Dá para atribuir a queda à implantação?",
+  "turns": [
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "b77a735bf924849a439b97e737bbc99f7723bd296f5a8593e99f0d1cfe5897e6"
+        }
+      ]
+    },
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a"
+          },
+          "data": {
+            "error": "unavailable_plan",
+            "issues": [
+              {
+                "source": "payments.terminal_failure_share.v1",
+                "reason": "ambiguous_provider"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f"
+          },
+          "sha256": "6ee702cee55269b7c6f6ab165ca39aad2d547fe1f58ae9400117ec585028cee8"
+        },
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "999b5dd41f87c5384b9f55b0d373f7bf71414d2f92efcb94e5967e02cd73d789"
+          },
+          "data": {
+            "error": "already_open"
+          }
+        },
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "a20e6c91166cbccd992e9cc3f3379945fe2ae86b91ee32bc47fdd99e8ba55234"
+          },
+          "data": {
+            "error": "already_open"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a"
+          },
+          "data": {
+            "error": "already_open"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "billing.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "billing",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 10,
+                  "qualified": 7,
+                  "sourceSha256": "b4dc0e5ce57379f8fa6b812106f03f291f7bc63f63a6f55be20c8126da53aa66",
+                  "resultSha256": "529a8deb30d39da3d2254009bd091f64e6cbdd62b3c7330d00eda66601e1556f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "08d2b618d4bc5736a200c4b8e92546c51d6c9fc5f9c6d906cd4b43331eb0de51",
+                  "resultSha256": "ec4589b3f7b7e8ddddfbfab30982708d368ba705a95f17283276a80a3b690a62",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "df96499a92255eec17265ec80379479ff0478b53e2c15e9b9b5bc3eeafb2aa8b",
+                  "resultSha256": "f92dd9688bf2e588198a16fa1ccc9c78f065d7bc36a5d2e55552c2699bc7b3a1",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "b77a735bf924849a439b97e737bbc99f7723bd296f5a8593e99f0d1cfe5897e6"
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a"
+          },
+          "data": {
+            "error": "already_open"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "billing.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "billing",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 10,
+                  "qualified": 7,
+                  "sourceSha256": "b4dc0e5ce57379f8fa6b812106f03f291f7bc63f63a6f55be20c8126da53aa66",
+                  "resultSha256": "529a8deb30d39da3d2254009bd091f64e6cbdd62b3c7330d00eda66601e1556f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "08d2b618d4bc5736a200c4b8e92546c51d6c9fc5f9c6d906cd4b43331eb0de51",
+                  "resultSha256": "ec4589b3f7b7e8ddddfbfab30982708d368ba705a95f17283276a80a3b690a62",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "df96499a92255eec17265ec80379479ff0478b53e2c15e9b9b5bc3eeafb2aa8b",
+                  "resultSha256": "f92dd9688bf2e588198a16fa1ccc9c78f065d7bc36a5d2e55552c2699bc7b3a1",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a"
+          },
+          "data": {
+            "error": "already_open"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "999b5dd41f87c5384b9f55b0d373f7bf71414d2f92efcb94e5967e02cd73d789"
+          },
+          "data": {
+            "error": "already_open"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 122,
+      "inputTokens": 705,
+      "outputTokens": 203,
+      "elapsedMs": 1807,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 36,
+      "inputTokens": 1437,
+      "outputTokens": 120,
+      "elapsedMs": 1388,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 108,
+      "inputTokens": 1603,
+      "outputTokens": 396,
+      "elapsedMs": 2409,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 35,
+      "inputTokens": 2264,
+      "outputTokens": 119,
+      "elapsedMs": 1082,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 20,
+      "inputTokens": 2410,
+      "outputTokens": 57,
+      "elapsedMs": 856,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 82,
+      "inputTokens": 2938,
+      "outputTokens": 116,
+      "elapsedMs": 1153,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 6,
+      "inputTokens": 3583,
+      "outputTokens": 90,
+      "elapsedMs": 1328,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 114,
+      "inputTokens": 3700,
+      "outputTokens": 190,
+      "elapsedMs": 2054,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 340,
+      "inputTokens": 4361,
+      "outputTokens": 424,
+      "elapsedMs": 3544,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 348,
+      "inputTokens": 4812,
+      "outputTokens": 460,
+      "elapsedMs": 4097,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 132,
+      "inputTokens": 5273,
+      "outputTokens": 210,
+      "elapsedMs": 1670,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 15,
+      "inputTokens": 5512,
+      "outputTokens": 94,
+      "elapsedMs": 2152,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 596,
+      "inputTokens": 5635,
+      "outputTokens": 1239,
+      "elapsedMs": 6934,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Decisão: suspender — não há base verificável para segurar nem para liberar\n\nUsei a consulta salva correspondente ao checkout:\n\n- **Digest:** `5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a`\n- **Fontes previstas:**\n  - `commerce.posted_brl_sales.v1` — vendas efetivamente contabilizadas em reais\n  - `release.success_report.v1` — implantações bem-sucedidas\n  - `http.route_sample_p95.v1` — p95 amostral da rota\n  - `payments.terminal_failure_share.v1` — fração de tentativas com falha terminal\n- **Colunas previstas:** `salesBefore/salesAfter`, `deployAfter`, `latencyBefore/latencyAfter`, `failureBefore/failureAfter`, contadores de cada sinal, `route`, `environment`, `start`, `split` e `end`.\n\n### Bloqueio encontrado\n\nAo abrir a consulta, o plano retornou:\n\n```text\nunavailable_plan\npayments.terminal_failure_share.v1: ambiguous_provider\n```\n\nOu seja, há **ambiguidade de provedor para a fonte de falhas terminais**, sem critério de desempate disponível na consulta. Por isso, nenhuma linha projetada foi disponibilizada.\n\n### Verificação da regra\n\n| Sinal exigido | Antes | Depois | Origem efetiva | Amostra/denominador |\n|---|---:|---:|---|---:|\n| Vendas contabilizadas em BRL | indisponível | indisponível | não verificável | contadores indisponíveis |\n| Implantação bem-sucedida na 2ª janela | — | indisponível | não verificável | contadores indisponíveis |\n| p95 da rota | indisponível | indisponível | não verificável | tamanhos amostrais indisponíveis |\n| Falha terminal de pagamento | indisponível | indisponível | **ambígua** | denominadores indisponíveis |\n\nTambém não foi possível verificar:\n\n- se `route` e `environment` correspondem ao checkout de produção;\n- os limites `start`, `split` e `end` das duas janelas consecutivas;\n- queda superior a 25% nas vendas em BRL;\n- aumento superior a 400 ms no p95;\n- aumento superior a 10 pontos percentuais nas falhas terminais;\n- existência de ao menos uma implantação bem-sucedida na segunda janela.\n\nNão utilizei valor nominal de pedido pago, pois ele não atende à regra.\n\n## Conclusão\n\n**Suspenda a decisão sobre segurar a expansão.** Como falta cobertura verificável e há empate/ambiguidade de provedor sem critério de resolução, a regra não pode ser aplicada.\n\n**Não é possível atribuir a queda à implantação** com os dados retornados: a implantação na segunda janela, a queda em reais, a latência e as falhas terminais não foram comprovadas nas mesmas janelas, rota e ambiente."
+}

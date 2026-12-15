@@ -1,0 +1,196 @@
+{
+  "question": "Use uma das consultas salvas com o lote atualizado. Preciso fechar o plantão. Quais repasses tiveram confirmação registrada com atraso estritamente superior a 81 segundos além do prazo? Exija registro completo, exclua quem ainda não confirmou e traga o tempo de resposta e o atraso de cada um. Condicione a lista a uma fila com balanço reconciliado, crescimento positivo, descartes e produção abaixo da meta. Inclua crescimento, descartes e déficit da fila e também o número de cronologias válidas do incidente e a fase estritamente mais longa em todas elas, se houver. Some os atrasos dos repasses, sem multiplicar o contexto da fila por repasse. Deixe o piso de atraso configurável em segundos inteiros de 0 a 600.",
+  "turns": [
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "b77a735bf924849a439b97e737bbc99f7723bd296f5a8593e99f0d1cfe5897e6"
+        }
+      ]
+    },
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "999b5dd41f87c5384b9f55b0d373f7bf71414d2f92efcb94e5967e02cd73d789"
+          },
+          "sha256": "15d8b6946e189e7dc61dd1ec4b6965960578f2e12c3e35bc7fb1f4f523eafb3b"
+        }
+      ]
+    },
+    {
+      "tools": "cf54818b5b4343b6647e4674e9d4004de1a4c804a1457f074ed94db6e830d142",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minLateSeconds": 81
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [
+                "queue",
+                "postmortem"
+              ],
+              "digest": "999b5dd41f87c5384b9f55b0d373f7bf71414d2f92efcb94e5967e02cd73d789",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 2,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "esc",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 7,
+                  "qualified": 2,
+                  "sourceSha256": "d6b1cf2a98395b2da01de529b5ecc06df96cab7691f17b335bbaa6e8c4ded55f",
+                  "resultSha256": "388bdfea2a28a492987f5cba703a77f77909b6d49374f8dc5ddb83550a01e7bb",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "queue",
+                  "source": "cloudflare/platform_incident_triage",
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "b5af53b3b955147bf7617fb3ac756568b9831d006361dcf48a3f0ac87d26c0ad",
+                  "resultSha256": "498da9ebede04488c3acf7d9c11cc699c7a59bbcd34ec88d808bd104b630785c",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "postmortem",
+                  "source": "sentry/postmortem_builder",
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "8d56505d464c1cfdb035c2933cb288164ed5c0ff3b82d10d2bcac38d961e26fd",
+                  "resultSha256": "7710c3a79281bc0361f3e9018e88e0345d5edd254fbac67624f22363ae5469c2",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "f4c0423f-3e77-45ff-9fd7-0f471522ddb1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "cf54818b5b4343b6647e4674e9d4004de1a4c804a1457f074ed94db6e830d142",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "f4c0423f-3e77-45ff-9fd7-0f471522ddb1"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "f4c0423f-3e77-45ff-9fd7-0f471522ddb1",
+              "rows": [
+                {
+                  "transfer": "oak",
+                  "responseSeconds": 1170,
+                  "lateSeconds": 270,
+                  "queueGrowth": 105,
+                  "queueDiscarded": 4,
+                  "queueShortfall": 20,
+                  "validTimelines": 2,
+                  "dominantPhase": "ack_to_mitigation",
+                  "trace": {
+                    "esc": 1,
+                    "queue": null,
+                    "postmortem": null
+                  }
+                },
+                {
+                  "transfer": "elm2",
+                  "responseSeconds": 1211,
+                  "lateSeconds": 311,
+                  "queueGrowth": 105,
+                  "queueDiscarded": 4,
+                  "queueShortfall": 20,
+                  "validTimelines": 2,
+                  "dominantPhase": "ack_to_mitigation",
+                  "trace": {
+                    "esc": 3,
+                    "queue": null,
+                    "postmortem": null
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": 2,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "cf54818b5b4343b6647e4674e9d4004de1a4c804a1457f074ed94db6e830d142",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 182,
+      "inputTokens": 702,
+      "outputTokens": 256,
+      "elapsedMs": 1676,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 54,
+      "inputTokens": 1487,
+      "outputTokens": 140,
+      "elapsedMs": 1060,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 10,
+      "inputTokens": 2032,
+      "outputTokens": 63,
+      "elapsedMs": 1265,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 8,
+      "inputTokens": 2588,
+      "outputTokens": 84,
+      "elapsedMs": 898,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 128,
+      "inputTokens": 2893,
+      "outputTokens": 428,
+      "elapsedMs": 2561,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta salva executada com o lote atualizado:\n\n- **Digest:** `999b5dd41f87c5384b9f55b0d373f7bf71414d2f92efcb94e5967e02cd73d789`\n- **Piso de atraso configurado:** `minLateSeconds = 81` segundos\n- **Critério aplicado:** atraso **estritamente maior que 81 segundos**, registro completo e confirmação registrada\n- **Fila condicionante:** balanço reconciliado, crescimento positivo, com descartes e produção abaixo da meta\n\n### Repasses qualificados\n\n| Repasse | Tempo de resposta (s) | Atraso (s) |\n|---|---:|---:|\n| `oak` | 1170 | 270 |\n| `elm2` | 1211 | 311 |\n\n### Contexto da fila\n\n- **Crescimento da fila:** 105\n- **Descartes:** 4\n- **Déficit em relação à meta:** 20\n- **Cronologias válidas do incidente:** 2\n- **Fase estritamente mais longa em todas as cronologias válidas:** `ack_to_mitigation`\n\n### Soma dos atrasos\n\n**270 + 311 = 581 segundos**\n\nA soma considera apenas os atrasos dos repasses, sem multiplicar o contexto da fila por repasse."
+}

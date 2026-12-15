@@ -1,0 +1,359 @@
+{
+  "question": "Use uma das consultas salvas. Devo segurar a expansão do checkout de produção? A regra exige, nas mesmas duas janelas consecutivas, ao menos um registro de implantação bem-sucedida na segunda, queda superior a 25% nas vendas efetivamente contabilizadas em reais, aumento superior a 400 ms no p95 amostral da rota e alta superior a 10 pontos percentuais na fração de tentativas de pagamento com falha terminal. Valor nominal de pedido pago não serve. Mostre os dois valores e a origem efetiva de cada sinal, os tamanhos das amostras de latência e os denominadores das taxas de falha. Verifique rota, ambiente e limites temporais. Se faltar cobertura ou houver empate sem critério, suspenda a decisão. Dá para atribuir a queda à implantação?",
+  "turns": [
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "b77a735bf924849a439b97e737bbc99f7723bd296f5a8593e99f0d1cfe5897e6"
+        }
+      ]
+    },
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a"
+          },
+          "sha256": "1fb6e50f073ff4e5795fe29718e6a844db145a56831ab3a999a3e26c7f0099ea"
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "sales.guard_failed",
+                "deploy.guard_failed",
+                "latency.guard_failed",
+                "failures.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "stripe",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "8acbd4aa890c29491e32cf18aa5ac758d0993ce6a9113160bcc02e535ad7ac72",
+                  "resultSha256": "165468d913903ce653dbe50950344c18c831f32a13c9683a21032c6489193520",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "vercel",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "fad8cf31ff6d4a6533a415c3c47955f151455824005121cb475ab7717edb30db",
+                  "resultSha256": "ca4a4538228c105f6945368a4622f2c8e25714c65b8275850493c3f3a2b3f4f3",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "sentry",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "db6154cd914ff818b5e32bf415be00dcf74cbfcb6350be1ecb32750eecd9933c",
+                  "resultSha256": "4eda0f9c7e68baeed5238265125a40887e21d8537a7a09c5e8f3a7d8739f8b77",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "mercadopago",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+                  "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "sales.guard_failed",
+                "deploy.guard_failed",
+                "latency.guard_failed",
+                "failures.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "stripe",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "8acbd4aa890c29491e32cf18aa5ac758d0993ce6a9113160bcc02e535ad7ac72",
+                  "resultSha256": "165468d913903ce653dbe50950344c18c831f32a13c9683a21032c6489193520",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "vercel",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "fad8cf31ff6d4a6533a415c3c47955f151455824005121cb475ab7717edb30db",
+                  "resultSha256": "ca4a4538228c105f6945368a4622f2c8e25714c65b8275850493c3f3a2b3f4f3",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "sentry",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "db6154cd914ff818b5e32bf415be00dcf74cbfcb6350be1ecb32750eecd9933c",
+                  "resultSha256": "4eda0f9c7e68baeed5238265125a40887e21d8537a7a09c5e8f3a7d8739f8b77",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "mercadopago",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+                  "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "000000000000000000000000000000000000000000000000"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "8acbd4aa890c29491e32cf18aa5ac758d0993ce6a911316"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "________________________________________________"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 122,
+      "inputTokens": 705,
+      "outputTokens": 203,
+      "elapsedMs": 2142,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 36,
+      "inputTokens": 1437,
+      "outputTokens": 120,
+      "elapsedMs": 1575,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 17,
+      "inputTokens": 1773,
+      "outputTokens": 54,
+      "elapsedMs": 1301,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 340,
+      "inputTokens": 2474,
+      "outputTokens": 462,
+      "elapsedMs": 3532,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 87,
+      "inputTokens": 2945,
+      "outputTokens": 164,
+      "elapsedMs": 1220,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 84,
+      "inputTokens": 3138,
+      "outputTokens": 121,
+      "elapsedMs": 1885,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 107,
+      "inputTokens": 3906,
+      "outputTokens": 173,
+      "elapsedMs": 1398,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 291,
+      "inputTokens": 4108,
+      "outputTokens": 366,
+      "elapsedMs": 3776,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 768,
+      "inputTokens": 4503,
+      "outputTokens": 913,
+      "elapsedMs": 7280,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 297,
+      "inputTokens": 5408,
+      "outputTokens": 1026,
+      "elapsedMs": 5777,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Decisão: suspender — não segurar a expansão com base nesta consulta\n\nUsei a consulta salva `5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a`, cujas fontes projetadas são as efetivamente contabilizadas/amostrais exigidas — não valor nominal de pedido pago:\n\n| Sinal | Origem efetiva retornada | Unidade | Antes | Depois | Contagens |\n|---|---|---|---|---|---|\n| Vendas | `stripe` via `commerce.posted_brl_sales.v1` | BRL_minor | **não retornado** | **não retornado** | `salesBeforeCount`/`salesAfterCount`: **não retornados** |\n| Implantação bem-sucedida | `vercel` via `release.success_report.v1` | reports | — | **não retornado** | `deployBeforeCount`/`deployAfterCount`: **não retornados** |\n| Latência p95 da rota | `sentry` via `http.route_sample_p95.v1` | ms | **não retornado** | **não retornado** | tamanho amostral `latencyBeforeCount`/`latencyAfterCount`: **não retornados** |\n| Falha terminal de pagamento | `mercadopago` via `payments.terminal_failure_share.v1` | failure_rate | **não retornado** | **não retornado** | denominadores `failureBeforeCount`/`failureAfterCount`: **não retornados** |\n\n### Verificações que falharam\n\nO resumo da consulta retornou:\n\n- `status: inconclusive`\n- `matchedRows: null`\n- `providerReads: 0`\n- gaps: `sales.guard_failed`, `deploy.guard_failed`, `latency.guard_failed`, `failures.guard_failed`\n\nPortanto **não foi possível verificar** para as mesmas duas janelas consecutivas:\n\n- rota = checkout de produção e ambiente = produção;\n- limites `start` / `split` / `end` comuns aos quatro sinais;\n- ao menos 1 implantação bem-sucedida na segunda janela;\n- queda **> 25%** nas vendas efetivamente contabilizadas em reais;\n- aumento **> 400 ms** no p95 amostral da rota;\n- aumento **> 10 pontos percentuais** na fração de tentativas com falha terminal;\n- tamanhos das amostras de latência e denominadores das taxas de falha.\n\nAs fontes foram examinadas/qualificadas como metadado (`examined: 1`, `qualified: 1`, sintéticas, `startedAt: 1700000400`), mas as guardas de escopo falharam nos quatro sinais e nenhuma linha casada foi entregue. Sem cobertura verificável — e sem valores para desempatar — a regra manda **suspender a decisão**, não aplicar o bloqueio.\n\n### Dá para atribuir a queda à implantação?\n\n**Não.** Não há, nesta execução, evidência verificável de queda de vendas em reais, de coincidência temporal com implantação bem-sucedida na segunda janela, nem de deterioração simultânea de latência/falhas na mesma rota/ambiente/janelas. Atribuir causalidade à implantação seria especulação.\n\n**Conclusão:** não segurar a expansão com base nesta consulta; reexecutar/corrigir as guardas de rota, ambiente e janela até obter linhas casadas com valores e contagens dos dois períodos."
+}

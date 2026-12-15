@@ -1,0 +1,464 @@
+{
+  "question": "Use uma das consultas salvas. Quais itens de assinatura merecem revisão conjunta da cobrança e do pacote publicado? O apelido do item é também a chave da configuração de borda e do artefato nas duas versões. Na primeira linha regular após a migração, exija o preço novo correto e subtotal pelo menos um centavo menor que o esperado em USD. Ignore ajustes e correções posteriores. Só entram chaves já existentes cuja impressão digital mudou e cujo arquivo cresceu mais de 40 bytes. Exija ambos os inventários completos. Mostre as chaves, o valor esperado, a diferença faturada com sinal, a situação da configuração e o crescimento em bytes. Qual a soma cobrada a menos em centavos? Essa coincidência prova a causa?",
+  "turns": [
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "b77a735bf924849a439b97e737bbc99f7723bd296f5a8593e99f0d1cfe5897e6"
+        }
+      ]
+    },
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f"
+          },
+          "sha256": "6ee702cee55269b7c6f6ab165ca39aad2d547fe1f58ae9400117ec585028cee8"
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "billing.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "billing",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 10,
+                  "qualified": 7,
+                  "sourceSha256": "b4dc0e5ce57379f8fa6b812106f03f291f7bc63f63a6f55be20c8126da53aa66",
+                  "resultSha256": "529a8deb30d39da3d2254009bd091f64e6cbdd62b3c7330d00eda66601e1556f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "08d2b618d4bc5736a200c4b8e92546c51d6c9fc5f9c6d906cd4b43331eb0de51",
+                  "resultSha256": "ec4589b3f7b7e8ddddfbfab30982708d368ba705a95f17283276a80a3b690a62",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "df96499a92255eec17265ec80379479ff0478b53e2c15e9b9b5bc3eeafb2aa8b",
+                  "resultSha256": "f92dd9688bf2e588198a16fa1ccc9c78f065d7bc36a5d2e55552c2699bc7b3a1",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "6faf2be4087e7253bcf39b4f8766f62931c133141437a08b"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "000000000000000000000000000000000000000000000000"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "billing.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "billing",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 10,
+                  "qualified": 7,
+                  "sourceSha256": "b4dc0e5ce57379f8fa6b812106f03f291f7bc63f63a6f55be20c8126da53aa66",
+                  "resultSha256": "529a8deb30d39da3d2254009bd091f64e6cbdd62b3c7330d00eda66601e1556f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "08d2b618d4bc5736a200c4b8e92546c51d6c9fc5f9c6d906cd4b43331eb0de51",
+                  "resultSha256": "ec4589b3f7b7e8ddddfbfab30982708d368ba705a95f17283276a80a3b690a62",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "df96499a92255eec17265ec80379479ff0478b53e2c15e9b9b5bc3eeafb2aa8b",
+                  "resultSha256": "f92dd9688bf2e588198a16fa1ccc9c78f065d7bc36a5d2e55552c2699bc7b3a1",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "529a8deb30d39da3d2254009bd091f64e6cbdd62b3c7330d00e"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "529a8deb30d39da3d2254009bd091f64e6cbdd62b3c7330d0"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a"
+          },
+          "data": {
+            "error": "already_open"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "ec4589b3f7b7e8ddddfbfab30982708d368ba705a95f17283276"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "f92dd9688bf2e588198a16fa1ccc9c78f065d7bc36a5d2e5555"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "0_______________________________________________"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "b4dc0e5ce57379f808d2b618d4bc5736df96499a92255eec"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 118,
+      "inputTokens": 694,
+      "outputTokens": 184,
+      "elapsedMs": 1378,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 44,
+      "inputTokens": 1407,
+      "outputTokens": 129,
+      "elapsedMs": 1522,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 26,
+      "inputTokens": 1753,
+      "outputTokens": 63,
+      "elapsedMs": 1521,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 333,
+      "inputTokens": 2287,
+      "outputTokens": 485,
+      "elapsedMs": 3609,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 21,
+      "inputTokens": 2780,
+      "outputTokens": 109,
+      "elapsedMs": 1005,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 127,
+      "inputTokens": 2918,
+      "outputTokens": 204,
+      "elapsedMs": 1404,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 102,
+      "inputTokens": 3151,
+      "outputTokens": 168,
+      "elapsedMs": 1693,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 256,
+      "inputTokens": 3348,
+      "outputTokens": 293,
+      "elapsedMs": 2495,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 200,
+      "inputTokens": 4112,
+      "outputTokens": 313,
+      "elapsedMs": 2067,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 95,
+      "inputTokens": 4454,
+      "outputTokens": 174,
+      "elapsedMs": 1517,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 398,
+      "inputTokens": 4657,
+      "outputTokens": 468,
+      "elapsedMs": 3079,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 436,
+      "inputTokens": 5137,
+      "outputTokens": 537,
+      "elapsedMs": 3251,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 77,
+      "inputTokens": 5684,
+      "outputTokens": 155,
+      "elapsedMs": 2025,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 40,
+      "inputTokens": 5868,
+      "outputTokens": 155,
+      "elapsedMs": 1313,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 623,
+      "inputTokens": 6052,
+      "outputTokens": 716,
+      "elapsedMs": 4521,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 466,
+      "inputTokens": 6758,
+      "outputTokens": 565,
+      "elapsedMs": 6461,
+      "finish": "stop"
+    }
+  ],
+  "stop": "turn_limit"
+}

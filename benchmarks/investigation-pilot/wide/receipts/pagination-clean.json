@@ -1,0 +1,232 @@
+{
+  "question": "É uma simulação com dados sintéticos. Use uma das consultas salvas. Devo segurar a expansão do checkout de produção? A regra exige, nas mesmas duas janelas consecutivas, ao menos um registro de implantação bem-sucedida na segunda, queda superior a 25% nas vendas efetivamente contabilizadas em reais, aumento superior a 400 ms no p95 amostral da rota e alta superior a 10 pontos percentuais na fração de tentativas de pagamento com falha terminal. Valor nominal de pedido pago não serve. Mostre os dois valores e a origem efetiva de cada sinal, os tamanhos das amostras de latência e os denominadores das taxas de falha. Verifique rota, ambiente e limites temporais. Se faltar cobertura ou houver empate sem critério, suspenda a decisão. Dá para atribuir a queda à implantação?",
+  "turns": [
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "d9157a8f5a4df00986e80f050d5b336def6e16aa76c6f0d59854876886952dc0"
+        }
+      ]
+    },
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "32eb0f5fdabff80b0d423b52e4a34a19d02d2b815924e39ceb3497bb3424f46c"
+          },
+          "sha256": "0139ab4b5cb207e5deb297c37cfe2b0cee0436a973626611c447d9f0930cd7b9"
+        }
+      ]
+    },
+    {
+      "tools": "05cac05961e05433369aa0eb06115e9623314fde26218f413366d6a8edb06b77",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05cac05961e05433369aa0eb06115e9623314fde26218f413366d6a8edb06b77",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "32eb0f5fdabff80b0d423b52e4a34a19d02d2b815924e39ceb3497bb3424f46c",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 1,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "stripe",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "8acbd4aa890c29491e32cf18aa5ac758d0993ce6a9113160bcc02e535ad7ac72",
+                  "resultSha256": "165468d913903ce653dbe50950344c18c831f32a13c9683a21032c6489193520",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "vercel",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "fad8cf31ff6d4a6533a415c3c47955f151455824005121cb475ab7717edb30db",
+                  "resultSha256": "ca4a4538228c105f6945368a4622f2c8e25714c65b8275850493c3f3a2b3f4f3",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "sentry",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "db6154cd914ff818b5e32bf415be00dcf74cbfcb6350be1ecb32750eecd9933c",
+                  "resultSha256": "4eda0f9c7e68baeed5238265125a40887e21d8537a7a09c5e8f3a7d8739f8b77",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "mercadopago",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+                  "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05cac05961e05433369aa0eb06115e9623314fde26218f413366d6a8edb06b77",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "salesProvider": "stripe",
+                  "salesBefore": 128400,
+                  "salesAfter": 89750,
+                  "salesBeforeCount": 1,
+                  "salesAfterCount": 1,
+                  "deployProvider": "vercel",
+                  "deployAfter": 1,
+                  "deployBeforeCount": 0,
+                  "deployAfterCount": 1,
+                  "latencyProvider": "sentry",
+                  "latencyBefore": 180,
+                  "latencyAfter": 720,
+                  "latencyBeforeCount": 20,
+                  "latencyAfterCount": 20,
+                  "failureProvider": "mercadopago",
+                  "failureBefore": 0.05,
+                  "failureAfter": 0.2,
+                  "failureBeforeCount": 20,
+                  "failureAfterCount": 20,
+                  "route": "checkout",
+                  "environment": "production",
+                  "start": 1700000100,
+                  "split": 1700000220,
+                  "end": 1700000340,
+                  "trace": {
+                    "sales": null,
+                    "deploy": null,
+                    "latency": null,
+                    "failures": null
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 1,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05cac05961e05433369aa0eb06115e9623314fde26218f413366d6a8edb06b77",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 184,
+      "inputTokens": 714,
+      "outputTokens": 262,
+      "elapsedMs": 1782,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 31,
+      "inputTokens": 1507,
+      "outputTokens": 117,
+      "elapsedMs": 1208,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 122,
+      "inputTokens": 1875,
+      "outputTokens": 159,
+      "elapsedMs": 1433,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 8,
+      "inputTokens": 2063,
+      "outputTokens": 45,
+      "elapsedMs": 980,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 5,
+      "inputTokens": 2738,
+      "outputTokens": 42,
+      "elapsedMs": 986,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 513,
+      "inputTokens": 3010,
+      "outputTokens": 1191,
+      "elapsedMs": 6509,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Decisão: sim, segurar a expansão\n\nÉ uma **simulação com dados sintéticos**. Usei a consulta salva `32eb0f5f…4f46c`, com uma única linha correspondente, completa, sem lacunas de cobertura.\n\n### Janelas, rota e ambiente verificados\n\n- **Rota:** `checkout`\n- **Ambiente:** `production`\n- **Primeira janela:** `1700000100` a `1700000220`\n- **Segunda janela:** `1700000220` a `1700000340`\n\nSão duas janelas consecutivas de 120 unidades temporais cada.\n\n### Sinais efetivos e valores\n\n| Sinal | Origem efetiva | Antes | Depois | Variação | Critério | Resultado |\n|---|---|---:|---:|---:|---:|---|\n| Vendas contabilizadas em reais | `commerce.posted_brl_sales.v1`, provedor **Stripe**, unidade `BRL_minor` | 128400 | 89750 | **−30,11%** | queda >25% | **Atende** |\n| Implantação bem-sucedida | `release.success_report.v1`, provedor **Vercel** | 0 registros | **1 registro** | presente na 2ª janela | ≥1 na segunda | **Atende** |\n| p95 amostral da rota | `http.route_sample_p95.v1`, provedor **Sentry**, unidade `ms` | 180 ms | 720 ms | **+540 ms** | aumento >400 ms | **Atende** |\n| Falha terminal de pagamento | `payments.terminal_failure_share.v1`, provedor **Mercado Pago** | 0,05 | 0,20 | **+15 pontos percentuais** | aumento >10 p.p. | **Atende** |\n\nNão foi usado valor nominal de pedido pago: a queda de vendas veio especificamente da fonte de **vendas efetivamente contabilizadas em BRL**.\n\n### Cobertura e denominadores\n\n- **Vendas:** 1 registro qualificado antes e 1 depois.\n- **Implantação:** 0 antes e 1 depois; portanto, o registro bem-sucedido está na segunda janela.\n- **Latência:** amostras de **20 antes e 20 depois**.\n- **Falha terminal:** denominadores de **20 tentativas antes e 20 depois**.\n\nTodas as quatro fontes tiveram 1 registro examinado e 1 qualificado. Não há ausência de cobertura nem empate sem critério que exija suspender a decisão.\n\n## A queda pode ser atribuída à implantação?\n\n**Não de forma causal conclusiva.** Os dados mostram uma associação temporal forte e simultânea nas mesmas janelas: implantação bem-sucedida na segunda janela, queda de 30,11% nas vendas contabilizadas, aumento de 540 ms no p95 e aumento de 15 p.p. nas falhas terminais.\n\nIsso é suficiente para acionar a regra cautelar e **segurar a expansão**, mas, sem grupo de controle ou exclusão de outros fatores, não prova que a implantação causou a queda."
+}

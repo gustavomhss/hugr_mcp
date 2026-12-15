@@ -1,0 +1,638 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Quais itens de assinatura merecem revisão conjunta da cobrança e do pacote publicado? O apelido do item é também a chave da configuração de borda e do artefato nas duas versões. Na primeira linha regular após a migração, exija o preço novo correto e subtotal pelo menos um centavo menor que o esperado em USD. Ignore ajustes e correções posteriores. Só entram chaves já existentes cuja impressão digital mudou e cujo arquivo cresceu mais de 40 bytes. Exija ambos os inventários completos. Mostre as chaves, o valor esperado, a diferença faturada com sinal, a situação da configuração e o crescimento em bytes. Qual a soma cobrada a menos em centavos? Essa coincidência prova a causa?",
+  "turns": [
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "d8a745f4ce153ac85a123ba89feceaac209b6ba890ea7f22e16f1bbb86e7cb2d"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "stripe/price_migration_verifier",
+              "vercel/edge_config_investigation",
+              "vercel/artifact_storage_audit"
+            ]
+          },
+          "sha256": "7667d1cada2525f0a4dacda9dc3207496e345ba2a770b8879a922fa6f5d38695"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "76ddf4e48d513be721d55e1d34d5cbe0d6e28ef415f9b18c62dba4447dc25810"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "billing",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "lt",
+                      "value": 0
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "USD"
+                    }
+                  ]
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "on": [
+                    "rows[].key"
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].state",
+                      "op": "eq",
+                      "value": "changed"
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "on": [
+                    "rows[].key"
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].state",
+                      "op": "eq",
+                      "value": "changed"
+                    },
+                    {
+                      "field": "rows[].delta",
+                      "op": "gt",
+                      "value": 40
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "key": "billing.items[].item",
+                "expectedMinor": "billing.items[].expectedMinor",
+                "differenceMinor": "billing.items[].differenceMinor",
+                "configState": "edge.rows[].state",
+                "growthBytes": "artifact.rows[].delta"
+              },
+              "limit": 100
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "4aa944b89209f88bcd28bc46f9f1d4dc657e38434474cc53d3bf0a9d196d3c4f",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "billing.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "billing",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 10,
+                  "qualified": 7,
+                  "sourceSha256": "b4dc0e5ce57379f8fa6b812106f03f291f7bc63f63a6f55be20c8126da53aa66",
+                  "resultSha256": "529a8deb30d39da3d2254009bd091f64e6cbdd62b3c7330d00eda66601e1556f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "08d2b618d4bc5736a200c4b8e92546c51d6c9fc5f9c6d906cd4b43331eb0de51",
+                  "resultSha256": "ec4589b3f7b7e8ddddfbfab30982708d368ba705a95f17283276a80a3b690a62",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "df96499a92255eec17265ec80379479ff0478b53e2c15e9b9b5bc3eeafb2aa8b",
+                  "resultSha256": "f92dd9688bf2e588198a16fa1ccc9c78f065d7bc36a5d2e55552c2699bc7b3a1",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "4aa944b89209f88bcd28bc46f9f1d4dc657e38434474cc53d3bf0a9d196d3c4f",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "billing",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "lt",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "on": [
+                    "rows[].key"
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].state",
+                      "op": "eq",
+                      "value": "changed"
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "on": [
+                    "rows[].key"
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].state",
+                      "op": "eq",
+                      "value": "changed"
+                    },
+                    {
+                      "field": "rows[].delta",
+                      "op": "gt",
+                      "value": 40
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "key": "billing.items[].item",
+                "currency": "billing.currency",
+                "live": "billing.live",
+                "scanComplete": "billing.scan.complete",
+                "price": "billing.price",
+                "observedPrice": "billing.items[].observedPrice",
+                "expectedMinor": "billing.items[].expectedMinor",
+                "differenceMinor": "billing.items[].differenceMinor",
+                "configState": "edge.rows[].state",
+                "growthBytes": "artifact.rows[].delta"
+              },
+              "limit": 100
+            }
+          },
+          "data": {
+            "error": "already_saved"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "4aa944b89209f88bcd28bc46f9f1d4dc657e38434474cc53d3bf0a9d196d3c4f",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "billing",
+                  "source": "stripe/price_migration_verifier",
+                  "on": [
+                    "items[].item"
+                  ],
+                  "where": [
+                    {
+                      "field": "items[].result",
+                      "op": "eq",
+                      "value": "wrong_subtotal"
+                    },
+                    {
+                      "field": "items[].differenceMinor",
+                      "op": "lt",
+                      "value": 0
+                    },
+                    {
+                      "field": "currency",
+                      "op": "eq",
+                      "value": "USD"
+                    }
+                  ]
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "on": [
+                    "rows[].key"
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].state",
+                      "op": "eq",
+                      "value": "changed"
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "on": [
+                    "rows[].key"
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].state",
+                      "op": "eq",
+                      "value": "changed"
+                    },
+                    {
+                      "field": "rows[].delta",
+                      "op": "gt",
+                      "value": 40
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "key": "billing.items[].item",
+                "expectedMinor": "billing.items[].expectedMinor",
+                "differenceMinor": "billing.items[].differenceMinor",
+                "configState": "edge.rows[].state",
+                "growthBytes": "artifact.rows[].delta"
+              },
+              "limit": 100
+            }
+          },
+          "data": {
+            "error": "already_saved"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "4aa944b89209f88bcd28bc46f9f1d4dc657e38434474cc53d3bf0a9d196d3c4f",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "4aa944b89209f88bcd28bc46f9f1d4dc657e38434474cc53d3bf0a9d196d3c4f",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "billing.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "billing",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 10,
+                  "qualified": 7,
+                  "sourceSha256": "b4dc0e5ce57379f8fa6b812106f03f291f7bc63f63a6f55be20c8126da53aa66",
+                  "resultSha256": "529a8deb30d39da3d2254009bd091f64e6cbdd62b3c7330d00eda66601e1556f",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "edge",
+                  "source": "vercel/edge_config_investigation",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "08d2b618d4bc5736a200c4b8e92546c51d6c9fc5f9c6d906cd4b43331eb0de51",
+                  "resultSha256": "ec4589b3f7b7e8ddddfbfab30982708d368ba705a95f17283276a80a3b690a62",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "artifact",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 10,
+                  "qualified": 6,
+                  "sourceSha256": "df96499a92255eec17265ec80379479ff0478b53e2c15e9b9b5bc3eeafb2aa8b",
+                  "resultSha256": "f92dd9688bf2e588198a16fa1ccc9c78f065d7bc36a5d2e55552c2699bc7b3a1",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "4aa944b89209f88bcd28bc46f9f1d4dc657e38434474cc53d3bf0a9d196d3c4f",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "4aa944b89209f88bcd28bc46f9f1d4dc657e38434474cc53d3bf0a9d196d3c4f",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ec"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "4aa944b89209f88bcd28bc46f9f1d4dc657e38434474cc53d3bf0a9d196d3c4f",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 143,
+      "inputTokens": 1024,
+      "outputTokens": 383,
+      "elapsedMs": 6457,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 32,
+      "inputTokens": 3318,
+      "outputTokens": 105,
+      "elapsedMs": 1546,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 5,
+      "inputTokens": 3962,
+      "outputTokens": 68,
+      "elapsedMs": 1189,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 2374,
+      "inputTokens": 5511,
+      "outputTokens": 2912,
+      "elapsedMs": 16184,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 8548,
+      "outputTokens": 41,
+      "elapsedMs": 1178,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 361,
+      "inputTokens": 9060,
+      "outputTokens": 824,
+      "elapsedMs": 4576,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 799,
+      "inputTokens": 9895,
+      "outputTokens": 1226,
+      "elapsedMs": 7576,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 266,
+      "inputTokens": 11103,
+      "outputTokens": 340,
+      "elapsedMs": 2997,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 303,
+      "inputTokens": 11451,
+      "outputTokens": 357,
+      "elapsedMs": 3220,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 409,
+      "inputTokens": 12262,
+      "outputTokens": 560,
+      "elapsedMs": 4439,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 25,
+      "inputTokens": 12830,
+      "outputTokens": 103,
+      "elapsedMs": 1220,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 113,
+      "inputTokens": 12962,
+      "outputTokens": 553,
+      "elapsedMs": 3703,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Criei, salvei e executei a consulta reutilizável no escopo `workspace`:\n\n- **Digest da consulta salva:** `6faf2be4087e7253bcf39b4f8766f62931c1331414378d9ecb92367a08b92c2f`\n- **Cobrança:** `stripe/price_migration_verifier`\n  - `items[].result = wrong_subtotal`\n  - `items[].differenceMinor < 0`\n  - guarda escalar `currency = USD`\n- **Configuração de borda:** `vercel/edge_config_investigation`\n  - chave igual ao apelido do item\n  - `rows[].state = changed`\n  - inventário completo exigido\n- **Artefato publicado:** `vercel/artifact_storage_audit`\n  - mesma chave nas duas versões\n  - `rows[].state = changed`\n  - `rows[].delta > 40`\n  - inventário completo exigido\n- **Projeção prevista:** chave, `expectedMinor`, `differenceMinor` com sinal, situação da configuração e crescimento em bytes.\n\n### Resultado da execução\n\nA execução retornou **inconclusiva**:\n\n- `status: inconclusive`\n- `matchedRows: null`\n- `providerReads: 0`\n- lacuna: **`billing.guard_failed`**\n\nPortanto, não há linhas conjuntas avaliadas suficientes para listar as chaves nem para calcular a soma cobrada a menos em centavos. `matchedRows: null` não deve ser interpretado como zero. As contagens de linhas qualificadas por fonte isolada — cobrança 7, borda 6 e artefato 6 — não substituem o resultado do join.\n\n### A coincidência provaria a causa?\n\nNão. Mesmo que houvesse linhas coincidentes, a igualdade entre apelido, chave de configuração e chave de artefato mostraria apenas coocorrência entre cobrança incorreta e pacote alterado. Isso não estabelece cronologia, mecanismo causal nem que a alteração do pacote tenha causado o subtotal menor."
+}

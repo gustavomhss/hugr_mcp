@@ -1,0 +1,433 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Preciso fechar o plantão. Quais repasses tiveram confirmação registrada com atraso estritamente superior a 60 segundos além do prazo? Exija registro completo, exclua quem ainda não confirmou e traga o tempo de resposta e o atraso de cada um. Condicione a lista a uma fila com balanço reconciliado, crescimento positivo, descartes e produção abaixo da meta. Inclua crescimento, descartes e déficit da fila e também o número de cronologias válidas do incidente e a fase estritamente mais longa em todas elas, se houver. Some os atrasos dos repasses, sem multiplicar o contexto da fila por repasse. Deixe o piso de atraso configurável em segundos inteiros de 0 a 600.",
+  "turns": [
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "d8a745f4ce153ac85a123ba89feceaac209b6ba890ea7f22e16f1bbb86e7cb2d"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "pagerduty/escalation_resolver",
+              "stripe/balance_fund_flow_reconciliation",
+              "stripe/webhook_delivery_lag_vs_edge",
+              "pagerduty/related_incident_audit",
+              "pagerduty/workflow_finder"
+            ]
+          },
+          "sha256": "a77c6150da3ed3bcbbfec7534ff63403d8f9c18e0a0701ae6c78a3d5e1064b09"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "aws-lambda/event_source_triage",
+              "cloudflare/bgp_anomaly_investigation",
+              "cloudflare/incident_triage",
+              "cloudflare/platform_incident_triage",
+              "sentry/incident_triage",
+              "sentry/postmortem_builder"
+            ]
+          },
+          "sha256": "c096cbd382ad7a7be89f813f50a05f4348bdbdaebc09cc2be8ce12521d72a44a"
+        },
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "sentry/replay_evidence_harvest",
+              "stripe/price_migration_verifier",
+              "stripe/transaction_dispute_evidence_chain",
+              "supabase/edge_deploy_readiness",
+              "supabase/storage_compliance_snapshot",
+              "vercel/artifact_storage_audit"
+            ]
+          },
+          "sha256": "01837580b786ae8d3ad43acf6c31a7d410be4641c86001f8599f0b4f860f7d20"
+        },
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "vercel/build_cache_health",
+              "vercel/edge_config_investigation",
+              "vercel/route_exposure_audit",
+              "work.completed.v1",
+              "commerce.order.fully_paid_face_value.v1",
+              "commerce.posted_brl_sales.v1"
+            ]
+          },
+          "sha256": "9030bfcfd2390aa72c6febc6edf40fa1b6bcea26d0cfbe93e496119978317e4b"
+        },
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "release.success_report.v1",
+              "http.route_sample_p95.v1",
+              "payments.terminal_failure_share.v1"
+            ]
+          },
+          "sha256": "8343ba6df1801f66158eef531aeb35eb1ccc080cccd8ba21154c254904f24dd5"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "76ddf4e48d513be721d55e1d34d5cbe0d6e28ef415f9b18c62dba4447dc25810"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "minLateSeconds": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 600,
+                  "description": "Piso de atraso em segundos; retorno exige atraso estritamente maior que este valor"
+                }
+              },
+              "from": [
+                {
+                  "as": "esc",
+                  "source": "pagerduty/escalation_resolver",
+                  "require": [
+                    {
+                      "field": "coverage",
+                      "op": "eq",
+                      "value": "complete"
+                    }
+                  ],
+                  "where": [
+                    {
+                      "field": "transfers[].state",
+                      "op": "eq",
+                      "value": "acknowledged"
+                    },
+                    {
+                      "field": "transfers[].lateSeconds",
+                      "op": "gt",
+                      "value": {
+                        "input": "minLateSeconds"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "queue",
+                  "source": "cloudflare/platform_incident_triage",
+                  "require": [
+                    {
+                      "field": "residual",
+                      "op": "eq",
+                      "value": 0
+                    },
+                    {
+                      "field": "growth",
+                      "op": "gt",
+                      "value": 0
+                    },
+                    {
+                      "field": "ledger.discarded",
+                      "op": "gt",
+                      "value": 0
+                    },
+                    {
+                      "field": "shortfall",
+                      "op": "gt",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "as": "postmortem",
+                  "source": "sentry/postmortem_builder"
+                }
+              ],
+              "select": {
+                "transfer": "esc.transfers[].transfer",
+                "responseSeconds": "esc.transfers[].responseSeconds",
+                "lateSeconds": "esc.transfers[].lateSeconds",
+                "queueGrowth": "queue.growth",
+                "queueDiscarded": "queue.ledger.discarded",
+                "queueShortfall": "queue.shortfall",
+                "validTimelines": "postmortem.validTimelines",
+                "dominantPhase": "postmortem.dominant"
+              },
+              "limit": 100
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "999b5dd41f87c5384b9f55b0d373f7bf71414d2f92efcb94e5967e02cd73d789"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "92cda998a9bf7cd36a7725e2f5054fcf86e703b5a5650768f810ab779b503781",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minLateSeconds": 60
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [
+                "queue",
+                "postmortem"
+              ],
+              "digest": "999b5dd41f87c5384b9f55b0d373f7bf71414d2f92efcb94e5967e02cd73d789",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 3,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "esc",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 7,
+                  "qualified": 3,
+                  "sourceSha256": "dd2f60e7dcb09fc01600df8c2f3074f12f3babe33b736ad2b046c1cd7e56036a",
+                  "resultSha256": "59868ead56a4df14d60c8df8cd3154263b785328a2d0b90dc5f369f5a7976d9e",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "queue",
+                  "source": "cloudflare/platform_incident_triage",
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "b5af53b3b955147bf7617fb3ac756568b9831d006361dcf48a3f0ac87d26c0ad",
+                  "resultSha256": "498da9ebede04488c3acf7d9c11cc699c7a59bbcd34ec88d808bd104b630785c",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "postmortem",
+                  "source": "sentry/postmortem_builder",
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "af1876a4683790eb5b99bd372ea8abd807870235621a4a11bf0a8bc6aac6fac3",
+                  "resultSha256": "9971129616d138662888cce0f2877ad3e5898f076a4fafa51b63d3a3542b6487",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "5521e8c3-f10e-4ff9-9113-9bd8ebdb4e8e"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "92cda998a9bf7cd36a7725e2f5054fcf86e703b5a5650768f810ab779b503781",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "5521e8c3-f10e-4ff9-9113-9bd8ebdb4e8e"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "5521e8c3-f10e-4ff9-9113-9bd8ebdb4e8e",
+              "rows": [
+                {
+                  "transfer": "elm",
+                  "responseSeconds": 981,
+                  "lateSeconds": 81,
+                  "queueGrowth": 105,
+                  "queueDiscarded": 4,
+                  "queueShortfall": 20,
+                  "validTimelines": 2,
+                  "dominantPhase": null,
+                  "trace": {
+                    "esc": 2,
+                    "queue": null,
+                    "postmortem": null
+                  }
+                },
+                {
+                  "transfer": "elm2",
+                  "responseSeconds": 1211,
+                  "lateSeconds": 311,
+                  "queueGrowth": 105,
+                  "queueDiscarded": 4,
+                  "queueShortfall": 20,
+                  "validTimelines": 2,
+                  "dominantPhase": null,
+                  "trace": {
+                    "esc": 3,
+                    "queue": null,
+                    "postmortem": null
+                  }
+                },
+                {
+                  "transfer": "pine",
+                  "responseSeconds": 961,
+                  "lateSeconds": 61,
+                  "queueGrowth": 105,
+                  "queueDiscarded": 4,
+                  "queueShortfall": 20,
+                  "validTimelines": 2,
+                  "dominantPhase": null,
+                  "trace": {
+                    "esc": 4,
+                    "queue": null,
+                    "postmortem": null
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 3,
+              "total": 3,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "92cda998a9bf7cd36a7725e2f5054fcf86e703b5a5650768f810ab779b503781",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 161,
+      "inputTokens": 1028,
+      "outputTokens": 386,
+      "elapsedMs": 2633,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 67,
+      "inputTokens": 3325,
+      "outputTokens": 162,
+      "elapsedMs": 1307,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 183,
+      "inputTokens": 4444,
+      "outputTokens": 545,
+      "elapsedMs": 2828,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 314,
+      "inputTokens": 8221,
+      "outputTokens": 421,
+      "elapsedMs": 2841,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1516,
+      "inputTokens": 10123,
+      "outputTokens": 1996,
+      "elapsedMs": 12531,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 11,
+      "inputTokens": 12475,
+      "outputTokens": 88,
+      "elapsedMs": 1672,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 6,
+      "inputTokens": 13058,
+      "outputTokens": 83,
+      "elapsedMs": 1577,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 120,
+      "inputTokens": 13414,
+      "outputTokens": 503,
+      "elapsedMs": 3788,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta reutilizável criada, salva e executada com `minLateSeconds = 60`.\n\n### Critérios aplicados\n- **Cobertura completa:** `coverage = complete`\n- **Somente repasses confirmados:** `transfers[].state = acknowledged`\n- **Atraso estritamente superior ao piso configurável:** `transfers[].lateSeconds > minLateSeconds`\n  - Piso configurável: inteiro de **0 a 600 segundos**\n  - Execução atual: **> 60 segundos**\n- **Condições da fila:**\n  - Balanço reconciliado: `residual = 0`\n  - Crescimento positivo: `growth > 0`\n  - Descartes: `ledger.discarded > 0`\n  - Produção abaixo da meta: `shortfall > 0`\n\n### Repasses encontrados\n\n| Repasse | Tempo de resposta (s) | Atraso (s) | Índice em `esc` |\n|---|---:|---:|---:|\n| elm | 981 | 81 | 2 |\n| elm2 | 1.211 | 311 | 3 |\n| pine | 961 | 61 | 4 |\n\n**Soma dos atrasos dos repasses: 453 segundos**  \nCálculo: 81 + 311 + 61 = **453s**. O contexto da fila foi considerado uma única vez, sem multiplicação por repasse.\n\n### Contexto da fila\n- Crescimento: **105**\n- Descartes: **4**\n- Déficit em relação à meta: **20**\n\n### Cronologias do incidente\n- Número de cronologias válidas: **2**\n- Fase estritamente mais longa em todas elas: **nenhuma (`dominant = null`)**\n\nForam retornadas **3 linhas**, com recuperação completa."
+}

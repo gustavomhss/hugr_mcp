@@ -1,0 +1,342 @@
+{
+  "question": "Use uma das consultas salvas com o lote atualizado. Quais aumentos de arquivo ficaram mascarados por reduções na mesma etapa do build? O rótulo lógico do artefato corresponde ao nome da etapa. Quero todos os pares de arquivos distintos do mesmo rótulo em que um cresceu mais de 65 bytes e o outro encolheu mais de 60 bytes, apenas nas etapas que ficaram mais de 20 segundos acima da mediana dos builds comparáveis. Exija manifestos completos, limite a expansão a 80 combinações e leia duas por página. Mostre cada par com as duas variações e o atraso da etapa. Some os bytes líquidos contando cada arquivo participante uma única vez. Deixe o piso de crescimento parametrizado de 0 a 500 bytes inteiros.",
+  "turns": [
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "b77a735bf924849a439b97e737bbc99f7723bd296f5a8593e99f0d1cfe5897e6"
+        }
+      ]
+    },
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "a20e6c91166cbccd992e9cc3f3379945fe2ae86b91ee32bc47fdd99e8ba55234"
+          },
+          "sha256": "c85042a2d24bedafdf370a6acc0bf878fed0ffcadb9cf8b3762df4faf60b4017"
+        }
+      ]
+    },
+    {
+      "tools": "e38ca982f639e6a27ea71ef5448a63248ca6510893d6450638fca9b7dea36453",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minGrowth": 65
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "a20e6c91166cbccd992e9cc3f3379945fe2ae86b91ee32bc47fdd99e8ba55234",
+              "status": "evaluated",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 80
+              },
+              "providerReads": 0,
+              "matchedRows": 5,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "grown",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 10,
+                  "qualified": 4,
+                  "sourceSha256": "cac6e512375d0416ba8a76fc92a1ffa07dd390ca8c49996cf08e02bd3f6ea339",
+                  "resultSha256": "cc9c64a931b1854966532ab998d2349bbd64bdff04b8d5ca8c88d1a9d201924b",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "shrunk",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 10,
+                  "qualified": 4,
+                  "sourceSha256": "cac6e512375d0416ba8a76fc92a1ffa07dd390ca8c49996cf08e02bd3f6ea339",
+                  "resultSha256": "cc9c64a931b1854966532ab998d2349bbd64bdff04b8d5ca8c88d1a9d201924b",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "stage",
+                  "source": "vercel/build_cache_health",
+                  "examined": 3,
+                  "qualified": 2,
+                  "sourceSha256": "d37a880b668c6f84a484f625c427eecd413fdd90732781fac584646a830149aa",
+                  "resultSha256": "71de0d48b248a8e12242b93426ffefde2b7d94a4b91ba161b5a0136ebf100ba8",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "a5031f52-869f-45f8-b20d-554cd1d1b9b6"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e38ca982f639e6a27ea71ef5448a63248ca6510893d6450638fca9b7dea36453",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a5031f52-869f-45f8-b20d-554cd1d1b9b6",
+            "cursor": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e38ca982f639e6a27ea71ef5448a63248ca6510893d6450638fca9b7dea36453",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a5031f52-869f-45f8-b20d-554cd1d1b9b6"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "a5031f52-869f-45f8-b20d-554cd1d1b9b6",
+              "rows": [
+                {
+                  "label": "compile",
+                  "grownKey": "Beryl",
+                  "grownDelta": 90,
+                  "shrunkKey": "Coral",
+                  "shrunkDelta": -100,
+                  "stage": "compile",
+                  "stageDeltaSeconds": 50,
+                  "stageSeconds": 90,
+                  "stageMedianSeconds": 40,
+                  "trace": {
+                    "grown": 1,
+                    "shrunk": 2,
+                    "stage": 0
+                  }
+                },
+                {
+                  "label": "compile",
+                  "grownKey": "Beryl",
+                  "grownDelta": 90,
+                  "shrunkKey": "Dune",
+                  "shrunkDelta": -70,
+                  "stage": "compile",
+                  "stageDeltaSeconds": 50,
+                  "stageSeconds": 90,
+                  "stageMedianSeconds": 40,
+                  "trace": {
+                    "grown": 1,
+                    "shrunk": 3,
+                    "stage": 0
+                  }
+                }
+              ],
+              "next": "AAAAAnPbQC7aowamsQzHTW32xKeM-o5aw4Cecd_yz8ZZJrFG",
+              "returned": 2,
+              "total": 5,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e38ca982f639e6a27ea71ef5448a63248ca6510893d6450638fca9b7dea36453",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a5031f52-869f-45f8-b20d-554cd1d1b9b6",
+            "cursor": "AAAAAnPbQC7aowamsQzHTW32xKeM-o5aw4Cecd_yz8ZZJrFG"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "a5031f52-869f-45f8-b20d-554cd1d1b9b6",
+              "rows": [
+                {
+                  "label": "compile",
+                  "grownKey": "Hazel",
+                  "grownDelta": 125,
+                  "shrunkKey": "Coral",
+                  "shrunkDelta": -100,
+                  "stage": "compile",
+                  "stageDeltaSeconds": 50,
+                  "stageSeconds": 90,
+                  "stageMedianSeconds": 40,
+                  "trace": {
+                    "grown": 7,
+                    "shrunk": 2,
+                    "stage": 0
+                  }
+                },
+                {
+                  "label": "compile",
+                  "grownKey": "Hazel",
+                  "grownDelta": 125,
+                  "shrunkKey": "Dune",
+                  "shrunkDelta": -70,
+                  "stage": "compile",
+                  "stageDeltaSeconds": 50,
+                  "stageSeconds": 90,
+                  "stageMedianSeconds": 40,
+                  "trace": {
+                    "grown": 7,
+                    "shrunk": 3,
+                    "stage": 0
+                  }
+                }
+              ],
+              "next": "AAAABFiD7eMHBs2_gj84FOreKcltkmg_CxzMNptA3tOlLjxV",
+              "returned": 2,
+              "total": 5,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e38ca982f639e6a27ea71ef5448a63248ca6510893d6450638fca9b7dea36453",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a5031f52-869f-45f8-b20d-554cd1d1b9b6",
+            "cursor": "AAAABFiD7eMHBs2_gj84FOreKcltkmg_CxzMNptA3tOlLjxV"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "a5031f52-869f-45f8-b20d-554cd1d1b9b6",
+              "rows": [
+                {
+                  "label": "lint",
+                  "grownKey": "Ibis",
+                  "grownDelta": 110,
+                  "shrunkKey": "Jade",
+                  "shrunkDelta": -120,
+                  "stage": "lint",
+                  "stageDeltaSeconds": 38,
+                  "stageSeconds": 68,
+                  "stageMedianSeconds": 30,
+                  "trace": {
+                    "grown": 8,
+                    "shrunk": 9,
+                    "stage": 1
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 5,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e38ca982f639e6a27ea71ef5448a63248ca6510893d6450638fca9b7dea36453",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 122,
+      "inputTokens": 699,
+      "outputTokens": 198,
+      "elapsedMs": 1683,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 115,
+      "inputTokens": 1426,
+      "outputTokens": 197,
+      "elapsedMs": 1555,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 117,
+      "inputTokens": 2022,
+      "outputTokens": 169,
+      "elapsedMs": 1634,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 212,
+      "inputTokens": 2679,
+      "outputTokens": 347,
+      "elapsedMs": 2757,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 35,
+      "inputTokens": 3055,
+      "outputTokens": 111,
+      "elapsedMs": 1085,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 33,
+      "inputTokens": 3419,
+      "outputTokens": 150,
+      "elapsedMs": 1964,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 3825,
+      "outputTokens": 114,
+      "elapsedMs": 1015,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 300,
+      "inputTokens": 4097,
+      "outputTokens": 919,
+      "elapsedMs": 3908,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta salva utilizada:\n\n- **Digest:** `a20e6c91166cbccd992e9cc3f3379945fe2ae86b91ee32bc47fdd99e8ba55234`\n- **Fontes:** `vercel/artifact_storage_audit`, `vercel/build_cache_health`\n- **Parâmetro:** `minGrowth = 65` bytes, dentro do intervalo parametrizado de 0 a 500 bytes inteiros\n- **Expansão máxima:** 80 combinações\n- **Resultado:** 5 pares, manifestos completos (`complete: true`), lidos em páginas de 2\n\nCritérios aplicados pela consulta:\n\n- Arquivos distintos com o mesmo `label`\n- `label` correspondente ao nome da etapa (`stage`)\n- Arquivo crescido: variação **> 65 bytes**\n- Arquivo reduzido: variação **< -60 bytes**\n- Etapa com atraso **> 20 segundos** acima da mediana dos builds comparáveis\n\n## Pares encontrados\n\n| Etapa / rótulo | Arquivo crescido | Variação | Arquivo reduzido | Variação | Atraso da etapa |\n|---|---|---:|---|---:|---:|\n| `compile` | `Beryl` | **+90 bytes** | `Coral` | **-100 bytes** | **+50 s** — 90 s vs. mediana de 40 s |\n| `compile` | `Beryl` | **+90 bytes** | `Dune` | **-70 bytes** | **+50 s** — 90 s vs. mediana de 40 s |\n| `compile` | `Hazel` | **+125 bytes** | `Coral` | **-100 bytes** | **+50 s** — 90 s vs. mediana de 40 s |\n| `compile` | `Hazel` | **+125 bytes** | `Dune` | **-70 bytes** | **+50 s** — 90 s vs. mediana de 40 s |\n| `lint` | `Ibis` | **+110 bytes** | `Jade` | **-120 bytes** | **+38 s** — 68 s vs. mediana de 30 s |\n\n## Soma líquida sem duplicar arquivos\n\nCada arquivo participante foi contado uma única vez:\n\n**Crescimentos**\n\n- `Beryl`: +90\n- `Hazel`: +125\n- `Ibis`: +110  \n- **Total crescido: +325 bytes**\n\n**Reduções**\n\n- `Coral`: -100\n- `Dune`: -70\n- `Jade`: -120  \n- **Total reduzido: -290 bytes**\n\n\\[\n\\text{Bytes líquidos} = 325 - 290 = \\boxed{+35\\text{ bytes}}\n\\]\n\nPortanto, os aumentos mascarados pelas reduções na mesma etapa somam **35 bytes líquidos positivos**."
+}

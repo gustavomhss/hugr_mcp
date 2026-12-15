@@ -1,0 +1,529 @@
+{
+  "question": "Use uma das consultas salvas com o lote atualizado. Devo segurar a expansão do checkout de produção? A regra exige, nas mesmas duas janelas consecutivas, ao menos um registro de implantação bem-sucedida na segunda, queda superior a 25% nas vendas efetivamente contabilizadas em reais, aumento superior a 400 ms no p95 amostral da rota e alta superior a 10 pontos percentuais na fração de tentativas de pagamento com falha terminal. Valor nominal de pedido pago não serve. Mostre os dois valores e a origem efetiva de cada sinal, os tamanhos das amostras de latência e os denominadores das taxas de falha. Verifique rota, ambiente e limites temporais. Se faltar cobertura ou houver empate sem critério, suspenda a decisão. Dá para atribuir a queda à implantação?",
+  "turns": [
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "b77a735bf924849a439b97e737bbc99f7723bd296f5a8593e99f0d1cfe5897e6"
+        }
+      ]
+    },
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a"
+          },
+          "sha256": "1fb6e50f073ff4e5795fe29718e6a844db145a56831ab3a999a3e26c7f0099ea"
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "sales.guard_failed",
+                "deploy.guard_failed",
+                "latency.guard_failed",
+                "failures.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "abacatepay",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "7e698cb115608bec9672c0fc29c7a9c3db19ba2305afb11319ef08f7cfdb52c8",
+                  "resultSha256": "bcabf3c22c05d1c5ae104d51d85d6677a56b7fbc951f814e6b1ad98e90051d18",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "github",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "55a629db3d9f994b9a72848969529b35599db72b540ca7bbf3d779e60d520dff",
+                  "resultSha256": "11e30787924f6f4b340a7ac538ff70beaa9bebde580a7525cc75adbdcf7013b4",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "cloudwatch",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "36f7c874dbae5d34203e45d48bff3e1a670703410ec9c94574276b564d59d72d",
+                  "resultSha256": "8b2b6ac199c8bff43021972018aa21bf5f15868e559f7bd44526bb03c636086b",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "stripe",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "5529d9213d4f8b8c581d6b8c6fa46442b4a68dae739bf8718344bd30f9054a88",
+                  "resultSha256": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef8916ebc1b50d186808",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "000000000000000000000000000000000000000000000000"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "bcabf3c22c05d1c5ae104d51d85d6677a56b7fbc951f814e6b1ad"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a140"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "b77a735bf924849a439b97e737bbc99f7723bd296f5a8593e99f0d1cfe5897e6"
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a"
+          },
+          "data": {
+            "error": "already_open"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "bcabf3c22c05d1c5ae104d51d85d6677a56b7fbc951f814e"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "sales.guard_failed",
+                "deploy.guard_failed",
+                "latency.guard_failed",
+                "failures.guard_failed"
+              ],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "abacatepay",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "7e698cb115608bec9672c0fc29c7a9c3db19ba2305afb11319ef08f7cfdb52c8",
+                  "resultSha256": "bcabf3c22c05d1c5ae104d51d85d6677a56b7fbc951f814e6b1ad98e90051d18",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "github",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "55a629db3d9f994b9a72848969529b35599db72b540ca7bbf3d779e60d520dff",
+                  "resultSha256": "11e30787924f6f4b340a7ac538ff70beaa9bebde580a7525cc75adbdcf7013b4",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "cloudwatch",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "36f7c874dbae5d34203e45d48bff3e1a670703410ec9c94574276b564d59d72d",
+                  "resultSha256": "8b2b6ac199c8bff43021972018aa21bf5f15868e559f7bd44526bb03c636086b",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "stripe",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "5529d9213d4f8b8c581d6b8c6fa46442b4a68dae739bf8718344bd30f9054a88",
+                  "resultSha256": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef8916ebc1b50d186808",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "7e698cb115608bec9672c0fc29c7a9c3db19ba2305afb11319ef"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        },
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "11e30787924f6f4b340a7ac538ff70beaa9bebde580a7525cc75"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        },
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "8b2b6ac199c8bff43021972018aa21bf5f15868e559f7bd44526"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        },
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef8916ebc"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "7e698cb115608bec9672c0fc29c7a9c3db19ba2305afb113"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        },
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "11e30787924f6f4b340a7ac538ff70beaa9bebde580a7525"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        },
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "8b2b6ac199c8bff43021972018aa21bf5f15868e559f7bd4"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        },
+        {
+          "name": "smart_query_page",
+          "args": {
+            "cursor": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef89"
+          },
+          "data": {
+            "error": "tool_error"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "b743763d53c6eccb6e3dd1df130346e209572b1b964b9b26eb7d210550333bb1",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 200,
+      "inputTokens": 709,
+      "outputTokens": 281,
+      "elapsedMs": 1760,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 35,
+      "inputTokens": 1519,
+      "outputTokens": 119,
+      "elapsedMs": 1435,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 50,
+      "inputTokens": 1854,
+      "outputTokens": 87,
+      "elapsedMs": 1027,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 515,
+      "inputTokens": 2592,
+      "outputTokens": 658,
+      "elapsedMs": 3838,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 197,
+      "inputTokens": 3258,
+      "outputTokens": 263,
+      "elapsedMs": 2135,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 17,
+      "inputTokens": 3550,
+      "outputTokens": 102,
+      "elapsedMs": 1812,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 801,
+      "inputTokens": 3681,
+      "outputTokens": 922,
+      "elapsedMs": 4081,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 794,
+      "inputTokens": 4587,
+      "outputTokens": 874,
+      "elapsedMs": 6366,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 218,
+      "inputTokens": 5944,
+      "outputTokens": 337,
+      "elapsedMs": 2203,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 307,
+      "inputTokens": 6308,
+      "outputTokens": 388,
+      "elapsedMs": 2845,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 312,
+      "inputTokens": 6725,
+      "outputTokens": 369,
+      "elapsedMs": 3745,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 150,
+      "inputTokens": 7725,
+      "outputTokens": 203,
+      "elapsedMs": 1730,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 732,
+      "inputTokens": 7957,
+      "outputTokens": 1110,
+      "elapsedMs": 6211,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 533,
+      "inputTokens": 9137,
+      "outputTokens": 833,
+      "elapsedMs": 3197,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 702,
+      "inputTokens": 10077,
+      "outputTokens": 1635,
+      "elapsedMs": 9284,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Não há base para segurar — nem para liberar — a expansão com a consulta executada. A decisão deve ser **suspensa**, e **não é possível atribuir a queda à implantação**.\n\n### Consulta efetivamente usada\n\nConsulta salva `5850e5bf844797f9b88dbad511135a5bcb6503fabf24a1406a4745aa0a89f24a`, com as colunas projetadas:\n\n`salesBefore/After`, `deployAfter`, `latencyBefore/After`, `failureBefore/After`, contadores correspondentes, `route`, `environment`, `start`, `split`, `end`.\n\nO retorno do lote atualizado foi:\n\n- `status: inconclusive`\n- `matchedRows: null`\n- `providerReads: 0`\n- `gaps: sales.guard_failed, deploy.guard_failed, latency.guard_failed, failures.guard_failed`\n\nOu seja: **nenhuma linha casou nas guardas**. Sem linha retornada, não existem os dois valores de cada sinal, nem rota, ambiente e limites temporais verificáveis.\n\n### Origem efetiva de cada sinal — e o que falta\n\n| Sinal exigido pela regra | Fonte / provedor efetivo no retorno | Unidade | Valor antes | Valor depois | Amostra / denominador |\n|---|---|---|---|---|---|\n| Vendas efetivamente contabilizadas em BRL, não valor nominal de pedido pago | `commerce.posted_brl_sales.v1` / **abacatepay** | `BRL_minor` | **não retornado** — `sales.guard_failed` | **não retornado** | `salesBeforeCount/salesAfterCount` não retornados |\n| Implantação bem-sucedida na 2ª janela | `release.success_report.v1` / **github** | `reports` | — | **não retornado** — `deploy.guard_failed` | `deployBeforeCount/deployAfterCount` não retornados |\n| p95 amostral da rota | `http.route_sample_p95.v1` / **cloudwatch** | `ms` | **não retornado** — `latency.guard_failed` | **não retornado** | `latencyBeforeCount/latencyAfterCount` não retornados |\n| Fração de tentativas de pagamento com falha terminal | `payments.terminal_failure_share.v1` / **stripe** | `failure_rate` | **não retornado** — `failures.guard_failed` | **não retornado** | `failureBeforeCount/failureAfterCount` não retornados |\n\nTodas as fontes vieram marcadas como `synthetic: true`, com `examined: 1, qualified: 1` no resumo da fonte, mas isso **não** substitui as linhas projetadas: o resultado consolidado está `inconclusive`, com `providerReads: 0` e `matchedRows: null`.\n\n### Verificações que não puderam ser feitas\n\n- **Queda > 25% em vendas contabilizadas em BRL:** impossível calcular — sem `salesBefore/salesAfter`.\n- **Aumento > 400 ms no p95:** impossível calcular — sem `latencyBefore/latencyAfter` e sem os tamanhos amostrais.\n- **Alta > 10 p.p. na falha terminal:** impossível calcular — sem `failureBefore/failureAfter` e sem os denominadores.\n- **≥ 1 implantação bem-sucedida na segunda janela:** impossível confirmar — sem `deployAfter`.\n- **Rota, ambiente e limites temporais:** `route`, `environment`, `start`, `split`, `end` não foram retornados em nenhuma linha casada; portanto não dá para confirmar que as duas janelas são as mesmas e consecutivas, nem que são checkout/produção.\n\n### Conclusão\n\nPela sua própria regra — *“se faltar cobertura … suspenda a decisão”* — faltou cobertura nos quatro sinais. Logo:\n\n1. **Suspenda a decisão sobre segurar a expansão.**\n2. **Não atribua a queda à implantação:** sem implantação confirmada na segunda janela e sem os três limiares calculados nas mesmas duas janelas, a causalidade não está estabelecida.\n3. É preciso reexecutar/corrigir as guardas da consulta salva até obter linhas casadas com valores, contadores, rota, ambiente e `start/split/end` antes de aplicar os cortes de 25%, 400 ms e 10 p.p."
+}

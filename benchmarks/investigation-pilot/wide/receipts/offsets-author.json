@@ -1,0 +1,425 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Quais aumentos de arquivo ficaram mascarados por reduções na mesma etapa do build? O rótulo lógico do artefato corresponde ao nome da etapa. Quero todos os pares de arquivos distintos do mesmo rótulo em que um cresceu mais de 50 bytes e o outro encolheu mais de 60 bytes, apenas nas etapas que ficaram mais de 20 segundos acima da mediana dos builds comparáveis. Exija manifestos completos, limite a expansão a 80 combinações e leia duas por página. Mostre cada par com as duas variações e o atraso da etapa. Some os bytes líquidos contando cada arquivo participante uma única vez. Deixe o piso de crescimento parametrizado de 0 a 500 bytes inteiros.",
+  "turns": [
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "d8a745f4ce153ac85a123ba89feceaac209b6ba890ea7f22e16f1bbb86e7cb2d"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "sources": [
+              "vercel/artifact_storage_audit",
+              "vercel/build_cache_health"
+            ]
+          },
+          "sha256": "f9525a2fdb53ec56c658c6ea4d0a12d2b4d9e09b354f9173f8b34bcffd2a2934"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "76ddf4e48d513be721d55e1d34d5cbe0d6e28ef415f9b18c62dba4447dc25810"
+        }
+      ]
+    },
+    {
+      "tools": "0e86841828c42b396f0b20f6af9f8fdabce6c06f0f5d4866d1b1017e3abf4d04",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "minGrowth": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 500,
+                  "description": "Piso de crescimento em bytes para o arquivo que cresceu; valor usado 50"
+                }
+              },
+              "from": [
+                {
+                  "as": "grown",
+                  "source": "vercel/artifact_storage_audit",
+                  "on": [
+                    "rows[].label"
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].delta",
+                      "op": "gt",
+                      "value": {
+                        "input": "minGrowth"
+                      }
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "shrunk",
+                  "source": "vercel/artifact_storage_audit",
+                  "on": [
+                    "rows[].label"
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].delta",
+                      "op": "lt",
+                      "value": -60
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "complete",
+                      "op": "eq",
+                      "value": true
+                    }
+                  ]
+                },
+                {
+                  "as": "stage",
+                  "source": "vercel/build_cache_health",
+                  "on": [
+                    "rows[].stage"
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].deltaSeconds",
+                      "op": "gt",
+                      "value": 20
+                    }
+                  ]
+                }
+              ],
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 80
+              },
+              "select": {
+                "label": "grown.rows[].label",
+                "grownKey": "grown.rows[].key",
+                "grownDelta": "grown.rows[].delta",
+                "shrunkKey": "shrunk.rows[].key",
+                "shrunkDelta": "shrunk.rows[].delta",
+                "stage": "stage.rows[].stage",
+                "stageDeltaSeconds": "stage.rows[].deltaSeconds",
+                "stageSeconds": "stage.rows[].seconds",
+                "stageMedianSeconds": "stage.rows[].medianSeconds"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "a20e6c91166cbccd992e9cc3f3379945fe2ae86b91ee32bc47fdd99e8ba55234"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "0e3ddc0d7502d933db2b2bd1cecc0c6c2cee38f18708f556f9714012f8f7ecf0",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minGrowth": 50
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "a20e6c91166cbccd992e9cc3f3379945fe2ae86b91ee32bc47fdd99e8ba55234",
+              "status": "evaluated",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 80
+              },
+              "providerReads": 0,
+              "matchedRows": 4,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "grown",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 10,
+                  "qualified": 4,
+                  "sourceSha256": "df96499a92255eec17265ec80379479ff0478b53e2c15e9b9b5bc3eeafb2aa8b",
+                  "resultSha256": "f92dd9688bf2e588198a16fa1ccc9c78f065d7bc36a5d2e55552c2699bc7b3a1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "shrunk",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 10,
+                  "qualified": 4,
+                  "sourceSha256": "df96499a92255eec17265ec80379479ff0478b53e2c15e9b9b5bc3eeafb2aa8b",
+                  "resultSha256": "f92dd9688bf2e588198a16fa1ccc9c78f065d7bc36a5d2e55552c2699bc7b3a1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "stage",
+                  "source": "vercel/build_cache_health",
+                  "examined": 3,
+                  "qualified": 1,
+                  "sourceSha256": "a91556a1655b9aeb8eb121444886551fc344d792f1485b8f8b6ac6acc5ff3e84",
+                  "resultSha256": "527c7c2571085b40fc83da31c25f7d032df9658cff5134b3a43ae28fa19d373e",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "7b73181d-0fb5-47c4-91fc-b1d229e0e5d7"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "0e3ddc0d7502d933db2b2bd1cecc0c6c2cee38f18708f556f9714012f8f7ecf0",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "7b73181d-0fb5-47c4-91fc-b1d229e0e5d7"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "7b73181d-0fb5-47c4-91fc-b1d229e0e5d7",
+              "rows": [
+                {
+                  "label": "compile",
+                  "grownKey": "Aster",
+                  "grownDelta": 140,
+                  "shrunkKey": "Coral",
+                  "shrunkDelta": -100,
+                  "stage": "compile",
+                  "stageDeltaSeconds": 50,
+                  "stageSeconds": 90,
+                  "stageMedianSeconds": 40,
+                  "trace": {
+                    "grown": 0,
+                    "shrunk": 2,
+                    "stage": 0
+                  }
+                },
+                {
+                  "label": "compile",
+                  "grownKey": "Aster",
+                  "grownDelta": 140,
+                  "shrunkKey": "Dune",
+                  "shrunkDelta": -70,
+                  "stage": "compile",
+                  "stageDeltaSeconds": 50,
+                  "stageSeconds": 90,
+                  "stageMedianSeconds": 40,
+                  "trace": {
+                    "grown": 0,
+                    "shrunk": 3,
+                    "stage": 0
+                  }
+                }
+              ],
+              "next": "AAAAAn5xbPltr5jTa6qBqcukc6z7r2vvcVvXcW_ILFLkRPCp",
+              "returned": 2,
+              "total": 4,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "0e3ddc0d7502d933db2b2bd1cecc0c6c2cee38f18708f556f9714012f8f7ecf0",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "7b73181d-0fb5-47c4-91fc-b1d229e0e5d7",
+            "cursor": "AAAAAn5xbPltr5jTa6qBqcukc6z7r2vvcVvXcW_ILFLkRPCp"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "7b73181d-0fb5-47c4-91fc-b1d229e0e5d7",
+              "rows": [
+                {
+                  "label": "compile",
+                  "grownKey": "Beryl",
+                  "grownDelta": 90,
+                  "shrunkKey": "Coral",
+                  "shrunkDelta": -100,
+                  "stage": "compile",
+                  "stageDeltaSeconds": 50,
+                  "stageSeconds": 90,
+                  "stageMedianSeconds": 40,
+                  "trace": {
+                    "grown": 1,
+                    "shrunk": 2,
+                    "stage": 0
+                  }
+                },
+                {
+                  "label": "compile",
+                  "grownKey": "Beryl",
+                  "grownDelta": 90,
+                  "shrunkKey": "Dune",
+                  "shrunkDelta": -70,
+                  "stage": "compile",
+                  "stageDeltaSeconds": 50,
+                  "stageSeconds": 90,
+                  "stageMedianSeconds": 40,
+                  "trace": {
+                    "grown": 1,
+                    "shrunk": 3,
+                    "stage": 0
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": 4,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "0e3ddc0d7502d933db2b2bd1cecc0c6c2cee38f18708f556f9714012f8f7ecf0",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 169,
+      "inputTokens": 1025,
+      "outputTokens": 391,
+      "elapsedMs": 2018,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 111,
+      "inputTokens": 3327,
+      "outputTokens": 172,
+      "elapsedMs": 1564,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 147,
+      "inputTokens": 3888,
+      "outputTokens": 210,
+      "elapsedMs": 1671,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 394,
+      "inputTokens": 5579,
+      "outputTokens": 902,
+      "elapsedMs": 4459,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 9,
+      "inputTokens": 6863,
+      "outputTokens": 61,
+      "elapsedMs": 1280,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 14,
+      "inputTokens": 7427,
+      "outputTokens": 91,
+      "elapsedMs": 942,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 7775,
+      "outputTokens": 117,
+      "elapsedMs": 931,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 145,
+      "inputTokens": 8119,
+      "outputTokens": 593,
+      "elapsedMs": 3670,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta reutilizável criada, salva e executada com `minGrowth=50`.\n\n- **Digest da consulta salva:** `a20e6c91166cbccd992e9cc3f3379945fe2ae86b91ee32bc47fdd99e8ba55234`\n- **Parâmetro:** `minGrowth`, inteiro de 0 a 500 bytes; execução atual com piso de 50 bytes\n- **Fontes:** `vercel/artifact_storage_audit` e `vercel/build_cache_health`\n- **Condições:**\n  - Manifestos completos: `complete = true`\n  - Arquivo crescente: `delta > minGrowth`\n  - Arquivo decrescente: `delta < -60` bytes\n  - Mesmo rótulo lógico do artefato e nome da etapa\n  - Etapa com `deltaSeconds > 20` acima da mediana\n  - Expansão many-to-many limitada a 80 combinações\n  - Página com 2 resultados\n\n## Pares encontrados\n\nTodos pertencem ao rótulo/etapa **`compile`**, com atraso de **50 segundos** em relação à mediana — 90 segundos contra mediana de 40 segundos.\n\n| Arquivo que cresceu | Variação | Arquivo que encolheu | Variação | Atraso da etapa |\n|---|---:|---|---:|---:|\n| Aster | +140 bytes | Coral | −100 bytes | +50 s |\n| Aster | +140 bytes | Dune | −70 bytes | +50 s |\n| Beryl | +90 bytes | Coral | −100 bytes | +50 s |\n| Beryl | +90 bytes | Dune | −70 bytes | +50 s |\n\nForam retornadas **4 combinações**, lidas em duas páginas de dois registros.\n\n## Bytes líquidos únicos\n\nContando cada arquivo participante uma única vez:\n\n\\[\n140 + 90 - 100 - 70 = \\boxed{+60\\text{ bytes}}\n\\]\n\nPortanto, os aumentos mascarados pelas reduções na etapa `compile` resultam em um crescimento líquido único de **60 bytes**."
+}

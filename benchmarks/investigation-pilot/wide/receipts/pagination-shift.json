@@ -1,0 +1,210 @@
+{
+  "question": "É uma simulação com dados sintéticos. Use uma das consultas salvas com o lote atualizado. Devo segurar a expansão do checkout de produção? A regra exige, nas mesmas duas janelas consecutivas, ao menos um registro de implantação bem-sucedida na segunda, queda superior a 25% nas vendas efetivamente contabilizadas em reais, aumento superior a 400 ms no p95 amostral da rota e alta superior a 10 pontos percentuais na fração de tentativas de pagamento com falha terminal. Valor nominal de pedido pago não serve. Mostre os dois valores e a origem efetiva de cada sinal, os tamanhos das amostras de latência e os denominadores das taxas de falha. Verifique rota, ambiente e limites temporais. Se faltar cobertura ou houver empate sem critério, suspenda a decisão. Dá para atribuir a queda à implantação?",
+  "turns": [
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "d9157a8f5a4df00986e80f050d5b336def6e16aa76c6f0d59854876886952dc0"
+        }
+      ]
+    },
+    {
+      "tools": "3306b792154c4e1dd363691147955f3c33905bc7f90c42d574fa55b0fdc937a9",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "32eb0f5fdabff80b0d423b52e4a34a19d02d2b815924e39ceb3497bb3424f46c"
+          },
+          "sha256": "0139ab4b5cb207e5deb297c37cfe2b0cee0436a973626611c447d9f0930cd7b9"
+        }
+      ]
+    },
+    {
+      "tools": "05cac05961e05433369aa0eb06115e9623314fde26218f413366d6a8edb06b77",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "32eb0f5fdabff80b0d423b52e4a34a19d02d2b815924e39ceb3497bb3424f46c",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 1,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "abacatepay",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "7e698cb115608bec9672c0fc29c7a9c3db19ba2305afb11319ef08f7cfdb52c8",
+                  "resultSha256": "bcabf3c22c05d1c5ae104d51d85d6677a56b7fbc951f814e6b1ad98e90051d18",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "github",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "55a629db3d9f994b9a72848969529b35599db72b540ca7bbf3d779e60d520dff",
+                  "resultSha256": "11e30787924f6f4b340a7ac538ff70beaa9bebde580a7525cc75adbdcf7013b4",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "cloudwatch",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "36f7c874dbae5d34203e45d48bff3e1a670703410ec9c94574276b564d59d72d",
+                  "resultSha256": "8b2b6ac199c8bff43021972018aa21bf5f15868e559f7bd44526bb03c636086b",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "stripe",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "5529d9213d4f8b8c581d6b8c6fa46442b4a68dae739bf8718344bd30f9054a88",
+                  "resultSha256": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef8916ebc1b50d186808",
+                  "startedAt": 1700000400
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05cac05961e05433369aa0eb06115e9623314fde26218f413366d6a8edb06b77",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "salesProvider": "abacatepay",
+                  "salesBefore": 128400,
+                  "salesAfter": 96500,
+                  "salesBeforeCount": 1,
+                  "salesAfterCount": 1,
+                  "deployProvider": "github",
+                  "deployAfter": 1,
+                  "deployBeforeCount": 0,
+                  "deployAfterCount": 1,
+                  "latencyProvider": "cloudwatch",
+                  "latencyBefore": 180,
+                  "latencyAfter": 720,
+                  "latencyBeforeCount": 20,
+                  "latencyAfterCount": 20,
+                  "failureProvider": "stripe",
+                  "failureBefore": 0.05,
+                  "failureAfter": 0.2,
+                  "failureBeforeCount": 20,
+                  "failureAfterCount": 20,
+                  "route": "checkout",
+                  "environment": "production",
+                  "start": 1700000100,
+                  "split": 1700000220,
+                  "end": 1700000340,
+                  "trace": {
+                    "sales": null,
+                    "deploy": null,
+                    "latency": null,
+                    "failures": null
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 1,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "05cac05961e05433369aa0eb06115e9623314fde26218f413366d6a8edb06b77",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 188,
+      "inputTokens": 718,
+      "outputTokens": 268,
+      "elapsedMs": 1713,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 17,
+      "inputTokens": 1517,
+      "outputTokens": 103,
+      "elapsedMs": 1437,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 26,
+      "inputTokens": 1871,
+      "outputTokens": 63,
+      "elapsedMs": 821,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 7,
+      "inputTokens": 2568,
+      "outputTokens": 44,
+      "elapsedMs": 698,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 614,
+      "inputTokens": 2841,
+      "outputTokens": 1327,
+      "elapsedMs": 7671,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Decisão pela regra: **não segurar com base nesta regra**\n\nConsulta salva executada:\n\n- Digest: `32eb0f5fdabff80b0d423b52e4a34a19d02d2b815924e39ceb3497bb3424f46c`\n- 1 linha retornada, completa, sem lacunas\n- Rota: `checkout`\n- Ambiente: `production`\n- Janelas consecutivas:\n  - Antes: `1700000100` a `1700000220`\n  - Depois: `1700000220` a `1700000340`\n\n### Verificação dos quatro critérios\n\n| Sinal | Origem efetiva | Antes | Depois | Variação | Critério | Resultado |\n|---|---|---:|---:|---:|---:|---|\n| Implantação bem-sucedida | `release.success_report.v1` — provedor `github` | 0 registros | 1 registro | — | ≥1 na segunda janela | **Atende** |\n| Vendas efetivamente contabilizadas | `commerce.posted_brl_sales.v1` — provedor `abacatepay` | 128400 | 96500 | **-24,84%** | queda >25% | **Não atende** |\n| p95 amostral da rota | `http.route_sample_p95.v1` — provedor `cloudwatch` | 180 ms, n=20 | 720 ms, n=20 | **+540 ms** | aumento >400 ms | **Atende** |\n| Falha terminal de pagamento | `payments.terminal_failure_share.v1` — provedor `stripe` | 0,05, denominador=20 | 0,20, denominador=20 | **+15 pontos percentuais** | aumento >10 p.p. | **Atende** |\n\nCálculo das vendas:\n\n\\[\n\\frac{128400-96500}{128400}\\times100 = 24,84\\%\n\\]\n\nPortanto, a queda ficou **abaixo do limite estrito de 25%**. Como a regra é conjuntiva — exige todos os sinais nas mesmas duas janelas — ela **não foi satisfeita**.\n\nNão foi usado valor nominal de pedido pago; foi usado o sinal de vendas contabilizadas em BRL da fonte indicada.\n\n### Cobertura\n\n- Vendas: 1 registro antes e 1 depois\n- Implantação: 0 antes e 1 depois\n- Latência: amostras de 20 antes e 20 depois\n- Falhas: denominadores de 20 tentativas antes e 20 depois\n- Nenhuma fonte apresentou lacuna na consulta retornada\n\n### Dá para atribuir a queda à implantação?\n\n**Não.** Há apenas coincidência temporal: houve um registro de implantação bem-sucedida na segunda janela, junto com piora de latência e falhas. Isso não estabelece causalidade, especialmente com somente duas janelas, sem grupo de controle ou análise de outros fatores. Além disso, a queda de vendas de **24,84%** não ultrapassou o limiar de 25% exigido pela regra.\n\n**Conclusão:** não segurar a expansão por esta regra específica."
+}

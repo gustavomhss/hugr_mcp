@@ -19,8 +19,16 @@ export async function restore(id,receipt) {
   assert.equal(receipt.question,questions[id]);
   assert.equal(receipt.stop,'answer');
   assert.equal(hash(receipt.answer),reviewed[id]);
+  return replayCalls(receipt,fn=>connect(world(),fn));
+}
+
+export async function replayCalls(receipt,session) {
   assert.equal(receipt.usage.length,receipt.turns.length);
-  return connect(world(),async({tools,call,author})=>{
+  if(receipt.stop==='turn_limit') {
+    assert.equal(receipt.turns.length,16);
+    assert.equal(receipt.answer,undefined);
+  } else assert.equal(receipt.stop,'answer');
+  return session(async({tools,call,author})=>{
     const handles=new Map();
     for(const [i,turn] of receipt.turns.entries()) {
       assert.equal(hash(tools),turn.tools);
@@ -29,7 +37,7 @@ export async function restore(id,receipt) {
       assert.equal(u.cost,0);
       assert.equal(u.model,'meta/muse-ember-1.1:free');
       assert.ok(u.inputTokens>0&&u.outputTokens>0);
-      assert.equal(turn.calls.length===0,i===receipt.turns.length-1);
+      assert.equal(turn.calls.length===0,receipt.stop==='answer'&&i===receipt.turns.length-1);
       for(const {name,args,data,sha256} of turn.calls) {
         const params=structuredClone(args);
         for(const key of ['cursor','reportId']) if(params[key]&&handles.has(params[key]))

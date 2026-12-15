@@ -1,0 +1,71 @@
+{
+  "migration-author": {
+    "sha256": "eee0e8f1c4c527b89d683a5dba28eb5db381b55069c5d2879914e4cb97df2629",
+    "stop": "answer"
+  },
+  "migration-clean": {
+    "stop": "turn_limit"
+  },
+  "migration-shift": {
+    "sha256": "7ae448c588c01ed6816f2a9040f32c267e97008e3eccee66fd5c99b884324ecf",
+    "stop": "answer"
+  },
+  "offsets-author": {
+    "sha256": "923e8ddfd5eaa290dce5e08e7b2bbd1556d5d3f9d6fbc08bef1f592db318d853",
+    "stop": "answer"
+  },
+  "offsets-clean": {
+    "sha256": "37ba930c686069a6f60e1857311444303f7c480d96aee0503810522384797e37",
+    "stop": "answer"
+  },
+  "offsets-shift": {
+    "sha256": "cf4b82bafde2fe344311734fbf1aef89b47c9c549e5b795673bbd6c2fc204863",
+    "stop": "answer"
+  },
+  "pagination-clean": {
+    "sha256": "8460007bd0143bd2ce3fbd535a56ce12887406222b98ba333aa64c5e47dbc2a1",
+    "stop": "answer"
+  },
+  "pagination-shift": {
+    "sha256": "e7cd691f95151e7abc09db43e95f69f83b1681c9b7e1d3255dee7f64646a8a74",
+    "stop": "answer"
+  },
+  "pulse-author": {
+    "sha256": "9565263fe57d0655c9de7d063a6e89e0689c981642821ded3539ef050ad05cc3",
+    "stop": "answer"
+  },
+  "pulse-clean": {
+    "sha256": "187ec80032508f901d5b9db4aa5866dcbc6ebf1bfd78e79af994de289d242925",
+    "stop": "answer"
+  },
+  "pulse-shift": {
+    "sha256": "51875d2607a6eda75e31389db247dc0f1417de2c96727048169a8a80f3d2ac04",
+    "stop": "answer"
+  },
+  "pulse-tie": {
+    "sha256": "916f5d756a43dfbad78c928e7b2ddf4ecfbf3600b05b5c8b454a1f47240f5642",
+    "stop": "answer"
+  },
+  "shiftlog-author": {
+    "sha256": "eaa1f3d49ff790a4df3ffd29b58be532c1c9e0ddecb0314961d8e4f8ee4dc837",
+    "stop": "answer"
+  },
+  "shiftlog-clean": {
+    "sha256": "ebd8fdb5dd7087a2c8b7c50afd333072e77960b7fa95d4f8af049cd190c20ba1",
+    "stop": "answer"
+  },
+  "shiftlog-shift": {
+    "sha256": "a13d4d85b886c34100a4105bf3ea7b7d1ebeac33964ca1f9c5748659a31bcc33",
+    "stop": "answer"
+  },
+  "simulation-clean": {
+    "stop": "turn_limit"
+  },
+  "simulation-shift": {
+    "stop": "turn_limit"
+  },
+  "simulation-tie": {
+    "sha256": "03bda750d87660dadddec8db6680ab81ef29b57fe351199941cfc6f788c1801f",
+    "stop": "answer"
+  }
+}
