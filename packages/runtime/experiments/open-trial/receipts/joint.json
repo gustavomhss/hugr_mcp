@@ -1,0 +1,290 @@
+[
+  {
+    "id": "quay/boarding@1.0",
+    "reads": 2,
+    "exact": "4f62e08e18a2b1f351cbb59394dfa5ef4f5798e604998efa2ab1b88f248ce662",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.0",
+    "reads": 2,
+    "exact": "c22225a2b4af4dfe6a50be75ce0118e2aac1806245597a496d2d694839c3de36",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.1",
+    "reads": 2,
+    "exact": "fdb6daa0d6294fd0aa0d0aa4d62cc94847e53878becead0996ad37719e620cf6",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.1",
+    "reads": 2,
+    "exact": "5065f63a3498b94103009159e6a87c56020f76055e1866eb1275f3ec32417ea4",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.2",
+    "reads": 2,
+    "exact": "19ba441730cb6f1fcae3ca46aba026d7342ea5d6f016a2648314b03c4ca7485b",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.2",
+    "reads": 2,
+    "exact": "e55ed5873ede2b9a0e6ab72f0de3af89f11bb578b51c852fc6487eed6fdb2f0e",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.3",
+    "reads": 2,
+    "exact": "4751c222cd0d63432ece129f8e066418b8ef5d383c24a154e5d5802af0038ab4",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.3",
+    "reads": 2,
+    "exact": "84739a1a18e538793ffef2c1d81e7e6ad871b84ff4530bd70ba7e35215a20aba",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.4",
+    "reads": 2,
+    "exact": "d0f2643b47f46e28e25a0f059a4bd1ec4debd8510c95b0da9f1ef3b84211751a",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.4",
+    "reads": 2,
+    "exact": "d27460ea72f541ff6d87b4bf2731264a23bb6495993118c2659482368c322e7f",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.5",
+    "reads": 2,
+    "exact": "e0219fdc53e9a2dd729aa10a37f8b45220ef9403654d0f4e9ce3bc4a21cd730c",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.5",
+    "reads": 2,
+    "exact": "fb9d0608388201c8b27bca5446e9d5fa7dd9d1a31cf714d11261bee199fd09a7",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.32",
+    "reads": 2,
+    "exact": "4f62e08e18a2b1f351cbb59394dfa5ef4f5798e604998efa2ab1b88f248ce662",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.32",
+    "reads": 2,
+    "exact": "c22225a2b4af4dfe6a50be75ce0118e2aac1806245597a496d2d694839c3de36",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.33",
+    "reads": 2,
+    "exact": "fdb6daa0d6294fd0aa0d0aa4d62cc94847e53878becead0996ad37719e620cf6",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.33",
+    "reads": 2,
+    "exact": "5065f63a3498b94103009159e6a87c56020f76055e1866eb1275f3ec32417ea4",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.34",
+    "reads": 2,
+    "exact": "19ba441730cb6f1fcae3ca46aba026d7342ea5d6f016a2648314b03c4ca7485b",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.34",
+    "reads": 2,
+    "exact": "e55ed5873ede2b9a0e6ab72f0de3af89f11bb578b51c852fc6487eed6fdb2f0e",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.35",
+    "reads": 2,
+    "exact": "4751c222cd0d63432ece129f8e066418b8ef5d383c24a154e5d5802af0038ab4",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.35",
+    "reads": 2,
+    "exact": "84739a1a18e538793ffef2c1d81e7e6ad871b84ff4530bd70ba7e35215a20aba",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.36",
+    "reads": 2,
+    "exact": "d0f2643b47f46e28e25a0f059a4bd1ec4debd8510c95b0da9f1ef3b84211751a",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.36",
+    "reads": 2,
+    "exact": "d27460ea72f541ff6d87b4bf2731264a23bb6495993118c2659482368c322e7f",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.37",
+    "reads": 2,
+    "exact": "e0219fdc53e9a2dd729aa10a37f8b45220ef9403654d0f4e9ce3bc4a21cd730c",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.37",
+    "reads": 2,
+    "exact": "fb9d0608388201c8b27bca5446e9d5fa7dd9d1a31cf714d11261bee199fd09a7",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.64",
+    "reads": 2,
+    "exact": "4f62e08e18a2b1f351cbb59394dfa5ef4f5798e604998efa2ab1b88f248ce662",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.64",
+    "reads": 2,
+    "exact": "c22225a2b4af4dfe6a50be75ce0118e2aac1806245597a496d2d694839c3de36",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.65",
+    "reads": 2,
+    "exact": "fdb6daa0d6294fd0aa0d0aa4d62cc94847e53878becead0996ad37719e620cf6",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.65",
+    "reads": 2,
+    "exact": "5065f63a3498b94103009159e6a87c56020f76055e1866eb1275f3ec32417ea4",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.66",
+    "reads": 2,
+    "exact": "19ba441730cb6f1fcae3ca46aba026d7342ea5d6f016a2648314b03c4ca7485b",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.66",
+    "reads": 2,
+    "exact": "e55ed5873ede2b9a0e6ab72f0de3af89f11bb578b51c852fc6487eed6fdb2f0e",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.67",
+    "reads": 2,
+    "exact": "4751c222cd0d63432ece129f8e066418b8ef5d383c24a154e5d5802af0038ab4",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.67",
+    "reads": 2,
+    "exact": "84739a1a18e538793ffef2c1d81e7e6ad871b84ff4530bd70ba7e35215a20aba",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.68",
+    "reads": 2,
+    "exact": "d0f2643b47f46e28e25a0f059a4bd1ec4debd8510c95b0da9f1ef3b84211751a",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.68",
+    "reads": 2,
+    "exact": "d27460ea72f541ff6d87b4bf2731264a23bb6495993118c2659482368c322e7f",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.69",
+    "reads": 2,
+    "exact": "e0219fdc53e9a2dd729aa10a37f8b45220ef9403654d0f4e9ce3bc4a21cd730c",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.69",
+    "reads": 2,
+    "exact": "fb9d0608388201c8b27bca5446e9d5fa7dd9d1a31cf714d11261bee199fd09a7",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.96",
+    "reads": 2,
+    "exact": "4f62e08e18a2b1f351cbb59394dfa5ef4f5798e604998efa2ab1b88f248ce662",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.96",
+    "reads": 2,
+    "exact": "c22225a2b4af4dfe6a50be75ce0118e2aac1806245597a496d2d694839c3de36",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.97",
+    "reads": 2,
+    "exact": "fdb6daa0d6294fd0aa0d0aa4d62cc94847e53878becead0996ad37719e620cf6",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.97",
+    "reads": 2,
+    "exact": "5065f63a3498b94103009159e6a87c56020f76055e1866eb1275f3ec32417ea4",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.98",
+    "reads": 2,
+    "exact": "19ba441730cb6f1fcae3ca46aba026d7342ea5d6f016a2648314b03c4ca7485b",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.98",
+    "reads": 2,
+    "exact": "e55ed5873ede2b9a0e6ab72f0de3af89f11bb578b51c852fc6487eed6fdb2f0e",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.99",
+    "reads": 2,
+    "exact": "4751c222cd0d63432ece129f8e066418b8ef5d383c24a154e5d5802af0038ab4",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.99",
+    "reads": 2,
+    "exact": "84739a1a18e538793ffef2c1d81e7e6ad871b84ff4530bd70ba7e35215a20aba",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.100",
+    "reads": 2,
+    "exact": "d0f2643b47f46e28e25a0f059a4bd1ec4debd8510c95b0da9f1ef3b84211751a",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.100",
+    "reads": 2,
+    "exact": "d27460ea72f541ff6d87b4bf2731264a23bb6495993118c2659482368c322e7f",
+    "correct": true
+  },
+  {
+    "id": "quay/boarding@1.101",
+    "reads": 2,
+    "exact": "e0219fdc53e9a2dd729aa10a37f8b45220ef9403654d0f4e9ce3bc4a21cd730c",
+    "correct": true
+  },
+  {
+    "id": "edge/offset@1.101",
+    "reads": 2,
+    "exact": "fb9d0608388201c8b27bca5446e9d5fa7dd9d1a31cf714d11261bee199fd09a7",
+    "correct": true
+  }
+]

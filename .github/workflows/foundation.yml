@@ -104,6 +104,9 @@ jobs:
       - name: Verify hybrid SDK and reproduce creation, change and fresh reuse
         working-directory: packages/runtime/experiments/hybrid-trial
         run: sh replay.sh
+      - name: Reproduce independent contracts and mixed provider transfers
+        working-directory: packages/runtime/experiments/open-trial
+        run: sh replay.sh
   interop:
     name: Read-only MCP interoperability
     runs-on: ubuntu-latest
