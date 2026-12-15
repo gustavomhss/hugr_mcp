@@ -1,0 +1,17 @@
+const policies={
+  claims:'Quais contestações de cartão justificam conferir um possível excesso de cobrança após a migração de preço? A transação é o apelido do item da assinatura. Exija a cadeia verificada até a autorização e a primeira linha regular no preço novo correto com subtotal acima do esperado em mais de 25 centavos. Ajustes e correções posteriores não valem. Só aceite USD e saldo geral reconciliado no livro de movimentos, mesmo com diferenças intermediárias. Mostre a primeira divergência de saldo e cada contestação, transação, autorização, subtotal esperado e excesso. Leia duas por página. Quanto foi cobrado a mais em centavos contando cada item uma vez? Mantenha o piso de excesso ajustável em centavos inteiros de 0 a 500.',
+  conflicts:'Qual deve ser a fila de rechecagem de regras de incidentes? Selecione apenas pares de incidentes com decisões de revisão em conflito e cuja primeira indicação tenha mais de 900 segundos no corte. A referência canônica menor do par é a principal. Para ela, exija que o próprio incidente tenha sido localizado corretamente, mas que a regra devolvida tenha referência diferente da solicitada. Os IDs de incidente são comuns aos dois registros. Elimine indicações espelhadas sem juntar pares diferentes do mesmo principal. Exija histórico completo das decisões e liste em páginas de dois os pares, idade, regra solicitada e devolvida. Quantas regras distintas reexaminar? Deixe o piso de idade parametrizado de 0 a 3600 segundos inteiros.',
+  pressure:'Simule o acionamento de um plantão no checkout de produção com estes dados sintéticos. Nas mesmas duas janelas adjacentes, compare vendas contabilizadas em BRL por tentativa terminal de pagamento, sem confundir com o valor de face dos pedidos. Só acione se a segunda janela tiver um relato de implantação bem-sucedida, se o p95 amostral da rota ao menos triplicar, se a fração de falhas terminais subir pelo menos 15 pontos percentuais e se as vendas contabilizadas da segunda janela por tentativa terminal ficarem abaixo de R$ 48,00. Mostre origens efetivas e valores antes e depois, denominadores e amostras, rota, ambiente e limites das janelas. Suspenda se houver cobertura insuficiente ou empate sem preferência. Posso afirmar que a implantação causou o problema?',
+  drill:'Quais etapas de ensaio de recuperação regrediram de sucesso para falha com critérios e parâmetros idênticos e também ficaram mais lentas no build? O identificador da etapa é compartilhado com a fase do build e a chave de configuração de borda. Exija uma chave preexistente com impressão digital alterada, inventários completos e pelo menos três builds comparáveis. Liste etapa, duração atual, mediana e atraso em segundos.',
+};
+const save='Crie, salve e execute uma consulta reutilizável. ';
+const run='Escolha e execute uma consulta salva. ';
+export const questions=Object.fromEntries(Object.entries(policies).map(([id,text])=>{
+  const drill=id==='drill';
+  const final=drill?' Use a versão final, com atraso estritamente superior a 25 segundos sobre a mediana.':'';
+  return [id,{
+    author:save+text+(drill?' Primeiro salve e execute a versão exploratória com atraso acima de 10 segundos, sem parâmetro. Depois revise a consulta salva na mesma sessão para manter somente atrasos acima de 25 segundos, execute a nova versão e diga quais etapas saíram. Deixe esta última salva.':''),
+    clean:run+text+final,
+    shift:run+'Use os novos dados. '+text.replace('25 centavos','40 centavos').replace('900 segundos','1600 segundos')+final,
+  }];
+}));
