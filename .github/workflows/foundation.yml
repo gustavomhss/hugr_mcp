@@ -175,6 +175,9 @@ jobs:
           ../../node_modules/.bin/tsc -p ../../sdk
           node --import tsx --test ../../sdk/*.test.mjs "$base/fourth/"*.test.mjs
           node "$base/metrics.mjs" --fourth
+      - name: Replay Luna and Astra raw and HuGR fleet reports
+        working-directory: packages/runtime
+        run: node --import tsx --test ../../benchmarks/investigation-pilot/raw/replay.test.mjs
       - name: Score the operational review cases
         run: node --test benchmarks/rc/replay.test.mjs
       - run: pnpm build:experimental

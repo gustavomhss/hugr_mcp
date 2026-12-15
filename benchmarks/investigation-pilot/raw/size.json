@@ -1,0 +1,106 @@
+{
+  "luna-hugr": {
+    "brief": {
+      "tokens": 630,
+      "bytes": 2999
+    },
+    "amendment": {
+      "tokens": 164,
+      "bytes": 740
+    },
+    "reviewNote": {
+      "tokens": 174,
+      "bytes": 941
+    },
+    "create": {
+      "tokens": 4,
+      "bytes": 15
+    },
+    "audit": {
+      "tokens": 1185,
+      "bytes": 4151
+    },
+    "review": {
+      "tokens": 927,
+      "bytes": 3039
+    }
+  },
+  "astra-hugr": {
+    "brief": {
+      "tokens": 630,
+      "bytes": 2999
+    },
+    "amendment": {
+      "tokens": 164,
+      "bytes": 740
+    },
+    "reviewNote": {
+      "tokens": 174,
+      "bytes": 941
+    },
+    "create": {
+      "tokens": 1253,
+      "bytes": 4611
+    },
+    "audit": {
+      "tokens": 1507,
+      "bytes": 5403
+    },
+    "review": {
+      "tokens": 1326,
+      "bytes": 4726
+    }
+  },
+  "luna-raw": {
+    "brief": {
+      "tokens": 1229,
+      "bytes": 5361
+    },
+    "amendment": {
+      "tokens": 164,
+      "bytes": 740
+    },
+    "reviewNote": {
+      "tokens": 109,
+      "bytes": 607
+    },
+    "create": {
+      "tokens": 645,
+      "bytes": 2076
+    },
+    "audit": {
+      "tokens": 2232,
+      "bytes": 6804
+    },
+    "review": {
+      "tokens": 2473,
+      "bytes": 7466
+    }
+  },
+  "astra-raw": {
+    "brief": {
+      "tokens": 1229,
+      "bytes": 5361
+    },
+    "amendment": {
+      "tokens": 164,
+      "bytes": 740
+    },
+    "reviewNote": {
+      "tokens": 109,
+      "bytes": 607
+    },
+    "create": {
+      "tokens": 2459,
+      "bytes": 9082
+    },
+    "audit": {
+      "tokens": 2596,
+      "bytes": 9625
+    },
+    "review": {
+      "tokens": 2706,
+      "bytes": 9999
+    }
+  }
+}
