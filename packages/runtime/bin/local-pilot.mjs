@@ -10,6 +10,7 @@ const { authoringSchema } = await import('../providers/pilot/host/authoring.mjs'
 const { catalogEntry } = await import('../providers/pilot/catalog/diagnostics.mjs');
 const { describeMeasurements } = await import('../providers/pilot/catalog/measurements.mjs');
 const { reviewIntent,checkIntent } = await import('../providers/pilot/host/review.mjs');
+const {semanticReview}=await import('../providers/pilot/host/semantic.mjs');
 const { createLocalServer } = await import('../src/server.ts');
 const [mode,host,file,...extra] = process.argv.slice(2);
 const compact=extra[0]==='--compact'&&['plan','save','schema'].includes(mode);
@@ -29,11 +30,13 @@ try {
 } catch (error) {
   const issue=mode==='plan' && compilerIssue(error,{all:true});
   if (issue) write({ready:false,...issue});
-  else process.stderr.write('Pilot failed. Check the host, declaration, and read allowance. Usage: node bin/local-pilot.mjs catalog [SOURCE] or draft SOURCE [SOURCE ...] or schema ABSOLUTE_HOST_JSON compose|correlate or find ABSOLUTE_HOST_JSON QUESTION or plan|save|run|serve ABSOLUTE_HOST_JSON ABSOLUTE_QUERY [--compact (plan/save only)] [0..192] [--inputs ABSOLUTE_JSON (run only)] [--expect ABSOLUTE_JSON (save only)]\n');
+  else process.stderr.write('Pilot failed. Check the host, declaration, and read allowance. Usage: node bin/local-pilot.mjs catalog [SOURCE] or draft SOURCE [SOURCE ...] or schema ABSOLUTE_HOST_JSON compose|correlate or find ABSOLUTE_HOST_JSON QUESTION or plan|save|run|serve ABSOLUTE_HOST_JSON ABSOLUTE_QUERY [--compact (plan/save only)] [0..192] [--inputs ABSOLUTE_JSON (run only)] [--expect ABSOLUTE_JSON (save only)] [--intent ABSOLUTE_JSON]\n');
   process.exitCode=1;
 }
 
 async function execute() {
+  const intentFile=extra.at(-2)==='--intent'?extra.splice(-2)[1]:undefined;
+  if(intentFile!==undefined&&!isAbsolute(intentFile))throw Error();
   const limit=extra.length && !['--inputs','--expect'].includes(extra[0])?extra.shift():'0';
   let inputs,expect;
   if (extra.length) {
@@ -44,7 +47,14 @@ async function execute() {
   }
   if (!['plan','run','save','serve'].includes(mode) || !isAbsolute(host) || !isAbsolute(file) ||
       !/^(0|[1-9][0-9]{0,2})$/.test(limit) || Number(limit)>192) throw Error();
-  const candidate = preparePilot(await readHost(host),await readDeclaration(file),Number(limit),{directory:dirname(host),inferOutput:compact,inferKeys:compact});
+  const candidate = preparePilot(await readHost(host),await readDeclaration(file),Number(limit),{directory:dirname(host),inferOutput:compact,inferKeys:compact,semanticReview:intentFile!==undefined});
+  const semantic=intentFile&&candidate.plan.ready?semanticReview(candidate.save(),await readInputs(intentFile)):undefined;
+  if(semantic?.blocked){
+    process.stderr.write(JSON.stringify({error:'intent_mismatch',semantic})+'\n');
+    process.exitCode=1;
+    return;
+  }
+  if(mode!=='plan'&&semantic?.issues.length)process.stderr.write(JSON.stringify({semantic})+'\n');
   if (mode==='run' && !!inputs!==!!candidate.plan.inputSchema) {
     process.stderr.write('Use --inputs ABSOLUTE_JSON only for queries with required inputs. See plan for the input schema.\n');
     process.exitCode=1;
@@ -52,7 +62,7 @@ async function execute() {
   }
   if (mode==='plan') {
     write(candidate.plan.ready&&candidate.plan.route==='compose'?
-      {...candidate.plan,review:reviewIntent(candidate.save())}:candidate.plan);
+      {...candidate.plan,review:{...reviewIntent(candidate.save()),...semantic?{semantic}:{}}}:candidate.plan);
     if (!candidate.plan.ready) process.exitCode=1;
   } else if (!candidate.plan.ready) throw Error();
   else if (mode==='save') {

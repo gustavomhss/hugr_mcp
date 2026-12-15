@@ -23,7 +23,11 @@ const summary=object({
     sourceSha256:hash,resultSha256:hash,startedAt:count})).max(38),
 });
 const cursor=z.string().regex(/^[A-Za-z0-9_-]{48}$/);
-function registry(compiled,collect) {
+function registry(compiled,collect,semanticReview) {
+  const resultSchema=semanticReview?summary.extend({
+    zeroIssues:z.array(object({code:z.literal('filter_emptied_population'),as:z.string(),
+      field:z.string(),index:count,examined:count,otherwiseMatching:count,hint:z.string()})).max(8).optional(),
+  }):summary;
   const {projection,steps,saved:{intent:{limit}}}=compiled;
   const shape=Object.fromEntries(projection.map(({name,type})=>[name,z[type]().nullable()]));
   shape.trace=object(Object.fromEntries(steps.map(({as})=>[as,count.nullable()])));
@@ -49,7 +53,7 @@ function registry(compiled,collect) {
     'Collect selected diagnostics once and summarize matches within returned answers.';
   const notice=compiled.saved.intent.output?.coverage==='verified'?
     ' Partial reports contain only verified combinations. Never claim an exhaustive total. Use smart_query_audit for source row decisions.':'';
-  add('smart_query_saved',description+notice,compiled.input,dynamic?summary.extend(reference):summary,async (values,signal)=>{
+  add('smart_query_saved',description+notice,compiled.input,dynamic?resultSchema.extend(reference):resultSchema,async (values,signal)=>{
     if (busy) throw Error('busy');
     busy=true;
     try {
@@ -70,7 +74,7 @@ function registry(compiled,collect) {
         const results=await snapshot.evaluate(bound.steps,linked);
         linked.throwIfAborted();
         active();
-        const next=project(bound,results,snapshot.reads);
+        const next=project(bound,results,snapshot.reads,semanticReview);
         report?.close();
         report=next;
         if (dynamic) currentId=randomUUID();
@@ -178,5 +182,5 @@ export function prepareComposition(config,raw,maxReads,deps,keyRelations) {
       return results;
     }};
   }
-  return {plan,save:()=>structuredClone(saved),open:()=>registry(compiled,collect)};
+  return {plan,save:()=>structuredClone(saved),open:()=>registry(compiled,collect,deps.semanticReview===true)};
 }

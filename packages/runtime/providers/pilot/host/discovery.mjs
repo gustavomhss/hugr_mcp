@@ -6,6 +6,7 @@ import {digest as fingerprint} from '../planner/index.mjs';
 import {isDeepStrictEqual as same} from 'node:util';
 import {describeMeasurements,measurementIndex} from '../catalog/measurements.mjs';
 import {reviewIntent,checkIntent,expectations} from './review.mjs';
+import {semanticReview} from './semantic.mjs';
 import {composeDraft} from './draft.mjs';
 import {composeGuide,compactReview} from './compact.mjs';
 import {checkConstraints} from './constraints.mjs';
@@ -177,7 +178,9 @@ function authoring(scopes,guides,{historical=false,compact=false,drafts=false,re
       if(!compatible(previous.intent,saved.intent)) return {error:'revision_changes_scope_or_guard',
         hint:'Keep the original sources, aliases, arguments and prerequisites. A different scope requires a new session.'};
     }
-    const prepared=preparePilot(host,saved,reads,deps);
+    const semantic=config.userIntent===undefined?undefined:semanticReview(saved,config.userIntent);
+    if(semantic?.blocked)return {error:'intent_mismatch',semantic};
+    const prepared=preparePilot(host,saved,reads,semantic?{...deps,semanticReview:true}:deps);
     if(!prepared.plan.ready) return {error:'unavailable_plan'};
     // Each execution session owns its read budget. Reopening an online plan
     // could silently allocate a fresh allowance.
@@ -195,6 +198,7 @@ function authoring(scopes,guides,{historical=false,compact=false,drafts=false,re
         const ticket=scopes.size>1?fingerprint([scope,saved.digest]):saved.digest;
         if(!confirmation){
           const preview=reviewIntent(saved);
+          if(semantic)preview.semantic=semantic;
           const metrics=preview.filters.flatMap(f=>f.metric?[f.metric]:[]);
           pending={scope,raw:structuredClone(raw),digest:ticket,metrics};
           if(compact)return {saved:false,review:{...compactReview(preview),digest:ticket,scope},
@@ -214,7 +218,7 @@ function authoring(scopes,guides,{historical=false,compact=false,drafts=false,re
     accepted={scope,saved,session};
     binding=config;
     local=offline;
-    return {saved:true,digest:saved.digest,...previous?{previousDigest:previous.digest}:{}};
+    return {saved:true,digest:saved.digest,...semantic?{semantic}:{},...previous?{previousDigest:previous.digest}:{}};
   }
 
   if(review)add('confirm_query','Save the current preview after checking the question. For each named metric, give its expected op and value in the metric direction (positive means the stated increase), independent of the raw provider sign. Omit filters with no metric. For an input use {input:name} or {input:name,negate:true}. After a mismatch resubmit the declaration.',

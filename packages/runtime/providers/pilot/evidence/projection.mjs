@@ -1,6 +1,7 @@
 import { compare, read } from '../../composition/v2.mjs';
 import { classify } from './classification.mjs';
-import { pagedReport } from './index.mjs';
+import { emptyFilters } from './zero.mjs';
+import { LIMITS, pagedReport } from './index.mjs';
 
 const missing=new Set(['unknown','inconclusive','unavailable','conflicting_evidence']);
 const keyPart=x=>Number.isSafeInteger(x) ||
@@ -35,7 +36,7 @@ function indexedRows(blocks,length,context,steps,projection) {
   }};
 }
 
-export function project({steps,projection,saved},results,providerReads) {
+export function project({steps,projection,saved},results,providerReads,semanticReview=false) {
   const gaps=new Set(), sources=[], sets=[];
   const verified=saved.intent.output?.coverage==='verified';
   for (const [i,step] of steps.entries()) {
@@ -48,6 +49,7 @@ export function project({steps,projection,saved},results,providerReads) {
     if (answer.complete===false || answer.coverage==='partial' ||
         (rows==='rows' && answer.rowSummary?.omittedRows>0)) gap('incomplete');
     const items=[],candidates=[],decisions=[];
+    const rejected=semanticReview&&rows?[]:undefined;
     // Only explicitly requested, already projected row keys may appear on
     // excluded records. Never copy a whole source row to the audit.
     const keys=saved.intent.output?.auditKeys?projection.filter(c=>
@@ -60,7 +62,14 @@ export function project({steps,projection,saved},results,providerReads) {
         decisions.push(item);
       }
       if(checks.includes(false)) {
-        item.failed=where[checks.indexOf(false)].field;
+        const failed=checks.indexOf(false);
+        item.failed=where[failed].field;
+        // Record only rows excluded by one row predicate alone. No unknown
+        // sibling, missing key or failing scalar gate can support this hint.
+        if(rejected&&item.failed.includes('[].')&&!checks.includes(null)&&checks.lastIndexOf(false)===failed){
+          const key=on?.map(path=>cell(item,path));
+          if(!key||key.every(keyPart))rejected.push({index:failed,key:JSON.stringify(key)});
+        }
         continue;
       }
       if(checks.includes(null)) {
@@ -76,7 +85,7 @@ export function project({steps,projection,saved},results,providerReads) {
       if(!item.unknown) items.push(item);
     }
     sources.push({as,source,...receipt,examined:Array.isArray(data)?data.length:0,qualified:items.length});
-    sets.push({as,items,on,rows,candidates,decisions});
+    sets.push({as,items,on,rows,candidates,decisions,rejected,where});
   }
   const keyed=sets.filter(s=>s.on);
   const base=keyed[0]??sets.find(s=>s.rows)??sets[0];
@@ -124,6 +133,12 @@ export function project({steps,projection,saved},results,providerReads) {
     status:complete?'evaluated':partial?'partial':'inconclusive',
     gaps:partial?[...uncertain]:[...gaps],matchedRows:complete?joined.length:null,
     ...audit?{verifiedRows:joined.length,auditRows:audit.length}:{}};
+  if(semanticReview&&complete&&!joined.length){
+    const issues=emptyFilters(sets,sources);
+    // Advisory details may never displace a valid report at the byte cap.
+    if(issues.length&&Buffer.byteLength(JSON.stringify({...summary,zeroIssues:issues}))<=LIMITS.summaryBytes)
+      summary.zeroIssues=issues;
+  }
   const report=pagedReport({summary,rows:joined,complete},[...projection.map(p=>p.name),'trace']);
   if(!audit) return report;
   const fields=['as','index','state','reason','field'];
