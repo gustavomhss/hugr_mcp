@@ -165,7 +165,11 @@ jobs:
         run: node --import tsx --test ../../scripts/rc-contract.test.mjs ../../benchmarks/latency/pilot.test.mjs
       - name: Replay the model-authored HuGR and JavaScript lifecycle study
         working-directory: packages/runtime
-        run: node --import tsx --test ../../benchmarks/investigation-pilot/lifecycle/replay.test.mjs ../../benchmarks/investigation-pilot/lifecycle/second/replay.test.mjs
+        run: |
+          base=../../benchmarks/investigation-pilot/lifecycle
+          node --import tsx --test "$base/replay.test.mjs" "$base/second/replay.test.mjs"
+          node "$base/metrics.mjs"
+          node "$base/metrics.mjs" --second
       - name: Score the operational review cases
         run: node --test benchmarks/rc/replay.test.mjs
       - run: pnpm build:experimental
