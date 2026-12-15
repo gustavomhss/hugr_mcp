@@ -1,3 +1,5 @@
+import {expected as fourthTruth} from './fourth/oracle.mjs';
+import * as fourth from './fourth/cases.mjs';
 import * as third from './third/cases.mjs';
 import {expected as thirdTruth} from './third/oracle.mjs';
 import {problems} from './second/cases.mjs';
@@ -7,6 +9,7 @@ import {expected} from './second/oracle.mjs';
 import {world,ids} from './world.mjs';
 
 export function truth(id,i,v){
+  if(fourth.problems.includes(id))return fourthTruth(id,i,v);
   if(third.problems.includes(id))return thirdTruth(id,i,v);
   if(problems.includes(id))return expected(id,i,v);
   const f=world(id,i,v);

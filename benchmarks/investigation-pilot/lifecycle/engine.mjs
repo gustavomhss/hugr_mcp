@@ -1,3 +1,4 @@
+import * as fourth from './fourth/cases.mjs';
 import * as third from './third/cases.mjs';
 import {problems} from './second/cases.mjs';
 import {getQuickJS} from 'quickjs-emscripten';
@@ -48,8 +49,8 @@ function output(id,i,rows){
 }
 
 export function artifact(arm,raw){
-  const text=raw.trim().replace(/^```(?:yaml|json|js|javascript)?\s*\n/i,'').replace(/\n```$/,'').trim();
-  if(arm==='js')return text.replace(/;$/,'');
+  const text=raw.trim().replace(/^```(?:yaml|json|js|javascript|ts|typescript)?\s*\n/i,'').replace(/\n```$/,'').trim();
+  if(arm==='ts'||arm==='js')return text.replace(/;$/,'');
   const query=parseDeclaration(text);
   if(query.operation!=='compose'||query.inputs||query.contracts)throw Error('expected unpinned compose with no inputs');
   return text;
@@ -63,7 +64,7 @@ export async function execute(arm,id,i,v,text,pin){
   }
   const f=world(id,i,v);
   try{
-    const prepared=preparePilot(f.host,pin??parseDeclaration(text),0,{...f.deps,inferOutput:true,inferKeys:problems.includes(id)||third.problems.includes(id),semanticReview:third.problems.includes(id)});
+    const prepared=preparePilot(f.host,pin??(arm==='ts'?(await import('../../../sdk/compile.mjs')).compileSdk(text):parseDeclaration(text)),0,{...f.deps,inferOutput:true,inferKeys:fourth.problems.includes(id)||problems.includes(id)||third.problems.includes(id),semanticReview:fourth.problems.includes(id)||third.problems.includes(id)});
     if(!prepared.plan.ready)throw Error('not_ready '+JSON.stringify(prepared.plan.issues??prepared.plan.missing));
     const saved=prepared.save();
     if(saved.intent.limit!==pageSize(i))throw Error('page size must be '+pageSize(i));
@@ -95,6 +96,6 @@ export async function execute(arm,id,i,v,text,pin){
   }finally{f.cleanup?.();}
 }
 export function issue(e,id){
-  if(third.problems.includes(id)||problems.includes(id))return (JSON.stringify(compilerIssue(e,{all:true}))??String(e.message)).slice(0,4096);
+  if(fourth.problems.includes(id)||third.problems.includes(id)||problems.includes(id))return (JSON.stringify(compilerIssue(e,{all:true}))??String(e.message)).slice(0,4096);
   return (JSON.stringify(compilerIssue(e))??String(e.message)).slice(0,450);
 }

@@ -1,3 +1,4 @@
+import * as fourth from './fourth/cases.mjs';
 import * as third from './third/cases.mjs';
 import {problems,switches} from './second/cases.mjs';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ import {truth} from './oracle.mjs';
 export function read(key,dir){
   return JSON.parse(readFileSync(new URL(key+'.json',dir),'utf8'));
 }
-const providers={...third.switches,...switches,release:['sentry','cloudwatch'],credit:['stripe','abacatepay']};
+const providers={...fourth.switches,...third.switches,...switches,release:['sentry','cloudwatch'],credit:['stripe','abacatepay']};
 function rows(result){
   return result?.output.status==='withheld'?null:result?.output.pages.flat();
 }
@@ -90,9 +91,9 @@ export async function series(arm,id,dir,full=false){
 export const defaultDir=new URL('./sessions/',import.meta.url);
 export async function evaluate(dir=defaultDir,full=false,suite=stories){
   const report={};
-  for(const id of suite)for(const arm of ['hugr','js'])Object.assign(report,await series(arm,id,dir,full));
+  for(const id of suite)for(const arm of fourth.problems.includes(id)?fourth.arms:['hugr','js'])Object.assign(report,await series(arm,id,dir,full));
   return report;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  console.log(JSON.stringify(await evaluate(process.argv[2]?pathToFileURL(process.argv[2]+'/'):defaultDir,['--full','--second','--third'].includes(process.argv[3]),process.argv[3]==='--third'?third.problems:process.argv[3]==='--second'?problems:stories),null,2));
+  console.log(JSON.stringify(await evaluate(process.argv[2]?pathToFileURL(process.argv[2]+'/'):defaultDir,['--full','--second','--third','--fourth'].includes(process.argv[3]),process.argv[3]==='--fourth'?fourth.problems:process.argv[3]==='--third'?third.problems:process.argv[3]==='--second'?problems:stories),null,2));
 }

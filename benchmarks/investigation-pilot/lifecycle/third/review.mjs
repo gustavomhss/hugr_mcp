@@ -1,3 +1,4 @@
+import * as next from '../fourth/prompts.mjs';
 import {semanticReview} from '../../../../packages/runtime/providers/pilot/host/semantic.mjs';
 import {zeroIssues} from '../../../../packages/runtime/providers/pilot/evidence/zero.mjs';
 import {brief} from './prompts.mjs';
@@ -9,9 +10,9 @@ export function inspect(arm,id,i,result){
   const {output,saved,receipt}=result;
   const empty=output.status==='reported'&&output.pages.length===0;
   const issues=[];
-  if(arm==='hugr'){
-    const question=brief(id,i,fields(id,i));
-    issues.push(...semanticReview(saved,{question},{version:1}).issues,...zeroIssues(saved,receipt.summary));
+  if(arm!=='js'){
+    const question=(arm==='hugr'?brief:next.brief)(id,i,fields(id,i));
+    issues.push(...semanticReview(saved,{question},arm==='hugr'?{version:1}:{}).issues,...zeroIssues(saved,receipt.summary));
   }
   if(!empty&&!issues.length)return;
   return {empty,issues,digest:result.digest};

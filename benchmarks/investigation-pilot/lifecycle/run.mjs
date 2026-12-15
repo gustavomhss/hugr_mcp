@@ -1,3 +1,4 @@
+import * as fourth from './fourth/cases.mjs';
 import {problems as third} from './third/cases.mjs';
 import {inspect,reconsider} from './third/review.mjs';
 import {problems} from './second/cases.mjs';
@@ -28,7 +29,7 @@ export async function phase(arm,id,i,prior,ask,full=false){
         if(attempt.usage.finish!=='stop')throw Error('incomplete_generation');
         const text=artifact(arm,attempt.text);
         result=await execute(arm,id,i,'visible',text);
-        if(third.includes(id)){
+        if(fourth.problems.includes(id)||third.includes(id)){
           const review=inspect(arm,id,i,result);
           if(review){
             attempt.review=review;
@@ -54,13 +55,15 @@ export async function phase(arm,id,i,prior,ask,full=false){
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const dir=process.argv[2];
-  const suite=process.argv.includes('--third')?third:process.argv.includes('--second')?problems:stories;
+  const suite=process.argv.includes('--fourth')?fourth.problems:process.argv.includes('--third')?third:process.argv.includes('--second')?problems:stories;
   const resume=process.argv.includes('--resume');
   if(!resume)mkdirSync(dir);
   const previous=new Map();
   let last=0;
   for(const [i,stage] of stages.entries())for(const [j,id] of suite.entries()){
-    for(const arm of (i+j)%2?arms.toReversed():arms){
+    const offset=(i+j)%3;
+    const rotated=[...fourth.arms.slice(offset),...fourth.arms.slice(0,offset)];
+    for(const arm of suite===fourth.problems?rotated:(i+j)%2?arms.toReversed():arms){
       const key=arm+'-'+id;
       const path=dir+'/'+key+'-'+stage+'.json';
       const previousReceipt=resume&&existsSync(path)?JSON.parse(readFileSync(path,'utf8')):null;

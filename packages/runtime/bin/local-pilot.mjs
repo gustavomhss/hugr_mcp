@@ -47,7 +47,19 @@ async function execute() {
   }
   if (!['plan','run','save','serve'].includes(mode) || !isAbsolute(host) || !isAbsolute(file) ||
       !/^(0|[1-9][0-9]{0,2})$/.test(limit) || Number(limit)>192) throw Error();
-  const candidate = preparePilot(await readHost(host),await readDeclaration(file),Number(limit),{directory:dirname(host),inferOutput:compact,inferKeys:compact,semanticReview:intentFile!==undefined});
+  const sdk=file.endsWith('.mts') && ['plan','save'].includes(mode);
+  let declaration;
+  if(sdk){
+    const {loadBytes}=await import('../providers/files.mjs');
+    const {compileSdk}=await import('../../../sdk/compile.mjs');
+    try{declaration=compileSdk(new TextDecoder('utf8',{fatal:true}).decode(await loadBytes(file,32768)));}
+    catch(error){
+      process.stderr.write(JSON.stringify({error:'invalid_sdk_expression',detail:error.message.slice(0,1600)})+'\n');
+      process.exitCode=1;
+      return;
+    }
+  }else declaration=await readDeclaration(file);
+  const candidate = preparePilot(await readHost(host),declaration,Number(limit),{directory:dirname(host),inferOutput:compact||sdk,inferKeys:compact||sdk,semanticReview:intentFile!==undefined});
   const semantic=intentFile&&candidate.plan.ready?semanticReview(candidate.save(),await readInputs(intentFile)):undefined;
   if(semantic?.blocked){
     process.stderr.write(JSON.stringify({error:'intent_mismatch',semantic})+'\n');
