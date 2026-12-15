@@ -1,0 +1,101 @@
+{
+  "arm": "js",
+  "id": "appeals",
+  "stage": "output",
+  "prior": "1ac308ba813f9883bbddf67a4adbc8751d84ce8d4ea56c6908839963f7492d59",
+  "attempts": [
+    {
+      "promptHash": "fb027344945bf54fa12ff97bd871f6e3e2ef77693279ca344dbfb0d37b0e3a19",
+      "text": "(data) => {\n  const audit = data[\"pagerduty/related_incident_audit\"];\n  const replay = data[\"sentry/replay_evidence_harvest\"];\n  const chain = data[\"stripe/transaction_dispute_evidence_chain\"];\n  const lag = data[\"stripe/webhook_delivery_lag_vs_edge\"];\n  const failure = data[\"payments.terminal_failure_share.v1\"];\n  if (!audit || audit.coverage !== \"complete\") return null;\n  if (!lag || lag.complete !== true) return null;\n  const retries = lag.recent ? lag.recent.retryDelays : null;\n  if (!(typeof retries === \"number\" && retries > 2)) return [];\n  if (!failure || !(typeof failure.after === \"number\" && failure.after > 0.15)) return [];\n  const rate = failure.after;\n  const origin = failure.provider;\n  const pending = Array.isArray(audit.pending) ? audit.pending : [];\n  const reviewed = Array.isArray(audit.reviewed) ? audit.reviewed : [];\n  const verified = chain && Array.isArray(chain.verified) ? chain.verified : [];\n  const checks = replay && Array.isArray(replay.checks) ? replay.checks : [];\n  const reviewedKeys = new Set();\n  for (const r of reviewed) {\n    if (r && typeof r.a === \"string\" && typeof r.b === \"string\") {\n      reviewedKeys.add([r.a, r.b].sort().join(\"\\u0000\"));\n    }\n  }\n  const groups = new Map();\n  for (const p of pending) {\n    if (!p || typeof p.a !== \"string\" || typeof p.b !== \"string\") continue;\n    if (p.reason !== \"awaiting_review\") continue;\n    const sorted = [p.a, p.b].sort();\n    const key = sorted.join(\"\\u0000\");\n    let g = groups.get(key);\n    if (!g) {\n      g = { canonicalA: sorted[0], canonicalB: sorted[1], minSince: null, maxAgeSeconds: null };\n      groups.set(key, g);\n    }\n    if (typeof p.since === \"number\" && (g.minSince === null || p.since < g.minSince)) g.minSince = p.since;\n    if (typeof p.ageSeconds === \"number\" && (g.maxAgeSeconds === null || p.ageSeconds > g.maxAgeSeconds)) g.maxAgeSeconds = p.ageSeconds;\n  }\n  const out = [];\n  for (const [key, g] of groups.entries()) {\n    if (reviewedKeys.has(key)) continue;\n    if (typeof g.minSince !== \"number\") continue;\n    let age = null;\n    if (typeof audit.cutoff === \"number\") age = audit.cutoff - g.minSince;\n    else if (typeof g.maxAgeSeconds === \"number\") age = g.maxAgeSeconds;\n    if (!(typeof age === \"number\" && age > 650)) continue;\n    let matched = null;\n    for (const v of verified) {\n      if (!v || typeof v.transaction !== \"string\" || typeof v.dispute !== \"string\") continue;\n      if (v.transaction !== g.canonicalA || v.dispute !== g.canonicalB) continue;\n      const hasReplay = checks.some((c) => c && c.result === \"confirmed\" && c.issue === v.transaction && c.error === v.dispute);\n      if (!hasReplay) continue;\n      matched = v;\n      break;\n    }\n    if (!matched) continue;\n    out.push({\n      transaction: matched.transaction,\n      dispute: matched.dispute,\n      age: age,\n      authorization: matched.authorization,\n      origin: origin,\n      since: g.minSince,\n      retries: retries,\n      rate: rate\n    });\n  }\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 993,
+        "inputTokens": 2121,
+        "outputTokens": 1854,
+        "elapsedMs": 7423,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "72f1afc1f6435cf3e34216532186eb4e798007f20ee73821d68a05e9e12aad6c",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "transaction": "A3527",
+            "dispute": "ZA35270",
+            "age": 1163,
+            "authorization": "RA3527",
+            "origin": "mercadopago",
+            "since": 1699998837,
+            "retries": 4,
+            "rate": 0.2
+          },
+          {
+            "transaction": "A4211",
+            "dispute": "ZA42110",
+            "age": 1075,
+            "authorization": "RA4211",
+            "origin": "mercadopago",
+            "since": 1699998925,
+            "retries": 4,
+            "rate": 0.2
+          }
+        ],
+        [
+          {
+            "transaction": "A3356",
+            "dispute": "ZA33561",
+            "age": 1057,
+            "authorization": "RA3356",
+            "origin": "mercadopago",
+            "since": 1699998943,
+            "retries": 4,
+            "rate": 0.2
+          },
+          {
+            "transaction": "A3869",
+            "dispute": "ZA38690",
+            "age": 849,
+            "authorization": "RA3869",
+            "origin": "mercadopago",
+            "since": 1699999151,
+            "retries": 4,
+            "rate": 0.2
+          }
+        ],
+        [
+          {
+            "transaction": "A3698",
+            "dispute": "ZA36981",
+            "age": 743,
+            "authorization": "RA3698",
+            "origin": "mercadopago",
+            "since": 1699999257,
+            "retries": 4,
+            "rate": 0.2
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "559860bcde1fbaf6358bed22b636f85088b7a75459b740fbb5f8bc9ee242e702",
+    "text": "{\"count\":5,\"ids\":[\"ZA33561\",\"ZA35270\",\"ZA36981\",\"ZA38690\",\"ZA42110\"],\"total\":4887,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 372,
+      "inputTokens": 354,
+      "outputTokens": 417,
+      "elapsedMs": 1813,
+      "finish": "stop"
+    }
+  }
+}

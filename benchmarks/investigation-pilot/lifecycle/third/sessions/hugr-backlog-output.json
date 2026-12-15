@@ -1,0 +1,353 @@
+{
+  "arm": "hugr",
+  "id": "backlog",
+  "stage": "output",
+  "prior": "a064e8914b4f2e207bd61936c21d42bf3c63fd0aaad04bf293d1c1f41b123a69",
+  "attempts": [
+    {
+      "promptHash": "70bd7eac84a326bc45d3ddf3b9f0dc27782347c2859f999740d0fbe157f10249",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"aws-lambda/event_source_triage\",\"on\":[\"rows[].id\"],\"where\":[{\"field\":\"rows[].identityCheck\",\"op\":\"eq\",\"value\":\"totals_only\"},{\"field\":\"rows[].beforeResidual\",\"op\":\"eq\",\"value\":0},{\"metric\":\"openingChange\",\"op\":\"eq\",\"value\":0},{\"field\":\"rows[].afterResidual\",\"op\":\"lt\",\"value\":-8}]},{\"as\":\"s2\",\"source\":\"vercel/edge_config_investigation\",\"on\":[\"rows[].key\"],\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"rows[].state\",\"op\":\"eq\",\"value\":\"changed\"}]},{\"as\":\"s3\",\"source\":\"vercel/artifact_storage_audit\",\"on\":[\"rows[].label\"],\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"rows[].state\",\"op\":\"eq\",\"value\":\"changed\"},{\"metric\":\"artifactChange\",\"op\":\"gt\",\"value\":64}]},{\"as\":\"s4\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].transfer\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"field\":\"transfers[].lateSeconds\",\"op\":\"gt\",\"value\":110}]},{\"as\":\"s5\",\"source\":\"cloudflare/platform_incident_triage\",\"require\":[{\"field\":\"residual\",\"op\":\"eq\",\"value\":0},{\"field\":\"growth\",\"op\":\"gt\",\"value\":100}]},{\"as\":\"s6\",\"source\":\"release.success_report.v1\",\"require\":[{\"field\":\"afterCount\",\"op\":\"gt\",\"value\":0}]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":10},\"select\":{\"queue\":\"s1.rows[].id\",\"artifact\":\"s3.rows[].key\",\"bytes\":\"s3.rows[].delta\",\"late\":\"s4.transfers[].lateSeconds\",\"balance\":\"s1.rows[].afterResidual\",\"origin\":\"s6.provider\",\"ack\":\"s4.transfers[].acknowledgedAt\",\"previous\":\"s3.rows[].beforeBytes\",\"growth\":\"s5.growth\"},\"output\":{\"pageSize\":2,\"coverage\":\"verified\",\"auditKeys\":true}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1188,
+        "inputTokens": 2821,
+        "outputTokens": 1701,
+        "elapsedMs": 9377,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "f474d8113e73a3523a83692fd5b65630049f7d32084b1f3e45008f48ba4ccea2",
+    "provider": "github",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "queue": "A3527",
+            "artifact": "FA35270",
+            "bytes": 153,
+            "late": 118,
+            "balance": -15,
+            "origin": "github",
+            "ack": 1699998818,
+            "previous": 300,
+            "growth": 105
+          },
+          {
+            "queue": "A3527",
+            "artifact": "FA35271",
+            "bytes": 154,
+            "late": 118,
+            "balance": -15,
+            "origin": "github",
+            "ack": 1699998818,
+            "previous": 300,
+            "growth": 105
+          }
+        ],
+        [
+          {
+            "queue": "A3869",
+            "artifact": "FA38690",
+            "bytes": 78,
+            "late": 128,
+            "balance": -16,
+            "origin": "github",
+            "ack": 1699998828,
+            "previous": 300,
+            "growth": 105
+          },
+          {
+            "queue": "A3869",
+            "artifact": "FA38691",
+            "bytes": 79,
+            "late": 128,
+            "balance": -16,
+            "origin": "github",
+            "ack": 1699998828,
+            "previous": 300,
+            "growth": 105
+          }
+        ],
+        [
+          {
+            "queue": "A4211",
+            "artifact": "FA42110",
+            "bytes": 92,
+            "late": 138,
+            "balance": -17,
+            "origin": "github",
+            "ack": 1699998838,
+            "previous": 300,
+            "growth": 105
+          },
+          {
+            "queue": "A4553",
+            "artifact": "FA45530",
+            "bytes": 106,
+            "late": 148,
+            "balance": -18,
+            "origin": "github",
+            "ack": 1699998848,
+            "previous": 300,
+            "growth": 105
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s5",
+          "s6"
+        ],
+        "digest": "f474d8113e73a3523a83692fd5b65630049f7d32084b1f3e45008f48ba4ccea2",
+        "status": "evaluated",
+        "verifiedRows": 6,
+        "auditRows": 62,
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 10
+        },
+        "providerReads": 0,
+        "matchedRows": 6,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "aws-lambda/event_source_triage",
+            "examined": 14,
+            "qualified": 6,
+            "classification": {
+              "included": 4,
+              "excluded": 10,
+              "indeterminate": 0
+            },
+            "sourceSha256": "005b6cfa683bbfef54e1006953de5dd2e171ddaa213dd10b96f5f6608df88122",
+            "resultSha256": "733471703516c78fc44762fa016f2533ff4bb4b9ecf45fc0ec0c8d64a6b61313",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "vercel/edge_config_investigation",
+            "examined": 14,
+            "qualified": 12,
+            "classification": {
+              "included": 4,
+              "excluded": 10,
+              "indeterminate": 0
+            },
+            "sourceSha256": "ce33bb43ed710ef128aae893e3c9c45e2b799779ae5276166e61ca2f07f132d6",
+            "resultSha256": "67b426a076b4da46741aab6e8b68134edc34a73bd33bbcc455eaaf85990cabea",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "vercel/artifact_storage_audit",
+            "examined": 20,
+            "qualified": 18,
+            "classification": {
+              "included": 6,
+              "excluded": 14,
+              "indeterminate": 0
+            },
+            "sourceSha256": "c7c99d5cf96e78f077325e59e98cbe7468308261b35bca0b6b3fe720a24bc973",
+            "resultSha256": "94ecf1184ffad6dee536cc935ac8a4f83269751e88d389e8420f0bfaeecad1d9",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 14,
+            "qualified": 12,
+            "classification": {
+              "included": 4,
+              "excluded": 10,
+              "indeterminate": 0
+            },
+            "sourceSha256": "3f1869d8455cda8f1699bfdf2160cfc7edf75aa125871f88482cdfc13c53ac7b",
+            "resultSha256": "36a9ceaaecdc54864bfae179d072abc4fde3a3ba98e3c1fda7487225fd752a34",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "cloudflare/platform_incident_triage",
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "b5af53b3b955147bf7617fb3ac756568b9831d006361dcf48a3f0ac87d26c0ad",
+            "resultSha256": "498da9ebede04488c3acf7d9c11cc699c7a59bbcd34ec88d808bd104b630785c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s6",
+            "source": "release.success_report.v1",
+            "provider": "github",
+            "unit": "reports",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "55a629db3d9f994b9a72848969529b35599db72b540ca7bbf3d779e60d520dff",
+            "resultSha256": "11e30787924f6f4b340a7ac538ff70beaa9bebde580a7525cc75adbdcf7013b4",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "queue": "A3527",
+              "artifact": "FA35270",
+              "bytes": 153,
+              "late": 118,
+              "balance": -15,
+              "origin": "github",
+              "ack": 1699998818,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "s1": 1,
+                "s2": 1,
+                "s3": 2,
+                "s4": 1,
+                "s5": null,
+                "s6": null
+              }
+            },
+            {
+              "queue": "A3527",
+              "artifact": "FA35271",
+              "bytes": 154,
+              "late": 118,
+              "balance": -15,
+              "origin": "github",
+              "ack": 1699998818,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "s1": 1,
+                "s2": 1,
+                "s3": 3,
+                "s4": 1,
+                "s5": null,
+                "s6": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 6,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "queue": "A3869",
+              "artifact": "FA38690",
+              "bytes": 78,
+              "late": 128,
+              "balance": -16,
+              "origin": "github",
+              "ack": 1699998828,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "s1": 3,
+                "s2": 3,
+                "s3": 6,
+                "s4": 3,
+                "s5": null,
+                "s6": null
+              }
+            },
+            {
+              "queue": "A3869",
+              "artifact": "FA38691",
+              "bytes": 79,
+              "late": 128,
+              "balance": -16,
+              "origin": "github",
+              "ack": 1699998828,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "s1": 3,
+                "s2": 3,
+                "s3": 7,
+                "s4": 3,
+                "s5": null,
+                "s6": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 6,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "queue": "A4211",
+              "artifact": "FA42110",
+              "bytes": 92,
+              "late": 138,
+              "balance": -17,
+              "origin": "github",
+              "ack": 1699998838,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "s1": 5,
+                "s2": 5,
+                "s3": 10,
+                "s4": 5,
+                "s5": null,
+                "s6": null
+              }
+            },
+            {
+              "queue": "A4553",
+              "artifact": "FA45530",
+              "bytes": 106,
+              "late": 148,
+              "balance": -18,
+              "origin": "github",
+              "ack": 1699998848,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "s1": 7,
+                "s2": 7,
+                "s3": 13,
+                "s4": 7,
+                "s5": null,
+                "s6": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 6,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "d439493db4c0e9b81ee727458835fe5f7c94de7fa24f0a302399c28f8c671ea7",
+    "text": "{\"count\":6,\"ids\":[\"A3527\",\"A3869\",\"A4211\",\"A4553\"],\"total\":532,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 311,
+      "inputTokens": 373,
+      "outputTokens": 351,
+      "elapsedMs": 1565,
+      "finish": "stop"
+    }
+  }
+}

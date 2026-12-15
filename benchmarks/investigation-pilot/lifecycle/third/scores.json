@@ -1,0 +1,386 @@
+{
+  "hugr-backlog-create": {
+    "hash": "fc4842fd1453e9a0e1f8fdbb3d326ea2aff761985bb2ffd362dcc930f3b1c529",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4816,
+    "answer": 766,
+    "tokens": 5582,
+    "elapsedMs": 15783,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "hugr-backlog-reuse": {
+    "hash": "0a2f18d64ec217b1c8e16371d95e136a49f5c146214825d37c2f9e222c1772a2",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 655,
+    "tokens": 655,
+    "elapsedMs": 3089,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "hugr-backlog-policy": {
+    "hash": "a910e438b4bf777c575702a9f452732ac0f07bea4da59fa31ecef9fdaa2fb435",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4295,
+    "answer": 642,
+    "tokens": 4937,
+    "elapsedMs": 8739,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "hugr-backlog-provider": {
+    "hash": "3284768e361077d7de84967c9a4511a8d65a9c37263cdeb3aafcb99d2b533168",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 651,
+    "tokens": 651,
+    "elapsedMs": 5341,
+    "substitution": true,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "hugr-backlog-output": {
+    "hash": "364e4f062285df7077bdfefb67f439779ee9e254e404b69d459d85a59ef0b3fb",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4522,
+    "answer": 724,
+    "tokens": 5246,
+    "elapsedMs": 10942,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-backlog-create": {
+    "hash": "a7ebac26bde8af74fb523cb4a9767555f7ac626ddbc33fea96115d25654b3f13",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4159,
+    "answer": 766,
+    "tokens": 4925,
+    "elapsedMs": 12574,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-backlog-reuse": {
+    "hash": "9560950cdba3f0d0b3d46a81c429d15722c6d351cab8b26d9574a1a6a34531f1",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 655,
+    "tokens": 655,
+    "elapsedMs": 2399,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-backlog-policy": {
+    "hash": "f2d9360e731ac8a905361d591343ea4eab353417b967f2b8d0b14f1d11b4239a",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4573,
+    "answer": 642,
+    "tokens": 5215,
+    "elapsedMs": 10546,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-backlog-provider": {
+    "hash": "d9769dae92ae8e65a261ed8e9a11ff8e09faf4813bde854729f04a4505046ea3",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 651,
+    "tokens": 651,
+    "elapsedMs": 2294,
+    "substitution": true,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-backlog-output": {
+    "hash": "dc002aacf1c6ac7eecb12426222f23343b33f09c495a2155493f33219b33e971",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4525,
+    "answer": 724,
+    "tokens": 5249,
+    "elapsedMs": 9447,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "hugr-appeals-create": {
+    "hash": "58547a55e2c4885fbab6753443cce090d4b9864719079b5614d64c4aa48e0dda",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 2,
+    "rejected": 1,
+    "edits": 8931,
+    "answer": 628,
+    "tokens": 9559,
+    "elapsedMs": 25534,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": false
+    }
+  },
+  "hugr-appeals-reuse": {
+    "hash": "5a04d617720f9d1ea2fb3e71766d5c50ca265b03cafd250571a5a31d07382fa0",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 631,
+    "tokens": 631,
+    "elapsedMs": 9054,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": false
+    }
+  },
+  "hugr-appeals-policy": {
+    "hash": "9fdaa1c52afe37a5906acee6dc120ed941d4647f28d118103f9a9abb06b53c63",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 3680,
+    "answer": 909,
+    "tokens": 4589,
+    "elapsedMs": 10090,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": false
+    }
+  },
+  "hugr-appeals-provider": {
+    "hash": "9fe9ee6c73829bf8805a054152d99a9e906047d5c86503b8d5a4d657bca2e5a9",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 645,
+    "tokens": 645,
+    "elapsedMs": 3066,
+    "substitution": true,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": false
+    }
+  },
+  "hugr-appeals-output": {
+    "hash": "baf487474239a5d95dbde9d7a7f353f0c39e49ed6fc9f8fb8d448c5ca63d5e68",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 3554,
+    "answer": 771,
+    "tokens": 4325,
+    "elapsedMs": 8036,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": false
+    }
+  },
+  "js-appeals-create": {
+    "hash": "ee072661f3c67cfb0d79f52014f7358099c09c4c0cb7a5bdc7a2fb92a55adab3",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4565,
+    "answer": 628,
+    "tokens": 5193,
+    "elapsedMs": 16182,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-appeals-reuse": {
+    "hash": "18de45679f4a0e409129869e30e68936dccba4c4ebdea111ff91a5df90f9c925",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 631,
+    "tokens": 631,
+    "elapsedMs": 2505,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-appeals-policy": {
+    "hash": "93e832f82e9ee19bd11564d80d137128aa4c77e63628103bbe94dc5680a1ebfd",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4863,
+    "answer": 902,
+    "tokens": 5765,
+    "elapsedMs": 15764,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-appeals-provider": {
+    "hash": "8305fb4ba81787baf580bb81622dc962a4a80b30807110aa343a57309462dae5",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 645,
+    "tokens": 645,
+    "elapsedMs": 2661,
+    "substitution": true,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-appeals-output": {
+    "hash": "6a0eb00e36dbb5a8b691d41b823e4273f7a6f8caa27c20c03b19b30422ffd1cf",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 3975,
+    "answer": 771,
+    "tokens": 4746,
+    "elapsedMs": 9236,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  }
+}

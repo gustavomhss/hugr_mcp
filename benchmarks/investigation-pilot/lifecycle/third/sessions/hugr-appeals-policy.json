@@ -1,0 +1,234 @@
+{
+  "arm": "hugr",
+  "id": "appeals",
+  "stage": "policy",
+  "prior": "0bd61fd540c0b981e2134721bd0da0109dcf368f9c8f9551c510f8cc246f46c3",
+  "attempts": [
+    {
+      "promptHash": "971ad650810472718c776d584ef7db2dabb3cc15f23da3e5dcf1ddd3d58a818a",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"pagerduty/related_incident_audit\",\"on\":[\"pending[].a\",\"pending[].b\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"pending[].reason\",\"op\":\"eq\",\"value\":\"awaiting_review\"},{\"field\":\"pending[].ageSeconds\",\"op\":\"gt\",\"value\":650}]},{\"as\":\"s2\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\",\"checks[].error\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"s3\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\",\"verified[].dispute\"]},{\"as\":\"s4\",\"source\":\"stripe/webhook_delivery_lag_vs_edge\",\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true},{\"field\":\"recent.retryDelays\",\"op\":\"gt\",\"value\":2}]},{\"as\":\"s5\",\"source\":\"payments.terminal_failure_share.v1\",\"require\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":0.15}]}],\"select\":{\"transaction\":\"s3.verified[].transaction\",\"dispute\":\"s3.verified[].dispute\",\"age\":\"s1.pending[].ageSeconds\",\"authorization\":\"s3.verified[].authorization\",\"origin\":\"s5.provider\"},\"output\":{\"pageSize\":4}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1282,
+        "inputTokens": 2064,
+        "outputTokens": 1616,
+        "elapsedMs": 7410,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "3530a3047b2585fe6e530381f67cc4a297f109842fb391a3aa48fbe09b9af917",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "transaction": "A2691",
+            "dispute": "ZA26910",
+            "age": 1199,
+            "authorization": "RA2691",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A2520",
+            "dispute": "ZA25201",
+            "age": 1093,
+            "authorization": "RA2520",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A2349",
+            "dispute": "ZA23490",
+            "age": 973,
+            "authorization": "RA2349",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A3033",
+            "dispute": "ZA30330",
+            "age": 885,
+            "authorization": "RA3033",
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "transaction": "A2178",
+            "dispute": "ZA21781",
+            "age": 867,
+            "authorization": "RA2178",
+            "origin": "stripe"
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s4",
+          "s5"
+        ],
+        "digest": "3530a3047b2585fe6e530381f67cc4a297f109842fb391a3aa48fbe09b9af917",
+        "status": "evaluated",
+        "providerReads": 0,
+        "matchedRows": 5,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "pagerduty/related_incident_audit",
+            "examined": 24,
+            "qualified": 12,
+            "sourceSha256": "f6f810a470247016fb35ea8d9103e7e2146f051926f5b74c8ed22c3d9ad4f168",
+            "resultSha256": "39e9964665c952e1b93361b516df4199719cd065ddda72cc4dc3bc3834e1aa4a",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "sentry/replay_evidence_harvest",
+            "examined": 27,
+            "qualified": 24,
+            "sourceSha256": "305e474b18c91fd87ae81fc0814ff4a1b81370c92a3c22f126930309639369b9",
+            "resultSha256": "feb7bc0151e5d5e68448685ede01149fe8f78348f5d210b97a47d07285503bfc",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "stripe/transaction_dispute_evidence_chain",
+            "examined": 16,
+            "qualified": 16,
+            "sourceSha256": "0244a071f0cf46db9c2316a1229da42f92de5c5dd6927adcce6f7bef3668981f",
+            "resultSha256": "04806d3de118497ffd188412ed6df0c1e9ea5fa84a3e437c47084e282b1113d0",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "stripe/webhook_delivery_lag_vs_edge",
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "abc44c1a228a4ab433f9b4f28b4f8d3d9f896aff4bfaa71880595269a214066c",
+            "resultSha256": "7f13441714466b92f07525397678204ed42550924380dd11f0f08466ccb6fb4c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "stripe",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "5529d9213d4f8b8c581d6b8c6fa46442b4a68dae739bf8718344bd30f9054a88",
+            "resultSha256": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef8916ebc1b50d186808",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "transaction": "A2691",
+              "dispute": "ZA26910",
+              "age": 1199,
+              "authorization": "RA2691",
+              "origin": "stripe",
+              "trace": {
+                "s1": 1,
+                "s2": 9,
+                "s3": 6,
+                "s4": null,
+                "s5": null
+              }
+            },
+            {
+              "transaction": "A2520",
+              "dispute": "ZA25201",
+              "age": 1093,
+              "authorization": "RA2520",
+              "origin": "stripe",
+              "trace": {
+                "s1": 6,
+                "s2": 7,
+                "s3": 5,
+                "s4": null,
+                "s5": null
+              }
+            },
+            {
+              "transaction": "A2349",
+              "dispute": "ZA23490",
+              "age": 973,
+              "authorization": "RA2349",
+              "origin": "stripe",
+              "trace": {
+                "s1": 10,
+                "s2": 3,
+                "s3": 2,
+                "s4": null,
+                "s5": null
+              }
+            },
+            {
+              "transaction": "A3033",
+              "dispute": "ZA30330",
+              "age": 885,
+              "authorization": "RA3033",
+              "origin": "stripe",
+              "trace": {
+                "s1": 13,
+                "s2": 15,
+                "s3": 10,
+                "s4": null,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 5,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "transaction": "A2178",
+              "dispute": "ZA21781",
+              "age": 867,
+              "authorization": "RA2178",
+              "origin": "stripe",
+              "trace": {
+                "s1": 15,
+                "s2": 1,
+                "s3": 1,
+                "s4": null,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 1,
+          "total": 5,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "be7dcbd03d7ad386cffb1a6a763792d07897ca4ef73a580165adec0260cfe782",
+    "text": "{\"count\":5,\"ids\":[\"ZA21781\",\"ZA23490\",\"ZA25201\",\"ZA26910\",\"ZA30330\"],\"total\":5017,\"decision\":\"review\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 586,
+      "inputTokens": 247,
+      "outputTokens": 662,
+      "elapsedMs": 2680,
+      "finish": "stop"
+    }
+  }
+}

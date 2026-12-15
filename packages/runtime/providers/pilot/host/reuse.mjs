@@ -116,7 +116,8 @@ export function registerSaved(add,library,plans){
         if(report.auditRows)streams.set('audit',{part:1});
       }
       const pages=streams.has('rows')?await block('rows',signal):[];
-      return {summary:structuredClone(report),pages,remaining:remaining()};
+      const {semantic}=result.structuredContent;
+      return {summary:structuredClone(report),pages,remaining:remaining(),...semantic?{semantic}:{}};
     }));
   add('next_saved','Read the next block of original pages. Supply stream and its part number from remaining. Empty remaining means done. Never add audit records to result totals.',
     {stream:z.enum(['rows','audit']),part:z.int().positive()},guard(async({stream,part},signal)=>{

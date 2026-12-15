@@ -1,0 +1,69 @@
+{
+  "arm": "js",
+  "id": "appeals",
+  "stage": "provider",
+  "prior": "1ac308ba813f9883bbddf67a4adbc8751d84ce8d4ea56c6908839963f7492d59",
+  "attempts": [],
+  "result": {
+    "digest": "1ac308ba813f9883bbddf67a4adbc8751d84ce8d4ea56c6908839963f7492d59",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "transaction": "A2691",
+            "dispute": "ZA26910",
+            "age": 1199,
+            "authorization": "RA2691",
+            "origin": "mercadopago"
+          },
+          {
+            "transaction": "A2520",
+            "dispute": "ZA25201",
+            "age": 1093,
+            "authorization": "RA2520",
+            "origin": "mercadopago"
+          },
+          {
+            "transaction": "A2349",
+            "dispute": "ZA23490",
+            "age": 973,
+            "authorization": "RA2349",
+            "origin": "mercadopago"
+          },
+          {
+            "transaction": "A3033",
+            "dispute": "ZA30330",
+            "age": 885,
+            "authorization": "RA3033",
+            "origin": "mercadopago"
+          }
+        ],
+        [
+          {
+            "transaction": "A2178",
+            "dispute": "ZA21781",
+            "age": 867,
+            "authorization": "RA2178",
+            "origin": "mercadopago"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "9817e40616b680934753d024e9d802cde1124101e573f7add7c4fe4d9964deb5",
+    "text": "{\"count\":5,\"ids\":[\"ZA21781\",\"ZA23490\",\"ZA25201\",\"ZA26910\",\"ZA30330\"],\"total\":5017,\"decision\":\"review\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 338,
+      "inputTokens": 262,
+      "outputTokens": 383,
+      "elapsedMs": 2661,
+      "finish": "stop"
+    }
+  }
+}

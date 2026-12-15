@@ -1,0 +1,97 @@
+{
+  "arm": "js",
+  "id": "backlog",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "9157ccbc05e77a0ab64de6e4ecb63e64f87dbeb542213c11e6545be1a29bb4e2",
+      "text": "(data) => {\n  const lambda = data[\"aws-lambda/event_source_triage\"];\n  const edge = data[\"vercel/edge_config_investigation\"];\n  const artifacts = data[\"vercel/artifact_storage_audit\"];\n  const pager = data[\"pagerduty/escalation_resolver\"];\n  const cloudflare = data[\"cloudflare/platform_incident_triage\"];\n  const release = data[\"release.success_report.v1\"];\n  if (!lambda || !edge || !artifacts || !pager || !cloudflare || !release) return null;\n  if (edge.complete !== true || artifacts.complete !== true) return null;\n  if (pager.coverage !== \"complete\") return null;\n  if (cloudflare.residual !== 0) return null;\n  if (!(typeof cloudflare.growth === \"number\" && cloudflare.growth > 100)) return [];\n  if (!(typeof release.afterCount === \"number\" && release.afterCount >= 1)) return [];\n  const changedKeys = new Set();\n  for (const r of (edge.rows || [])) {\n    if (r && r.state === \"changed\" && typeof r.key === \"string\") changedKeys.add(r.key);\n  }\n  const transferById = new Map();\n  for (const t of (pager.transfers || [])) {\n    if (!t || t.state !== \"acknowledged\") continue;\n    if (!(typeof t.lateSeconds === \"number\" && t.lateSeconds > 90)) continue;\n    if (typeof t.transfer !== \"string\") continue;\n    const prev = transferById.get(t.transfer);\n    if (prev === undefined || t.lateSeconds > prev) transferById.set(t.transfer, t.lateSeconds);\n  }\n  const qualifying = new Map();\n  for (const r of (lambda.rows || [])) {\n    if (!r || typeof r.id !== \"string\") continue;\n    if (r.beforeResidual !== 0) continue;\n    if (r.boundaryDifference !== 0) continue;\n    if (!(typeof r.afterResidual === \"number\" && r.afterResidual > 5)) continue;\n    if (!changedKeys.has(r.id)) continue;\n    if (!transferById.has(r.id)) continue;\n    qualifying.set(r.id, r.afterResidual);\n  }\n  if (qualifying.size === 0) return [];\n  const out = [];\n  const seen = new Set();\n  for (const a of (artifacts.rows || [])) {\n    if (!a || typeof a.label !== \"string\" || typeof a.key !== \"string\") continue;\n    if (!qualifying.has(a.label)) continue;\n    if (a.state !== \"changed\") continue;\n    if (a.beforeBytes === null || a.beforeBytes === undefined) continue;\n    if (a.afterBytes === null || a.afterBytes === undefined) continue;\n    if (!(typeof a.delta === \"number\" && a.delta > 64)) continue;\n    const row = { queue: a.label, artifact: a.key, bytes: a.delta, late: transferById.get(a.label), balance: qualifying.get(a.label), origin: release.provider };\n    const k = JSON.stringify(row);\n    if (seen.has(k)) continue;\n    seen.add(k);\n    out.push(row);\n  }\n  if (out.length > 10) return null;\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1625,
+        "inputTokens": 1769,
+        "outputTokens": 2390,
+        "elapsedMs": 9765,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "eb1f85f9016660be0429fd681dfd10b9f29df21e7bd08e7ba1a9b1a5aefe341e",
+    "provider": "vercel",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "queue": "A1000",
+            "artifact": "FA10000",
+            "bytes": 70,
+            "late": 118,
+            "balance": 10,
+            "origin": "vercel"
+          },
+          {
+            "queue": "A1000",
+            "artifact": "FA10001",
+            "bytes": 71,
+            "late": 118,
+            "balance": 10,
+            "origin": "vercel"
+          },
+          {
+            "queue": "A1342",
+            "artifact": "FA13420",
+            "bytes": 84,
+            "late": 128,
+            "balance": 11,
+            "origin": "vercel"
+          },
+          {
+            "queue": "A1342",
+            "artifact": "FA13421",
+            "bytes": 85,
+            "late": 128,
+            "balance": 11,
+            "origin": "vercel"
+          }
+        ],
+        [
+          {
+            "queue": "A1684",
+            "artifact": "FA16840",
+            "bytes": 98,
+            "late": 138,
+            "balance": 12,
+            "origin": "vercel"
+          },
+          {
+            "queue": "A2026",
+            "artifact": "FA20260",
+            "bytes": 112,
+            "late": 148,
+            "balance": 13,
+            "origin": "vercel"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "a0da29ce3dbf8351e258c961dc9ba8ccd7135065f114bc1749a46b8bbd00b298",
+    "text": "{\"count\":6,\"ids\":[\"A1000\",\"A1342\",\"A1684\",\"A2026\"],\"total\":532,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 438,
+      "inputTokens": 288,
+      "outputTokens": 478,
+      "elapsedMs": 2809,
+      "finish": "stop"
+    }
+  }
+}

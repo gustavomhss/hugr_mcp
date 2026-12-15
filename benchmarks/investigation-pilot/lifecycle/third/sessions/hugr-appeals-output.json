@@ -1,0 +1,273 @@
+{
+  "arm": "hugr",
+  "id": "appeals",
+  "stage": "output",
+  "prior": "3530a3047b2585fe6e530381f67cc4a297f109842fb391a3aa48fbe09b9af917",
+  "attempts": [
+    {
+      "promptHash": "bd12565eb6a609d57c71b6e1ed784b34be64b2b9eaf8ef8e49b6c3c4b6b06f1b",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"pagerduty/related_incident_audit\",\"on\":[\"pending[].a\",\"pending[].b\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"pending[].reason\",\"op\":\"eq\",\"value\":\"awaiting_review\"},{\"field\":\"pending[].ageSeconds\",\"op\":\"gt\",\"value\":650}]},{\"as\":\"s2\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\",\"checks[].error\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"s3\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\",\"verified[].dispute\"]},{\"as\":\"s4\",\"source\":\"stripe/webhook_delivery_lag_vs_edge\",\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true},{\"field\":\"recent.retryDelays\",\"op\":\"gt\",\"value\":2}]},{\"as\":\"s5\",\"source\":\"payments.terminal_failure_share.v1\",\"require\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":0.15}]}],\"select\":{\"transaction\":\"s3.verified[].transaction\",\"dispute\":\"s3.verified[].dispute\",\"age\":\"s1.pending[].ageSeconds\",\"authorization\":\"s3.verified[].authorization\",\"origin\":\"s5.provider\",\"since\":\"s1.pending[].since\",\"retries\":\"s4.recent.retryDelays\",\"rate\":\"s5.after\"},\"output\":{\"pageSize\":2}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1098,
+        "inputTokens": 2092,
+        "outputTokens": 1462,
+        "elapsedMs": 6125,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "f4e36cbd75671512ff9500bd19559cc57c44939663bc0cd464d292b1bbdcd714",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "transaction": "A3527",
+            "dispute": "ZA35270",
+            "age": 1163,
+            "authorization": "RA3527",
+            "origin": "mercadopago",
+            "since": 1699998837,
+            "retries": 4,
+            "rate": 0.2
+          },
+          {
+            "transaction": "A4211",
+            "dispute": "ZA42110",
+            "age": 1075,
+            "authorization": "RA4211",
+            "origin": "mercadopago",
+            "since": 1699998925,
+            "retries": 4,
+            "rate": 0.2
+          }
+        ],
+        [
+          {
+            "transaction": "A3356",
+            "dispute": "ZA33561",
+            "age": 1057,
+            "authorization": "RA3356",
+            "origin": "mercadopago",
+            "since": 1699998943,
+            "retries": 4,
+            "rate": 0.2
+          },
+          {
+            "transaction": "A3869",
+            "dispute": "ZA38690",
+            "age": 849,
+            "authorization": "RA3869",
+            "origin": "mercadopago",
+            "since": 1699999151,
+            "retries": 4,
+            "rate": 0.2
+          }
+        ],
+        [
+          {
+            "transaction": "A3698",
+            "dispute": "ZA36981",
+            "age": 743,
+            "authorization": "RA3698",
+            "origin": "mercadopago",
+            "since": 1699999257,
+            "retries": 4,
+            "rate": 0.2
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s4",
+          "s5"
+        ],
+        "digest": "f4e36cbd75671512ff9500bd19559cc57c44939663bc0cd464d292b1bbdcd714",
+        "status": "evaluated",
+        "providerReads": 0,
+        "matchedRows": 5,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "pagerduty/related_incident_audit",
+            "examined": 24,
+            "qualified": 12,
+            "sourceSha256": "185f19cb95d7b090828d508f1c26a45726ff2ce3ee4651b5dd2ca0f103245707",
+            "resultSha256": "34eb9e1b68c288074a974c1b9bfbab5073d96b05b5beed06a78c18bb286109df",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "sentry/replay_evidence_harvest",
+            "examined": 27,
+            "qualified": 24,
+            "sourceSha256": "b910f13848d1e530b48ff853f98b795ea59385fcf85e5e66090da2f5c7141d75",
+            "resultSha256": "e70e4397bdac6b995a9616786dcf17bff6002ae6f5fc94b66b977d35c597f1c8",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "stripe/transaction_dispute_evidence_chain",
+            "examined": 16,
+            "qualified": 16,
+            "sourceSha256": "dc64a2bef5168d4b54d5649b71428f32a76c8510c9c8740ea629a4c5eff96a45",
+            "resultSha256": "a2ea463390698d101b2bc41b368ec871aa78055da7a5e4ed14a6b4ae29b6822f",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "stripe/webhook_delivery_lag_vs_edge",
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "abc44c1a228a4ab433f9b4f28b4f8d3d9f896aff4bfaa71880595269a214066c",
+            "resultSha256": "7f13441714466b92f07525397678204ed42550924380dd11f0f08466ccb6fb4c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "mercadopago",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+            "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "transaction": "A3527",
+              "dispute": "ZA35270",
+              "age": 1163,
+              "authorization": "RA3527",
+              "origin": "mercadopago",
+              "since": 1699998837,
+              "retries": 4,
+              "rate": 0.2,
+              "trace": {
+                "s1": 2,
+                "s2": 3,
+                "s3": 2,
+                "s4": null,
+                "s5": null
+              }
+            },
+            {
+              "transaction": "A4211",
+              "dispute": "ZA42110",
+              "age": 1075,
+              "authorization": "RA4211",
+              "origin": "mercadopago",
+              "since": 1699998925,
+              "retries": 4,
+              "rate": 0.2,
+              "trace": {
+                "s1": 5,
+                "s2": 15,
+                "s3": 10,
+                "s4": null,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 5,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "transaction": "A3356",
+              "dispute": "ZA33561",
+              "age": 1057,
+              "authorization": "RA3356",
+              "origin": "mercadopago",
+              "since": 1699998943,
+              "retries": 4,
+              "rate": 0.2,
+              "trace": {
+                "s1": 7,
+                "s2": 1,
+                "s3": 1,
+                "s4": null,
+                "s5": null
+              }
+            },
+            {
+              "transaction": "A3869",
+              "dispute": "ZA38690",
+              "age": 849,
+              "authorization": "RA3869",
+              "origin": "mercadopago",
+              "since": 1699999151,
+              "retries": 4,
+              "rate": 0.2,
+              "trace": {
+                "s1": 17,
+                "s2": 9,
+                "s3": 6,
+                "s4": null,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 5,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "transaction": "A3698",
+              "dispute": "ZA36981",
+              "age": 743,
+              "authorization": "RA3698",
+              "origin": "mercadopago",
+              "since": 1699999257,
+              "retries": 4,
+              "rate": 0.2,
+              "trace": {
+                "s1": 22,
+                "s2": 7,
+                "s3": 5,
+                "s4": null,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 1,
+          "total": 5,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "559860bcde1fbaf6358bed22b636f85088b7a75459b740fbb5f8bc9ee242e702",
+    "text": "{\"count\":5,\"ids\":[\"ZA33561\",\"ZA35270\",\"ZA36981\",\"ZA38690\",\"ZA42110\"],\"total\":4887,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 372,
+      "inputTokens": 354,
+      "outputTokens": 417,
+      "elapsedMs": 1911,
+      "finish": "stop"
+    }
+  }
+}

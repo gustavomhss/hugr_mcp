@@ -77,6 +77,41 @@ Use compact MCP authoring or `--compact` on `plan` and `save`. The compiler fill
 
 Both arrays must already be referenced by the declaration. A relation cannot add a source, pick an unused array or decide whether duplicate matches should expand. Verify the scope and meaning of identifiers before enabling a relation. Identical field names, timestamps, types or values alone do not prove identity. Competing mappings require explicit disambiguation. Removing host metadata later does not revoke previously reviewed, explicit saved keys.
 
+## Check user intent
+
+A queue can reconcile at the aggregate level even when nobody recorded the identity of each job. A query that additionally requires verified individual jobs may return zero. In the pilot, supply the original question to review such assumptions before saving. Use the same local JSON file on later runs to keep checking the saved query. The file is independent of the declaration.
+
+```sh
+cd packages/runtime
+intent=$(mktemp)
+printf '%s\n' '{"question":"Compare stages with deltaSeconds > 7 against project artifact growth."}' > "$intent"
+node bin/local-pilot.mjs plan "$PWD/examples/build-growth.json" "$PWD/providers/pilot/planner/examples/compose-build.yaml" --compact --intent "$intent"
+```
+
+The example declaration uses a threshold of zero. The preview identifies the conflicting comparison. The pilot checks a limited set of Portuguese and English signals for aggregate versus individual evidence, data modes, optional fields and clearly named numeric thresholds. It also flags whole-source joins between row sets, inconsistent positions in composite keys and incompatible units or value domains. These warnings are advisory. The compiler cannot infer every business relationship or verify arbitrary natural language. Review omissions and ambiguous aliases manually.
+
+Pass `--intent ABSOLUTE_JSON` last on `plan`, `save`, `run` or `serve` for compose declarations. Plans expose `review.semantic`. Other modes send advice to stderr, leaving stdout available for the saved plan, result or MCP protocol. The file is never embedded in the plan. Supply it independently on each invocation. An empty object enables automatic key and zero-result review only.
+
+For MCP authoring and reuse, set `userIntent` on the trusted scope config passed to `composeWorkspace`, `discovery`, `savedLibrary` or `savedWorkspace`. A client cannot overwrite it through a tool call. Review the preview or opening result and preserve the existing signed metric confirmation. When running a saved query, check `summary.zeroIssues` even for zero matches. Each entry identifies a row condition that alone excluded input rows with otherwise matching keys, without reading a provider again. The count refers to input rows, not expanded matches. Keep intentional filters. The review never drops predicates, relaxes coverage or turns missing evidence into zero.
+
+An operator who knows the exact contract may additionally supply `keys` and `filters` in the intent object. Unlike advisory language checks, mismatches here stop the request before collection. For example, this independent specification matches the build example above.
+
+```json
+{
+  "keys": { "cache": ["project"], "assets": ["project"] },
+  "filters": [
+    {"as":"cache","kind":"where","field":"rows[].deltaSeconds","op":"gt","value":0},
+    {"as":"assets","kind":"require","field":"complete","op":"eq","value":true},
+    {"as":"assets","kind":"where","field":"knownGrowth","op":"gt","value":0},
+    {"as":"assets","kind":"where","field":"netBytes","op":"eq","value":0}
+  ]
+}
+```
+
+- `keys` specifies ordered local paths for a subset of aliases or exact source IDs. Use an empty array for unkeyed context. This checks keys after compilation. It never supplies missing keys.
+- `filters` is exhaustive and supersedes filter heuristics. Match every normalized predicate, including duplicates, alias, guard versus row condition, field, operator and operand. Use raw field direction after metric expansion. For parameterized comparisons specify the input reference. The check validates the reference rather than the value supplied at execution.
+- Reports expose at most 16 review findings and mark truncation. The empty-result analysis is conservative. It requires complete evidence, a single emptied row set, valid peer keys and a single rejecting predicate on a candidate. A missing warning cannot prove that the query captured the intended population.
+
 ## Review the direction before saving
 
 Suppose a queue closed with 40 jobs and reopened with 47. The question asks for an increase of more than five. The diagnostic reports closing minus opening, so the raw field is −7. A filter of `boundaryDifference > 5` would exclude this queue and include a drop of seven.

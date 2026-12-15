@@ -1,0 +1,84 @@
+{
+  "arm": "js",
+  "id": "appeals",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "8251e33aeb475a043548d2c1b53f802e4215cd65dcaa30e7d4a9522ef6c7147e",
+      "text": "(data) => {\n  const audit = data[\"pagerduty/related_incident_audit\"];\n  const replay = data[\"sentry/replay_evidence_harvest\"];\n  const chain = data[\"stripe/transaction_dispute_evidence_chain\"];\n  const lag = data[\"stripe/webhook_delivery_lag_vs_edge\"];\n  const failure = data[\"payments.terminal_failure_share.v1\"];\n  if (!audit || audit.coverage !== \"complete\") return null;\n  if (!lag || lag.complete !== true) return null;\n  const recentRetryDelays = lag.recent ? lag.recent.retryDelays : null;\n  if (!(typeof recentRetryDelays === \"number\" && recentRetryDelays > 2)) return [];\n  if (!failure || !(typeof failure.after === \"number\" && failure.after > 0.15)) return [];\n  const pending = Array.isArray(audit.pending) ? audit.pending : [];\n  const reviewed = Array.isArray(audit.reviewed) ? audit.reviewed : [];\n  const verified = chain && Array.isArray(chain.verified) ? chain.verified : [];\n  const checks = replay && Array.isArray(replay.checks) ? replay.checks : [];\n  const reviewedKeys = new Set();\n  for (const r of reviewed) {\n    if (r && typeof r.a === \"string\" && typeof r.b === \"string\") {\n      reviewedKeys.add([r.a, r.b].sort().join(\"\\u0000\"));\n    }\n  }\n  const groups = new Map();\n  for (const p of pending) {\n    if (!p || typeof p.a !== \"string\" || typeof p.b !== \"string\") continue;\n    const key = [p.a, p.b].sort().join(\"\\u0000\");\n    let g = groups.get(key);\n    if (!g) {\n      g = { a: p.a, b: p.b, hasConflict: false, minSince: null, maxAgeSeconds: null };\n      groups.set(key, g);\n    }\n    if (p.reason === \"conflict\") g.hasConflict = true;\n    if (typeof p.since === \"number\" && (g.minSince === null || p.since < g.minSince)) g.minSince = p.since;\n    if (typeof p.ageSeconds === \"number\" && (g.maxAgeSeconds === null || p.ageSeconds > g.maxAgeSeconds)) g.maxAgeSeconds = p.ageSeconds;\n  }\n  const out = [];\n  for (const g of groups.values()) {\n    if (!g.hasConflict) continue;\n    const key = [g.a, g.b].sort().join(\"\\u0000\");\n    if (reviewedKeys.has(key)) continue;\n    let age = null;\n    if (typeof audit.cutoff === \"number\" && typeof g.minSince === \"number\") age = audit.cutoff - g.minSince;\n    else if (typeof g.maxAgeSeconds === \"number\") age = g.maxAgeSeconds;\n    if (!(typeof age === \"number\" && age > 450)) continue;\n    let matched = null;\n    for (const v of verified) {\n      if (!v || typeof v.transaction !== \"string\" || typeof v.dispute !== \"string\") continue;\n      const pairMatches = (v.transaction === g.a && v.dispute === g.b) || (v.transaction === g.b && v.dispute === g.a);\n      if (!pairMatches) continue;\n      const hasReplay = checks.some((c) => c && c.result === \"confirmed\" && c.issue === v.transaction && c.error === v.dispute);\n      if (!hasReplay) continue;\n      matched = v;\n      break;\n    }\n    if (!matched) continue;\n    out.push({\n      transaction: matched.transaction,\n      dispute: matched.dispute,\n      age: age,\n      authorization: matched.authorization,\n      origin: failure.provider\n    });\n  }\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 2360,
+        "inputTokens": 1277,
+        "outputTokens": 3288,
+        "elapsedMs": 14371,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "59ea14131a78625365c55bf37b0933716c16950fd30c7d2e6ff800d970de0d76",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "transaction": "A1684",
+            "dispute": "ZA16840",
+            "age": 1122,
+            "authorization": "RA1684",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A1513",
+            "dispute": "ZA15131",
+            "age": 1016,
+            "authorization": "RA1513",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A1342",
+            "dispute": "ZA13420",
+            "age": 896,
+            "authorization": "RA1342",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A1171",
+            "dispute": "ZA11711",
+            "age": 790,
+            "authorization": "RA1171",
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "transaction": "A1000",
+            "dispute": "ZA10000",
+            "age": 670,
+            "authorization": "RA1000",
+            "origin": "stripe"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "3f1e1397fbae8f21ea22d7b0c44e01e25b444389eb2ef58ad1633186ce706f97",
+    "text": "{\"count\":5,\"ids\":[\"ZA10000\",\"ZA11711\",\"ZA13420\",\"ZA15131\",\"ZA16840\"],\"total\":4494,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 336,
+      "inputTokens": 247,
+      "outputTokens": 381,
+      "elapsedMs": 1811,
+      "finish": "stop"
+    }
+  }
+}

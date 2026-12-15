@@ -1,0 +1,69 @@
+{
+  "arm": "js",
+  "id": "appeals",
+  "stage": "reuse",
+  "prior": "59ea14131a78625365c55bf37b0933716c16950fd30c7d2e6ff800d970de0d76",
+  "attempts": [],
+  "result": {
+    "digest": "59ea14131a78625365c55bf37b0933716c16950fd30c7d2e6ff800d970de0d76",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "transaction": "A2102",
+            "dispute": "ZA21021",
+            "age": 1111,
+            "authorization": "RA2102",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A1931",
+            "dispute": "ZA19310",
+            "age": 991,
+            "authorization": "RA1931",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A1760",
+            "dispute": "ZA17601",
+            "age": 885,
+            "authorization": "RA1760",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A1589",
+            "dispute": "ZA15890",
+            "age": 765,
+            "authorization": "RA1589",
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "transaction": "A2273",
+            "dispute": "ZA22730",
+            "age": 677,
+            "authorization": "RA2273",
+            "origin": "stripe"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "3b24212b5406672eec0b9f7a222e83b59b19d4b6d7f92bb699ea7266d21a6e4d",
+    "text": "{\"count\":5,\"ids\":[\"ZA15890\",\"ZA17601\",\"ZA19310\",\"ZA21021\",\"ZA22730\"],\"total\":4429,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 340,
+      "inputTokens": 246,
+      "outputTokens": 385,
+      "elapsedMs": 2505,
+      "finish": "stop"
+    }
+  }
+}

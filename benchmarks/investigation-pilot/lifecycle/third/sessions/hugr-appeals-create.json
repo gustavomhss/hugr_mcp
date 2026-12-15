@@ -1,0 +1,249 @@
+{
+  "arm": "hugr",
+  "id": "appeals",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "56e502f06519b8e279443caab734e162cad81fc96d22ac12ee24eb060f5d1121",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"pagerduty/related_incident_audit\",\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"pending[].reason\",\"op\":\"eq\",\"value\":\"conflict\"},{\"field\":\"pending[].ageSeconds\",\"op\":\"gt\",\"value\":450}]},{\"as\":\"s2\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\",\"checks[].error\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"s3\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\",\"verified[].dispute\"]},{\"as\":\"s4\",\"source\":\"stripe/webhook_delivery_lag_vs_edge\",\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true},{\"field\":\"recent.additionalFirstAttempts\",\"op\":\"gt\",\"value\":2}]},{\"as\":\"s5\",\"source\":\"payments.terminal_failure_share.v1\",\"require\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":0.15}]}],\"select\":{\"transaction\":\"s3.verified[].transaction\",\"dispute\":\"s3.verified[].dispute\",\"age\":\"s1.pending[].ageSeconds\",\"authorization\":\"s3.verified[].authorization\",\"origin\":\"s5.provider\"},\"output\":{\"pageSize\":4}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 2792,
+        "inputTokens": 1767,
+        "outputTokens": 3156,
+        "elapsedMs": 13997,
+        "finish": "stop"
+      },
+      "error": "{\"error\":\"explicit_key_required\",\"path\":\"from[0].on\",\"expected\":\"an on list for each joined array\",\"hint\":\"Declare an on list for every joined array source including the first. Each on lists only local field paths from that source. Positions match across sources. For one shared key each source lists exactly one local path.\"}"
+    },
+    {
+      "promptHash": "3e0b3d2ab6d9884bd394300274c061efa446e7d7c416b2fc4c011f438c0d583f",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"s1\",\"source\":\"pagerduty/related_incident_audit\",\"on\":[\"pending[].a\",\"pending[].b\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"pending[].reason\",\"op\":\"eq\",\"value\":\"conflict\"},{\"field\":\"pending[].ageSeconds\",\"op\":\"gt\",\"value\":450}]},{\"as\":\"s2\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\",\"checks[].error\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"s3\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\",\"verified[].dispute\"]},{\"as\":\"s4\",\"source\":\"stripe/webhook_delivery_lag_vs_edge\",\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true},{\"field\":\"recent.retryDelays\",\"op\":\"gt\",\"value\":2}]},{\"as\":\"s5\",\"source\":\"payments.terminal_failure_share.v1\",\"require\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":0.15}]}],\"select\":{\"transaction\":\"s3.verified[].transaction\",\"dispute\":\"s3.verified[].dispute\",\"age\":\"s1.pending[].ageSeconds\",\"authorization\":\"s3.verified[].authorization\",\"origin\":\"s5.provider\"},\"output\":{\"pageSize\":4}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1539,
+        "inputTokens": 2133,
+        "outputTokens": 1875,
+        "elapsedMs": 8609,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "0bd61fd540c0b981e2134721bd0da0109dcf368f9c8f9551c510f8cc246f46c3",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "transaction": "A1684",
+            "dispute": "ZA16840",
+            "age": 1122,
+            "authorization": "RA1684",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A1513",
+            "dispute": "ZA15131",
+            "age": 1016,
+            "authorization": "RA1513",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A1342",
+            "dispute": "ZA13420",
+            "age": 896,
+            "authorization": "RA1342",
+            "origin": "stripe"
+          },
+          {
+            "transaction": "A1171",
+            "dispute": "ZA11711",
+            "age": 790,
+            "authorization": "RA1171",
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "transaction": "A1000",
+            "dispute": "ZA10000",
+            "age": 670,
+            "authorization": "RA1000",
+            "origin": "stripe"
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "s4",
+          "s5"
+        ],
+        "digest": "0bd61fd540c0b981e2134721bd0da0109dcf368f9c8f9551c510f8cc246f46c3",
+        "status": "evaluated",
+        "providerReads": 0,
+        "matchedRows": 5,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "s1",
+            "source": "pagerduty/related_incident_audit",
+            "examined": 24,
+            "qualified": 12,
+            "sourceSha256": "c9e0ecc64a6cc2b7d3bd8a91711598f7f477b3f37f7ca6695d5ddeeed719de4f",
+            "resultSha256": "fe6cc70b083f7649a2464e618cf5c22da226023698e5d7c0b5253385efcaaecb",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s2",
+            "source": "sentry/replay_evidence_harvest",
+            "examined": 27,
+            "qualified": 24,
+            "sourceSha256": "259a9abbff5ad16c623b54545d262e680e754f102cabce6639a5f32bc03a4790",
+            "resultSha256": "6c762b426fae56e4dd219b920da81e80e3938cf3548577cbe3f453d9faa83df7",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s3",
+            "source": "stripe/transaction_dispute_evidence_chain",
+            "examined": 16,
+            "qualified": 16,
+            "sourceSha256": "2e2ff0ef1e36f8ae8e5d05a1b640f659361a620fbda486e7c6846a20629708f1",
+            "resultSha256": "ee9c69f9f053885f4ebcbac7375e4a7c34f0fa08f49c7bcead1726eb627f7de6",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s4",
+            "source": "stripe/webhook_delivery_lag_vs_edge",
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "abc44c1a228a4ab433f9b4f28b4f8d3d9f896aff4bfaa71880595269a214066c",
+            "resultSha256": "7f13441714466b92f07525397678204ed42550924380dd11f0f08466ccb6fb4c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "s5",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "stripe",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "5529d9213d4f8b8c581d6b8c6fa46442b4a68dae739bf8718344bd30f9054a88",
+            "resultSha256": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef8916ebc1b50d186808",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "transaction": "A1684",
+              "dispute": "ZA16840",
+              "age": 1122,
+              "authorization": "RA1684",
+              "origin": "stripe",
+              "trace": {
+                "s1": 2,
+                "s2": 12,
+                "s3": 8,
+                "s4": null,
+                "s5": null
+              }
+            },
+            {
+              "transaction": "A1513",
+              "dispute": "ZA15131",
+              "age": 1016,
+              "authorization": "RA1513",
+              "origin": "stripe",
+              "trace": {
+                "s1": 7,
+                "s2": 10,
+                "s3": 7,
+                "s4": null,
+                "s5": null
+              }
+            },
+            {
+              "transaction": "A1342",
+              "dispute": "ZA13420",
+              "age": 896,
+              "authorization": "RA1342",
+              "origin": "stripe",
+              "trace": {
+                "s1": 14,
+                "s2": 6,
+                "s3": 4,
+                "s4": null,
+                "s5": null
+              }
+            },
+            {
+              "transaction": "A1171",
+              "dispute": "ZA11711",
+              "age": 790,
+              "authorization": "RA1171",
+              "origin": "stripe",
+              "trace": {
+                "s1": 16,
+                "s2": 4,
+                "s3": 3,
+                "s4": null,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 5,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "transaction": "A1000",
+              "dispute": "ZA10000",
+              "age": 670,
+              "authorization": "RA1000",
+              "origin": "stripe",
+              "trace": {
+                "s1": 23,
+                "s2": 0,
+                "s3": 0,
+                "s4": null,
+                "s5": null
+              }
+            }
+          ],
+          "returned": 1,
+          "total": 5,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "3f1e1397fbae8f21ea22d7b0c44e01e25b444389eb2ef58ad1633186ce706f97",
+    "text": "{\"count\":5,\"ids\":[\"ZA10000\",\"ZA11711\",\"ZA13420\",\"ZA15131\",\"ZA16840\"],\"total\":4494,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 336,
+      "inputTokens": 247,
+      "outputTokens": 381,
+      "elapsedMs": 2928,
+      "finish": "stop"
+    }
+  }
+}

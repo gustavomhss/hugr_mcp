@@ -1,0 +1,82 @@
+{
+  "arm": "js",
+  "id": "backlog",
+  "stage": "provider",
+  "prior": "e3d9691aaf7ab39cf5bcbfc3a03e8f13bc8fa304f70562ca39168f902d768edd",
+  "attempts": [],
+  "result": {
+    "digest": "e3d9691aaf7ab39cf5bcbfc3a03e8f13bc8fa304f70562ca39168f902d768edd",
+    "provider": "github",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "queue": "A2349",
+            "artifact": "FA23490",
+            "bytes": 115,
+            "late": 161,
+            "balance": -16,
+            "origin": "github"
+          },
+          {
+            "queue": "A2349",
+            "artifact": "FA23491",
+            "bytes": 116,
+            "late": 161,
+            "balance": -16,
+            "origin": "github"
+          },
+          {
+            "queue": "A2691",
+            "artifact": "FA26910",
+            "bytes": 129,
+            "late": 171,
+            "balance": -17,
+            "origin": "github"
+          },
+          {
+            "queue": "A2691",
+            "artifact": "FA26911",
+            "bytes": 130,
+            "late": 171,
+            "balance": -17,
+            "origin": "github"
+          }
+        ],
+        [
+          {
+            "queue": "A3033",
+            "artifact": "FA30330",
+            "bytes": 143,
+            "late": 181,
+            "balance": -18,
+            "origin": "github"
+          },
+          {
+            "queue": "A3375",
+            "artifact": "FA33750",
+            "bytes": 157,
+            "late": 191,
+            "balance": -19,
+            "origin": "github"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "673e1af877dc877381aeb75456ff5a8b27e998b8da516ac6a020f9a2fc67b4ad",
+    "text": "{\"count\":6,\"ids\":[\"A2349\",\"A2691\",\"A3033\",\"A3375\"],\"total\":704,\"decision\":\"review\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 329,
+      "inputTokens": 282,
+      "outputTokens": 369,
+      "elapsedMs": 2294,
+      "finish": "stop"
+    }
+  }
+}

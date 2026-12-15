@@ -268,7 +268,7 @@ export function savedLibrary(config,plans,options={}) {
   return librarySession(config,plans,options,'compose');
 }
 
-function librarySession({host,reads,deps,expectedOutput,expectedComparisons},plans,{completion=true,review=false,verifySelection=review},operation) {
+function librarySession({host,reads,deps,expectedOutput,expectedComparisons,userIntent},plans,{completion=true,review=false,verifySelection=review},operation) {
   const {tools,add}=registry();
   const available=new Map();
   for(const plan of plans) {
@@ -306,13 +306,18 @@ function librarySession({host,reads,deps,expectedOutput,expectedComparisons},pla
           blocked.issues=[{reason:'output_contract_changed'}];
           return structuredClone(blocked);
         }
-        const prepared=preparePilot(host,saved,reads,deps);
+        const prepared=preparePilot(host,saved,reads,userIntent===undefined?deps:{...deps,semanticReview:true});
         if(!prepared.plan.ready) {
           const {issues=[],missing=[]}=prepared.plan;
           blocked.issues=issues.map(({source,reason})=>({source,reason}));
           for(const source of missing) if(!issues.some(issue=>issue.source===source))
             blocked.issues.push({source,reason:'missing_source'});
           if(!blocked.issues.length) blocked.issues.push({reason:'read_budget_required'});
+          return structuredClone(blocked);
+        }
+        const semantic=userIntent===undefined?undefined:semanticReview(prepared.save(),userIntent);
+        if(semantic?.blocked){
+          blocked={error:'intent_mismatch',digest,terminal:true,semantic};
           return structuredClone(blocked);
         }
         for(const checks of [expectedComparisons,verifySelection?expect:undefined]){
@@ -327,7 +332,7 @@ function librarySession({host,reads,deps,expectedOutput,expectedComparisons},pla
         }
         accepted={saved,session:pagedSession(prepared.open(),saved,{completion})};
         blocked=undefined;
-        return {opened:true,digest};
+        return {opened:true,digest,...semantic?{semantic}:{}};
       } catch {
         blocked.issues=[{reason:'invalid_plan_or_scope'}];
         return structuredClone(blocked);

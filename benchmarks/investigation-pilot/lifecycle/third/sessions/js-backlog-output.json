@@ -1,0 +1,117 @@
+{
+  "arm": "js",
+  "id": "backlog",
+  "stage": "output",
+  "prior": "e3d9691aaf7ab39cf5bcbfc3a03e8f13bc8fa304f70562ca39168f902d768edd",
+  "attempts": [
+    {
+      "promptHash": "dfac3cc4f689b270fa69bcb59f474318e27306e8be4a8e648586f0e437d71e25",
+      "text": "(data) => {\n  const lambda = data[\"aws-lambda/event_source_triage\"];\n  const edge = data[\"vercel/edge_config_investigation\"];\n  const artifacts = data[\"vercel/artifact_storage_audit\"];\n  const pager = data[\"pagerduty/escalation_resolver\"];\n  const cloudflare = data[\"cloudflare/platform_incident_triage\"];\n  const release = data[\"release.success_report.v1\"];\n  if (!lambda || !edge || !artifacts || !pager || !cloudflare || !release) return null;\n  if (edge.complete !== true || artifacts.complete !== true) return null;\n  if (pager.coverage !== \"complete\") return null;\n  if (cloudflare.residual !== 0) return null;\n  if (!(typeof cloudflare.growth === \"number\" && cloudflare.growth > 100)) return [];\n  if (!(typeof release.afterCount === \"number\" && release.afterCount >= 1)) return [];\n  const changedKeys = new Set();\n  for (const r of (edge.rows || [])) {\n    if (r && r.state === \"changed\" && typeof r.key === \"string\") changedKeys.add(r.key);\n  }\n  const transferById = new Map();\n  for (const t of (pager.transfers || [])) {\n    if (!t || t.state !== \"acknowledged\") continue;\n    if (typeof t.transfer !== \"string\") continue;\n    if (typeof t.acknowledgedAt !== \"number\") continue;\n    let late = t.lateSeconds;\n    if (typeof late !== \"number\") {\n      if (typeof t.requestedAt === \"number\" && typeof pager.deadlineMinutes === \"number\") {\n        late = Math.max(0, t.acknowledgedAt - t.requestedAt - pager.deadlineMinutes * 60);\n      } else {\n        continue;\n      }\n    }\n    if (!(late > 110)) continue;\n    const prev = transferById.get(t.transfer);\n    if (prev === undefined || late > prev.late) {\n      transferById.set(t.transfer, { late: late, ack: t.acknowledgedAt });\n    }\n  }\n  const qualifying = new Map();\n  for (const r of (lambda.rows || [])) {\n    if (!r || typeof r.id !== \"string\") continue;\n    if (r.beforeResidual !== 0) continue;\n    if (r.boundaryDifference !== 0) continue;\n    if (!(typeof r.afterResidual === \"number\" && r.afterResidual < -8)) continue;\n    if (!changedKeys.has(r.id)) continue;\n    if (!transferById.has(r.id)) continue;\n    qualifying.set(r.id, r.afterResidual);\n  }\n  if (qualifying.size === 0) return [];\n  const out = [];\n  const seen = new Set();\n  for (const a of (artifacts.rows || [])) {\n    if (!a || typeof a.label !== \"string\" || typeof a.key !== \"string\") continue;\n    if (!qualifying.has(a.label)) continue;\n    if (a.state !== \"changed\") continue;\n    if (typeof a.beforeBytes !== \"number\" || typeof a.afterBytes !== \"number\") continue;\n    let bytes = a.delta;\n    if (typeof bytes !== \"number\") bytes = a.afterBytes - a.beforeBytes;\n    if (!(bytes > 64)) continue;\n    const tr = transferById.get(a.label);\n    const row = { queue: a.label, artifact: a.key, bytes: bytes, late: tr.late, balance: qualifying.get(a.label), origin: release.provider, ack: tr.ack, previous: a.beforeBytes, growth: cloudflare.growth };\n    const k = JSON.stringify(row);\n    if (seen.has(k)) continue;\n    seen.add(k);\n    out.push(row);\n    if (out.length > 10) return null;\n  }\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1061,
+        "inputTokens": 2577,
+        "outputTokens": 1948,
+        "elapsedMs": 7061,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "49fe77d4f5a08b944b4787161d164265ce571340c28562350c9c46ea4a02d3c3",
+    "provider": "github",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "queue": "A3527",
+            "artifact": "FA35270",
+            "bytes": 153,
+            "late": 118,
+            "balance": -15,
+            "origin": "github",
+            "ack": 1699998818,
+            "previous": 300,
+            "growth": 105
+          },
+          {
+            "queue": "A3527",
+            "artifact": "FA35271",
+            "bytes": 154,
+            "late": 118,
+            "balance": -15,
+            "origin": "github",
+            "ack": 1699998818,
+            "previous": 300,
+            "growth": 105
+          }
+        ],
+        [
+          {
+            "queue": "A3869",
+            "artifact": "FA38690",
+            "bytes": 78,
+            "late": 128,
+            "balance": -16,
+            "origin": "github",
+            "ack": 1699998828,
+            "previous": 300,
+            "growth": 105
+          },
+          {
+            "queue": "A3869",
+            "artifact": "FA38691",
+            "bytes": 79,
+            "late": 128,
+            "balance": -16,
+            "origin": "github",
+            "ack": 1699998828,
+            "previous": 300,
+            "growth": 105
+          }
+        ],
+        [
+          {
+            "queue": "A4211",
+            "artifact": "FA42110",
+            "bytes": 92,
+            "late": 138,
+            "balance": -17,
+            "origin": "github",
+            "ack": 1699998838,
+            "previous": 300,
+            "growth": 105
+          },
+          {
+            "queue": "A4553",
+            "artifact": "FA45530",
+            "bytes": 106,
+            "late": 148,
+            "balance": -18,
+            "origin": "github",
+            "ack": 1699998848,
+            "previous": 300,
+            "growth": 105
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "d439493db4c0e9b81ee727458835fe5f7c94de7fa24f0a302399c28f8c671ea7",
+    "text": "{\"count\":6,\"ids\":[\"A3527\",\"A3869\",\"A4211\",\"A4553\"],\"total\":532,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 311,
+      "inputTokens": 373,
+      "outputTokens": 351,
+      "elapsedMs": 2386,
+      "finish": "stop"
+    }
+  }
+}
