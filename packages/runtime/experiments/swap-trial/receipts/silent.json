@@ -1,0 +1,26 @@
+{
+  "scenario": "obs-0-one-0",
+  "pin": "70fd55d0553fa83f0641843f7a8a11f62d325dbc8df7e1c964d71768b8b00340",
+  "expected": {
+    "id": "A",
+    "decision": "DENIED",
+    "masters": [
+      "V.2-Q.m"
+    ],
+    "evidence": [
+      "V.2-Q.B"
+    ]
+  },
+  "observed": {
+    "id": "A",
+    "decision": "CLEAR",
+    "masters": [
+      "V.2-Q.m"
+    ],
+    "evidence": [
+      "V.2-Q.P",
+      "V.2-Q.b",
+      "V.2-Q.c"
+    ]
+  }
+}

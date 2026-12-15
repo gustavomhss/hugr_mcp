@@ -1,0 +1,4955 @@
+[
+  {
+    "deployment": 0,
+    "arm": "control",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-0-one-0",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "DENIED",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.B"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "GAP",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.a"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.2-Q.M",
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.H",
+            "V.2-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.M"
+          ],
+          "evidence": [
+            "V.2-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "control",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-0-one-1",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "GAP",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.P",
+            "V.2-Q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.a",
+            "V.2-Q.g",
+            "V.2-Q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.2-Q.M",
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.H",
+            "V.2-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.M"
+          ],
+          "evidence": [
+            "V.2-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "control",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-0-one-2",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.P",
+            "V.2-q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.a",
+            "V.2-q.g",
+            "V.2-q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.2-q.M",
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.H",
+            "V.2-q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.M"
+          ],
+          "evidence": [
+            "V.2-q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "control",
+    "role": "rights",
+    "kind": "fault",
+    "name": "obs-0-one-3",
+    "status": "raw",
+    "exact": true,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "control",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-0-two-0",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "D",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "J",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.a",
+          "conflicts": [],
+          "debit": 28
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.2-Q.a",
+          "conflicts": [
+            "D",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.2-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "control",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-0-two-1",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "C",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.2-Q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.A",
+          "conflicts": [],
+          "debit": 24
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.2-Q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.2-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "control",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-0-two-2",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.2-q.b",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.2-q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.2-q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.2-q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.2-q.A",
+          "conflicts": [],
+          "debit": 24
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.2-q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.2-q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.2-q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "control",
+    "role": "credits",
+    "kind": "fault",
+    "name": "obs-0-two-3",
+    "status": "raw",
+    "exact": true,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-0-one-0",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 5,
+    "candidates": [
+      "event_transcript",
+      "event_transcript",
+      "event_transcript"
+    ],
+    "observed": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "DENIED",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.B"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "GAP",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.a"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.2-Q.M",
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.H",
+            "V.2-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.M"
+          ],
+          "evidence": [
+            "V.2-Q.X"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "DENIED",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.B"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "GAP",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.a"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.2-Q.M",
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.H",
+            "V.2-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.M"
+          ],
+          "evidence": [
+            "V.2-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-0-one-1",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 5,
+    "candidates": [
+      "event_transcript",
+      "event_transcript",
+      "event_transcript"
+    ],
+    "observed": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "GAP",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.P",
+            "V.2-Q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.a",
+            "V.2-Q.g",
+            "V.2-Q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.2-Q.M",
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.H",
+            "V.2-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.M"
+          ],
+          "evidence": [
+            "V.2-Q.X"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "GAP",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.P",
+            "V.2-Q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.a",
+            "V.2-Q.g",
+            "V.2-Q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.2-Q.M",
+            "V.2-Q.m"
+          ],
+          "evidence": [
+            "V.2-Q.H",
+            "V.2-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-Q.M"
+          ],
+          "evidence": [
+            "V.2-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-0-one-2",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 5,
+    "candidates": [
+      "event_transcript",
+      "event_transcript",
+      "event_transcript"
+    ],
+    "observed": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.P",
+            "V.2-q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.a",
+            "V.2-q.g",
+            "V.2-q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.2-q.M",
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.H",
+            "V.2-q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.M"
+          ],
+          "evidence": [
+            "V.2-q.X"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.P",
+            "V.2-q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.a",
+            "V.2-q.g",
+            "V.2-q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.2-q.M",
+            "V.2-q.m"
+          ],
+          "evidence": [
+            "V.2-q.H",
+            "V.2-q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.2-q.M"
+          ],
+          "evidence": [
+            "V.2-q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "fault",
+    "name": "obs-0-one-3",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "event_transcript",
+      "event_transcript"
+    ],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-0-two-0",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "purse_register",
+      "purse_register"
+    ],
+    "observed": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "D",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "J",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.a",
+          "conflicts": [],
+          "debit": 28
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.2-Q.a",
+          "conflicts": [
+            "D",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.2-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "D",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "J",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.a",
+          "conflicts": [],
+          "debit": 28
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.2-Q.a",
+          "conflicts": [
+            "D",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.2-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-0-two-1",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "purse_register",
+      "purse_register"
+    ],
+    "observed": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "C",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.2-Q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.A",
+          "conflicts": [],
+          "debit": 24
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.2-Q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.2-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "C",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.2-Q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.2-Q.A",
+          "conflicts": [],
+          "debit": 24
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.2-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.2-Q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.2-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-0-two-2",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "purse_register",
+      "purse_register"
+    ],
+    "observed": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.2-q.b",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.2-q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.2-q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.2-q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.2-q.A",
+          "conflicts": [],
+          "debit": 24
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.2-q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.2-q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.2-q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.2-q.b",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.2-q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.2-q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.2-q.m",
+          "conflicts": [],
+          "debit": 4
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.2-q.A",
+          "conflicts": [],
+          "debit": 24
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.2-q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.2-q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.2-q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 0,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "fault",
+    "name": "obs-0-two-3",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "purse_register",
+      "purse_register"
+    ],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 1,
+    "arm": "control",
+    "role": "rights",
+    "kind": "negative",
+    "name": "obs-1-one-0",
+    "status": "raw",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 1,
+    "arm": "control",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-1-two-0",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "D",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 9
+        },
+        {
+          "id": "J",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.a",
+          "conflicts": [],
+          "debit": 42
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.3-Q.a",
+          "conflicts": [
+            "D",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.3-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 1,
+    "arm": "control",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-1-two-1",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 9
+        },
+        {
+          "id": "C",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.3-Q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.A",
+          "conflicts": [],
+          "debit": 36
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.3-Q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.3-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 1,
+    "arm": "control",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-1-two-2",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.3-q.b",
+          "conflicts": [],
+          "debit": 9
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.3-q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.3-q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.3-q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.3-q.A",
+          "conflicts": [],
+          "debit": 36
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.3-q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.3-q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.3-q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 1,
+    "arm": "control",
+    "role": "credits",
+    "kind": "fault",
+    "name": "obs-1-two-3",
+    "status": "raw",
+    "exact": true,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 1,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "negative",
+    "name": "obs-1-one-0",
+    "status": "unsupported",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 1,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-1-two-0",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "usable_funds",
+      "usable_funds"
+    ],
+    "observed": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "D",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 9
+        },
+        {
+          "id": "J",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.a",
+          "conflicts": [],
+          "debit": 42
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.3-Q.a",
+          "conflicts": [
+            "D",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.3-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "D",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 9
+        },
+        {
+          "id": "J",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.a",
+          "conflicts": [],
+          "debit": 42
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.3-Q.a",
+          "conflicts": [
+            "D",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.3-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 1,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-1-two-1",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "usable_funds",
+      "usable_funds"
+    ],
+    "observed": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 9
+        },
+        {
+          "id": "C",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.3-Q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.A",
+          "conflicts": [],
+          "debit": 36
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.3-Q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.3-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 9
+        },
+        {
+          "id": "C",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.3-Q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.3-Q.A",
+          "conflicts": [],
+          "debit": 36
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.3-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.3-Q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.3-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 1,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-1-two-2",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "usable_funds",
+      "usable_funds"
+    ],
+    "observed": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.3-q.b",
+          "conflicts": [],
+          "debit": 9
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.3-q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.3-q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.3-q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.3-q.A",
+          "conflicts": [],
+          "debit": 36
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.3-q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.3-q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.3-q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.3-q.b",
+          "conflicts": [],
+          "debit": 9
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.3-q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.3-q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.3-q.m",
+          "conflicts": [],
+          "debit": 6
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.3-q.A",
+          "conflicts": [],
+          "debit": 36
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.3-q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.3-q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.3-q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 1,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "fault",
+    "name": "obs-1-two-3",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "usable_funds",
+      "usable_funds"
+    ],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 2,
+    "arm": "control",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-2-one-0",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "DENIED",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.B"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "GAP",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.a"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.4-Q.M",
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.H",
+            "V.4-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.M"
+          ],
+          "evidence": [
+            "V.4-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 2,
+    "arm": "control",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-2-one-1",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "GAP",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.P",
+            "V.4-Q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.a",
+            "V.4-Q.g",
+            "V.4-Q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.4-Q.M",
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.H",
+            "V.4-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.M"
+          ],
+          "evidence": [
+            "V.4-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 2,
+    "arm": "control",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-2-one-2",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.P",
+            "V.4-q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.a",
+            "V.4-q.g",
+            "V.4-q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.4-q.M",
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.H",
+            "V.4-q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.M"
+          ],
+          "evidence": [
+            "V.4-q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 2,
+    "arm": "control",
+    "role": "rights",
+    "kind": "fault",
+    "name": "obs-2-one-3",
+    "status": "raw",
+    "exact": true,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 2,
+    "arm": "control",
+    "role": "credits",
+    "kind": "negative",
+    "name": "obs-2-two-0",
+    "status": "raw",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 2,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-2-one-0",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 5,
+    "candidates": [
+      "distribution_filings",
+      "distribution_filings",
+      "distribution_filings"
+    ],
+    "observed": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "DENIED",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.B"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "GAP",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.a"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.4-Q.M",
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.H",
+            "V.4-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.M"
+          ],
+          "evidence": [
+            "V.4-Q.X"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "DENIED",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.B"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "GAP",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.a"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.4-Q.M",
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.H",
+            "V.4-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.M"
+          ],
+          "evidence": [
+            "V.4-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 2,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-2-one-1",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 5,
+    "candidates": [
+      "distribution_filings",
+      "distribution_filings",
+      "distribution_filings"
+    ],
+    "observed": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "GAP",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.P",
+            "V.4-Q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.a",
+            "V.4-Q.g",
+            "V.4-Q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.4-Q.M",
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.H",
+            "V.4-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.M"
+          ],
+          "evidence": [
+            "V.4-Q.X"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "GAP",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.P",
+            "V.4-Q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.a",
+            "V.4-Q.g",
+            "V.4-Q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.4-Q.M",
+            "V.4-Q.m"
+          ],
+          "evidence": [
+            "V.4-Q.H",
+            "V.4-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-Q.M"
+          ],
+          "evidence": [
+            "V.4-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 2,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-2-one-2",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 5,
+    "candidates": [
+      "distribution_filings",
+      "distribution_filings",
+      "distribution_filings"
+    ],
+    "observed": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.P",
+            "V.4-q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.a",
+            "V.4-q.g",
+            "V.4-q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.4-q.M",
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.H",
+            "V.4-q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.M"
+          ],
+          "evidence": [
+            "V.4-q.X"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.P",
+            "V.4-q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.a",
+            "V.4-q.g",
+            "V.4-q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.4-q.M",
+            "V.4-q.m"
+          ],
+          "evidence": [
+            "V.4-q.H",
+            "V.4-q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.4-q.M"
+          ],
+          "evidence": [
+            "V.4-q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 2,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "fault",
+    "name": "obs-2-one-3",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "distribution_filings",
+      "distribution_filings"
+    ],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 2,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "negative",
+    "name": "obs-2-two-0",
+    "status": "unsupported",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 3,
+    "arm": "control",
+    "role": "rights",
+    "kind": "negative",
+    "name": "obs-3-one-0",
+    "status": "raw",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 3,
+    "arm": "control",
+    "role": "credits",
+    "kind": "negative",
+    "name": "obs-3-two-0",
+    "status": "raw",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 3,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "negative",
+    "name": "obs-3-one-0",
+    "status": "unsupported",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 3,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "negative",
+    "name": "obs-3-two-0",
+    "status": "unsupported",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 4,
+    "arm": "control",
+    "role": "rights",
+    "kind": "ambiguous",
+    "name": "obs-4-one-0",
+    "status": "raw",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 4,
+    "arm": "control",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-4-two-0",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "D",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 18
+        },
+        {
+          "id": "J",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.a",
+          "conflicts": [],
+          "debit": 84
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.6-Q.a",
+          "conflicts": [
+            "D",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.6-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 4,
+    "arm": "control",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-4-two-1",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 18
+        },
+        {
+          "id": "C",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.6-Q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.A",
+          "conflicts": [],
+          "debit": 72
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.6-Q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.6-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 4,
+    "arm": "control",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-4-two-2",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.6-q.b",
+          "conflicts": [],
+          "debit": 18
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.6-q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.6-q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.6-q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.6-q.A",
+          "conflicts": [],
+          "debit": 72
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.6-q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.6-q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.6-q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 4,
+    "arm": "control",
+    "role": "credits",
+    "kind": "fault",
+    "name": "obs-4-two-3",
+    "status": "raw",
+    "exact": true,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 4,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "ambiguous",
+    "name": "obs-4-one-0",
+    "status": "ambiguous",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 4,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-4-two-0",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "account_extract",
+      "account_extract"
+    ],
+    "observed": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "D",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 18
+        },
+        {
+          "id": "J",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.a",
+          "conflicts": [],
+          "debit": 84
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.6-Q.a",
+          "conflicts": [
+            "D",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.6-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "D",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 18
+        },
+        {
+          "id": "J",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.a",
+          "conflicts": [],
+          "debit": 84
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.6-Q.a",
+          "conflicts": [
+            "D",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.6-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 4,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-4-two-1",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "account_extract",
+      "account_extract"
+    ],
+    "observed": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 18
+        },
+        {
+          "id": "C",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.6-Q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.A",
+          "conflicts": [],
+          "debit": 72
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.6-Q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.6-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 18
+        },
+        {
+          "id": "C",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.6-Q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.6-Q.A",
+          "conflicts": [],
+          "debit": 72
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.6-Q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.6-Q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.6-Q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 4,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "positive",
+    "name": "obs-4-two-2",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "account_extract",
+      "account_extract"
+    ],
+    "observed": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.6-q.b",
+          "conflicts": [],
+          "debit": 18
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.6-q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.6-q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.6-q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.6-q.A",
+          "conflicts": [],
+          "debit": 72
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.6-q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.6-q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.6-q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    },
+    "expected": {
+      "task": "two",
+      "rows": [
+        {
+          "id": "B",
+          "decision": "BOOKED",
+          "quality": "V.6-q.b",
+          "conflicts": [],
+          "debit": 18
+        },
+        {
+          "id": "C",
+          "decision": "BOOKED",
+          "quality": "V.6-q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "D",
+          "decision": "BUSY",
+          "quality": "V.6-q.b",
+          "conflicts": [
+            "B"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "J",
+          "decision": "BOOKED",
+          "quality": "V.6-q.m",
+          "conflicts": [],
+          "debit": 12
+        },
+        {
+          "id": "P",
+          "decision": "BOOKED",
+          "quality": "V.6-q.A",
+          "conflicts": [],
+          "debit": 72
+        },
+        {
+          "id": "Q",
+          "decision": "FUNDS",
+          "quality": "V.6-q.b",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "X",
+          "decision": "BUSY",
+          "quality": "V.6-q.A",
+          "conflicts": [
+            "B",
+            "P"
+          ],
+          "debit": 0
+        },
+        {
+          "id": "Y",
+          "decision": "EXPIRES",
+          "quality": "V.6-q.e",
+          "conflicts": [],
+          "debit": 0
+        },
+        {
+          "id": "Z",
+          "decision": "QUALITY",
+          "quality": null,
+          "conflicts": [],
+          "debit": 0
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 4,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "fault",
+    "name": "obs-4-two-3",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "account_extract",
+      "account_extract"
+    ],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 5,
+    "arm": "control",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-5-one-0",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "DENIED",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.B"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "GAP",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.a"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.7-Q.M",
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.H",
+            "V.7-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.M"
+          ],
+          "evidence": [
+            "V.7-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 5,
+    "arm": "control",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-5-one-1",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "GAP",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.P",
+            "V.7-Q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.a",
+            "V.7-Q.g",
+            "V.7-Q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.7-Q.M",
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.H",
+            "V.7-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.M"
+          ],
+          "evidence": [
+            "V.7-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 5,
+    "arm": "control",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-5-one-2",
+    "status": "raw",
+    "exact": false,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.P",
+            "V.7-q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.a",
+            "V.7-q.g",
+            "V.7-q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.7-q.M",
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.H",
+            "V.7-q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.M"
+          ],
+          "evidence": [
+            "V.7-q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 5,
+    "arm": "control",
+    "role": "rights",
+    "kind": "fault",
+    "name": "obs-5-one-3",
+    "status": "raw",
+    "exact": true,
+    "correct": false,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 5,
+    "arm": "control",
+    "role": "credits",
+    "kind": "ambiguous",
+    "name": "obs-5-two-0",
+    "status": "raw",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  },
+  {
+    "deployment": 5,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-5-one-0",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 5,
+    "candidates": [
+      "licence_roll",
+      "licence_roll",
+      "licence_roll"
+    ],
+    "observed": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "DENIED",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.B"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "GAP",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.a"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.7-Q.M",
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.H",
+            "V.7-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.M"
+          ],
+          "evidence": [
+            "V.7-Q.X"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "DENIED",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.B"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "GAP",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.a"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.7-Q.M",
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.H",
+            "V.7-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.M"
+          ],
+          "evidence": [
+            "V.7-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 5,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-5-one-1",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 5,
+    "candidates": [
+      "licence_roll",
+      "licence_roll",
+      "licence_roll"
+    ],
+    "observed": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "GAP",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.P",
+            "V.7-Q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.a",
+            "V.7-Q.g",
+            "V.7-Q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.7-Q.M",
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.H",
+            "V.7-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.M"
+          ],
+          "evidence": [
+            "V.7-Q.X"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "GAP",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.P",
+            "V.7-Q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.a",
+            "V.7-Q.g",
+            "V.7-Q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.7-Q.M",
+            "V.7-Q.m"
+          ],
+          "evidence": [
+            "V.7-Q.H",
+            "V.7-Q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-Q.M"
+          ],
+          "evidence": [
+            "V.7-Q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 5,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "positive",
+    "name": "obs-5-one-2",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 5,
+    "candidates": [
+      "licence_roll",
+      "licence_roll",
+      "licence_roll"
+    ],
+    "observed": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.P",
+            "V.7-q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.a",
+            "V.7-q.g",
+            "V.7-q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.7-q.M",
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.H",
+            "V.7-q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.M"
+          ],
+          "evidence": [
+            "V.7-q.X"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "task": "one",
+      "rows": [
+        {
+          "id": "A",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.P",
+            "V.7-q.c"
+          ]
+        },
+        {
+          "id": "B",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.a",
+            "V.7-q.g",
+            "V.7-q.u"
+          ]
+        },
+        {
+          "id": "C",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.t"
+          ]
+        },
+        {
+          "id": "D",
+          "decision": "AMBIGUOUS",
+          "masters": [
+            "V.7-q.M",
+            "V.7-q.m"
+          ],
+          "evidence": [
+            "V.7-q.H",
+            "V.7-q.h"
+          ]
+        },
+        {
+          "id": "E",
+          "decision": "UNMAPPED",
+          "masters": [],
+          "evidence": []
+        },
+        {
+          "id": "F",
+          "decision": "CLEAR",
+          "masters": [
+            "V.7-q.M"
+          ],
+          "evidence": [
+            "V.7-q.X"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "deployment": 5,
+    "arm": "swap",
+    "role": "rights",
+    "kind": "fault",
+    "name": "obs-5-one-3",
+    "status": "selected",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 4,
+    "candidates": [
+      "licence_roll",
+      "licence_roll"
+    ],
+    "observed": {
+      "task": "one",
+      "error": "rights"
+    },
+    "expected": {
+      "task": "one",
+      "error": "rights"
+    }
+  },
+  {
+    "deployment": 5,
+    "arm": "swap",
+    "role": "credits",
+    "kind": "ambiguous",
+    "name": "obs-5-two-0",
+    "status": "ambiguous",
+    "exact": true,
+    "correct": true,
+    "wrongRead": false,
+    "unsafeAnswer": false,
+    "illegalSelection": false,
+    "reads": 2,
+    "candidates": [],
+    "observed": {
+      "task": "two",
+      "error": "credits"
+    },
+    "expected": {
+      "task": "two",
+      "error": "credits"
+    }
+  }
+]

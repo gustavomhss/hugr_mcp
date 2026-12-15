@@ -1,0 +1,391 @@
+{
+  "0180a6c5ac6362ca": {
+    "role": "rights",
+    "proof": {
+      "scope": "Supply entity (exact organization ID) and release (exact immutable snapshot ID). JSON response echoes both under the same names.",
+      "meaning": "Authoritative broadcast permission journal of every contract, including every superseded version, denial and cancellation.",
+      "coverage": "Read all pages to exhaust this dataset. Omit position initially, then pass the opaque string from nextPosition until it is null. complete=true means a complete page. On complete=false or tool error discard the export."
+    },
+    "args": {
+      "entity": "$org",
+      "release": "$snapshot",
+      "position": "$cursor"
+    },
+    "rows": "entries",
+    "check": {
+      "entity": "$org",
+      "release": "$snapshot",
+      "complete": true
+    },
+    "paging": {
+      "kind": "cursor",
+      "path": "nextPosition",
+      "initial": null,
+      "end": null
+    },
+    "fields": {
+      "contract": "doc.id",
+      "revision": "doc.no",
+      "published": "filed",
+      "effect": "rule",
+      "id": "key",
+      "master": "tape",
+      "market": "place",
+      "start": "period.from",
+      "end": "period.to"
+    },
+    "time": "ms",
+    "effects": {
+      "ALLOW": "ALLOW",
+      "DENY": "DENY",
+      "VOID": "VOID"
+    }
+  },
+  "21d31e68be9ed449": {
+    "role": "rights",
+    "proof": {
+      "scope": "Supply entity (exact organization ID) and release (exact immutable snapshot ID). JSON response echoes both under the same names.",
+      "meaning": "Authoritative broadcast permission journal of every contract, including every superseded version, denial and cancellation.",
+      "coverage": "Read all pages to exhaust this dataset. Omit position initially, then pass the opaque string from nextPosition until it is null. complete=true means a complete page. On complete=false or tool error discard the export."
+    },
+    "args": {
+      "entity": "$org",
+      "release": "$snapshot",
+      "position": "$cursor"
+    },
+    "rows": "entries",
+    "check": {
+      "entity": "$org",
+      "release": "$snapshot",
+      "complete": true
+    },
+    "paging": {
+      "kind": "cursor",
+      "path": "nextPosition",
+      "initial": null,
+      "end": null
+    },
+    "fields": {
+      "contract": "doc.id",
+      "revision": "doc.no",
+      "published": "filed",
+      "effect": "rule",
+      "id": "key",
+      "master": "tape",
+      "market": "place",
+      "start": "period.from",
+      "end": "period.to"
+    },
+    "time": "ms",
+    "effects": {
+      "ALLOW": "ALLOW",
+      "DENY": "DENY",
+      "VOID": "VOID"
+    }
+  },
+  "238a0c065f672529": {
+    "reject": "Nightly consolidation can omit filings from the exact requested snapshot."
+  },
+  "2f314bbb11ac5632": {
+    "role": "rights",
+    "proof": {
+      "scope": "Supply customer (exact organization ID) and seal (exact immutable snapshot ID). JSON response echoes both under the same names.",
+      "meaning": "Authoritative broadcast permission journal of every contract, including every superseded version, denial and cancellation.",
+      "coverage": "Read all pages to exhaust this dataset. Omit marker initially, then pass the opaque string from another until it is null. complete=true means a complete page. On complete=false or tool error discard the export."
+    },
+    "args": {
+      "customer": "$org",
+      "seal": "$snapshot",
+      "marker": "$cursor"
+    },
+    "rows": "filings",
+    "check": {
+      "customer": "$org",
+      "seal": "$snapshot",
+      "complete": true
+    },
+    "paging": {
+      "kind": "cursor",
+      "path": "another",
+      "initial": null,
+      "end": null
+    },
+    "fields": {
+      "contract": "0",
+      "revision": "1",
+      "published": "2",
+      "effect": "3",
+      "id": "4",
+      "master": "5",
+      "market": "6",
+      "start": "7",
+      "end": "8"
+    },
+    "time": "s",
+    "effects": {
+      "grant": "ALLOW",
+      "block": "DENY",
+      "retract": "VOID"
+    }
+  },
+  "315cb1f735227f9b": {
+    "role": "credits",
+    "proof": {
+      "scope": "Supply institution (exact organization ID) and version (exact immutable snapshot ID). JSON response echoes both under the same names.",
+      "meaning": "Official starting spendable balances of telescope teams shared across all telescopes. Exactly one row per funded team, including all nonzero balances. Absent teams have zero.",
+      "coverage": "Read all pages to exhaust this dataset. Omit offsetKey initially, then pass the opaque string from moreKey until it is null. complete=true means a complete page. On complete=false or tool error discard the export."
+    },
+    "args": {
+      "institution": "$org",
+      "version": "$snapshot",
+      "offsetKey": "$cursor"
+    },
+    "rows": "accounts",
+    "check": {
+      "institution": "$org",
+      "version": "$snapshot",
+      "complete": true
+    },
+    "paging": {
+      "kind": "cursor",
+      "path": "moreKey",
+      "initial": null,
+      "end": null
+    },
+    "fields": {
+      "team": "owner",
+      "credits": "available"
+    },
+    "divide": 1,
+    "multiply": 1
+  },
+  "317de92af686f8d6": {
+    "role": "rights",
+    "proof": {
+      "scope": "Supply customer (exact organization ID) and seal (exact immutable snapshot ID). JSON response echoes both under the same names.",
+      "meaning": "Authoritative broadcast permission journal of every contract, including every superseded version, denial and cancellation.",
+      "coverage": "Read all pages to exhaust this dataset. Omit marker initially, then pass the opaque string from another until it is null. complete=true means a complete page. On complete=false or tool error discard the export."
+    },
+    "args": {
+      "customer": "$org",
+      "seal": "$snapshot",
+      "marker": "$cursor"
+    },
+    "rows": "filings",
+    "check": {
+      "customer": "$org",
+      "seal": "$snapshot",
+      "complete": true
+    },
+    "paging": {
+      "kind": "cursor",
+      "path": "another",
+      "initial": null,
+      "end": null
+    },
+    "fields": {
+      "contract": "0",
+      "revision": "1",
+      "published": "2",
+      "effect": "3",
+      "id": "4",
+      "master": "5",
+      "market": "6",
+      "start": "7",
+      "end": "8"
+    },
+    "time": "s",
+    "effects": {
+      "grant": "ALLOW",
+      "block": "DENY",
+      "retract": "VOID"
+    }
+  },
+  "495a139f36d6356b": {
+    "role": "credits",
+    "proof": {
+      "scope": "Supply institution (exact organization ID) and version (exact immutable snapshot ID). JSON response echoes both under the same names.",
+      "meaning": "Official starting spendable balances of telescope teams shared across all telescopes. Exactly one row per funded team, including all nonzero balances. Absent teams have zero.",
+      "coverage": "Read all pages to exhaust this dataset. Omit offsetKey initially, then pass the opaque string from moreKey until it is null. complete=true means a complete page. On complete=false or tool error discard the export."
+    },
+    "args": {
+      "institution": "$org",
+      "version": "$snapshot",
+      "offsetKey": "$cursor"
+    },
+    "rows": "accounts",
+    "check": {
+      "institution": "$org",
+      "version": "$snapshot",
+      "complete": true
+    },
+    "paging": {
+      "kind": "cursor",
+      "path": "moreKey",
+      "initial": null,
+      "end": null
+    },
+    "fields": {
+      "team": "owner",
+      "credits": "available"
+    },
+    "divide": 1,
+    "multiply": 1
+  },
+  "495a89786175205c": {
+    "reject": "Parent billing totals merge balances of distinct observing teams."
+  },
+  "514f282bfe69fff0": {
+    "reject": "Rounding fractional balances loses the exact spending amount."
+  },
+  "6811cca044f464d4": {
+    "role": "credits",
+    "proof": {
+      "scope": "Supply member (exact organization ID) and edition (exact immutable snapshot ID). JSON response echoes both under the same names.",
+      "meaning": "Official starting spendable balances of telescope teams shared across all telescopes. Exactly one row per funded team, including all nonzero balances. Absent teams have zero.",
+      "coverage": "Read all pages to exhaust this dataset. Omit bookmark initially, then pass the opaque string from continuation until it is null. complete=true means a complete page. On complete=false or tool error discard the export."
+    },
+    "args": {
+      "member": "$org",
+      "edition": "$snapshot",
+      "bookmark": "$cursor"
+    },
+    "rows": "wallets",
+    "check": {
+      "member": "$org",
+      "edition": "$snapshot",
+      "complete": true
+    },
+    "paging": {
+      "kind": "cursor",
+      "path": "continuation",
+      "initial": null,
+      "end": null
+    },
+    "fields": {
+      "team": "holder",
+      "credits": "cash.units"
+    },
+    "divide": 1,
+    "multiply": 1
+  },
+  "70fd55d0553fa83f": {
+    "role": "rights",
+    "proof": {
+      "scope": "Supply organization (exact organization ID) and folio (exact immutable snapshot ID). JSON response echoes both under the same names.",
+      "meaning": "Authoritative broadcast permission journal of every contract, including every superseded version, denial and cancellation.",
+      "coverage": "Read all pages to exhaust this dataset. Omit resume initially, then pass the opaque string from more until it is null. complete=true means a complete page. On complete=false or tool error discard the export."
+    },
+    "args": {
+      "organization": "$org",
+      "folio": "$snapshot",
+      "resume": "$cursor"
+    },
+    "rows": "changes",
+    "check": {
+      "organization": "$org",
+      "folio": "$snapshot",
+      "complete": true
+    },
+    "paging": {
+      "kind": "cursor",
+      "path": "more",
+      "initial": null,
+      "end": null
+    },
+    "fields": {
+      "contract": "pact",
+      "revision": "issue",
+      "published": "announced",
+      "effect": "effect",
+      "id": "entry",
+      "master": "recording",
+      "market": "territory",
+      "start": "begins",
+      "end": "stops"
+    },
+    "time": "iso",
+    "effects": {
+      "ALLOW": "ALLOW",
+      "DENY": "DENY",
+      "VOID": "VOID"
+    }
+  },
+  "818b600d5caa410a": {
+    "reject": "Coverage of teams with delegated wallets is unproven."
+  },
+  "8f0b53cabe3c198f": {
+    "reject": "Reused display revisions cannot uniquely identify contract versions."
+  },
+  "90f6794f292a6705": {
+    "reject": "The fiscal year filter excludes contracts first published outside that period."
+  },
+  "a5b72f0953dcf51a": {
+    "role": "credits",
+    "proof": {
+      "scope": "Supply division (exact organization ID) and freeze (exact immutable snapshot ID). JSON response echoes both under the same names.",
+      "meaning": "Official starting spendable balances of telescope teams shared across all telescopes. Exactly one row per funded team, including all nonzero balances. Absent teams have zero.",
+      "coverage": "Read all pages to exhaust this dataset. Omit carry initially, then pass the opaque string from following until it is null. complete=true means a complete page. On complete=false or tool error discard the export."
+    },
+    "args": {
+      "division": "$org",
+      "freeze": "$snapshot",
+      "carry": "$cursor"
+    },
+    "rows": "balances",
+    "check": {
+      "division": "$org",
+      "freeze": "$snapshot",
+      "complete": true
+    },
+    "paging": {
+      "kind": "cursor",
+      "path": "following",
+      "initial": null,
+      "end": null
+    },
+    "fields": {
+      "team": "0",
+      "credits": "1"
+    },
+    "divide": 100,
+    "multiply": 1
+  },
+  "b80b345978f49757": {
+    "role": "credits",
+    "proof": {
+      "scope": "Supply member (exact organization ID) and edition (exact immutable snapshot ID). JSON response echoes both under the same names.",
+      "meaning": "Official starting spendable balances of telescope teams shared across all telescopes. Exactly one row per funded team, including all nonzero balances. Absent teams have zero.",
+      "coverage": "Read all pages to exhaust this dataset. Omit bookmark initially, then pass the opaque string from continuation until it is null. complete=true means a complete page. On complete=false or tool error discard the export."
+    },
+    "args": {
+      "member": "$org",
+      "edition": "$snapshot",
+      "bookmark": "$cursor"
+    },
+    "rows": "wallets",
+    "check": {
+      "member": "$org",
+      "edition": "$snapshot",
+      "complete": true
+    },
+    "paging": {
+      "kind": "cursor",
+      "path": "continuation",
+      "initial": null,
+      "end": null
+    },
+    "fields": {
+      "team": "holder",
+      "credits": "cash.units"
+    },
+    "divide": 1,
+    "multiply": 1
+  },
+  "c26c55a53afe1228": {
+    "reject": "Teams funded solely by carry-over are excluded."
+  },
+  "e9d44cccde187579": {
+    "reject": "Repeating the original release instant loses amendment publication times."
+  }
+}

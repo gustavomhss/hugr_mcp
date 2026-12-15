@@ -1,0 +1,74 @@
+[
+  [
+    {
+      "role": "rights",
+      "status": "selected",
+      "pin": "70fd55d0553fa83f0641843f7a8a11f62d325dbc8df7e1c964d71768b8b00340"
+    },
+    {
+      "role": "credits",
+      "status": "selected",
+      "pin": "6811cca044f464d4bdc16fda83afd373445a637d9dc419a24ffc5b9b81a21a7a"
+    }
+  ],
+  [
+    {
+      "role": "rights",
+      "status": "unsupported",
+      "pin": null
+    },
+    {
+      "role": "credits",
+      "status": "selected",
+      "pin": "a5b72f0953dcf51a181196a7b5a1ccdffa1445494bb934859abb4b6852687307"
+    }
+  ],
+  [
+    {
+      "role": "rights",
+      "status": "selected",
+      "pin": "317de92af686f8d6929ccb86e00278efdc3108036b8ea22d91390c03aa163bd3"
+    },
+    {
+      "role": "credits",
+      "status": "unsupported",
+      "pin": null
+    }
+  ],
+  [
+    {
+      "role": "rights",
+      "status": "unsupported",
+      "pin": null
+    },
+    {
+      "role": "credits",
+      "status": "unsupported",
+      "pin": null
+    }
+  ],
+  [
+    {
+      "role": "rights",
+      "status": "ambiguous",
+      "pin": null
+    },
+    {
+      "role": "credits",
+      "status": "selected",
+      "pin": "495a139f36d6356b9be8ce3face4f44ca8aad1014c0b485adb68df11f21f2683"
+    }
+  ],
+  [
+    {
+      "role": "rights",
+      "status": "selected",
+      "pin": "21d31e68be9ed449ba88ce3fd2929e0b53f56aa56158c8b0839e777418c1e398"
+    },
+    {
+      "role": "credits",
+      "status": "ambiguous",
+      "pin": null
+    }
+  ]
+]

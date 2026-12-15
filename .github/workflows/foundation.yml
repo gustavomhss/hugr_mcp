@@ -76,6 +76,15 @@ jobs:
       - name: Test existing servers, compare providers and replay first submissions
         working-directory: packages/runtime/experiments/interop-trial
         run: node replay.mjs "$(mktemp -d)"
+      - name: Replay deployment-time semantic substitution with frozen model receipts
+        working-directory: packages/runtime/experiments/swap-trial
+        run: |
+          dir="$(mktemp -d)"
+          node --test ../swap/test.mjs
+          node stage.mjs "$dir"
+          node grade.mjs "$dir"
+          node summary.mjs
+          node silent.mjs "$dir"
   workspace:
     name: Workspace / ${{ matrix.workspace }}
     needs: plan

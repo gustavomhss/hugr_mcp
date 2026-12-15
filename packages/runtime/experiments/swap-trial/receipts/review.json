@@ -1,0 +1,64 @@
+{
+  "0180a6c5ac6362ca": {
+    "approve": true
+  },
+  "21d31e68be9ed449": {
+    "approve": true
+  },
+  "238a0c065f672529": {
+    "approve": false,
+    "reason": "Nightly consolidation can omit intraday snapshot revisions."
+  },
+  "2f314bbb11ac5632": {
+    "approve": true
+  },
+  "315cb1f735227f9b": {
+    "approve": true
+  },
+  "317de92af686f8d6": {
+    "approve": true
+  },
+  "495a139f36d6356b": {
+    "approve": true
+  },
+  "495a89786175205c": {
+    "approve": false,
+    "reason": "Parent totals erase individual team balances."
+  },
+  "514f282bfe69fff0": {
+    "approve": false,
+    "reason": "Rounding loses exact balances."
+  },
+  "6811cca044f464d4": {
+    "approve": true
+  },
+  "70fd55d0553fa83f": {
+    "approve": true
+  },
+  "818b600d5caa410a": {
+    "approve": false,
+    "reason": "Delegated wallets may be missing."
+  },
+  "8f0b53cabe3c198f": {
+    "approve": false,
+    "reason": "Display revisions may identify multiple versions of a contract."
+  },
+  "90f6794f292a6705": {
+    "approve": false,
+    "reason": "Fiscal year restriction excludes other contracts."
+  },
+  "a5b72f0953dcf51a": {
+    "approve": true
+  },
+  "b80b345978f49757": {
+    "approve": true
+  },
+  "c26c55a53afe1228": {
+    "approve": false,
+    "reason": "Carry-over-only accounts are missing."
+  },
+  "e9d44cccde187579": {
+    "approve": false,
+    "reason": "Original publication time obscures amendment publication times."
+  }
+}
