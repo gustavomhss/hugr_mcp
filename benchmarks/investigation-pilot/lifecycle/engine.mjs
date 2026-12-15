@@ -1,3 +1,4 @@
+import {problems} from './second/cases.mjs';
 import {getQuickJS} from 'quickjs-emscripten';
 import {isDeepStrictEqual as same} from 'node:util';
 import {preparePilot} from '../../../packages/runtime/providers/pilot/host/registry.mjs';
@@ -61,7 +62,7 @@ export async function execute(arm,id,i,v,text,pin){
   }
   const f=world(id,i,v);
   try{
-    const prepared=preparePilot(f.host,pin??parseDeclaration(text),0,{...f.deps,inferOutput:true});
+    const prepared=preparePilot(f.host,pin??parseDeclaration(text),0,{...f.deps,inferOutput:true,inferKeys:problems.includes(id)});
     if(!prepared.plan.ready)throw Error('not_ready '+JSON.stringify(prepared.plan.issues??prepared.plan.missing));
     const saved=prepared.save();
     if(saved.intent.limit!==pageSize(i))throw Error('page size must be '+pageSize(i));
@@ -72,7 +73,10 @@ export async function execute(arm,id,i,v,text,pin){
       if(!result.findings)throw Error(result.error??'summary_failed');
       const summary=result.findings;
       const pages=[];
-      if(summary.matchedRows){
+      // Only the pipeline question explicitly requests a verified subset.
+      const subset=id==='pipeline'&&summary.status==='partial';
+      const count=subset?summary.verifiedRows:summary.matchedRows;
+      if(count){
         let cursor;
         do{
           const reply=await call('smart_query_page',cursor?{cursor}:{});
@@ -83,12 +87,13 @@ export async function execute(arm,id,i,v,text,pin){
         }while(cursor);
       }
       const rows=pages.flatMap(p=>p.rows.map(({trace,...row})=>row));
-      if(summary.status==='evaluated'&&rows.length!==summary.matchedRows)throw Error('incomplete_pages');
+      if((summary.status==='evaluated'||subset)&&rows.length!==count)throw Error('incomplete_pages');
       const receipt={summary,pages};
-      return {digest:saved.digest,provider,output:output(id,i,summary.status==='evaluated'?rows:null),receipt,saved};
+      return {digest:saved.digest,provider,output:output(id,i,summary.status==='evaluated'||subset?rows:null),receipt,saved};
     },{current:true});
   }finally{f.cleanup?.();}
 }
-export function issue(e){
+export function issue(e,id){
+  if(problems.includes(id))return (JSON.stringify(compilerIssue(e,{all:true}))??String(e.message)).slice(0,4096);
   return (JSON.stringify(compilerIssue(e))??String(e.message)).slice(0,450);
 }

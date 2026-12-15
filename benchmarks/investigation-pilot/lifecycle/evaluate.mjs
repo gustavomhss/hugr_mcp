@@ -1,3 +1,4 @@
+import {problems,switches} from './second/cases.mjs';
 import assert from 'node:assert/strict';
 import {isDeepStrictEqual as same} from 'node:util';
 import {readFileSync} from 'node:fs';
@@ -13,7 +14,7 @@ import {truth} from './oracle.mjs';
 export function read(key,dir){
   return JSON.parse(readFileSync(new URL(key+'.json',dir),'utf8'));
 }
-const providers={release:['sentry','cloudwatch'],credit:['stripe','abacatepay']};
+const providers={...switches,release:['sentry','cloudwatch'],credit:['stripe','abacatepay']};
 function rows(result){
   return result?.output.status==='withheld'?null:result?.output.pages.flat();
 }
@@ -63,7 +64,7 @@ export async function series(arm,id,dir,full=false){
     prior=replay.current;
     const score=grade(id,i,r);
     if(i===3){
-      const clean=rs=>rs?.map(({observer,processor,...rest})=>rest);
+      const clean=rs=>rs?.map(({observer,processor,origin,...rest})=>rest);
       score.substitution=!!previous?.result&&score.exact&&result[[arm,id,'policy'].join('-')].exact&&
         previous.result.digest===r.result.digest&&previous.result.provider!==r.result.provider&&
         same(sortRows(clean(rows(previous.result))),sortRows(clean(rows(r.result))));
@@ -85,11 +86,11 @@ export async function series(arm,id,dir,full=false){
 }
 
 export const defaultDir=new URL('./sessions/',import.meta.url);
-export async function evaluate(dir=defaultDir,full=false){
+export async function evaluate(dir=defaultDir,full=false,suite=stories){
   const report={};
-  for(const id of stories)for(const arm of ['hugr','js'])Object.assign(report,await series(arm,id,dir,full));
+  for(const id of suite)for(const arm of ['hugr','js'])Object.assign(report,await series(arm,id,dir,full));
   return report;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  console.log(JSON.stringify(await evaluate(process.argv[2]?pathToFileURL(process.argv[2]+'/'):defaultDir,process.argv[3]==='--full'),null,2));
+  console.log(JSON.stringify(await evaluate(process.argv[2]?pathToFileURL(process.argv[2]+'/'):defaultDir,['--full','--second'].includes(process.argv[3]),process.argv[3]==='--second'?problems:stories),null,2));
 }

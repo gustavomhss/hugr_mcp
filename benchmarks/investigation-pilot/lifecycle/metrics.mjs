@@ -1,11 +1,11 @@
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
-export function summarize(report,arm){
+export function summarize(report,arm,stories=['release','credit']){
   const all=Object.entries(report).filter(([key])=>key.startsWith(arm+'-'));
   const count=fn=>all.reduce((n,[key,r])=>n+Number(fn(r,key)),0);
   const passed=r=>Object.values(r.held).filter(Boolean).length;
-  const complete=['release','credit'].filter(id=>{
+  const complete=stories.filter(id=>{
     const story=all.filter(([key])=>key.startsWith(arm+'-'+id+'-'));
     return story.length===5&&story.every(([key,r])=>r.exact&&passed(r)===5&&(!key.endsWith('-provider')||r.substitution));
   });
@@ -26,7 +26,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   for(const name of ['initial','documented']){
     const report=JSON.parse(readFileSync(new URL(name+'.json',import.meta.url),'utf8'));
     console.log(name);
-    console.table(Object.fromEntries(['hugr','js'].map(arm=>[arm,summarize(report,arm)])));
+    console.table(Object.fromEntries(['hugr','js'].map(arm=>[arm,summarize(report,arm,stories=['release','credit'])])));
     console.table(Object.fromEntries(Object.entries(report).map(([key,r])=>[key,{
       executed:r.answer>0,rows:r.report,action:r.decision,exact:r.exact,
       missed:Object.keys(r.held).filter(v=>!r.held[v]).join(' '),rejected:r.rejected,

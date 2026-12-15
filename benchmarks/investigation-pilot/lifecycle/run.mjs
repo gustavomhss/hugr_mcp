@@ -1,3 +1,4 @@
+import {problems} from './second/cases.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -26,11 +27,11 @@ export async function phase(arm,id,i,prior,ask,full=false){
         result=await execute(arm,id,i,'visible',text);
         current={text,digest:result.digest,...result.saved?{pin:result.saved}:{}};
         break;
-      }catch(e){attempt.error=issue(e);}
+      }catch(e){attempt.error=issue(e,id);}
     }
   }else if(prior){
     try{result=await execute(arm,id,i,'visible',prior.text,prior.pin);}
-    catch(e){r.error=issue(e);}
+    catch(e){r.error=issue(e,id);}
   }else r.error='no_previous_artifact';
   if(result){
     if(result.digest!==current.digest)throw Error('changed_on_reuse');
@@ -43,11 +44,12 @@ export async function phase(arm,id,i,prior,ask,full=false){
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const dir=process.argv[2];
+  const second=process.argv.includes('--second');
   const resume=process.argv.includes('--resume');
   if(!resume)mkdirSync(dir);
   const previous=new Map();
   let last=0;
-  for(const [i,stage] of stages.entries())for(const [j,id] of stories.entries()){
+  for(const [i,stage] of stages.entries())for(const [j,id] of (second?problems:stories).entries()){
     for(const arm of (i+j)%2?arms.toReversed():arms){
       const key=arm+'-'+id;
       const path=dir+'/'+key+'-'+stage+'.json';
@@ -75,7 +77,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
         writeFileSync(path,JSON.stringify({inProgress:calls},null,2)+'\n');
         return turn;
       };
-      const {current,r}=await phase(arm,id,i,previous.get(key),ask,process.argv.includes('--full'));
+      const {current,r}=await phase(arm,id,i,previous.get(key),ask,second||process.argv.includes('--full'));
       assert.ok(calls.length>=saved.length);
       previous.set(key,current);
       if(complete){
