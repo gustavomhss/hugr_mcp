@@ -8,9 +8,13 @@ import {world} from './world.mjs';
 import {connect} from './session.mjs';
 
 export async function trial(question,{request,usage},checkpoint=()=>{}) {
+  return conversation(question,{request,usage},checkpoint,fn=>connect(world(),fn));
+}
+
+export async function conversation(question,{request,usage},checkpoint,session) {
   const messages=[{role:'user',content:question}];
   const result={question,turns:[],usage};
-  return connect(world(),async({tools,call})=>{
+  return session(async({tools,call})=>{
     for(let i=0;i<16;i++) {
       const step={tools:hash(tools),calls:[]};
       result.turns.push(step);

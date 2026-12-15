@@ -10,7 +10,11 @@ const guides=new Map(['hugr-compose-query','hugr-compose-correlation','hugr-run-
   [name,readFileSync(new URL('../../../skills/'+name+'/SKILL.md',import.meta.url),'utf8')]));
 
 export async function connect(scopes,fn) {
-  const author=discovery(scopes,guides),clients=[],tools=[],routes=new Map();
+  return withTools(discovery(scopes,guides),fn);
+}
+
+export async function withTools(author,fn) {
+  const clients=[],tools=[],routes=new Map();
   async function attach(registry) {
     const server=createLocalServer(registry);
     const client=new Client({name:'autonomous',version:'1'});

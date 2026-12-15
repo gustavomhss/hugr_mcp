@@ -8,9 +8,8 @@ import {catalogEntry} from '../catalog/diagnostics.mjs';
 import {relation} from '../catalog/relations.mjs';
 import {compilerIssue} from '../planner/diagnostics.mjs';
 
-export function discovery(scopes,guides=new Map()) {
-  const tools=new Map(),scope=z.string().min(1).max(64);
-  let accepted;
+function registry() {
+  const tools=new Map();
   const add=(name,description,shape,run)=>{
     const input=z.strictObject(shape);
     const {$schema,...inputSchema}=z.toJSONSchema(input,{io:'input'});
@@ -21,6 +20,12 @@ export function discovery(scopes,guides=new Map()) {
       return {content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data};
     }});
   };
+  return {tools,add};
+}
+
+export function discovery(scopes,guides=new Map()) {
+  const {tools,add}=registry(),scope=z.string().min(1).max(64);
+  let accepted;
   add('list_scopes','List authorized datasets, event streams and diagnostic sources. No provider reads.',{},()=>({
     scopes:[...scopes].map(([scope,{host}])=>{
       const {entity,streams,sources}=authoringSelection(host);
@@ -52,6 +57,36 @@ export function discovery(scopes,guides=new Map()) {
       if(!prepared.plan.ready) return {error:'unavailable_plan'};
       accepted={scope,saved,session:prepared.open()};
       return {saved:true,digest:saved.digest};
+    });
+  return {tools,get accepted(){return accepted;},close(){accepted?.session.close();}};
+}
+
+// One trusted, local collection of saved compositions. Never accept a path,
+// provider preference or plan from the caller. Revalidate on open, before I/O.
+export function savedLibrary({host,reads,deps},plans) {
+  const {tools,add}=registry();
+  const available=new Map();
+  for(const plan of plans) {
+    if(plan?.intent?.operation!=='compose'||!(/^[a-f0-9]{64}$/).test(plan.digest))
+      throw TypeError('invalid_saved_plan');
+    available.set(plan.digest,structuredClone(plan));
+  }
+  let accepted;
+  add('list_saved','List saved queries by digest, source contracts, input definitions and projected columns.',{},()=>({
+    queries:[...available.keys()].sort().map(digest=>{
+      const {from,select,inputs}=available.get(digest).intent;
+      return {digest,sources:[...new Set(from.map(s=>s.source))],inputs:inputs??{},columns:Object.keys(select)};
+    }),
+  }));
+  add('open_saved','Open one existing query by digest against current sources. Success exposes its execution tools.',
+    {digest:z.string().regex(/^[a-f0-9]{64}$/)},({digest})=>{
+      if(accepted) return {error:'already_open'};
+      const saved=available.get(digest);
+      if(!saved) return {error:'unknown_digest'};
+      const prepared=preparePilot(host,saved,reads,deps);
+      if(!prepared.plan.ready) return {error:'unavailable_plan',issues:(prepared.plan.issues??[]).map(({source,reason})=>({source,reason}))};
+      accepted={saved,session:prepared.open()};
+      return {opened:true,digest};
     });
   return {tools,get accepted(){return accepted;},close(){accepted?.session.close();}};
 }
