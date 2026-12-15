@@ -1,7 +1,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
-import {savedLibrary} from '../../../packages/runtime/providers/pilot/host/discovery.mjs';
+import {savedLibrary} from '../autonomous/legacy.mjs';
 import {museRequest} from '../authoring-trial.mjs';
 import {conversation} from '../autonomous/run.mjs';
 import {connect,withTools} from '../autonomous/session.mjs';

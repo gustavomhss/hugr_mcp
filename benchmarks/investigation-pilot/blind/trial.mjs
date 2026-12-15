@@ -3,7 +3,7 @@ import {isDeepStrictEqual as same} from 'node:util';
 import {authoringSchema} from '../../../packages/runtime/providers/pilot/host/authoring.mjs';
 import {preparePilot,authoringSelection} from '../../../packages/runtime/providers/pilot/host/registry.mjs';
 import {parseDeclaration} from '../../../packages/runtime/providers/pilot/host/declaration.mjs';
-import {catalogEntry} from '../../../packages/runtime/providers/pilot/catalog/diagnostics.mjs';
+import {historicalCatalogEntry as catalogEntry} from '../../../packages/runtime/providers/pilot/catalog/diagnostics.mjs';
 import {compilerIssue} from '../../../packages/runtime/providers/pilot/planner/diagnostics.mjs';
 import {hash,observe,replay} from './session.mjs';
 

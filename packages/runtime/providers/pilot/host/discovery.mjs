@@ -1,6 +1,8 @@
 // Opt-in authoring tools for one local pilot session. Only public catalog
 // metadata crosses the discovery boundary. No prompt or ranking input.
 import {z} from 'zod';
+import {isDeepStrictEqual as same} from 'node:util';
+import {pagedSession} from './pagination.mjs';
 import {authoringSelection,preparePilot} from './registry.mjs';
 import {authoringSchema} from './authoring.mjs';
 import {parseDeclaration} from './declaration.mjs';
@@ -43,22 +45,70 @@ export function discovery(scopes,guides=new Map()) {
     }));
   if(guides.size) add('read_skill','Read an optional public usage guide.',
     {name:z.enum([...guides.keys()])},({name})=>({guide:guides.get(name)}));
-  add('save_query','Compile a JSON declaration and pin one immutable query in this session. Success makes the saved query execution tools available. Does not collect data.',
-    {scope,declaration:z.record(z.string(),z.unknown())},({scope,declaration})=>{
-      if(accepted) return {error:'already_saved'};
-      const spec=parseDeclaration(JSON.stringify(declaration));
-      if(!['compose','correlate'].includes(spec.operation)||['plan','intent','capabilities','digest','contracts'].some(k=>Object.hasOwn(spec,k)))
-        return {error:'declaration_required'};
-      const {host,reads,deps}=scopes.get(scope);
-      const planned=preparePilot(host,spec,reads,deps);
-      if(!planned.plan.ready) return {error:'unavailable_plan'};
-      const saved=planned.save();
-      const prepared=preparePilot(host,saved,reads,deps);
-      if(!prepared.plan.ready) return {error:'unavailable_plan'};
-      accepted={scope,saved,session:prepared.open()};
-      return {saved:true,digest:saved.digest};
+  const declaration=z.record(z.string(),z.unknown());
+  const digest=z.string().regex(/^[a-f0-9]{64}$/);
+  let closed=false,local=false,binding;
+
+  // A repair can edit projection, filters, inputs or timing. It cannot change
+  // the selected population, drop prerequisites or bypass a live-data guard.
+  function compatible(before,after) {
+    if(before.operation!==after.operation) return false;
+    if(before.operation==='correlate') return before.by===after.by&&same(before.use,after.use);
+    return before.from.length===after.from.length&&before.from.every(step=>{
+      const next=after.from.find(s=>s.as===step.as);
+      if(!next||next.source!==step.source||!same(step.args,next.args)) return false;
+      const keep=(key,rule)=>next[key]?.some(candidate=>same(candidate,rule));
+      return (step.require??[]).every(rule=>keep('require',rule))&&
+        (step.where??[]).filter(rule=>['synthetic','live','currency'].includes(rule.field))
+          .every(rule=>keep('where',rule));
     });
-  return {tools,get accepted(){return accepted;},close(){accepted?.session.close();}};
+  }
+
+  function pin(scope,raw) {
+    if(closed) return {error:'session_closed'};
+    const config=scopes.get(scope);
+    if(!config||(accepted&&binding!==config)) return {error:'unavailable_scope'};
+    const spec=parseDeclaration(JSON.stringify(raw));
+    if(!['compose','correlate'].includes(spec.operation)||['plan','intent','capabilities','digest','contracts'].some(k=>Object.hasOwn(spec,k)))
+      return {error:'declaration_required'};
+    const {host,reads,deps}=config;
+    const planned=preparePilot(host,spec,reads,deps);
+    if(!planned.plan.ready) return {error:'unavailable_plan'};
+    const saved=planned.save();
+    const previous=accepted?.saved;
+    if(previous) {
+      if(saved.digest===previous.digest) return {error:'unchanged_query',digest:saved.digest};
+      if(!compatible(previous.intent,saved.intent)) return {error:'revision_changes_scope_or_guard',
+        hint:'Keep the original sources, aliases, arguments and prerequisites. A different scope requires a new session.'};
+    }
+    const prepared=preparePilot(host,saved,reads,deps);
+    if(!prepared.plan.ready) return {error:'unavailable_plan'};
+    // Each execution session owns its read budget. Reopening an online plan
+    // could silently allocate a fresh allowance.
+    const offline=(prepared.plan.maxProviderReads??prepared.plan.providerReads)===0;
+    if(previous&&!offline) return {error:'revision_requires_local_plan'};
+
+    // Compile and bind fully before invalidating old cursors and report IDs.
+    const session=pagedSession(prepared.open(),saved);
+    accepted?.session.close();
+    accepted={scope,saved,session};
+    binding=config;
+    local=offline;
+    return {saved:true,digest:saved.digest,...previous?{previousDigest:previous.digest}:{}};
+  }
+
+  add('save_query','Compile the first declaration. Returns its digest and exposes execution tools. Use revise_query for a local correction.',
+    {scope,declaration},({scope,declaration})=>accepted?
+      {error:'already_saved',digest:accepted.saved.digest,hint:'Use revise_query with the current digest and a corrected declaration.'}:
+      pin(scope,declaration));
+  add('revise_query','Replace a local query using its current digest and a complete corrected declaration. Keep sources and prerequisites. On success run the new summary before paging. Failure preserves the previous plan.',
+    {digest,declaration},({digest,declaration})=>{
+      if(!accepted) return {error:'save_required'};
+      if(accepted.saved.digest!==digest) return {error:'stale_digest',hint:'Use the digest returned by the latest successful save or revision.'};
+      if(!local) return {error:'revision_requires_local_plan',hint:'A provider read budget cannot be reset. Start a new authorized session.'};
+      return pin(accepted.scope,declaration);
+    });
+  return {tools,get accepted(){return accepted;},close(){closed=true;accepted?.session.close();}};
 }
 
 // One trusted, local collection of saved compositions. Never accept a path,
@@ -71,22 +121,43 @@ export function savedLibrary({host,reads,deps},plans) {
       throw TypeError('invalid_saved_plan');
     available.set(plan.digest,structuredClone(plan));
   }
-  let accepted;
+  let accepted,selected,blocked,closed=false;
   add('list_saved','List saved queries by digest, source contracts, input definitions and projected columns.',{},()=>({
-    queries:[...available.keys()].sort().map(digest=>{
+    queries:(selected?[selected]:[...available.keys()].sort()).map(digest=>{
       const {from,select,inputs}=available.get(digest).intent;
       return {digest,sources:[...new Set(from.map(s=>s.source))],inputs:inputs??{},columns:Object.keys(select)};
     }),
   }));
-  add('open_saved','Open one existing query by digest against current sources. Success exposes its execution tools.',
+  add('open_saved','Choose one saved query for this session. On success call smart_query_saved. On a terminal error report the issue and stop. Never substitute another plan.',
     {digest:z.string().regex(/^[a-f0-9]{64}$/)},({digest})=>{
-      if(accepted) return {error:'already_open'};
+      if(closed) return {error:'session_closed',terminal:true};
+      if(blocked) return structuredClone(blocked);
+      if(accepted) return {error:'already_open',digest:selected};
       const saved=available.get(digest);
       if(!saved) return {error:'unknown_digest'};
-      const prepared=preparePilot(host,saved,reads,deps);
-      if(!prepared.plan.ready) return {error:'unavailable_plan',issues:(prepared.plan.issues??[]).map(({source,reason})=>({source,reason}))};
-      accepted={saved,session:prepared.open()};
-      return {opened:true,digest};
+
+      // Commit to the first listed digest before inspecting current bindings.
+      // Keep the failure on exceptions as well as unsuccessful resolutions.
+      selected=digest;
+      blocked={error:'unavailable_plan',digest,terminal:true,
+        hint:'Report the missing prerequisite and stop. No query ran. A new selection needs a new session.'};
+      try {
+        const prepared=preparePilot(host,saved,reads,deps);
+        if(!prepared.plan.ready) {
+          const {issues=[],missing=[]}=prepared.plan;
+          blocked.issues=issues.map(({source,reason})=>({source,reason}));
+          for(const source of missing) if(!issues.some(issue=>issue.source===source))
+            blocked.issues.push({source,reason:'missing_source'});
+          if(!blocked.issues.length) blocked.issues.push({reason:'read_budget_required'});
+          return structuredClone(blocked);
+        }
+        accepted={saved,session:pagedSession(prepared.open(),saved)};
+        blocked=undefined;
+        return {opened:true,digest};
+      } catch {
+        blocked.issues=[{reason:'invalid_plan_or_scope'}];
+        return structuredClone(blocked);
+      }
     });
-  return {tools,get accepted(){return accepted;},close(){accepted?.session.close();}};
+  return {tools,get accepted(){return accepted;},close(){closed=true;accepted?.session.close();}};
 }

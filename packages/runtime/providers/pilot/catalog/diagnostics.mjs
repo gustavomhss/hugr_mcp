@@ -63,7 +63,9 @@ function nullablePaths(root,fields) {
   return [...result].sort();
 }
 
-export function catalogEntry(id) {
+// Snapshot of the catalog projection at 0f1a976 for replaying recorded
+// discovery responses. New sessions use catalogEntry below.
+export function historicalCatalogEntry(id) {
   const contracts=diagnosticContracts();
   if (id===undefined) return {sources:[...contracts.keys()].sort(),capabilities:[...portable.keys()]};
   if (portable.has(id)) return structuredClone(portable.get(id));
@@ -73,6 +75,47 @@ export function catalogEntry(id) {
   return {source:id,input:structuredClone(contract.input),allowedValues:allowedValues(contract.answer,fields),
     nullableFields:nullablePaths(contract.answer,fields),fieldNotes:{...meanings.get(id)},
     fields:Object.fromEntries(Object.entries(fields).filter(([,type])=>type!=='array'))};
+}
+
+// An answer union might expose currency in only some variants. Accept a
+// casing contract only if every non-null currency property agrees.
+function variants(node) {
+  return (node?.anyOf??node?.oneOf)?.flatMap(variants)??[node];
+}
+function currencyFormat(id) {
+  if(portable.has(id)) {
+    const {profile,role}=portable.get(id);
+    if(profile==='focus') return 'uppercase';
+    if(profile==='payments'||role==='revenue') return 'BRL';
+    return;
+  }
+  const patterns=new Set(variants(diagnosticContracts().get(id).answer)
+    .flatMap(node=>variants(node.properties?.currency))
+    .filter(node=>node && node.type!=='null').map(node=>node.pattern));
+  if(patterns.size!==1) return;
+  if(patterns.has('^[a-z]{3}$')) return 'lowercase';
+  if(patterns.has('^[A-Z]{3}$')) return 'uppercase';
+}
+
+export function catalogEntry(id) {
+  const entry=historicalCatalogEntry(id);
+  if(!entry.fields) return entry;
+  if(portable.has(id)) {
+    entry.fieldNotes={
+      synthetic:'Evidence provenance. Synthetic data may model a production environment. Require false only when real observations are mandatory.',
+    };
+    if(entry.fields.environment)
+      entry.fieldNotes.environment='Deployment environment. Independent of whether the evidence is synthetic.';
+  }
+  if(entry.fields.currency==='string') {
+    const format=currencyFormat(id);
+    if(format) {
+      entry.currencyFormat=format;
+      entry.fieldNotes.currency=format==='BRL'?'Fixed BRL currency in Brazilian centavos.':
+        'Three '+format+' ASCII letters, e.g. '+(format==='uppercase'?'USD':'usd')+'. Literal predicates use this casing. No foreign exchange conversion.';
+    }
+  }
+  return entry;
 }
 
 const stop=new Set('a an as and at be by can for from in is it of on or the to we with more than this that which are before after same'.split(' '));

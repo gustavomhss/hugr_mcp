@@ -42,9 +42,38 @@ export function projectionIssue(error) {
   return {error:error.message,hint:hints.get(error.message)};
 }
 
+// Apply only explicitly advertised currency contracts to the parsed copy.
+// An input can also feed a different field, so its enum must already match.
+function currencyPredicate(rule,format,definitions,path) {
+  const canonical=code=>{
+    if(!/^[A-Za-z]{3}$/.test(code)) return;
+    const result=format==='lowercase'?code.toLowerCase():code.toUpperCase();
+    if(format!=='BRL'||result==='BRL') return result;
+  };
+  const expected=format==='BRL'?'BRL':'three '+format+' ASCII letters';
+  if(typeof rule.value==='string') {
+    const code=canonical(rule.value);
+    need(code!==undefined,'invalid_currency',path,expected,'Use the currency format published for this source.');
+    rule.value=code;
+  } else {
+    const options=definitions[rule.value.input].enum;
+    need(options.every(code=>canonical(code)===code),'invalid_currency',path+'.input',expected,
+      'Declare the string input enum in this source’s currency format.');
+  }
+}
+
+// Reproduce the pre-normalization plan digests in 0f1a976 benchmark receipts.
+export function historicalProjection(raw) {
+  return compile(raw,false);
+}
+
 // One array per alias avoids implicit products. Resolve every path and type
 // before collection. Identity fields have no defaults inferred from names.
 export function compileProjection(raw) {
+  return compile(raw,true);
+}
+
+function compile(raw,normalize) {
   const savedInput=Object.hasOwn(raw,'contracts');
   const parsed=(savedInput?pin:declaration).safeParse(raw);
   if (!parsed.success) throw compositionError(parsed.error);
@@ -78,7 +107,7 @@ export function compileProjection(raw) {
     const {as,source,args={},where=[],require:guards=[],on}=step;
     need(!inputs.has(as),'duplicate_alias',at+'.as','a unique alias','Rename this alias and update its references in select.');
     need(contracts.has(source)||portable.has(source),'unknown_source',at+'.source','a catalog ID','Copy the source ID from the catalog.');
-    const {input,fields}=catalogEntry(source);
+    const {input,fields,currencyFormat}=catalogEntry(source);
     // The host may bind required scope arguments. The actual bound tool
     // validates the complete invocation before it can return an answer.
     const argumentsValid=ok=>need(ok,'invalid_arguments',at+'.args','arguments matching the source schema',
@@ -90,9 +119,6 @@ export function compileProjection(raw) {
       else literals[key]=v;
     }
     argumentsValid(z.fromJSONSchema({...input,required:[]}).safeParse(literals).success);
-    if (portable.get(source)?.profile==='focus')
-      need(guards.some(g=>g.field==='currency' && g.op==='eq' && /^[A-Z]{3}$/.test(g.value)),'currency_required',
-        at+'.require','a currency guard','Require currency with op: eq and a three-letter uppercase code.');
     inputs.set(as,{...step,fields});
     const guard=guards.findIndex(g=>g.field.includes('[]'));
     need(guard<0,'invalid_guard',at+'.require['+guard+'].field','a scalar field');
@@ -102,8 +128,14 @@ export function compileProjection(raw) {
         const type=resolve(as,rule.field,location+'.field');
         need(type===slots.predicateType(rule.value,location+'.value.input'),'invalid_predicate',location+'.value',type);
         need(rule.op==='eq'||type==='number','invalid_predicate',location+'.op','eq');
+        // Existing pins retain their exact original predicates and digest.
+        if(normalize && !pinned && currencyFormat && rule.field==='currency')
+          currencyPredicate(rule,currencyFormat,intent.inputs,location+'.value');
       }
     }
+    if (portable.get(source)?.profile==='focus')
+      need(guards.some(g=>g.field==='currency' && g.op==='eq' && /^[A-Z]{3}$/.test(g.value)),'currency_required',
+        at+'.require','a currency guard','Require currency with op: eq and a three-letter uppercase code.');
     if (on) {
       const bad=on.findIndex(path=>!Object.hasOwn(fields,path));
       need(bad<0,'unknown_key_field',at+'.on['+bad+']','a local catalog field');
