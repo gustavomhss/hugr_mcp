@@ -1,0 +1,98 @@
+{
+  "arm": "js",
+  "id": "credit",
+  "stage": "policy",
+  "prior": "8df0a00f1d707d10c40e1c7e178871dc946012bb780665c597c4a85bada36f8c",
+  "attempts": [
+    {
+      "promptHash": "2918c2fd4e958bee67cae5153c95c509cb09bd3c3e24dbd80731e74ad2f9f2fe",
+      "text": "(data) => {\n  const v = data && data[\"stripe/price_migration_verifier\"];\n  const d = data && data[\"stripe/transaction_dispute_evidence_chain\"];\n  const s = data && data[\"sentry/replay_evidence_harvest\"];\n  const p = data && data[\"pagerduty/escalation_resolver\"];\n  const c = data && data[\"commerce.order.fully_paid_face_value.v1\"];\n  if (!v || v.currency !== \"brl\") return null;\n  if (!c || c.currency !== \"BRL\") return null;\n  if (!p || p.coverage !== \"complete\") return null;\n  const items = Array.isArray(v.items) ? v.items : [];\n  const verified = d && Array.isArray(d.verified) ? d.verified : [];\n  const checks = s && Array.isArray(s.checks) ? s.checks : [];\n  const transfers = Array.isArray(p.transfers) ? p.transfers : [];\n  const lateByKey = new Map();\n  for (const t of transfers) {\n    if (!t || typeof t.transfer !== \"string\") continue;\n    if (t.state !== \"acknowledged\") continue;\n    let late = null;\n    if (typeof t.lateSeconds === \"number\") {\n      late = t.lateSeconds;\n    } else if (typeof t.acknowledgedAt === \"number\" && typeof t.requestedAt === \"number\" && typeof p.deadlineMinutes === \"number\") {\n      late = Math.max(0, t.acknowledgedAt - t.requestedAt - p.deadlineMinutes * 60);\n    }\n    if (typeof late !== \"number\" || !(late > 105)) continue;\n    if (!lateByKey.has(t.transfer)) lateByKey.set(t.transfer, t);\n  }\n  const rows = [];\n  for (const it of items) {\n    if (!it || typeof it.item !== \"string\") continue;\n    if (it.result !== \"wrong_subtotal\") continue;\n    if (typeof it.differenceMinor !== \"number\" || !(it.differenceMinor > 31)) continue;\n    if (!lateByKey.has(it.item)) continue;\n    const disputes = verified.filter(x => x && x.transaction === it.item && typeof x.authorization === \"string\" && x.authorization.length > 0 && typeof x.dispute === \"string\");\n    const errors = checks.filter(x => x && x.result === \"confirmed\" && x.issue === it.item && typeof x.error === \"string\");\n    for (const dis of disputes) {\n      for (const err of errors) {\n        rows.push({ invoice: it.item, caseId: dis.dispute, failure: err.error, signedMinor: it.differenceMinor, processor: c.provider });\n      }\n    }\n  }\n  if (rows.length > 8) return null;\n  if (typeof c.after !== \"number\" || !(c.after > 2000)) return [];\n  return rows;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1835,
+        "inputTokens": 1932,
+        "outputTokens": 2550,
+        "elapsedMs": 14919,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "6e4fd890b5e823809ff562f05dea87cf81ee85336826a4b033079ccadcd3485d",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "invoice": "C4587",
+            "caseId": "C4587D1",
+            "failure": "C4587E1",
+            "signedMinor": 85,
+            "processor": "stripe"
+          },
+          {
+            "invoice": "C2099",
+            "caseId": "C2099D1",
+            "failure": "C2099E2",
+            "signedMinor": 46,
+            "processor": "stripe"
+          },
+          {
+            "invoice": "C2099",
+            "caseId": "C2099D1",
+            "failure": "C2099E1",
+            "signedMinor": 46,
+            "processor": "stripe"
+          },
+          {
+            "invoice": "C1477",
+            "caseId": "C1477D2",
+            "failure": "C1477E2",
+            "signedMinor": 85,
+            "processor": "stripe"
+          }
+        ],
+        [
+          {
+            "invoice": "C1477",
+            "caseId": "C1477D2",
+            "failure": "C1477E1",
+            "signedMinor": 85,
+            "processor": "stripe"
+          },
+          {
+            "invoice": "C1477",
+            "caseId": "C1477D1",
+            "failure": "C1477E2",
+            "signedMinor": 85,
+            "processor": "stripe"
+          },
+          {
+            "invoice": "C1477",
+            "caseId": "C1477D1",
+            "failure": "C1477E1",
+            "signedMinor": 85,
+            "processor": "stripe"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "24b55c8e248dce08b85d0b05c13468b3ddccecea64e8fc987380379bf31e56b1",
+    "text": "{\"decision\":\"review\",\"count\":7,\"ids\":[\"C1477\",\"C2099\",\"C4587\"],\"total\":216}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 946,
+      "inputTokens": 346,
+      "outputTokens": 1039,
+      "elapsedMs": 5230,
+      "finish": "stop"
+    }
+  }
+}

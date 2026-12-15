@@ -1,0 +1,105 @@
+{
+  "arm": "js",
+  "id": "release",
+  "stage": "output",
+  "prior": "47d31be49d122314af09306aa4af0d8a0ddaf2f15a999ecb03fe4ee9719c1557",
+  "attempts": [
+    {
+      "promptHash": "49ac3395ede800a0771e08348d9e5bfc7c16ae51f082b9203bb03964bce7af2c",
+      "text": "(data) => {\n  const deploy = data[\"supabase/edge_deploy_readiness\"];\n  const config = data[\"vercel/edge_config_investigation\"];\n  const rehearsal = data[\"pagerduty/workflow_finder\"];\n  const artifacts = data[\"vercel/artifact_storage_audit\"];\n  const escalation = data[\"pagerduty/escalation_resolver\"];\n  const route = data[\"http.route_sample_p95.v1\"];\n  if (!deploy || !config || !rehearsal || !artifacts || !escalation || !route) return null;\n  if (config.complete !== true) return null;\n  if (artifacts.complete !== true) return null;\n  if (escalation.coverage !== \"complete\") return null;\n  if (typeof route.after !== \"number\" || !Number.isFinite(route.after)) return null;\n  if (route.unit !== undefined && route.unit !== null && route.unit !== \"ms\") return null;\n  if (!(route.after > 650)) return [];\n  if (deploy.artifactHash !== \"different\") return [];\n  const files = Array.isArray(deploy.files) ? deploy.files : [];\n  const configRows = Array.isArray(config.rows) ? config.rows : [];\n  const comparisons = Array.isArray(rehearsal.comparison) ? rehearsal.comparison : [];\n  const transfers = Array.isArray(escalation.transfers) ? escalation.transfers : [];\n  const artifactRows = Array.isArray(artifacts.rows) ? artifacts.rows : [];\n  const deadlineSeconds = typeof escalation.deadlineMinutes === \"number\" && Number.isFinite(escalation.deadlineMinutes) ? escalation.deadlineMinutes * 60 : null;\n  const out = [];\n  const seen = new Set();\n  for (const f of files) {\n    if (!f || f.result !== \"changed\") continue;\n    const component = f.file;\n    if (typeof component !== \"string\" || seen.has(component)) continue;\n    const cfg = configRows.find(r => r && r.key === component && r.state === \"changed\");\n    if (!cfg) continue;\n    const comp = comparisons.find(c => c && c.step === component && c.state === \"regressed\" && c.criterionChanged !== true);\n    if (!comp) continue;\n    const art = artifactRows.find(r => r && r.key === component && r.state === \"changed\");\n    if (!art) continue;\n    let bytes = null;\n    if (typeof art.delta === \"number\" && Number.isFinite(art.delta)) bytes = art.delta;\n    else if (typeof art.beforeBytes === \"number\" && Number.isFinite(art.beforeBytes) && typeof art.afterBytes === \"number\" && Number.isFinite(art.afterBytes)) bytes = art.afterBytes - art.beforeBytes;\n    else continue;\n    if (!(bytes < -65)) continue;\n    let newBytes = null;\n    if (typeof art.afterBytes === \"number\" && Number.isFinite(art.afterBytes)) newBytes = art.afterBytes;\n    else if (typeof art.beforeBytes === \"number\" && Number.isFinite(art.beforeBytes)) newBytes = art.beforeBytes + bytes;\n    else continue;\n    const tr = transfers.find(t => t && t.transfer === component && t.state === \"acknowledged\");\n    if (!tr) continue;\n    if (typeof tr.acknowledgedAt !== \"number\" || !Number.isFinite(tr.acknowledgedAt)) continue;\n    const ackTime = tr.acknowledgedAt;\n    let late = null;\n    if (typeof tr.lateSeconds === \"number\" && Number.isFinite(tr.lateSeconds)) late = tr.lateSeconds;\n    else if (typeof tr.requestedAt === \"number\" && Number.isFinite(tr.requestedAt) && deadlineSeconds !== null) late = Math.max(0, ackTime - tr.requestedAt - deadlineSeconds);\n    else continue;\n    if (!(late > 135)) continue;\n    seen.add(component);\n    out.push({ component: component, bytes: bytes, late: late, routeP95: route.after, observer: route.provider, ackTime: ackTime, newBytes: newBytes });\n  }\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 594,
+        "inputTokens": 2436,
+        "outputTokens": 1482,
+        "elapsedMs": 7252,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "f02963c7f1d8ceb38c5eab244c6d8def915eef5e1d49b8e5a247cd54b2fa3074",
+    "provider": "cloudwatch",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "component": "C1643",
+            "bytes": -115,
+            "late": 182,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998882,
+            "newBytes": 186
+          },
+          {
+            "component": "C1954",
+            "bytes": -128,
+            "late": 142,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998842,
+            "newBytes": 173
+          }
+        ],
+        [
+          {
+            "component": "C2265",
+            "bytes": -141,
+            "late": 157,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998857,
+            "newBytes": 160
+          },
+          {
+            "component": "C4753",
+            "bytes": -114,
+            "late": 149,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998849,
+            "newBytes": 187
+          }
+        ],
+        [
+          {
+            "component": "C5375",
+            "bytes": -140,
+            "late": 187,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998887,
+            "newBytes": 161
+          },
+          {
+            "component": "C5997",
+            "bytes": -166,
+            "late": 153,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998853,
+            "newBytes": 135
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "d79891c8053e6231db6111744d5a583ee65b24f8a0a64ffa8426dad9f36336b4",
+    "text": "{\"decision\":\"monitor\",\"count\":6,\"ids\":[\"C1643\",\"C1954\",\"C2265\",\"C4753\",\"C5375\",\"C5997\"],\"total\":970}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 519,
+      "inputTokens": 337,
+      "outputTokens": 567,
+      "elapsedMs": 2786,
+      "finish": "stop"
+    }
+  }
+}

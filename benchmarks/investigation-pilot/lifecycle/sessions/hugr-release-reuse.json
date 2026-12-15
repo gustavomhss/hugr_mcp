@@ -1,0 +1,8 @@
+{
+  "arm": "hugr",
+  "id": "release",
+  "stage": "reuse",
+  "prior": null,
+  "attempts": [],
+  "error": "no_previous_artifact"
+}

@@ -163,6 +163,9 @@ jobs:
       - name: Verify operational schemas and command contracts
         working-directory: packages/runtime
         run: node --import tsx --test ../../scripts/rc-contract.test.mjs ../../benchmarks/latency/pilot.test.mjs
+      - name: Replay the model-authored HuGR and JavaScript lifecycle study
+        working-directory: packages/runtime
+        run: node --import tsx --test ../../benchmarks/investigation-pilot/lifecycle/replay.test.mjs
       - name: Score the operational review cases
         run: node --test benchmarks/rc/replay.test.mjs
       - run: pnpm build:experimental

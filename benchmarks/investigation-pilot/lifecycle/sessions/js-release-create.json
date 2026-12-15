@@ -1,0 +1,44 @@
+{
+  "arm": "js",
+  "id": "release",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "793cdc5369e9460d40c69f2086805b65b3c71c316a215870a5520fcc2319f7a4",
+      "text": "(data) => {\n  const supabase = data && data[\"supabase/edge_deploy_readiness\"];\n  const config = data && data[\"vercel/edge_config_investigation\"];\n  const workflow = data && data[\"pagerduty/workflow_finder\"];\n  const artifact = data && data[\"vercel/artifact_storage_audit\"];\n  const escalation = data && data[\"pagerduty/escalation_resolver\"];\n  const route = data && data[\"http.route_sample_p95.v1\"];\n  if (!supabase || !config || !workflow || !artifact || !escalation || !route) return null;\n  if (config.complete !== true) return null;\n  if (artifact.complete !== true) return null;\n  if (escalation.coverage !== \"complete\") return null;\n  if (route.synthetic !== true) return null;\n  if (route.unit != null && route.unit !== \"ms\") return null;\n  if (typeof route.after !== \"number\" || !Number.isFinite(route.after)) return null;\n  if (!(route.after > 650)) return [];\n  const low = (v) => typeof v === \"string\" ? v.trim().toLowerCase() : \"\";\n  const isChanged = (v) => {\n    const s = low(v);\n    if (!s) return false;\n    if (s.includes(\"mismatch\") || s.includes(\"chang\") || s.includes(\"modif\") || s.includes(\"differ\") || s.includes(\"regress\")) return true;\n    return false;\n  };\n  const isUnchanged = (v) => {\n    const s = low(v);\n    if (!s) return false;\n    if (s.includes(\"mismatch\")) return false;\n    return s.includes(\"unchang\") || s === \"same\" || s.includes(\"identical\") || s === \"match\" || s.includes(\"unchanged\");\n  };\n  const isAddedRemoved = (v) => {\n    const s = low(v);\n    return s === \"added\" || s === \"removed\" || s === \"new\" || s === \"deleted\" || s === \"absent\" || s === \"created\" || s === \"missing\";\n  };\n  const supabaseMap = new Map();\n  if (Array.isArray(supabase.files)) {\n    for (const f of supabase.files) {\n      if (f && typeof f.file === \"string\") supabaseMap.set(f.file, f);\n    }\n  }\n  const configAssessment = new Map();\n  if (Array.isArray(config.assessment)) {\n    for (const a of config.assessment) {\n      if (a && typeof a.key === \"string\") configAssessment.set(a.key, a);\n    }\n  }\n  const configRows = new Map();\n  if (Array.isArray(config.rows)) {\n    for (const r of config.rows) {\n      if (r && typeof r.key === \"string\") configRows.set(r.key, r);\n    }\n  }\n  const workflowMap = new Map();\n  if (Array.isArray(workflow.comparison)) {\n    for (const c of workflow.comparison) {\n      if (c && typeof c.step === \"string\") workflowMap.set(c.step, c);\n    }\n  }\n  const transferMap = new Map();\n  if (Array.isArray(escalation.transfers)) {\n    for (const t of escalation.transfers) {\n      if (t && typeof t.transfer === \"string\") transferMap.set(t.transfer, t);\n    }\n  }\n  const deadlineSeconds = typeof escalation.deadlineMinutes === \"number\" ? escalation.deadlineMinutes * 60 : null;\n  const out = [];\n  if (!Array.isArray(artifact.rows)) return [];\n  for (const row of artifact.rows) {\n    if (!row || typeof row.key !== \"string\") continue;\n    const component = row.key;\n    if (typeof row.beforeBytes !== \"number\" || typeof row.afterBytes !== \"number\") continue;\n    if (!Number.isFinite(row.beforeBytes) || !Number.isFinite(row.afterBytes)) continue;\n    const aState = low(row.state);\n    if (isAddedRemoved(row.state) || isUnchanged(row.state)) continue;\n    if (aState === \"unknown\") continue;\n    const bytes = row.afterBytes - row.beforeBytes;\n    const sup = supabaseMap.get(component);\n    if (!sup) continue;\n    if (!isChanged(sup.result) || isUnchanged(sup.result)) continue;\n    const assess = configAssessment.get(component);\n    const crow = configRows.get(component);\n    if (!assess || !crow) continue;\n    if (isAddedRemoved(crow.state) || isUnchanged(crow.state)) continue;\n    if (isUnchanged(assess.result)) continue;\n    const assessChanged = isChanged(assess.result) || isChanged(assess.expected) && isChanged(assess.result);\n    const rowChanged = isChanged(crow.state);\n    if (!assessChanged && !rowChanged) continue;\n    if (assessChanged === false && rowChanged === false) continue;\n    if (!isChanged(assess.result) && !rowChanged) continue;\n    const comp = workflowMap.get(component);\n    if (!comp) continue;\n    if (comp.criterionChanged !== false) continue;\n    const before = low(comp.before);\n    const after = low(comp.after);\n    const passTok = (s) => s === \"pass\" || s === \"passed\" || s === \"success\" || s === \"succeeded\" || s === \"ok\";\n    const failTok = (s) => s === \"fail\" || s === \"failed\" || s === \"failure\" || s === \"error\";\n    if (!passTok(before) || !failTok(after)) continue;\n    const tr = transferMap.get(component);\n    if (!tr) continue;\n    if (low(tr.state) !== \"acknowledged\") continue;\n    let late;\n    if (typeof tr.acknowledgedAt === \"number\" && typeof tr.requestedAt === \"number\" && deadlineSeconds !== null) {\n      late = Math.max(0, tr.acknowledgedAt - tr.requestedAt - deadlineSeconds);\n    } else if (typeof tr.lateSeconds === \"number\") {\n      late = tr.lateSeconds;\n    } else if (typeof tr.responseSeconds === \"number\" && deadlineSeconds !== null) {\n      late = Math.max(0, tr.responseSeconds - deadlineSeconds);\n    } else {\n      continue;\n    }\n    if (!(late > 90)) continue;\n    out.push({ component: component, bytes: bytes, late: late, routeP95: route.after, observer: route.provider });\n  }\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 4331,
+        "inputTokens": 1103,
+        "outputTokens": 5748,
+        "elapsedMs": 27125,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "b4659e9772558fca28f1cb19e6eb35286507bcca09e9edaae1b7f32c93102a44",
+    "provider": "sentry",
+    "output": {
+      "status": "reported",
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "582a2cda98a1000c828fca1e2673fcc2ebc8389d5cca3acf076735eb94fa3282",
+    "text": "{\"decision\":\"monitor\",\"count\":0,\"ids\":[],\"total\":0}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 326,
+      "inputTokens": 104,
+      "outputTokens": 376,
+      "elapsedMs": 2026,
+      "finish": "stop"
+    }
+  }
+}

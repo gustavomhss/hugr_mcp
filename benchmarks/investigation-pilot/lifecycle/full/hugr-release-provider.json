@@ -1,0 +1,254 @@
+{
+  "arm": "hugr",
+  "id": "release",
+  "stage": "provider",
+  "prior": "d8120f9ec89dadb2193193aa2a8fb70d1510c623f689970273fb22207c92c326",
+  "attempts": [],
+  "result": {
+    "digest": "d8120f9ec89dadb2193193aa2a8fb70d1510c623f689970273fb22207c92c326",
+    "provider": "cloudwatch",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "component": "C1477",
+            "bytes": -97,
+            "late": 183,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          },
+          {
+            "component": "C1788",
+            "bytes": -110,
+            "late": 143,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          },
+          {
+            "component": "C2099",
+            "bytes": -123,
+            "late": 158,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          },
+          {
+            "component": "C4587",
+            "bytes": -96,
+            "late": 150,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          }
+        ],
+        [
+          {
+            "component": "C5209",
+            "bytes": -122,
+            "late": 188,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          },
+          {
+            "component": "C5831",
+            "bytes": -148,
+            "late": 154,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "route"
+        ],
+        "digest": "d8120f9ec89dadb2193193aa2a8fb70d1510c623f689970273fb22207c92c326",
+        "status": "evaluated",
+        "providerReads": 0,
+        "matchedRows": 6,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "deploy",
+            "source": "supabase/edge_deploy_readiness",
+            "examined": 16,
+            "qualified": 15,
+            "sourceSha256": "002f568069592d0a0e942e915941715c4c7bc23b984a40f83dd8c55079e6e37b",
+            "resultSha256": "98c4c30441738bfe3d7a128a3ee0f3c68dbcfb10b7fc2bf8fea3e0bd4591855d",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "config",
+            "source": "vercel/edge_config_investigation",
+            "examined": 16,
+            "qualified": 15,
+            "sourceSha256": "bb3da0b4fd9a40d8079fac3c62a597a0fd16b4dbf6ecb379c06ce5e488d33196",
+            "resultSha256": "d7b29fac0e81a629b91a9b04e32cf06c14a9e37507d10338dac9f55116137609",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "rehearsal",
+            "source": "pagerduty/workflow_finder",
+            "examined": 16,
+            "qualified": 14,
+            "sourceSha256": "c95df914565cf3d42c9b317e9d900600d159ff2fccd94ed30a8538db24b3801e",
+            "resultSha256": "aea911116cb9fa4246592d2dd400227126149a4e46a29a0eb06df99b310860af",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "artifacts",
+            "source": "vercel/artifact_storage_audit",
+            "examined": 16,
+            "qualified": 14,
+            "sourceSha256": "28aabdf41d739ebd486703f417a2fa33a8632291886be57fe7816c88261ba7c9",
+            "resultSha256": "4b8c1b997d3472e90540b63060f46afd6e9672b36b1e3a19cedb0572515764ac",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "transfers",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 16,
+            "qualified": 12,
+            "sourceSha256": "f1a31e44268a758c4a5882c5bac56c09f4fc7919896abac30721149b824d182c",
+            "resultSha256": "10e5ae1157e538522c6f80d17f52cc28f0689a54a03ad3a4f1d40795f322067f",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "route",
+            "source": "http.route_sample_p95.v1",
+            "provider": "cloudwatch",
+            "unit": "ms",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "36f7c874dbae5d34203e45d48bff3e1a670703410ec9c94574276b564d59d72d",
+            "resultSha256": "8b2b6ac199c8bff43021972018aa21bf5f15868e559f7bd44526bb03c636086b",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "component": "C1477",
+              "bytes": -97,
+              "late": 183,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "trace": {
+                "deploy": 1,
+                "config": 1,
+                "rehearsal": 1,
+                "artifacts": 1,
+                "transfers": 1,
+                "route": null
+              }
+            },
+            {
+              "component": "C1788",
+              "bytes": -110,
+              "late": 143,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "trace": {
+                "deploy": 2,
+                "config": 2,
+                "rehearsal": 2,
+                "artifacts": 2,
+                "transfers": 2,
+                "route": null
+              }
+            },
+            {
+              "component": "C2099",
+              "bytes": -123,
+              "late": 158,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "trace": {
+                "deploy": 3,
+                "config": 3,
+                "rehearsal": 3,
+                "artifacts": 3,
+                "transfers": 3,
+                "route": null
+              }
+            },
+            {
+              "component": "C4587",
+              "bytes": -96,
+              "late": 150,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "trace": {
+                "deploy": 11,
+                "config": 11,
+                "rehearsal": 11,
+                "artifacts": 11,
+                "transfers": 11,
+                "route": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 6,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "component": "C5209",
+              "bytes": -122,
+              "late": 188,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "trace": {
+                "deploy": 13,
+                "config": 13,
+                "rehearsal": 13,
+                "artifacts": 13,
+                "transfers": 13,
+                "route": null
+              }
+            },
+            {
+              "component": "C5831",
+              "bytes": -148,
+              "late": 154,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "trace": {
+                "deploy": 15,
+                "config": 15,
+                "rehearsal": 15,
+                "artifacts": 15,
+                "transfers": 15,
+                "route": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 6,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "b90376460b82f4f0da7960bc679b72e4a9e0681fa565c165f106423a3a725bb6",
+    "text": "{\"decision\":\"monitor\",\"count\":6,\"ids\":[\"C1477\",\"C1788\",\"C2099\",\"C4587\",\"C5209\",\"C5831\"],\"total\":976}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 465,
+      "inputTokens": 258,
+      "outputTokens": 513,
+      "elapsedMs": 2512,
+      "finish": "stop"
+    }
+  }
+}

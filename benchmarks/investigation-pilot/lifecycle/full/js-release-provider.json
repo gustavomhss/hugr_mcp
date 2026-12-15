@@ -1,0 +1,76 @@
+{
+  "arm": "js",
+  "id": "release",
+  "stage": "provider",
+  "prior": "47d31be49d122314af09306aa4af0d8a0ddaf2f15a999ecb03fe4ee9719c1557",
+  "attempts": [],
+  "result": {
+    "digest": "47d31be49d122314af09306aa4af0d8a0ddaf2f15a999ecb03fe4ee9719c1557",
+    "provider": "cloudwatch",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "component": "C1477",
+            "bytes": -97,
+            "late": 183,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          },
+          {
+            "component": "C1788",
+            "bytes": -110,
+            "late": 143,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          },
+          {
+            "component": "C2099",
+            "bytes": -123,
+            "late": 158,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          },
+          {
+            "component": "C4587",
+            "bytes": -96,
+            "late": 150,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          }
+        ],
+        [
+          {
+            "component": "C5209",
+            "bytes": -122,
+            "late": 188,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          },
+          {
+            "component": "C5831",
+            "bytes": -148,
+            "late": 154,
+            "routeP95": 720,
+            "observer": "cloudwatch"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "b90376460b82f4f0da7960bc679b72e4a9e0681fa565c165f106423a3a725bb6",
+    "text": "{\"decision\":\"monitor\",\"count\":6,\"ids\":[\"C1477\",\"C1788\",\"C2099\",\"C4587\",\"C5209\",\"C5831\"],\"total\":976}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 465,
+      "inputTokens": 258,
+      "outputTokens": 513,
+      "elapsedMs": 2700,
+      "finish": "stop"
+    }
+  }
+}

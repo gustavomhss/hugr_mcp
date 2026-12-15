@@ -1,0 +1,28 @@
+{
+  "arm": "js",
+  "id": "credit",
+  "stage": "reuse",
+  "prior": "a2583e9dfe7e52a5c7db5c85d4c92091e0b2a2f333a87fe534675b238ccc2b33",
+  "attempts": [],
+  "result": {
+    "digest": "a2583e9dfe7e52a5c7db5c85d4c92091e0b2a2f333a87fe534675b238ccc2b33",
+    "provider": "stripe",
+    "output": {
+      "status": "withheld"
+    }
+  },
+  "answer": {
+    "promptHash": "a5d4fe911c1210fdd6da1b312003c5649852617cf48d1cf5a6e8f97bef660023",
+    "text": "{\"decision\":\"unknown\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 305,
+      "inputTokens": 116,
+      "outputTokens": 319,
+      "elapsedMs": 1837,
+      "finish": "stop"
+    }
+  }
+}

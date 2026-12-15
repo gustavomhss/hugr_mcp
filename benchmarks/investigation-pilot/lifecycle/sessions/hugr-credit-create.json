@@ -1,0 +1,38 @@
+{
+  "arm": "hugr",
+  "id": "credit",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "e3f218c98f5adeae7da077d091cffce13aff35c513a0fb828ecb227ceeed1da8",
+      "text": "{\"declaration\":{\"operation\":\"compose\",\"from\":[{\"as\":\"price\",\"source\":\"stripe/price_migration_verifier\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"},{\"field\":\"live\",\"op\":\"eq\",\"value\":true},{\"field\":\"scan.complete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"lt\",\"value\":-23}]},{\"as\":\"dispute\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\"],\"require\":[{\"field\":\"live\",\"op\":\"eq\",\"value\":true}]},{\"as\":\"replay\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"escalation\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].transfer\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"metric\":\"lateSeconds\",\"op\":\"gt\",\"value\":90}]},{\"as\":\"paidOrders\",\"source\":\"commerce.order.fully_paid_face_value.v1\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"BRL\"},{\"field\":\"synthetic\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":2000}]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":8},\"select\":{\"invoice\":\"price.items[].item\",\"caseId\":\"dispute.verified[].dispute\",\"failure\":\"replay.checks[].error\",\"signedMinor\":\"price.items[].differenceMinor\",\"processor\":\"paidOrders.provider\"},\"output\":{\"pageSize\":4}}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 2631,
+        "inputTokens": 1190,
+        "outputTokens": 3124,
+        "elapsedMs": 16974,
+        "finish": "stop"
+      },
+      "error": "expected unpinned compose with no inputs"
+    },
+    {
+      "promptHash": "981ea96a1c6fc57e9933be8137d691f40ff6c12b529e102d6822a8c0a0069fe0",
+      "text": "{\"declaration\":{\"operation\":\"compose\",\"from\":[{\"as\":\"price\",\"source\":\"stripe/price_migration_verifier\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"lt\",\"value\":-23}]},{\"as\":\"dispute\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\"]},{\"as\":\"replay\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"escalation\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].transfer\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"metric\":\"lateSeconds\",\"op\":\"gt\",\"value\":90}]},{\"as\":\"paidOrders\",\"source\":\"commerce.order.fully_paid_face_value.v1\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"BRL\"}],\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":2000}]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":8},\"select\":{\"invoice\":\"price.items[].item\",\"caseId\":\"dispute.verified[].dispute\",\"failure\":\"replay.checks[].error\",\"signedMinor\":\"price.items[].differenceMinor\",\"processor\":\"paidOrders.provider\"},\"output\":{\"pageSize\":4}}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 2915,
+        "inputTokens": 1593,
+        "outputTokens": 3342,
+        "elapsedMs": 18230,
+        "finish": "stop"
+      },
+      "error": "expected unpinned compose with no inputs"
+    }
+  ]
+}

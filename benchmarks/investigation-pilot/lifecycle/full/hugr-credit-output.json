@@ -1,0 +1,339 @@
+{
+  "arm": "hugr",
+  "id": "credit",
+  "stage": "output",
+  "prior": "9e1dd8cf04c8c6d6a0ccc30b5f0252bf4c19fda89f7c27d4b681772c61d501fe",
+  "attempts": [
+    {
+      "promptHash": "fb5bdeb45d3fb0791ee6c5d16499f625cb93844ba0c5ad5d4f00a156988af1aa",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"price\",\"source\":\"stripe/price_migration_verifier\",\"on\":[\"items[].item\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"gt\",\"value\":31}]},{\"as\":\"dispute\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\"]},{\"as\":\"replay\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"escalation\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].transfer\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"field\":\"transfers[].lateSeconds\",\"op\":\"gt\",\"value\":105}]},{\"as\":\"commerce\",\"source\":\"commerce.order.fully_paid_face_value.v1\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"BRL\"}],\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":2000}]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":8},\"select\":{\"invoice\":\"price.items[].item\",\"caseId\":\"dispute.verified[].dispute\",\"failure\":\"replay.checks[].error\",\"signedMinor\":\"price.items[].differenceMinor\",\"processor\":\"commerce.provider\",\"authorization\":\"dispute.verified[].authorization\",\"expected\":\"price.items[].expectedMinor\",\"late\":\"escalation.transfers[].lateSeconds\"},\"output\":{\"pageSize\":2}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 844,
+        "inputTokens": 1987,
+        "outputTokens": 1203,
+        "elapsedMs": 5882,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "98f1f5d920416ad16ed89912bfdc0fb30a0d1e2f88a9b3313b552f5241be050a",
+    "provider": "abacatepay",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "invoice": "C4753",
+            "caseId": "C4753D1",
+            "failure": "C4753E1",
+            "signedMinor": 58,
+            "processor": "abacatepay",
+            "authorization": "C4753A",
+            "expected": 120,
+            "late": 153
+          },
+          {
+            "invoice": "C2265",
+            "caseId": "C2265D1",
+            "failure": "C2265E2",
+            "signedMinor": 84,
+            "processor": "abacatepay",
+            "authorization": "C2265A",
+            "expected": 120,
+            "late": 161
+          }
+        ],
+        [
+          {
+            "invoice": "C2265",
+            "caseId": "C2265D1",
+            "failure": "C2265E1",
+            "signedMinor": 84,
+            "processor": "abacatepay",
+            "authorization": "C2265A",
+            "expected": 120,
+            "late": 161
+          },
+          {
+            "invoice": "C1643",
+            "caseId": "C1643D2",
+            "failure": "C1643E2",
+            "signedMinor": 58,
+            "processor": "abacatepay",
+            "authorization": "C1643A",
+            "expected": 120,
+            "late": 147
+          }
+        ],
+        [
+          {
+            "invoice": "C1643",
+            "caseId": "C1643D2",
+            "failure": "C1643E1",
+            "signedMinor": 58,
+            "processor": "abacatepay",
+            "authorization": "C1643A",
+            "expected": 120,
+            "late": 147
+          },
+          {
+            "invoice": "C1643",
+            "caseId": "C1643D1",
+            "failure": "C1643E2",
+            "signedMinor": 58,
+            "processor": "abacatepay",
+            "authorization": "C1643A",
+            "expected": 120,
+            "late": 147
+          }
+        ],
+        [
+          {
+            "invoice": "C1643",
+            "caseId": "C1643D1",
+            "failure": "C1643E1",
+            "signedMinor": 58,
+            "processor": "abacatepay",
+            "authorization": "C1643A",
+            "expected": 120,
+            "late": 147
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "commerce"
+        ],
+        "digest": "98f1f5d920416ad16ed89912bfdc0fb30a0d1e2f88a9b3313b552f5241be050a",
+        "status": "evaluated",
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 8
+        },
+        "providerReads": 0,
+        "matchedRows": 7,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "price",
+            "source": "stripe/price_migration_verifier",
+            "examined": 14,
+            "qualified": 6,
+            "sourceSha256": "c6b8650274bb92720fbf0674df33f9ec2a67a1a22ff935e91b9a87cedf8227a2",
+            "resultSha256": "3e821f98a20701b8540743dea5547804c5ac06ea00239a96bfbbda2d78bb1a6d",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "dispute",
+            "source": "stripe/transaction_dispute_evidence_chain",
+            "examined": 14,
+            "qualified": 14,
+            "sourceSha256": "245d0b06fe0f74b7ac1641e6f9feff63ec8e469470ff713c5079e775427260af",
+            "resultSha256": "a590e329aecd772e4c389e54477bb0db974796c7ba51a159d2050d4d5e99b0df",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "replay",
+            "source": "sentry/replay_evidence_harvest",
+            "examined": 18,
+            "qualified": 16,
+            "sourceSha256": "e9da77e8a0c27aaff792601a28c66ad05bc5fd38d08ddf14f1b332772c13daa5",
+            "resultSha256": "489cd6ee827b2da99c60bb49d06ef2c59bcc5765a502aaa96bfe29343c2b7ad6",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "escalation",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 14,
+            "qualified": 12,
+            "sourceSha256": "7b03f332878fe40f71f1d9c4bf68e0bc3da49932244bf5621ca3df9c566176d1",
+            "resultSha256": "6acf646a6db95bd32f9cc3a642fbcfc5721312085f15909ad961c7eae63ef083",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "commerce",
+            "source": "commerce.order.fully_paid_face_value.v1",
+            "provider": "abacatepay",
+            "unit": "minor",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "9af1e908861f7893f2787da69d84ea79939599e5482fca2cf8be3ecb1a22899e",
+            "resultSha256": "7edb79b4f3eeaf9ed4223a90d91189e0c7b560b5bdd939526436d00fa5cf3e87",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "invoice": "C4753",
+              "caseId": "C4753D1",
+              "failure": "C4753E1",
+              "signedMinor": 58,
+              "processor": "abacatepay",
+              "authorization": "C4753A",
+              "expected": 120,
+              "late": 153,
+              "trace": {
+                "price": 2,
+                "dispute": 2,
+                "replay": 2,
+                "escalation": 11,
+                "commerce": null
+              }
+            },
+            {
+              "invoice": "C2265",
+              "caseId": "C2265D1",
+              "failure": "C2265E2",
+              "signedMinor": 84,
+              "processor": "abacatepay",
+              "authorization": "C2265A",
+              "expected": 120,
+              "late": 161,
+              "trace": {
+                "price": 10,
+                "dispute": 8,
+                "replay": 10,
+                "escalation": 3,
+                "commerce": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 7,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "invoice": "C2265",
+              "caseId": "C2265D1",
+              "failure": "C2265E1",
+              "signedMinor": 84,
+              "processor": "abacatepay",
+              "authorization": "C2265A",
+              "expected": 120,
+              "late": 161,
+              "trace": {
+                "price": 10,
+                "dispute": 8,
+                "replay": 11,
+                "escalation": 3,
+                "commerce": null
+              }
+            },
+            {
+              "invoice": "C1643",
+              "caseId": "C1643D2",
+              "failure": "C1643E2",
+              "signedMinor": 58,
+              "processor": "abacatepay",
+              "authorization": "C1643A",
+              "expected": 120,
+              "late": 147,
+              "trace": {
+                "price": 12,
+                "dispute": 10,
+                "replay": 14,
+                "escalation": 1,
+                "commerce": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 7,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "invoice": "C1643",
+              "caseId": "C1643D2",
+              "failure": "C1643E1",
+              "signedMinor": 58,
+              "processor": "abacatepay",
+              "authorization": "C1643A",
+              "expected": 120,
+              "late": 147,
+              "trace": {
+                "price": 12,
+                "dispute": 10,
+                "replay": 15,
+                "escalation": 1,
+                "commerce": null
+              }
+            },
+            {
+              "invoice": "C1643",
+              "caseId": "C1643D1",
+              "failure": "C1643E2",
+              "signedMinor": 58,
+              "processor": "abacatepay",
+              "authorization": "C1643A",
+              "expected": 120,
+              "late": 147,
+              "trace": {
+                "price": 12,
+                "dispute": 11,
+                "replay": 14,
+                "escalation": 1,
+                "commerce": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 7,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "invoice": "C1643",
+              "caseId": "C1643D1",
+              "failure": "C1643E1",
+              "signedMinor": 58,
+              "processor": "abacatepay",
+              "authorization": "C1643A",
+              "expected": 120,
+              "late": 147,
+              "trace": {
+                "price": 12,
+                "dispute": 11,
+                "replay": 15,
+                "escalation": 1,
+                "commerce": null
+              }
+            }
+          ],
+          "returned": 1,
+          "total": 7,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "daa63b12dff9cf58d89edce24102515d3c668c85b09f0c3201fef486692ee186",
+    "text": "{\"decision\":\"monitor\",\"count\":7,\"ids\":[\"C1643\",\"C2265\",\"C4753\"],\"total\":200}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 634,
+      "inputTokens": 474,
+      "outputTokens": 720,
+      "elapsedMs": 4099,
+      "finish": "stop"
+    }
+  }
+}

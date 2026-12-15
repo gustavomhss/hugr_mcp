@@ -1,0 +1,38 @@
+{
+  "arm": "hugr",
+  "id": "credit",
+  "stage": "output",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "0d26afde1e4584bbce4b94978bee3e4eb2479f3c818a2b6c485683dfe44444c7",
+      "text": "{\"declaration\":{\"operation\":\"compose\",\"from\":[{\"as\":\"price\",\"source\":\"stripe/price_migration_verifier\",\"on\":[\"items[].item\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"},{\"field\":\"scan.complete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"gt\",\"value\":31}]},{\"as\":\"dispute\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\"],\"where\":[]},{\"as\":\"replay\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\"],\"where\":[{\"field\":\"checks[].outcome\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"escalation\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].transfer\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"metric\":\"lateSeconds\",\"op\":\"gt\",\"value\":105}]},{\"as\":\"orders\",\"source\":\"commerce.order.fully_paid_face_value.v1\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"BRL\"},{\"field\":\"synthetic\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":2000}]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":8},\"select\":[{\"column\":\"price.items[].item\",\"as\":\"invoice\"},{\"column\":\"dispute.verified[].dispute\",\"as\":\"caseId\"},{\"column\":\"replay.checks[].error\",\"as\":\"failure\"},{\"column\":\"price.items[].differenceMinor\",\"as\":\"signedMinor\"},{\"column\":\"orders.provider\",\"as\":\"processor\"},{\"column\":\"dispute.verified[].authorization\",\"as\":\"authorization\"},{\"column\":\"price.items[].expectedMinor\",\"as\":\"expected\"},{\"column\":\"escalation.transfers[].lateSeconds\",\"as\":\"late\"}],\"output\":{\"pageSize\":2}}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 3324,
+        "inputTokens": 1207,
+        "outputTokens": 3746,
+        "elapsedMs": 18835,
+        "finish": "stop"
+      },
+      "error": "expected unpinned compose with no inputs"
+    },
+    {
+      "promptHash": "69cc626007bed6aea37bbe57a15aadd89a575b59e644899bb0e7a6da0f65529c",
+      "text": "{\"declaration\":{\"operation\":\"compose\",\"from\":[{\"as\":\"price\",\"source\":\"stripe/price_migration_verifier\",\"on\":[\"items[].item\"],\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"gt\",\"value\":31}]},{\"as\":\"dispute\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\"]},{\"as\":\"replay\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\"],\"where\":[{\"field\":\"checks[].outcome\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"escalation\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].transfer\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"metric\":\"lateSeconds\",\"op\":\"gt\",\"value\":105}]},{\"as\":\"orders\",\"source\":\"commerce.order.fully_paid_face_value.v1\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"BRL\"}],\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":2000}]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":8},\"select\":[{\"column\":\"price.items[].item\",\"as\":\"invoice\"},{\"column\":\"dispute.verified[].dispute\",\"as\":\"caseId\"},{\"column\":\"replay.checks[].error\",\"as\":\"failure\"},{\"column\":\"price.items[].differenceMinor\",\"as\":\"signedMinor\"},{\"column\":\"orders.provider\",\"as\":\"processor\"},{\"column\":\"dispute.verified[].authorization\",\"as\":\"authorization\"},{\"column\":\"price.items[].expectedMinor\",\"as\":\"expected\"},{\"column\":\"escalation.transfers[].lateSeconds\",\"as\":\"late\"}],\"output\":{\"pageSize\":2}}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1736,
+        "inputTokens": 1650,
+        "outputTokens": 2183,
+        "elapsedMs": 11918,
+        "finish": "stop"
+      },
+      "error": "expected unpinned compose with no inputs"
+    }
+  ]
+}

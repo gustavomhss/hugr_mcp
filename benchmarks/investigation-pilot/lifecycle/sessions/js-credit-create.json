@@ -1,0 +1,43 @@
+{
+  "arm": "js",
+  "id": "credit",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "ba46ed62f6a91a87c5a4a82fec9aa5d72387cf966346b92fda78b0408bd3fc4f",
+      "text": "(data) => {\n  const priceSrc = data && data[\"stripe/price_migration_verifier\"];\n  const disputeSrc = data && data[\"stripe/transaction_dispute_evidence_chain\"];\n  const replaySrc = data && data[\"sentry/replay_evidence_harvest\"];\n  const transferSrc = data && data[\"pagerduty/escalation_resolver\"];\n  const orderSrc = data && data[\"commerce.order.fully_paid_face_value.v1\"];\n  if (!priceSrc || !disputeSrc || !replaySrc || !transferSrc || !orderSrc) return null;\n  if (priceSrc.live === false || disputeSrc.live === false) return null;\n  if (priceSrc.currency !== \"brl\") return null;\n  if (orderSrc.currency !== \"BRL\") return null;\n  if (transferSrc.coverage !== \"complete\") return null;\n  if (priceSrc.scan && priceSrc.scan.complete === false) return null;\n  if (typeof orderSrc.after !== \"number\" || !(orderSrc.after > 2000)) return [];\n  const items = Array.isArray(priceSrc.items) ? priceSrc.items : [];\n  const verified = Array.isArray(disputeSrc.verified) ? disputeSrc.verified : [];\n  const checks = Array.isArray(replaySrc.checks) ? replaySrc.checks : [];\n  const transfers = Array.isArray(transferSrc.transfers) ? transferSrc.transfers : [];\n  const disputesByKey = new Map();\n  for (const v of verified) {\n    if (!v || typeof v.transaction !== \"string\" || !v.transaction) continue;\n    if (typeof v.dispute !== \"string\" || !v.dispute) continue;\n    if (typeof v.authorization !== \"string\" || !v.authorization) continue;\n    if (!disputesByKey.has(v.transaction)) disputesByKey.set(v.transaction, []);\n    disputesByKey.get(v.transaction).push(v.dispute);\n  }\n  const indexOrigin = replaySrc.origins && typeof replaySrc.origins.index === \"string\" ? replaySrc.origins.index : \"\";\n  const exampleId = typeof replaySrc.example === \"string\" ? replaySrc.example : \"\";\n  const indexOk = !indexOrigin || !exampleId || indexOrigin === exampleId || indexOrigin.includes(exampleId) || exampleId.includes(indexOrigin);\n  if (!indexOk) return [];\n  const errorsByKey = new Map();\n  for (const c of checks) {\n    if (!c || typeof c.issue !== \"string\" || !c.issue) continue;\n    if (typeof c.error !== \"string\" || !c.error) continue;\n    const outcome = typeof c.outcome === \"string\" ? c.outcome.toLowerCase() : \"\";\n    const result = typeof c.result === \"string\" ? c.result.toLowerCase() : \"\";\n    const confirmed = outcome ? outcome === \"confirmed\" : result === \"confirmed\";\n    if (!confirmed) continue;\n    if (typeof c.presence === \"string\") {\n      const p = c.presence.toLowerCase();\n      if (p === \"absent\" || p === \"missing\" || p === \"not_present\" || p === \"pending\") continue;\n    }\n    if (!errorsByKey.has(c.issue)) errorsByKey.set(c.issue, []);\n    errorsByKey.get(c.issue).push(c.error);\n  }\n  const transferKeys = new Set();\n  for (const t of transfers) {\n    if (!t || typeof t.transfer !== \"string\" || !t.transfer) continue;\n    if (t.state !== \"acknowledged\") continue;\n    if (typeof t.lateSeconds !== \"number\" || !(t.lateSeconds > 90)) continue;\n    transferKeys.add(t.transfer);\n  }\n  const rows = [];\n  for (const it of items) {\n    if (!it || typeof it.item !== \"string\" || !it.item) continue;\n    if (it.result !== \"wrong_subtotal\") continue;\n    if (typeof priceSrc.price === \"string\" && it.observedPrice !== priceSrc.price) continue;\n    if (typeof it.differenceMinor !== \"number\" || !(it.differenceMinor < -23)) continue;\n    if (typeof it.at === \"number\" && typeof priceSrc.changeAt === \"number\" && it.at < priceSrc.changeAt) continue;\n    const key = it.item;\n    if (!transferKeys.has(key)) continue;\n    const disputes = disputesByKey.get(key);\n    const errors = errorsByKey.get(key);\n    if (!disputes || !errors) continue;\n    for (const caseId of disputes) {\n      for (const failure of errors) {\n        rows.push({ invoice: key, caseId: caseId, failure: failure, signedMinor: it.differenceMinor, processor: orderSrc.provider });\n        if (rows.length > 8) return null;\n      }\n    }\n  }\n  return rows;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 4049,
+        "inputTokens": 955,
+        "outputTokens": 5252,
+        "elapsedMs": 26099,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "a2583e9dfe7e52a5c7db5c85d4c92091e0b2a2f333a87fe534675b238ccc2b33",
+    "provider": "stripe",
+    "output": {
+      "status": "withheld"
+    }
+  },
+  "answer": {
+    "promptHash": "a5d4fe911c1210fdd6da1b312003c5649852617cf48d1cf5a6e8f97bef660023",
+    "text": "{\"decision\":\"unknown\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 305,
+      "inputTokens": 116,
+      "outputTokens": 319,
+      "elapsedMs": 1822,
+      "finish": "stop"
+    }
+  }
+}

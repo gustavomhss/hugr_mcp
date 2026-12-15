@@ -1,0 +1,302 @@
+{
+  "arm": "hugr",
+  "id": "release",
+  "stage": "output",
+  "prior": "d8120f9ec89dadb2193193aa2a8fb70d1510c623f689970273fb22207c92c326",
+  "attempts": [
+    {
+      "promptHash": "7687b13694772c7fa61b845d157ac1e4f798d0679bad4a02873f540cf9971d43",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"deploy\",\"source\":\"supabase/edge_deploy_readiness\",\"on\":[\"files[].file\"],\"where\":[{\"field\":\"files[].result\",\"op\":\"eq\",\"value\":\"changed\"}]},{\"as\":\"config\",\"source\":\"vercel/edge_config_investigation\",\"on\":[\"rows[].key\"],\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"rows[].state\",\"op\":\"eq\",\"value\":\"changed\"}]},{\"as\":\"rehearsal\",\"source\":\"pagerduty/workflow_finder\",\"on\":[\"comparison[].step\"],\"where\":[{\"field\":\"comparison[].state\",\"op\":\"eq\",\"value\":\"regressed\"}]},{\"as\":\"artifacts\",\"source\":\"vercel/artifact_storage_audit\",\"on\":[\"rows[].key\"],\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"metric\":\"artifactChange\",\"op\":\"lt\",\"value\":-65}]},{\"as\":\"transfers\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].transfer\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"field\":\"transfers[].lateSeconds\",\"op\":\"gt\",\"value\":135}]},{\"as\":\"route\",\"source\":\"http.route_sample_p95.v1\",\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":650}]}],\"select\":{\"component\":\"deploy.files[].file\",\"bytes\":\"artifacts.rows[].delta\",\"late\":\"transfers.transfers[].lateSeconds\",\"routeP95\":\"route.after\",\"observer\":\"route.provider\",\"ackTime\":\"transfers.transfers[].acknowledgedAt\",\"newBytes\":\"artifacts.rows[].afterBytes\"},\"output\":{\"pageSize\":2}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 689,
+        "inputTokens": 2244,
+        "outputTokens": 1062,
+        "elapsedMs": 5416,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "17a91a81ffd0478cecaaf5fd0413aa5ab2deae3f32393c500d7769ad0dd52528",
+    "provider": "cloudwatch",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "component": "C1643",
+            "bytes": -115,
+            "late": 182,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998882,
+            "newBytes": 186
+          },
+          {
+            "component": "C1954",
+            "bytes": -128,
+            "late": 142,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998842,
+            "newBytes": 173
+          }
+        ],
+        [
+          {
+            "component": "C2265",
+            "bytes": -141,
+            "late": 157,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998857,
+            "newBytes": 160
+          },
+          {
+            "component": "C4753",
+            "bytes": -114,
+            "late": 149,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998849,
+            "newBytes": 187
+          }
+        ],
+        [
+          {
+            "component": "C5375",
+            "bytes": -140,
+            "late": 187,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998887,
+            "newBytes": 161
+          },
+          {
+            "component": "C5997",
+            "bytes": -166,
+            "late": 153,
+            "routeP95": 720,
+            "observer": "cloudwatch",
+            "ackTime": 1699998853,
+            "newBytes": 135
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "route"
+        ],
+        "digest": "17a91a81ffd0478cecaaf5fd0413aa5ab2deae3f32393c500d7769ad0dd52528",
+        "status": "evaluated",
+        "providerReads": 0,
+        "matchedRows": 6,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "deploy",
+            "source": "supabase/edge_deploy_readiness",
+            "examined": 16,
+            "qualified": 15,
+            "sourceSha256": "7c686a6ae3ad58587a63167a61764b4d3423bc968584f2f936161dccf263c04d",
+            "resultSha256": "e16fc722607432863b8a38f71ffa731f3a968c7e34ed11beb2938cf162f7f297",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "config",
+            "source": "vercel/edge_config_investigation",
+            "examined": 16,
+            "qualified": 15,
+            "sourceSha256": "f5e9f79565e7846f924992ffade48581eae5d85a0c9e291aa0a52ed5f1d41e24",
+            "resultSha256": "254a6781c7140104e23fc0ea7ddb25e32693e043ac8caccb99822c1d1c25cdcf",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "rehearsal",
+            "source": "pagerduty/workflow_finder",
+            "examined": 16,
+            "qualified": 14,
+            "sourceSha256": "43b2e5f08bc92f318677206a766ab63af4f24594f4f5cd90b83cab0a8531b505",
+            "resultSha256": "aca0f4126a6b744e3c4ca77609b7363feb019fa51c082bdd3bc6bccb41c6ef52",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "artifacts",
+            "source": "vercel/artifact_storage_audit",
+            "examined": 16,
+            "qualified": 14,
+            "sourceSha256": "55d7c3d46ea2b0085c9c3cac79e578aefb79a9b867a4a2f949f38c051776d9de",
+            "resultSha256": "74a7ac88222aa4a0c95277408e2dfe6b9f8b32a4349eab0750365fc132ecadc2",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "transfers",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 16,
+            "qualified": 12,
+            "sourceSha256": "d70a1e0fb30fa834414629e89aab9e884290fa2b8d983ceb176fa4862bb131c7",
+            "resultSha256": "0db7cf429ca3c8b7a9d841be4b40a009625b87663e561367398df40d06f8eca7",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "route",
+            "source": "http.route_sample_p95.v1",
+            "provider": "cloudwatch",
+            "unit": "ms",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "36f7c874dbae5d34203e45d48bff3e1a670703410ec9c94574276b564d59d72d",
+            "resultSha256": "8b2b6ac199c8bff43021972018aa21bf5f15868e559f7bd44526bb03c636086b",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "component": "C1643",
+              "bytes": -115,
+              "late": 182,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "ackTime": 1699998882,
+              "newBytes": 186,
+              "trace": {
+                "deploy": 1,
+                "config": 1,
+                "rehearsal": 1,
+                "artifacts": 1,
+                "transfers": 1,
+                "route": null
+              }
+            },
+            {
+              "component": "C1954",
+              "bytes": -128,
+              "late": 142,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "ackTime": 1699998842,
+              "newBytes": 173,
+              "trace": {
+                "deploy": 2,
+                "config": 2,
+                "rehearsal": 2,
+                "artifacts": 2,
+                "transfers": 2,
+                "route": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 6,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "component": "C2265",
+              "bytes": -141,
+              "late": 157,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "ackTime": 1699998857,
+              "newBytes": 160,
+              "trace": {
+                "deploy": 3,
+                "config": 3,
+                "rehearsal": 3,
+                "artifacts": 3,
+                "transfers": 3,
+                "route": null
+              }
+            },
+            {
+              "component": "C4753",
+              "bytes": -114,
+              "late": 149,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "ackTime": 1699998849,
+              "newBytes": 187,
+              "trace": {
+                "deploy": 11,
+                "config": 11,
+                "rehearsal": 11,
+                "artifacts": 11,
+                "transfers": 11,
+                "route": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 6,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "component": "C5375",
+              "bytes": -140,
+              "late": 187,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "ackTime": 1699998887,
+              "newBytes": 161,
+              "trace": {
+                "deploy": 13,
+                "config": 13,
+                "rehearsal": 13,
+                "artifacts": 13,
+                "transfers": 13,
+                "route": null
+              }
+            },
+            {
+              "component": "C5997",
+              "bytes": -166,
+              "late": 153,
+              "routeP95": 720,
+              "observer": "cloudwatch",
+              "ackTime": 1699998853,
+              "newBytes": 135,
+              "trace": {
+                "deploy": 15,
+                "config": 15,
+                "rehearsal": 15,
+                "artifacts": 15,
+                "transfers": 15,
+                "route": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 6,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "d79891c8053e6231db6111744d5a583ee65b24f8a0a64ffa8426dad9f36336b4",
+    "text": "{\"decision\":\"monitor\",\"count\":6,\"ids\":[\"C1643\",\"C1954\",\"C2265\",\"C4753\",\"C5375\",\"C5997\"],\"total\":970}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 519,
+      "inputTokens": 337,
+      "outputTokens": 567,
+      "elapsedMs": 3168,
+      "finish": "stop"
+    }
+  }
+}

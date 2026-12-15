@@ -1,4 +1,5 @@
-import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 import {museRequest} from '../authoring-trial.mjs';
@@ -42,15 +43,29 @@ export async function phase(arm,id,i,prior,ask,full=false){
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const dir=process.argv[2];
-  mkdirSync(dir);
+  const resume=process.argv.includes('--resume');
+  if(!resume)mkdirSync(dir);
   const previous=new Map();
   let last=0;
   for(const [i,stage] of stages.entries())for(const [j,id] of stories.entries()){
     for(const arm of (i+j)%2?arms.toReversed():arms){
       const key=arm+'-'+id;
       const path=dir+'/'+key+'-'+stage+'.json';
+      const previousReceipt=resume&&existsSync(path)?JSON.parse(readFileSync(path,'utf8')):null;
+      const complete=previousReceipt?.stage===stage;
+      const saved=previousReceipt?(previousReceipt.inProgress??[
+        ...previousReceipt.attempts,...previousReceipt.answer?[previousReceipt.answer]:[],
+      ]):[];
       const calls=[];
       const ask=async prompt=>{
+        if(calls.length<saved.length){
+          const turn=structuredClone(saved[calls.length]);
+          assert.equal(turn.promptHash,hash(prompt));
+          delete turn.error;
+          calls.push(turn);
+          return turn;
+        }
+        assert.ok(!complete,'replay requested another completion');
         const {request,usage}=museRequest(false,8192);
         await delay(Math.max(0,3200-(Date.now()-last)));
         last=Date.now();
@@ -60,8 +75,13 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
         writeFileSync(path,JSON.stringify({inProgress:calls},null,2)+'\n');
         return turn;
       };
-      const {current,r}=await phase(arm,id,i,previous.get(key),ask,process.argv[3]==='--full');
+      const {current,r}=await phase(arm,id,i,previous.get(key),ask,process.argv.includes('--full'));
+      assert.ok(calls.length>=saved.length);
       previous.set(key,current);
+      if(complete){
+        assert.deepEqual(r,previousReceipt);
+        continue;
+      }
       writeFileSync(path,JSON.stringify(r,null,2)+'\n');
       console.log(arm,id,stage,r.attempts.length,r.result?.output.status??r.error??'invalid');
     }

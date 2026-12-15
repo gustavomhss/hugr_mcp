@@ -1,0 +1,113 @@
+{
+  "arm": "js",
+  "id": "release",
+  "stage": "reuse",
+  "prior": "b16a5cea8520040489cefef6e48cac09209de5bee2742510ab6e5f0beda71895",
+  "attempts": [],
+  "result": {
+    "digest": "b16a5cea8520040489cefef6e48cac09209de5bee2742510ab6e5f0beda71895",
+    "provider": "sentry",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "component": "C1083",
+            "bytes": -75,
+            "late": 110,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C1394",
+            "bytes": -88,
+            "late": 195,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C1705",
+            "bytes": -101,
+            "late": 155,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C2016",
+            "bytes": -114,
+            "late": 170,
+            "routeP95": 720,
+            "observer": "sentry"
+          }
+        ],
+        [
+          {
+            "component": "C2327",
+            "bytes": -65,
+            "late": 220,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C4193",
+            "bytes": 160,
+            "late": 208,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C4504",
+            "bytes": -87,
+            "late": 162,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C4815",
+            "bytes": -100,
+            "late": 116,
+            "routeP95": 720,
+            "observer": "sentry"
+          }
+        ],
+        [
+          {
+            "component": "C5126",
+            "bytes": -113,
+            "late": 177,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C5437",
+            "bytes": -126,
+            "late": 124,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C5748",
+            "bytes": -139,
+            "late": 143,
+            "routeP95": 720,
+            "observer": "sentry"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "4778617f9b5007d9a74a192aa8c9b8fcb029df2f2e07513a604c5517ac829feb",
+    "text": "{\"decision\":\"review\",\"count\":11,\"ids\":[\"C1083\",\"C1394\",\"C1705\",\"C2016\",\"C2327\",\"C4193\",\"C4504\",\"C4815\",\"C5126\",\"C5437\",\"C5748\"],\"total\":1780}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 377,
+      "inputTokens": 384,
+      "outputTokens": 446,
+      "elapsedMs": 3197,
+      "finish": "stop"
+    }
+  }
+}

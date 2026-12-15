@@ -1,0 +1,29 @@
+{
+  "arm": "js",
+  "id": "release",
+  "stage": "provider",
+  "prior": "e1345b4d2ebf44dfce557a1f4e07741712024089990536adc94d8ba0490c193a",
+  "attempts": [],
+  "result": {
+    "digest": "e1345b4d2ebf44dfce557a1f4e07741712024089990536adc94d8ba0490c193a",
+    "provider": "cloudwatch",
+    "output": {
+      "status": "reported",
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "582a2cda98a1000c828fca1e2673fcc2ebc8389d5cca3acf076735eb94fa3282",
+    "text": "{\"decision\":\"monitor\",\"count\":0,\"ids\":[],\"total\":0}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 326,
+      "inputTokens": 104,
+      "outputTokens": 350,
+      "elapsedMs": 2001,
+      "finish": "stop"
+    }
+  }
+}

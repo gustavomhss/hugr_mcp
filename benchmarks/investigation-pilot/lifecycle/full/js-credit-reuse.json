@@ -1,0 +1,83 @@
+{
+  "arm": "js",
+  "id": "credit",
+  "stage": "reuse",
+  "prior": "8df0a00f1d707d10c40e1c7e178871dc946012bb780665c597c4a85bada36f8c",
+  "attempts": [],
+  "result": {
+    "digest": "8df0a00f1d707d10c40e1c7e178871dc946012bb780665c597c4a85bada36f8c",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "invoice": "C4815",
+            "caseId": "C4815D1",
+            "failure": "C4815E1",
+            "signedMinor": -79,
+            "processor": "stripe"
+          },
+          {
+            "invoice": "C1705",
+            "caseId": "C1705D1",
+            "failure": "C1705E2",
+            "signedMinor": -79,
+            "processor": "stripe"
+          },
+          {
+            "invoice": "C1705",
+            "caseId": "C1705D1",
+            "failure": "C1705E1",
+            "signedMinor": -79,
+            "processor": "stripe"
+          },
+          {
+            "invoice": "C1083",
+            "caseId": "C1083D2",
+            "failure": "C1083E2",
+            "signedMinor": -53,
+            "processor": "stripe"
+          }
+        ],
+        [
+          {
+            "invoice": "C1083",
+            "caseId": "C1083D2",
+            "failure": "C1083E1",
+            "signedMinor": -53,
+            "processor": "stripe"
+          },
+          {
+            "invoice": "C1083",
+            "caseId": "C1083D1",
+            "failure": "C1083E2",
+            "signedMinor": -53,
+            "processor": "stripe"
+          },
+          {
+            "invoice": "C1083",
+            "caseId": "C1083D1",
+            "failure": "C1083E1",
+            "signedMinor": -53,
+            "processor": "stripe"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "f281a0d338bfc4d80e989afc882ca6dc4d27bb5e2ee22cbcb5682a236b6250f4",
+    "text": "{\"decision\":\"review\",\"count\":7,\"ids\":[\"C1083\",\"C1705\",\"C4815\"],\"total\":211}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 485,
+      "inputTokens": 346,
+      "outputTokens": 549,
+      "elapsedMs": 3743,
+      "finish": "stop"
+    }
+  }
+}

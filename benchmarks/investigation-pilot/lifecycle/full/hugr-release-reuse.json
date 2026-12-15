@@ -1,0 +1,373 @@
+{
+  "arm": "hugr",
+  "id": "release",
+  "stage": "reuse",
+  "prior": "7e8bf9ebf102e0cdf4db3ac95316fbb6b90e1b115a27b55d1e501c98848454f0",
+  "attempts": [],
+  "result": {
+    "digest": "7e8bf9ebf102e0cdf4db3ac95316fbb6b90e1b115a27b55d1e501c98848454f0",
+    "provider": "sentry",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "component": "C1083",
+            "bytes": -75,
+            "late": 110,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C1394",
+            "bytes": -88,
+            "late": 195,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C1705",
+            "bytes": -101,
+            "late": 155,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C2016",
+            "bytes": -114,
+            "late": 170,
+            "routeP95": 720,
+            "observer": "sentry"
+          }
+        ],
+        [
+          {
+            "component": "C2327",
+            "bytes": -65,
+            "late": 220,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C4193",
+            "bytes": 160,
+            "late": 208,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C4504",
+            "bytes": -87,
+            "late": 162,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C4815",
+            "bytes": -100,
+            "late": 116,
+            "routeP95": 720,
+            "observer": "sentry"
+          }
+        ],
+        [
+          {
+            "component": "C5126",
+            "bytes": -113,
+            "late": 177,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C5437",
+            "bytes": -126,
+            "late": 124,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C5748",
+            "bytes": -139,
+            "late": 143,
+            "routeP95": 720,
+            "observer": "sentry"
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "route"
+        ],
+        "digest": "7e8bf9ebf102e0cdf4db3ac95316fbb6b90e1b115a27b55d1e501c98848454f0",
+        "status": "evaluated",
+        "providerReads": 0,
+        "matchedRows": 11,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "deploy",
+            "source": "supabase/edge_deploy_readiness",
+            "examined": 16,
+            "qualified": 15,
+            "sourceSha256": "03f4ba25d04f8ea30dd5564570d283e9a3c815bed37c170601e07ff988efdc18",
+            "resultSha256": "4d0bbe28af9c2b8dc4b1d918f643724171c454210fdcbf975c1b52538ebfb9c2",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "config",
+            "source": "vercel/edge_config_investigation",
+            "examined": 16,
+            "qualified": 15,
+            "sourceSha256": "1e2ebd32dd0ad4bdbd0c062027bbf24cb834d1a5aece6f789fa2e3737b37db33",
+            "resultSha256": "637d82ba48f1114a7dbe8aca8461dbd2a8d1d78398a2f0c6abb150282a0aee55",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "rehearsal",
+            "source": "pagerduty/workflow_finder",
+            "examined": 16,
+            "qualified": 14,
+            "sourceSha256": "d94082ea29cc33e7a2c5456f65d3c5084201daacf7e87a92425c53b69d2c47ca",
+            "resultSha256": "0d06f3297d4c0738ad822da52c6ff27680e2572ae1c311294d1b1d6321ecc606",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "artifacts",
+            "source": "vercel/artifact_storage_audit",
+            "examined": 16,
+            "qualified": 16,
+            "sourceSha256": "3efbd6520f79afa5a55e5116fdee0e0eb53c45fee285d31420507585e058ba22",
+            "resultSha256": "ec22c36311861da7125f4fadc26ea6a0f814b31ec8d5bc8cbf7ac201e6f2668d",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "transfers",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 16,
+            "qualified": 15,
+            "sourceSha256": "afcc0b268e58e7e5411eb61382749fa5f3510162fd269239ab165d8b59576fb5",
+            "resultSha256": "ac05178ca19246098e97839ab93e851925c7ca2729d4e461d303a28ac9d05a0a",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "route",
+            "source": "http.route_sample_p95.v1",
+            "provider": "sentry",
+            "unit": "ms",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "db6154cd914ff818b5e32bf415be00dcf74cbfcb6350be1ecb32750eecd9933c",
+            "resultSha256": "4eda0f9c7e68baeed5238265125a40887e21d8537a7a09c5e8f3a7d8739f8b77",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "component": "C1083",
+              "bytes": -75,
+              "late": 110,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 0,
+                "config": 0,
+                "rehearsal": 0,
+                "artifacts": 0,
+                "transfers": 0,
+                "route": null
+              }
+            },
+            {
+              "component": "C1394",
+              "bytes": -88,
+              "late": 195,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 1,
+                "config": 1,
+                "rehearsal": 1,
+                "artifacts": 1,
+                "transfers": 1,
+                "route": null
+              }
+            },
+            {
+              "component": "C1705",
+              "bytes": -101,
+              "late": 155,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 2,
+                "config": 2,
+                "rehearsal": 2,
+                "artifacts": 2,
+                "transfers": 2,
+                "route": null
+              }
+            },
+            {
+              "component": "C2016",
+              "bytes": -114,
+              "late": 170,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 3,
+                "config": 3,
+                "rehearsal": 3,
+                "artifacts": 3,
+                "transfers": 3,
+                "route": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 11,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "component": "C2327",
+              "bytes": -65,
+              "late": 220,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 4,
+                "config": 4,
+                "rehearsal": 4,
+                "artifacts": 4,
+                "transfers": 4,
+                "route": null
+              }
+            },
+            {
+              "component": "C4193",
+              "bytes": 160,
+              "late": 208,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 10,
+                "config": 10,
+                "rehearsal": 10,
+                "artifacts": 10,
+                "transfers": 10,
+                "route": null
+              }
+            },
+            {
+              "component": "C4504",
+              "bytes": -87,
+              "late": 162,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 11,
+                "config": 11,
+                "rehearsal": 11,
+                "artifacts": 11,
+                "transfers": 11,
+                "route": null
+              }
+            },
+            {
+              "component": "C4815",
+              "bytes": -100,
+              "late": 116,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 12,
+                "config": 12,
+                "rehearsal": 12,
+                "artifacts": 12,
+                "transfers": 12,
+                "route": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 11,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "component": "C5126",
+              "bytes": -113,
+              "late": 177,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 13,
+                "config": 13,
+                "rehearsal": 13,
+                "artifacts": 13,
+                "transfers": 13,
+                "route": null
+              }
+            },
+            {
+              "component": "C5437",
+              "bytes": -126,
+              "late": 124,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 14,
+                "config": 14,
+                "rehearsal": 14,
+                "artifacts": 14,
+                "transfers": 14,
+                "route": null
+              }
+            },
+            {
+              "component": "C5748",
+              "bytes": -139,
+              "late": 143,
+              "routeP95": 720,
+              "observer": "sentry",
+              "trace": {
+                "deploy": 15,
+                "config": 15,
+                "rehearsal": 15,
+                "artifacts": 15,
+                "transfers": 15,
+                "route": null
+              }
+            }
+          ],
+          "returned": 3,
+          "total": 11,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "4778617f9b5007d9a74a192aa8c9b8fcb029df2f2e07513a604c5517ac829feb",
+    "text": "{\"decision\":\"review\",\"count\":11,\"ids\":[\"C1083\",\"C1394\",\"C1705\",\"C2016\",\"C2327\",\"C4193\",\"C4504\",\"C4815\",\"C5126\",\"C5437\",\"C5748\"],\"total\":1780}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 377,
+      "inputTokens": 384,
+      "outputTokens": 446,
+      "elapsedMs": 5085,
+      "finish": "stop"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "arm": "hugr",
+  "id": "release",
+  "stage": "policy",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "4a14a6f320784ca9f5af51c66268691c6057252fa3ab8bb1dfddc6aee434d58e",
+      "text": "{\"declaration\":{\"operation\":\"compose\",\"from\":[{\"as\":\"deploy\",\"source\":\"supabase/edge_deploy_readiness\",\"where\":[{\"field\":\"files[].result\",\"op\":\"eq\",\"value\":\"changed\"}]},{\"as\":\"config\",\"source\":\"vercel/edge_config_investigation\",\"on\":[\"deploy.files[].file\"],\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"rows[].state\",\"op\":\"eq\",\"value\":\"changed\"}]},{\"as\":\"rehearsal\",\"source\":\"pagerduty/workflow_finder\",\"on\":[\"deploy.files[].file\"],\"where\":[{\"field\":\"comparison[].before\",\"op\":\"eq\",\"value\":\"pass\"},{\"field\":\"comparison[].after\",\"op\":\"eq\",\"value\":\"fail\"},{\"field\":\"comparison[].criterionChanged\",\"op\":\"eq\",\"value\":false},{\"field\":\"comparison[].state\",\"op\":\"eq\",\"value\":\"regressed\"}]},{\"as\":\"artifact\",\"source\":\"vercel/artifact_storage_audit\",\"on\":[\"deploy.files[].file\"],\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"rows[].state\",\"op\":\"eq\",\"value\":\"changed\"},{\"metric\":\"artifactChange\",\"op\":\"lt\",\"value\":-65}]},{\"as\":\"transfer\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"deploy.files[].file\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"field\":\"transfers[].lateSeconds\",\"op\":\"gt\",\"value\":135}]},{\"as\":\"route\",\"source\":\"http.route_sample_p95.v1\",\"require\":[{\"field\":\"synthetic\",\"op\":\"eq\",\"value\":true},{\"field\":\"unit\",\"op\":\"eq\",\"value\":\"ms\"}],\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":650}]}],\"select\":{\"component\":\"deploy.files[].file\",\"bytes\":\"artifact.rows[].delta\",\"late\":\"transfer.transfers[].lateSeconds\",\"routeP95\":\"route.after\",\"observer\":\"route.provider\"},\"output\":{\"pageSize\":4}}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 3893,
+        "inputTokens": 1349,
+        "outputTokens": 4458,
+        "elapsedMs": 23149,
+        "finish": "stop"
+      },
+      "error": "expected unpinned compose with no inputs"
+    },
+    {
+      "promptHash": "de44f7984ea0e5af61b6785e2dcf1746c7eae9d31360bd9ee5cb581ea40dc7bc",
+      "text": "{\"declaration\":{\"operation\":\"compose\",\"from\":[{\"as\":\"deploy\",\"source\":\"supabase/edge_deploy_readiness\",\"where\":[{\"field\":\"files[].result\",\"op\":\"eq\",\"value\":\"changed\"}]},{\"as\":\"config\",\"source\":\"vercel/edge_config_investigation\",\"on\":[\"deploy.files[].file\"],\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"rows[].state\",\"op\":\"eq\",\"value\":\"changed\"}]},{\"as\":\"rehearsal\",\"source\":\"pagerduty/workflow_finder\",\"on\":[\"deploy.files[].file\"],\"where\":[{\"field\":\"comparison[].before\",\"op\":\"eq\",\"value\":\"pass\"},{\"field\":\"comparison[].after\",\"op\":\"eq\",\"value\":\"fail\"},{\"field\":\"comparison[].criterionChanged\",\"op\":\"eq\",\"value\":false}]},{\"as\":\"artifact\",\"source\":\"vercel/artifact_storage_audit\",\"on\":[\"deploy.files[].file\"],\"require\":[{\"field\":\"complete\",\"op\":\"eq\",\"value\":true}],\"where\":[{\"field\":\"rows[].state\",\"op\":\"eq\",\"value\":\"changed\"},{\"metric\":\"artifactChange\",\"op\":\"lt\",\"value\":-65}]},{\"as\":\"transfer\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"deploy.files[].file\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"field\":\"transfers[].lateSeconds\",\"op\":\"gt\",\"value\":135}]},{\"as\":\"route\",\"source\":\"http.route_sample_p95.v1\",\"require\":[{\"field\":\"unit\",\"op\":\"eq\",\"value\":\"ms\"}],\"where\":[{\"field\":\"after\",\"op\":\"gt\",\"value\":650}]}],\"select\":{\"component\":\"deploy.files[].file\",\"bytes\":\"artifact.rows[].delta\",\"late\":\"transfer.transfers[].lateSeconds\",\"routeP95\":\"route.after\",\"observer\":\"route.provider\"},\"output\":{\"pageSize\":4}}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 5192,
+        "inputTokens": 1802,
+        "outputTokens": 5594,
+        "elapsedMs": 34093,
+        "finish": "stop"
+      },
+      "error": "expected unpinned compose with no inputs"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "arm": "js",
+  "id": "release",
+  "stage": "output",
+  "prior": "e1345b4d2ebf44dfce557a1f4e07741712024089990536adc94d8ba0490c193a",
+  "attempts": [
+    {
+      "promptHash": "f14b24b7e3d3d0944c0a6fcab79d43714e690b426dd4824355badbf2240b34bd",
+      "text": "(data) => {\n  const supabase = data && data[\"supabase/edge_deploy_readiness\"];\n  const config = data && data[\"vercel/edge_config_investigation\"];\n  const workflow = data && data[\"pagerduty/workflow_finder\"];\n  const artifact = data && data[\"vercel/artifact_storage_audit\"];\n  const escalation = data && data[\"pagerduty/escalation_resolver\"];\n  const route = data && data[\"http.route_sample_p95.v1\"];\n  if (!supabase || !config || !workflow || !artifact || !escalation || !route) return null;\n  if (config.complete !== true) return null;\n  if (artifact.complete !== true) return null;\n  if (escalation.coverage !== \"complete\") return null;\n  if (route.synthetic !== true) return null;\n  if (route.unit != null && route.unit !== \"ms\") return null;\n  if (typeof route.after !== \"number\" || !Number.isFinite(route.after)) return null;\n  if (!(route.after > 650)) return [];\n  const low = (v) => typeof v === \"string\" ? v.trim().toLowerCase() : \"\";\n  const isChanged = (v) => {\n    const s = low(v);\n    if (!s) return false;\n    if (s.includes(\"unchang\") || s.includes(\"identical\") || s === \"same\" || s === \"match\") return false;\n    return s.includes(\"mismatch\") || s.includes(\"chang\") || s.includes(\"modif\") || s.includes(\"differ\") || s.includes(\"regress\");\n  };\n  const isUnchanged = (v) => {\n    const s = low(v);\n    if (!s) return false;\n    if (s.includes(\"mismatch\")) return false;\n    return s.includes(\"unchang\") || s === \"same\" || s.includes(\"identical\") || s === \"match\";\n  };\n  const isAddedRemoved = (v) => {\n    const s = low(v);\n    return s === \"added\" || s === \"removed\" || s === \"new\" || s === \"deleted\" || s === \"absent\" || s === \"created\" || s === \"missing\" || s.includes(\"added\") || s.includes(\"removed\");\n  };\n  const supabaseMap = new Map();\n  if (Array.isArray(supabase.files)) {\n    for (const f of supabase.files) {\n      if (f && typeof f.file === \"string\") supabaseMap.set(f.file, f);\n    }\n  }\n  const configAssessment = new Map();\n  if (Array.isArray(config.assessment)) {\n    for (const a of config.assessment) {\n      if (a && typeof a.key === \"string\") configAssessment.set(a.key, a);\n    }\n  }\n  const configRows = new Map();\n  if (Array.isArray(config.rows)) {\n    for (const r of config.rows) {\n      if (r && typeof r.key === \"string\") configRows.set(r.key, r);\n    }\n  }\n  const workflowMap = new Map();\n  if (Array.isArray(workflow.comparison)) {\n    for (const c of workflow.comparison) {\n      if (c && typeof c.step === \"string\") workflowMap.set(c.step, c);\n    }\n  }\n  const transferMap = new Map();\n  if (Array.isArray(escalation.transfers)) {\n    for (const t of escalation.transfers) {\n      if (t && typeof t.transfer === \"string\") transferMap.set(t.transfer, t);\n    }\n  }\n  const deadlineSeconds = typeof escalation.deadlineMinutes === \"number\" && Number.isFinite(escalation.deadlineMinutes) ? escalation.deadlineMinutes * 60 : null;\n  const out = [];\n  if (!Array.isArray(artifact.rows)) return [];\n  for (const row of artifact.rows) {\n    if (!row || typeof row.key !== \"string\") continue;\n    const component = row.key;\n    if (typeof row.beforeBytes !== \"number\" || typeof row.afterBytes !== \"number\") continue;\n    if (!Number.isFinite(row.beforeBytes) || !Number.isFinite(row.afterBytes)) continue;\n    if (isAddedRemoved(row.state) || isUnchanged(row.state) || low(row.state) === \"unknown\") continue;\n    if (!isChanged(row.state)) continue;\n    const bytes = row.afterBytes - row.beforeBytes;\n    if (!(bytes < -65)) continue;\n    const sup = supabaseMap.get(component);\n    if (!sup) continue;\n    if (!isChanged(sup.result) || isUnchanged(sup.result)) continue;\n    const assess = configAssessment.get(component);\n    const crow = configRows.get(component);\n    if (!assess || !crow) continue;\n    if (isAddedRemoved(crow.state) || isUnchanged(crow.state)) continue;\n    if (isAddedRemoved(assess.result) || isUnchanged(assess.result)) continue;\n    if (!isChanged(crow.state)) continue;\n    if (!isChanged(assess.result)) continue;\n    const comp = workflowMap.get(component);\n    if (!comp) continue;\n    if (comp.criterionChanged !== false) continue;\n    const before = low(comp.before);\n    const after = low(comp.after);\n    const passTok = (s) => s === \"pass\" || s === \"passed\" || s === \"success\" || s === \"succeeded\" || s === \"ok\";\n    const failTok = (s) => s === \"fail\" || s === \"failed\" || s === \"failure\" || s === \"error\";\n    if (!passTok(before) || !failTok(after)) continue;\n    const tr = transferMap.get(component);\n    if (!tr) continue;\n    if (low(tr.state) !== \"acknowledged\") continue;\n    if (typeof tr.acknowledgedAt !== \"number\" || !Number.isFinite(tr.acknowledgedAt)) continue;\n    let late;\n    if (typeof tr.acknowledgedAt === \"number\" && typeof tr.requestedAt === \"number\" && deadlineSeconds !== null) {\n      late = Math.max(0, tr.acknowledgedAt - tr.requestedAt - deadlineSeconds);\n    } else if (typeof tr.lateSeconds === \"number\" && Number.isFinite(tr.lateSeconds)) {\n      late = tr.lateSeconds;\n    } else if (typeof tr.responseSeconds === \"number\" && deadlineSeconds !== null) {\n      late = Math.max(0, tr.responseSeconds - deadlineSeconds);\n    } else {\n      continue;\n    }\n    if (!(late > 135)) continue;\n    out.push({ component: component, bytes: bytes, late: late, routeP95: route.after, observer: route.provider, ackTime: tr.acknowledgedAt, newBytes: row.afterBytes });\n  }\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 854,
+        "inputTokens": 2557,
+        "outputTokens": 2317,
+        "elapsedMs": 9147,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "083e2bf446fc941fba7f550a1bbc4c9e67ddaca440949eedbef6f558c9145332",
+    "provider": "cloudwatch",
+    "output": {
+      "status": "reported",
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "582a2cda98a1000c828fca1e2673fcc2ebc8389d5cca3acf076735eb94fa3282",
+    "text": "{\"decision\":\"monitor\",\"count\":0,\"ids\":[],\"total\":0}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 326,
+      "inputTokens": 104,
+      "outputTokens": 350,
+      "elapsedMs": 1786,
+      "finish": "stop"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "arm": "hugr",
+  "id": "credit",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "b7544ad411f97a48d58f1f190d91f73d7f98d101998af4ec8b177a397b0d0bc1",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"price\",\"source\":\"stripe/price_migration_verifier\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"lt\",\"value\":-23}]},{\"as\":\"dispute\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\"]},{\"as\":\"replay\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"escalation\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].transfer\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"metric\":\"lateSeconds\",\"op\":\"gt\",\"value\":90}]},{\"as\":\"orders\",\"source\":\"commerce.order.fully_paid_face_value.v1\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"BRL\"},{\"field\":\"after\",\"op\":\"gt\",\"value\":2000}]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":8},\"select\":{\"invoice\":\"price.items[].item\",\"caseId\":\"dispute.verified[].dispute\",\"failure\":\"replay.checks[].error\",\"signedMinor\":\"price.items[].differenceMinor\",\"processor\":\"orders.provider\"},\"output\":{\"pageSize\":4}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1976,
+        "inputTokens": 1634,
+        "outputTokens": 2382,
+        "elapsedMs": 33867,
+        "finish": "stop"
+      },
+      "error": "{\"error\":\"invalid_metric\",\"path\":\"from[3].where[1]\",\"expected\":\"one local metric or field\",\"hint\":\"Use a named metric from this source alone, or use field for a raw comparison.\"}"
+    },
+    {
+      "promptHash": "eea4f689f70115910065972ae751a5e23eeac3d3c90bb470139fa7e0142cc106",
+      "text": "{\"operation\":\"compose\",\"from\":[{\"as\":\"price\",\"source\":\"stripe/price_migration_verifier\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"brl\"}],\"where\":[{\"field\":\"items[].result\",\"op\":\"eq\",\"value\":\"wrong_subtotal\"},{\"metric\":\"subtotalChange\",\"op\":\"lt\",\"value\":-23}]},{\"as\":\"dispute\",\"source\":\"stripe/transaction_dispute_evidence_chain\",\"on\":[\"verified[].transaction\"]},{\"as\":\"replay\",\"source\":\"sentry/replay_evidence_harvest\",\"on\":[\"checks[].issue\"],\"where\":[{\"field\":\"checks[].result\",\"op\":\"eq\",\"value\":\"confirmed\"}]},{\"as\":\"escalation\",\"source\":\"pagerduty/escalation_resolver\",\"on\":[\"transfers[].transfer\"],\"require\":[{\"field\":\"coverage\",\"op\":\"eq\",\"value\":\"complete\"}],\"where\":[{\"field\":\"transfers[].state\",\"op\":\"eq\",\"value\":\"acknowledged\"},{\"field\":\"transfers[].lateSeconds\",\"op\":\"gt\",\"value\":90}]},{\"as\":\"orders\",\"source\":\"commerce.order.fully_paid_face_value.v1\",\"require\":[{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"BRL\"},{\"field\":\"after\",\"op\":\"gt\",\"value\":2000}]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":8},\"select\":{\"invoice\":\"price.items[].item\",\"caseId\":\"dispute.verified[].dispute\",\"failure\":\"replay.checks[].error\",\"signedMinor\":\"price.items[].differenceMinor\",\"processor\":\"orders.provider\"},\"output\":{\"pageSize\":4}}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 551,
+        "inputTokens": 2013,
+        "outputTokens": 892,
+        "elapsedMs": 5254,
+        "finish": "stop"
+      },
+      "error": "{\"error\":\"explicit_key_required\",\"path\":\"from[0].on\",\"expected\":\"an on list for each joined array\",\"hint\":\"Declare an on list for every joined array source including the first. Each on lists only local field paths from that source. Positions match across sources. For one shared key each source lists exactly one local path.\"}"
+    }
+  ]
+}

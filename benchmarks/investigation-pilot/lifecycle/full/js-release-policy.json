@@ -1,0 +1,91 @@
+{
+  "arm": "js",
+  "id": "release",
+  "stage": "policy",
+  "prior": "b16a5cea8520040489cefef6e48cac09209de5bee2742510ab6e5f0beda71895",
+  "attempts": [
+    {
+      "promptHash": "6aebf1ce3e7b170227b0dbafc0da2c6c8f6eb4860f79b9790499ebeeeebc4112",
+      "text": "(data) => {\n  const deploy = data[\"supabase/edge_deploy_readiness\"];\n  const config = data[\"vercel/edge_config_investigation\"];\n  const rehearsal = data[\"pagerduty/workflow_finder\"];\n  const artifacts = data[\"vercel/artifact_storage_audit\"];\n  const escalation = data[\"pagerduty/escalation_resolver\"];\n  const route = data[\"http.route_sample_p95.v1\"];\n  if (!deploy || !config || !rehearsal || !artifacts || !escalation || !route) return null;\n  if (config.complete !== true) return null;\n  if (artifacts.complete !== true) return null;\n  if (escalation.coverage !== \"complete\") return null;\n  if (typeof route.after !== \"number\" || !Number.isFinite(route.after)) return null;\n  if (route.unit !== undefined && route.unit !== null && route.unit !== \"ms\") return null;\n  if (!(route.after > 650)) return [];\n  if (deploy.artifactHash !== \"different\") return [];\n  const files = Array.isArray(deploy.files) ? deploy.files : [];\n  const configRows = Array.isArray(config.rows) ? config.rows : [];\n  const comparisons = Array.isArray(rehearsal.comparison) ? rehearsal.comparison : [];\n  const transfers = Array.isArray(escalation.transfers) ? escalation.transfers : [];\n  const artifactRows = Array.isArray(artifacts.rows) ? artifacts.rows : [];\n  const deadlineSeconds = typeof escalation.deadlineMinutes === \"number\" && Number.isFinite(escalation.deadlineMinutes) ? escalation.deadlineMinutes * 60 : null;\n  const out = [];\n  const seen = new Set();\n  for (const f of files) {\n    if (!f || f.result !== \"changed\") continue;\n    const component = f.file;\n    if (typeof component !== \"string\" || seen.has(component)) continue;\n    const cfg = configRows.find(r => r && r.key === component && r.state === \"changed\");\n    if (!cfg) continue;\n    const comp = comparisons.find(c => c && c.step === component && c.state === \"regressed\" && c.criterionChanged !== true);\n    if (!comp) continue;\n    const art = artifactRows.find(r => r && r.key === component && r.state === \"changed\");\n    if (!art) continue;\n    let bytes = null;\n    if (typeof art.delta === \"number\" && Number.isFinite(art.delta)) bytes = art.delta;\n    else if (typeof art.beforeBytes === \"number\" && Number.isFinite(art.beforeBytes) && typeof art.afterBytes === \"number\" && Number.isFinite(art.afterBytes)) bytes = art.afterBytes - art.beforeBytes;\n    else continue;\n    if (!(bytes < -65)) continue;\n    const tr = transfers.find(t => t && t.transfer === component && t.state === \"acknowledged\");\n    if (!tr) continue;\n    let late = null;\n    if (typeof tr.lateSeconds === \"number\" && Number.isFinite(tr.lateSeconds)) late = tr.lateSeconds;\n    else if (typeof tr.requestedAt === \"number\" && Number.isFinite(tr.requestedAt) && typeof tr.acknowledgedAt === \"number\" && Number.isFinite(tr.acknowledgedAt) && deadlineSeconds !== null) late = Math.max(0, tr.acknowledgedAt - tr.requestedAt - deadlineSeconds);\n    else continue;\n    if (!(late > 135)) continue;\n    seen.add(component);\n    out.push({ component: component, bytes: bytes, late: late, routeP95: route.after, observer: route.provider });\n  }\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 788,
+        "inputTokens": 2372,
+        "outputTokens": 1644,
+        "elapsedMs": 8764,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "47d31be49d122314af09306aa4af0d8a0ddaf2f15a999ecb03fe4ee9719c1557",
+    "provider": "sentry",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "component": "C1477",
+            "bytes": -97,
+            "late": 183,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C1788",
+            "bytes": -110,
+            "late": 143,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C2099",
+            "bytes": -123,
+            "late": 158,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C4587",
+            "bytes": -96,
+            "late": 150,
+            "routeP95": 720,
+            "observer": "sentry"
+          }
+        ],
+        [
+          {
+            "component": "C5209",
+            "bytes": -122,
+            "late": 188,
+            "routeP95": 720,
+            "observer": "sentry"
+          },
+          {
+            "component": "C5831",
+            "bytes": -148,
+            "late": 154,
+            "routeP95": 720,
+            "observer": "sentry"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "c87e8e5e2f20d41aeb6d4c8e56c6edfa3bb1feefee1b82073c2ccd0157de8ed4",
+    "text": "{\"decision\":\"monitor\",\"count\":6,\"ids\":[\"C1477\",\"C1788\",\"C2099\",\"C4587\",\"C5209\",\"C5831\"],\"total\":976}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 458,
+      "inputTokens": 258,
+      "outputTokens": 506,
+      "elapsedMs": 8344,
+      "finish": "stop"
+    }
+  }
+}
