@@ -1,6 +1,7 @@
 // Opt-in authoring tools for one local pilot session. Only public catalog
 // metadata crosses the discovery boundary. No prompt or ranking input.
 import {z} from 'zod';
+import {registerSaved} from './reuse.mjs';
 import {digest as fingerprint} from '../planner/index.mjs';
 import {isDeepStrictEqual as same} from 'node:util';
 import {describeMeasurements,measurementIndex} from '../catalog/measurements.mjs';
@@ -22,9 +23,9 @@ function registry() {
   const add=(name,description,shape,run)=>{
     const input=z.strictObject(shape);
     const {$schema,...inputSchema}=z.toJSONSchema(input,{io:'input'});
-    tools.set(name,{descriptor:{name,description,inputSchema},async invoke(args){
+    tools.set(name,{descriptor:{name,description,inputSchema},async invoke(args,signal){
       let data;
-      try { data=run(input.parse(args)); }
+      try { data=await run(input.parse(args),signal); }
       catch(error) { data=compilerIssue(error)??{error:'invalid_or_unavailable'}; }
       return {content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data};
     }});
@@ -319,4 +320,15 @@ export function savedLibrary({host,reads,deps,expectedOutput,expectedComparisons
       }
     });
   return {tools,get accepted(){return accepted;},close(){closed=true;accepted?.session.close();}};
+}
+
+
+// Static MCP surface for a trusted collection with public selection criteria.
+// The same reviewed library owns the prepared session and read budget.
+export function savedWorkspace(config,plans) {
+  const copies=Array.from(plans,p=>structuredClone(p));
+  const library=savedLibrary(config,copies,{review:true});
+  const {tools,add}=registry();
+  const close=registerSaved(add,library,copies);
+  return {tools,close,get selected(){return library.accepted?.saved.digest;}};
 }
