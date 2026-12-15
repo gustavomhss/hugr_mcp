@@ -1,0 +1,415 @@
+{
+  "arm": "ts",
+  "id": "rollback",
+  "stage": "output",
+  "prior": "13301e444e563cd2367107754ded70b1948e23c4d5cb129842f5633fb59d6ed6",
+  "attempts": [
+    {
+      "promptHash": "cd97c6c2560664c0be59f03ea2573375ac60e923386f6811ce837e49b3d17785",
+      "text": "query({a:from(\"vercel/build_cache_health\").on(\"rows[].stage\").where(\"rows[].samples\",\"gt\",2).metric(\"stageChange\",\"gt\",32),b:from(\"pagerduty/workflow_finder\").on(\"comparison[].step\").where(\"comparison[].state\",\"eq\",\"regressed\").where(\"comparison[].criterionChanged\",\"eq\",false),c:from(\"vercel/artifact_storage_audit\").on(\"rows[].label\").where(\"rows[].state\",\"eq\",\"changed\").metric(\"artifactChange\",\"gt\",77).require(\"complete\",\"eq\",true),d:from(\"sentry/replay_evidence_harvest\").on(\"checks[].issue\").where(\"checks[].result\",\"eq\",\"confirmed\"),e:from(\"cloudflare/platform_incident_triage\").where(\"growth\",\"gt\",100).require(\"residual\",\"eq\",0),f:from(\"release.success_report.v1\").where(\"afterCount\",\"gt\",0)},{stage:\"a.rows[].stage\",file:\"c.rows[].key\",error:\"d.checks[].error\",bytes:\"c.rows[].delta\",slow:\"a.rows[].deltaSeconds\",origin:\"f.provider\",median:\"a.rows[].medianSeconds\",previous:\"c.rows[].beforeBytes\",growth:\"e.growth\"},{pageSize:4,maxRows:12})",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 767,
+        "inputTokens": 1981,
+        "outputTokens": 1090,
+        "elapsedMs": 6775,
+        "finish": "stop"
+      },
+      "error": "page size must be 2"
+    },
+    {
+      "promptHash": "29524f18ec2bd8619620dccb05f76482a3f8af0928aa30f7026a85f325d1c454",
+      "text": "query({a:from(\"vercel/build_cache_health\").on(\"rows[].stage\").where(\"rows[].samples\",\"gt\",2).metric(\"stageChange\",\"gt\",32),b:from(\"pagerduty/workflow_finder\").on(\"comparison[].step\").where(\"comparison[].state\",\"eq\",\"regressed\").where(\"comparison[].criterionChanged\",\"eq\",false),c:from(\"vercel/artifact_storage_audit\").on(\"rows[].label\").where(\"rows[].state\",\"eq\",\"changed\").metric(\"artifactChange\",\"gt\",77).require(\"complete\",\"eq\",true),d:from(\"sentry/replay_evidence_harvest\").on(\"checks[].issue\").where(\"checks[].result\",\"eq\",\"confirmed\"),e:from(\"cloudflare/platform_incident_triage\").where(\"growth\",\"gt\",100).require(\"residual\",\"eq\",0),f:from(\"release.success_report.v1\").where(\"afterCount\",\"gt\",0)},{stage:\"a.rows[].stage\",file:\"c.rows[].key\",error:\"d.checks[].error\",bytes:\"c.rows[].delta\",slow:\"a.rows[].deltaSeconds\",origin:\"f.provider\",median:\"a.rows[].medianSeconds\",previous:\"c.rows[].beforeBytes\",growth:\"e.growth\"},{pageSize:2,maxRows:12})",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 394,
+        "inputTokens": 2285,
+        "outputTokens": 714,
+        "elapsedMs": 3117,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "b6cbd3d81a527666d58227741f0828e8980f22e605b87a08c063b4002c47c028",
+    "provider": "github",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "stage": "K6452",
+            "file": "FK64520",
+            "error": "EK64520",
+            "bytes": 122,
+            "slow": 88,
+            "origin": "github",
+            "median": 100,
+            "previous": 300,
+            "growth": 105
+          },
+          {
+            "stage": "K7557",
+            "file": "FK75570",
+            "error": "EK75570",
+            "bytes": 117,
+            "slow": 88,
+            "origin": "github",
+            "median": 105,
+            "previous": 300,
+            "growth": 105
+          }
+        ],
+        [
+          {
+            "stage": "K7557",
+            "file": "FK75570",
+            "error": "EK75571",
+            "bytes": 117,
+            "slow": 88,
+            "origin": "github",
+            "median": 105,
+            "previous": 300,
+            "growth": 105
+          },
+          {
+            "stage": "K7557",
+            "file": "FK75571",
+            "error": "EK75570",
+            "bytes": 118,
+            "slow": 88,
+            "origin": "github",
+            "median": 105,
+            "previous": 300,
+            "growth": 105
+          }
+        ],
+        [
+          {
+            "stage": "K7557",
+            "file": "FK75571",
+            "error": "EK75571",
+            "bytes": 118,
+            "slow": 88,
+            "origin": "github",
+            "median": 105,
+            "previous": 300,
+            "growth": 105
+          },
+          {
+            "stage": "K4194",
+            "file": "FK41940",
+            "error": "EK41940",
+            "bytes": 96,
+            "slow": 70,
+            "origin": "github",
+            "median": 133,
+            "previous": 300,
+            "growth": 105
+          }
+        ],
+        [
+          {
+            "stage": "K1936",
+            "file": "FK19360",
+            "error": "EK19360",
+            "bytes": 143,
+            "slow": 52,
+            "origin": "github",
+            "median": 119,
+            "previous": 300,
+            "growth": 105
+          },
+          {
+            "stage": "K1936",
+            "file": "FK19360",
+            "error": "EK19361",
+            "bytes": 143,
+            "slow": 52,
+            "origin": "github",
+            "median": 119,
+            "previous": 300,
+            "growth": 105
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "e",
+          "f"
+        ],
+        "digest": "b6cbd3d81a527666d58227741f0828e8980f22e605b87a08c063b4002c47c028",
+        "status": "evaluated",
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 12
+        },
+        "providerReads": 0,
+        "matchedRows": 8,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "a",
+            "source": "vercel/build_cache_health",
+            "examined": 12,
+            "qualified": 11,
+            "sourceSha256": "2a6921b44ae7b8315c9638fcc61d593a74de30615d27a44df3ea4d18b9d78a52",
+            "resultSha256": "1b0c8072c87d202ab8fab1cae7867f4fde3f144a14cdd02fa9dbf5c3170b71b1",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "b",
+            "source": "pagerduty/workflow_finder",
+            "examined": 12,
+            "qualified": 10,
+            "sourceSha256": "425d05cdd36bd2313d4a9f8ea1a5b2c73d970d5f2597bfaa1d0a15b716753990",
+            "resultSha256": "a6754548bea6ef8100d3bbc65f59061f2bb60bd414e8faad243b676800e50d8f",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "c",
+            "source": "vercel/artifact_storage_audit",
+            "examined": 14,
+            "qualified": 7,
+            "sourceSha256": "6cffcac78649a3e9536e22403c7f7811348b8f3baf78ca16114586e7b5d82b5d",
+            "resultSha256": "574d96b9b2b5113071e83d733a4b8c4a43ede66ab226cbfe5beac6c2178b4d90",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "d",
+            "source": "sentry/replay_evidence_harvest",
+            "examined": 16,
+            "qualified": 15,
+            "sourceSha256": "584dae2726fe61df61803523f13fbf3cea27b6e89c6e892fd4d5ba368eb1b182",
+            "resultSha256": "83f0b4204f8676dad1836b4a16d9c52921098c6e0cbf1adcfa53d1e3fc882618",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "e",
+            "source": "cloudflare/platform_incident_triage",
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "b5af53b3b955147bf7617fb3ac756568b9831d006361dcf48a3f0ac87d26c0ad",
+            "resultSha256": "498da9ebede04488c3acf7d9c11cc699c7a59bbcd34ec88d808bd104b630785c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "f",
+            "source": "release.success_report.v1",
+            "provider": "github",
+            "unit": "reports",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "55a629db3d9f994b9a72848969529b35599db72b540ca7bbf3d779e60d520dff",
+            "resultSha256": "11e30787924f6f4b340a7ac538ff70beaa9bebde580a7525cc75adbdcf7013b4",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "stage": "K6452",
+              "file": "FK64520",
+              "error": "EK64520",
+              "bytes": 122,
+              "slow": 88,
+              "origin": "github",
+              "median": 100,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "a": 0,
+                "b": 7,
+                "c": 8,
+                "d": 11,
+                "e": null,
+                "f": null
+              }
+            },
+            {
+              "stage": "K7557",
+              "file": "FK75570",
+              "error": "EK75570",
+              "bytes": 117,
+              "slow": 88,
+              "origin": "github",
+              "median": 105,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "a": 1,
+                "b": 8,
+                "c": 9,
+                "d": 2,
+                "e": null,
+                "f": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 8,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "stage": "K7557",
+              "file": "FK75570",
+              "error": "EK75571",
+              "bytes": 117,
+              "slow": 88,
+              "origin": "github",
+              "median": 105,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "a": 1,
+                "b": 8,
+                "c": 9,
+                "d": 3,
+                "e": null,
+                "f": null
+              }
+            },
+            {
+              "stage": "K7557",
+              "file": "FK75571",
+              "error": "EK75570",
+              "bytes": 118,
+              "slow": 88,
+              "origin": "github",
+              "median": 105,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "a": 1,
+                "b": 8,
+                "c": 10,
+                "d": 2,
+                "e": null,
+                "f": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 8,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "stage": "K7557",
+              "file": "FK75571",
+              "error": "EK75571",
+              "bytes": 118,
+              "slow": 88,
+              "origin": "github",
+              "median": 105,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "a": 1,
+                "b": 8,
+                "c": 10,
+                "d": 3,
+                "e": null,
+                "f": null
+              }
+            },
+            {
+              "stage": "K4194",
+              "file": "FK41940",
+              "error": "EK41940",
+              "bytes": 96,
+              "slow": 70,
+              "origin": "github",
+              "median": 133,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "a": 4,
+                "b": 4,
+                "c": 4,
+                "d": 9,
+                "e": null,
+                "f": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 8,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "stage": "K1936",
+              "file": "FK19360",
+              "error": "EK19360",
+              "bytes": 143,
+              "slow": 52,
+              "origin": "github",
+              "median": 119,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "a": 7,
+                "b": 0,
+                "c": 0,
+                "d": 6,
+                "e": null,
+                "f": null
+              }
+            },
+            {
+              "stage": "K1936",
+              "file": "FK19360",
+              "error": "EK19361",
+              "bytes": 143,
+              "slow": 52,
+              "origin": "github",
+              "median": 119,
+              "previous": 300,
+              "growth": 105,
+              "trace": {
+                "a": 7,
+                "b": 0,
+                "c": 0,
+                "d": 7,
+                "e": null,
+                "f": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 8,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "f27c1c8cdea6c21f9497587640ae112b96ed70d4113e1b5f55e925beff8a53d9",
+    "text": "{\"count\":8,\"ids\":[\"K1936\",\"K4194\",\"K6452\",\"K7557\"],\"total\":298,\"decision\":\"review\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 363,
+      "inputTokens": 448,
+      "outputTokens": 403,
+      "elapsedMs": 2433,
+      "finish": "stop"
+    }
+  }
+}

@@ -1,0 +1,391 @@
+{
+  "arm": "yaml",
+  "id": "outage",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "12d3186982efb06222b9ac9ee20917f8293ee7fbe10968a362c44b4299a989aa",
+      "text": "```yaml\noperation: compose\nfrom:\n  - as: payments\n    source: payments.terminal_failure_share.v1\n    where:\n      - field: after\n        op: gt\n        value: 0.15\n  - as: ledger\n    source: stripe/balance_fund_flow_reconciliation\n    on:\n      - intervals[].at\n    require:\n      - field: currency\n        op: eq\n        value: brl\n    where:\n      - metric: balanceGap\n        op: lt\n        value: -23\n  - as: audit\n    source: pagerduty/related_incident_audit\n    on:\n      - pending[].since\n    require:\n      - field: coverage\n        op: eq\n        value: complete\n    where:\n      - field: pending[].reason\n        op: eq\n        value: conflict\n  - as: bgp\n    source: cloudflare/bgp_anomaly_investigation\n    on:\n      - timeline[].at\n    require:\n      - field: inventoryComplete\n        op: eq\n        value: true\n      - field: noticesComplete\n        op: eq\n        value: true\n    where:\n      - field: timeline[].classification\n        op: eq\n        value: coincides\n  - as: escalation\n    source: pagerduty/escalation_resolver\n    on:\n      - transfers[].acknowledgedAt\n    require:\n      - field: coverage\n        op: eq\n        value: complete\n    where:\n      - field: transfers[].state\n        op: eq\n        value: acknowledged\n      - field: transfers[].lateSeconds\n        op: gt\n        value: 95\nselect:\n  at: ledger.intervals[].at\n  first: audit.pending[].a\n  second: audit.pending[].b\n  notice: bgp.timeline[].id\n  transfer: escalation.transfers[].transfer\n  gap: ledger.intervals[].differenceMinor\n  origin: payments.provider\njoin:\n  mode: many_to_many\n  maxRows: 12\noutput:\n  pageSize: 4\n```",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 4921,
+        "inputTokens": 1638,
+        "outputTokens": 5552,
+        "elapsedMs": 26373,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "a013f9f1e19992cd7b24a7b0e195bf78a63f6604d2c808c7fdf974d7e6ad4186",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999714,
+            "first": "AK1000",
+            "second": "ZK10000",
+            "notice": "NK10001",
+            "transfer": "K1000",
+            "gap": -47,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999714,
+            "first": "AK1000",
+            "second": "ZK10000",
+            "notice": "NK10000",
+            "transfer": "K1000",
+            "gap": -47,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999714,
+            "first": "AK1000",
+            "second": "ZK10001",
+            "notice": "NK10001",
+            "transfer": "K1000",
+            "gap": -47,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999714,
+            "first": "AK1000",
+            "second": "ZK10001",
+            "notice": "NK10000",
+            "transfer": "K1000",
+            "gap": -47,
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "at": 1699999742,
+            "first": "AK3258",
+            "second": "ZK32580",
+            "notice": "NK32581",
+            "transfer": "K3258",
+            "gap": -81,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999742,
+            "first": "AK3258",
+            "second": "ZK32580",
+            "notice": "NK32580",
+            "transfer": "K3258",
+            "gap": -81,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999742,
+            "first": "AK3258",
+            "second": "ZK32581",
+            "notice": "NK32581",
+            "transfer": "K3258",
+            "gap": -81,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999742,
+            "first": "AK3258",
+            "second": "ZK32581",
+            "notice": "NK32580",
+            "transfer": "K3258",
+            "gap": -81,
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "at": 1699999770,
+            "first": "AK5516",
+            "second": "ZK55160",
+            "notice": "NK55160",
+            "transfer": "K5516",
+            "gap": -52,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999798,
+            "first": "AK7774",
+            "second": "ZK77740",
+            "notice": "NK77740",
+            "transfer": "K7774",
+            "gap": -86,
+            "origin": "stripe"
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "payments"
+        ],
+        "digest": "a013f9f1e19992cd7b24a7b0e195bf78a63f6604d2c808c7fdf974d7e6ad4186",
+        "status": "evaluated",
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 12
+        },
+        "providerReads": 0,
+        "matchedRows": 10,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "payments",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "stripe",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "5529d9213d4f8b8c581d6b8c6fa46442b4a68dae739bf8718344bd30f9054a88",
+            "resultSha256": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef8916ebc1b50d186808",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "ledger",
+            "source": "stripe/balance_fund_flow_reconciliation",
+            "examined": 12,
+            "qualified": 6,
+            "sourceSha256": "c8bde00654a95a12df121754743a56b7db7ce6859368275f1fe82728bd7ffe6f",
+            "resultSha256": "007885c07c8a09926f081828f3207b166a4bdf9041727c6484c5b177999d4d3e",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "audit",
+            "source": "pagerduty/related_incident_audit",
+            "examined": 15,
+            "qualified": 7,
+            "sourceSha256": "7ca9a174c784db3996a3bf4c4afee5d55627f2482e5b7fb3d97173df0abb5d33",
+            "resultSha256": "46377fc96814a7940e3f2633df0da35e38e6f5a3fa9e7a4b46375d999e861349",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "bgp",
+            "source": "cloudflare/bgp_anomaly_investigation",
+            "examined": 28,
+            "qualified": 27,
+            "sourceSha256": "b4e39f010566dd2069edc475fda4938d8e2fdb04ac1cb25bec7bc56ed6dbc6d7",
+            "resultSha256": "dae155fb7a14273598343d7ed21f9be5f8bcdd1846cea1c4d9c9efa1dd672c37",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "escalation",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 12,
+            "qualified": 10,
+            "sourceSha256": "e708e17259201aa738637759f30462588c148bd9f89dd9a1b095f1338c2e1d99",
+            "resultSha256": "308b8aac9af1e1f0a4f2a979c00904139233e18a8ee75a4430b0847e2099b16b",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "at": 1699999714,
+              "first": "AK1000",
+              "second": "ZK10000",
+              "notice": "NK10001",
+              "transfer": "K1000",
+              "gap": -47,
+              "origin": "stripe",
+              "trace": {
+                "payments": null,
+                "ledger": 0,
+                "audit": 0,
+                "bgp": 1,
+                "escalation": 5
+              }
+            },
+            {
+              "at": 1699999714,
+              "first": "AK1000",
+              "second": "ZK10000",
+              "notice": "NK10000",
+              "transfer": "K1000",
+              "gap": -47,
+              "origin": "stripe",
+              "trace": {
+                "payments": null,
+                "ledger": 0,
+                "audit": 0,
+                "bgp": 2,
+                "escalation": 5
+              }
+            },
+            {
+              "at": 1699999714,
+              "first": "AK1000",
+              "second": "ZK10001",
+              "notice": "NK10001",
+              "transfer": "K1000",
+              "gap": -47,
+              "origin": "stripe",
+              "trace": {
+                "payments": null,
+                "ledger": 0,
+                "audit": 1,
+                "bgp": 1,
+                "escalation": 5
+              }
+            },
+            {
+              "at": 1699999714,
+              "first": "AK1000",
+              "second": "ZK10001",
+              "notice": "NK10000",
+              "transfer": "K1000",
+              "gap": -47,
+              "origin": "stripe",
+              "trace": {
+                "payments": null,
+                "ledger": 0,
+                "audit": 1,
+                "bgp": 2,
+                "escalation": 5
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999742,
+              "first": "AK3258",
+              "second": "ZK32580",
+              "notice": "NK32581",
+              "transfer": "K3258",
+              "gap": -81,
+              "origin": "stripe",
+              "trace": {
+                "payments": null,
+                "ledger": 2,
+                "audit": 4,
+                "bgp": 7,
+                "escalation": 3
+              }
+            },
+            {
+              "at": 1699999742,
+              "first": "AK3258",
+              "second": "ZK32580",
+              "notice": "NK32580",
+              "transfer": "K3258",
+              "gap": -81,
+              "origin": "stripe",
+              "trace": {
+                "payments": null,
+                "ledger": 2,
+                "audit": 4,
+                "bgp": 8,
+                "escalation": 3
+              }
+            },
+            {
+              "at": 1699999742,
+              "first": "AK3258",
+              "second": "ZK32581",
+              "notice": "NK32581",
+              "transfer": "K3258",
+              "gap": -81,
+              "origin": "stripe",
+              "trace": {
+                "payments": null,
+                "ledger": 2,
+                "audit": 5,
+                "bgp": 7,
+                "escalation": 3
+              }
+            },
+            {
+              "at": 1699999742,
+              "first": "AK3258",
+              "second": "ZK32581",
+              "notice": "NK32580",
+              "transfer": "K3258",
+              "gap": -81,
+              "origin": "stripe",
+              "trace": {
+                "payments": null,
+                "ledger": 2,
+                "audit": 5,
+                "bgp": 8,
+                "escalation": 3
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999770,
+              "first": "AK5516",
+              "second": "ZK55160",
+              "notice": "NK55160",
+              "transfer": "K5516",
+              "gap": -52,
+              "origin": "stripe",
+              "trace": {
+                "payments": null,
+                "ledger": 4,
+                "audit": 8,
+                "bgp": 13,
+                "escalation": 1
+              }
+            },
+            {
+              "at": 1699999798,
+              "first": "AK7774",
+              "second": "ZK77740",
+              "notice": "NK77740",
+              "transfer": "K7774",
+              "gap": -86,
+              "origin": "stripe",
+              "trace": {
+                "payments": null,
+                "ledger": 6,
+                "audit": 10,
+                "bgp": 17,
+                "escalation": 9
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "d56c9bcdc8d531a4acf4cd5e4c6442f7ac8e228279003cf1cc8881575a510510",
+    "text": "{\"count\":10,\"ids\":[\"K1000\",\"K3258\",\"K5516\",\"K7774\"],\"total\":266,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 318,
+      "inputTokens": 506,
+      "outputTokens": 358,
+      "elapsedMs": 1556,
+      "finish": "stop"
+    }
+  }
+}

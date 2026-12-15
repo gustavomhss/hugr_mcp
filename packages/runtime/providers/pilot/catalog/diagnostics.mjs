@@ -5,7 +5,7 @@ import { portable } from './portable.mjs';
 
 // Advertise only literal domains present on the published property itself.
 // A single variant from a union would give callers an incomplete domain.
-function allowedValues(root,fields) {
+function allowedValues(root,fields,nullable=false) {
   const result={};
   for (const [path,type] of Object.entries(fields)) {
     if (type!=='string') continue;
@@ -13,6 +13,12 @@ function allowedValues(root,fields) {
     for (const key of path.split('.')) {
       const property=node?.properties?.[key.replace(/\[\]$/,'')];
       node=key.endsWith('[]')?property?.items:property;
+    }
+    // Only collapse a union with exactly one non-null branch. Multiple
+    // string branches may have different domains, including open strings.
+    if(nullable&&node){
+      const values=variants(node).filter(v=>v.type!=='null');
+      if(values.length===1)node=values[0];
     }
     if (node?.enum?.length && node.enum.every(v=>typeof v==='string'))
       result[path]=[...node.enum];
@@ -115,6 +121,15 @@ export function catalogEntry(id) {
         'Three '+format+' ASCII letters, e.g. '+(format==='uppercase'?'USD':'usd')+'. Literal predicates use this casing. No foreign exchange conversion.';
     }
   }
+  return entry;
+}
+
+// Keep the original projection reproducible for recorded prompt hashes.
+// New authoring clients also need the literal domains of nullable strings.
+export function authoringEntry(id){
+  const entry=catalogEntry(id);
+  if(entry.fields&&!portable.has(id))
+    entry.allowedValues=allowedValues(diagnosticContracts().get(id).answer,entry.fields,true);
   return entry;
 }
 

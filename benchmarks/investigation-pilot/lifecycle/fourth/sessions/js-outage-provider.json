@@ -1,0 +1,29 @@
+{
+  "arm": "js",
+  "id": "outage",
+  "stage": "provider",
+  "prior": "c460141809a2bf9b0c2ba59f9381d7067ce3ffece1243fc9fd97b9c079a29e30",
+  "attempts": [],
+  "result": {
+    "digest": "c460141809a2bf9b0c2ba59f9381d7067ce3ffece1243fc9fd97b9c079a29e30",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "e878b29b1e00f5e6821aecd60261bc33845711be6063d7736d668756de729839",
+    "text": "{\"count\":0,\"ids\":[],\"total\":0,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 318,
+      "inputTokens": 111,
+      "outputTokens": 342,
+      "elapsedMs": 1833,
+      "finish": "stop"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import {catalogEntry} from '../catalog/diagnostics.mjs';
+import {authoringEntry as catalogEntry} from '../catalog/diagnostics.mjs';
 import {portable} from '../catalog/portable.mjs';
 
 // Only consult explicitly authorized configuration facts. No evidence reads,

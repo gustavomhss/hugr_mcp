@@ -1,0 +1,29 @@
+{
+  "arm": "js",
+  "id": "outage",
+  "stage": "reuse",
+  "prior": "ad3ad00f7711cca9751e11902f96d66c6ac88ec54b321a29005c416903c36d6b",
+  "attempts": [],
+  "result": {
+    "digest": "ad3ad00f7711cca9751e11902f96d66c6ac88ec54b321a29005c416903c36d6b",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "e878b29b1e00f5e6821aecd60261bc33845711be6063d7736d668756de729839",
+    "text": "{\"count\":0,\"ids\":[],\"total\":0,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 318,
+      "inputTokens": 111,
+      "outputTokens": 342,
+      "elapsedMs": 1755,
+      "finish": "stop"
+    }
+  }
+}

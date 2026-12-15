@@ -1,4 +1,4 @@
-import {catalogEntry} from '../packages/runtime/providers/pilot/catalog/diagnostics.mjs';
+import {authoringEntry as catalogEntry} from '../packages/runtime/providers/pilot/catalog/diagnostics.mjs';
 import {describeMeasurements} from '../packages/runtime/providers/pilot/catalog/measurements.mjs';
 import {writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';

@@ -1,0 +1,98 @@
+{
+  "arm": "js",
+  "id": "rollback",
+  "stage": "reuse",
+  "prior": "0b3d02acd15110b0c6c00a15f0cdd8b69b59fb774173042beb978ff815e174db",
+  "attempts": [],
+  "result": {
+    "digest": "0b3d02acd15110b0c6c00a15f0cdd8b69b59fb774173042beb978ff815e174db",
+    "provider": "vercel",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "stage": "K4615",
+            "file": "FK46150",
+            "error": "EK46150",
+            "bytes": -134,
+            "slow": 82,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K4615",
+            "file": "FK46150",
+            "error": "EK46151",
+            "bytes": -134,
+            "slow": 82,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K1252",
+            "file": "FK12520",
+            "error": "EK12520",
+            "bytes": -113,
+            "slow": 64,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K2357",
+            "file": "FK23570",
+            "error": "EK23570",
+            "bytes": -108,
+            "slow": 64,
+            "origin": "vercel"
+          }
+        ],
+        [
+          {
+            "stage": "K2357",
+            "file": "FK23570",
+            "error": "EK23571",
+            "bytes": -108,
+            "slow": 64,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K2357",
+            "file": "FK23571",
+            "error": "EK23570",
+            "bytes": -109,
+            "slow": 64,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K2357",
+            "file": "FK23571",
+            "error": "EK23571",
+            "bytes": -109,
+            "slow": 64,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K6873",
+            "file": "FK68730",
+            "error": "EK68730",
+            "bytes": -87,
+            "slow": 46,
+            "origin": "vercel"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "00a6ddc1643e3fbe7a36cb2986c3d1bf906dceac0580655258488ebc92489d82",
+    "text": "{\"count\":8,\"ids\":[\"K1252\",\"K2357\",\"K4615\",\"K6873\"],\"total\":256,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 378,
+      "inputTokens": 358,
+      "outputTokens": 418,
+      "elapsedMs": 1813,
+      "finish": "stop"
+    }
+  }
+}

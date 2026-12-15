@@ -1,0 +1,38 @@
+{
+  "arm": "ts",
+  "id": "rollback",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "8f2dd3c9a8f4793702f132b67c10f3809ead65923a50719c621f83cc26d8d121",
+      "text": "query({a:from(\"vercel/build_cache_health\").on(\"rows[].stage\").where(\"rows[].samples\",\"gt\",2).metric(\"stageChange\",\"gt\",32),b:from(\"pagerduty/workflow_finder\").on(\"comparison[].step\").where(\"comparison[].state\",\"eq\",\"regressed\").where(\"comparison[].criterionChanged\",\"eq\",false).where(\"comparison[].before\",\"eq\",\"success\").where(\"comparison[].after\",\"eq\",\"failure\"),c:from(\"vercel/artifact_storage_audit\").on(\"rows[].label\").require(\"complete\",\"eq\",true).where(\"rows[].state\",\"eq\",\"changed\").metric(\"artifactChange\",\"lt\",-49),d:from(\"sentry/replay_evidence_harvest\").on(\"checks[].issue\").where(\"checks[].result\",\"eq\",\"confirmed\"),e:from(\"cloudflare/platform_incident_triage\").require(\"residual\",\"eq\",0).where(\"growth\",\"gt\",100),f:from(\"release.success_report.v1\").where(\"afterCount\",\"gt\",0)},[{column:\"a.rows[].stage\",as:\"stage\"},{column:\"c.rows[].key\",as:\"file\"},{column:\"d.checks[].error\",as:\"error\"},{column:\"c.rows[].delta\",as:\"bytes\"},{column:\"a.rows[].deltaSeconds\",as:\"slow\"},{column:\"f.provider\",as:\"origin\"}],{pageSize:12,maxRows:12})",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 3343,
+        "inputTokens": 1698,
+        "outputTokens": 3765,
+        "elapsedMs": 16285,
+        "finish": "stop"
+      },
+      "error": "Expected query({alias: from(\"id\").on(...).where(...)}, {column:\"alias.path\"}, {pageSize:4}) with literal arguments only"
+    },
+    {
+      "promptHash": "38cd5c4ceffcf87ac69a3e7cdf50aae5aff5618544d21d3318758641758fd846",
+      "text": "query({a:from(\"vercel/build_cache_health\").on(\"rows[].stage\").where(\"rows[].samples\",\"gt\",2).metric(\"stageChange\",\"gt\",32),b:from(\"pagerduty/workflow_finder\").on(\"comparison[].step\").where(\"comparison[].state\",\"eq\",\"regressed\").where(\"comparison[].criterionChanged\",\"eq\",false).where(\"comparison[].before\",\"eq\",\"success\").where(\"comparison[].after\",\"eq\",\"failure\"),c:from(\"vercel/artifact_storage_audit\").on(\"rows[].label\").require(\"complete\",\"eq\",true).where(\"rows[].state\",\"eq\",\"changed\").metric(\"artifactChange\",\"lt\",-49),d:from(\"sentry/replay_evidence_harvest\").on(\"checks[].issue\").where(\"checks[].result\",\"eq\",\"confirmed\"),e:from(\"cloudflare/platform_incident_triage\").require(\"residual\",\"eq\",0).require(\"growth\",\"gt\",100),f:from(\"release.success_report.v1\").require(\"afterCount\",\"gt\",0)},[{column:\"a.rows[].stage\",as:\"stage\"},{column:\"c.rows[].key\",as:\"file\"},{column:\"d.checks[].error\",as:\"error\"},{column:\"c.rows[].delta\",as:\"bytes\"},{column:\"a.rows[].deltaSeconds\",as:\"slow\"},{column:\"f.provider\",as:\"origin\"}],{pageSize:12,maxRows:12})",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1844,
+        "inputTokens": 2056,
+        "outputTokens": 2208,
+        "elapsedMs": 10667,
+        "finish": "stop"
+      },
+      "error": "Expected query({alias: from(\"id\").on(...).where(...)}, {column:\"alias.path\"}, {pageSize:4}) with literal arguments only"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "arm": "ts",
+  "id": "rollback",
+  "stage": "reuse",
+  "prior": null,
+  "attempts": [],
+  "error": "no_previous_artifact"
+}

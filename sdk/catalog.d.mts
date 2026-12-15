@@ -2,7 +2,7 @@
 export interface Catalog {
   "aws-cloudwatch/alarm_triage": {
     "revision": string | null
-    "reportedState": string | null
+    "reportedState": "OK" | "ALARM" | "INSUFFICIENT_DATA" | null
     "condition": "met" | "not_met" | "unknown"
     "agreement": "consistent" | "inconsistent" | "unknown"
     "reason": "alarm_mismatch" | "transition_missing" | "history_conflict" | "history_partial" | "evaluation_end_unknown" | "configuration_missing" | "configuration_conflict" | "configuration_partial" | "window_invalid" | "point_conflict" | "points_partial" | "missing_policy_unknown" | "observations_decisive" | "missing_policy_decisive"
@@ -29,7 +29,7 @@ export interface Catalog {
     "summary.unique": number
     "events[].event": number
     "events[].timestampMs": number
-    "events[].severity": string | null
+    "events[].severity": "debug" | "info" | "warn" | "error" | "fatal" | null
     "events[].status": "selected" | "below_minimum" | "missing_severity" | "missing_signature"
     "events[].group": number | null
     "events[].occurrences": number | null
@@ -312,10 +312,10 @@ export interface Catalog {
     "rosterComplete": boolean
     "rows[].id": string
     "rows[].openedAt": number
-    "rows[].status": string | null
-    "rows[].severity": string | null
-    "rows[].exploitAvailable": string | null
-    "rows[].fixAvailable": string | null
+    "rows[].status": "ACTIVE" | "SUPPRESSED" | "CLOSED" | null
+    "rows[].severity": "INFORMATIONAL" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | "UNTRIAGED" | null
+    "rows[].exploitAvailable": "YES" | "NO" | null
+    "rows[].fixAvailable": "YES" | "NO" | "PARTIAL" | null
     "rows[].owner": string | null
     "rows[].dueAt": number | null
     "rows[].assignmentAt": number
@@ -475,7 +475,7 @@ export interface Catalog {
     "pending": number
     "references[].address": string
     "references[].ageSeconds": number | null
-    "references[].verdict": string | null
+    "references[].verdict": "malicious" | "clean" | "inconclusive" | null
     "references[].status": "expired" | "conflict" | "inconclusive" | "missing" | "current" | "partial_history"
   }
   "cloudflare/waf_incident_triage": {
@@ -496,8 +496,8 @@ export interface Catalog {
     "approvedComplete": boolean
     "currentComplete": boolean
     "groups[].group": string
-    "groups[].approved": string | null
-    "groups[].current": string | null
+    "groups[].approved": "on" | "off" | "default_off" | null
+    "groups[].current": "on" | "off" | "default_off" | null
     "groups[].status": "changed" | "unchanged" | "approved_only" | "current_only" | "pending_approved" | "pending_current" | "pending"
   }
   "cloudflare/weekly_threat_landscape": {
@@ -772,8 +772,8 @@ export interface Catalog {
     "series[].failures": number
     "series[].known": number
     "comparison[].step": string
-    "comparison[].before": string | null
-    "comparison[].after": string | null
+    "comparison[].before": "pass" | "fail" | "unknown" | null
+    "comparison[].after": "pass" | "fail" | "unknown" | null
     "comparison[].criterionChanged": boolean | null
     "comparison[].state": "regressed" | "improved" | "unchanged" | "criterion_changed" | "unknown" | "added" | "removed"
   }
@@ -845,7 +845,7 @@ export interface Catalog {
     "issues[].moreEvents": boolean
     "issues[].eventsSinceRemoval": number | null
     "issues[].removalCountBasis": "exact" | "at_least" | "unknown"
-    "issues[].latestChange": string | null
+    "issues[].latestChange": "assigned" | "unassigned" | null
     "issues[].changedAt": number | null
     "issues[].history": "first_seen_present" | "partial" | "conflict"
     "issues[].action": "triage" | "cleanup_review" | "owned" | "confirm"
@@ -913,7 +913,7 @@ export interface Catalog {
     "milestones[].state": "missing" | "conflict" | "future" | "known"
     "outOfOrder": boolean
     "validTimelines": number
-    "dominant": string | null
+    "dominant": "detection_to_ack" | "ack_to_mitigation" | "mitigation_to_resolution" | null
     "ranges[].phase": "detection_to_ack" | "ack_to_mitigation" | "mitigation_to_resolution"
     "ranges[].minSeconds": number | null
     "ranges[].maxSeconds": number | null
@@ -956,9 +956,9 @@ export interface Catalog {
     "origins.index": string | null
     "checks[].error": string
     "checks[].issue": string | null
-    "checks[].outcome": string | null
-    "checks[].presence": string | null
-    "checks[].status": string | null
+    "checks[].outcome": "linked" | "confirmed_unlinked" | "unknown" | null
+    "checks[].presence": "present" | "confirmed_absent" | "unknown" | null
+    "checks[].status": "resolved" | "unresolved" | "other" | "unknown" | null
     "checks[].result": "source_gap" | "missing_link" | "unknown_issue" | "missing_issue" | "confirmed_unlinked" | "unknown_link" | "unknown_presence" | "confirmed_absent" | "confirmed"
   }
   "stripe/account_capability_inspector": {
@@ -1119,7 +1119,7 @@ export interface Catalog {
     "live": boolean
     "currency": string
     "latestAttempt": boolean
-    "currentStatus": string | null
+    "currentStatus": "requires_payment_method" | "requires_confirmation" | "requires_action" | "processing" | "requires_capture" | "canceled" | "succeeded" | null
     "milestones[].source": "application" | "stripe"
     "milestones[].at": number
     "milestones[].stage": "required" | "opened" | "returned" | "succeeded" | "failed"
@@ -1254,7 +1254,7 @@ export interface Catalog {
   }
   "supabase/fleet_cost_audit": {
     "decision": "compared" | "partial" | "empty" | "unknown"
-    "issue": string | null
+    "issue": "scope" | "currency" | "period" | "line_conflict" | "budget_conflict" | "coverage" | null
     "currency": string | null
     "duplicateLines": number
     "unassignedBeforeMinor": number | null
@@ -1276,12 +1276,12 @@ export interface Catalog {
   }
   "supabase/incident_triage": {
     "decision": "increase" | "no_increase" | "unknown"
-    "issue": string | null
+    "issue": "scope" | "release" | "windows" | "incomplete" | "empty" | null
     "rows[].fn": string
     "rows[].volumeChange": number | null
     "rows[].rateChangePoints": number | null
     "rows[].excessErrors": number | null
-    "rows[].issue": string | null
+    "rows[].issue": "overlap" | "gap" | "no_baseline" | "incomplete" | "no_traffic" | "invalid_status" | "mixed_versions" | "invalid_version" | null
     "rows[].beforeIssue": "no_traffic" | "invalid_status" | "mixed_versions" | "invalid_version"
     "rows[].afterIssue": "no_traffic" | "invalid_status" | "mixed_versions" | "invalid_version"
   }
@@ -1296,7 +1296,7 @@ export interface Catalog {
     "functions[].fn": string
     "functions[].required": boolean
     "functions[].observed": boolean | null
-    "functions[].status": string | null
+    "functions[].status": "ACTIVE" | "THROTTLED" | "REMOVED" | null
     "functions[].exceptionUntil": number | null
     "functions[].result": "aligned" | "deviation" | "exception" | "missing_flag" | "missing_function" | "removed"
   }
@@ -1537,7 +1537,7 @@ export interface Catalog {
     "netKeys": number | null
     "convention": string
     "assessment[].key": string
-    "assessment[].expected": string | null
+    "assessment[].expected": "added" | "removed" | "changed" | null
     "assessment[].result": "planned" | "unexpected" | "unverified" | "not_applied"
     "rows[].key": string
     "rows[].state": "added" | "removed" | "changed" | "unchanged" | "unknown_origin" | "unknown_destination"
@@ -1638,7 +1638,7 @@ export interface Catalog {
   }
   "vercel/sso_lockout_diagnosis": {
     "attempt": "recorded" | "not_found" | "unknown" | "ambiguous" | "wrong_team" | "outside_window"
-    "outcome": string | null
+    "outcome": "success" | "failure" | "unknown" | null
     "membershipAtAttempt": "confirmed" | "unconfirmed" | "absent" | "unknown"
     "basis": "no_unique_attempt" | "partial_history" | "no_prior_record" | "conflict" | "effective_record"
     "effectiveAt": number | null

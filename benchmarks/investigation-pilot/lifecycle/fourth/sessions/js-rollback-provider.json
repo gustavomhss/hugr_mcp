@@ -1,0 +1,98 @@
+{
+  "arm": "js",
+  "id": "rollback",
+  "stage": "provider",
+  "prior": "530e873fcade288ea973db6f3d70f4c90b85d04cb2e7a8ba1cb321f76a782778",
+  "attempts": [],
+  "result": {
+    "digest": "530e873fcade288ea973db6f3d70f4c90b85d04cb2e7a8ba1cb321f76a782778",
+    "provider": "github",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "stage": "K1480",
+            "file": "FK14800",
+            "error": "EK14800",
+            "bytes": 123,
+            "slow": 78,
+            "origin": "github"
+          },
+          {
+            "stage": "K7101",
+            "file": "FK71010",
+            "error": "EK71010",
+            "bytes": 97,
+            "slow": 60,
+            "origin": "github"
+          },
+          {
+            "stage": "K7101",
+            "file": "FK71010",
+            "error": "EK71011",
+            "bytes": 97,
+            "slow": 60,
+            "origin": "github"
+          },
+          {
+            "stage": "K3738",
+            "file": "FK37380",
+            "error": "EK37380",
+            "bytes": 149,
+            "slow": 42,
+            "origin": "github"
+          }
+        ],
+        [
+          {
+            "stage": "K4843",
+            "file": "FK48430",
+            "error": "EK48430",
+            "bytes": 144,
+            "slow": 42,
+            "origin": "github"
+          },
+          {
+            "stage": "K4843",
+            "file": "FK48430",
+            "error": "EK48431",
+            "bytes": 144,
+            "slow": 42,
+            "origin": "github"
+          },
+          {
+            "stage": "K4843",
+            "file": "FK48431",
+            "error": "EK48430",
+            "bytes": 145,
+            "slow": 42,
+            "origin": "github"
+          },
+          {
+            "stage": "K4843",
+            "file": "FK48431",
+            "error": "EK48431",
+            "bytes": 145,
+            "slow": 42,
+            "origin": "github"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "4302523c1694e4b3f628412ed9d1806a1c9c92d43fe16c5b7b37403658e3510d",
+    "text": "{\"count\":8,\"ids\":[\"K1480\",\"K3738\",\"K4843\",\"K7101\"],\"total\":222,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 339,
+      "inputTokens": 350,
+      "outputTokens": 379,
+      "elapsedMs": 2509,
+      "finish": "stop"
+    }
+  }
+}

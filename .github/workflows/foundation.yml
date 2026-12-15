@@ -172,6 +172,9 @@ jobs:
           node "$base/metrics.mjs" --second
           node --import tsx --test "$base/third/"*.test.mjs
           node "$base/metrics.mjs" --third
+          ../../node_modules/.bin/tsc -p ../../sdk
+          node --import tsx --test ../../sdk/*.test.mjs "$base/fourth/"*.test.mjs
+          node "$base/metrics.mjs" --fourth
       - name: Score the operational review cases
         run: node --test benchmarks/rc/replay.test.mjs
       - run: pnpm build:experimental

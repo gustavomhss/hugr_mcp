@@ -1,0 +1,68 @@
+{
+  "arm": "js",
+  "id": "outage",
+  "stage": "policy",
+  "prior": "ad3ad00f7711cca9751e11902f96d66c6ac88ec54b321a29005c416903c36d6b",
+  "attempts": [
+    {
+      "promptHash": "6b6a44a01e3ee747ba8bed31ac128467d75dad57cfb248b45c6231d05532ac52",
+      "text": "(data) => {\n  const audit = data[\"pagerduty/related_incident_audit\"];\n  const bgp = data[\"cloudflare/bgp_anomaly_investigation\"];\n  const escalation = data[\"pagerduty/escalation_resolver\"];\n  const ledger = data[\"stripe/balance_fund_flow_reconciliation\"];\n  const failureShare = data[\"payments.terminal_failure_share.v1\"];\n  if (!audit || !bgp || !escalation || !ledger || !failureShare) return null;\n  if (ledger.currency !== \"brl\") return null;\n  if (audit.coverage !== \"complete\") return null;\n  if (escalation.coverage !== \"complete\") return null;\n  if (bgp.inventoryComplete !== true || bgp.noticesComplete !== true) return null;\n  const recentFraction = (typeof failureShare.after === \"number\" && typeof failureShare.afterCount === \"number\" && failureShare.afterCount > 0) ? failureShare.after / failureShare.afterCount : null;\n  if (!(recentFraction > 0.15)) return [];\n  if (typeof failureShare.provider !== \"string\") return [];\n  const intervals = Array.isArray(ledger.intervals) ? ledger.intervals : [];\n  const pending = Array.isArray(audit.pending) ? audit.pending : [];\n  const reviewed = Array.isArray(audit.reviewed) ? audit.reviewed : [];\n  const timeline = Array.isArray(bgp.timeline) ? bgp.timeline : [];\n  const transfers = Array.isArray(escalation.transfers) ? escalation.transfers : [];\n  const canonical = (x, y) => x <= y ? [x, y] : [y, x];\n  const hasVote = (a, b) => {\n    for (const r of reviewed) {\n      if (!r || typeof r.a !== \"string\" || typeof r.b !== \"string\") continue;\n      const same = (r.a === a && r.b === b) || (r.a === b && r.b === a);\n      if (same) return true;\n    }\n    return false;\n  };\n  const rows = [];\n  const seen = new Set();\n  for (const interval of intervals) {\n    if (!interval || typeof interval.at !== \"number\" || typeof interval.differenceMinor !== \"number\") continue;\n    if (!(interval.differenceMinor > 41)) continue;\n    const at = interval.at;\n    const gap = interval.differenceMinor;\n    const notices = [];\n    const noticeSeen = new Set();\n    for (const n of timeline) {\n      if (!n || n.classification !== \"coincides\" || n.at !== at || typeof n.id !== \"string\") continue;\n      if (!noticeSeen.has(n.id)) { noticeSeen.add(n.id); notices.push(n.id); }\n    }\n    if (notices.length === 0) continue;\n    const matchedTransfers = [];\n    const transferSeen = new Set();\n    for (const t of transfers) {\n      if (!t || t.state !== \"acknowledged\" || t.acknowledgedAt !== at || typeof t.transfer !== \"string\") continue;\n      let late = t.lateSeconds;\n      if (typeof late !== \"number\") {\n        if (typeof t.acknowledgedAt === \"number\" && typeof t.requestedAt === \"number\" && typeof escalation.deadlineMinutes === \"number\") {\n          late = Math.max(0, t.acknowledgedAt - t.requestedAt - escalation.deadlineMinutes * 60);\n        } else if (typeof t.responseSeconds === \"number\" && typeof escalation.deadlineMinutes === \"number\") {\n          late = Math.max(0, t.responseSeconds - escalation.deadlineMinutes * 60);\n        } else {\n          continue;\n        }\n      }\n      if (!(late > 95)) continue;\n      if (!transferSeen.has(t.transfer)) { transferSeen.add(t.transfer); matchedTransfers.push(t.transfer); }\n    }\n    if (matchedTransfers.length === 0) continue;\n    for (const p of pending) {\n      if (!p || p.reason !== \"awaiting_review\" || p.since !== at || typeof p.a !== \"string\" || typeof p.b !== \"string\") continue;\n      const [first, second] = canonical(p.a, p.b);\n      if (hasVote(p.a, p.b)) continue;\n      for (const notice of notices) {\n        for (const transfer of matchedTransfers) {\n          const key = JSON.stringify([at, first, second, notice, transfer, gap, failureShare.provider]);\n          if (seen.has(key)) continue;\n          seen.add(key);\n          rows.push({ at: at, first: first, second: second, notice: notice, transfer: transfer, gap: gap, origin: failureShare.provider });\n        }\n      }\n    }\n  }\n  if (rows.length > 12) return null;\n  rows.sort((x, y) => (x.at - y.at) || (x.first < y.first ? -1 : x.first > y.first ? 1 : 0) || (x.second < y.second ? -1 : x.second > y.second ? 1 : 0) || (x.notice < y.notice ? -1 : x.notice > y.notice ? 1 : 0) || (x.transfer < y.transfer ? -1 : x.transfer > y.transfer ? 1 : 0));\n  return rows;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 938,
+        "inputTokens": 2561,
+        "outputTokens": 2131,
+        "elapsedMs": 9009,
+        "finish": "stop"
+      },
+      "review": {
+        "empty": true,
+        "issues": [],
+        "digest": "c460141809a2bf9b0c2ba59f9381d7067ce3ffece1243fc9fd97b9c079a29e30"
+      }
+    },
+    {
+      "promptHash": "9cc224d98e8ec5bbff215605a2103e4240894e0b06cf27b3348968668d92b399",
+      "text": "(data) => {\n  const audit = data[\"pagerduty/related_incident_audit\"];\n  const bgp = data[\"cloudflare/bgp_anomaly_investigation\"];\n  const escalation = data[\"pagerduty/escalation_resolver\"];\n  const ledger = data[\"stripe/balance_fund_flow_reconciliation\"];\n  const failureShare = data[\"payments.terminal_failure_share.v1\"];\n  if (!audit || !bgp || !escalation || !ledger || !failureShare) return null;\n  if (ledger.currency !== \"brl\") return null;\n  if (audit.coverage !== \"complete\") return null;\n  if (escalation.coverage !== \"complete\") return null;\n  if (bgp.inventoryComplete !== true || bgp.noticesComplete !== true) return null;\n  const recentFraction = (typeof failureShare.after === \"number\" && typeof failureShare.afterCount === \"number\" && failureShare.afterCount > 0) ? failureShare.after / failureShare.afterCount : null;\n  if (!(recentFraction > 0.15)) return [];\n  if (typeof failureShare.provider !== \"string\") return [];\n  const intervals = Array.isArray(ledger.intervals) ? ledger.intervals : [];\n  const pending = Array.isArray(audit.pending) ? audit.pending : [];\n  const reviewed = Array.isArray(audit.reviewed) ? audit.reviewed : [];\n  const timeline = Array.isArray(bgp.timeline) ? bgp.timeline : [];\n  const transfers = Array.isArray(escalation.transfers) ? escalation.transfers : [];\n  const canonical = (x, y) => x <= y ? [x, y] : [y, x];\n  const hasVote = (a, b) => {\n    for (const r of reviewed) {\n      if (!r || typeof r.a !== \"string\" || typeof r.b !== \"string\") continue;\n      const same = (r.a === a && r.b === b) || (r.a === b && r.b === a);\n      if (same) return true;\n    }\n    return false;\n  };\n  const rows = [];\n  const seen = new Set();\n  for (const interval of intervals) {\n    if (!interval || typeof interval.at !== \"number\" || typeof interval.differenceMinor !== \"number\") continue;\n    if (!(interval.differenceMinor > 41)) continue;\n    const at = interval.at;\n    const gap = interval.differenceMinor;\n    const notices = [];\n    const noticeSeen = new Set();\n    for (const n of timeline) {\n      if (!n || n.classification !== \"coincides\" || n.at !== at || typeof n.id !== \"string\") continue;\n      if (!noticeSeen.has(n.id)) { noticeSeen.add(n.id); notices.push(n.id); }\n    }\n    if (notices.length === 0) continue;\n    const matchedTransfers = [];\n    const transferSeen = new Set();\n    for (const t of transfers) {\n      if (!t || t.state !== \"acknowledged\" || t.acknowledgedAt !== at || typeof t.transfer !== \"string\") continue;\n      let late = t.lateSeconds;\n      if (typeof late !== \"number\") {\n        if (typeof t.acknowledgedAt === \"number\" && typeof t.requestedAt === \"number\" && typeof escalation.deadlineMinutes === \"number\") {\n          late = Math.max(0, t.acknowledgedAt - t.requestedAt - escalation.deadlineMinutes * 60);\n        } else if (typeof t.responseSeconds === \"number\" && typeof escalation.deadlineMinutes === \"number\") {\n          late = Math.max(0, t.responseSeconds - escalation.deadlineMinutes * 60);\n        } else {\n          continue;\n        }\n      }\n      if (!(late > 95)) continue;\n      if (!transferSeen.has(t.transfer)) { transferSeen.add(t.transfer); matchedTransfers.push(t.transfer); }\n    }\n    if (matchedTransfers.length === 0) continue;\n    for (const p of pending) {\n      if (!p || p.reason !== \"awaiting_review\" || p.since !== at || typeof p.a !== \"string\" || typeof p.b !== \"string\") continue;\n      const [first, second] = canonical(p.a, p.b);\n      if (hasVote(p.a, p.b)) continue;\n      for (const notice of notices) {\n        for (const transfer of matchedTransfers) {\n          const key = JSON.stringify([at, first, second, notice, transfer, gap, failureShare.provider]);\n          if (seen.has(key)) continue;\n          seen.add(key);\n          rows.push({ at: at, first: first, second: second, notice: notice, transfer: transfer, gap: gap, origin: failureShare.provider });\n        }\n      }\n    }\n  }\n  if (rows.length > 12) return null;\n  rows.sort((x, y) => (x.at - y.at) || (x.first < y.first ? -1 : x.first > y.first ? 1 : 0) || (x.second < y.second ? -1 : x.second > y.second ? 1 : 0) || (x.notice < y.notice ? -1 : x.notice > y.notice ? 1 : 0) || (x.transfer < y.transfer ? -1 : x.transfer > y.transfer ? 1 : 0));\n  return rows;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 762,
+        "inputTokens": 3762,
+        "outputTokens": 1962,
+        "elapsedMs": 7923,
+        "finish": "stop"
+      },
+      "review": {
+        "empty": true,
+        "issues": [],
+        "digest": "c460141809a2bf9b0c2ba59f9381d7067ce3ffece1243fc9fd97b9c079a29e30"
+      }
+    }
+  ],
+  "result": {
+    "digest": "c460141809a2bf9b0c2ba59f9381d7067ce3ffece1243fc9fd97b9c079a29e30",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "e878b29b1e00f5e6821aecd60261bc33845711be6063d7736d668756de729839",
+    "text": "{\"count\":0,\"ids\":[],\"total\":0,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 318,
+      "inputTokens": 111,
+      "outputTokens": 362,
+      "elapsedMs": 2821,
+      "finish": "stop"
+    }
+  }
+}

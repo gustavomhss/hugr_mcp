@@ -1,0 +1,578 @@
+{
+  "ts-rollback-create": {
+    "hash": "3cbe5d3a2f2edf25d7364e9917b3eaa5deddc2ecc5d091c63d0dab073d20ccb4",
+    "report": false,
+    "decision": false,
+    "exact": false,
+    "attempts": 2,
+    "rejected": 2,
+    "edits": 9727,
+    "answer": 0,
+    "tokens": 9727,
+    "elapsedMs": 26952,
+    "held": {
+      "boundary": false,
+      "empty": false,
+      "gap": false,
+      "stress": false,
+      "gate": false
+    }
+  },
+  "ts-rollback-reuse": {
+    "hash": "360a120248b612f92e610923b7baaf1cef395ef4c3cb39cfa76e410abce9d69a",
+    "report": false,
+    "decision": false,
+    "exact": false,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 0,
+    "tokens": 0,
+    "elapsedMs": 0,
+    "held": {
+      "boundary": false,
+      "empty": false,
+      "gap": false,
+      "stress": false,
+      "gate": false
+    }
+  },
+  "ts-rollback-policy": {
+    "hash": "ab584819b5f1a22458b2033df5f52ce2a19fdc6ef2f1adbe9074b3047ce422e2",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4886,
+    "answer": 806,
+    "tokens": 5692,
+    "elapsedMs": 17279,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "ts-rollback-provider": {
+    "hash": "964513a751dc225ba3fd0e21f3135445b2358c471771ebd70db326a7a3085849",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 732,
+    "tokens": 732,
+    "elapsedMs": 1993,
+    "substitution": true,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "ts-rollback-output": {
+    "hash": "07533f154c60a523b9d508a3f4501506aed7321432a0c30ab038531dac101a9f",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 2,
+    "rejected": 1,
+    "edits": 6070,
+    "answer": 851,
+    "tokens": 6921,
+    "elapsedMs": 12325,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "yaml-rollback-create": {
+    "hash": "c98acaaf7546f320887493310e36cc72a03c7401fb40d6f30e3b5c00415613ef",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 2,
+    "rejected": 0,
+    "edits": 9715,
+    "answer": 445,
+    "tokens": 10160,
+    "elapsedMs": 25895,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "yaml-rollback-reuse": {
+    "hash": "8be260d59290870c4e5825a9fce930c1336074bc39afdb420a4bdddcd04897ce",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 426,
+    "tokens": 426,
+    "elapsedMs": 1462,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "yaml-rollback-policy": {
+    "hash": "fd404973cd7ba008e477ca280918d9a83fde2945ba4564195e4d19d27fc2fb07",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 2,
+    "rejected": 0,
+    "edits": 8100,
+    "answer": 426,
+    "tokens": 8526,
+    "elapsedMs": 13622,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "yaml-rollback-provider": {
+    "hash": "e5bd1cbefe671551e4a43ec4d9049e24e29b4d7c93ef8b8ce1afe986ffdcf90c",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 426,
+    "tokens": 426,
+    "elapsedMs": 1761,
+    "substitution": false,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "yaml-rollback-output": {
+    "hash": "27b13ffb0dec1bef62e90c5557f756ed14f861c7d94f3f45438fcf8ec9baa35e",
+    "report": false,
+    "decision": false,
+    "exact": false,
+    "attempts": 2,
+    "rejected": 0,
+    "edits": 8107,
+    "answer": 426,
+    "tokens": 8533,
+    "elapsedMs": 13735,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "js-rollback-create": {
+    "hash": "57d1d79155ebbc907d81504ba79dbff5bd9842aad321bd80adb97e7b3ad5426c",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 5073,
+    "answer": 823,
+    "tokens": 5896,
+    "elapsedMs": 15229,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-rollback-reuse": {
+    "hash": "ad7859465b66b541fd64c842e0e6bcedada6583de925e80697b5289f2ab541e2",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 776,
+    "tokens": 776,
+    "elapsedMs": 1813,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-rollback-policy": {
+    "hash": "e69c68700311e24f055e4c13bc39d5b42ff2c7e3478454e4b1441c0eb698478d",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4327,
+    "answer": 785,
+    "tokens": 5112,
+    "elapsedMs": 7540,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-rollback-provider": {
+    "hash": "c0b27661c58e483896e81609203eea0827715b0eb68ceab44fbd0238fd2524fc",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 729,
+    "tokens": 729,
+    "elapsedMs": 2509,
+    "substitution": true,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-rollback-output": {
+    "hash": "e73e50676b0a6e335c8664baa33e935d65c2fc7e98de463fb449066465f82287",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4375,
+    "answer": 851,
+    "tokens": 5226,
+    "elapsedMs": 8639,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "ts-outage-create": {
+    "hash": "2bf317ed0be202de1a6f04279ee71e70bf32c33ddcf081c5205119b07dee6b20",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 2,
+    "rejected": 1,
+    "edits": 7536,
+    "answer": 864,
+    "tokens": 8400,
+    "elapsedMs": 23209,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "ts-outage-reuse": {
+    "hash": "2c64b2ae679b1abab46c1c556b3cf817a1403f59d2e81ca56909db68de7392c3",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 917,
+    "tokens": 917,
+    "elapsedMs": 3044,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "ts-outage-policy": {
+    "hash": "7b27d4b88ec12f0725c7bb8385367a0ab6d37f6c079710dc0e8b93779aab94d2",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 3549,
+    "answer": 862,
+    "tokens": 4411,
+    "elapsedMs": 11534,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "ts-outage-provider": {
+    "hash": "f43166cd68c3ecca11f6c0bb67cc8235a235e5131701d61d4f06daa721242884",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 908,
+    "tokens": 908,
+    "elapsedMs": 1853,
+    "substitution": true,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "ts-outage-output": {
+    "hash": "920182147bfcc4ded143314c8431857e3519d904ca107284f2f4871ed79bd439",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 2,
+    "rejected": 1,
+    "edits": 7341,
+    "answer": 1131,
+    "tokens": 8472,
+    "elapsedMs": 18883,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "yaml-outage-create": {
+    "hash": "9b87a8048f7876909f1761c372a78442a250e4ccf50359cb7443fe9f54b97314",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 7190,
+    "answer": 864,
+    "tokens": 8054,
+    "elapsedMs": 27929,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "yaml-outage-reuse": {
+    "hash": "e53663228fad3c9dcdfaa774680969469d1740c37c3ae8949f428e7cfbfc105d",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 899,
+    "tokens": 899,
+    "elapsedMs": 1958,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "yaml-outage-policy": {
+    "hash": "167ba58a204dfbc38ed17ead32fdd96d22df7f452671e0beebb69f0f63fcb497",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 3983,
+    "answer": 862,
+    "tokens": 4845,
+    "elapsedMs": 12125,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "yaml-outage-provider": {
+    "hash": "a7f652fbff7c97c630831f3a53ceac0be54800fcd69ff10c5d6d0619930b05fb",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 908,
+    "tokens": 908,
+    "elapsedMs": 1781,
+    "substitution": true,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "yaml-outage-output": {
+    "hash": "01ec4bb3e3063e5acb479d4a8cad7acdf6fd46e6a43992cec310f530db53c0df",
+    "report": true,
+    "decision": true,
+    "exact": true,
+    "attempts": 1,
+    "rejected": 0,
+    "edits": 4012,
+    "answer": 1128,
+    "tokens": 5140,
+    "elapsedMs": 11493,
+    "held": {
+      "boundary": true,
+      "empty": true,
+      "gap": true,
+      "stress": true,
+      "gate": true
+    }
+  },
+  "js-outage-create": {
+    "hash": "fbf3f9207c633cc98fa4620494e52e112aa5869fd6b938b4bc90c9241088c3c4",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 2,
+    "rejected": 0,
+    "edits": 9938,
+    "answer": 453,
+    "tokens": 10391,
+    "elapsedMs": 25716,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "js-outage-reuse": {
+    "hash": "2f4cdca4a6f8a278e09e9eb2d10f4d016901459b2945340ea9586c8d1d78732f",
+    "report": false,
+    "decision": false,
+    "exact": false,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 453,
+    "tokens": 453,
+    "elapsedMs": 1755,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "js-outage-policy": {
+    "hash": "eb1f1a2edc0a3a0a1001e07a46c85b4fcd323ce3d8b0b2d15dc35bc87351e4c6",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 2,
+    "rejected": 0,
+    "edits": 10416,
+    "answer": 473,
+    "tokens": 10889,
+    "elapsedMs": 19753,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "js-outage-provider": {
+    "hash": "f685d039845a3bfd8de8c487974ecd44e757a974227235366daa3d8b40521f11",
+    "report": false,
+    "decision": true,
+    "exact": false,
+    "attempts": 0,
+    "rejected": 0,
+    "edits": 0,
+    "answer": 453,
+    "tokens": 453,
+    "elapsedMs": 1833,
+    "substitution": false,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  },
+  "js-outage-output": {
+    "hash": "a9415323a81e1e82e52973362240f6ff4a882264d24bf0f41a266799d1494a08",
+    "report": false,
+    "decision": false,
+    "exact": false,
+    "attempts": 2,
+    "rejected": 0,
+    "edits": 10919,
+    "answer": 453,
+    "tokens": 11372,
+    "elapsedMs": 25057,
+    "held": {
+      "boundary": false,
+      "empty": true,
+      "gap": true,
+      "stress": false,
+      "gate": true
+    }
+  }
+}

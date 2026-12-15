@@ -1,0 +1,484 @@
+{
+  "arm": "ts",
+  "id": "outage",
+  "stage": "output",
+  "prior": "84396319fad1025b0e27d4e85af3969683aee5c85c289e14e31c9660ed90c3f1",
+  "attempts": [
+    {
+      "promptHash": "d56eaa2ce141d912930d108009e4d9ebc290e465f73726e2e5d5a7552abaf15b",
+      "text": "query({a:from(\"pagerduty/related_incident_audit\").on(\"pending[].since\").where(\"pending[].reason\",\"eq\",\"awaiting_review\").require(\"coverage\",\"eq\",\"complete\"),b:from(\"cloudflare/bgp_anomaly_investigation\").on(\"timeline[].at\").where(\"timeline[].classification\",\"eq\",\"coincides\").require(\"inventoryComplete\",\"eq\",true).require(\"noticesComplete\",\"eq\",true),c:from(\"pagerduty/escalation_resolver\").on(\"transfers[].acknowledgedAt\").where(\"transfers[].state\",\"eq\",\"acknowledged\").where(\"transfers[].lateSeconds\",\"gt\",95).require(\"coverage\",\"eq\",\"complete\"),d:from(\"stripe/balance_fund_flow_reconciliation\").on(\"intervals[].at\").metric(\"balanceGap\",\"gt\",41).require(\"currency\",\"eq\",\"brl\"),e:from(\"payments.terminal_failure_share.v1\").where(\"after\",\"gt\",0.15)},{at:\"d.intervals[].at\",first:\"a.pending[].a\",second:\"a.pending[].b\",notice:\"b.timeline[].id\",transfer:\"c.transfers[].transfer\",gap:\"d.intervals[].differenceMinor\",origin:\"e.provider\",balance:\"d.intervals[].balanceMinor\",late:\"c.transfers[].lateSeconds\",age:\"a.pending[].ageSeconds\"},{pageSize:12,maxRows:12})",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1707,
+        "inputTokens": 1772,
+        "outputTokens": 2105,
+        "elapsedMs": 9711,
+        "finish": "stop"
+      },
+      "error": "page size must be 2"
+    },
+    {
+      "promptHash": "15194ea4186e14602c72c0792c7299aac4c90da5e94f79183bd953b2d757aeff",
+      "text": "query({a:from(\"pagerduty/related_incident_audit\").on(\"pending[].since\").where(\"pending[].reason\",\"eq\",\"awaiting_review\").require(\"coverage\",\"eq\",\"complete\"),b:from(\"cloudflare/bgp_anomaly_investigation\").on(\"timeline[].at\").where(\"timeline[].classification\",\"eq\",\"coincides\").require(\"inventoryComplete\",\"eq\",true).require(\"noticesComplete\",\"eq\",true),c:from(\"pagerduty/escalation_resolver\").on(\"transfers[].acknowledgedAt\").where(\"transfers[].state\",\"eq\",\"acknowledged\").where(\"transfers[].lateSeconds\",\"gt\",95).require(\"coverage\",\"eq\",\"complete\"),d:from(\"stripe/balance_fund_flow_reconciliation\").on(\"intervals[].at\").metric(\"balanceGap\",\"gt\",41).require(\"currency\",\"eq\",\"brl\"),e:from(\"payments.terminal_failure_share.v1\").where(\"after\",\"gt\",0.15)},{at:\"d.intervals[].at\",first:\"a.pending[].a\",second:\"a.pending[].b\",notice:\"b.timeline[].id\",transfer:\"c.transfers[].transfer\",gap:\"d.intervals[].differenceMinor\",origin:\"e.provider\",balance:\"d.intervals[].balanceMinor\",late:\"c.transfers[].lateSeconds\",age:\"a.pending[].ageSeconds\"},{pageSize:2,maxRows:12})",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1067,
+        "inputTokens": 2094,
+        "outputTokens": 1370,
+        "elapsedMs": 6993,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "b1ab5ab06c34456e8e9be65cc9401521f3ce596b47d91c451cf903b8f642668d",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999732,
+            "first": "AK7557",
+            "second": "ZK75570",
+            "notice": "NK75571",
+            "transfer": "K7557",
+            "gap": 93,
+            "origin": "mercadopago",
+            "balance": 229,
+            "late": 260,
+            "age": 268
+          },
+          {
+            "at": 1699999732,
+            "first": "AK7557",
+            "second": "ZK75570",
+            "notice": "NK75570",
+            "transfer": "K7557",
+            "gap": 93,
+            "origin": "mercadopago",
+            "balance": 229,
+            "late": 260,
+            "age": 268
+          }
+        ],
+        [
+          {
+            "at": 1699999732,
+            "first": "AK7557",
+            "second": "ZK75571",
+            "notice": "NK75571",
+            "transfer": "K7557",
+            "gap": 93,
+            "origin": "mercadopago",
+            "balance": 229,
+            "late": 260,
+            "age": 268
+          },
+          {
+            "at": 1699999732,
+            "first": "AK7557",
+            "second": "ZK75571",
+            "notice": "NK75570",
+            "transfer": "K7557",
+            "gap": 93,
+            "origin": "mercadopago",
+            "balance": 229,
+            "late": 260,
+            "age": 268
+          }
+        ],
+        [
+          {
+            "at": 1699999760,
+            "first": "AK1936",
+            "second": "ZK19360",
+            "notice": "NK19361",
+            "transfer": "K1936",
+            "gap": 64,
+            "origin": "mercadopago",
+            "balance": 358,
+            "late": 150,
+            "age": 240
+          },
+          {
+            "at": 1699999760,
+            "first": "AK1936",
+            "second": "ZK19360",
+            "notice": "NK19360",
+            "transfer": "K1936",
+            "gap": 64,
+            "origin": "mercadopago",
+            "balance": 358,
+            "late": 150,
+            "age": 240
+          }
+        ],
+        [
+          {
+            "at": 1699999760,
+            "first": "AK1936",
+            "second": "ZK19361",
+            "notice": "NK19361",
+            "transfer": "K1936",
+            "gap": 64,
+            "origin": "mercadopago",
+            "balance": 358,
+            "late": 150,
+            "age": 240
+          },
+          {
+            "at": 1699999760,
+            "first": "AK1936",
+            "second": "ZK19361",
+            "notice": "NK19360",
+            "transfer": "K1936",
+            "gap": 64,
+            "origin": "mercadopago",
+            "balance": 358,
+            "late": 150,
+            "age": 240
+          }
+        ],
+        [
+          {
+            "at": 1699999788,
+            "first": "AK4194",
+            "second": "ZK41940",
+            "notice": "NK41940",
+            "transfer": "K4194",
+            "gap": 98,
+            "origin": "mercadopago",
+            "balance": 487,
+            "late": 212,
+            "age": 212
+          },
+          {
+            "at": 1699999816,
+            "first": "AK6452",
+            "second": "ZK64520",
+            "notice": "NK64520",
+            "transfer": "K6452",
+            "gap": 69,
+            "origin": "mercadopago",
+            "balance": 616,
+            "late": 102,
+            "age": 184
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "e"
+        ],
+        "digest": "b1ab5ab06c34456e8e9be65cc9401521f3ce596b47d91c451cf903b8f642668d",
+        "status": "evaluated",
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 12
+        },
+        "providerReads": 0,
+        "matchedRows": 10,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "a",
+            "source": "pagerduty/related_incident_audit",
+            "examined": 15,
+            "qualified": 8,
+            "sourceSha256": "fa89a61a5928603a54e45cc6ecebbc80722d8d45449e49b6a31408b7fdaafcf7",
+            "resultSha256": "63cd932c0f052b4e182286b68881dd1225306a6b14b3be562173296526a78b0c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "b",
+            "source": "cloudflare/bgp_anomaly_investigation",
+            "examined": 28,
+            "qualified": 27,
+            "sourceSha256": "5aed633ad0ffd9f990fe6d4befa68037b6892a6fd16078df4cc45488fb2a4983",
+            "resultSha256": "96cd16f8ca95b98a30c39342d84463df72ade5ca124f63e26fe380715b4583cb",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "c",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 12,
+            "qualified": 10,
+            "sourceSha256": "6869db39c8055be715254124cf5e29da2a42881827cbc7c662a6be63a4e0076b",
+            "resultSha256": "af3afda10ad8561bcc06fbfff9f3299ec8c482874098f1e9dcc2516949fbbaad",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "d",
+            "source": "stripe/balance_fund_flow_reconciliation",
+            "examined": 12,
+            "qualified": 6,
+            "sourceSha256": "93312b4e9fb899e11a6b63e93060d1fdb9a022c8145e617d06d9132614471ee2",
+            "resultSha256": "01388a246df801c3293bc82615467f6214f8c1bb5533b4582f61d6b3427bbc39",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "e",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "mercadopago",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+            "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "at": 1699999732,
+              "first": "AK7557",
+              "second": "ZK75570",
+              "notice": "NK75571",
+              "transfer": "K7557",
+              "gap": 93,
+              "origin": "mercadopago",
+              "balance": 229,
+              "late": 260,
+              "age": 268,
+              "trace": {
+                "a": 2,
+                "b": 4,
+                "c": 0,
+                "d": 1,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999732,
+              "first": "AK7557",
+              "second": "ZK75570",
+              "notice": "NK75570",
+              "transfer": "K7557",
+              "gap": 93,
+              "origin": "mercadopago",
+              "balance": 229,
+              "late": 260,
+              "age": 268,
+              "trace": {
+                "a": 2,
+                "b": 5,
+                "c": 0,
+                "d": 1,
+                "e": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999732,
+              "first": "AK7557",
+              "second": "ZK75571",
+              "notice": "NK75571",
+              "transfer": "K7557",
+              "gap": 93,
+              "origin": "mercadopago",
+              "balance": 229,
+              "late": 260,
+              "age": 268,
+              "trace": {
+                "a": 3,
+                "b": 4,
+                "c": 0,
+                "d": 1,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999732,
+              "first": "AK7557",
+              "second": "ZK75571",
+              "notice": "NK75570",
+              "transfer": "K7557",
+              "gap": 93,
+              "origin": "mercadopago",
+              "balance": 229,
+              "late": 260,
+              "age": 268,
+              "trace": {
+                "a": 3,
+                "b": 5,
+                "c": 0,
+                "d": 1,
+                "e": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999760,
+              "first": "AK1936",
+              "second": "ZK19360",
+              "notice": "NK19361",
+              "transfer": "K1936",
+              "gap": 64,
+              "origin": "mercadopago",
+              "balance": 358,
+              "late": 150,
+              "age": 240,
+              "trace": {
+                "a": 6,
+                "b": 10,
+                "c": 5,
+                "d": 3,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999760,
+              "first": "AK1936",
+              "second": "ZK19360",
+              "notice": "NK19360",
+              "transfer": "K1936",
+              "gap": 64,
+              "origin": "mercadopago",
+              "balance": 358,
+              "late": 150,
+              "age": 240,
+              "trace": {
+                "a": 6,
+                "b": 11,
+                "c": 5,
+                "d": 3,
+                "e": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999760,
+              "first": "AK1936",
+              "second": "ZK19361",
+              "notice": "NK19361",
+              "transfer": "K1936",
+              "gap": 64,
+              "origin": "mercadopago",
+              "balance": 358,
+              "late": 150,
+              "age": 240,
+              "trace": {
+                "a": 7,
+                "b": 10,
+                "c": 5,
+                "d": 3,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999760,
+              "first": "AK1936",
+              "second": "ZK19361",
+              "notice": "NK19360",
+              "transfer": "K1936",
+              "gap": 64,
+              "origin": "mercadopago",
+              "balance": 358,
+              "late": 150,
+              "age": 240,
+              "trace": {
+                "a": 7,
+                "b": 11,
+                "c": 5,
+                "d": 3,
+                "e": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999788,
+              "first": "AK4194",
+              "second": "ZK41940",
+              "notice": "NK41940",
+              "transfer": "K4194",
+              "gap": 98,
+              "origin": "mercadopago",
+              "balance": 487,
+              "late": 212,
+              "age": 212,
+              "trace": {
+                "a": 9,
+                "b": 15,
+                "c": 3,
+                "d": 5,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999816,
+              "first": "AK6452",
+              "second": "ZK64520",
+              "notice": "NK64520",
+              "transfer": "K6452",
+              "gap": 69,
+              "origin": "mercadopago",
+              "balance": 616,
+              "late": 102,
+              "age": 184,
+              "trace": {
+                "a": 11,
+                "b": 19,
+                "c": 9,
+                "d": 7,
+                "e": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "aa52456af8bdb9278ab652e82071966685dbaae814db96a9534f0f84b45fea5e",
+    "text": "{\"count\":10,\"ids\":[\"K1936\",\"K4194\",\"K6452\",\"K7557\"],\"total\":324,\"decision\":\"review\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 405,
+      "inputTokens": 658,
+      "outputTokens": 473,
+      "elapsedMs": 2179,
+      "finish": "stop"
+    }
+  }
+}

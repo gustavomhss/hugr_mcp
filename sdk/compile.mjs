@@ -55,7 +55,7 @@ function source(node,depth=0){
   ensure(['on','where','require','metric'].includes(method));
   return source(fn.expression,depth+1)[method](...args);
 }
-export function compileSdk(text){
+export function compileSdk(text,{explain=false}={}){
   ensure(typeof text==='string'&&Buffer.byteLength(text)<=32768&&!/\/\/\/|@ts-|sourceMappingURL/i.test(text));
   const code='import {query,from} from "./index.mts";\nexport default '+text.trim();
   const ast=ts.createSourceFile(file,code,options.target,true);
@@ -63,6 +63,11 @@ export function compileSdk(text){
   const root=ast.statements[1].expression,fn=call(root);
   ensure(ts.isIdentifier(fn)&&fn.text==='query'&&root.arguments.length===3);
   const [bindings,select,opts]=root.arguments;
+  if(explain){
+    if(!ts.isObjectLiteralExpression(bindings))throw Error('Argument 1 must map each alias to a from(...) chain.');
+    if(!ts.isObjectLiteralExpression(select))throw Error('Argument 2 must be an object mapping each output name to "alias.path". Replace the column list with {columnName:"alias.path"}.');
+    if(!ts.isObjectLiteralExpression(opts))throw Error('Argument 3 must specify {pageSize:N}. Use maxRows separately for a many-to-many bound.');
+  }
   const plan=query(object(bindings,source),object(select,literal),object(opts,literal));
   check(ast);
   return plan;

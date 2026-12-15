@@ -7,7 +7,7 @@ await import('tsx');
 const { preparePilot, findCapabilities } = await import('../providers/pilot/host/registry.mjs');
 const { compilerIssue } = await import('../providers/pilot/planner/diagnostics.mjs');
 const { authoringSchema } = await import('../providers/pilot/host/authoring.mjs');
-const { catalogEntry } = await import('../providers/pilot/catalog/diagnostics.mjs');
+const { authoringEntry: catalogEntry } = await import('../providers/pilot/catalog/diagnostics.mjs');
 const { describeMeasurements } = await import('../providers/pilot/catalog/measurements.mjs');
 const { reviewIntent,checkIntent } = await import('../providers/pilot/host/review.mjs');
 const {semanticReview}=await import('../providers/pilot/host/semantic.mjs');
@@ -52,7 +52,7 @@ async function execute() {
   if(sdk){
     const {loadBytes}=await import('../providers/files.mjs');
     const {compileSdk}=await import('../../../sdk/compile.mjs');
-    try{declaration=compileSdk(new TextDecoder('utf8',{fatal:true}).decode(await loadBytes(file,32768)));}
+    try{declaration=compileSdk(new TextDecoder('utf8',{fatal:true}).decode(await loadBytes(file,32768)),{explain:true});}
     catch(error){
       process.stderr.write(JSON.stringify({error:'invalid_sdk_expression',detail:error.message.slice(0,1600)})+'\n');
       process.exitCode=1;
@@ -60,6 +60,17 @@ async function execute() {
     }
   }else declaration=await readDeclaration(file);
   const candidate = preparePilot(await readHost(host),declaration,Number(limit),{directory:dirname(host),inferOutput:compact||sdk,inferKeys:compact||sdk,semanticReview:intentFile!==undefined});
+  if(candidate.plan.ready&&candidate.plan.route==='compose'){
+    const {checkConstraints}=await import('../providers/pilot/host/constraints.mjs');
+    const issue=checkConstraints({},candidate.save().intent);
+    if(issue){
+      const out={ready:false,...issue};
+      if(mode==='plan')write(out);
+      else process.stderr.write(JSON.stringify(out)+'\n');
+      process.exitCode=1;
+      return;
+    }
+  }
   const semantic=intentFile&&candidate.plan.ready?semanticReview(candidate.save(),await readInputs(intentFile)):undefined;
   if(semantic?.blocked){
     process.stderr.write(JSON.stringify({error:'intent_mismatch',semantic})+'\n');

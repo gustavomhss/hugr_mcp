@@ -1,0 +1,113 @@
+{
+  "arm": "js",
+  "id": "rollback",
+  "stage": "policy",
+  "prior": "0b3d02acd15110b0c6c00a15f0cdd8b69b59fb774173042beb978ff815e174db",
+  "attempts": [
+    {
+      "promptHash": "f3d44a885235b917d211ab3022d496c8d67ec81532f065329983526d3b95fe9f",
+      "text": "(data) => {\n  const build = data && data[\"vercel/build_cache_health\"];\n  const workflow = data && data[\"pagerduty/workflow_finder\"];\n  const artifacts = data && data[\"vercel/artifact_storage_audit\"];\n  const sentry = data && data[\"sentry/replay_evidence_harvest\"];\n  const queue = data && data[\"cloudflare/platform_incident_triage\"];\n  const release = data && data[\"release.success_report.v1\"];\n\n  if (!artifacts || artifacts.complete !== true) return null;\n  if (!queue || queue.residual !== 0) return null;\n\n  const growth = typeof queue.growth === \"number\" ? queue.growth : (queue.signals && typeof queue.signals.growth === \"number\" ? queue.signals.growth : null);\n  if (!(growth > 100)) return [];\n  if (!release || !(typeof release.afterCount === \"number\" && release.afterCount > 0)) return [];\n  const origin = release.provider;\n  if (typeof origin !== \"string\" || origin.length === 0) return [];\n\n  if (!build || !Array.isArray(build.rows) || !workflow || !Array.isArray(workflow.comparison) || !Array.isArray(artifacts.rows) || !sentry || !Array.isArray(sentry.checks)) return [];\n\n  const isSuccess = (v) => {\n    if (typeof v !== \"string\") return false;\n    const s = v.toLowerCase();\n    return s === \"success\" || s === \"succeeded\" || s === \"successful\" || s === \"pass\" || s === \"passed\" || s === \"passing\" || s === \"ok\";\n  };\n  const isFailure = (v) => {\n    if (typeof v !== \"string\") return false;\n    const s = v.toLowerCase();\n    return s === \"failure\" || s === \"failed\" || s === \"fail\" || s === \"failing\" || s === \"error\";\n  };\n\n  const regressedSteps = new Set();\n  for (const c of workflow.comparison) {\n    if (!c || typeof c.step !== \"string\") continue;\n    if (c.state !== \"regressed\") continue;\n    if (c.criterionChanged !== false) continue;\n    if (!isSuccess(c.before) || !isFailure(c.after)) continue;\n    regressedSteps.add(c.step);\n  }\n  if (regressedSteps.size === 0) return [];\n\n  const filesByLabel = new Map();\n  for (const r of artifacts.rows) {\n    if (!r || typeof r.label !== \"string\" || typeof r.key !== \"string\") continue;\n    if (r.state !== \"changed\") continue;\n    if (typeof r.beforeBytes !== \"number\" || typeof r.afterBytes !== \"number\") continue;\n    const bytes = typeof r.delta === \"number\" ? r.delta : r.afterBytes - r.beforeBytes;\n    if (!(bytes > 77)) continue;\n    if (!filesByLabel.has(r.label)) filesByLabel.set(r.label, []);\n    filesByLabel.get(r.label).push({ file: r.key, bytes: bytes });\n  }\n\n  const errorsByIssue = new Map();\n  for (const c of sentry.checks) {\n    if (!c || c.result !== \"confirmed\") continue;\n    if (typeof c.issue !== \"string\" || typeof c.error !== \"string\") continue;\n    if (!errorsByIssue.has(c.issue)) errorsByIssue.set(c.issue, []);\n    errorsByIssue.get(c.issue).push(c.error);\n  }\n\n  const out = [];\n  for (const row of build.rows) {\n    if (!row || typeof row.stage !== \"string\") continue;\n    const stage = row.stage;\n    if (!regressedSteps.has(stage)) continue;\n    if (!(typeof row.samples === \"number\" && row.samples >= 3)) continue;\n    let slow = null;\n    if (typeof row.deltaSeconds === \"number\") slow = row.deltaSeconds;\n    else if (typeof row.seconds === \"number\" && typeof row.medianSeconds === \"number\") slow = row.seconds - row.medianSeconds;\n    else continue;\n    if (!(slow > 32)) continue;\n    const files = filesByLabel.get(stage);\n    if (!files || files.length === 0) continue;\n    const errors = errorsByIssue.get(stage);\n    if (!errors || errors.length === 0) continue;\n    for (const f of files) {\n      for (const error of errors) {\n        out.push({ stage: stage, file: f.file, error: error, bytes: f.bytes, slow: slow, origin: origin });\n      }\n    }\n  }\n\n  if (out.length > 12) return null;\n  return out;\n}",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 622,
+        "inputTokens": 2631,
+        "outputTokens": 1696,
+        "elapsedMs": 5480,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "530e873fcade288ea973db6f3d70f4c90b85d04cb2e7a8ba1cb321f76a782778",
+    "provider": "vercel",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "stage": "K1480",
+            "file": "FK14800",
+            "error": "EK14800",
+            "bytes": 123,
+            "slow": 78,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K7101",
+            "file": "FK71010",
+            "error": "EK71010",
+            "bytes": 97,
+            "slow": 60,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K7101",
+            "file": "FK71010",
+            "error": "EK71011",
+            "bytes": 97,
+            "slow": 60,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K3738",
+            "file": "FK37380",
+            "error": "EK37380",
+            "bytes": 149,
+            "slow": 42,
+            "origin": "vercel"
+          }
+        ],
+        [
+          {
+            "stage": "K4843",
+            "file": "FK48430",
+            "error": "EK48430",
+            "bytes": 144,
+            "slow": 42,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K4843",
+            "file": "FK48430",
+            "error": "EK48431",
+            "bytes": 144,
+            "slow": 42,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K4843",
+            "file": "FK48431",
+            "error": "EK48430",
+            "bytes": 145,
+            "slow": 42,
+            "origin": "vercel"
+          },
+          {
+            "stage": "K4843",
+            "file": "FK48431",
+            "error": "EK48431",
+            "bytes": 145,
+            "slow": 42,
+            "origin": "vercel"
+          }
+        ]
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "f20e3121ce4ab3b3f5c9185cc629413fb1fac387ac9640e4e8abf170231c1ad8",
+    "text": "{\"count\":8,\"ids\":[\"K1480\",\"K3738\",\"K4843\",\"K7101\"],\"total\":222,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 387,
+      "inputTokens": 358,
+      "outputTokens": 427,
+      "elapsedMs": 2060,
+      "finish": "stop"
+    }
+  }
+}

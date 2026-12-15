@@ -1,0 +1,168 @@
+{
+  "arm": "yaml",
+  "id": "rollback",
+  "stage": "create",
+  "prior": null,
+  "attempts": [
+    {
+      "promptHash": "4e2b1af372047e4563fd5014bb8a762b7c29c28433ed96ece56306771e8e12c2",
+      "text": "```yaml\noperation: compose\nfrom:\n  - as: build\n    source: vercel/build_cache_health\n    on: [\"rows[].stage\"]\n    where:\n      - metric: stageChange\n        op: gt\n        value: 32\n      - field: \"rows[].samples\"\n        op: gt\n        value: 2\n  - as: test\n    source: pagerduty/workflow_finder\n    on: [\"comparison[].step\"]\n    where:\n      - field: \"comparison[].state\"\n        op: eq\n        value: regressed\n      - field: \"comparison[].before\"\n        op: eq\n        value: success\n      - field: \"comparison[].after\"\n        op: eq\n        value: failure\n      - field: \"comparison[].criterionChanged\"\n        op: eq\n        value: false\n  - as: artifact\n    source: vercel/artifact_storage_audit\n    on: [\"rows[].label\"]\n    require:\n      - field: complete\n        op: eq\n        value: true\n    where:\n      - metric: artifactChange\n        op: lt\n        value: -49\n      - field: \"rows[].state\"\n        op: eq\n        value: changed\n  - as: evidence\n    source: sentry/replay_evidence_harvest\n    on: [\"checks[].issue\"]\n    where:\n      - field: \"checks[].result\"\n        op: eq\n        value: confirmed\n  - as: queue\n    source: cloudflare/platform_incident_triage\n    require:\n      - field: growth\n        op: gt\n        value: 100\n      - field: residual\n        op: eq\n        value: 0\n  - as: release\n    source: release.success_report.v1\n    require:\n      - field: afterCount\n        op: gt\n        value: 0\nselect:\n  stage: build.rows[].stage\n  file: artifact.rows[].key\n  error: evidence.checks[].error\n  bytes: artifact.rows[].delta\n  slow: build.rows[].deltaSeconds\n  origin: release.provider\njoin:\n  mode: many_to_many\n  maxRows: 12\noutput:\n  pageSize: 4\n  coverage: verified\n  auditKeys: true\n```",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 2465,
+        "inputTokens": 1870,
+        "outputTokens": 3070,
+        "elapsedMs": 11949,
+        "finish": "stop"
+      },
+      "review": {
+        "empty": true,
+        "issues": [],
+        "digest": "9b21889f28e3a86c354a9ed5239978c9f7251ee7dcf0a761e5adfd334f594ab5"
+      }
+    },
+    {
+      "promptHash": "f6e2e87d9c339f6015e2345b63701c9f772b5c168fb9a7fc66beacdb815fb32f",
+      "text": "```yaml\noperation: compose\nfrom:\n  - as: build\n    source: vercel/build_cache_health\n    on: [\"rows[].stage\"]\n    where:\n      - metric: stageChange\n        op: gt\n        value: 32\n      - field: \"rows[].samples\"\n        op: gt\n        value: 2\n  - as: test\n    source: pagerduty/workflow_finder\n    on: [\"comparison[].step\"]\n    where:\n      - field: \"comparison[].state\"\n        op: eq\n        value: regressed\n      - field: \"comparison[].before\"\n        op: eq\n        value: success\n      - field: \"comparison[].after\"\n        op: eq\n        value: failure\n      - field: \"comparison[].criterionChanged\"\n        op: eq\n        value: false\n  - as: artifact\n    source: vercel/artifact_storage_audit\n    on: [\"rows[].label\"]\n    require:\n      - field: complete\n        op: eq\n        value: true\n    where:\n      - metric: artifactChange\n        op: lt\n        value: -49\n      - field: \"rows[].state\"\n        op: eq\n        value: changed\n  - as: evidence\n    source: sentry/replay_evidence_harvest\n    on: [\"checks[].issue\"]\n    where:\n      - field: \"checks[].result\"\n        op: eq\n        value: confirmed\n  - as: queue\n    source: cloudflare/platform_incident_triage\n    require:\n      - field: residual\n        op: eq\n        value: 0\n    where:\n      - field: growth\n        op: gt\n        value: 100\n  - as: release\n    source: release.success_report.v1\n    where:\n      - field: afterCount\n        op: gt\n        value: 0\nselect:\n  stage: build.rows[].stage\n  file: artifact.rows[].key\n  error: evidence.checks[].error\n  bytes: artifact.rows[].delta\n  slow: build.rows[].deltaSeconds\n  origin: release.provider\njoin:\n  mode: many_to_many\n  maxRows: 12\noutput:\n  pageSize: 4\n  coverage: verified\n  auditKeys: true\n```",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1854,
+        "inputTokens": 2420,
+        "outputTokens": 2355,
+        "elapsedMs": 12356,
+        "finish": "stop"
+      },
+      "review": {
+        "empty": true,
+        "issues": [],
+        "digest": "d7fe5b8c0a149c9ef03156e91d550e02802d56ac8dc1a3774eeaeb6a20a92796"
+      }
+    }
+  ],
+  "result": {
+    "digest": "d7fe5b8c0a149c9ef03156e91d550e02802d56ac8dc1a3774eeaeb6a20a92796",
+    "provider": "vercel",
+    "output": {
+      "status": "reported",
+      "pages": []
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "queue",
+          "release"
+        ],
+        "digest": "d7fe5b8c0a149c9ef03156e91d550e02802d56ac8dc1a3774eeaeb6a20a92796",
+        "status": "evaluated",
+        "verifiedRows": 0,
+        "auditRows": 54,
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 12
+        },
+        "providerReads": 0,
+        "matchedRows": 0,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "build",
+            "source": "vercel/build_cache_health",
+            "examined": 12,
+            "qualified": 11,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "c04a35b93111d607cf0a50b594235cb8c1733d44cd096aa7129dbd0c10b963a7",
+            "resultSha256": "aa7c407ad97de328cab88a11bd1f801190b1756c0b072adcaaf7547ea4890ef8",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "test",
+            "source": "pagerduty/workflow_finder",
+            "examined": 12,
+            "qualified": 0,
+            "classification": {
+              "included": 0,
+              "excluded": 12,
+              "indeterminate": 0
+            },
+            "sourceSha256": "7df5d0f6d5476606fcfdddae48c25f3065736f8da06fedb565a9300470b8e594",
+            "resultSha256": "3999686f1f8475e032a1736f40ec9c3852090e13a75aec10b3ce2b307c5449dd",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "artifact",
+            "source": "vercel/artifact_storage_audit",
+            "examined": 14,
+            "qualified": 7,
+            "classification": {
+              "included": 0,
+              "excluded": 14,
+              "indeterminate": 0
+            },
+            "sourceSha256": "cdc3576e5a653977474ed4b4c0adfed78856c3c40501e84985baac500d55eb10",
+            "resultSha256": "891935b59a2ecbd6087bfa407759ab9457f5e0be422ea343b2dba50f64aa9890",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "evidence",
+            "source": "sentry/replay_evidence_harvest",
+            "examined": 16,
+            "qualified": 15,
+            "classification": {
+              "included": 0,
+              "excluded": 16,
+              "indeterminate": 0
+            },
+            "sourceSha256": "87f5d5f02e0a14a39fc65a76f76d8aa5c393a4c5d394d0034302b39f0dc4ce6c",
+            "resultSha256": "f3618e94053d6df8e854dfe5ad2ae6ef0b52876a2e429d7798346ebf3863ce4c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "queue",
+            "source": "cloudflare/platform_incident_triage",
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "b5af53b3b955147bf7617fb3ac756568b9831d006361dcf48a3f0ac87d26c0ad",
+            "resultSha256": "498da9ebede04488c3acf7d9c11cc699c7a59bbcd34ec88d808bd104b630785c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "release",
+            "source": "release.success_report.v1",
+            "provider": "vercel",
+            "unit": "reports",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "fad8cf31ff6d4a6533a415c3c47955f151455824005121cb475ab7717edb30db",
+            "resultSha256": "ca4a4538228c105f6945368a4622f2c8e25714c65b8275850493c3f3a2b3f4f3",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": []
+    }
+  },
+  "answer": {
+    "promptHash": "2440e1f168a80126e44e2dddd18a4f30518bc2cb28d6053276ad600ccc7ce61b",
+    "text": "{\"count\":0,\"ids\":[],\"total\":0,\"decision\":\"monitor\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 296,
+      "inputTokens": 106,
+      "outputTokens": 339,
+      "elapsedMs": 1590,
+      "finish": "stop"
+    }
+  }
+}

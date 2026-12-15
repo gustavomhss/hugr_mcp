@@ -1,0 +1,376 @@
+{
+  "arm": "ts",
+  "id": "outage",
+  "stage": "reuse",
+  "prior": "84d59b0b5b21b67a5242f0073e473923c64f9b4eac8edc956702f8f6cdc02a4f",
+  "attempts": [],
+  "result": {
+    "digest": "84d59b0b5b21b67a5242f0073e473923c64f9b4eac8edc956702f8f6cdc02a4f",
+    "provider": "stripe",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999715,
+            "first": "AK2357",
+            "second": "ZK23570",
+            "notice": "NK23571",
+            "transfer": "K2357",
+            "gap": -70,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999715,
+            "first": "AK2357",
+            "second": "ZK23570",
+            "notice": "NK23570",
+            "transfer": "K2357",
+            "gap": -70,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999715,
+            "first": "AK2357",
+            "second": "ZK23571",
+            "notice": "NK23571",
+            "transfer": "K2357",
+            "gap": -70,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999715,
+            "first": "AK2357",
+            "second": "ZK23571",
+            "notice": "NK23570",
+            "transfer": "K2357",
+            "gap": -70,
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "at": 1699999743,
+            "first": "AK4615",
+            "second": "ZK46150",
+            "notice": "NK46151",
+            "transfer": "K4615",
+            "gap": -104,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999743,
+            "first": "AK4615",
+            "second": "ZK46150",
+            "notice": "NK46150",
+            "transfer": "K4615",
+            "gap": -104,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999743,
+            "first": "AK4615",
+            "second": "ZK46151",
+            "notice": "NK46151",
+            "transfer": "K4615",
+            "gap": -104,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999743,
+            "first": "AK4615",
+            "second": "ZK46151",
+            "notice": "NK46150",
+            "transfer": "K4615",
+            "gap": -104,
+            "origin": "stripe"
+          }
+        ],
+        [
+          {
+            "at": 1699999771,
+            "first": "AK6873",
+            "second": "ZK68730",
+            "notice": "NK68730",
+            "transfer": "K6873",
+            "gap": -75,
+            "origin": "stripe"
+          },
+          {
+            "at": 1699999799,
+            "first": "AK1252",
+            "second": "ZK12520",
+            "notice": "NK12520",
+            "transfer": "K1252",
+            "gap": -109,
+            "origin": "stripe"
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "e"
+        ],
+        "digest": "84d59b0b5b21b67a5242f0073e473923c64f9b4eac8edc956702f8f6cdc02a4f",
+        "status": "evaluated",
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 12
+        },
+        "providerReads": 0,
+        "matchedRows": 10,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "a",
+            "source": "pagerduty/related_incident_audit",
+            "examined": 15,
+            "qualified": 7,
+            "sourceSha256": "2fa507aad48b72b368f0a2de2072b9a058b541de6780ac5a90da61b48e2bd5d5",
+            "resultSha256": "f460b675dba24b368228c942d5cec6a683be15e0eef2fb57977c4b609023d993",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "b",
+            "source": "cloudflare/bgp_anomaly_investigation",
+            "examined": 28,
+            "qualified": 27,
+            "sourceSha256": "20b520522153601029b94f13e9c78da019d08dd62bc7212cb3d5ac8b74736e53",
+            "resultSha256": "e00174a36f03341d916dfad00d7ab1572875b044945ce1e4fb53ff4670eb73bc",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "c",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 12,
+            "qualified": 10,
+            "sourceSha256": "08622eae1e18f7b416353d40bc83b204e99df4de1502b4a1417e8a0ad2fa0f19",
+            "resultSha256": "7f2d4c840fc913a7a205840c287e8c4bdccb2a245eb0f8b383104e9c7b8cc08e",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "d",
+            "source": "stripe/balance_fund_flow_reconciliation",
+            "examined": 12,
+            "qualified": 6,
+            "sourceSha256": "f1c07d6820546cddace131637fbd2358dc1d2993d1b13ab32deb58ef098b9997",
+            "resultSha256": "6130b9ed2360cc72422e99639935b611dc615de93948cbf10a58de526a5fdba2",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "e",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "stripe",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "5529d9213d4f8b8c581d6b8c6fa46442b4a68dae739bf8718344bd30f9054a88",
+            "resultSha256": "f9583ae2baec2f0dd30525f6bc264fd5e5e21ef24377ef8916ebc1b50d186808",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "at": 1699999715,
+              "first": "AK2357",
+              "second": "ZK23570",
+              "notice": "NK23571",
+              "transfer": "K2357",
+              "gap": -70,
+              "origin": "stripe",
+              "trace": {
+                "a": 0,
+                "b": 1,
+                "c": 0,
+                "d": 0,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999715,
+              "first": "AK2357",
+              "second": "ZK23570",
+              "notice": "NK23570",
+              "transfer": "K2357",
+              "gap": -70,
+              "origin": "stripe",
+              "trace": {
+                "a": 0,
+                "b": 2,
+                "c": 0,
+                "d": 0,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999715,
+              "first": "AK2357",
+              "second": "ZK23571",
+              "notice": "NK23571",
+              "transfer": "K2357",
+              "gap": -70,
+              "origin": "stripe",
+              "trace": {
+                "a": 1,
+                "b": 1,
+                "c": 0,
+                "d": 0,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999715,
+              "first": "AK2357",
+              "second": "ZK23571",
+              "notice": "NK23570",
+              "transfer": "K2357",
+              "gap": -70,
+              "origin": "stripe",
+              "trace": {
+                "a": 1,
+                "b": 2,
+                "c": 0,
+                "d": 0,
+                "e": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999743,
+              "first": "AK4615",
+              "second": "ZK46150",
+              "notice": "NK46151",
+              "transfer": "K4615",
+              "gap": -104,
+              "origin": "stripe",
+              "trace": {
+                "a": 4,
+                "b": 7,
+                "c": 4,
+                "d": 2,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999743,
+              "first": "AK4615",
+              "second": "ZK46150",
+              "notice": "NK46150",
+              "transfer": "K4615",
+              "gap": -104,
+              "origin": "stripe",
+              "trace": {
+                "a": 4,
+                "b": 8,
+                "c": 4,
+                "d": 2,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999743,
+              "first": "AK4615",
+              "second": "ZK46151",
+              "notice": "NK46151",
+              "transfer": "K4615",
+              "gap": -104,
+              "origin": "stripe",
+              "trace": {
+                "a": 5,
+                "b": 7,
+                "c": 4,
+                "d": 2,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999743,
+              "first": "AK4615",
+              "second": "ZK46151",
+              "notice": "NK46150",
+              "transfer": "K4615",
+              "gap": -104,
+              "origin": "stripe",
+              "trace": {
+                "a": 5,
+                "b": 8,
+                "c": 4,
+                "d": 2,
+                "e": null
+              }
+            }
+          ],
+          "returned": 4,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999771,
+              "first": "AK6873",
+              "second": "ZK68730",
+              "notice": "NK68730",
+              "transfer": "K6873",
+              "gap": -75,
+              "origin": "stripe",
+              "trace": {
+                "a": 8,
+                "b": 13,
+                "c": 2,
+                "d": 4,
+                "e": null
+              }
+            },
+            {
+              "at": 1699999799,
+              "first": "AK1252",
+              "second": "ZK12520",
+              "notice": "NK12520",
+              "transfer": "K1252",
+              "gap": -109,
+              "origin": "stripe",
+              "trace": {
+                "a": 10,
+                "b": 17,
+                "c": 9,
+                "d": 6,
+                "e": null
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "4c18c7452a88c03a1ee9b181027b62decb34aeb1bbbfd545628c056c98ac026e",
+    "text": "{\"count\":10,\"ids\":[\"K1252\",\"K2357\",\"K4615\",\"K6873\"],\"total\":358,\"decision\":\"review\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 353,
+      "inputTokens": 506,
+      "outputTokens": 411,
+      "elapsedMs": 3044,
+      "finish": "stop"
+    }
+  }
+}

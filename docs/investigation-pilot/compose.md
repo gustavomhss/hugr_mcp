@@ -1,5 +1,6 @@
 # Compose diagnostics from the catalog
 
+Prefer TypeScript for composition? The [typed SDK](../../sdk/README.md) builds an ordinary pinned query through the same planner.
 Use `operation: compose` to filter and combine answers from any of the 108 registered diagnostics. A query can reference 2–38 aliases or one [portable measurement](portable.md). One host selection can authorize up to 38 distinct sources. Reusing the same diagnostic under different aliases reuses its collection. The YAML can change the question, predicates, arguments and output without changing the provider adapters.
 
 ## Try a saved query locally

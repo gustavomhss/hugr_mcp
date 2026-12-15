@@ -1,0 +1,469 @@
+{
+  "arm": "yaml",
+  "id": "outage",
+  "stage": "output",
+  "prior": "7fe7eb32dfd5c0caa7ae88ab17122d56c81ce923d2c340582722f168c939ecb0",
+  "attempts": [
+    {
+      "promptHash": "8ff59460b9f71e9b2060c32ecb3fe989654b14e461e2521f032ee9dbcf36135b",
+      "text": "```yaml\noperation: compose\nfrom:\n  - as: payments\n    source: payments.terminal_failure_share.v1\n    where:\n      - field: after\n        op: gt\n        value: 0.15\n  - as: ledger\n    source: stripe/balance_fund_flow_reconciliation\n    on:\n      - intervals[].at\n    require:\n      - field: currency\n        op: eq\n        value: brl\n    where:\n      - metric: balanceGap\n        op: gt\n        value: 41\n  - as: audit\n    source: pagerduty/related_incident_audit\n    on:\n      - pending[].since\n    require:\n      - field: coverage\n        op: eq\n        value: complete\n    where:\n      - field: pending[].reason\n        op: eq\n        value: awaiting_review\n  - as: bgp\n    source: cloudflare/bgp_anomaly_investigation\n    on:\n      - timeline[].at\n    require:\n      - field: inventoryComplete\n        op: eq\n        value: true\n      - field: noticesComplete\n        op: eq\n        value: true\n    where:\n      - field: timeline[].classification\n        op: eq\n        value: coincides\n  - as: escalation\n    source: pagerduty/escalation_resolver\n    on:\n      - transfers[].acknowledgedAt\n    require:\n      - field: coverage\n        op: eq\n        value: complete\n    where:\n      - field: transfers[].state\n        op: eq\n        value: acknowledged\n      - field: transfers[].lateSeconds\n        op: gt\n        value: 95\nselect:\n  at: ledger.intervals[].at\n  first: audit.pending[].a\n  second: audit.pending[].b\n  notice: bgp.timeline[].id\n  transfer: escalation.transfers[].transfer\n  gap: ledger.intervals[].differenceMinor\n  origin: payments.provider\n  balance: ledger.intervals[].balanceMinor\n  late: escalation.transfers[].lateSeconds\n  age: audit.pending[].ageSeconds\njoin:\n  mode: many_to_many\n  maxRows: 12\noutput:\n  pageSize: 2\n```",
+      "usage": {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1345,
+        "inputTokens": 2117,
+        "outputTokens": 1895,
+        "elapsedMs": 8646,
+        "finish": "stop"
+      }
+    }
+  ],
+  "result": {
+    "digest": "53dacb2ee994ab2691d705c9bdee8e7784f1345ede1d98bc9c52e680292008af",
+    "provider": "mercadopago",
+    "output": {
+      "status": "reported",
+      "pages": [
+        [
+          {
+            "at": 1699999732,
+            "first": "AK7557",
+            "second": "ZK75570",
+            "notice": "NK75571",
+            "transfer": "K7557",
+            "gap": 93,
+            "origin": "mercadopago",
+            "balance": 229,
+            "late": 260,
+            "age": 268
+          },
+          {
+            "at": 1699999732,
+            "first": "AK7557",
+            "second": "ZK75570",
+            "notice": "NK75570",
+            "transfer": "K7557",
+            "gap": 93,
+            "origin": "mercadopago",
+            "balance": 229,
+            "late": 260,
+            "age": 268
+          }
+        ],
+        [
+          {
+            "at": 1699999732,
+            "first": "AK7557",
+            "second": "ZK75571",
+            "notice": "NK75571",
+            "transfer": "K7557",
+            "gap": 93,
+            "origin": "mercadopago",
+            "balance": 229,
+            "late": 260,
+            "age": 268
+          },
+          {
+            "at": 1699999732,
+            "first": "AK7557",
+            "second": "ZK75571",
+            "notice": "NK75570",
+            "transfer": "K7557",
+            "gap": 93,
+            "origin": "mercadopago",
+            "balance": 229,
+            "late": 260,
+            "age": 268
+          }
+        ],
+        [
+          {
+            "at": 1699999760,
+            "first": "AK1936",
+            "second": "ZK19360",
+            "notice": "NK19361",
+            "transfer": "K1936",
+            "gap": 64,
+            "origin": "mercadopago",
+            "balance": 358,
+            "late": 150,
+            "age": 240
+          },
+          {
+            "at": 1699999760,
+            "first": "AK1936",
+            "second": "ZK19360",
+            "notice": "NK19360",
+            "transfer": "K1936",
+            "gap": 64,
+            "origin": "mercadopago",
+            "balance": 358,
+            "late": 150,
+            "age": 240
+          }
+        ],
+        [
+          {
+            "at": 1699999760,
+            "first": "AK1936",
+            "second": "ZK19361",
+            "notice": "NK19361",
+            "transfer": "K1936",
+            "gap": 64,
+            "origin": "mercadopago",
+            "balance": 358,
+            "late": 150,
+            "age": 240
+          },
+          {
+            "at": 1699999760,
+            "first": "AK1936",
+            "second": "ZK19361",
+            "notice": "NK19360",
+            "transfer": "K1936",
+            "gap": 64,
+            "origin": "mercadopago",
+            "balance": 358,
+            "late": 150,
+            "age": 240
+          }
+        ],
+        [
+          {
+            "at": 1699999788,
+            "first": "AK4194",
+            "second": "ZK41940",
+            "notice": "NK41940",
+            "transfer": "K4194",
+            "gap": 98,
+            "origin": "mercadopago",
+            "balance": 487,
+            "late": 212,
+            "age": 212
+          },
+          {
+            "at": 1699999816,
+            "first": "AK6452",
+            "second": "ZK64520",
+            "notice": "NK64520",
+            "transfer": "K6452",
+            "gap": 69,
+            "origin": "mercadopago",
+            "balance": 616,
+            "late": 102,
+            "age": 184
+          }
+        ]
+      ]
+    },
+    "receipt": {
+      "summary": {
+        "scope": "returned_answers",
+        "context": [
+          "payments"
+        ],
+        "digest": "53dacb2ee994ab2691d705c9bdee8e7784f1345ede1d98bc9c52e680292008af",
+        "status": "evaluated",
+        "join": {
+          "mode": "many_to_many",
+          "maxRows": 12
+        },
+        "providerReads": 0,
+        "matchedRows": 10,
+        "gaps": [],
+        "sources": [
+          {
+            "as": "payments",
+            "source": "payments.terminal_failure_share.v1",
+            "provider": "mercadopago",
+            "unit": "failure_rate",
+            "synthetic": true,
+            "examined": 1,
+            "qualified": 1,
+            "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+            "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "ledger",
+            "source": "stripe/balance_fund_flow_reconciliation",
+            "examined": 12,
+            "qualified": 6,
+            "sourceSha256": "93312b4e9fb899e11a6b63e93060d1fdb9a022c8145e617d06d9132614471ee2",
+            "resultSha256": "01388a246df801c3293bc82615467f6214f8c1bb5533b4582f61d6b3427bbc39",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "audit",
+            "source": "pagerduty/related_incident_audit",
+            "examined": 15,
+            "qualified": 8,
+            "sourceSha256": "fa89a61a5928603a54e45cc6ecebbc80722d8d45449e49b6a31408b7fdaafcf7",
+            "resultSha256": "63cd932c0f052b4e182286b68881dd1225306a6b14b3be562173296526a78b0c",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "bgp",
+            "source": "cloudflare/bgp_anomaly_investigation",
+            "examined": 28,
+            "qualified": 27,
+            "sourceSha256": "5aed633ad0ffd9f990fe6d4befa68037b6892a6fd16078df4cc45488fb2a4983",
+            "resultSha256": "96cd16f8ca95b98a30c39342d84463df72ade5ca124f63e26fe380715b4583cb",
+            "startedAt": 1700000400
+          },
+          {
+            "as": "escalation",
+            "source": "pagerduty/escalation_resolver",
+            "examined": 12,
+            "qualified": 10,
+            "sourceSha256": "6869db39c8055be715254124cf5e29da2a42881827cbc7c662a6be63a4e0076b",
+            "resultSha256": "af3afda10ad8561bcc06fbfff9f3299ec8c482874098f1e9dcc2516949fbbaad",
+            "startedAt": 1700000400
+          }
+        ]
+      },
+      "pages": [
+        {
+          "rows": [
+            {
+              "at": 1699999732,
+              "first": "AK7557",
+              "second": "ZK75570",
+              "notice": "NK75571",
+              "transfer": "K7557",
+              "gap": 93,
+              "origin": "mercadopago",
+              "balance": 229,
+              "late": 260,
+              "age": 268,
+              "trace": {
+                "payments": null,
+                "ledger": 1,
+                "audit": 2,
+                "bgp": 4,
+                "escalation": 0
+              }
+            },
+            {
+              "at": 1699999732,
+              "first": "AK7557",
+              "second": "ZK75570",
+              "notice": "NK75570",
+              "transfer": "K7557",
+              "gap": 93,
+              "origin": "mercadopago",
+              "balance": 229,
+              "late": 260,
+              "age": 268,
+              "trace": {
+                "payments": null,
+                "ledger": 1,
+                "audit": 2,
+                "bgp": 5,
+                "escalation": 0
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999732,
+              "first": "AK7557",
+              "second": "ZK75571",
+              "notice": "NK75571",
+              "transfer": "K7557",
+              "gap": 93,
+              "origin": "mercadopago",
+              "balance": 229,
+              "late": 260,
+              "age": 268,
+              "trace": {
+                "payments": null,
+                "ledger": 1,
+                "audit": 3,
+                "bgp": 4,
+                "escalation": 0
+              }
+            },
+            {
+              "at": 1699999732,
+              "first": "AK7557",
+              "second": "ZK75571",
+              "notice": "NK75570",
+              "transfer": "K7557",
+              "gap": 93,
+              "origin": "mercadopago",
+              "balance": 229,
+              "late": 260,
+              "age": 268,
+              "trace": {
+                "payments": null,
+                "ledger": 1,
+                "audit": 3,
+                "bgp": 5,
+                "escalation": 0
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999760,
+              "first": "AK1936",
+              "second": "ZK19360",
+              "notice": "NK19361",
+              "transfer": "K1936",
+              "gap": 64,
+              "origin": "mercadopago",
+              "balance": 358,
+              "late": 150,
+              "age": 240,
+              "trace": {
+                "payments": null,
+                "ledger": 3,
+                "audit": 6,
+                "bgp": 10,
+                "escalation": 5
+              }
+            },
+            {
+              "at": 1699999760,
+              "first": "AK1936",
+              "second": "ZK19360",
+              "notice": "NK19360",
+              "transfer": "K1936",
+              "gap": 64,
+              "origin": "mercadopago",
+              "balance": 358,
+              "late": 150,
+              "age": 240,
+              "trace": {
+                "payments": null,
+                "ledger": 3,
+                "audit": 6,
+                "bgp": 11,
+                "escalation": 5
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999760,
+              "first": "AK1936",
+              "second": "ZK19361",
+              "notice": "NK19361",
+              "transfer": "K1936",
+              "gap": 64,
+              "origin": "mercadopago",
+              "balance": 358,
+              "late": 150,
+              "age": 240,
+              "trace": {
+                "payments": null,
+                "ledger": 3,
+                "audit": 7,
+                "bgp": 10,
+                "escalation": 5
+              }
+            },
+            {
+              "at": 1699999760,
+              "first": "AK1936",
+              "second": "ZK19361",
+              "notice": "NK19360",
+              "transfer": "K1936",
+              "gap": 64,
+              "origin": "mercadopago",
+              "balance": 358,
+              "late": 150,
+              "age": 240,
+              "trace": {
+                "payments": null,
+                "ledger": 3,
+                "audit": 7,
+                "bgp": 11,
+                "escalation": 5
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        },
+        {
+          "rows": [
+            {
+              "at": 1699999788,
+              "first": "AK4194",
+              "second": "ZK41940",
+              "notice": "NK41940",
+              "transfer": "K4194",
+              "gap": 98,
+              "origin": "mercadopago",
+              "balance": 487,
+              "late": 212,
+              "age": 212,
+              "trace": {
+                "payments": null,
+                "ledger": 5,
+                "audit": 9,
+                "bgp": 15,
+                "escalation": 3
+              }
+            },
+            {
+              "at": 1699999816,
+              "first": "AK6452",
+              "second": "ZK64520",
+              "notice": "NK64520",
+              "transfer": "K6452",
+              "gap": 69,
+              "origin": "mercadopago",
+              "balance": 616,
+              "late": 102,
+              "age": 184,
+              "trace": {
+                "payments": null,
+                "ledger": 7,
+                "audit": 11,
+                "bgp": 19,
+                "escalation": 9
+              }
+            }
+          ],
+          "returned": 2,
+          "total": 10,
+          "complete": true
+        }
+      ]
+    }
+  },
+  "answer": {
+    "promptHash": "aa52456af8bdb9278ab652e82071966685dbaae814db96a9534f0f84b45fea5e",
+    "text": "{\"count\":10,\"ids\":[\"K1936\",\"K4194\",\"K6452\",\"K7557\"],\"total\":324,\"decision\":\"review\"}",
+    "usage": {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 405,
+      "inputTokens": 658,
+      "outputTokens": 470,
+      "elapsedMs": 2847,
+      "finish": "stop"
+    }
+  }
+}
