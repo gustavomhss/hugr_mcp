@@ -99,3 +99,7 @@ node --import tsx ../../benchmarks/investigation-pilot/transfer-trial.mjs
 ## Checkout retry comparison
 
 [Compare direct vendor MCP results, saved plans with and without guidance, SQLite and a hand-written script](checkout/README.md). The study separates authoring failures, execution accuracy, multi-store isolation and local scale.
+
+## End-to-end authoring
+
+[Three unseen questions and fifteen replay conditions](blind/README.md) require the model to write the declaration, invoke the saved MCP tools and answer from the evidence. The report separates the first results from a later diagnostic on a known catalog failure.

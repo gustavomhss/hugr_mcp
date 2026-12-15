@@ -1,0 +1,134 @@
+{
+  "id": "capacity",
+  "arm": "guided",
+  "preparation": {
+    "trials": [
+      {
+        "promptHash": "ba09c47413677c7c4e24cc319fe60d456205416cf5d1e0bfa6f78da4273693c9",
+        "finish": "stop",
+        "text": "{\"operation\":\"compose\",\"inputs\":{\"growthFloor\":{\"type\":\"integer\",\"min\":0,\"max\":10000,\"description\":\"Minimum gross charge growth in cents; projects must grow strictly more than this floor\"}},\"from\":[{\"as\":\"supaProj\",\"source\":\"supabase/fleet_cost_audit\",\"where\":[{\"field\":\"projects[].deltaMinor\",\"op\":\"gt\",\"value\":{\"input\":\"growthFloor\"}},{\"field\":\"projects[].overMinor\",\"op\":\"gt\",\"value\":0},{\"field\":\"projects[].budgetMinor\",\"op\":\"gt\",\"value\":-1}],\"require\":[{\"field\":\"decision\",\"op\":\"eq\",\"value\":\"compared\"},{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"USD\"}],\"on\":[\"projects[].project\"]},{\"as\":\"supaCat\",\"source\":\"supabase/fleet_cost_audit\",\"where\":[{\"field\":\"categories[].category\",\"op\":\"eq\",\"value\":\"compute\"},{\"field\":\"categories[].deltaMinor\",\"op\":\"lt\",\"value\":0}],\"require\":[{\"field\":\"decision\",\"op\":\"eq\",\"value\":\"compared\"},{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"USD\"}],\"on\":[\"categories[].project\"]},{\"as\":\"sentryProj\",\"source\":\"sentry/pre_deploy_baseline_snapshot\",\"where\":[{\"field\":\"projects[].comparison\",\"op\":\"eq\",\"value\":\"above\"},{\"field\":\"projects[].basis\",\"op\":\"eq\",\"value\":\"exact\"},{\"field\":\"projects[].count\",\"op\":\"gt\",\"value\":-1}],\"require\":[{\"field\":\"exactTotal\",\"op\":\"gt\",\"value\":-1}],\"on\":[\"projects[].project\"]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":100000},\"select\":{\"project\":\"supaProj.projects[].project\",\"totalChargeChange\":\"supaProj.projects[].deltaMinor\",\"amountOverBudget\":\"supaProj.projects[].overMinor\",\"category\":\"supaCat.categories[].category\",\"categoryChargeChange\":\"supaCat.categories[].deltaMinor\",\"unresolvedIssueCount\":\"sentryProj.projects[].count\"},\"limit\":100}"
+      }
+    ],
+    "digest": "de9face2a2ad16f5c8f0197e4e30fad4ded9f9866b4bcf1921e74c2350d26711",
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1663,
+        "inputTokens": 2622,
+        "outputTokens": 2066,
+        "elapsedMs": 10322,
+        "finish": "stop"
+      }
+    ],
+    "fieldContext": true
+  },
+  "execution": {
+    "promptHash": "346a4241e87bb823acec2ba791ef79638f55dc726d91ccfc19b5785b8f9ec02c",
+    "calls": [
+      {
+        "name": "smart_query_saved",
+        "args": {
+          "growthFloor": 500
+        }
+      },
+      {
+        "name": "smart_query_page",
+        "bound": true,
+        "returned": 2
+      }
+    ],
+    "answer": {
+      "decision": "review",
+      "count": 2,
+      "refs": [
+        "copper",
+        "indigo"
+      ],
+      "value": 576
+    },
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 48,
+        "inputTokens": 1569,
+        "outputTokens": 130,
+        "elapsedMs": 1204,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 41,
+        "inputTokens": 2201,
+        "outputTokens": 144,
+        "elapsedMs": 1056,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 50,
+        "inputTokens": 2546,
+        "outputTokens": 88,
+        "elapsedMs": 1280,
+        "finish": "stop"
+      }
+    ]
+  },
+  "score": {
+    "exact": true,
+    "evidence": true,
+    "replays": [
+      {
+        "variant": "base",
+        "pass": true,
+        "pages": 1,
+        "rows": 2
+      },
+      {
+        "variant": "shift",
+        "pass": true,
+        "pages": 1,
+        "rows": 2
+      },
+      {
+        "variant": "raise",
+        "pass": true,
+        "pages": 1,
+        "rows": 1
+      },
+      {
+        "variant": "quiet",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "gap",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "budget",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "currency",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      }
+    ],
+    "pass": true
+  },
+  "pass": true
+}

@@ -38,3 +38,11 @@ node bin/local-pilot.mjs plan "$PWD/examples/build-growth.json" \
 ```
 
 For queries with parameters, the plan's `inputSchema` describes the values supplied at execution. The authoring schema describes the query itself. See [saved queries and input values](yaml.md) for the execution steps.
+
+## Interpret nullable fields
+
+The diagnostic catalog reports `nullableFields` from the published answer schema, including fields below nullable objects. Where present, `fieldNotes` explains population and units. Inspect both before declaring prerequisites. A nullable number can be exactly zero.
+
+For example, `sentry/pre_deploy_baseline_snapshot` distinguishes the selected manifest's `exactTotal` from the release-wide `releaseExactTotal`. When the operator supplies the manifest directly, release exclusions are unknown. Requiring zero exclusions would withhold even a complete manifest result. In `supabase/fleet_cost_audit`, reconciliation deltas measure real changes in charges and can be nonzero on a complete comparison.
+
+See the [end-to-end study](../../benchmarks/investigation-pilot/blind/README.md) for a worked failure on this distinction.

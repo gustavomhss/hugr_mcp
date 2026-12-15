@@ -63,6 +63,8 @@ This fixture uses a dedicated checkout with one immutable observation per intent
 
 ## Replay
 
+This historical trial uses the [original authoring instructions](receipts/compose-guide.md) from `d1a6273` to reproduce its recorded prompt digests. The [end-to-end benchmark](../blind/README.md) exercises the split authoring skills.
+
 Run from `packages/runtime` with the workspace dependencies and Python 3.11+ with SQLite. The following use no model, vendor install or network.
 
 ```sh
