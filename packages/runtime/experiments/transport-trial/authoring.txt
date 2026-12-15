@@ -1,0 +1,59 @@
+Work only in your assigned temporary directory. No repo reads, external research,
+network or agents. Create SPEC.md (contract and canonical business rules),
+FIRST.md (provider mappings), NEXT.md (three new mappings), cases.mjs (private
+fixtures). Write English. Make an ORIGINAL difficult but deterministic business
+decision that joins exactly three roles in order, requires several traps (time
+cutoff or supersession, cross-provider identity, typed enums, precision or
+unit conversion, absence vs cancellation, contention etc), exact evidence IDs,
+multiple output decisions per request. No prior media rights/telescope cases.
+Aim for 6 different hidden dossiers with hand-checked expected answers, each
+role nonempty in first dossier. Avoid ambiguous spec. Validate expected with
+a separate computation before returning. Do not provide a solver to authors.
+The only public docs are three md files. Keep them focused under ~2300 words.
+Define input, canonical normalized row shapes, keys, exact answer structure,
+namespaced lowercase id like coop/work@1, three role names, exact per-role claim
+maps (simple ASCII keys, string values), meanings, preconditions and validation.
+Use canonical JSON types, numbers safe integers, no floats. Profiles MUST have
+one equivalent and one declared near miss per role per edition, globally
+distinct. Specify decoy by one exact claim difference. No opaque ID guessing.
+Both editions use common JSON envelope {org,snapshot,profile,complete,rows}.
+Provide distinct nontrivial raw row layouts per edition/role and examples,
+including a realistic invalid encoding per layout that must be rejected.
+Initial roles 0,1,2 use read_text_file, git_show, open_nodes respectively.
+Next roles 0,1,2 use open_nodes, read_query, read_text_file respectively. Do not change business logic between editions.
+cases.mjs must be standalone named exports:
+  id (string), roles (array of three role strings), cases (array of six objects
+  {input,sources:{[role0]:canonicalRows,[role1]:canonicalRows,[role2]:canonicalRows},answer}),
+  profiles (two editions array, each [[goodId0,badId0],[goodId1,badId1],[goodId2,badId2]]),
+  encode(edition,roleIndex,canonicalRow,invalid=false) returning a raw row.
+edition is 0 or 1. roleIndex is 0,1 or 2. invalid=true must corrupt a mandatory
+business field in FIRST dossier FIRST row for each role and edition while
+preserving envelope and key uniqueness. No hidden metadata in rows. Encode
+must never mutate input. Independent work, no repo writes, no commits.
+
+Additional mandatory requirements for this study
+- Business input is distinct from org/snapshot (both supplied by the host).
+- Exactly THREE independent uniqueness constraints per role on required
+  top-level canonical string or safe integer fields. Use one event ID,
+  one scoped compound business key (2 to 4 fields) and one independent
+  reconciliation key. Each must be necessary, with legitimate reuse of
+  individual components in valid records. Include compound keys that would
+  collide if joined with a delimiter, or other realistic identity traps.
+- Export keys as a 3-element array. Each element is an array of the 3
+  field-name arrays in specified order. Also export collision(roleIndex,
+  keyIndex), returning ONE canonical row, otherwise valid, to append to
+  dossier 0. It must duplicate ONLY the targeted key (0,1,2) for that role.
+  Both encoders must round-trip it. Verify the collisions against all rows.
+- Include at least four decisions per dossier. Include nontrivial joins
+  and competing choices, out-of-order data, non-equivalent feeds, precise
+  boundaries. Use unambiguous typed semantics and explicit evidence.
+- Avoid example rows drawn from hidden workloads. Supply the documents
+  and cases promptly, before self-checking, then verify your oracle.
+
+All three roles must matter for each workload. Use an exact object input
+(null is invalid), and answer {decisions:[...]}. Include exact output
+ordering rules. Keep source rows compact and examples distinct from hidden
+data. Use 6 workloads with at least 4 decisions per workload. All 9
+single-key collisions must be valid on all other constraints. Test with
+a separate computation or enumeration. Never generate answers using
+authors or the SDK. Use disjoint profile ids across roles and editions.
