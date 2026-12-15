@@ -10,10 +10,15 @@ import {proposals,simulation} from './simulation.mjs';
 
 export function pageSession(mode,library,fn) {
   return session(mode,library,api=>fn({
-    call:api.call,author:api.author,
-    get tools() {
-      return api.tools.map(t=>t.function.name==='smart_query_page'?{...t,function:{...t.function,
-        description:t.function.description+' Omit cursor on the first page. Only pass a cursor copied from the previous page’s next field. Stop on null next, zero matches or an inconclusive report.'}}:t);
+    tools:api.tools,author:api.author,
+    async call(name,args) {
+      const data=await api.call(name,args);
+      if(data.opened) {
+        const page=api.tools.find(t=>t.function.name==='smart_query_page');
+        if(!page) throw Error('page_not_exposed');
+        page.function.description+=' Omit cursor on the first page. Only pass a cursor copied from the previous page’s next field. Stop on null next, zero matches or an inconclusive report.';
+      }
+      return data;
     },
   }));
 }
