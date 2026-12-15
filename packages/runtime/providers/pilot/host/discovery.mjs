@@ -2,6 +2,8 @@
 // metadata crosses the discovery boundary. No prompt or ranking input.
 import {z} from 'zod';
 import {isDeepStrictEqual as same} from 'node:util';
+import {describeMeasurements} from '../catalog/measurements.mjs';
+import {reviewIntent,checkIntent,expectations} from './review.mjs';
 import {checkConstraints} from './constraints.mjs';
 import {describeAvailability,checkAvailability} from './availability.mjs';
 import {pagedSession} from './pagination.mjs';
@@ -47,7 +49,7 @@ function declaredModes(config,sources) {
   return result;
 }
 
-export function discovery(scopes,guides=new Map(),{historical=false}={}) {
+export function discovery(scopes,guides=new Map(),{historical=false,review=false}={}) {
   const {tools,add}=registry(),scope=z.string().min(1).max(64);
   let accepted;
   add('list_scopes','List authorized datasets, event streams and diagnostic sources. No provider reads.',{},()=>({
@@ -63,7 +65,10 @@ export function discovery(scopes,guides=new Map(),{historical=false}={}) {
   }));
   // A catalog request without a scope must not mix different workspaces.
   const sole=scopes.size===1?scopes.values().next().value:undefined;
-  const entry=(config,id)=>({...catalogEntry(id),...describeAvailability(config,id)});
+  const entry=(config,id)=>{
+    const source=catalogEntry(id);
+    return {...review?describeMeasurements(source):source,...describeAvailability(config,id)};
+  };
   add('catalog','Browse all public source IDs or inspect selected IDs for field paths, types, values and semantics. Optional fields may be absent. Never require unavailable fields unless mandatory, then report the gap. Supply scope for availability in multiple workspaces.',
     {scope:scope.optional(),sources:z.array(z.string().min(1).max(128)).min(1).max(6).optional()},
     ({scope,sources})=>{
@@ -96,7 +101,9 @@ export function discovery(scopes,guides=new Map(),{historical=false}={}) {
     });
   }
 
-  function pin(scope,raw) {
+  let pending;
+  function pin(scope,raw,confirmation) {
+    pending=undefined;
     if(closed) return {error:'session_closed'};
     const config=scopes.get(scope);
     if(!config||(accepted&&binding!==config)) return {error:'unavailable_scope'};
@@ -142,6 +149,23 @@ export function discovery(scopes,guides=new Map(),{historical=false}={}) {
     const offline=(prepared.plan.maxProviderReads??prepared.plan.providerReads)===0;
     if(previous&&!offline) return {error:'revision_requires_local_plan'};
 
+    if(saved.intent.operation==='compose'){
+      if(config.expectedComparisons){
+        const conflict=checkIntent(saved,config.expectedComparisons);
+        if(conflict)return conflict;
+      }
+      if(review){
+        if(!confirmation){
+          pending={scope,raw:structuredClone(raw),digest:saved.digest};
+          return {saved:false,review:reviewIntent(saved),
+            hint:'Review the formula and examples against the question. If wrong, resubmit the corrected declaration. Otherwise call confirm_query with the review digest and expected comparisons for every named metric. Use [] if none.'};
+        }
+        if(confirmation.digest!==saved.digest)return {error:'stale_review'};
+        const conflict=checkIntent(saved,confirmation.expect);
+        if(conflict)return conflict;
+      }
+    }
+
     // Compile and bind fully before invalidating old cursors and report IDs.
     const session=pagedSession(prepared.open(),saved);
     accepted?.session.close();
@@ -151,23 +175,29 @@ export function discovery(scopes,guides=new Map(),{historical=false}={}) {
     return {saved:true,digest:saved.digest,...previous?{previousDigest:previous.digest}:{}};
   }
 
-  add('save_query','Compile the first declaration. Returns its digest and exposes execution tools. Use revise_query for a local correction.',
+  if(review)add('confirm_query','Save the current preview after checking the question. For each named metric, give its expected op and value in the metric direction (positive means the stated increase), independent of the raw provider sign. Omit filters with no metric. For an input use {input:name} or {input:name,negate:true}. After a mismatch resubmit the declaration.',
+    {digest,expect:expectations},args=>{
+      if(closed)return {error:'session_closed'};
+      if(!pending||pending.digest!==args.digest)return {error:'stale_review'};
+      return pin(pending.scope,pending.raw,args);
+    });
+  add('save_query',review?'Compile and preview a composition before saving. Inspect all comparisons. Correct mistakes with save_query again or accept with confirm_query. Ordered correlations save directly.':'Compile the first declaration. Returns its digest and exposes execution tools. Use revise_query for a local correction.',
     {scope,declaration},({scope,declaration})=>accepted?
       {error:'already_saved',digest:accepted.saved.digest,hint:'Use revise_query with the current digest and a corrected declaration.'}:
       pin(scope,declaration));
-  add('revise_query','Replace a local query using its current digest and a complete corrected declaration. Keep sources and prerequisites. On success run the new summary before paging. Failure preserves the previous plan.',
+  add('revise_query',review?'Preview a complete local correction with the current saved digest. Confirm a composition with confirm_query. Keep sources and prerequisites.':'Replace a local query using its current digest and a complete corrected declaration. Keep sources and prerequisites. On success run the new summary before paging. Failure preserves the previous plan.',
     {digest,declaration},({digest,declaration})=>{
       if(!accepted) return {error:'save_required'};
       if(accepted.saved.digest!==digest) return {error:'stale_digest',hint:'Use the digest returned by the latest successful save or revision.'};
       if(!local) return {error:'revision_requires_local_plan',hint:'A provider read budget cannot be reset. Start a new authorized session.'};
       return pin(accepted.scope,declaration);
     });
-  return {tools,get accepted(){return accepted;},close(){closed=true;accepted?.session.close();}};
+  return {tools,get accepted(){return accepted;},close(){closed=true;pending=undefined;accepted?.session.close();}};
 }
 
 // One trusted, local collection of saved compositions. Never accept a path,
 // provider preference or plan from the caller. Revalidate on open, before I/O.
-export function savedLibrary({host,reads,deps,expectedOutput},plans,{completion=true}={}) {
+export function savedLibrary({host,reads,deps,expectedOutput,expectedComparisons},plans,{completion=true,review=false}={}) {
   const {tools,add}=registry();
   const available=new Map();
   for(const plan of plans) {
@@ -179,7 +209,12 @@ export function savedLibrary({host,reads,deps,expectedOutput},plans,{completion=
   add('list_saved','List saved queries by digest, source contracts, input definitions and projected columns.',{},()=>({
     queries:(selected?[selected]:[...available.keys()].sort()).map(digest=>{
       const {from,select,inputs}=available.get(digest).intent;
-      return {digest,sources:[...new Set(from.map(s=>s.source))],inputs:inputs??{},columns:Object.keys(select)};
+      const item={digest,sources:[...new Set(from.map(s=>s.source))],inputs:inputs??{},columns:Object.keys(select)};
+      if(review){
+        const {filters}=reviewIntent(available.get(digest));
+        item.comparisons=filters.filter(f=>f.meaning).map(f=>f.meaning+' ('+f.unit+')');
+      }
+      return item;
     }),
   }));
   add('open_saved','Choose one saved query for this session. On success call smart_query_saved. On a terminal error report the issue and stop. Never substitute another plan.',
@@ -208,6 +243,13 @@ export function savedLibrary({host,reads,deps,expectedOutput},plans,{completion=
             blocked.issues.push({source,reason:'missing_source'});
           if(!blocked.issues.length) blocked.issues.push({reason:'read_budget_required'});
           return structuredClone(blocked);
+        }
+        if(expectedComparisons){
+          const issue=checkIntent(prepared.save(),expectedComparisons);
+          if(issue){
+            blocked.issues=[{reason:issue.error}];
+            return structuredClone(blocked);
+          }
         }
         accepted={saved,session:pagedSession(prepared.open(),saved,{completion})};
         blocked=undefined;

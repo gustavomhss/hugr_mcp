@@ -8,12 +8,14 @@ const { preparePilot, findCapabilities } = await import('../providers/pilot/host
 const { compilerIssue } = await import('../providers/pilot/planner/diagnostics.mjs');
 const { authoringSchema } = await import('../providers/pilot/host/authoring.mjs');
 const { catalogEntry } = await import('../providers/pilot/catalog/diagnostics.mjs');
+const { describeMeasurements } = await import('../providers/pilot/catalog/measurements.mjs');
+const { reviewIntent,checkIntent } = await import('../providers/pilot/host/review.mjs');
 const { createLocalServer } = await import('../src/server.ts');
 const [mode,host,file,...extra] = process.argv.slice(2);
 const write = value => process.stdout.write(JSON.stringify(value,null,2)+'\n');
 
 try {
-  if (mode==='catalog' && process.argv.length<=4) write(catalogEntry(host));
+  if (mode==='catalog' && process.argv.length<=4) write(describeMeasurements(catalogEntry(host)));
   else if (mode==='schema' && process.argv.length===5 && isAbsolute(host)) {
     process.stdout.write(JSON.stringify(authoringSchema(await readHost(host),file))+'\n');
   } else if (mode==='find' && process.argv.length===5 && isAbsolute(host)) {
@@ -22,15 +24,15 @@ try {
 } catch (error) {
   const issue=mode==='plan' && compilerIssue(error);
   if (issue) write({ready:false,...issue});
-  else process.stderr.write('Pilot failed. Check the host, declaration, and read allowance. Usage: node bin/local-pilot.mjs catalog [SOURCE] or schema ABSOLUTE_HOST_JSON compose|correlate or find ABSOLUTE_HOST_JSON QUESTION or plan|save|run|serve ABSOLUTE_HOST_JSON ABSOLUTE_QUERY [0..192] [--inputs ABSOLUTE_JSON (run only)]\n');
+  else process.stderr.write('Pilot failed. Check the host, declaration, and read allowance. Usage: node bin/local-pilot.mjs catalog [SOURCE] or schema ABSOLUTE_HOST_JSON compose|correlate or find ABSOLUTE_HOST_JSON QUESTION or plan|save|run|serve ABSOLUTE_HOST_JSON ABSOLUTE_QUERY [0..192] [--inputs ABSOLUTE_JSON (run only)] [--expect ABSOLUTE_JSON (save only)]\n');
   process.exitCode=1;
 }
 
 async function execute() {
-  const limit=extra.length && extra[0]!=='--inputs'?extra.shift():'0';
-  let inputs;
+  const limit=extra.length && !['--inputs','--expect'].includes(extra[0])?extra.shift():'0';
+  let inputs,expect;
   if (extra.length) {
-    if (mode!=='run' || extra.length!==2 || extra[0]!=='--inputs' || !isAbsolute(extra[1])) throw Error();
+    if (mode!=='run' || extra.length!==2 || !['--inputs','--expect'].includes(extra[0]) || !isAbsolute(extra[1])) throw Error();
     inputs=extra[1];
   }
   if (!['plan','run','save','serve'].includes(mode) || !isAbsolute(host) || !isAbsolute(file) ||
@@ -42,10 +44,23 @@ async function execute() {
     return;
   }
   if (mode==='plan') {
-    write(candidate.plan);
+    write(candidate.plan.ready&&candidate.plan.route==='compose'?
+      {...candidate.plan,review:reviewIntent(candidate.save())}:candidate.plan);
     if (!candidate.plan.ready) process.exitCode=1;
   } else if (!candidate.plan.ready) throw Error();
-  else if (mode==='save') write(candidate.save());
+  else if (mode==='save') {
+    const saved=candidate.save();
+    if(expect){
+      if(saved.intent?.operation!=='compose')throw Error();
+      const issue=checkIntent(saved,await readInputs(expect));
+      if(issue){
+        process.stderr.write(JSON.stringify(issue)+'\n');
+        process.exitCode=1;
+        return;
+      }
+    }
+    write(saved);
+  }
   else {
     const {tools,close} = candidate.open();
     if (mode==='serve') {
