@@ -109,8 +109,8 @@ function registry(compiled,collect) {
   return {tools,close};
 }
 
-export function prepareComposition(config,raw,maxReads,deps) {
-  const compiled=compileProjection(raw,{inferOutput:deps.inferOutput===true});
+export function prepareComposition(config,raw,maxReads,deps,keyRelations) {
+  const compiled=compileProjection(raw,{inferOutput:deps.inferOutput===true,inferKeys:deps.inferKeys===true,keyRelations});
   const {ids,steps,projection,saved}=compiled;
   const now=Math.floor((deps.clock??Date.now)()/1000);
   const {selected:resolved,issues}=resolveAll(config,ids,steps,now);

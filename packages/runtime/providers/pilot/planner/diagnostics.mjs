@@ -3,8 +3,32 @@
 // and suggestions (static text or local catalog entries). Never render raw input.
 const issues = new WeakMap();
 
-export function compilerIssue(error) {
-  return issues.get(error);
+const groups = new WeakMap();
+
+export function compilerIssue(error,{all=false}={}) {
+  return (all&&groups.get(error)) || issues.get(error);
+}
+
+// Only accept errors produced by the compiler. Keep the first diagnostic
+// stable for callers that expect a single error and for archived replays.
+export function groupIssues(error,inspect) {
+  const first=issues.get(error);
+  if(!first)return error;
+  const found=new Map([[first.path,first]]);
+  let truncated=false;
+  function record(failure) {
+    const issue=issues.get(failure);
+    if(!issue)throw failure;
+    if(found.has(issue.path))return;
+    if(found.size===8){truncated=true;return;}
+    found.set(issue.path,issue);
+  }
+  try{inspect(record);}catch{
+    // Ancillary diagnosis must never replace the original failure.
+  }
+  if(found.size>1)groups.set(error,Object.freeze({...first,issues:Object.freeze([...found.values()]),
+    ...truncated?{truncated:true}:{}}));
+  return error;
 }
 
 export function invalid(code,path,expected,hint) {
@@ -15,8 +39,7 @@ export function invalid(code,path,expected,hint) {
 
 // Validation exceptions keep their original class. Never forward the actual
 // Zod issue, including its message, unknown keys or user-defined record paths.
-export function compositionError(error) {
-  const [issue]=error.issues;
+export function compositionError(error,issue=error.issues[0]) {
   const parts=issue.path[0]==='intent'?issue.path.slice(1):issue.path;
   const [root,index,key,n,field]=parts;
   const fail=(path,expected,hint)=>{

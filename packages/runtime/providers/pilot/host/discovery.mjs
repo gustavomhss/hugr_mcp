@@ -6,6 +6,7 @@ import {digest as fingerprint} from '../planner/index.mjs';
 import {isDeepStrictEqual as same} from 'node:util';
 import {describeMeasurements,measurementIndex} from '../catalog/measurements.mjs';
 import {reviewIntent,checkIntent,expectations} from './review.mjs';
+import {composeDraft} from './draft.mjs';
 import {composeGuide,compactReview} from './compact.mjs';
 import {checkConstraints} from './constraints.mjs';
 import {describeAvailability,checkAvailability} from './availability.mjs';
@@ -18,7 +19,7 @@ import {portable} from '../catalog/portable.mjs';
 import {relation} from '../catalog/relations.mjs';
 import {compilerIssue} from '../planner/diagnostics.mjs';
 
-function registry() {
+function registry(all) {
   const tools=new Map();
   const add=(name,description,shape,run)=>{
     const input=z.strictObject(shape);
@@ -26,7 +27,7 @@ function registry() {
     tools.set(name,{descriptor:{name,description,inputSchema},async invoke(args,signal){
       let data;
       try { data=await run(input.parse(args),signal); }
-      catch(error) { data=compilerIssue(error)??{error:'invalid_or_unavailable'}; }
+      catch(error) { data=compilerIssue(error,{all})??{error:'invalid_or_unavailable'}; }
       return {content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data};
     }});
   };
@@ -54,23 +55,23 @@ function declaredModes(config,sources) {
 
 // A single operator-selected diagnostic workspace needs no scope selection.
 // Keep the exact same pin, revision, review and execution lifecycle.
-export function composeWorkspace(config,guides=new Map()){
+export function composeWorkspace(config,guides=new Map(),{drafts=false}={}){
   const {sources}=authoringSelection(config.host);
   if(!sources?.length)throw TypeError('diagnostic_workspace_required');
-  return authoring(new Map([['workspace',config]]),guides,{compact:true},sources);
+  return authoring(new Map([['workspace',config]]),guides,{compact:true,drafts},sources);
 }
 
 export function discovery(scopes,guides=new Map(),options={}) {
   return authoring(scopes,guides,options);
 }
 
-function authoring(scopes,guides,{historical=false,compact=false,review=false,retryExpectations=true},bound) {
+function authoring(scopes,guides,{historical=false,compact=false,drafts=false,review=false,retryExpectations=true},bound) {
   // Mixed and event-only hosts retain the full authoring interface.
   if(compact){
     review=true;
     compact=[...scopes.values()].every(c=>!!authoringSelection(c.host).sources);
   }
-  const {tools,add}=registry(),scope=z.string().min(1).max(64);
+  const {tools,add}=registry(compact&&!historical),scope=z.string().min(1).max(64);
   let accepted;
   if(!bound)add('list_scopes','List authorized datasets, event streams and diagnostic sources. No provider reads.',{},()=>({
     scopes:[...scopes].map(([scope,config])=>{
@@ -92,8 +93,10 @@ function authoring(scopes,guides,{historical=false,compact=false,review=false,re
   if(bound){
     const index=measurementIndex(bound);
     const description='Start here. Pick up to six source IDs together from the enum. Get fields, semantics and the complete compose guide. Named measurements: '+JSON.stringify(index);
-    add('catalog',description,{sources:z.array(z.enum(bound)).min(1).max(6)},({sources})=>({
+    const option=drafts?{draft:z.boolean().optional().describe('Include an editable starter. Choose a portable measurement or two to six sources. Replace sample columns and add requested keys and rules. Submit only the completed declaration.')}:{};
+    add('catalog',description,{sources:z.array(z.enum(bound)).min(1).max(6),...option},({sources,draft})=>({
       entries:sources.map(id=>entry(sole,id)),modes:declaredModes(sole,sources),compose:composeGuide,
+      ...draft?{draft:composeDraft(sources)}:{},
     }));
   }else{
     add('catalog',compact?'Inspect up to six sources together. Includes the compose grammar, fields and signed metrics. Start with list_scopes.':'Browse all public source IDs or inspect selected IDs for field paths, types, values and semantics. Optional fields may be absent. Never require unavailable fields unless mandatory, then report the gap. Supply scope for availability in multiple workspaces.',
@@ -149,7 +152,8 @@ function authoring(scopes,guides,{historical=false,compact=false,review=false,re
         hint:'Keep the original output contract or omit output to inherit it.'};
       spec.output=expected;
     }
-    const planned=preparePilot(host,spec,reads,compact&&!expected?{...deps,inferOutput:true}:deps);
+    const planning=compact?{...deps,inferKeys:true,...!expected?{inferOutput:true}:{}}:deps;
+    const planned=preparePilot(host,spec,reads,planning);
     if(!planned.plan.ready) return {error:'unavailable_plan'};
     const saved=planned.save();
     if(config.publishDataModes===true&&spec.operation==='compose') {

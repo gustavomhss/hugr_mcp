@@ -44,6 +44,39 @@ limit: 25
 
 For project `store`, compilation took 50 seconds longer than its baseline. Some files grew by 30 bytes while the total stayed unchanged. The query selects these signals for investigation. It cannot tell whether the file changes caused the slowdown.
 
+## Generate a starting file from public contracts
+
+From `packages/runtime`, start with one portable measurement or two to six catalog IDs in the desired order. Each occurrence gets a separate alias. This step needs no host file, credentials or provider calls.
+
+```sh
+draft="$(mktemp)"
+node bin/local-pilot.mjs draft vercel/build_cache_health vercel/artifact_storage_audit > "$draft"
+node bin/local-pilot.mjs plan "$PWD/examples/build-growth.json" "$draft" --compact
+```
+
+The JSON file contains the declaration directly at the root. Replace the sample columns and page size, add the requested predicates, arguments and join keys, then preview the edited file. The starter prefers scalar fields. Review the grain if a source has only arrays. A valid preview confirms that the declaration fits the selected contracts. It cannot tell whether the report answers your question.
+
+For MCP, enable `composeWorkspace(config, guides, {drafts:true})` and call `catalog` with `{"sources":["vercel/build_cache_health","vercel/artifact_storage_audit"],"draft":true}`. Check `draft.choices` by alias for arrays, local row identities, metric paths, required arguments and currency guard requirements. Local row identities alone do not establish equivalence across providers. The host may already bind required arguments. Send only the edited `draft.declaration` as the declaration in `preview_query`. The normal confirmation step still applies.
+
+## Complete omitted join keys
+
+Use compact MCP authoring or `--compact` on `plan` and `save`. The compiler fills omitted `on` lists only when a single reviewed identity fits every joined alias and every supplied key in order. The preview shows the resulting join. The saved plan contains the full ordered keys and needs no inference when reopened. The ordinary file compiler still requires explicit joins.
+
+- Two aliases reading rows from the same diagnostic may have a published local identity. Build cache stages use both `project` and `rows[].stage`. See [supported identities](../../packages/runtime/providers/pilot/planner/keys.mjs).
+- For two checkout measurements, one explicit full key of `[scope, environment, route, start, split, end]` can supply the other. Two unkeyed scalar measurements stay unjoined.
+- For different diagnostic arrays, the operator can define a reusable `keyRelations` list in the **pilot host JSON**. Omit it unless the selected data uses a known shared identity. For instance, if every artifact key identifies its generating stage within that project, add this property alongside `version` and `sources`.
+
+```json
+{
+  "keyRelations": [{
+    "vercel/build_cache_health": ["project", "rows[].stage"],
+    "vercel/artifact_storage_audit": ["project", "rows[].key"]
+  }]
+}
+```
+
+Both arrays must already be referenced by the declaration. A relation cannot add a source, pick an unused array or decide whether duplicate matches should expand. Verify the scope and meaning of identifiers before enabling a relation. Identical field names, timestamps, types or values alone do not prove identity. Competing mappings require explicit disambiguation. Removing host metadata later does not revoke previously reviewed, explicit saved keys.
+
 ## Review the direction before saving
 
 Suppose a queue closed with 40 jobs and reopened with 47. The question asks for an increase of more than five. The diagnostic reports closing minus opening, so the raw field is −7. A filter of `boundaryDifference > 5` would exclude this queue and include a drop of seven.
@@ -111,7 +144,7 @@ Projection and join paths stay in the raw source contract. A reversed metric acc
 
 ### Local YAML
 
-The [short build example](../../packages/runtime/providers/pilot/planner/examples/compose-compact.yaml) lets the compiler pin column types from the validated projection. Pass `--compact` immediately after the query path for planning and saving. Use `output.pageSize`. For many-to-many queries, declare `join.maxRows` once. The compiler copies the ceiling into the output contract. It never selects an expansion strategy or join key. An explicit type, cap or host contract still has to match.
+The [short build example](../../packages/runtime/providers/pilot/planner/examples/compose-compact.yaml) lets the compiler pin column types from the validated projection. Pass `--compact` immediately after the query path for planning and saving. Use `output.pageSize`. For many-to-many queries, declare `join.maxRows` once. The compiler copies the ceiling into the output contract. Choose the expansion strategy explicitly. Compact authoring can fill an omitted key under the [key completion rules](#complete-omitted-join-keys). An explicit type, cap or host contract still has to match.
 
 ```sh
 host="$PWD/examples/build-growth.json"
@@ -219,7 +252,7 @@ Default coverage is `complete`. The verified mode tolerates unknown row predicat
 - `catalog` lists the public source IDs and [portable measurements](portable.md). Pass one ID to see its published input schema and projectable scalar fields. A path such as `rows[].stage` refers to a single row in a collection. `find` searches selected IDs and fields alongside the curated capabilities. A catalog listing grants no access.
 - Give each entry in `from` a unique `as` name and a registered `source`. Optional `args` accept literals and declared scalar inputs. The host supplies authorized projects, accounts, provider options and credentials through a normal [provider selection](../../packages/runtime/providers/README.md). Set `bindScope: true` when the host should bind scope arguments. The bound diagnostic enforces actual arguments at invocation. Automatic history, scheduled refresh and isolated provider sessions are outside this launcher.
 - `require` applies to scalar answer fields before filtering. A failed or unknown requirement withholds matches. Use it for diagnostic-specific completeness conditions. `where` filters by `eq`, numeric `gt` or numeric `lt`. All predicates on one alias apply to the same row. Reference one array per alias. A second alias can address another array in the same answer.
-- `on` lists one to eight fields for exact equality in order. The first keyed alias drives the inner join and may contain repeated keys. By default later keyed aliases must have at most one qualifying row per key. Use the explicit many-to-many mode below to retain duplicates. Missing or ambiguous keys withhold all rows and report a gap. Unmatched valid keys produce no match. Multiple arrays require explicit keys. Scalar inputs without keys supply context. Without any arrays or keys, matching scalar answers produce one projected row.
+- `on` lists one to eight fields for exact equality in order. The first keyed alias drives the inner join and may contain repeated keys. By default later keyed aliases must have at most one qualifying row per key. Use the explicit many-to-many mode below to retain duplicates. Missing or ambiguous keys withhold all rows and report a gap. Unmatched valid keys produce no match. Multiple arrays require explicit keys in the saved plan. Scalar inputs without keys supply context. Without any arrays or keys, matching scalar answers produce one projected row.
 - Map aliases to the same real identity, scope, units and time basis before joining. Include tenant and time in a compound key when needed. Matching types and values alone cannot verify those semantics. For shared event histories and ordered gaps, use [application correlation](applications.md).
 - `select` names up to 24 typed columns. Values come from public answer paths only. Missing optional values are null. The reserved `trace` column gives zero-based source row offsets per alias, or null for scalar answers. Each source receipt carries the diagnostic ID, collection time and evidence and result digests.
 - `limit` sets a page size of 1–100, also bounded by bytes. `run` prints the summary and first page with `hasMore`. For queries without inputs, use `serve`, call `smart_query_saved` and then `smart_query_page` with each returned cursor. A session reuses one snapshot for at most five minutes, subject to earlier evidence expiry. A failed collection needs a new session.

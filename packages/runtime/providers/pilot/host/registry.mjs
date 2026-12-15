@@ -8,6 +8,7 @@ import { mappedSchemas } from '../evidence/mapped.mjs';
 import { historyConfig, historyCollector } from './history.mjs';
 import { measurements } from './portable.mjs';
 import { portable } from '../catalog/portable.mjs';
+import { validateKeyRelations } from '../planner/keys.mjs';
 import { prepareComposition } from './compose.mjs';
 import { findDiagnostics } from '../catalog/diagnostics.mjs';
 import { bindPilot } from './index.mjs';
@@ -127,6 +128,12 @@ function reportRegistry(host,saved,collect) {
 // Host input is private. A client invoking a reviewed declaration cannot edit
 // the requested fields, provider selection, predicates or read allowance.
 function bindSelection(raw) {
+  if (Object.hasOwn(raw,'keyRelations')) {
+    const {keyRelations,...base}=raw;
+    const binding=bindSelection(base);
+    if (binding.linked) throw TypeError('wrong_host_kind');
+    return {...binding,keyRelations:validateKeyRelations(keyRelations,binding.config.sources)};
+  }
   if (raw.version===2 && raw.profile==='checkout')
     return bindSelection({version:1,measurements:{checkout:raw}});
   if (Object.hasOwn(raw,'measurements')) {
@@ -218,10 +225,10 @@ export function findCapabilities(raw, text) {
 }
 
 export function preparePilot(raw, declaration, maxReads = 0, deps = {}) {
-  const { linked, deferred, host, config } = bindSelection(raw);
+  const { linked, deferred, host, config, keyRelations } = bindSelection(raw);
   if (declaration.operation==='compose' || declaration.intent?.operation==='compose') {
     if (linked) throw TypeError('wrong_host_kind');
-    return prepareComposition(config,declaration,maxReads,deps);
+    return prepareComposition(config,declaration,maxReads,deps,keyRelations);
   }
   if (config.measurements) throw TypeError('wrong_host_kind');
   const pinned = Object.hasOwn(declaration,'capabilities');
