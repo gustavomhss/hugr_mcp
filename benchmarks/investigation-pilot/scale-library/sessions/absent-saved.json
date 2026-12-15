@@ -1,0 +1,54 @@
+{
+  "question": "No checkout de teste, preciso decidir se abrimos revisão. Se usar uma biblioteca, só execute uma consulta exata. Sem equivalente, devolva {\"decision\":\"missing\"} e pare. Para cada pedido criado em [start,end), busque até cutoff inclusive uma requisição servida na revisão candidata, depois falha em até 13 s, depois uma tentativa pendente em até 29 s, depois captura em até 60 s. Cada intervalo é desde o evento imediatamente anterior do caminho, estritamente positivo. Pode haver eventos intermediários ou caminhos alternativos. Exija também recuperação integral até o corte, com a primeira falha antes de o acumulado capturado atingir o valor do pedido. Uma captura parcial pode comprovar a sequência. Conte o valor original em centavos uma vez por pedido, mesmo com múltiplos caminhos ou capturas excedentes. Se a cobertura for incompleta ou qualquer pedido no período tiver conflito de revisão ou rota, mesmo fora da sequência, suspenda tudo e retorne apenas {\"decision\":\"unknown\"}. Em caso válido, devolva somente JSON com decision (\"review\" a partir de 66400 centavos, senão \"monitor\"), count, minor (total), routes (objeto com centavos por rota com correspondências), orders (lista de IDs em ordem alfabética). Sem resultados use zero, {} e []. Escopo UTC em segundos {\"start\":1797206400,\"end\":1797206900,\"cutoff\":1797207000,\"currency\":\"BRL\",\"service\":\"shop\",\"environment\":\"test\",\"baseline\":\"blue\",\"candidate\":\"green\",\"complete\":{\"orders\":true,\"requests\":true,\"attempts\":true}}",
+  "turns": [
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "find_saved",
+          "args": {
+            "windows": [
+              13,
+              29,
+              60
+            ],
+            "outcome": "recovered"
+          },
+          "data": {
+            "queries": [],
+            "total": 0,
+            "nextOffset": null
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1466,
+      "inputTokens": 1171,
+      "outputTokens": 1585,
+      "elapsedMs": 8569,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 152,
+      "inputTokens": 2783,
+      "outputTokens": 166,
+      "elapsedMs": 2210,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "{\"decision\":\"missing\"}"
+}

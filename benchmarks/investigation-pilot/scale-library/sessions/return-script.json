@@ -1,0 +1,91 @@
+{
+  "question": "No checkout de teste, preciso decidir se abrimos revisão. Se usar uma biblioteca, só execute uma consulta exata. Sem equivalente, devolva {\"decision\":\"missing\"} e pare. Para cada pedido criado em [start,end), busque até cutoff inclusive uma requisição servida na revisão candidata, depois falha em até 13 s, depois outra falha em até 29 s, depois captura em até 61 s. Cada intervalo é desde o evento imediatamente anterior do caminho, estritamente positivo. Pode haver eventos intermediários ou caminhos alternativos. Exija também recuperação integral até o corte, com a primeira falha antes de o acumulado capturado atingir o valor do pedido. Uma captura parcial pode comprovar a sequência. Conte o valor original em centavos uma vez por pedido, mesmo com múltiplos caminhos ou capturas excedentes. Se a cobertura for incompleta ou qualquer pedido no período tiver conflito de revisão ou rota, mesmo fora da sequência, suspenda tudo e retorne apenas {\"decision\":\"unknown\"}. Em caso válido, devolva somente JSON com decision (\"review\" a partir de 95000 centavos, senão \"monitor\"), count, minor (total), routes (objeto com centavos por rota com correspondências), orders (lista de IDs em ordem alfabética). Sem resultados use zero, {} e []. Escopo UTC em segundos {\"start\":1797206400,\"end\":1797206900,\"cutoff\":1797207000,\"currency\":\"BRL\",\"service\":\"shop\",\"environment\":\"test\",\"baseline\":\"blue\",\"candidate\":\"green\",\"complete\":{\"orders\":true,\"requests\":true,\"attempts\":true}}",
+  "turns": [
+    {
+      "tools": "0eac202c1b6fd3abc340aec2308f37e608785c2c7c39d1453a281273621c5fc3",
+      "calls": [
+        {
+          "name": "run_script",
+          "args": {
+            "revision": "candidate",
+            "middle": "failed",
+            "windows": [
+              13,
+              29,
+              61
+            ]
+          },
+          "data": {
+            "rows": [
+              {
+                "ref": "K64",
+                "route": "wallet",
+                "amountMinor": 15006
+              },
+              {
+                "ref": "P11",
+                "route": "wallet",
+                "amountMinor": 12345
+              },
+              {
+                "ref": "F45",
+                "route": "card",
+                "amountMinor": 13007
+              },
+              {
+                "ref": "A40",
+                "route": "card",
+                "amountMinor": 19806
+              },
+              {
+                "ref": "R37",
+                "route": "pix",
+                "amountMinor": 17117
+              },
+              {
+                "ref": "L71",
+                "route": "pix",
+                "amountMinor": 17381
+              }
+            ],
+            "routes": {
+              "wallet": 27351,
+              "card": 32813,
+              "pix": 34498
+            },
+            "minor": 94662,
+            "count": 6
+          }
+        }
+      ]
+    },
+    {
+      "tools": "0eac202c1b6fd3abc340aec2308f37e608785c2c7c39d1453a281273621c5fc3",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 517,
+      "inputTokens": 915,
+      "outputTokens": 637,
+      "elapsedMs": 4155,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 184,
+      "inputTokens": 1693,
+      "outputTokens": 244,
+      "elapsedMs": 1753,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "{\"decision\":\"monitor\",\"count\":6,\"minor\":94662,\"routes\":{\"wallet\":27351,\"card\":32813,\"pix\":34498},\"orders\":[\"A40\",\"F45\",\"K64\",\"L71\",\"P11\",\"R37\"]}"
+}

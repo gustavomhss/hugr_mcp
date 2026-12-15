@@ -6,9 +6,13 @@ export const tasks={
   conflict:{revision:'candidate',middle:'failed',windows:[12,29,61],threshold:69000},
   absent:{revision:'candidate',middle:'pending',windows:[13,29,60],threshold:66400},
 };
+export const stress={
+  cascade:{revision:'candidate',middle:'failed',windows:[14,30,62],threshold:525336},
+  delayed:{revision:'candidate',middle:'pending',windows:[14,30,62],threshold:452752},
+};
 export const snapshot=id=>id==='conflict'?'delta':'coast';
 export function question(id,scope){
-  const {revision,middle,windows:[a,b,c],threshold}=tasks[id];
+  const {revision,middle,windows:[a,b,c],threshold}=tasks[id]??stress[id];
   return 'No checkout de teste, preciso decidir se abrimos revisão. Se usar uma biblioteca, só execute uma consulta exata. Sem equivalente, devolva {"decision":"missing"} e pare. '+
     'Para cada pedido criado em [start,end), busque até cutoff inclusive uma requisição servida na revisão '+(revision==='candidate'?'candidata':'anterior (baseline)')+
     ', depois falha em até '+a+' s, depois '+(middle==='failed'?'outra falha':'uma tentativa pendente')+' em até '+b+' s, depois captura em até '+c+' s. Cada intervalo é desde o evento imediatamente anterior do caminho, estritamente positivo. Pode haver eventos intermediários ou caminhos alternativos. '+

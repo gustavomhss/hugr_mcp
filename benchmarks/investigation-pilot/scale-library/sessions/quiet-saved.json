@@ -1,0 +1,333 @@
+{
+  "question": "No checkout de teste, preciso decidir se abrimos revisão. Se usar uma biblioteca, só execute uma consulta exata. Sem equivalente, devolva {\"decision\":\"missing\"} e pare. Para cada pedido criado em [start,end), busque até cutoff inclusive uma requisição servida na revisão anterior (baseline), depois falha em até 11 s, depois uma tentativa pendente em até 26 s, depois captura em até 59 s. Cada intervalo é desde o evento imediatamente anterior do caminho, estritamente positivo. Pode haver eventos intermediários ou caminhos alternativos. Exija também recuperação integral até o corte, com a primeira falha antes de o acumulado capturado atingir o valor do pedido. Uma captura parcial pode comprovar a sequência. Conte o valor original em centavos uma vez por pedido, mesmo com múltiplos caminhos ou capturas excedentes. Se a cobertura for incompleta ou qualquer pedido no período tiver conflito de revisão ou rota, mesmo fora da sequência, suspenda tudo e retorne apenas {\"decision\":\"unknown\"}. Em caso válido, devolva somente JSON com decision (\"review\" a partir de 17000 centavos, senão \"monitor\"), count, minor (total), routes (objeto com centavos por rota com correspondências), orders (lista de IDs em ordem alfabética). Sem resultados use zero, {} e []. Escopo UTC em segundos {\"start\":1797206400,\"end\":1797206900,\"cutoff\":1797207000,\"currency\":\"BRL\",\"service\":\"shop\",\"environment\":\"test\",\"baseline\":\"blue\",\"candidate\":\"green\",\"complete\":{\"orders\":true,\"requests\":true,\"attempts\":true}}",
+  "turns": [
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "find_saved",
+          "args": {
+            "windows": [
+              11,
+              26,
+              59
+            ],
+            "outcome": "recovered",
+            "column": "route",
+            "source": "stripe/payment_failure_triage"
+          },
+          "data": {
+            "queries": [
+              {
+                "digest": "1833ad8415481599755fe76d4b457e46b5b1aa1c187d4257755ea60008469809",
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "requests",
+                    "revision": "baseline"
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 11
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "pending",
+                    "withinSeconds": 26
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "captured",
+                    "withinSeconds": 59
+                  }
+                ],
+                "outcome": "recovered",
+                "groupBy": "route",
+                "columns": [
+                  "ref",
+                  "route",
+                  "amountMinor",
+                  "trace"
+                ],
+                "view": "rows",
+                "sources": [
+                  {
+                    "source": "stripe/payment_failure_triage"
+                  },
+                  {
+                    "source": "sentry/deploy_regression_report"
+                  }
+                ],
+                "pageSize": 1
+              },
+              {
+                "digest": "1dd20120e0e283f6014731903a663e120c3232a1ec1175268cf8f051178d00b7",
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "requests",
+                    "revision": "baseline"
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 11
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 26
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "captured",
+                    "withinSeconds": 59
+                  }
+                ],
+                "outcome": "recovered",
+                "groupBy": "route",
+                "columns": [
+                  "ref",
+                  "route",
+                  "amountMinor",
+                  "trace"
+                ],
+                "view": "rows",
+                "sources": [
+                  {
+                    "source": "stripe/payment_failure_triage"
+                  },
+                  {
+                    "source": "sentry/deploy_regression_report"
+                  }
+                ],
+                "pageSize": 1
+              },
+              {
+                "digest": "2aa2d61031cb8c3678b3b7cc58a17b0b3caa2c211a6671122a0a76ba41f18cc8",
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "requests",
+                    "revision": "candidate"
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 11
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "pending",
+                    "withinSeconds": 26
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "captured",
+                    "withinSeconds": 59
+                  }
+                ],
+                "outcome": "recovered",
+                "groupBy": "route",
+                "columns": [
+                  "ref",
+                  "route",
+                  "amountMinor",
+                  "trace"
+                ],
+                "view": "rows",
+                "sources": [
+                  {
+                    "source": "stripe/payment_failure_triage"
+                  },
+                  {
+                    "source": "sentry/deploy_regression_report"
+                  }
+                ],
+                "pageSize": 1
+              },
+              {
+                "digest": "48106242cd2e04fe15a14a2d05c63161ddd78acf4df2495940d39f88cfa37a1c",
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "requests",
+                    "revision": "candidate"
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 11
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 26
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "captured",
+                    "withinSeconds": 59
+                  }
+                ],
+                "outcome": "recovered",
+                "groupBy": "route",
+                "columns": [
+                  "ref",
+                  "route",
+                  "amountMinor",
+                  "trace"
+                ],
+                "view": "rows",
+                "sources": [
+                  {
+                    "source": "stripe/payment_failure_triage"
+                  },
+                  {
+                    "source": "sentry/deploy_regression_report"
+                  }
+                ],
+                "pageSize": 1
+              }
+            ],
+            "total": 4,
+            "nextOffset": null
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "run_saved",
+          "args": {
+            "digest": "1833ad8415481599755fe76d4b457e46b5b1aa1c187d4257755ea60008469809"
+          },
+          "data": {
+            "summary": {
+              "status": "observed",
+              "scope": {
+                "service": "shop",
+                "environment": "test",
+                "start": 1797206400,
+                "end": 1797206900,
+                "cutoff": 1797207000,
+                "baseline": "blue",
+                "candidate": "green"
+              },
+              "currency": "BRL",
+              "coverage": {
+                "declared": {
+                  "orders": true,
+                  "attempts": true,
+                  "requests": true
+                },
+                "financialComplete": true,
+                "linkComplete": true
+              },
+              "counters": {
+                "duplicateRefs": 0,
+                "conflictingRefs": 0,
+                "duplicateOrders": 0,
+                "outsideOrders": 1,
+                "afterCutoffAttempts": 0,
+                "afterCutoffRequests": 0,
+                "orphanAttempts": 0,
+                "orphanRequests": 0,
+                "beforeOrderAttempts": 0,
+                "beforeOrderRequests": 0,
+                "currencyMismatches": 0,
+                "unknownRevision": 0,
+                "mixedRevision": 0,
+                "mixedRoute": 0,
+                "otherRevision": 0,
+                "unlinked": 0,
+                "lateRevisionLink": 0,
+                "issuerUnknown": 17,
+                "recoveryAmbiguous": 0,
+                "overcaptured": 2,
+                "pendingAfterFullCapture": 8,
+                "financialUnknown": 0
+              },
+              "gaps": [],
+              "observedOrders": 17,
+              "matchedOrders": 0,
+              "orderValueMinor": 0,
+              "match": {
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "requests",
+                    "revision": "baseline"
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 11
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "pending",
+                    "withinSeconds": 26
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "captured",
+                    "withinSeconds": 59
+                  }
+                ],
+                "outcome": "recovered",
+                "groupBy": "route"
+              },
+              "groups": [],
+              "omittedGroups": 0,
+              "limits": "One order per match. Steps require increasing UTC seconds. Same-second events cannot establish sequence. Original order value does not measure loss or causation."
+            },
+            "pages": [],
+            "remaining": {}
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 912,
+      "inputTokens": 1173,
+      "outputTokens": 1108,
+      "elapsedMs": 6703,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 71,
+      "inputTokens": 2846,
+      "outputTokens": 194,
+      "elapsedMs": 1442,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 193,
+      "inputTokens": 3402,
+      "outputTokens": 221,
+      "elapsedMs": 1636,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "{\"decision\":\"monitor\",\"count\":0,\"minor\":0,\"routes\":{},\"orders\":[]}"
+}

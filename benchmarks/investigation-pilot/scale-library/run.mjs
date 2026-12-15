@@ -3,17 +3,18 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {conversation} from '../autonomous/run.mjs';
 import {museRequest} from '../authoring-trial.mjs';
 import {controls} from './control.mjs';
-import {tasks} from './cases.mjs';
+import {tasks,stress} from './cases.mjs';
 import {session,prompt} from './session.mjs';
 
-await controls();
+const dense=process.argv[3]==='--dense';
+await controls(dense);
 console.log('controls passed');
 if(process.argv[2]){
   const dir=process.argv[2];
   mkdirSync(dir);
-  const arms=['saved','official','script'];
+  const arms=dense?['wide','official','script','saved']:['saved','official','script'];
   let last=0;
-  for(const id of Object.keys(tasks)){
+  for(const id of Object.keys(dense?stress:tasks)){
     for(const arm of id==='absent'?['saved']:arms){
       const {request,usage}=museRequest(arm!=='official',8192);
       const write=r=>writeFileSync(dir+'/'+id+'-'+arm+'.json',JSON.stringify(r,null,2)+'\n');

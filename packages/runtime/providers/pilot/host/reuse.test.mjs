@@ -75,3 +75,52 @@ test('operator constraints and independently stated intent still lock a failed f
     }finally{w.close();}
   }
 });
+
+const store=JSON.parse(read('../../../examples/pilot/shop.json'));
+const eventPlan=name=>parseDeclaration(read('../planner/examples/'+name+'.yaml'));
+
+test('event cards support exact ordered gaps and summaries without exposing snapshot rows',async()=>{
+  const {bindPilot}=await import('./index.mjs');
+  const author=bindPilot(store);
+  const failed=author.save(eventPlan('failed-after-release'));
+  const recovered=author.save({...eventPlan('recovered-after-retry'),output:{view:'summary'}});
+  const w=savedWorkspace({host:store,reads:0},[failed,recovered]);
+  try{
+    assert.equal((await call(w,'find_saved',{windows:[120,30]})).total,0);
+    assert.equal((await call(w,'find_saved',{windows:[30,119]})).total,0);
+    assert.equal((await call(w,'find_saved',{windows:[30],outcome:'recovered'})).total,0);
+    const listing=await call(w,'find_saved',{windows:[30,120],outcome:'recovered'});
+    assert.deepEqual(listing.queries.map(q=>q.digest),[recovered.digest]);
+    assert.equal(listing.queries[0].view,'summary');
+    assert.doesNotMatch(JSON.stringify(listing),/amountMinor|checkout|evidence|green/);
+    assert.equal((await call(w,'run_saved',{digest:failed.digest})).error,'find_first');
+    assert.ok((await call(w,'run_saved',{digest:recovered.digest,inputs:{}})).error);
+    const r=await call(w,'run_saved',{digest:recovered.digest});
+    assert.equal(r.summary.status,'observed');
+    assert.deepEqual(r.pages,[]);
+    assert.deepEqual(r.remaining,{});
+    assert.equal(w.selected,recovered.digest);
+  }finally{w.close();}
+});
+
+test('event workspace rejects changed pins, mixed libraries, missing bindings and changed output before execution',async()=>{
+  const {bindPilot}=await import('./index.mjs');
+  const author=bindPilot(store);
+  const first=author.save(eventPlan('failed-after-release'));
+  const second=author.save(eventPlan('recovered-after-retry'));
+  const changed=structuredClone(first);
+  changed.intent.sequence[1].withinSeconds++;
+  assert.throws(()=>savedWorkspace({host:store},[changed]));
+  assert.throws(()=>savedWorkspace({host:store},[first,plan()]));
+  for(const config of [{host:{...store,selected:store.selected.slice(1)}},
+    {host:store,expectedOutput:{view:'summary'}},{host:store,expectedComparisons:run(plan()).expect}]){
+    const w=savedWorkspace(config,[first,second]);
+    try{
+      await call(w,'find_saved');
+      const failure=await call(w,'run_saved',{digest:first.digest});
+      assert.equal(failure.terminal,true);
+      assert.equal(w.selected,undefined);
+      assert.deepEqual(await call(w,'run_saved',{digest:second.digest}),failure);
+    }finally{w.close();}
+  }
+});

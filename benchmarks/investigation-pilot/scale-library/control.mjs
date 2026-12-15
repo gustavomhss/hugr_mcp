@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import {plans,records,session,saved,data} from './session.mjs';
-import {tasks} from './cases.mjs';
+import {tasks,stress} from './cases.mjs';
 import {oracle} from './oracle.mjs';
 import {script} from './script.mjs';
 
-export async function controls(){
+export async function controls(dense=false){
   assert.equal(records.length,2);
   assert.equal(new Set(plans.map(p=>p.digest)).size,192);
-  for(const [id,spec] of Object.entries(tasks)){
+  for(const [id,spec] of Object.entries(dense?stress:tasks)){
     const {evidence}=data(id);
     const expected=oracle(evidence,spec);
     const js=script(evidence,spec);
@@ -17,11 +17,11 @@ export async function controls(){
       assert.deepEqual(js.routes,expected.routes);
       assert.deepEqual(js.rows.map(r=>r.ref).sort(),expected.orders);
     }
-    await session('saved',id,async({call})=>{
+    for(const arm of dense?['wide','saved']:['saved'])await session(arm,id,async({call})=>{
       const r=await call('find_saved',{windows:spec.windows});
       if(id==='absent'){assert.deepEqual(r,{queries:[],total:0,nextOffset:null});return;}
       assert.equal(r.total,4);
-      const {digest}=saved(spec);
+      const {digest}=saved(spec,arm==='wide'?25:1);
       assert.ok(r.queries.some(q=>q.digest===digest));
       let report=await call('run_saved',{digest});
       assert.ok(report.summary,JSON.stringify(report));
