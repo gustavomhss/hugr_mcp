@@ -20,7 +20,10 @@ const {tests,entries}=suite(selected)
 const prefix=arm[1]==='1'?'a':'b'
 const tag=stage+arm
 const path=name=>join(root,name)
-const sources=JSON.parse(readFileSync(path('index.json'))).filter(s=>s.contract===selected.id)
+// Keep the other-version controls. The staged index concatenates both domains.
+const all=JSON.parse(readFileSync(path('index.json')))
+const boundary=suite(alpha).entries.length
+const sources=selected===alpha?all.slice(0,boundary):all.slice(boundary)
 assert.equal(entries.length,sources.length)
 for(const [i,e] of entries.entries()){
   const {locator,...meta}=sources[i]
