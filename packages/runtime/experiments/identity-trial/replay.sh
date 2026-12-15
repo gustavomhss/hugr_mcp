@@ -2,6 +2,8 @@
 set -eu
 node --input-type=module -e "import {verify} from './verify.mjs';verify()"
 (cd ../open-contract/v2 && sh sdk-test.sh)
+node check-original.mjs
+sh check.sh --repair
 old="$(mktemp -d /tmp/idreg.XXXXXXXX)"
 node ../open-trial/stage.mjs "$old"
 for a in h1 h2; do

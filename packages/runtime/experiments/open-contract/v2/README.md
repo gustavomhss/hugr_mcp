@@ -49,3 +49,12 @@ separately. This preview does not change the production server or enable
 arbitrary remote code. Historical v1 files remain for exact replay.
 
 See the [regression and independent comparison](../../identity-trial/README.md).
+
+## Annotate decoder results
+
+When a decoder builds a literal union such as `'LIVE' | 'VOID'`, TypeScript
+can widen a returned object property to string. Keep the schema as the
+source of truth. An explicit return type such as
+`(raw: unknown): z.input<typeof contract.sources.changes.row> => ...`
+checks the mapping without a type assertion. The [repair example](../../identity-trial/repair.mjs)
+applies this to two independent submissions.
