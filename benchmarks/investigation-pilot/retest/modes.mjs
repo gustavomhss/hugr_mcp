@@ -3,7 +3,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
-import {discovery} from '../../../packages/runtime/providers/pilot/host/discovery.mjs';
+import {discovery} from './legacy.mjs';
 import {conversation} from '../autonomous/run.mjs';
 import {guides,withTools} from '../autonomous/session.mjs';
 import {museRequest} from '../authoring-trial.mjs';

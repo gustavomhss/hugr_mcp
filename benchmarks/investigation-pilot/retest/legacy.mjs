@@ -1,0 +1,148 @@
+// Only for replay of receipts at 01b5031 before optional-field preflight.
+// Opt-in authoring tools for one local pilot session. Only public catalog
+// metadata crosses the discovery boundary. No prompt or ranking input.
+import {createRequire} from 'node:module';
+const {z}=createRequire(new URL('../../../packages/runtime/package.json',import.meta.url))('zod');
+import {isDeepStrictEqual as same} from 'node:util';
+import {pagedSession} from '../../../packages/runtime/providers/pilot/host/pagination.mjs';
+import {authoringSelection,preparePilot} from '../../../packages/runtime/providers/pilot/host/registry.mjs';
+import {authoringSchema} from '../../../packages/runtime/providers/pilot/host/authoring.mjs';
+import {parseDeclaration} from '../../../packages/runtime/providers/pilot/host/declaration.mjs';
+import {catalogEntry} from '../../../packages/runtime/providers/pilot/catalog/diagnostics.mjs';
+import {portable} from '../../../packages/runtime/providers/pilot/catalog/portable.mjs';
+import {relation} from '../../../packages/runtime/providers/pilot/catalog/relations.mjs';
+import {compilerIssue} from '../../../packages/runtime/providers/pilot/planner/diagnostics.mjs';
+
+function registry() {
+  const tools=new Map();
+  const add=(name,description,shape,run)=>{
+    const input=z.strictObject(shape);
+    const {$schema,...inputSchema}=z.toJSONSchema(input,{io:'input'});
+    tools.set(name,{descriptor:{name,description,inputSchema},async invoke(args){
+      let data;
+      try { data=run(input.parse(args)); }
+      catch(error) { data=compilerIssue(error)??{error:'invalid_or_unavailable'}; }
+      return {content:[{type:'text',text:JSON.stringify(data)}],structuredContent:data};
+    }});
+  };
+  return {tools,add};
+}
+
+// Operator opt-in. Publish only contract flags, never connection settings,
+// filenames, balances or values inferred from the question or result.
+function declaredModes(config,sources) {
+  if(config.publishDataModes!==true) return {};
+  const {host}=config;
+  const result={};
+  for(const id of sources) {
+    const profile=portable.get(id)?.profile;
+    if(profile) {
+      const synthetic=host.measurements?.[profile]?.synthetic;
+      if(typeof synthetic==='boolean') result[id]={synthetic};
+    } else {
+      const live=host.sources?.find(s=>s.id===id)?.options?.live;
+      if(typeof live==='boolean'&&catalogEntry(id).fields.live==='boolean') result[id]={live};
+    }
+  }
+  return result;
+}
+
+export function discovery(scopes,guides=new Map()) {
+  const {tools,add}=registry(),scope=z.string().min(1).max(64);
+  let accepted;
+  add('list_scopes','List authorized datasets, event streams and diagnostic sources. No provider reads.',{},()=>({
+    scopes:[...scopes].map(([scope,config])=>{
+      const {entity,streams,sources}=authoringSelection(config.host);
+      if(sources) {
+        const modes=declaredModes(config,sources);
+        return {scope,sources,...Object.keys(modes).length?{modes}:{}};
+      }
+      const {capabilities,total}=relation(entity,streams);
+      return {scope,entity,streams,capabilities,total};
+    }),
+  }));
+  add('catalog','Browse all public source IDs or inspect selected IDs for field paths, types, values and semantics. Local bindings stay private.',
+    {sources:z.array(z.string().min(1).max(128)).min(1).max(6).optional()},
+    ({sources})=>sources?{entries:sources.map(id=>catalogEntry(id))}:catalogEntry());
+  add('query_schema','Read the declaration grammar for a scope and operation. Correlate ordered events or compose diagnostic tables. Host-bound arguments can be omitted.',
+    {scope,operation:z.enum(['compose','correlate'])},({scope,operation})=>({
+      schema:authoringSchema(scopes.get(scope).host,operation),
+    }));
+  if(guides.size) add('read_skill','Read an optional public usage guide.',
+    {name:z.enum([...guides.keys()])},({name})=>({guide:guides.get(name)}));
+  const declaration=z.record(z.string(),z.unknown());
+  const digest=z.string().regex(/^[a-f0-9]{64}$/);
+  let closed=false,local=false,binding;
+
+  // A repair can edit projection, filters, inputs or timing. It cannot change
+  // the selected population, drop prerequisites or bypass a live-data guard.
+  function compatible(before,after) {
+    if(before.operation!==after.operation) return false;
+    if(before.operation==='correlate') return before.by===after.by&&same(before.use,after.use);
+    return before.from.length===after.from.length&&before.from.every(step=>{
+      const next=after.from.find(s=>s.as===step.as);
+      if(!next||next.source!==step.source||!same(step.args,next.args)) return false;
+      const keep=(key,rule)=>next[key]?.some(candidate=>same(candidate,rule));
+      return (step.require??[]).every(rule=>keep('require',rule))&&
+        (step.where??[]).filter(rule=>['synthetic','live','currency'].includes(rule.field))
+          .every(rule=>keep('where',rule));
+    });
+  }
+
+  function pin(scope,raw) {
+    if(closed) return {error:'session_closed'};
+    const config=scopes.get(scope);
+    if(!config||(accepted&&binding!==config)) return {error:'unavailable_scope'};
+    const spec=parseDeclaration(JSON.stringify(raw));
+    if(!['compose','correlate'].includes(spec.operation)||['plan','intent','capabilities','digest','contracts'].some(k=>Object.hasOwn(spec,k)))
+      return {error:'declaration_required'};
+    const {host,reads,deps}=config;
+    const planned=preparePilot(host,spec,reads,deps);
+    if(!planned.plan.ready) return {error:'unavailable_plan'};
+    const saved=planned.save();
+    if(config.publishDataModes===true&&spec.operation==='compose') {
+      const modes=declaredModes(config,saved.intent.from.map(s=>s.source));
+      for(const {as,source,require=[],where=[]} of saved.intent.from) {
+        for(const {field,value} of [...require,...where]) {
+          const known=modes[source]?.[field];
+          if(typeof known==='boolean'&&typeof value==='boolean'&&value!==known)
+            return {error:'unavailable_data_mode',as,field,available:known,
+              hint:'This scope cannot supply the requested mode. If that mode is mandatory, stop.'};
+        }
+      }
+    }
+    const previous=accepted?.saved;
+    if(previous) {
+      if(saved.digest===previous.digest) return {error:'unchanged_query',digest:saved.digest};
+      if(!compatible(previous.intent,saved.intent)) return {error:'revision_changes_scope_or_guard',
+        hint:'Keep the original sources, aliases, arguments and prerequisites. A different scope requires a new session.'};
+    }
+    const prepared=preparePilot(host,saved,reads,deps);
+    if(!prepared.plan.ready) return {error:'unavailable_plan'};
+    // Each execution session owns its read budget. Reopening an online plan
+    // could silently allocate a fresh allowance.
+    const offline=(prepared.plan.maxProviderReads??prepared.plan.providerReads)===0;
+    if(previous&&!offline) return {error:'revision_requires_local_plan'};
+
+    // Compile and bind fully before invalidating old cursors and report IDs.
+    const session=pagedSession(prepared.open(),saved,{completion:false});
+    accepted?.session.close();
+    accepted={scope,saved,session};
+    binding=config;
+    local=offline;
+    return {saved:true,digest:saved.digest,...previous?{previousDigest:previous.digest}:{}};
+  }
+
+  add('save_query','Compile the first declaration. Returns its digest and exposes execution tools. Use revise_query for a local correction.',
+    {scope,declaration},({scope,declaration})=>accepted?
+      {error:'already_saved',digest:accepted.saved.digest,hint:'Use revise_query with the current digest and a corrected declaration.'}:
+      pin(scope,declaration));
+  add('revise_query','Replace a local query using its current digest and a complete corrected declaration. Keep sources and prerequisites. On success run the new summary before paging. Failure preserves the previous plan.',
+    {digest,declaration},({digest,declaration})=>{
+      if(!accepted) return {error:'save_required'};
+      if(accepted.saved.digest!==digest) return {error:'stale_digest',hint:'Use the digest returned by the latest successful save or revision.'};
+      if(!local) return {error:'revision_requires_local_plan',hint:'A provider read budget cannot be reset. Start a new authorized session.'};
+      return pin(accepted.scope,declaration);
+    });
+  return {tools,get accepted(){return accepted;},close(){closed=true;accepted?.session.close();}};
+}

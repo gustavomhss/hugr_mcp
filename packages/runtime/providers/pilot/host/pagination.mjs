@@ -19,24 +19,40 @@ function blocked(data,saved) {
     ...checks.length?{checkRequirements:checks}:{}};
 }
 
-export function pagedSession(session,saved) {
+// Completion covers one report. The client still checks that its declaration
+// answered the question and can run another requested input or revision.
+const finish=' Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.';
+const advice=' Continue while pages remain. At the end, answer within scope or abstain on gaps.';
+
+function completionGuide(guide,covered) {
+  if(guide.action!=='stop') return {...guide,completion:'continue'};
+  if(!covered) return {...guide,completion:'abstain',hint:guide.reason==='inconclusive'?
+    guide.hint:'Incomplete evidence. Report the gap and withhold a decision.'};
+  const scope=guide.reason==='no_matches'?'Zero matches for this query.':'Report complete.';
+  return {...guide,completion:'answer',hint:scope+finish};
+}
+
+export function pagedSession(session,saved,{completion=true}={}) {
   const tools=new Map(session.tools);
-  if(!tools.has(pageName)) return session;
-  const dynamic=!!tools.get(pageName).descriptor.inputSchema.properties.reportId;
+  const paged=tools.has(pageName);
+  if(!paged&&(!completion||!tools.has(summaryName))) return session;
+  const dynamic=!!tools.get(pageName)?.descriptor.inputSchema.properties.reportId;
   const reference=dynamic?' Include the current summary’s reportId on every page.':'';
   const begin=first+reference;
   let guidance,reportId,cursor,busy=false,closed=false;
+  let covered,expected,read;
   const close=()=>{
     closed=true;
     session.close();
     guidance=reportId=cursor=undefined;
   };
-  for(const name of [summaryName,pageName]) {
+  for(const name of paged?[summaryName,pageName]:[summaryName]) {
     const tool=tools.get(name);
     const page=name===pageName;
-    const description=tool.descriptor.description+' '+(page?
+    const description=!paged?tool.descriptor.description+' This summary is the final report. Answer within scope or abstain on gaps.':
+      tool.descriptor.description+' '+(page?
       'Call smart_query_saved before reading pages. '+begin+' '+later:
-      'Run this first. Use smart_query_page for matches. '+begin)+' '+terminal;
+      'Run this first. Use smart_query_page for matches. '+begin)+' '+terminal+(completion?advice:'');
     tools.set(name,{...tool,descriptor:{...tool.descriptor,description},async invoke(args,signal){
       if(closed) return fail('session_closed','Use the active query session.');
       if(busy) return fail('busy','Wait for the previous call to finish.');
@@ -55,16 +71,27 @@ export function pagedSession(session,saved) {
         const data=reply.structuredContent.findings;
         if(page) {
           cursor=data.next;
+          if(completion) {
+            read+=data.returned;
+            covered&&=data.complete===true&&data.returned===data.rows.length&&
+              data.total===expected&&(cursor!==null?read<expected:read===expected);
+          }
           guidance=cursor===null?{action:'stop',reason:'end_of_report',hint:'All pages were read. Stop paging.'}:
             {action:'next',hint:later+reference};
         } else if(!guidance||data.reportId!==reportId) {
           reportId=data.reportId;
           cursor=undefined;
           const count=Object.entries(data).find(([key])=>key.startsWith('matched'))?.[1];
+          if(completion) {
+            expected=count;
+            read=0;
+            covered=['observed','evaluated'].includes(data.status)&&!data.gaps?.length;
+          }
           guidance=data.status==='inconclusive'?blocked(data,saved):
             count===0?{action:'stop',reason:'no_matches',hint:'No matches. Stop paging.'}:
-            {action:'first',hint:begin};
+            !paged?{action:'stop',reason:'summary_only'}:{action:'first',hint:begin};
         }
+        if(completion) guidance=completionGuide(guidance,covered);
         return {...reply,_meta:{...reply._meta,'hugr/pagination':structuredClone(guidance)}};
       } finally {busy=false;}
     }});

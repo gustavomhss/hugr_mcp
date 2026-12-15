@@ -2,6 +2,8 @@
 // metadata crosses the discovery boundary. No prompt or ranking input.
 import {z} from 'zod';
 import {isDeepStrictEqual as same} from 'node:util';
+import {checkConstraints} from './constraints.mjs';
+import {describeAvailability,checkAvailability} from './availability.mjs';
 import {pagedSession} from './pagination.mjs';
 import {authoringSelection,preparePilot} from './registry.mjs';
 import {authoringSchema} from './authoring.mjs';
@@ -59,9 +61,16 @@ export function discovery(scopes,guides=new Map()) {
       return {scope,entity,streams,capabilities,total};
     }),
   }));
-  add('catalog','Browse all public source IDs or inspect selected IDs for field paths, types, values and semantics. Local bindings stay private.',
-    {sources:z.array(z.string().min(1).max(128)).min(1).max(6).optional()},
-    ({sources})=>sources?{entries:sources.map(id=>catalogEntry(id))}:catalogEntry());
+  // A catalog request without a scope must not mix different workspaces.
+  const sole=scopes.size===1?scopes.values().next().value:undefined;
+  const entry=(config,id)=>({...catalogEntry(id),...describeAvailability(config,id)});
+  add('catalog','Browse all public source IDs or inspect selected IDs for field paths, types, values and semantics. Optional fields may be absent. Never require unavailable fields unless mandatory, then report the gap. Supply scope for availability in multiple workspaces.',
+    {scope:scope.optional(),sources:z.array(z.string().min(1).max(128)).min(1).max(6).optional()},
+    ({scope,sources})=>{
+      const config=scope?scopes.get(scope):sole;
+      if(scope&&!config) return {error:'unavailable_scope'};
+      return sources?{entries:sources.map(id=>entry(config,id))}:catalogEntry();
+    });
   add('query_schema','Read the declaration grammar for a scope and operation. Correlate ordered events or compose diagnostic tables. Host-bound arguments can be omitted.',
     {scope,operation:z.enum(['compose','correlate'])},({scope,operation})=>({
       schema:authoringSchema(scopes.get(scope).host,operation),
@@ -109,6 +118,8 @@ export function discovery(scopes,guides=new Map()) {
         }
       }
     }
+    const issue=checkConstraints(config,saved.intent)??checkAvailability(config,saved.intent);
+    if(issue) return issue;
     const previous=accepted?.saved;
     if(previous) {
       if(saved.digest===previous.digest) return {error:'unchanged_query',digest:saved.digest};
@@ -147,7 +158,7 @@ export function discovery(scopes,guides=new Map()) {
 
 // One trusted, local collection of saved compositions. Never accept a path,
 // provider preference or plan from the caller. Revalidate on open, before I/O.
-export function savedLibrary({host,reads,deps},plans) {
+export function savedLibrary({host,reads,deps},plans,{completion=true}={}) {
   const {tools,add}=registry();
   const available=new Map();
   for(const plan of plans) {
@@ -185,7 +196,7 @@ export function savedLibrary({host,reads,deps},plans) {
           if(!blocked.issues.length) blocked.issues.push({reason:'read_budget_required'});
           return structuredClone(blocked);
         }
-        accepted={saved,session:pagedSession(prepared.open(),saved)};
+        accepted={saved,session:pagedSession(prepared.open(),saved,{completion})};
         blocked=undefined;
         return {opened:true,digest};
       } catch {

@@ -1,7 +1,8 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
-import {discovery,savedLibrary} from '../../../packages/runtime/providers/pilot/host/discovery.mjs';
+import {discovery} from './legacy.mjs';
+import {savedLibrary} from '../../../packages/runtime/providers/pilot/host/discovery.mjs';
 import {museRequest} from '../authoring-trial.mjs';
 import {conversation} from '../autonomous/run.mjs';
 import {guides,withTools} from '../autonomous/session.mjs';
@@ -10,7 +11,7 @@ import {questions} from './questions.mjs';
 
 export function session(mode,plans,fn) {
   const f=pool(['shift','tie','partial'].includes(mode)?mode:'base');
-  const host=mode==='author'?discovery(new Map([['workspace',f]]),guides):savedLibrary(f,plans);
+  const host=mode==='author'?discovery(new Map([['workspace',f]]),guides):savedLibrary(f,plans,{completion:false});
   return withTools(host,fn,{current:true});
 }
 
