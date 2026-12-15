@@ -1,0 +1,69 @@
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {setTimeout as delay} from 'node:timers/promises';
+import {pathToFileURL} from 'node:url';
+import {museRequest} from '../authoring-trial.mjs';
+import {stories,stages,change} from './world.mjs';
+import {authorPrompt,decisionPrompt} from './contract.mjs';
+import {artifact,execute,issue} from './engine.mjs';
+import {hash} from '../blind/session.mjs';
+
+const arms=['hugr','js'];
+export function repair(prompt,last){
+  return prompt+'\nA tentativa abaixo foi rejeitada. Corrija uma vez e responda com o artefato inteiro.\n'+last.text+'\nErro: '+last.error;
+}
+export async function phase(arm,id,i,prior,ask){
+  const r={arm,id,stage:stages[i],prior:prior?.digest??null,attempts:[]};
+  let current=prior,result;
+  if(change(i)){
+    const prompt=authorPrompt(arm,id,i,prior?.text);
+    for(let n=0;n<2;n++){
+      const attempt=await ask(n?repair(prompt,r.attempts[0]):prompt);
+      r.attempts.push(attempt);
+      try{
+        if(attempt.usage.finish!=='stop')throw Error('incomplete_generation');
+        const text=artifact(arm,attempt.text);
+        result=await execute(arm,id,i,'visible',text);
+        current={text,digest:result.digest,...result.saved?{pin:result.saved}:{}};
+        break;
+      }catch(e){attempt.error=issue(e);}
+    }
+  }else if(prior){
+    try{result=await execute(arm,id,i,'visible',prior.text,prior.pin);}
+    catch(e){r.error=issue(e);}
+  }else r.error='no_previous_artifact';
+  if(result){
+    if(result.digest!==current.digest)throw Error('changed_on_reuse');
+    const {saved,...evidence}=result;
+    r.result=evidence;
+    r.answer=await ask(decisionPrompt(id,i,evidence.output));
+  }
+  return {r,current};
+}
+
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+  const dir=process.argv[2];
+  mkdirSync(dir);
+  const previous=new Map();
+  let last=0;
+  for(const [i,stage] of stages.entries())for(const [j,id] of stories.entries()){
+    for(const arm of (i+j)%2?arms.toReversed():arms){
+      const key=arm+'-'+id;
+      const path=dir+'/'+key+'-'+stage+'.json';
+      const calls=[];
+      const ask=async prompt=>{
+        const {request,usage}=museRequest(false,8192);
+        await delay(Math.max(0,3200-(Date.now()-last)));
+        last=Date.now();
+        const reply=await request([{role:'user',content:prompt}],[]);
+        const turn={promptHash:hash(prompt),text:reply.message.content,usage:usage[0]};
+        calls.push(turn);
+        writeFileSync(path,JSON.stringify({inProgress:calls},null,2)+'\n');
+        return turn;
+      };
+      const {current,r}=await phase(arm,id,i,previous.get(key),ask);
+      previous.set(key,current);
+      writeFileSync(path,JSON.stringify(r,null,2)+'\n');
+      console.log(arm,id,stage,r.attempts.length,r.result?.output.status??r.error??'invalid');
+    }
+  }
+}

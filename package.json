@@ -36,6 +36,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.1",
+    "quickjs-emscripten": "0.31.0",
     "typescript": "5.9.3",
     "vitest": "4.1.9"
   }
