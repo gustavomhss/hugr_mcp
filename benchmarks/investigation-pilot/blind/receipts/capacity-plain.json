@@ -1,0 +1,114 @@
+{
+  "id": "capacity",
+  "arm": "plain",
+  "preparation": {
+    "trials": [
+      {
+        "promptHash": "2a602973fce87af1cf6967b97c3f6b276bd6135b2a72d7057735399f7951811e",
+        "finish": "stop",
+        "text": "{\"operation\":\"compose\",\"inputs\":{\"growthFloor\":{\"type\":\"integer\",\"min\":0,\"max\":10000,\"description\":\"Strict gross charge growth floor in integer cents; flag only growth above this amount\"}},\"from\":[{\"as\":\"cost\",\"source\":\"supabase/fleet_cost_audit\",\"where\":[{\"field\":\"projects[].deltaMinor\",\"op\":\"gt\",\"value\":{\"input\":\"growthFloor\"}},{\"field\":\"projects[].overMinor\",\"op\":\"gt\",\"value\":0},{\"field\":\"projects[].budgetMinor\",\"op\":\"gt\",\"value\":0}],\"require\":[{\"field\":\"decision\",\"op\":\"eq\",\"value\":\"compared\"},{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"USD\"},{\"field\":\"duplicateLines\",\"op\":\"eq\",\"value\":0}],\"on\":[\"projects[].project\"]},{\"as\":\"cat\",\"source\":\"supabase/fleet_cost_audit\",\"where\":[{\"field\":\"categories[].category\",\"op\":\"eq\",\"value\":\"compute\"},{\"field\":\"categories[].deltaMinor\",\"op\":\"lt\",\"value\":0}],\"require\":[{\"field\":\"decision\",\"op\":\"eq\",\"value\":\"compared\"},{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"USD\"},{\"field\":\"duplicateLines\",\"op\":\"eq\",\"value\":0}],\"on\":[\"categories[].project\"]},{\"as\":\"issues\",\"source\":\"sentry/pre_deploy_baseline_snapshot\",\"where\":[{\"field\":\"projects[].comparison\",\"op\":\"eq\",\"value\":\"above\"},{\"field\":\"projects[].basis\",\"op\":\"eq\",\"value\":\"exact\"},{\"field\":\"projects[].count\",\"op\":\"gt\",\"value\":0}],\"require\":[{\"field\":\"excludedProjects\",\"op\":\"eq\",\"value\":0},{\"field\":\"exactTotal\",\"op\":\"gt\",\"value\":0}],\"on\":[\"projects[].project\"]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":100000},\"select\":{\"project\":\"cost.projects[].project\",\"totalChargeChange\":\"cost.projects[].deltaMinor\",\"amountOverBudget\":\"cost.projects[].overMinor\",\"category\":\"cat.categories[].category\",\"categoryChargeChange\":\"cat.categories[].deltaMinor\",\"unresolvedIssues\":\"issues.projects[].count\"},\"limit\":100}"
+      }
+    ],
+    "digest": "31b77f328a18e7c7813acec0a8c8caf82e8d5eb5c91398d87da8d8e5ca1e1a38",
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 2653,
+        "inputTokens": 1713,
+        "outputTokens": 3153,
+        "elapsedMs": 15870,
+        "finish": "stop"
+      }
+    ]
+  },
+  "execution": {
+    "promptHash": "faeb5147b8a050ac483f68620eaf18fbd9d96eb3d5d097f6a6c244784afb9b1d",
+    "calls": [
+      {
+        "name": "smart_query_saved",
+        "args": {
+          "growthFloor": 500
+        }
+      },
+      {
+        "name": "smart_query_page",
+        "bound": true
+      }
+    ],
+    "error": "unexpected_page",
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 137,
+        "inputTokens": 1017,
+        "outputTokens": 226,
+        "elapsedMs": 1884,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 39,
+        "inputTokens": 1736,
+        "outputTokens": 139,
+        "elapsedMs": 1594,
+        "finish": "stop"
+      }
+    ]
+  },
+  "score": {
+    "exact": false,
+    "evidence": false,
+    "replays": [
+      {
+        "variant": "base",
+        "pass": false,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "shift",
+        "pass": false,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "raise",
+        "pass": false,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "quiet",
+        "pass": false,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "gap",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "budget",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "currency",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      }
+    ],
+    "pass": false
+  },
+  "pass": false
+}

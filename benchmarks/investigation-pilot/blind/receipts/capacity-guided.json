@@ -1,0 +1,115 @@
+{
+  "id": "capacity",
+  "arm": "guided",
+  "preparation": {
+    "trials": [
+      {
+        "promptHash": "cbd8351688bfb57d8037352ca4762c7f0e112327246dc4b34d0f9fe83a332232",
+        "finish": "stop",
+        "text": "{\"operation\":\"compose\",\"inputs\":{\"growthFloor\":{\"type\":\"integer\",\"min\":0,\"max\":10000,\"description\":\"Strictly greater gross charge growth threshold in integer cents; set to 500 today\"}},\"from\":[{\"as\":\"supaProjects\",\"source\":\"supabase/fleet_cost_audit\",\"where\":[{\"field\":\"projects[].deltaMinor\",\"op\":\"gt\",\"value\":{\"input\":\"growthFloor\"}},{\"field\":\"projects[].overMinor\",\"op\":\"gt\",\"value\":0},{\"field\":\"projects[].budgetMinor\",\"op\":\"gt\",\"value\":0}],\"require\":[{\"field\":\"decision\",\"op\":\"eq\",\"value\":\"compared\"},{\"field\":\"currency\",\"op\":\"eq\",\"value\":\"USD\"},{\"field\":\"duplicateLines\",\"op\":\"eq\",\"value\":0},{\"field\":\"unassignedBeforeMinor\",\"op\":\"eq\",\"value\":0},{\"field\":\"unassignedAfterMinor\",\"op\":\"eq\",\"value\":0},{\"field\":\"reconciliation.totalDeltaMinor\",\"op\":\"eq\",\"value\":0},{\"field\":\"reconciliation.assignedDeltaMinor\",\"op\":\"eq\",\"value\":0},{\"field\":\"reconciliation.unassignedDeltaMinor\",\"op\":\"eq\",\"value\":0}],\"on\":[\"projects[].project\"]},{\"as\":\"supaCategories\",\"source\":\"supabase/fleet_cost_audit\",\"where\":[{\"field\":\"categories[].category\",\"op\":\"eq\",\"value\":\"compute\"},{\"field\":\"categories[].deltaMinor\",\"op\":\"lt\",\"value\":0}],\"on\":[\"categories[].project\"]},{\"as\":\"sentryProjects\",\"source\":\"sentry/pre_deploy_baseline_snapshot\",\"where\":[{\"field\":\"projects[].basis\",\"op\":\"eq\",\"value\":\"exact\"},{\"field\":\"projects[].comparison\",\"op\":\"eq\",\"value\":\"above\"},{\"field\":\"projects[].count\",\"op\":\"gt\",\"value\":0}],\"require\":[{\"field\":\"excludedProjects\",\"op\":\"eq\",\"value\":0},{\"field\":\"exactTotal\",\"op\":\"gt\",\"value\":0},{\"field\":\"releaseExactTotal\",\"op\":\"gt\",\"value\":0}],\"on\":[\"projects[].project\"]}],\"join\":{\"mode\":\"many_to_many\",\"maxRows\":100000},\"select\":{\"project\":\"supaProjects.projects[].project\",\"totalChargeChange\":\"supaProjects.projects[].deltaMinor\",\"amountOverBudget\":\"supaProjects.projects[].overMinor\",\"category\":\"supaCategories.categories[].category\",\"categoryChargeChange\":\"supaCategories.categories[].deltaMinor\",\"unresolvedIssues\":\"sentryProjects.projects[].count\"},\"limit\":100}"
+      }
+    ],
+    "digest": "ad297d57a3d36c2be8da58f758085b6762bd6fc91c9d13b47b8b09bc235bd115",
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1683,
+        "inputTokens": 2247,
+        "outputTokens": 2232,
+        "elapsedMs": 9379,
+        "finish": "stop"
+      }
+    ]
+  },
+  "execution": {
+    "promptHash": "2692106ebc9d27fd4759ad2b103e21d199e1de90555fff60ed47569e64d9b8fa",
+    "calls": [
+      {
+        "name": "smart_query_saved",
+        "args": {
+          "growthFloor": 500
+        }
+      }
+    ],
+    "answer": {
+      "decision": "withhold",
+      "count": null,
+      "refs": null,
+      "value": null
+    },
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 45,
+        "inputTokens": 1570,
+        "outputTokens": 125,
+        "elapsedMs": 1035,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 104,
+        "inputTokens": 2209,
+        "outputTokens": 135,
+        "elapsedMs": 1011,
+        "finish": "stop"
+      }
+    ]
+  },
+  "score": {
+    "exact": false,
+    "evidence": false,
+    "replays": [
+      {
+        "variant": "base",
+        "pass": false,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "shift",
+        "pass": false,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "raise",
+        "pass": false,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "quiet",
+        "pass": false,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "gap",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "budget",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "currency",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      }
+    ],
+    "pass": false
+  },
+  "pass": false
+}

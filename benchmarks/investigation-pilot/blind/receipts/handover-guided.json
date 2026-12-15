@@ -1,0 +1,114 @@
+{
+  "id": "handover",
+  "arm": "guided",
+  "preparation": {
+    "trials": [
+      {
+        "promptHash": "0cdbd12afe004368d090cf59c4307d732b9aa94e92cedf8202b1d57fc75620b5",
+        "finish": "stop",
+        "text": "{\"by\": \"application\", \"sequence\": [{\"from\": \"incidents\", \"event\": \"opened\"}, {\"from\": \"deployments\", \"outcome\": \"succeeded\", \"withinSeconds\": 60}, {\"from\": \"traffic\", \"result\": \"error\", \"withinSeconds\": 20}, {\"from\": \"payments\", \"state\": \"failed\", \"withinSeconds\": 15}, {\"from\": \"payments\", \"state\": \"captured\", \"withinSeconds\": 45}, {\"from\": \"traffic\", \"result\": \"ok\", \"withinSeconds\": 30}], \"outcome\": \"any\", \"groupBy\": \"team\", \"operation\": \"correlate\", \"question\": \"investigate_incident_blast_radius\", \"use\": [\"deployment_outcome\", \"release_exposure\", \"service_impact\", \"payment_outcome\"], \"output\": {\"view\": \"rows\", \"fields\": [\"ref\", \"team\", \"trace\"], \"limit\": 50}}"
+      }
+    ],
+    "digest": "15ccc3a8259b0373cd9a5e550ac0e0806af415ac7d63655baaa783dce46ca2f9",
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 466,
+        "inputTokens": 1661,
+        "outputTokens": 678,
+        "elapsedMs": 3907,
+        "finish": "stop"
+      }
+    ]
+  },
+  "execution": {
+    "promptHash": "1f22f4d752ef40c9e5284f41ee9f8b8a3be28ce83624d1e8e3a0280ad61b95b6",
+    "calls": [
+      {
+        "name": "smart_query_saved",
+        "args": {}
+      },
+      {
+        "name": "smart_query_page",
+        "bound": true,
+        "returned": 3
+      }
+    ],
+    "answer": {
+      "decision": "review",
+      "count": 3,
+      "refs": [
+        "birch",
+        "cedar",
+        "opal"
+      ],
+      "value": 2
+    },
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 70,
+        "inputTokens": 1372,
+        "outputTokens": 137,
+        "elapsedMs": 1496,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 33,
+        "inputTokens": 1770,
+        "outputTokens": 98,
+        "elapsedMs": 1781,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 42,
+        "inputTokens": 2291,
+        "outputTokens": 83,
+        "elapsedMs": 1278,
+        "finish": "stop"
+      }
+    ]
+  },
+  "score": {
+    "exact": true,
+    "evidence": true,
+    "replays": [
+      {
+        "variant": "base",
+        "pass": true,
+        "pages": 1,
+        "rows": 3
+      },
+      {
+        "variant": "shift",
+        "pass": true,
+        "pages": 1,
+        "rows": 3
+      },
+      {
+        "variant": "quiet",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      },
+      {
+        "variant": "gap",
+        "pass": true,
+        "pages": 0,
+        "rows": 0
+      }
+    ],
+    "pass": true
+  },
+  "pass": true
+}
