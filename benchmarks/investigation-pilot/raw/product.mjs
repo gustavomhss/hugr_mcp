@@ -2,10 +2,10 @@ import {preparePilot} from '../../../packages/runtime/providers/pilot/host/regis
 import {api} from './transport.mjs';
 
 const env=Object.fromEntries(['VERCEL_TOKEN','SENTRY_AUTH_TOKEN','STRIPE_SECRET_KEY','MERCADOPAGO_ACCESS_TOKEN','ABACATEPAY_API_KEY'].map(k=>[k,'simulation']));
-export async function collect(stores,query,pin){
+export async function collect(stores,query,pin,open=api){
   const records=[],reads=[],issues=[];
   for(const store of stores){
-    const io=api(store);
+    const io=open(store);
     const prepared=preparePilot(store.host,pin??query,64,{clock:()=>1701000000000,env,fetchImpl:io.fetchImpl,
       inferKeys:true,inferOutput:true});
     if(!prepared.plan.ready)throw Error(JSON.stringify(prepared.plan.issues??prepared.plan.missing));

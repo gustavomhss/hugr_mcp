@@ -3,9 +3,8 @@ import {api} from './transport.mjs';
 
 // Model text can only execute inside a fresh, bounded WASM guest. No filesystem,
 // native imports, user credentials, network or cross-store provider state.
-export async function runGuest(text,input,policy,stores){
+export async function runGuest(text,input,policy,stores,transports=stores?.map(api)){
   if(Buffer.byteLength(text)>48000)throw Error('script_too_large');
-  const transports=stores?.map(api);
   let ticks=0;
   const guest=(await getQuickJS()).newContext();
   try{
