@@ -25,7 +25,7 @@ export async function recover(mode,ask){
   assert.equal(before.digest,original.result.digest);
   assert.deepEqual(before.output,{status:'reported',pages:[]});
   const question=brief('pipeline',0,fields('pipeline',0));
-  const issues=mode==='advice'?semanticReview(before.saved,{question}).issues:[];
+  const issues=mode==='advice'?semanticReview(before.saved,{question},{version:1}).issues:[];
   const edited=await ask(reconsider(prompt,{text:first.text,review:{empty:true,issues}}));
   const record={mode,prior:before.digest,issues,attempts:[edited]};
   try{

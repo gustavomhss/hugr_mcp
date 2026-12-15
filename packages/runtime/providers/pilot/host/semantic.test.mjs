@@ -81,3 +81,18 @@ test('CLI rejects an inconsistent file before saving and reports an advisory on 
   assert.equal(rejected.stdout,'');
   assert.equal(JSON.parse(rejected.stderr).error,'intent_mismatch');
 });
+
+test('review context thresholds only with explicit empty-result semantics and preserve real guards',()=>{
+  const query=structuredClone(declaration);
+  delete query.from[0].on;
+  delete query.from[1].on;
+  query.from[1].require.push({field:'knownGrowth',op:'gt',value:42});
+  const {saved}=compileProjection(query);
+  const question='Apply scalar filters. Return zero rows when no value matches.';
+  const findings=semanticReview(saved,{question});
+  assert.equal(findings.blocked,false);
+  assert.deepEqual(findings.issues.map(i=>[i.code,i.field]),[['context_filter_as_guard','knownGrowth']]);
+  assert.deepEqual(semanticReview(saved,{question:'Withhold if growth is insufficient.'}).issues,[]);
+  assert.deepEqual(semanticReview(saved,{question,filters:[...filters,
+    {as:'assets',kind:'require',field:'knownGrowth',op:'gt',value:42}]}).issues,[]);
+});

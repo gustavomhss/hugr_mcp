@@ -11,7 +11,7 @@ export function inspect(arm,id,i,result){
   const issues=[];
   if(arm==='hugr'){
     const question=brief(id,i,fields(id,i));
-    issues.push(...semanticReview(saved,{question}).issues,...zeroIssues(saved,receipt.summary));
+    issues.push(...semanticReview(saved,{question},{version:1}).issues,...zeroIssues(saved,receipt.summary));
   }
   if(!empty&&!issues.length)return;
   return {empty,issues,digest:result.digest};

@@ -63,3 +63,5 @@ node --import tsx "$base/evaluate.mjs" "$out/full" --full > "$out/documented.jso
 ```
 
 [Second paired trial with new pipeline and settlement problems](second/README.md)
+
+[Third paired trial with aggregate queues, composite appeals and semantic review](third/README.md)
