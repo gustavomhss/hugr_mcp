@@ -61,3 +61,9 @@ export function measurementIndex(sources){
       def.metric?path+' ('+def.metric+')':path),
   ]));
 }
+
+export function metricField(source,metric){
+  if(typeof metric!=='string')return;
+  const pair=Object.entries(semantics.get(source)??{}).find(([,def])=>def.metric===metric);
+  if(pair)return {field:pair[0],factor:pair[1].factor};
+}

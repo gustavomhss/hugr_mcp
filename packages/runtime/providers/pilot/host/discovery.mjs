@@ -5,6 +5,7 @@ import {digest as fingerprint} from '../planner/index.mjs';
 import {isDeepStrictEqual as same} from 'node:util';
 import {describeMeasurements,measurementIndex} from '../catalog/measurements.mjs';
 import {reviewIntent,checkIntent,expectations} from './review.mjs';
+import {composeGuide,compactReview} from './compact.mjs';
 import {checkConstraints} from './constraints.mjs';
 import {describeAvailability,checkAvailability} from './availability.mjs';
 import {pagedSession} from './pagination.mjs';
@@ -50,7 +51,8 @@ function declaredModes(config,sources) {
   return result;
 }
 
-export function discovery(scopes,guides=new Map(),{historical=false,review=false,retryExpectations=true}={}) {
+export function discovery(scopes,guides=new Map(),{historical=false,compact=false,review=false,retryExpectations=true}={}) {
+  if(compact)review=true;
   const {tools,add}=registry(),scope=z.string().min(1).max(64);
   let accepted;
   add('list_scopes','List authorized datasets, event streams and diagnostic sources. No provider reads.',{},()=>({
@@ -70,18 +72,18 @@ export function discovery(scopes,guides=new Map(),{historical=false,review=false
     const source=catalogEntry(id);
     return {...review?describeMeasurements(source):source,...describeAvailability(config,id)};
   };
-  add('catalog','Browse all public source IDs or inspect selected IDs for field paths, types, values and semantics. Optional fields may be absent. Never require unavailable fields unless mandatory, then report the gap. Supply scope for availability in multiple workspaces.',
+  add('catalog',compact?'Inspect up to six sources together. Includes the compose grammar, fields and signed metrics. Start with list_scopes.':'Browse all public source IDs or inspect selected IDs for field paths, types, values and semantics. Optional fields may be absent. Never require unavailable fields unless mandatory, then report the gap. Supply scope for availability in multiple workspaces.',
     {scope:scope.optional(),sources:z.array(z.string().min(1).max(128)).min(1).max(6).optional()},
     ({scope,sources})=>{
       const config=scope?scopes.get(scope):sole;
       if(scope&&!config) return {error:'unavailable_scope'};
-      return sources?{entries:sources.map(id=>entry(config,id))}:catalogEntry();
+      return sources?{entries:sources.map(id=>entry(config,id)),...compact?{compose:composeGuide}:{}}:catalogEntry();
     });
-  add('query_schema','Read the declaration grammar for a scope and operation. Correlate ordered events or compose diagnostic tables. Host-bound arguments can be omitted.',
+  add('query_schema',compact?'Full canonical schema for advanced cases or correlation. The catalog already covers ordinary compositions.':'Read the declaration grammar for a scope and operation. Correlate ordered events or compose diagnostic tables. Host-bound arguments can be omitted.',
     {scope,operation:z.enum(['compose','correlate'])},({scope,operation})=>({
       schema:authoringSchema(scopes.get(scope).host,operation,{historical}),
     }));
-  if(guides.size) add('read_skill','Read an optional public usage guide.',
+  if(guides.size) add('read_skill',compact?'Optional. Read only the guide for your current operation. The catalog includes the short compose guide.':'Read an optional public usage guide.',
     {name:z.enum([...guides.keys()])},({name})=>({guide:guides.get(name)}));
   const declaration=z.record(z.string(),z.unknown());
   const digest=z.string().regex(/^[a-f0-9]{64}$/);
@@ -115,12 +117,22 @@ export function discovery(scopes,guides=new Map(),{historical=false,review=false
     // An independent consumer contract cannot be dropped by a model revision.
     const expected=accepted?.saved.intent.output??config.expectedOutput;
     if(expected&&spec.operation==='compose') {
+      if(compact&&spec.output&&typeof spec.output==='object'&&!Array.isArray(spec.output)){
+        for(const k of ['fields','maxRows'])if(expected[k]!==undefined&&!Object.hasOwn(spec.output,k))spec.output[k]=expected[k];
+      }
       if(spec.output&&!same(expected,spec.output)) return {error:'output_contract_changed',
         hint:'Keep the original output contract or omit output to inherit it.'};
       spec.output=expected;
     }
-    const planned=preparePilot(host,spec,reads,deps);
+    let planned=preparePilot(host,spec,reads,deps);
     if(!planned.plan.ready) return {error:'unavailable_plan'};
+    if(compact&&!expected&&spec.operation==='compose'&&spec.output){
+      // Pin the compiler's resolved projection. Explicit contracts were
+      // checked during the first pass, including exact names and types.
+      spec.output.fields??=planned.plan.fields;
+      if(spec.join)spec.output.maxRows??=spec.join.maxRows;
+      planned=preparePilot(host,spec,reads,deps);
+    }
     const saved=planned.save();
     if(config.publishDataModes===true&&spec.operation==='compose') {
       const modes=declaredModes(config,saved.intent.from.map(s=>s.source));
@@ -163,6 +175,8 @@ export function discovery(scopes,guides=new Map(),{historical=false,review=false
           const preview=reviewIntent(saved);
           const metrics=preview.filters.flatMap(f=>f.metric?[f.metric]:[]);
           pending={scope,raw:structuredClone(raw),digest:ticket,metrics};
+          if(compact)return {saved:false,review:{...compactReview(preview),digest:ticket,scope},
+            confirmMetrics:metrics,hint:'Check against the question. Call confirm_query with this digest and expect ONLY for confirmMetrics. Use [] when empty. To correct a draft, call preview_query again.'};
           return {saved:false,review:{...preview,digest:ticket,...scopes.size>1?{scope}:{}},
             hint:'Review the formula and examples against the question. If wrong, resubmit the corrected declaration. Otherwise call confirm_query with the review digest and expected comparisons for every named metric. Use [] if none.'};
         }
@@ -196,6 +210,16 @@ export function discovery(scopes,guides=new Map(),{historical=false,review=false
       }
       return result;
     });
+  if(compact){
+    add('preview_query','Preview a complete declaration with the grammar from catalog. Repeat to fix a draft. After confirmation, revisions require the current saved digest and the original scope.',
+      {scope,declaration,digest:digest.optional()},args=>{
+        if(Boolean(accepted)!==Boolean(args.digest)||accepted&&args.digest!==accepted.saved.digest)
+          return {error:'stale_digest',hint:'Omit digest for drafts. Revisions require the last confirmed digest.'};
+        if(accepted&&!local)return {error:'revision_requires_local_plan'};
+        if(accepted&&accepted.scope!==args.scope)return {error:'unavailable_scope'};
+        return pin(args.scope,args.declaration);
+      });
+  }else{
   add('save_query',review?'Compile and preview a composition before saving. Inspect all comparisons. Correct mistakes with save_query again or accept with confirm_query. Ordered correlations save directly.':'Compile the first declaration. Returns its digest and exposes execution tools. Use revise_query for a local correction.',
     {scope,declaration},({scope,declaration})=>accepted?
       {error:'already_saved',digest:accepted.saved.digest,hint:'Use revise_query with the current digest and a corrected declaration.'}:
@@ -207,6 +231,7 @@ export function discovery(scopes,guides=new Map(),{historical=false,review=false
       if(!local) return {error:'revision_requires_local_plan',hint:'A provider read budget cannot be reset. Start a new authorized session.'};
       return pin(accepted.scope,declaration);
     });
+  }
   return {tools,get accepted(){return accepted;},close(){closed=true;pending=undefined;accepted?.session.close();}};
 }
 

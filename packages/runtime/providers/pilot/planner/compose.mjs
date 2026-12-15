@@ -1,3 +1,4 @@
+import {expandMetrics} from './shorthand.mjs';
 import { z } from 'zod';
 import { diagnosticContracts } from '../../composition/contracts.mjs';
 import { catalogEntry } from '../catalog/diagnostics.mjs';
@@ -76,7 +77,7 @@ export function historicalProjection(raw) {
 // One array per alias avoids implicit products. Resolve every path and type
 // before collection. Identity fields have no defaults inferred from names.
 export function compileProjection(raw) {
-  return compile(raw,true);
+  return compile(expandMetrics(raw),true);
 }
 
 function compile(raw,normalize) {
