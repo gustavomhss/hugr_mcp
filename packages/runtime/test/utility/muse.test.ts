@@ -14,7 +14,7 @@ function reply(content: string | null, finish_reason = "stop", tool_calls: typeo
     usage: { prompt_tokens: 59, completion_tokens: 30, cost: 0, completion_tokens_details: { reasoning_tokens: 12 } } };
 }
 
-it.each([128, 2048])("keeps native calls and aggregate usage at a %i-token limit", async limit => {
+it.each([128, 2048, 8192])("keeps native calls and aggregate usage at a %i-token limit", async limit => {
   const task = operatorCases[0]!;
   const view = batchSession();
   const requests: object[] = [];

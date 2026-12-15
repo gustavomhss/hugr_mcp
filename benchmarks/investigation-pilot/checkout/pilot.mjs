@@ -16,7 +16,11 @@ export function normalize({order,served,payments},scope) {
       state:({succeeded:'captured',processing:'pending',requires_payment_method:'failed'})[p.status]}))};
 }
 const host=evidence=>({selected:['stripe/payment_failure_triage','sentry/deploy_regression_report'],evidence});
-export const contract=()=>findCapabilities(host(sample('amber')),'payment failure recovery on candidate orders').correlation;
+export function contract() {
+  const found=findCapabilities(host(sample('amber')),'Payment retries failed and recovered by order after deployment');
+  if(found.correlation?.by!=='order') throw Error('checkout catalog unavailable');
+  return found.correlation;
+}
 export const save=query=>preparePilot(host(sample('amber')),query).save();
 
 export async function queryResults(e,saved) {

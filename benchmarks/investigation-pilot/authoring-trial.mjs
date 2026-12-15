@@ -86,7 +86,7 @@ export function nativeActions(request,ranked=false,withSkill=false) {
   };
 }
 
-export function museRequest(native) {
+export function museRequest(native,limit=2048) {
   const key=process.env.OPENROUTER_API_KEY;
   if (!key) throw Error('Set OPENROUTER_API_KEY for the optional trial');
   const usage=[];
@@ -100,7 +100,7 @@ export function museRequest(native) {
     });
     if (!response.ok) throw Error('OpenRouter HTTP '+response.status);
     return response.json();
-  },2048);
+  },limit);
   const shared=native?session():null;
   async function request(messages,tools) {
     const {chat,routes}=shared??session();

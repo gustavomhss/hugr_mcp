@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const muse = "meta/muse-ember-1.1:free";
 export function museOptions(limit: number) {
-  if (limit !== 128 && limit !== 2048) throw Error("Unexpected Muse token budget");
+  if (limit !== 128 && limit !== 2048 && limit !== 8192) throw Error("Unexpected Muse token budget");
   return {
     temperature: 0, seed: 42, max_tokens: limit, stream: false, reasoning: { effort: "low" },
     provider: { max_price: { prompt: 0, completion: 0 } },

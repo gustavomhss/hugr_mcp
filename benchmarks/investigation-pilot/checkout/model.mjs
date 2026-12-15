@@ -26,7 +26,7 @@ export function sqlRows(sql,evidence) {
     {input:JSON.stringify([sql,evidence]),timeout:6000,env:{PATH:process.env.PATH},stdio:['pipe','pipe','pipe'],maxBuffer:4000000}));
 }
 export async function ask(prompt) {
-  const {request,usage}=museRequest(false);
+  const {request,usage}=museRequest(false,Number(process.env.CHECKOUT_LIMIT??2048));
   const reply=await request([{role:'user',content:prompt}],[]);
   const response={promptHash:digest(prompt),usage:usage[0]};
   if(reply.done_reason!=='stop') return {...response,error:'length'};
