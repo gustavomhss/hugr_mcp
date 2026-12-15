@@ -110,6 +110,42 @@ jobs:
       - name: Reproduce independent identity constraints and four-domain transfers
         working-directory: packages/runtime/experiments/identity-trial
         run: sh replay.sh
+  transport-trial:
+    name: Three-way MCP transport trial
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install isolated upstream MCP servers
+        working-directory: packages/runtime/experiments/real-trial
+        run: |
+          echo "SERVER_NODE=$(command -v node)" >> "$GITHUB_ENV"
+          echo "SERVER_HOME=$RUNNER_TEMP/mcp" >> "$GITHUB_ENV"
+          packages="$RUNNER_TEMP/mcp"
+          mkdir "$packages"
+          cp servers/package*.json "$packages/"
+          npm ci --prefix "$packages" --ignore-scripts --no-audit --no-fund
+          python -m venv "$packages/py"
+          python -m venv "$packages/db"
+          "$packages/py/bin/python" -m pip install -r servers/requirements.txt
+          "$packages/db/bin/python" -m pip install -r servers/sqlite.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Reproduce all three methods on identical local MCP sources
+        working-directory: packages/runtime/experiments/transport-trial
+        run: sh replay.sh
   interop:
     name: Read-only MCP interoperability
     runs-on: ubuntu-latest
