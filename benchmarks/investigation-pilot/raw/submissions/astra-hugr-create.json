@@ -1,0 +1,84 @@
+{
+  "operation": "compose",
+  "from": [
+    {
+      "as": "deploy",
+      "source": "release.success_report.v1",
+      "on": [
+        "scope",
+        "environment",
+        "route",
+        "start",
+        "split",
+        "end"
+      ]
+    },
+    {
+      "as": "http",
+      "source": "http.route_sample_p95.v1",
+      "on": [
+        "scope",
+        "environment",
+        "route",
+        "start",
+        "split",
+        "end"
+      ]
+    },
+    {
+      "as": "pay",
+      "source": "payments.terminal_failure_share.v1",
+      "on": [
+        "scope",
+        "environment",
+        "route",
+        "start",
+        "split",
+        "end"
+      ]
+    },
+    {
+      "as": "sales",
+      "source": "commerce.posted_brl_sales.v1",
+      "on": [
+        "scope",
+        "environment",
+        "route",
+        "start",
+        "split",
+        "end"
+      ]
+    }
+  ],
+  "select": {
+    "scope": "deploy.scope",
+    "environment": "deploy.environment",
+    "route": "deploy.route",
+    "start": "deploy.start",
+    "split": "deploy.split",
+    "end": "deploy.end",
+    "deploy_provider": "deploy.provider",
+    "deploy_before": "deploy.before",
+    "deploy_after": "deploy.after",
+    "deploy_beforeCount": "deploy.beforeCount",
+    "deploy_afterCount": "deploy.afterCount",
+    "http_provider": "http.provider",
+    "http_before": "http.before",
+    "http_after": "http.after",
+    "http_beforeCount": "http.beforeCount",
+    "http_afterCount": "http.afterCount",
+    "pay_provider": "pay.provider",
+    "pay_before": "pay.before",
+    "pay_after": "pay.after",
+    "pay_beforeCount": "pay.beforeCount",
+    "pay_afterCount": "pay.afterCount",
+    "sales_provider": "sales.provider",
+    "sales_before": "sales.before",
+    "sales_after": "sales.after",
+    "sales_beforeCount": "sales.beforeCount",
+    "sales_afterCount": "sales.afterCount"
+  },
+  "output": {
+    "pageSize": 1
+  }
+}
