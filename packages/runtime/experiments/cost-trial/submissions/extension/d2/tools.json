@@ -1,0 +1,31 @@
+{
+  "git_show": {
+    "descriptor": "0bc480fc504e228422ece599f28174021a57179c001ebb78f25562d69f5d74c4",
+    "args": {
+      "repo_path": "repo",
+      "revision": "revision"
+    },
+    "codec": "text"
+  },
+  "read_text_file": {
+    "descriptor": "8f62055a5c1c28c92a46fe2030d5637b668f8ca774f42374682c5a9bf0802107",
+    "args": {
+      "path": "path"
+    },
+    "codec": "text"
+  },
+  "open_nodes": {
+    "descriptor": "d7cb69f8122832b6ba2689448553f317897ea1e7156392c41d7ad67d84b88f3f",
+    "args": {
+      "names": "names"
+    },
+    "codec": "graph"
+  },
+  "read_query": {
+    "descriptor": "defa9ebb2de22afb35a701ca5b9814ec9a7fef4a26d1611315fe4cbdb1578e2a",
+    "args": {
+      "query": "select"
+    },
+    "codec": "chunks"
+  }
+}

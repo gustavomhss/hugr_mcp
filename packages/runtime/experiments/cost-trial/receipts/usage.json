@@ -1,0 +1,118 @@
+{
+  "d1": [
+    {
+      "cached_input_tokens": 197548,
+      "effort": "high",
+      "input_tokens": 209768,
+      "model": "gpt-6.3-astra",
+      "ms": 104965,
+      "output_tokens": 4337,
+      "total_tokens": 214105
+    },
+    {
+      "cached_input_tokens": 98531,
+      "effort": "high",
+      "input_tokens": 101552,
+      "model": "gpt-6.3-astra",
+      "ms": 31060,
+      "output_tokens": 984,
+      "total_tokens": 102536
+    },
+    {
+      "cached_input_tokens": 106585,
+      "effort": "high",
+      "input_tokens": 108489,
+      "model": "gpt-6.3-astra",
+      "ms": 30881,
+      "output_tokens": 1080,
+      "total_tokens": 109569
+    }
+  ],
+  "d2": [
+    {
+      "cached_input_tokens": 164885,
+      "effort": "high",
+      "input_tokens": 173559,
+      "model": "gpt-6.3-astra",
+      "ms": 110404,
+      "output_tokens": 4587,
+      "total_tokens": 178146
+    },
+    {
+      "cached_input_tokens": 119372,
+      "effort": "high",
+      "input_tokens": 122440,
+      "model": "gpt-6.3-astra",
+      "ms": 38995,
+      "output_tokens": 1401,
+      "total_tokens": 123841
+    },
+    {
+      "cached_input_tokens": 129831,
+      "effort": "high",
+      "input_tokens": 132218,
+      "model": "gpt-6.3-astra",
+      "ms": 33376,
+      "output_tokens": 1170,
+      "total_tokens": 133388
+    }
+  ],
+  "m1": [
+    {
+      "cached_input_tokens": 145048,
+      "effort": "high",
+      "input_tokens": 155907,
+      "model": "gpt-6.3-astra",
+      "ms": 63337,
+      "output_tokens": 2502,
+      "total_tokens": 158409
+    },
+    {
+      "cached_input_tokens": 95930,
+      "effort": "high",
+      "input_tokens": 100127,
+      "model": "gpt-6.3-astra",
+      "ms": 37100,
+      "output_tokens": 1413,
+      "total_tokens": 101540
+    },
+    {
+      "cached_input_tokens": 106387,
+      "effort": "high",
+      "input_tokens": 108221,
+      "model": "gpt-6.3-astra",
+      "ms": 21363,
+      "output_tokens": 641,
+      "total_tokens": 108862
+    }
+  ],
+  "m2": [
+    {
+      "cached_input_tokens": 120329,
+      "effort": "high",
+      "input_tokens": 131341,
+      "model": "gpt-6.3-astra",
+      "ms": 67664,
+      "output_tokens": 2650,
+      "total_tokens": 133991
+    },
+    {
+      "cached_input_tokens": 96065,
+      "effort": "high",
+      "input_tokens": 99713,
+      "model": "gpt-6.3-astra",
+      "ms": 33385,
+      "output_tokens": 1254,
+      "total_tokens": 100967
+    },
+    {
+      "cached_input_tokens": 105117,
+      "effort": "high",
+      "input_tokens": 106683,
+      "model": "gpt-6.3-astra",
+      "ms": 17781,
+      "output_tokens": 585,
+      "total_tokens": 107268
+    }
+  ]
+}
