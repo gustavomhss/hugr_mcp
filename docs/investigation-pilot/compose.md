@@ -79,6 +79,14 @@ Run `node bin/local-pilot.mjs serve "$host" "$saved"`. For a remote host, append
 
 The first valid call collects once. Filter changes reuse diagnostic answers. Argument changes recalculate affected answers locally. `providerReads` counts the shared collection once across the session, so do not add this figure across reports. The session expires five minutes after collection or sooner if the evidence expires. Changing inputs does not refresh evidence. A new CLI process starts a new session.
 
+## Discover fields and correct a declaration
+
+Use `find` with the operator question. The diagnostic search scores distinct terms across source IDs and field paths, giving more weight to terms that occur in fewer selected diagnostics. It splits camel case and normalizes common English plurals. Check the actual field descriptions and data meaning before using a suggested match.
+
+Use `catalog SOURCE` to inspect the field types and `allowedValues`. The latter lists explicit string enums from the published schema. An absent choice list leaves the domain unspecified. For example, Vercel reports destination discrepancies on approved routes in `rows[].destination`. The `outsideManifest[].state` field describes routes missing from the approved manifest.
+
+The `plan` command reports a static repair hint for recognized composition errors and still exits unsuccessfully. For example, a two-source route join needs one local route field on each side. Listing both paths on a single source fails validation before collection.
+
 ## Combine provider answers
 
 The [route declaration](../../packages/runtime/providers/pilot/planner/examples/compose-routes.yaml) uses four diagnostic answers across three providers.

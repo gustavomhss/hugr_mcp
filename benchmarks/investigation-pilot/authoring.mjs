@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { examples } from '../../packages/runtime/providers/sentry.examples.mjs';
 import { table } from '../../packages/runtime/providers/sentry.mock.mjs';
 import { tasks } from '../../packages/runtime/providers/tasks/vercel.examples.mjs';
-import { catalogEntry } from '../../packages/runtime/providers/pilot/catalog/diagnostics.mjs';
+import { catalogEntry, findDiagnostics } from '../../packages/runtime/providers/pilot/catalog/diagnostics.mjs';
 import { preparePilot } from '../../packages/runtime/providers/pilot/host/registry.mjs';
 import { parseDeclaration } from '../../packages/runtime/providers/pilot/host/declaration.mjs';
 
@@ -19,8 +19,9 @@ const audit='vercel/route_exposure_audit', monitor='cloudflare/incident_triage';
 const {start,end}=examples[release].options;
 const {split}=examples[latency].options;
 const available=catalogEntry().sources.filter(id=>['sentry','vercel','cloudflare'].includes(id.split('/')[0]));
+const question=`Before widening a rollout, which routes warrant review? Our policy requires an assigned release error rate increase strictly over 25 percentage points with sufficient volume, a persistent destination discrepancy against the approved manifest, and strictly more than N recent latency samples on that same route. Use complete baseline and revised manifest reports and complete monitor interruption reporting as prerequisites. If a prerequisite fails, withhold the result. Include the monitor's interrupted minutes as independent context even if zero. All sources cover the same service and agreed interval. Route aliases correspond. Use one reusable composition for N=3 and N=6. Show each matched route, percentage point change, recent sample count, destination status and monitor minutes. Can we attribute the change to the monitor?`;
 export const prompt=`You are evaluating a read-only query interface on synthetic data. No browsing, files or code. Respond with exactly one JSON object each turn. I will relay tool results. Do not predict data.
-Question: Before widening a rollout, which routes warrant review? Our policy requires an assigned release error rate increase strictly over 25 percentage points with sufficient volume, a persistent destination discrepancy against the approved manifest, and strictly more than N recent latency samples on that same route. Use complete baseline and revised manifest reports and complete monitor interruption reporting as prerequisites. If a prerequisite fails, withhold the result. Include the monitor's interrupted minutes as independent context even if zero. All sources cover the same service and agreed interval. Route aliases correspond. Use one reusable composition for N=3 and N=6. Show each matched route, percentage point change, recent sample count, destination status and monitor minutes. Can we attribute the change to the monitor?
+Question: ${question}
 Actions:
 1. {"inspect":["source ID",...]} returns public answer fields. Up to six IDs at a time. Pick from the catalog below.
 2. {"run":declaration} saves, reopens and evaluates one declaration for both thresholds. The host fixes scope and arguments. One repair allowed after rejection. A successful declaration is frozen.
@@ -29,9 +30,14 @@ Declaration grammar: operation is "compose". inputs maps sampleFloor to {type:"i
 Catalog for the three configured provider families:
 ${available.join(' ')}`;
 
-export function inspect(ids) {
+export const suggestions=()=>findDiagnostics(available.map(id=>({id})),question);
+
+export function inspect(ids,contracts=false) {
   if (!Array.isArray(ids) || !ids.length || ids.length>6 || ids.some(id=>!available.includes(id))) throw Error('invalid_inspection');
-  return Object.fromEntries(ids.map(id=>[id,catalogEntry(id).fields]));
+  return Object.fromEntries(ids.map(id=>{
+    const {fields,allowedValues}=catalogEntry(id);
+    return [id,contracts?{fields,allowedValues}:fields];
+  }));
 }
 
 // alias, recent sample count, failed among four candidate requests,

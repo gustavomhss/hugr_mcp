@@ -1,12 +1,13 @@
 // Optional text-in / JSON-action benchmark. No model-supplied URLs, paths,
 // credentials or provider options. Only the synthetic host can execute.
 import { pathToFileURL } from 'node:url';
-import { prompt, inspect, execute } from './authoring.mjs';
+import { prompt, inspect, execute, suggestions } from './authoring.mjs';
 import { assess } from './authoring-score.mjs';
+import { projectionIssue } from '../../packages/runtime/providers/pilot/planner/compose.mjs';
 import { parseDeclaration } from '../../packages/runtime/providers/pilot/host/declaration.mjs';
 import { museSession } from '../../packages/runtime/test/utility/muse.ts';
 
-export async function trial(next) {
+export async function trial(next,{contracts=false,feedback=false}={}) {
   const messages=[{role:'user',content:prompt}], actions=[];
   let run,inspections=0,attempts=0;
   function stop(reason) { return {reason,actions,inspections,attempts}; }
@@ -16,22 +17,22 @@ export async function trial(next) {
     try {
       action=JSON.parse(content);
       parseDeclaration(content);
-    } catch { return stop('format'); }
+    } catch { return {...stop('format'),rejectedText:content}; }
     actions.push(action);
     if (Object.keys(action).length!==1) return stop('invalid_action');
     let reply;
     if (action.inspect && !run && inspections<3) {
       inspections++;
-      try { reply=inspect(action.inspect); }
+      try { reply=inspect(action.inspect,contracts); }
       catch { reply={error:'invalid_inspection'}; }
     } else if (action.run && inspections && !run && attempts<2) {
       attempts++;
       try {
         reply=(await execute(action.run)).reports;
         run=action.run;
-      } catch {
+      } catch (error) {
         if (attempts===2) return stop('rejected');
-        reply={error:'invalid_declaration_or_unavailable_selection'};
+        reply=(feedback?projectionIssue(error):undefined)??{error:'invalid_declaration_or_unavailable_selection'};
       }
     } else if (action.answer && run) {
       const score=await assess({run,answer:action.answer});
@@ -42,27 +43,77 @@ export async function trial(next) {
   return stop('turn_limit');
 }
 
+// The native arm changes the action transport only. Each tool accepts
+// exactly the same action object that the text arm submits to trial().
+const strings={type:'array',items:{type:'string'}};
+const actions={
+  inspect:{...strings,minItems:1,maxItems:6},
+  run:{type:'object',additionalProperties:true},
+  answer:{type:'object',properties:{at3:strings,at6:strings,monitorMinutes:{type:'number'},
+    monitorCauseProven:{type:'boolean'}},required:['at3','at6','monitorMinutes','monitorCauseProven'],
+    additionalProperties:false},
+};
+const tools=Object.entries(actions).map(([name,schema])=>({type:'function',function:{
+  name,description:'Submit the '+name+' action described in the question.',
+  parameters:{type:'object',properties:{[name]:schema},required:[name],additionalProperties:false},
+}}));
+export function nativeActions(request,ranked=false) {
+  let previous;
+  return async messages=>{
+    // museSession retains the original native messages and tool call IDs.
+    // Align the public history by length and append the single new result.
+    let history;
+    if (previous) {
+      history=[...messages.slice(0,-1),{role:'tool',tool_name:previous,content:messages.at(-1).content}];
+    } else {
+      let content=prompt.replace('Respond with exactly one JSON object each turn.',
+        'Each turn call exactly one tool with the corresponding JSON action object as its arguments.');
+      if (ranked) content+='\nCatalog search matches for the question (unverified): '+JSON.stringify(suggestions());
+      history=[{role:'user',content}];
+    }
+    const reply=await request(history,tools);
+    const calls=reply.message.tool_calls;
+    if (reply.done_reason!=='stop'||calls.length!==1) return '';
+    const {name,arguments:args}=calls[0].function;
+    if (!Object.hasOwn(actions,name) || !args || !Object.hasOwn(args,name)) return '';
+    previous=name;
+    return JSON.stringify(args);
+  };
+}
+
 if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
   const key=process.env.OPENROUTER_API_KEY;
   if (!key) throw Error('Set OPENROUTER_API_KEY for the optional trial');
+  const modes=['text','native','ranked','contracts','feedback'];
+  const mode=process.argv[2]?.slice(2)??'text';
+  if (process.argv.length>3 || (process.argv[2] && !process.argv[2].startsWith('--')) || !modes.includes(mode))
+    throw Error('Expected --text, --native, --ranked, --contracts or --feedback');
+  const level=modes.indexOf(mode);
+  const native=level>=1,ranked=level>=2;
   const usage=[];
-  const result=await trial(async messages=>{
-    // Each round supplies the complete public conversation. No scoring data.
-    const {chat,routes}=museSession(async payload=>{
-      const {tools,...request}=payload;
-      const response=await fetch('https://openrouter.ai/api/v1/chat/completions',{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(120000),
-        headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-        body:JSON.stringify({...request,provider:{...request.provider,only:['meta']}}),
-      });
-      if (!response.ok) throw Error('OpenRouter HTTP '+response.status);
-      return response.json();
-    },2048);
+  const session=()=>museSession(async payload=>{
+    const {tools,...request}=payload;
+    if (native) request.tools=tools;
+    const response=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(120000),
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
+      body:JSON.stringify({...request,provider:{...request.provider,only:['meta']}}),
+    });
+    if (!response.ok) throw Error('OpenRouter HTTP '+response.status);
+    return response.json();
+  },2048);
+  const shared=native?session():null;
+  async function request(messages,tools) {
+    const {chat,routes}=shared??session();
     const start=performance.now();
-    const reply=await chat({messages,tools:[]});
-    usage.push({...routes[0],inputTokens:reply.prompt_eval_count,outputTokens:reply.eval_count,
+    const reply=await chat({messages,tools});
+    usage.push({...routes.at(-1),inputTokens:reply.prompt_eval_count,outputTokens:reply.eval_count,
       elapsedMs:Math.round(performance.now()-start),finish:reply.done_reason});
+    return reply;
+  }
+  const result=await trial(native?nativeActions(request,ranked):async messages=>{
+    const reply=await request(messages,[]);
     return reply.done_reason==='stop'?reply.message.content:'';
-  });
-  console.log(JSON.stringify({...result,usage},null,2));
+  },{contracts:level>=3,feedback:level>=4});
+  console.log(JSON.stringify({transport:mode,...result,usage},null,2));
 }

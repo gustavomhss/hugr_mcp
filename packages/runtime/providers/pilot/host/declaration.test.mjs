@@ -178,3 +178,29 @@ test('one-shot CLI passes a separate JSON input file and pairs the checkout summ
   assert.equal(page.rows[0].p95AfterMs,720);
   assert.equal(page.hasMore,false);
 });
+
+test('plan explains invalid cross-source keys without reflecting private data or accepting the query',async()=>{
+  const {execFile}=await import('node:child_process');
+  const {promisify}=await import('node:util');
+  const {mkdtemp,writeFile,rm}=await import('node:fs/promises');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const dir=await mkdtemp(join(tmpdir(),'pilot-key-'));
+  try {
+    const q=await readDeclaration(example('compose-build'));
+    q.from[1].on=['privateField'];
+    const file=join(dir,'query.json');
+    await writeFile(file,JSON.stringify(q));
+    await assert.rejects(promisify(execFile)(process.execPath,[
+      path('../../../bin/local-pilot.mjs'),'plan',builds,file,
+    ]),error=>{
+      assert.equal(error.code,1);
+      assert.doesNotMatch(error.stdout+error.stderr,/privateField|job4|store/);
+      const issue=JSON.parse(error.stdout);
+      assert.equal(issue.ready,false);
+      assert.equal(issue.error,'unknown_key_field');
+      assert.match(issue.hint,/local field paths/);
+      return true;
+    });
+  } finally { await rm(dir,{recursive:true,force:true}); }
+});

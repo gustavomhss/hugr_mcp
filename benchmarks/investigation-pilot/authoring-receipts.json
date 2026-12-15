@@ -1,0 +1,1063 @@
+{
+  "text": {
+    "reason": "format",
+    "actions": [
+      {
+        "inspect": [
+          "sentry/release_regression_analysis",
+          "sentry/pre_deploy_baseline_snapshot",
+          "sentry/latency_spike_investigation",
+          "vercel/route_exposure_audit",
+          "vercel/check_gated_promotion",
+          "vercel/canary_health_snapshot"
+        ]
+      },
+      {
+        "inspect": [
+          "sentry/deploy_regression_report",
+          "sentry/error_backlog_overview",
+          "vercel/canary_rollback_context",
+          "vercel/deployment_failure_triage",
+          "cloudflare/sre_alert_investigation",
+          "sentry/alert_noise_audit"
+        ]
+      }
+    ],
+    "inspections": 2,
+    "attempts": 0,
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 395,
+        "inputTokens": 791,
+        "outputTokens": 480,
+        "elapsedMs": 4030,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 538,
+        "inputTokens": 1487,
+        "outputTokens": 617,
+        "elapsedMs": 3307,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 255,
+        "inputTokens": 2019,
+        "outputTokens": 354,
+        "elapsedMs": 2303,
+        "finish": "stop"
+      }
+    ]
+  },
+  "diagnostic": {
+    "reason": "format",
+    "actions": [
+      {
+        "inspect": [
+          "sentry/release_regression_analysis",
+          "sentry/pre_deploy_baseline_snapshot",
+          "sentry/latency_spike_investigation",
+          "vercel/route_exposure_audit",
+          "vercel/check_gated_promotion",
+          "vercel/canary_health_snapshot"
+        ]
+      },
+      {
+        "inspect": [
+          "sentry/deploy_regression_report",
+          "sentry/error_backlog_overview",
+          "vercel/canary_rollback_context",
+          "vercel/deployment_failure_triage",
+          "cloudflare/sre_alert_investigation",
+          "sentry/alert_noise_audit"
+        ]
+      }
+    ],
+    "inspections": 2,
+    "attempts": 0,
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 395,
+        "inputTokens": 791,
+        "outputTokens": 457,
+        "elapsedMs": 2828,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 538,
+        "inputTokens": 1487,
+        "outputTokens": 595,
+        "elapsedMs": 3522,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 255,
+        "inputTokens": 2019,
+        "outputTokens": 367,
+        "elapsedMs": 2634,
+        "finish": "stop"
+      }
+    ],
+    "rejectedText": "Identifying the release, manifest, latency, and monitor sources needed for the >25pp, destination, and sample-count checks.\n\n{\"inspect\":[\"cloudflare/connectivity_investigation\",\"cloudflare/platform_incident_triage\",\"cloudflare/incident_triage\",\"sentry/incident_triage\",\"vercel/firewall_incident_state\",\"vercel/sandbox_incident_inspector\"]}"
+  },
+  "jsonObject": {
+    "reason": "format",
+    "actions": [
+      {
+        "inspect": [
+          "sentry/release_regression_analysis",
+          "sentry/pre_deploy_baseline_snapshot",
+          "sentry/latency_spike_investigation",
+          "vercel/route_exposure_audit",
+          "vercel/check_gated_promotion",
+          "vercel/canary_health_snapshot"
+        ]
+      },
+      {
+        "inspect": [
+          "sentry/deploy_regression_report",
+          "sentry/error_backlog_overview",
+          "vercel/canary_rollback_context",
+          "vercel/deployment_failure_triage",
+          "cloudflare/sre_alert_investigation",
+          "sentry/alert_noise_audit"
+        ]
+      }
+    ],
+    "inspections": 2,
+    "attempts": 0,
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 395,
+        "inputTokens": 791,
+        "outputTokens": 473,
+        "elapsedMs": 2254,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 538,
+        "inputTokens": 1487,
+        "outputTokens": 617,
+        "elapsedMs": 3624,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 255,
+        "inputTokens": 2019,
+        "outputTokens": 365,
+        "elapsedMs": 2233,
+        "finish": "stop"
+      }
+    ],
+    "rejectedText": "Identifying the release, manifest, latency, and monitor sources needed for the >25pp, destination, and sample-count checks.\n\n{\"inspect\":[\"cloudflare/connectivity_investigation\",\"cloudflare/platform_incident_triage\",\"cloudflare/incident_triage\",\"sentry/incident_triage\",\"vercel/firewall_incident_state\",\"vercel/sandbox_incident_inspector\"]}"
+  },
+  "native": {
+    "reason": "out_of_order",
+    "actions": [
+      {
+        "inspect": [
+          "sentry/release_regression_analysis",
+          "sentry/pre_deploy_baseline_snapshot",
+          "vercel/canary_health_snapshot",
+          "vercel/route_exposure_audit",
+          "sentry/latency_spike_investigation",
+          "vercel/canary_rollback_context"
+        ]
+      },
+      {
+        "inspect": [
+          "sentry/deploy_regression_report",
+          "sentry/alert_noise_audit",
+          "cloudflare/connectivity_investigation",
+          "cloudflare/sre_alert_investigation",
+          "vercel/log_drain_health_check",
+          "sentry/error_backlog_overview"
+        ]
+      },
+      {
+        "inspect": [
+          "cloudflare/account_security_investigation",
+          "cloudflare/bgp_anomaly_investigation",
+          "cloudflare/campaign_ioc_investigation",
+          "cloudflare/device_posture_triage",
+          "cloudflare/dlp_violation_triage",
+          "cloudflare/dns_incident_triage"
+        ]
+      },
+      {
+        "inspect": [
+          "vercel/check_gated_promotion",
+          "vercel/feature_flag_deployment_state",
+          "vercel/firewall_bypass_audit",
+          "vercel/firewall_incident_state",
+          "vercel/sandbox_incident_inspector",
+          "vercel/ssl_cert_health"
+        ]
+      }
+    ],
+    "inspections": 3,
+    "attempts": 0,
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 334,
+        "inputTokens": 1485,
+        "outputTokens": 491,
+        "elapsedMs": 2640,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 183,
+        "inputTokens": 2625,
+        "outputTokens": 281,
+        "elapsedMs": 1802,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 219,
+        "inputTokens": 3452,
+        "outputTokens": 325,
+        "elapsedMs": 2973,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 21,
+        "inputTokens": 4151,
+        "outputTokens": 120,
+        "elapsedMs": 1340,
+        "finish": "stop"
+      }
+    ]
+  },
+  "ranked": {
+    "reason": "out_of_order",
+    "actions": [
+      {
+        "inspect": [
+          "sentry/deploy_regression_report",
+          "sentry/latency_spike_investigation",
+          "vercel/route_exposure_audit",
+          "cloudflare/incident_triage"
+        ]
+      },
+      {
+        "run": {
+          "operation": "compose",
+          "inputs": {
+            "sampleFloor": {
+              "type": "integer",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "from": [
+            {
+              "as": "reg",
+              "source": "sentry/deploy_regression_report",
+              "on": [
+                "windows[].route"
+              ],
+              "where": [
+                {
+                  "field": "windows[].deltaPercentagePoints",
+                  "op": "gt",
+                  "value": 25
+                },
+                {
+                  "field": "windows[].sufficientVolume",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "as": "lat",
+              "source": "sentry/latency_spike_investigation",
+              "on": [
+                "routes[].route"
+              ],
+              "where": [
+                {
+                  "field": "routes[].recentSamples",
+                  "op": "gt",
+                  "value": {
+                    "input": "sampleFloor"
+                  }
+                }
+              ]
+            },
+            {
+              "as": "man",
+              "source": "vercel/route_exposure_audit",
+              "on": [
+                "outsideManifest[].route"
+              ],
+              "require": [
+                {
+                  "field": "baselineComplete",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "revisedComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "as": "mon",
+              "source": "cloudflare/incident_triage",
+              "require": [
+                {
+                  "field": "interruptionsComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "select": {
+            "route": "reg.windows[].route",
+            "deltaPercentagePoints": "reg.windows[].deltaPercentagePoints",
+            "recentSamples": "lat.routes[].recentSamples",
+            "destinationStatus": "man.outsideManifest[].state",
+            "monitorMinutes": "mon.interruptedMinutes"
+          },
+          "limit": 100
+        }
+      },
+      {
+        "run": {
+          "operation": "compose",
+          "inputs": {
+            "sampleFloor": {
+              "type": "integer",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "from": [
+            {
+              "as": "reg",
+              "source": "sentry/deploy_regression_report",
+              "on": [
+                "windows[].route"
+              ],
+              "where": [
+                {
+                  "field": "windows[].deltaPercentagePoints",
+                  "op": "gt",
+                  "value": 25
+                },
+                {
+                  "field": "windows[].sufficientVolume",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "as": "lat",
+              "source": "sentry/latency_spike_investigation",
+              "on": [
+                "routes[].route"
+              ],
+              "where": [
+                {
+                  "field": "routes[].recentSamples",
+                  "op": "gt",
+                  "value": {
+                    "input": "sampleFloor"
+                  }
+                }
+              ]
+            },
+            {
+              "as": "man",
+              "source": "vercel/route_exposure_audit",
+              "on": [
+                "rows[].route"
+              ],
+              "require": [
+                {
+                  "field": "baselineComplete",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "revisedComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "as": "mon",
+              "source": "cloudflare/incident_triage",
+              "require": [
+                {
+                  "field": "interruptionsComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "select": {
+            "route": "reg.windows[].route",
+            "deltaPercentagePoints": "reg.windows[].deltaPercentagePoints",
+            "recentSamples": "lat.routes[].recentSamples",
+            "destinationStatus": "man.rows[].destination",
+            "monitorMinutes": "mon.interruptedMinutes"
+          },
+          "limit": 100
+        }
+      }
+    ],
+    "inspections": 1,
+    "attempts": 1,
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 253,
+        "inputTokens": 1688,
+        "outputTokens": 368,
+        "elapsedMs": 2441,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1010,
+        "inputTokens": 2583,
+        "outputTokens": 1435,
+        "elapsedMs": 8679,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 987,
+        "inputTokens": 4080,
+        "outputTokens": 1404,
+        "elapsedMs": 10464,
+        "finish": "stop"
+      }
+    ]
+  },
+  "contracts": {
+    "reason": "rejected",
+    "actions": [
+      {
+        "inspect": [
+          "sentry/deploy_regression_report",
+          "sentry/latency_spike_investigation",
+          "vercel/route_exposure_audit",
+          "cloudflare/incident_triage"
+        ]
+      },
+      {
+        "run": {
+          "operation": "compose",
+          "inputs": {
+            "sampleFloor": {
+              "type": "integer",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "from": [
+            {
+              "as": "reg",
+              "source": "sentry/deploy_regression_report",
+              "where": [
+                {
+                  "field": "windows[].deltaPercentagePoints",
+                  "op": "gt",
+                  "value": 25
+                },
+                {
+                  "field": "windows[].sufficientVolume",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "windows[].assignedRate",
+                  "op": "eq",
+                  "value": "higher"
+                }
+              ]
+            },
+            {
+              "as": "lat",
+              "source": "sentry/latency_spike_investigation",
+              "on": [
+                "windows[].route",
+                "routes[].route"
+              ],
+              "where": [
+                {
+                  "field": "routes[].recentSamples",
+                  "op": "gt",
+                  "value": {
+                    "input": "sampleFloor"
+                  }
+                }
+              ]
+            },
+            {
+              "as": "exp",
+              "source": "vercel/route_exposure_audit",
+              "on": [
+                "windows[].route",
+                "rows[].route"
+              ],
+              "where": [
+                {
+                  "field": "rows[].destination",
+                  "op": "eq",
+                  "value": "persistent"
+                }
+              ],
+              "require": [
+                {
+                  "field": "baselineComplete",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "revisedComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "as": "mon",
+              "source": "cloudflare/incident_triage",
+              "require": [
+                {
+                  "field": "interruptionsComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "select": {
+            "route": "reg.windows[].route",
+            "deltaPercentagePoints": "reg.windows[].deltaPercentagePoints",
+            "recentSamples": "lat.routes[].recentSamples",
+            "destination": "exp.rows[].destination",
+            "monitorMinutes": "mon.interruptedMinutes"
+          },
+          "limit": 100
+        }
+      },
+      {
+        "run": {
+          "operation": "compose",
+          "inputs": {
+            "sampleFloor": {
+              "type": "integer",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "from": [
+            {
+              "as": "reg",
+              "source": "sentry/deploy_regression_report",
+              "where": [
+                {
+                  "field": "windows[].deltaPercentagePoints",
+                  "op": "gt",
+                  "value": 25
+                },
+                {
+                  "field": "windows[].sufficientVolume",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "windows[].assignedRate",
+                  "op": "eq",
+                  "value": "higher"
+                }
+              ]
+            },
+            {
+              "as": "lat",
+              "source": "sentry/latency_spike_investigation",
+              "on": [
+                "windows[].route",
+                "routes[].route"
+              ],
+              "where": [
+                {
+                  "field": "routes[].recentSamples",
+                  "op": "gt",
+                  "value": {
+                    "input": "sampleFloor"
+                  }
+                }
+              ]
+            },
+            {
+              "as": "exp",
+              "source": "vercel/route_exposure_audit",
+              "on": [
+                "windows[].route",
+                "routes[].route",
+                "rows[].route"
+              ],
+              "where": [
+                {
+                  "field": "rows[].destination",
+                  "op": "eq",
+                  "value": "persistent"
+                }
+              ],
+              "require": [
+                {
+                  "field": "baselineComplete",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "revisedComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "as": "mon",
+              "source": "cloudflare/incident_triage",
+              "require": [
+                {
+                  "field": "interruptionsComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "select": {
+            "route": "reg.windows[].route",
+            "deltaPercentagePoints": "reg.windows[].deltaPercentagePoints",
+            "recentSamples": "lat.routes[].recentSamples",
+            "destination": "exp.rows[].destination",
+            "monitorMinutes": "mon.interruptedMinutes"
+          },
+          "limit": 100
+        }
+      }
+    ],
+    "inspections": 1,
+    "attempts": 2,
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 253,
+        "inputTokens": 1688,
+        "outputTokens": 368,
+        "elapsedMs": 3124,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1505,
+        "inputTokens": 2729,
+        "outputTokens": 2051,
+        "elapsedMs": 11523,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1231,
+        "inputTokens": 4747,
+        "outputTokens": 1759,
+        "elapsedMs": 10713,
+        "finish": "stop"
+      }
+    ]
+  },
+  "feedback": {
+    "reason": "answer",
+    "actions": [
+      {
+        "inspect": [
+          "sentry/deploy_regression_report",
+          "sentry/latency_spike_investigation",
+          "vercel/route_exposure_audit",
+          "cloudflare/incident_triage"
+        ]
+      },
+      {
+        "run": {
+          "operation": "compose",
+          "inputs": {
+            "sampleFloor": {
+              "type": "integer",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "from": [
+            {
+              "as": "reg",
+              "source": "sentry/deploy_regression_report",
+              "where": [
+                {
+                  "field": "windows[].deltaPercentagePoints",
+                  "op": "gt",
+                  "value": 25
+                },
+                {
+                  "field": "windows[].sufficientVolume",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "windows[].assignedRate",
+                  "op": "eq",
+                  "value": "higher"
+                }
+              ]
+            },
+            {
+              "as": "lat",
+              "source": "sentry/latency_spike_investigation",
+              "on": [
+                "windows[].route",
+                "routes[].route"
+              ],
+              "where": [
+                {
+                  "field": "routes[].recentSamples",
+                  "op": "gt",
+                  "value": {
+                    "input": "sampleFloor"
+                  }
+                }
+              ]
+            },
+            {
+              "as": "exp",
+              "source": "vercel/route_exposure_audit",
+              "on": [
+                "windows[].route",
+                "rows[].route"
+              ],
+              "where": [
+                {
+                  "field": "rows[].destination",
+                  "op": "eq",
+                  "value": "persistent"
+                }
+              ],
+              "require": [
+                {
+                  "field": "baselineComplete",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "revisedComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "as": "mon",
+              "source": "cloudflare/incident_triage",
+              "require": [
+                {
+                  "field": "interruptionsComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "select": {
+            "route": "reg.windows[].route",
+            "deltaPercentagePoints": "reg.windows[].deltaPercentagePoints",
+            "recentSamples": "lat.routes[].recentSamples",
+            "destination": "exp.rows[].destination",
+            "monitorMinutes": "mon.interruptedMinutes"
+          },
+          "limit": 100
+        }
+      },
+      {
+        "run": {
+          "operation": "compose",
+          "inputs": {
+            "sampleFloor": {
+              "type": "integer",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "from": [
+            {
+              "as": "reg",
+              "source": "sentry/deploy_regression_report",
+              "on": [
+                "windows[].route"
+              ],
+              "where": [
+                {
+                  "field": "windows[].deltaPercentagePoints",
+                  "op": "gt",
+                  "value": 25
+                },
+                {
+                  "field": "windows[].sufficientVolume",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "windows[].assignedRate",
+                  "op": "eq",
+                  "value": "higher"
+                }
+              ]
+            },
+            {
+              "as": "lat",
+              "source": "sentry/latency_spike_investigation",
+              "on": [
+                "routes[].route"
+              ],
+              "where": [
+                {
+                  "field": "routes[].recentSamples",
+                  "op": "gt",
+                  "value": {
+                    "input": "sampleFloor"
+                  }
+                }
+              ]
+            },
+            {
+              "as": "exp",
+              "source": "vercel/route_exposure_audit",
+              "on": [
+                "rows[].route"
+              ],
+              "where": [
+                {
+                  "field": "rows[].destination",
+                  "op": "eq",
+                  "value": "persistent"
+                }
+              ],
+              "require": [
+                {
+                  "field": "baselineComplete",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "revisedComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "as": "mon",
+              "source": "cloudflare/incident_triage",
+              "require": [
+                {
+                  "field": "interruptionsComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "select": {
+            "route": "reg.windows[].route",
+            "deltaPercentagePoints": "reg.windows[].deltaPercentagePoints",
+            "recentSamples": "lat.routes[].recentSamples",
+            "destination": "exp.rows[].destination",
+            "monitorMinutes": "mon.interruptedMinutes"
+          },
+          "limit": 100
+        }
+      },
+      {
+        "answer": {
+          "at3": [
+            "basket",
+            "offers"
+          ],
+          "at6": [
+            "offers"
+          ],
+          "monitorMinutes": 2,
+          "monitorCauseProven": false
+        }
+      }
+    ],
+    "inspections": 1,
+    "attempts": 2,
+    "score": {
+      "digest": "c903e561407649c845afcf85aaca802534e7230227a588b2b7b87a7403989420",
+      "decision": true,
+      "outcomes": {
+        "base": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        },
+        "shift": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        },
+        "zero": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        },
+        "monitor": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        },
+        "baseline": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        },
+        "revised": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        }
+      },
+      "pass": true
+    },
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 253,
+        "inputTokens": 1688,
+        "outputTokens": 368,
+        "elapsedMs": 2143,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 1505,
+        "inputTokens": 2729,
+        "outputTokens": 1989,
+        "elapsedMs": 10629,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 53,
+        "inputTokens": 4788,
+        "outputTokens": 506,
+        "elapsedMs": 2545,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 56,
+        "inputTokens": 5485,
+        "outputTokens": 174,
+        "elapsedMs": 2174,
+        "finish": "stop"
+      }
+    ]
+  }
+}

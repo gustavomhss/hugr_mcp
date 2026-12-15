@@ -36,3 +36,19 @@ test('public discovery only returns the host selected real diagnostics and froze
   assert.ok(result.missing.includes('requires_host_evidence:checkout_linkage'));
   assert.ok(discover({text:'Datadog latency', selected}).missing.includes('provider_unavailable:datadog'));
 });
+
+test('catalog search ranks distinct signals within selection and returns copies of literal domains',async()=>{
+  const {catalogEntry,findDiagnostics}=await import('./diagnostics.mjs');
+  const monitor='cloudflare/incident_triage',manifest='vercel/route_exposure_audit';
+  const all=catalogEntry().sources.map(id=>({id}));
+  assert.equal(findDiagnostics(all,'monitor interruption interrupted minutes')[0].source,monitor);
+  assert.equal(findDiagnostics(all,'approved manifest revised destination route')[0].source,manifest);
+  const hits=findDiagnostics(all.filter(s=>s.id!==monitor),'monitor interrupted minutes');
+  assert.equal(hits.some(s=>s.source===monitor),false);
+  assert.deepEqual(findDiagnostics(all,'and the with or a'),[]);
+  const options=catalogEntry(manifest).allowedValues;
+  assert.ok(options['rows[].destination'].includes('persistent'));
+  assert.equal(options['rows[].route'],undefined);
+  options['rows[].destination'].push('made_up');
+  assert.ok(!catalogEntry(manifest).allowedValues['rows[].destination'].includes('made_up'));
+});

@@ -23,6 +23,21 @@ const need=(ok,code)=>{if (!ok) throw TypeError(code);};
 const hash=z.string().regex(/^[a-f0-9]{64}$/);
 const pin=z.strictObject({version:z.literal(1),intent:declaration,contracts:hash,digest:hash});
 
+// Never reflect host data or input values in a repair hint.
+const keyHint='Declare an on list for every joined array source including the first. Each on lists only local field paths from that source. Positions match across sources. For one shared key each source lists exactly one local path.';
+const hints=new Map([
+  ['unknown_key_field',keyHint],['explicit_key_required',keyHint],['unpaired_key',keyHint],
+  ['incompatible_key',keyHint+' Key types must match and cannot be boolean.'],
+  ['ambiguous_rows','Use one row collection per alias. Add another alias for a second array.'],
+  ['invalid_guard','Use scalar answer fields for require and row fields for where.'],
+  ['unknown_field','Check each path against the source field list. Prefix paths with the alias only in select.'],
+  ['invalid_predicate','Check operand types. Only numeric fields support gt and lt.'],
+]);
+export function projectionIssue(error) {
+  if (!(error instanceof TypeError) || !hints.has(error.message)) return undefined;
+  return {error:error.message,hint:hints.get(error.message)};
+}
+
 // One array per alias avoids implicit products. Resolve every path and type
 // before collection. Identity fields have no defaults inferred from names.
 export function compileProjection(raw) {
@@ -70,6 +85,7 @@ export function compileProjection(raw) {
       need(type===slots.predicateType(rule.value) && (rule.op==='eq'||type==='number'),'invalid_predicate');
     }
     if (on) {
+      need(on.every(path=>Object.hasOwn(fields,path)),'unknown_key_field');
       const types=on.map(path=>resolve(as,path));
       need(new Set(on).size===on.length && !types.includes('boolean') &&
         (!keyTypes || keyTypes.join()===types.join()),'incompatible_key');

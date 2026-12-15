@@ -39,3 +39,23 @@ The [scorer](authoring-score.mjs) checks exact evidence values, route sets, with
 | Incomplete revised manifest | Inconclusive | Inconclusive |
 
 Repeatability on unseen evidence is distinct from interpreting a new question. Only the first two reports go to the model. The remaining ten exercise the saved declaration. The trials use a related family of diagnostics to the existing route example with different rules, thresholds and records. The model gets a grammar and a provider shortlist. This experiment does not test unaided MCP discovery, compare competing scripts, measure live provider compatibility or establish overall product superiority.
+
+## Muse Ember trial on 2026-12-14
+
+Muse Ember 1.1 selected four diagnostics after one inspection and produced a working declaration on its second attempt with compiler feedback. It returned `basket` and `offers` above three samples, only `offers` above six, and two interrupted minutes without attributing the problem to the monitor. The first two decisions and the ten withheld replays passed with a single query digest. [Recorded actions and provider usage](authoring-receipts.json) include the earlier failures. The synthetic observations and scorer are unchanged from `d81f97b`.
+
+The initial text trial stopped before submission. We changed the interface in response to failures on this question. Each row below is a separate development run with fresh model history. No run received a solution or any withheld rows. These runs cannot estimate a success rate on new questions.
+
+| Interface | Outcome | Input tokens | Output tokens |
+| --- | --- | ---: | ---: |
+| Text | Strict parsing failed on the third response | 4,297 | 1,451 |
+| Native calls | Tried a fourth inspection after exhausting the three allowed | 11,713 | 1,217 |
+| Add ranked matches | Selected the correct sources but joined routes outside the manifest. Returned zero matches and attempted to replace a frozen query | 8,351 | 3,207 |
+| Add allowed values | Used the correct destination status but mixed paths from different sources in each join key. Both attempts rejected | 9,164 | 4,178 |
+| Add compiler feedback | Corrected the same initial join error on the one allowed repair. Passed all checks | 14,690 | 3,037 |
+
+The initial parser discarded the invalid response. A diagnostic reproduction captured the prose prefix. A separate request for JSON object mode reproduced it. The receipts include both as `diagnostic` and `jsonObject`. An initial native transport configuration with required tool choice and parallel calls disabled received HTTP 400 and produced no completion receipt. The native runs above use ordinary tool definitions. All recorded completions reported zero cost. The successful trial took four inference requests totaling 17.491 seconds of model request time. Usage includes repeated input history. The saved declaration replay uses no inference.
+
+Run one mode at a time with the same optional command, appending `--text` (default), `--native`, `--ranked`, `--contracts` or `--feedback`. Native mode exposes the three benchmark actions as model functions. Ranked mode adds the five matches from the pilot search over all 46 IDs. Contracts mode includes published string choices during field inspection. Feedback mode returns a static compiler hint for known declaration errors. All modes retain the same maximum of three inspections, two submissions, six inference requests and zero edits after execution. Tests replay the recorded actions locally. They cannot reproduce external inference.
+
+The model had a grammar, two preset thresholds and a three-provider scope. The adapter handled MCP invocation and pagination. A future comparison should freeze the interface before choosing new questions and include a reusable script baseline.

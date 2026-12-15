@@ -58,3 +58,62 @@ test('a trial cannot answer before discovery, change a successful plan or repair
   assert.equal(await replay([{inspect},{run:{}},{run:{}}]),'rejected');
   assert.equal(await replay(['unstructured']),'format');
 });
+
+const receipts=JSON.parse(readFileSync(new URL('./authoring-receipts.json',import.meta.url)));
+const { nativeActions }=await import('./authoring-trial.mjs');
+const { museSession,muse }=await import('../../packages/runtime/test/utility/muse.ts');
+
+test('recorded Muse calls replay without inference and repair only after a rejected join',async()=>{
+  const recorded=receipts.feedback;
+  assert.deepEqual(recorded.actions.slice(0,2),receipts.contracts.actions.slice(0,2));
+  let i=0;
+  const session=museSession(async ({messages,tools})=>{
+    assert.deepEqual(tools.map(t=>t.function.name),['inspect','run','answer']);
+    assert.equal(messages.length,1+2*i);
+    if (!i) {
+      assert.match(messages[0].content,/Catalog search matches/);
+      assert.doesNotMatch(messages[0].content,/basket|offers|elsewhere/);
+    } else {
+      assert.equal(messages.at(-1).role,'tool');
+      assert.equal(messages.at(-1).tool_call_id,'turn'+(i-1));
+    }
+    const response=messages.at(-1).content;
+    if (i===1) assert.ok(JSON.parse(response)['vercel/route_exposure_audit'].allowedValues['rows[].destination'].includes('persistent'));
+    if (i===2) {
+      assert.equal(JSON.parse(response).error,'unknown_key_field');
+      assert.doesNotMatch(response,/sentry|vercel|route|sampleFloor|basket|offers/);
+    }
+    if (i===3) assert.deepEqual(JSON.parse(response).map(r=>r.matchedRows),[2,1]);
+    const action=recorded.actions[i];
+    const call={id:'turn'+i++,type:'function',function:{name:Object.keys(action)[0],arguments:JSON.stringify(action)}};
+    return {model:muse,provider:'Meta',usage:{cost:0,prompt_tokens:0,completion_tokens:0},
+      choices:[{finish_reason:'tool_calls',message:{role:'assistant',content:null,tool_calls:[call]}}]};
+  },2048);
+  const replay=await trial(nativeActions((messages,tools)=>session.chat({messages,tools}),true),
+    {contracts:true,feedback:true});
+  assert.equal(replay.score.pass,true);
+  assert.deepEqual(replay.score,recorded.score);
+  assert.equal(replay.attempts,2);
+  assert.equal(replay.inspections,1);
+});
+
+test('observed failed trials remain failures with the same discovery and repair limits',async()=>{
+  for (const mode of ['diagnostic','jsonObject','native','ranked','contracts']) {
+    const {actions,reason,rejectedText}=receipts[mode];
+    const pending=actions.map(a=>JSON.stringify(a));
+    const replay=await trial(async()=>pending.shift()??rejectedText,{contracts:mode==='contracts'});
+    assert.equal(replay.reason,reason,mode);
+    assert.equal(replay.score,undefined);
+    assert.deepEqual(replay.actions,actions);
+  }
+});
+
+test('text outside a tool call cannot execute as a native action',async()=>{
+  const call={function:{name:'inspect',arguments:receipts.native.actions[0]}};
+  for (const calls of [[],[call,call],[{function:{...call.function,name:'run'}}]]) {
+    const result=await trial(nativeActions(async()=>({done_reason:'stop',message:{
+      content:JSON.stringify(receipts.native.actions[0]),tool_calls:calls}})));
+    assert.equal(result.reason,'format');
+    assert.deepEqual(result.actions,[]);
+  }
+});

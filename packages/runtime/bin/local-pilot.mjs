@@ -5,6 +5,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { readDeclaration, readHost, readInputs } from '../providers/pilot/host/declaration.mjs';
 await import('tsx');
 const { preparePilot, findCapabilities } = await import('../providers/pilot/host/registry.mjs');
+const { projectionIssue } = await import('../providers/pilot/planner/compose.mjs');
 const { catalogEntry } = await import('../providers/pilot/catalog/diagnostics.mjs');
 const { createLocalServer } = await import('../src/server.ts');
 const [mode,host,file,...extra] = process.argv.slice(2);
@@ -15,8 +16,10 @@ try {
   else if (mode==='find' && process.argv.length===5 && isAbsolute(host)) {
     write(findCapabilities(await readHost(host),file));
   } else await execute();
-} catch {
-  process.stderr.write('Pilot failed. Check the host, declaration, and read allowance. Usage: node bin/local-pilot.mjs catalog [SOURCE] or find ABSOLUTE_HOST_JSON QUESTION or plan|save|run|serve ABSOLUTE_HOST_JSON ABSOLUTE_QUERY [0..192] [--inputs ABSOLUTE_JSON (run only)]\n');
+} catch (error) {
+  const issue=mode==='plan' && projectionIssue(error);
+  if (issue) write({ready:false,...issue});
+  else process.stderr.write('Pilot failed. Check the host, declaration, and read allowance. Usage: node bin/local-pilot.mjs catalog [SOURCE] or find ABSOLUTE_HOST_JSON QUESTION or plan|save|run|serve ABSOLUTE_HOST_JSON ABSOLUTE_QUERY [0..192] [--inputs ABSOLUTE_JSON (run only)]\n');
   process.exitCode=1;
 }
 
