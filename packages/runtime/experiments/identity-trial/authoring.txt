@@ -1,0 +1,51 @@
+Work only in your assigned temporary directory. No repo reads, external research,
+network or agents. Create SPEC.md (contract and canonical business rules),
+FIRST.md (provider mappings), NEXT.md (two new mappings), cases.mjs (private
+fixtures). Write English. Make an ORIGINAL difficult but deterministic business
+decision that joins exactly two roles in order, requires several traps (time
+cutoff or supersession, cross-provider identity, typed enums, precision or
+unit conversion, absence vs cancellation, contention etc), exact evidence IDs,
+multiple output decisions per request. No prior media rights/telescope cases.
+Aim for 6 different hidden dossiers with hand-checked expected answers, each
+role nonempty in first dossier. Avoid ambiguous spec. Validate expected with
+a separate computation before returning. Do not provide a solver to authors.
+The only public docs are three md files. Keep them focused under ~2000 words.
+Define input, canonical normalized row shapes, keys, exact answer structure,
+namespaced lowercase id like coop/work@1, two role names, exact per-role claim
+maps (simple ASCII keys, string values), meanings, preconditions and validation.
+Use canonical JSON types, numbers safe integers, no floats. Profiles MUST have
+one equivalent and one declared near miss per role per edition, globally
+distinct. Specify decoy by one exact claim difference. No opaque ID guessing.
+Both editions use common JSON envelope {org,snapshot,profile,complete,rows}.
+Provide distinct nontrivial raw row layouts per edition/role and examples,
+including a realistic invalid encoding per layout that must be rejected.
+Initial role 0 uses read_text_file, role 1 git_show. Next role 0 open_nodes,
+role 1 read_query. Do not change business logic between editions.
+cases.mjs must be standalone named exports:
+  id (string), roles (array of two role strings), cases (array of six objects
+  {input,sources:{[role0]:canonicalRows,[role1]:canonicalRows},answer}),
+  profiles (two editions array, each [[goodId0,badId0],[goodId1,badId1]]),
+  encode(edition,roleIndex,canonicalRow,invalid=false) returning a raw row.
+edition and roleIndex are numbers 0 or 1. invalid=true must corrupt a mandatory
+business field in FIRST dossier FIRST row for either role and edition while
+preserving envelope and key uniqueness. No hidden metadata in rows. Encode
+must never mutate input. Independent work, no repo writes, no commits.
+
+Additional mandatory requirements for this study
+- Business input is distinct from org/snapshot (both supplied by the host).
+- Exactly THREE independent uniqueness constraints per role on required
+  top-level canonical string or safe integer fields. Use one event ID,
+  one scoped compound business key (2 to 4 fields) and one independent
+  reconciliation key. Each must be necessary, with legitimate reuse of
+  individual components in valid records. Include compound keys that would
+  collide if joined with a delimiter, or other realistic identity traps.
+- Export keys as a 2-element array. Each element is an array of the 3
+  field-name arrays in specified order. Also export collision(roleIndex,
+  keyIndex), returning ONE canonical row, otherwise valid, to append to
+  dossier 0. It must duplicate ONLY the targeted key (0,1,2) for that role.
+  Both encoders must round-trip it. Verify the collisions against all rows.
+- Include at least four decisions per dossier. Include nontrivial joins
+  and competing choices, out-of-order data, non-equivalent feeds, precise
+  boundaries. Use unambiguous typed semantics and explicit evidence.
+- Avoid example rows drawn from hidden workloads. Supply the documents
+  and cases promptly, before self-checking, then verify your oracle.

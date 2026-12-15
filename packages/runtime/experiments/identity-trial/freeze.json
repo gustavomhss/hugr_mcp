@@ -1,0 +1,22 @@
+{
+  "../interop/bridge.mjs": "e779decaa3c0161dfaed72da86d1052b5155370fdae7cc34912af1bd218047ea",
+  "../modules/evidence/index.mjs": "baa11a078b2b07cad62680498f3e45712f4b69181cbb16db97e8bc6f32514a4f",
+  "../open-contract/tools.json": "f29daad36656443c3f86700442ae464e518d999b227a6abd604fa7e2032cfdba",
+  "../open-contract/v2/runtime.mjs": "052fa6d758a04d7e77acbfff0a9d01dbf3b8ece4c2744bbead608330e7fedeb3",
+  "../open-contract/v2/sdk.ts": "067992bb12af408e27add4c67d8a7036c512baf0fcd6ead8f54fd736b20b05cc",
+  "../open-contract/v2/test.ts": "97a63e9675fb922c0c36b842059691b2a48bad24f80715b086df80ffa451dbca",
+  "../open-contract/v2/tsconfig.json": "d3f5941e3605bc8801a5a9300a0280f862b1f033306752e4ffe32327091dcdd5",
+  "../open-contract/wire.mjs": "416f6e308ad2c6a9c475642c6ce076f32c3b49155ea2729a9b1e65a10eb48982",
+  "../open-trial/app.mjs": "95c4ab27d426748331ece757d5a76d5d44346043be37436122ecc322ee680079",
+  "../open-trial/suite.mjs": "e979eb08e1bf4cf35275a16684785b1d8909bacdc60ed98c40864bab025ec97b",
+  "../portable/contract.mjs": "e52148315fee4ca6076573b9f5e9694cee56082aeedccd85be05b5ae34a0271e",
+  "COMMON.md": "bae4b3c9fa878f02bae458058ac9c92985ba47a6748afc02cc2b17f60a5f9f12",
+  "PROTOCOL.md": "efdcbb92cf58cd9fd4847c8ad917193216474dcff836cb7c990c29cd8da5be1a",
+  "TRANSPORT.md": "5887b3397944bbe5a3ab608d668c3d9de03f9ecaaeb6fe88fd1e6397ef7f2367",
+  "authoring.txt": "6ab64f72cf94d96dd794bc8f720e1a27eceaa19bcf706cd8c402e543d3d188a3",
+  "direct.md": "101be0ab131ddc56918deee62096577ce94323939b9dcbba785ffc29eeb685e2",
+  "hybrid.md": "9550f623a27908e58f06c779a3177c09780473e254b066ce469095e8462cb062",
+  "run.mjs": "a8e07a58fd63aaa9e6314b388c152dac928e33c04f68e93e307468ad5c14702f",
+  "stage.mjs": "5fb290bda208a5e2aa97b10b32669174edfd8fb644812aabc54c2654c21e02fd",
+  "suite.mjs": "ef84943f5bcb92859a50a6b5cb462b3dcdf2b2343e03fd6217ff3b335973454f"
+}
