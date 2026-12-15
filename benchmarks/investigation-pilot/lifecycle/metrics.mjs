@@ -25,7 +25,7 @@ export function summarize(report,arm){
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const second=process.argv.includes('--second');
-  for(const name of second?['second/scores']:['initial','documented']){
+  for(const name of process.argv.includes('--third')?['third/scores']:second?['second/scores']:['initial','documented']){
     const report=JSON.parse(readFileSync(new URL(name+'.json',import.meta.url),'utf8'));
     console.log(name);
     console.table(Object.fromEntries(['hugr','js'].map(arm=>[arm,summarize(report,arm)])));

@@ -1,3 +1,4 @@
+import * as third from './third/cases.mjs';
 import {problems,switches} from './second/cases.mjs';
 import assert from 'node:assert/strict';
 import {isDeepStrictEqual as same} from 'node:util';
@@ -14,7 +15,7 @@ import {truth} from './oracle.mjs';
 export function read(key,dir){
   return JSON.parse(readFileSync(new URL(key+'.json',dir),'utf8'));
 }
-const providers={...switches,release:['sentry','cloudwatch'],credit:['stripe','abacatepay']};
+const providers={...third.switches,...switches,release:['sentry','cloudwatch'],credit:['stripe','abacatepay']};
 function rows(result){
   return result?.output.status==='withheld'?null:result?.output.pages.flat();
 }
@@ -56,6 +57,7 @@ export async function series(arm,id,dir,full=false){
       const t=calls.shift();
       assert.equal(t.promptHash,hash(prompt));
       delete t.error;
+      delete t.review;
       return t;
     },full);
     assert.equal(calls.length,0);
@@ -92,5 +94,5 @@ export async function evaluate(dir=defaultDir,full=false,suite=stories){
   return report;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  console.log(JSON.stringify(await evaluate(process.argv[2]?pathToFileURL(process.argv[2]+'/'):defaultDir,['--full','--second'].includes(process.argv[3]),process.argv[3]==='--second'?problems:stories),null,2));
+  console.log(JSON.stringify(await evaluate(process.argv[2]?pathToFileURL(process.argv[2]+'/'):defaultDir,['--full','--second','--third'].includes(process.argv[3]),process.argv[3]==='--third'?third.problems:process.argv[3]==='--second'?problems:stories),null,2));
 }

@@ -1,3 +1,4 @@
+import * as third from './third/cases.mjs';
 import {problems,list,sample} from './second/cases.mjs';
 import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
@@ -16,10 +17,12 @@ export const stages=['create','reuse','policy','provider','output'];
 export const change=i=>i===0||i===2||i===4;
 export const variants=['visible','boundary','empty','gap','stress','gate'];
 export function sources(id){
+  if(third.problems.includes(id))return third.list(id);
   if(problems.includes(id))return list(id);
   return (id==='release'?['build','config','drill','size','call','perf']:['charge','dispute','replay','call','paid']).map(k=>ids[k]);
 }
 export function world(id,i,v='visible'){
+  if(third.problems.includes(id))return third.sample(id,i,v);
   if(problems.includes(id))return sample(id,i,v);
   const release=id==='release',swapped=i>=3;
   const f=pool();

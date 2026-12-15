@@ -1,3 +1,5 @@
+import * as third from './third/cases.mjs';
+import * as prompt from './third/prompts.mjs';
 import {problems} from './second/cases.mjs';
 import {brief,starter,decide} from './second/prompts.mjs';
 import {describeAvailability} from '../../../packages/runtime/providers/pilot/host/availability.mjs';
@@ -6,7 +8,9 @@ import {catalogEntry} from '../../../packages/runtime/providers/pilot/catalog/di
 import {describeMeasurements} from '../../../packages/runtime/providers/pilot/catalog/measurements.mjs';
 import {composeGuide} from '../../../packages/runtime/providers/pilot/host/compact.mjs';
 
-export const fields=(id,i)=>id==='pipeline'?['worker','error','boundary','slow','rule','origin',...i===4?['observed','median','growth']:[]]:
+export const fields=(id,i)=>id==='backlog'?['queue','artifact','bytes','late','balance','origin',...i===4?['ack','previous','growth']:[]]:
+  id==='appeals'?['transaction','dispute','age','authorization','origin',...i===4?['since','retries','rate']:[]]:
+  id==='pipeline'?['worker','error','boundary','slow','rule','origin',...i===4?['observed','median','growth']:[]]:
   id==='settlement'?['at','invoice','notice','gap','deviation','origin',...i===4?['balance','late','transfer']:[]]:
   id==='release'?
   (i===4?['component','bytes','late','routeP95','observer','ackTime','newBytes']:['component','bytes','late','routeP95','observer']):
@@ -27,6 +31,7 @@ function schema(id,i,full){
   });
 }
 function rules(id,i){
+  if(third.problems.includes(id))return prompt.brief(id,i,fields(id,i));
   if(problems.includes(id))return brief(id,i,fields(id,i));
   const output=fields(id,i).join(', ');
   const info=id==='release'?
@@ -43,14 +48,15 @@ function rules(id,i){
 
 export function authorPrompt(arm,id,i,prior,full=false){
   const common='Gere um artefato reutilizável para dados sintéticos. Sem exemplos resolvidos. Preserve provedores intercambiáveis pelos IDs de medição. '+
-    rules(id,i)+'\n'+(problems.includes(id)?'':id==='release'?drift:money)+'\nContratos de leitura. Campos com [] indicam arrays no objeto de resposta. '+JSON.stringify(schema(id,i,full))+
+    rules(id,i)+'\n'+(third.problems.includes(id)||problems.includes(id)?'':id==='release'?drift:money)+'\nContratos de leitura. Campos com [] indicam arrays no objeto de resposta. '+JSON.stringify(schema(id,i,full))+
     (full?'\nUse somente as condições pedidas. Respeite allowedValues e unavailableFields. mode descreve os dados vinculados, inclusive em simulação. A ausência de um campo opcional não exigido não suspende o relatório.':'');
   const sqlike='Devolva só a declaração YAML ou JSON HuGR, operation compose. Use os IDs de source exatamente. output.pageSize = '+pageSize(i)+'. Não declare inputs. Valores escalares de contexto ficam sem on. where filtra, require suspende o relatório se falso. '+(full?'Formato do arquivo, direto na raiz: '+JSON.stringify(composeGuide.declaration)+'\n'+
     composeGuide.rules.join(' ')+' Paths in on, where and require are local to the source. Use the alias prefix only in select.':JSON.stringify(composeGuide));
   const js='Devolva só uma expressão função JavaScript síncrona (data) => { ... }. data[source] é o objeto de resposta normalizado de cada contrato (exemplo genérico data["id"].rows). Retorne o array de objetos, [] se vazio ou null quando suspenso. Não use bibliotecas, async, APIs do host ou markdown. A paginação de '+pageSize(i)+' linhas é externa.';
-  return common+'\n'+(arm==='hugr'?sqlike+(problems.includes(id)?starter(id):''):js)+'\nEtapa '+stages[i]+(prior?'\nAtualize o artefato anterior e forneça a versão completa.\n'+prior:'');
+  return common+'\n'+(arm==='hugr'?sqlike+(third.problems.includes(id)?prompt.starter(id):problems.includes(id)?starter(id):''):js)+'\nEtapa '+stages[i]+(prior?'\nAtualize o artefato anterior e forneça a versão completa.\n'+prior:'');
 }
 export function decisionPrompt(id,i,result){
+  if(third.problems.includes(id))return prompt.decide(id,result);
   if(problems.includes(id))return decide(id,result);
   const release=id==='release';
   return 'Use todas as páginas do relatório sintético. Devolva somente JSON. Se suspenso retorne {"decision":"unknown"}. Caso contrário, devolva decision ("review" se o total for pelo menos '+(release?977:211)+', senão "monitor"), count (linhas), ids (lista de '+(release?'component':'invoice')+' distintos em ordem alfabética) e total ('+

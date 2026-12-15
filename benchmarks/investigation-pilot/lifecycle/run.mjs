@@ -1,3 +1,5 @@
+import {problems as third} from './third/cases.mjs';
+import {inspect,reconsider} from './third/review.mjs';
 import {problems} from './second/cases.mjs';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,mkdirSync,writeFileSync} from 'node:fs';
@@ -19,15 +21,23 @@ export async function phase(arm,id,i,prior,ask,full=false){
   if(change(i)){
     const prompt=authorPrompt(arm,id,i,prior?.text,full);
     for(let n=0;n<2;n++){
-      const attempt=await ask(n?repair(prompt,r.attempts[0]):prompt);
+      const first=r.attempts[0];
+      const attempt=await ask(!n?prompt:first.review?reconsider(prompt,first):repair(prompt,first));
       r.attempts.push(attempt);
       try{
         if(attempt.usage.finish!=='stop')throw Error('incomplete_generation');
         const text=artifact(arm,attempt.text);
         result=await execute(arm,id,i,'visible',text);
+        if(third.includes(id)){
+          const review=inspect(arm,id,i,result);
+          if(review){
+            attempt.review=review;
+            if(!n){result=undefined;continue;}
+          }
+        }
         current={text,digest:result.digest,...result.saved?{pin:result.saved}:{}};
         break;
-      }catch(e){attempt.error=issue(e,id);}
+      }catch(e){result=undefined;attempt.error=issue(e,id);}
     }
   }else if(prior){
     try{result=await execute(arm,id,i,'visible',prior.text,prior.pin);}
@@ -44,12 +54,12 @@ export async function phase(arm,id,i,prior,ask,full=false){
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const dir=process.argv[2];
-  const second=process.argv.includes('--second');
+  const suite=process.argv.includes('--third')?third:process.argv.includes('--second')?problems:stories;
   const resume=process.argv.includes('--resume');
   if(!resume)mkdirSync(dir);
   const previous=new Map();
   let last=0;
-  for(const [i,stage] of stages.entries())for(const [j,id] of (second?problems:stories).entries()){
+  for(const [i,stage] of stages.entries())for(const [j,id] of suite.entries()){
     for(const arm of (i+j)%2?arms.toReversed():arms){
       const key=arm+'-'+id;
       const path=dir+'/'+key+'-'+stage+'.json';
@@ -64,6 +74,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
           const turn=structuredClone(saved[calls.length]);
           assert.equal(turn.promptHash,hash(prompt));
           delete turn.error;
+          delete turn.review;
           calls.push(turn);
           return turn;
         }
@@ -77,7 +88,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
         writeFileSync(path,JSON.stringify({inProgress:calls},null,2)+'\n');
         return turn;
       };
-      const {current,r}=await phase(arm,id,i,previous.get(key),ask,second||process.argv.includes('--full'));
+      const {current,r}=await phase(arm,id,i,previous.get(key),ask,suite!==stories||process.argv.includes('--full'));
       assert.ok(calls.length>=saved.length);
       previous.set(key,current);
       if(complete){
