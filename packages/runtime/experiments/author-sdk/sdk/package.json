@@ -1,0 +1,9 @@
+{
+  "name": "@hugr/author-preview",
+  "version": "0.0.0-trial",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": "./index.mjs",
+  "dependencies": {"@modelcontextprotocol/sdk":"1.29.0","zod":"4.4.3"}
+}
