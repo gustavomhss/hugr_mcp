@@ -95,6 +95,9 @@ jobs:
       - name: Replay frozen consumer, real servers and original blind submissions
         working-directory: packages/runtime/experiments/real-trial
         run: sh replay.sh
+      - name: Replay equal-manifest comparison and withheld revision
+        working-directory: packages/runtime/experiments/portable-trial
+        run: sh replay.sh
   interop:
     name: Read-only MCP interoperability
     runs-on: ubuntu-latest

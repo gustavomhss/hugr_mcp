@@ -1,0 +1,71 @@
+[
+  {
+    "arm": "hugr",
+    "expected": {
+      "id": "lanterns",
+      "decision": "DENIED",
+      "masters": [
+        "live"
+      ],
+      "evidence": [
+        "stop9"
+      ]
+    },
+    "observed": {
+      "id": "lanterns",
+      "decision": "CLEAR",
+      "masters": [
+        "live"
+      ],
+      "evidence": [
+        "web"
+      ]
+    }
+  },
+  {
+    "arm": "raw1",
+    "expected": {
+      "id": "lanterns",
+      "decision": "DENIED",
+      "masters": [
+        "live"
+      ],
+      "evidence": [
+        "stop9"
+      ]
+    },
+    "observed": {
+      "id": "lanterns",
+      "decision": "CLEAR",
+      "masters": [
+        "live"
+      ],
+      "evidence": [
+        "web"
+      ]
+    }
+  },
+  {
+    "arm": "raw2",
+    "expected": {
+      "id": "lanterns",
+      "decision": "DENIED",
+      "masters": [
+        "live"
+      ],
+      "evidence": [
+        "stop9"
+      ]
+    },
+    "observed": {
+      "id": "lanterns",
+      "decision": "CLEAR",
+      "masters": [
+        "live"
+      ],
+      "evidence": [
+        "web"
+      ]
+    }
+  }
+]
