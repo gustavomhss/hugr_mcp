@@ -1,0 +1,1 @@
+HuGR interface correction. Maximum 24 projected columns in total, each name starts with a lowercase letter and uses up to 32 letters, digits or underscores. Fields from the six-column join key are already equal across sources. Use only the columns needed for your solution. The selected row is flat with exactly your projected names.

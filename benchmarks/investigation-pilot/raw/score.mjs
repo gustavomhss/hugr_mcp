@@ -14,13 +14,13 @@ export function artifact(arm,revision){
   const base='./submissions/'+arm+'-'+revision;
   return {script:read(base+'.js'),...arm.endsWith('hugr')?{query:JSON.parse(read(base+'.json'))}:{}};
 }
-export async function score(arm){
+export async function score(arm,review=false){
   const results=[];
   let pin;
   for(const [i,stage] of stages.entries()){
-    const audit=i===4;
-    if(audit)pin=undefined;
-    const source=artifact(arm,audit?'audit':'create');
+    const audit=review||i===4;
+    if(!review&&audit)pin=undefined;
+    const source=artifact(arm,review?'review':audit?'audit':'create');
     for(const variant of trials){
       const input=fleet(i,variant);
       const expected=truth(input,audit);
@@ -57,7 +57,7 @@ export function metrics(results){
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const all={};
   for(const arm of arms){
-    const results=await score(arm);
+    const results=await score(arm,process.argv.includes("--review"));
     all[arm]={metrics:metrics(results),results};
     console.error(arm,all[arm].metrics);
   }
