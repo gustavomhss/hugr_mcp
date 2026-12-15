@@ -1,10 +1,11 @@
-import * as fourth from './fourth/cases.mjs';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
+const armsOf=report=>[...new Set(Object.keys(report).map(key=>key.split('-')[0]))];
+
 export function summarize(report,arm){
   const all=Object.entries(report).filter(([key])=>key.startsWith(arm+'-'));
-  const arms=[...new Set(Object.keys(report).map(k=>k.split('-')[0]))];
+  const arms=armsOf(report);
   const count=fn=>all.reduce((n,[key,r])=>n+Number(fn(r,key)),0);
   const passed=r=>Object.values(r.held).filter(Boolean).length;
   const stories=[...new Set(all.map(([key])=>key.split("-")[1]))];
@@ -30,7 +31,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   for(const name of process.argv.includes('--fourth')?['fourth/scores']:process.argv.includes('--third')?['third/scores']:second?['second/scores']:['initial','documented']){
     const report=JSON.parse(readFileSync(new URL(name+'.json',import.meta.url),'utf8'));
     console.log(name);
-    console.table(Object.fromEntries((name==='fourth/scores'?fourth.arms:['hugr','js']).map(arm=>[arm,summarize(report,arm)])));
+    console.table(Object.fromEntries(armsOf(report).map(arm=>[arm,summarize(report,arm)])));
     console.table(Object.fromEntries(Object.entries(report).map(([key,r])=>[key,{
       executed:r.answer>0,rows:r.report,action:r.decision,exact:r.exact,
       missed:Object.keys(r.held).filter(v=>!r.held[v]).join(' '),rejected:r.rejected,
