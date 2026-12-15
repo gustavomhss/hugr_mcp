@@ -1,0 +1,49 @@
+{
+  "submissions/direct/one.mjs": {
+    "tokens": 1750,
+    "bytes": 6565,
+    "nonblank": 158
+  },
+  "submissions/direct/two.mjs": {
+    "tokens": 1959,
+    "bytes": 7373,
+    "nonblank": 175
+  },
+  "submissions/modular/one.mjs": {
+    "tokens": 2016,
+    "bytes": 7660,
+    "nonblank": 168
+  },
+  "submissions/modular/two.mjs": {
+    "tokens": 2237,
+    "bytes": 8479,
+    "nonblank": 194
+  },
+  "modules": {
+    "contracts": {
+      "tokens": 282,
+      "bytes": 1150,
+      "nonblank": 24
+    },
+    "data": {
+      "tokens": 513,
+      "bytes": 1971,
+      "nonblank": 57
+    },
+    "evidence": {
+      "tokens": 407,
+      "bytes": 1527,
+      "nonblank": 36
+    },
+    "http": {
+      "tokens": 1019,
+      "bytes": 3949,
+      "nonblank": 90
+    },
+    "mcp": {
+      "tokens": 308,
+      "bytes": 1312,
+      "nonblank": 28
+    }
+  }
+}
