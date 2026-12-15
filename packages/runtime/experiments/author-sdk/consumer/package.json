@@ -1,0 +1,1 @@
+{"name":"studio-trial","version":"1.0.0","private":true,"type":"module","dependencies":{"@modelcontextprotocol/sdk":"1.29.0","zod":"4.4.3"}}
