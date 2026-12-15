@@ -1,0 +1,17 @@
+{
+  "../interop/bridge.mjs": "e779decaa3c0161dfaed72da86d1052b5155370fdae7cc34912af1bd218047ea",
+  "../modules/evidence/index.mjs": "baa11a078b2b07cad62680498f3e45712f4b69181cbb16db97e8bc6f32514a4f",
+  "../open-contract/runtime.mjs": "91f77d274c9871b431f334c9e2a11a9f28cfe99853cd7893d42a48448bd12738",
+  "../open-contract/sdk.ts": "9cfe600c304cded51eda620b206fcb64621f18a145801bdf6bf8723338d031fa",
+  "../open-contract/tools.json": "f29daad36656443c3f86700442ae464e518d999b227a6abd604fa7e2032cfdba",
+  "../open-contract/tsconfig.json": "d3f5941e3605bc8801a5a9300a0280f862b1f033306752e4ffe32327091dcdd5",
+  "../open-contract/wire.mjs": "416f6e308ad2c6a9c475642c6ce076f32c3b49155ea2729a9b1e65a10eb48982",
+  "../portable/contract.mjs": "e52148315fee4ca6076573b9f5e9694cee56082aeedccd85be05b5ae34a0271e",
+  "COMMON.md": "fb575ea5efb9445d645b81b54ec87a2d81515a4eb1fd87d382f1d4e3a396fe1a",
+  "PROTOCOL.md": "afcaf0ed81e12c31bbe7e3ffa66e7d330158a34883555cb7e19fde66d37bf05e",
+  "TRANSPORT.md": "5887b3397944bbe5a3ab608d668c3d9de03f9ecaaeb6fe88fd1e6397ef7f2367",
+  "app.mjs": "95c4ab27d426748331ece757d5a76d5d44346043be37436122ecc322ee680079",
+  "authoring.txt": "4c0ea36a6feb47b375441719bde58adffd33dc8ff209fc4f93eb5ef620885c60",
+  "direct.md": "101be0ab131ddc56918deee62096577ce94323939b9dcbba785ffc29eeb685e2",
+  "hybrid.md": "7d8e53d418b6c61969bfb4b5edc7af698897382a5e6a0467b6027bc11b993488"
+}
