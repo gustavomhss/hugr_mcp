@@ -5,7 +5,7 @@ import {join,resolve} from 'node:path';
 import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
-import {ids,sample,vendorData} from './cases.mjs';
+import {ids,sample,vendorData,stores,tenant} from './cases.mjs';
 const runtime=createRequire(new URL('../../../packages/runtime/package.json',import.meta.url));
 const {Client}=runtime('@modelcontextprotocol/sdk/client/index.js');
 const {StdioClientTransport}=runtime('@modelcontextprotocol/sdk/client/stdio.js');
@@ -36,8 +36,9 @@ async function collect(directory,stripe) {
     return [await logs('order',['amount_minor','currency']),await logs('served',['request_id','revision','route'])];
   } finally { await client.close(); }
 }
-for(const id of ids) {
-  const data=vendorData(sample(id));
+const multi=process.argv[3]==="stores";
+for(const id of multi?stores:ids) {
+  const data=vendorData(multi?tenant(id):sample(id));
   const directory=mkdtempSync(join(tmpdir(),'checkout-'));
   try {
     writeFileSync(join(directory,'input.json'),JSON.stringify(data));

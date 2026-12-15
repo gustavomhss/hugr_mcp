@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {isDeepStrictEqual as same} from 'node:util';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-import {ids,sample,vendorData} from './cases.mjs';
+import {ids,sample,vendorData,stores,tenant} from './cases.mjs';
 import {normalize,save,queryResults} from './pilot.mjs';
 import {ask,answerPrompt,sqlRows,digest} from './model.mjs';
 import {oracle,decide} from './oracle.mjs';
@@ -11,7 +11,7 @@ export const lines=file=>readFileSync(file,'utf8').trim().split('\n').map(JSON.p
 export const artifacts=authors=>Object.fromEntries(authors.map(a=>[a.arm,a.valid?a.trials.at(-1).value:null]));
 export function input(capture) {
   const {id,order,served,payments}=capture;
-  const e=sample(id);
+  const e=stores.includes(id)?tenant(id):sample(id);
   const normalized=normalize(capture,e.scope);
   const sorted=items=>items.slice().sort((a,b)=>a.ref.localeCompare(b.ref));
   for(const k of ['orders','requests','attempts']) assert.deepEqual(sorted(normalized[k]),sorted(e[k]));

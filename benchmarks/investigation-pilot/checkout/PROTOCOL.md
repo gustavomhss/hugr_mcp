@@ -17,3 +17,7 @@ Before scoring execution, use an explicit deployment search and require a real o
 ## Controlled execution after failed guided preparation
 
 The extended guided author failed on the groupBy shape twice. Preserve this failure. For a separate measurement of execution skill effects, both inference arms will use the identical operator-supplied [saved plan](saved.json), including a witness per order. The controls are direct vendor results and a [hand-written script](reference.mjs). This measures reuse conditional on having a working plan. Score any valid machine-authored artifacts separately. No score transfers to a failed author. This addition precedes execution inference. Launch independent arms in rotating order, up to three concurrent requests. Per-request duration includes provider queue time.
+
+## Additional transfer case
+
+After seeing partial results on the original five cases, add a separate four-store stress case. This does not replace the original score. Use new seeds 6001 through 6004 in full coverage, intentionally repeating the same order IDs across four independent stores. Use one fresh 8,192-token generation per inference arm. Give each arm all four stores at once. Require four exact decisions including all order IDs and amounts. Retain the frozen plan, script, templates and threshold. The host executes per store, without cross-tenant joins. The engineering baseline and the existing generated SQL run separately on each store. Also run a separate deterministic scale case with seed 504 and 625 blocks. Scale results concern in-memory data only.

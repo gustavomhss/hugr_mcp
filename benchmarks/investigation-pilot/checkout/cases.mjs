@@ -71,3 +71,7 @@ export function vendorData(e) {
     metadata:{order_id:a.order,event_at:String(a.at)}
   })).sort((a,b)=>b.created-a.created)};
 }
+
+// Independent tenants deliberately share order IDs. Never pool their events.
+export const stores=['north','south','east','west'];
+export const tenant=name=>generate(6001+stores.indexOf(name));
