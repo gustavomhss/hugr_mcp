@@ -1,0 +1,354 @@
+[
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "adjacency",
+    "kind": "report",
+    "ok": true,
+    "reads": 12
+  },
+  {
+    "task": "two",
+    "deployment": "a",
+    "name": "priority",
+    "kind": "report",
+    "ok": true,
+    "reads": 8
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "older",
+    "kind": "report",
+    "ok": true,
+    "reads": 12
+  },
+  {
+    "task": "two",
+    "deployment": "a",
+    "name": "hold",
+    "kind": "report",
+    "ok": true,
+    "reads": 8
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "scope",
+    "kind": "report",
+    "ok": true,
+    "reads": 4
+  },
+  {
+    "task": "two",
+    "deployment": "a",
+    "name": "scope",
+    "kind": "report",
+    "ok": true,
+    "reads": 5
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "before-void",
+    "kind": "report",
+    "ok": true,
+    "reads": 12
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "empty",
+    "kind": "report",
+    "ok": true,
+    "reads": 3
+  },
+  {
+    "task": "two",
+    "deployment": "a",
+    "name": "empty",
+    "kind": "report",
+    "ok": true,
+    "reads": 3
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "missing",
+    "kind": "failure",
+    "ok": true,
+    "reads": 1
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "page-reference",
+    "kind": "failure",
+    "ok": true,
+    "reads": 3
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "page-ledger",
+    "kind": "failure",
+    "ok": true,
+    "reads": 5
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "empty-incomplete",
+    "kind": "failure",
+    "ok": true,
+    "reads": 3
+  },
+  {
+    "task": "two",
+    "deployment": "a",
+    "name": "missing",
+    "kind": "failure",
+    "ok": true,
+    "reads": 1
+  },
+  {
+    "task": "two",
+    "deployment": "a",
+    "name": "page-reference",
+    "kind": "failure",
+    "ok": true,
+    "reads": 3
+  },
+  {
+    "task": "two",
+    "deployment": "a",
+    "name": "page-ledger",
+    "kind": "failure",
+    "ok": true,
+    "reads": 5
+  },
+  {
+    "task": "two",
+    "deployment": "a",
+    "name": "empty-incomplete",
+    "kind": "failure",
+    "ok": true,
+    "reads": 2
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "no-grant",
+    "kind": "report",
+    "ok": true,
+    "reads": 4
+  },
+  {
+    "task": "two",
+    "deployment": "a",
+    "name": "no-balance",
+    "kind": "report",
+    "ok": true,
+    "reads": 4
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "future",
+    "kind": "report",
+    "ok": true,
+    "reads": 12
+  },
+  {
+    "task": "two",
+    "deployment": "a",
+    "name": "recovery",
+    "kind": "report",
+    "ok": true,
+    "reads": 4
+  },
+  {
+    "task": "one",
+    "deployment": "a",
+    "name": "recovery",
+    "kind": "report",
+    "ok": true,
+    "reads": 5
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "adjacency",
+    "kind": "report",
+    "ok": true,
+    "reads": 12
+  },
+  {
+    "task": "two",
+    "deployment": "b",
+    "name": "priority",
+    "kind": "report",
+    "ok": true,
+    "reads": 8
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "older",
+    "kind": "report",
+    "ok": true,
+    "reads": 12
+  },
+  {
+    "task": "two",
+    "deployment": "b",
+    "name": "hold",
+    "kind": "report",
+    "ok": true,
+    "reads": 8
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "scope",
+    "kind": "report",
+    "ok": true,
+    "reads": 4
+  },
+  {
+    "task": "two",
+    "deployment": "b",
+    "name": "scope",
+    "kind": "report",
+    "ok": true,
+    "reads": 5
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "before-void",
+    "kind": "report",
+    "ok": true,
+    "reads": 12
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "empty",
+    "kind": "report",
+    "ok": true,
+    "reads": 3
+  },
+  {
+    "task": "two",
+    "deployment": "b",
+    "name": "empty",
+    "kind": "report",
+    "ok": true,
+    "reads": 3
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "missing",
+    "kind": "failure",
+    "ok": true,
+    "reads": 1
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "page-reference",
+    "kind": "failure",
+    "ok": true,
+    "reads": 3
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "page-ledger",
+    "kind": "failure",
+    "ok": true,
+    "reads": 5
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "empty-incomplete",
+    "kind": "failure",
+    "ok": true,
+    "reads": 3
+  },
+  {
+    "task": "two",
+    "deployment": "b",
+    "name": "missing",
+    "kind": "failure",
+    "ok": true,
+    "reads": 1
+  },
+  {
+    "task": "two",
+    "deployment": "b",
+    "name": "page-reference",
+    "kind": "failure",
+    "ok": true,
+    "reads": 3
+  },
+  {
+    "task": "two",
+    "deployment": "b",
+    "name": "page-ledger",
+    "kind": "failure",
+    "ok": true,
+    "reads": 5
+  },
+  {
+    "task": "two",
+    "deployment": "b",
+    "name": "empty-incomplete",
+    "kind": "failure",
+    "ok": true,
+    "reads": 2
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "no-grant",
+    "kind": "report",
+    "ok": true,
+    "reads": 4
+  },
+  {
+    "task": "two",
+    "deployment": "b",
+    "name": "no-balance",
+    "kind": "report",
+    "ok": true,
+    "reads": 4
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "future",
+    "kind": "report",
+    "ok": true,
+    "reads": 12
+  },
+  {
+    "task": "two",
+    "deployment": "b",
+    "name": "recovery",
+    "kind": "report",
+    "ok": true,
+    "reads": 4
+  },
+  {
+    "task": "one",
+    "deployment": "b",
+    "name": "recovery",
+    "kind": "report",
+    "ok": true,
+    "reads": 5
+  }
+]

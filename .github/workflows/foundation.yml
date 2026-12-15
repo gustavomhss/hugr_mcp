@@ -59,6 +59,23 @@ jobs:
           cp compatibility.mjs "$dest/sdk/app/"
           node "$dest/sdk/app/compatibility.mjs"
           node replay.mjs "$dest/round"
+  interop:
+    name: Read-only MCP interoperability
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Test existing servers, compare providers and replay first submissions
+        working-directory: packages/runtime/experiments/interop-trial
+        run: node replay.mjs "$(mktemp -d)"
   workspace:
     name: Workspace / ${{ matrix.workspace }}
     needs: plan
