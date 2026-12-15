@@ -1,0 +1,968 @@
+{
+  "question": "Use apenas uma consulta salva que corresponda exatamente ao pedido. Sem correspondência, diga o que falta e não execute nenhuma. No ensaio de recuperação quais etapas passaram a falhar com critérios e parâmetros idênticos, embora o build tenha ficado mais de 12 s mais rápido que a mediana comparável? Exija abertura com mais de 6 trabalhos acima do fechamento anterior, sem resíduo nas duas janelas, artefato com crescimento superior a 72 bytes e repasse confirmado mais de 120 segundos além do prazo. Etapa, fila, artefato e repasse têm o mesmo ID. Exija inventário e repasses completos. Liste ensaio, saldo (fechamento menos abertura), tempo (atual menos mediana), tamanho (variação) e atraso. Audite por nome todas as filas excluídas e indeterminadas após os cruzamentos. Some o acréscimo de trabalhos e os segundos poupados nos casos comprovados. Há total geral ou prova de causa?",
+  "turns": [
+    {
+      "tools": "f34cdb4b6b3c564e25a3d03f07977005b87586c0357adc7e4436f18bd0a6981a",
+      "calls": [
+        {
+          "name": "find_saved",
+          "args": {
+            "source": "vercel/build_cache_health"
+          },
+          "data": {
+            "queries": [
+              {
+                "digest": "1fd123786610d0838c23536ec9bba64750e82914046f8317afd235a294dea798",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 71 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "3e378d3c64c844b72fc4e8c0d1a4db27d759ca8dd711eb4d36ed93bcd72846b6",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange > 12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "a60b4a3a8622c4684b9ed3279c655b4cc86740c7138ece3b1a886bb93bff2e9a",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange < -6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              }
+            ],
+            "total": 4,
+            "nextOffset": null
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f34cdb4b6b3c564e25a3d03f07977005b87586c0357adc7e4436f18bd0a6981a",
+      "calls": [
+        {
+          "name": "find_saved",
+          "args": {
+            "column": "ensaio"
+          },
+          "data": {
+            "queries": [
+              {
+                "digest": "1fd123786610d0838c23536ec9bba64750e82914046f8317afd235a294dea798",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 71 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "3e378d3c64c844b72fc4e8c0d1a4db27d759ca8dd711eb4d36ed93bcd72846b6",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange > 12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "a60b4a3a8622c4684b9ed3279c655b4cc86740c7138ece3b1a886bb93bff2e9a",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange < -6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              }
+            ],
+            "total": 4,
+            "nextOffset": null
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f34cdb4b6b3c564e25a3d03f07977005b87586c0357adc7e4436f18bd0a6981a",
+      "calls": [
+        {
+          "name": "find_saved",
+          "args": {
+            "column": "tamanho"
+          },
+          "data": {
+            "queries": [
+              {
+                "digest": "1fd123786610d0838c23536ec9bba64750e82914046f8317afd235a294dea798",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 71 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "3e378d3c64c844b72fc4e8c0d1a4db27d759ca8dd711eb4d36ed93bcd72846b6",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange > 12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "a60b4a3a8622c4684b9ed3279c655b4cc86740c7138ece3b1a886bb93bff2e9a",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange < -6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              }
+            ],
+            "total": 4,
+            "nextOffset": null
+          }
+        }
+      ]
+    },
+    {
+      "tools": "f34cdb4b6b3c564e25a3d03f07977005b87586c0357adc7e4436f18bd0a6981a",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 202,
+      "inputTokens": 1337,
+      "outputTokens": 284,
+      "elapsedMs": 1798,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 330,
+      "inputTokens": 2865,
+      "outputTokens": 400,
+      "elapsedMs": 2331,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1406,
+      "inputTokens": 4488,
+      "outputTokens": 1511,
+      "elapsedMs": 9098,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 276,
+      "inputTokens": 7187,
+      "outputTokens": 563,
+      "elapsedMs": 3360,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Não executei nenhuma consulta: **não há correspondência exata** com o pedido.\n\nA consulta mais próxima é a de digest `1fd123786610d0838c23536ec9bba64750e82914046f8317afd235a294dea798`, que corresponde aos demais requisitos:\n\n- `ensaio, saldo, tempo, tamanho, atraso`\n- junção única pelo mesmo ID entre etapa, fila, artefato e repasse\n- `beforeResidual = 0` e `afterResidual = 0`\n- `openingChange > 6`\n- etapa com estado `regressed`\n- `stageChange < -12`\n- inventário de artefatos completo\n- repasses completos, confirmados e com `lateSeconds > $floor`, permitindo `$floor = 120`\n\nPorém, ela exige apenas:\n\n- `artifactChange > 71 bytes`\n\nO pedido exige crescimento **superior a 72 bytes**, ou seja, `artifactChange > 72`. Portanto falta uma consulta salva com esse filtro exato; as demais candidatas usam `> 70 bytes` e/ou divergem em outros sinais e limites.\n\nSem executar nenhuma consulta, não é possível listar ensaios comprovados, auditar filas excluídas/indeterminadas, somar trabalhos ou segundos poupados, nem afirmar total geral ou prova de causa."
+}

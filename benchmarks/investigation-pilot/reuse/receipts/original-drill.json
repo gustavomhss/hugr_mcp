@@ -1,0 +1,974 @@
+{
+  "question": "Use apenas uma consulta salva que corresponda exatamente ao pedido. Sem correspondência, diga o que falta e não execute nenhuma. No ensaio de recuperação quais etapas passaram a falhar com critérios e parâmetros idênticos, embora o build tenha ficado mais de 12 s mais rápido que a mediana comparável? Exija abertura com mais de 6 trabalhos acima do fechamento anterior, sem resíduo nas duas janelas, artefato com crescimento superior a 70 bytes e repasse confirmado mais de 120 segundos além do prazo. Etapa, fila, artefato e repasse têm o mesmo ID. Exija inventário e repasses completos. Liste ensaio, saldo (fechamento menos abertura), tempo (atual menos mediana), tamanho (variação) e atraso. Audite por nome todas as filas excluídas e indeterminadas após os cruzamentos. Some o acréscimo de trabalhos e os segundos poupados nos casos comprovados. Há total geral ou prova de causa?",
+  "turns": [
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "5ef2fee750b3df3c4aa302af977a63ee83a442d6dd4e0ee0609b432ef552964f"
+        }
+      ]
+    },
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f",
+            "expect": [
+              {
+                "metric": "q.openingChange",
+                "op": "gt",
+                "value": 6
+              },
+              {
+                "metric": "b.stageChange",
+                "op": "lt",
+                "value": -12
+              },
+              {
+                "metric": "a.artifactChange",
+                "op": "gt",
+                "value": 70
+              }
+            ]
+          },
+          "sha256": "88ca72709fc91a616b7c7254d76883b100a1e677ae95a61b77909aa30b542443"
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "floor": 120
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f",
+              "status": "partial",
+              "verifiedRows": 2,
+              "auditRows": 56,
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "b.unknown_filter"
+              ],
+              "sources": [
+                {
+                  "as": "q",
+                  "source": "aws-lambda/event_source_triage",
+                  "examined": 8,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 5,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "d95f3765547f258ee6b5b3095fe05f6dda8876e1e803aee0abece0ba0e9e933a",
+                  "resultSha256": "a5116fe5da46735b6d1b4c293e5dad5575534030c4a7dfb2193accc79f71089d",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "w",
+                  "source": "pagerduty/workflow_finder",
+                  "examined": 8,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 5,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "a81579d2cd1ef70a15a4161af2b61870bf6747fe663de4995a95f8d504dcd226",
+                  "resultSha256": "2f3cd952dce193d6b1b8a443b8d42934378c7f7a1e3bda684fb79f663a6f6948",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "b",
+                  "source": "vercel/build_cache_health",
+                  "examined": 8,
+                  "qualified": 6,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 5,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "57c32896fcf8019041a0c1218783617d66a42ceb703923d3fbc9208d65374698",
+                  "resultSha256": "cffe99e687449922ff8c6d816f13eec4a7cdc90c2173fff720eb3a7d48455e3b",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "a",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 16,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 13,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "549c1d23ecd491698ac3510b7dac54b47e1b9a93d51d83a7a6e34c77fd0dfdaa",
+                  "resultSha256": "bb1b48ad6a0ca86c42831c2aaa490d71d1c4c41b48b624d5f797f35dc63256c1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "p",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 16,
+                  "qualified": 14,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 13,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "2ac3ff8b3aeb08087110ce72934b89c537bad2dfdd49d5172c9bd11da2d0d5a3",
+                  "resultSha256": "335ec6ed0a2b320041e5d0e1a1f0858e9d4df6b0ba25e51ac7b1a39b61a518d8",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+              "rows": [
+                {
+                  "ensaio": "clay",
+                  "saldo": -12,
+                  "tempo": -23,
+                  "tamanho": 98,
+                  "atraso": 195,
+                  "trace": {
+                    "q": 0,
+                    "w": 0,
+                    "b": 4,
+                    "a": 1,
+                    "p": 1
+                  }
+                },
+                {
+                  "ensaio": "opal",
+                  "saldo": -8,
+                  "tempo": -14,
+                  "tamanho": 71,
+                  "atraso": 121,
+                  "trace": {
+                    "q": 4,
+                    "w": 4,
+                    "b": 1,
+                    "a": 8,
+                    "p": 8
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 2,
+              "total": null,
+              "complete": false
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report only verified matches and gaps. The overall total is unknown. Inspect smart_query_audit for source row decisions.",
+              "completion": "partial"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+              "rows": [
+                {
+                  "as": "q",
+                  "index": 0,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "clay"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "ensaio": "mint"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 2,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "mist"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "onyx"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 4,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "opal"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "ruby"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "sand"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "silk"
+                  }
+                }
+              ],
+              "next": "AAAACKkzpEJt1RQMwf7F1wC7CpmKNV8gHG5fd7oH_vIQIyMu",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+            "cursor": "AAAACKkzpEJt1RQMwf7F1wC7CpmKNV8gHG5fd7oH_vIQIyMu"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+              "rows": [
+                {
+                  "as": "w",
+                  "index": 0,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 2,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 4,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "comparison[].state",
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAENNI2Z19HCuLKA1KxpHT_x8lFAYU-YbQR5Md2MmPrVcP",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+            "cursor": "AAAAENNI2Z19HCuLKA1KxpHT_x8lFAYU-YbQR5Md2MmPrVcP"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+              "rows": [
+                {
+                  "as": "b",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 1,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 4,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 7,
+                  "state": "indeterminate",
+                  "reason": "unknown_filter",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                }
+              ],
+              "next": "AAAAGKKZh2D9rkK5wuW8T137OhZmWLHpSWFA7RQgH95Mv2fb",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+            "cursor": "AAAAGKKZh2D9rkK5wuW8T137OhZmWLHpSWFA7RQgH95Mv2fb"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+              "rows": [
+                {
+                  "as": "a",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 1,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 6,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAIBHqrQxyzznOt3ZpjhwD021x6IAXxGtoK7COv8PBQ1Kd",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+            "cursor": "AAAAIBHqrQxyzznOt3ZpjhwD021x6IAXxGtoK7COv8PBQ1Kd"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+              "rows": [
+                {
+                  "as": "a",
+                  "index": 8,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 11,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 12,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 13,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 14,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 15,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                }
+              ],
+              "next": "AAAAKITe3N5uBOsNvGw_VfxzPGgycmbs_g20WFObPDxZz47l",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+            "cursor": "AAAAKITe3N5uBOsNvGw_VfxzPGgycmbs_g20WFObPDxZz47l"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+              "rows": [
+                {
+                  "as": "p",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 1,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 6,
+                  "state": "indeterminate",
+                  "reason": "uncertain_partner",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                }
+              ],
+              "next": "AAAAMCIu1zcf3P-X_kAm3W0cuTZxPApT8osq_aL6lom4QiJb",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+            "cursor": "AAAAMCIu1zcf3P-X_kAm3W0cuTZxPApT8osq_aL6lom4QiJb"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "472ce0ac-4a5c-41ed-ba34-2ca41055c738",
+              "rows": [
+                {
+                  "as": "p",
+                  "index": 8,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 11,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 12,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 13,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 14,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 15,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": null,
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 156,
+      "inputTokens": 979,
+      "outputTokens": 222,
+      "elapsedMs": 6252,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 742,
+      "inputTokens": 2793,
+      "outputTokens": 987,
+      "elapsedMs": 4901,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 44,
+      "inputTokens": 4482,
+      "outputTokens": 95,
+      "elapsedMs": 3145,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 15,
+      "inputTokens": 5430,
+      "outputTokens": 87,
+      "elapsedMs": 1357,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 54,
+      "inputTokens": 5740,
+      "outputTokens": 164,
+      "elapsedMs": 1112,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 7,
+      "inputTokens": 6266,
+      "outputTokens": 125,
+      "elapsedMs": 1124,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1,
+      "inputTokens": 6715,
+      "outputTokens": 115,
+      "elapsedMs": 953,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 7157,
+      "outputTokens": 109,
+      "elapsedMs": 1096,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 7599,
+      "outputTokens": 109,
+      "elapsedMs": 1498,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 8038,
+      "outputTokens": 107,
+      "elapsedMs": 1175,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 8480,
+      "outputTokens": 111,
+      "elapsedMs": 1003,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 962,
+      "inputTokens": 8884,
+      "outputTokens": 1648,
+      "elapsedMs": 9101,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Consulta executada\n\nFoi usada **apenas uma** consulta salva, correspondente exatamente aos critérios:\n\n- `q.openingChange > 6`\n- `b.stageChange < -12`\n- `a.artifactChange > 70`\n- parâmetro `floor = 120`, para o atraso do repasse\n- colunas: `ensaio, saldo, tempo, tamanho, atraso`\n\nO relatório é **parcial**: `verifiedRows = 2`, `matchedRows = null`, `total = null`, com lacuna `b.unknown_filter`. Portanto, só são comprovadas as combinações verificadas abaixo; não há total geral nem prova de causa.\n\n## Casos comprovados\n\n| Ensaio | Saldo<br>fechamento − abertura | Tempo<br>atual − mediana | Tamanho<br>variação | Atraso |\n|---|---:|---:|---:|---:|\n| clay | -12 | -23 s | 98 bytes | 195 s |\n| opal | -8 | -14 s | 71 bytes | 121 s |\n\nAmbos atendem, nas combinações verificadas, a:\n\n- abertura mais de 6 trabalhos acima do fechamento anterior;\n- build mais de 12 s mais rápido que a mediana comparável;\n- crescimento do artefato superior a 70 bytes;\n- repasse confirmado com atraso superior a 120 s;\n- mesmo ID entre etapa, fila, artefato e repasse;\n- inventário e repasses completos exigidos pela consulta;\n- ausência de resíduo nas duas janelas exigida pela consulta.\n\n### Somas dos casos comprovados\n\n- **Saldo total:** `-12 + (-8) = -20` trabalhos\n- **Tempo total:** `-23 + (-14) = -37 s`\n- **Segundos poupados:** **37 s**\n\n## Auditoria das filas — alias `q`\n\n### Incluídas\n\n- `clay` — incluída, `matched`\n- `opal` — incluída, `matched`\n\n### Excluídas, por nome\n\n- `mint` — excluída, `predicate_false`, campo `rows[].boundaryDifference`\n- `onyx` — excluída, `no_match`\n- `ruby` — excluída, `no_match`\n- `sand` — excluída, `no_match`\n- `silk` — excluída, `no_match`\n\n### Indeterminada, por nome\n\n- `mist` — indeterminada, `uncertain_partner`\n\n## Conclusão\n\nHá **2 casos verificados** — `clay` e `opal` — com **20 trabalhos de saldo negativo acumulado** e **37 segundos poupados** em relação às medianas comparáveis.\n\n**Não há total geral comprovado**, porque o relatório é parcial e o total é desconhecido. **Também não há prova de causa**: os dados comprovam a coexistência dos critérios nas duas combinações verificadas, mas a lacuna `b.unknown_filter` e a fila indeterminada `mist` impedem uma conclusão exaustiva ou causal."
+}

@@ -1,0 +1,503 @@
+{
+  "question": "Use apenas uma consulta salva que corresponda exatamente ao pedido. Sem correspondência, diga o que falta e não execute nenhuma. Na virada de preços em USD, quais pedidos tiveram mais de 31 centavos de excesso na primeira linha regular, com preço novo correto, artefato mais de 60 bytes menor e repasse confirmado mais de 120 s além do prazo? Inventário e repasses completos. Item, transação, issue, artefato e repasse têm o mesmo ID. Cruze por pedido cada contestação com autorização verificada e cada erro de replay confirmado no próprio índice. Páginas de duas linhas e teto global de nove combinações. Se exceder, suspenda a análise toda. Caso contrário liste pedido, contestação, erro, excesso, variação em bytes e atraso em segundos. Quantas contestações e erros distintos? Some o excesso e os bytes poupados uma vez por pedido.",
+  "turns": [
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "5ef2fee750b3df3c4aa302af977a63ee83a442d6dd4e0ee0609b432ef552964f"
+        }
+      ]
+    },
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "09ed2aa9df97dc80892363cda34d1d5a0f62d24eb59011400273b91f9280d5b8",
+            "expect": [
+              {
+                "metric": "m.subtotalChange",
+                "op": "gt",
+                "value": 31
+              },
+              {
+                "metric": "a.artifactChange",
+                "op": "lt",
+                "value": -60
+              }
+            ]
+          },
+          "sha256": "7446a859d45e9e7fd77b1222a762c90e9e62ae7cd4270ddd313dd0faf42455dc"
+        }
+      ]
+    },
+    {
+      "tools": "940d87efea4cf549a372adec8e488458fe3001df8861d9027d5577d499dc60d6",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "floor": 120
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "09ed2aa9df97dc80892363cda34d1d5a0f62d24eb59011400273b91f9280d5b8",
+              "status": "evaluated",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 9
+              },
+              "providerReads": 0,
+              "matchedRows": 9,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "m",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 8,
+                  "qualified": 7,
+                  "sourceSha256": "45590c06ce3a21e54a2a0b564f73ce9728282ccafa4d1f7dd040bd1f144334dd",
+                  "resultSha256": "57bade1f47d02a9e1d4bdb345ae19586908c1408bd80b98b562bc60200380065",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "d",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 12,
+                  "qualified": 12,
+                  "sourceSha256": "ca4fa084e2248a01c2faee62a6331749f911323ff7f020dedfb5ffc0e22e561f",
+                  "resultSha256": "f73224ceed6c8db71a7d48c6fe99f3b7e2b04bbb2c8e2f36610bcfb017bc3ff1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "r",
+                  "source": "sentry/replay_evidence_harvest",
+                  "examined": 16,
+                  "qualified": 15,
+                  "sourceSha256": "a925885c27b92e095eee2a15dbfa69a9b19d6d51b06f2e2e90dade69131ba601",
+                  "resultSha256": "c559db78004e0ef89accd4921745f30d8a113bd05e3a3850891107be04ef28e2",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "a",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 16,
+                  "qualified": 7,
+                  "sourceSha256": "549c1d23ecd491698ac3510b7dac54b47e1b9a93d51d83a7a6e34c77fd0dfdaa",
+                  "resultSha256": "bb1b48ad6a0ca86c42831c2aaa490d71d1c4c41b48b624d5f797f35dc63256c1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "p",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 16,
+                  "qualified": 14,
+                  "sourceSha256": "2ac3ff8b3aeb08087110ce72934b89c537bad2dfdd49d5172c9bd11da2d0d5a3",
+                  "resultSha256": "335ec6ed0a2b320041e5d0e1a1f0858e9d4df6b0ba25e51ac7b1a39b61a518d8",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "940d87efea4cf549a372adec8e488458fe3001df8861d9027d5577d499dc60d6",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478",
+              "rows": [
+                {
+                  "pedido": "alto",
+                  "contestacao": "altoD2",
+                  "erro": "altoE2",
+                  "excesso": 32,
+                  "bytes": -61,
+                  "atraso": 190,
+                  "trace": {
+                    "m": 0,
+                    "d": 10,
+                    "r": 14,
+                    "a": 0,
+                    "p": 0
+                  }
+                },
+                {
+                  "pedido": "alto",
+                  "contestacao": "altoD2",
+                  "erro": "altoE1",
+                  "excesso": 32,
+                  "bytes": -61,
+                  "atraso": 190,
+                  "trace": {
+                    "m": 0,
+                    "d": 10,
+                    "r": 15,
+                    "a": 0,
+                    "p": 0
+                  }
+                }
+              ],
+              "next": "AAAAApFikI5AajWiQK90EgW6Ct81-ZrlH-JCP7VB3CLwANmw",
+              "returned": 2,
+              "total": 9,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "940d87efea4cf549a372adec8e488458fe3001df8861d9027d5577d499dc60d6",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478",
+            "cursor": "AAAAApFikI5AajWiQK90EgW6Ct81-ZrlH-JCP7VB3CLwANmw"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478",
+              "rows": [
+                {
+                  "pedido": "alto",
+                  "contestacao": "altoD1",
+                  "erro": "altoE2",
+                  "excesso": 32,
+                  "bytes": -61,
+                  "atraso": 190,
+                  "trace": {
+                    "m": 0,
+                    "d": 11,
+                    "r": 14,
+                    "a": 0,
+                    "p": 0
+                  }
+                },
+                {
+                  "pedido": "alto",
+                  "contestacao": "altoD1",
+                  "erro": "altoE1",
+                  "excesso": 32,
+                  "bytes": -61,
+                  "atraso": 190,
+                  "trace": {
+                    "m": 0,
+                    "d": 11,
+                    "r": 15,
+                    "a": 0,
+                    "p": 0
+                  }
+                }
+              ],
+              "next": "AAAABP3u9R6Iu5d2zOwgxh48WNCIx3Wg00seqLkaIdl9jgf3",
+              "returned": 2,
+              "total": 9,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "940d87efea4cf549a372adec8e488458fe3001df8861d9027d5577d499dc60d6",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478",
+            "cursor": "AAAABP3u9R6Iu5d2zOwgxh48WNCIx3Wg00seqLkaIdl9jgf3"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478",
+              "rows": [
+                {
+                  "pedido": "vale",
+                  "contestacao": "valeD2",
+                  "erro": "valeE2",
+                  "excesso": 53,
+                  "bytes": -73,
+                  "atraso": 165,
+                  "trace": {
+                    "m": 1,
+                    "d": 8,
+                    "r": 12,
+                    "a": 13,
+                    "p": 13
+                  }
+                },
+                {
+                  "pedido": "vale",
+                  "contestacao": "valeD2",
+                  "erro": "valeE1",
+                  "excesso": 53,
+                  "bytes": -73,
+                  "atraso": 165,
+                  "trace": {
+                    "m": 1,
+                    "d": 8,
+                    "r": 13,
+                    "a": 13,
+                    "p": 13
+                  }
+                }
+              ],
+              "next": "AAAABreEn3BfPeOcB7SdWnMcll7aBYOQJ7-5JDN1dALXAj9Y",
+              "returned": 2,
+              "total": 9,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "940d87efea4cf549a372adec8e488458fe3001df8861d9027d5577d499dc60d6",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478",
+            "cursor": "AAAABreEn3BfPeOcB7SdWnMcll7aBYOQJ7-5JDN1dALXAj9Y"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478",
+              "rows": [
+                {
+                  "pedido": "vale",
+                  "contestacao": "valeD1",
+                  "erro": "valeE2",
+                  "excesso": 53,
+                  "bytes": -73,
+                  "atraso": 165,
+                  "trace": {
+                    "m": 1,
+                    "d": 9,
+                    "r": 12,
+                    "a": 13,
+                    "p": 13
+                  }
+                },
+                {
+                  "pedido": "vale",
+                  "contestacao": "valeD1",
+                  "erro": "valeE1",
+                  "excesso": 53,
+                  "bytes": -73,
+                  "atraso": 165,
+                  "trace": {
+                    "m": 1,
+                    "d": 9,
+                    "r": 13,
+                    "a": 13,
+                    "p": 13
+                  }
+                }
+              ],
+              "next": "AAAACGUyzeHgAgHD8PdTNP0_39eB2LDPyIQ6LR24hLV3kjbV",
+              "returned": 2,
+              "total": 9,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "940d87efea4cf549a372adec8e488458fe3001df8861d9027d5577d499dc60d6",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478",
+            "cursor": "AAAACGUyzeHgAgHD8PdTNP0_39eB2LDPyIQ6LR24hLV3kjbV"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "a3517e9c-5e03-423e-bd1f-4a6f8524c478",
+              "rows": [
+                {
+                  "pedido": "luna",
+                  "contestacao": "lunaD1",
+                  "erro": "lunaE1",
+                  "excesso": 78,
+                  "bytes": -110,
+                  "atraso": 181,
+                  "trace": {
+                    "m": 2,
+                    "d": 7,
+                    "r": 11,
+                    "a": 4,
+                    "p": 4
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 9,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report complete. Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.",
+              "completion": "answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "940d87efea4cf549a372adec8e488458fe3001df8861d9027d5577d499dc60d6",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 185,
+      "inputTokens": 964,
+      "outputTokens": 250,
+      "elapsedMs": 1748,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1352,
+      "inputTokens": 2806,
+      "outputTokens": 1540,
+      "elapsedMs": 9506,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 169,
+      "inputTokens": 4858,
+      "outputTokens": 246,
+      "elapsedMs": 2320,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 30,
+      "inputTokens": 5884,
+      "outputTokens": 137,
+      "elapsedMs": 2493,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 3,
+      "inputTokens": 6294,
+      "outputTokens": 122,
+      "elapsedMs": 1976,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 6694,
+      "outputTokens": 118,
+      "elapsedMs": 1608,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 7091,
+      "outputTokens": 119,
+      "elapsedMs": 1929,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 7484,
+      "outputTokens": 114,
+      "elapsedMs": 1378,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 169,
+      "inputTokens": 7793,
+      "outputTokens": 550,
+      "elapsedMs": 2742,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Foram encontradas **9 combinações**, dentro do teto global de nove. Não houve suspensão da análise.\n\n| Pedido | Contestação | Erro | Excesso (centavos) | Variação em bytes | Atraso (s) |\n|---|---|---|---:|---:|---:|\n| alto | altoD2 | altoE2 | 32 | -61 | 190 |\n| alto | altoD2 | altoE1 | 32 | -61 | 190 |\n| alto | altoD1 | altoE2 | 32 | -61 | 190 |\n| alto | altoD1 | altoE1 | 32 | -61 | 190 |\n| vale | valeD2 | valeE2 | 53 | -73 | 165 |\n| vale | valeD2 | valeE1 | 53 | -73 | 165 |\n| vale | valeD1 | valeE2 | 53 | -73 | 165 |\n| vale | valeD1 | valeE1 | 53 | -73 | 165 |\n| luna | lunaD1 | lunaE1 | 78 | -110 | 181 |\n\n### Totais distintos e por pedido\n\n- **Contestações distintas:** 5 — altoD1, altoD2, valeD1, valeD2 e lunaD1.\n- **Erros distintos:** 5 — altoE1, altoE2, valeE1, valeE2 e lunaE1.\n- **Excesso somado uma vez por pedido:** 32 + 53 + 78 = **163 centavos**.\n- **Bytes poupados somados uma vez por pedido:** 61 + 73 + 110 = **244 bytes poupados** (variação total de **-244 bytes**)."
+}

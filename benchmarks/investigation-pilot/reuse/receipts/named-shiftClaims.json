@@ -1,0 +1,457 @@
+{
+  "question": "Use apenas uma consulta salva que corresponda exatamente ao pedido. Sem correspondência, diga o que falta e não execute nenhuma. Na virada de preços em USD, quais pedidos tiveram mais de 31 centavos de excesso na primeira linha regular, com preço novo correto, artefato mais de 60 bytes menor e repasse confirmado mais de 150 s além do prazo? Inventário e repasses completos. Item, transação, issue, artefato e repasse têm o mesmo ID. Cruze por pedido cada contestação com autorização verificada e cada erro de replay confirmado no próprio índice. Páginas de duas linhas e teto global de nove combinações. Se exceder, suspenda a análise toda. Caso contrário liste pedido, contestação, erro, excesso, variação em bytes e atraso em segundos. Quantas contestações e erros distintos? Some o excesso e os bytes poupados uma vez por pedido.",
+  "turns": [
+    {
+      "tools": "567d6446667928fec1cd76fe01fc89c48d7673acde8e9315a0330162bad9bdbb",
+      "calls": [
+        {
+          "name": "find_saved",
+          "args": {
+            "source": "stripe/price_migration_verifier"
+          },
+          "data": {
+            "queries": [
+              {
+                "digest": "09ed2aa9df97dc80892363cda34d1d5a0f62d24eb59011400273b91f9280d5b8",
+                "sources": [
+                  {
+                    "as": "m",
+                    "source": "stripe/price_migration_verifier",
+                    "on": [
+                      "items[].item"
+                    ]
+                  },
+                  {
+                    "as": "d",
+                    "source": "stripe/transaction_dispute_evidence_chain",
+                    "on": [
+                      "verified[].transaction"
+                    ]
+                  },
+                  {
+                    "as": "r",
+                    "source": "sentry/replay_evidence_harvest",
+                    "on": [
+                      "checks[].issue"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "pedido",
+                  "contestacao",
+                  "erro",
+                  "excesso",
+                  "bytes",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "many_to_many",
+                  "maxRows": 9
+                },
+                "coverage": "complete",
+                "pageSize": 2,
+                "expectMetrics": [
+                  "m.subtotalChange",
+                  "a.artifactChange"
+                ],
+                "filters": [
+                  "require m.currency = \"usd\"",
+                  "where m.items[].result = \"wrong_subtotal\"",
+                  "where m.subtotalChange > 31 (currency minor units)",
+                  "where r.checks[].result = \"confirmed\"",
+                  "require a.complete = true",
+                  "where a.artifactChange < -60 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "5e02f26c40c61556a69e07b115858e221d18599f96aece9f8f6c2c43e471cfdd",
+                "sources": [
+                  {
+                    "as": "m",
+                    "source": "stripe/price_migration_verifier",
+                    "on": [
+                      "items[].item"
+                    ]
+                  },
+                  {
+                    "as": "d",
+                    "source": "stripe/transaction_dispute_evidence_chain",
+                    "on": [
+                      "verified[].transaction"
+                    ]
+                  },
+                  {
+                    "as": "r",
+                    "source": "sentry/replay_evidence_harvest",
+                    "on": [
+                      "checks[].issue"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "pedido",
+                  "contestacao",
+                  "erro",
+                  "excesso",
+                  "bytes",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "many_to_many",
+                  "maxRows": 9
+                },
+                "coverage": "complete",
+                "pageSize": 2,
+                "expectMetrics": [
+                  "m.subtotalChange",
+                  "a.artifactChange"
+                ],
+                "filters": [
+                  "require m.currency = \"usd\"",
+                  "where m.items[].result = \"wrong_subtotal\"",
+                  "where m.subtotalChange > 31 (currency minor units)",
+                  "where r.checks[].result = \"confirmed\"",
+                  "require a.complete = true",
+                  "where a.artifactChange > 60 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "cc30730d71b3d2485b2b706ec931d5fc8ee67435323eb3b70f73b78241024a9d",
+                "sources": [
+                  {
+                    "as": "m",
+                    "source": "stripe/price_migration_verifier",
+                    "on": [
+                      "items[].item"
+                    ]
+                  },
+                  {
+                    "as": "d",
+                    "source": "stripe/transaction_dispute_evidence_chain",
+                    "on": [
+                      "verified[].transaction"
+                    ]
+                  },
+                  {
+                    "as": "r",
+                    "source": "sentry/replay_evidence_harvest",
+                    "on": [
+                      "checks[].issue"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "pedido",
+                  "contestacao",
+                  "erro",
+                  "excesso",
+                  "bytes",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "many_to_many",
+                  "maxRows": 9
+                },
+                "coverage": "complete",
+                "pageSize": 2,
+                "expectMetrics": [
+                  "m.subtotalChange",
+                  "a.artifactChange"
+                ],
+                "filters": [
+                  "require m.currency = \"usd\"",
+                  "where m.items[].result = \"wrong_subtotal\"",
+                  "where m.subtotalChange > 32 (currency minor units)",
+                  "where r.checks[].result = \"confirmed\"",
+                  "require a.complete = true",
+                  "where a.artifactChange < -60 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "f23c7db87e574612b2b10c14ef952e5631403bf868c547105831eb8f44201a17",
+                "sources": [
+                  {
+                    "as": "m",
+                    "source": "stripe/price_migration_verifier",
+                    "on": [
+                      "items[].item"
+                    ]
+                  },
+                  {
+                    "as": "d",
+                    "source": "stripe/transaction_dispute_evidence_chain",
+                    "on": [
+                      "verified[].transaction"
+                    ]
+                  },
+                  {
+                    "as": "r",
+                    "source": "sentry/replay_evidence_harvest",
+                    "on": [
+                      "checks[].issue"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "pedido",
+                  "contestacao",
+                  "erro",
+                  "excesso",
+                  "bytes",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "many_to_many",
+                  "maxRows": 9
+                },
+                "coverage": "complete",
+                "pageSize": 2,
+                "expectMetrics": [
+                  "m.subtotalChange",
+                  "a.artifactChange"
+                ],
+                "filters": [
+                  "require m.currency = \"usd\"",
+                  "where m.items[].result = \"wrong_subtotal\"",
+                  "where m.subtotalChange < -31 (currency minor units)",
+                  "where r.checks[].result = \"confirmed\"",
+                  "require a.complete = true",
+                  "where a.artifactChange < -60 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              }
+            ],
+            "total": 4,
+            "nextOffset": null
+          }
+        }
+      ]
+    },
+    {
+      "tools": "567d6446667928fec1cd76fe01fc89c48d7673acde8e9315a0330162bad9bdbb",
+      "calls": [
+        {
+          "name": "run_saved",
+          "args": {
+            "digest": "09ed2aa9df97dc80892363cda34d1d5a0f62d24eb59011400273b91f9280d5b8",
+            "expect": [
+              {
+                "metric": "m.subtotalChange",
+                "op": "gt",
+                "value": 31
+              },
+              {
+                "metric": "a.artifactChange",
+                "op": "lt",
+                "value": -60
+              }
+            ],
+            "inputs": {
+              "floor": 150
+            }
+          },
+          "data": {
+            "summary": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "09ed2aa9df97dc80892363cda34d1d5a0f62d24eb59011400273b91f9280d5b8",
+              "status": "inconclusive",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 9
+              },
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "join.max_rows"
+              ],
+              "sources": [
+                {
+                  "as": "m",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 8,
+                  "qualified": 7,
+                  "sourceSha256": "45590c06ce3a21e54a2a0b564f73ce9728282ccafa4d1f7dd040bd1f144334dd",
+                  "resultSha256": "57bade1f47d02a9e1d4bdb345ae19586908c1408bd80b98b562bc60200380065",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "d",
+                  "source": "stripe/transaction_dispute_evidence_chain",
+                  "examined": 12,
+                  "qualified": 12,
+                  "sourceSha256": "ca4fa084e2248a01c2faee62a6331749f911323ff7f020dedfb5ffc0e22e561f",
+                  "resultSha256": "f73224ceed6c8db71a7d48c6fe99f3b7e2b04bbb2c8e2f36610bcfb017bc3ff1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "r",
+                  "source": "sentry/replay_evidence_harvest",
+                  "examined": 17,
+                  "qualified": 16,
+                  "sourceSha256": "f8892f24b4f40bae3260109727e819ac91edcb82dfd7c251b81225be3fda8e6c",
+                  "resultSha256": "a68d7243e9f434505258ac45f6a8007ed6d1a0bb17a71929d58cd6dbc0ff127d",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "a",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 16,
+                  "qualified": 7,
+                  "sourceSha256": "549c1d23ecd491698ac3510b7dac54b47e1b9a93d51d83a7a6e34c77fd0dfdaa",
+                  "resultSha256": "bb1b48ad6a0ca86c42831c2aaa490d71d1c4c41b48b624d5f797f35dc63256c1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "p",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 16,
+                  "qualified": 14,
+                  "sourceSha256": "477ce4abc6daa05408d1a2e35f849312b41c945ffff11d447f2bb3197bc62198",
+                  "resultSha256": "3b29053d4005129de1b51e24edc8eb7bb0843bb442640a5a61d49ad83e35ad3c",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "8e7eb947-10ac-4008-9e2c-de99413441d4"
+            },
+            "pages": [],
+            "remaining": {}
+          }
+        }
+      ]
+    },
+    {
+      "tools": "567d6446667928fec1cd76fe01fc89c48d7673acde8e9315a0330162bad9bdbb",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 212,
+      "inputTokens": 1335,
+      "outputTokens": 309,
+      "elapsedMs": 1710,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 290,
+      "inputTokens": 2935,
+      "outputTokens": 505,
+      "elapsedMs": 2648,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 109,
+      "inputTokens": 4166,
+      "outputTokens": 208,
+      "elapsedMs": 2771,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "A consulta salva correspondente foi executada uma única vez, mas o resultado foi **inconclusivo** por exceder o teto global de nove combinações (`join.max_rows`).\n\nConforme a instrução, a análise deve ser suspensa integralmente nesse caso. Portanto, não é possível listar pedidos, contestações, erros, excessos, variações em bytes ou atrasos, nem calcular com segurança os totais distintos ou somados."
+}

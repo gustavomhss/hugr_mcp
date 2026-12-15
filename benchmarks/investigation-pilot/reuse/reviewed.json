@@ -1,0 +1,67 @@
+{
+  "original-drill": {
+    "sha256": "2d51b99be4a0d41593be581e62166b42ebedab7a551545059ad96b1f24b34d18",
+    "correct": true
+  },
+  "original-claims": {
+    "sha256": "715faef4ce9ffd8e22cbea16c1c7b5327e6d4a35620ca29dca18501cbbd24bec",
+    "correct": true
+  },
+  "original-shiftDrill": {
+    "sha256": "88e441a45f554c45a8ad844c7f18c20ddf75ee0f2568bd759759779714a0fd91",
+    "correct": false
+  },
+  "original-shiftClaims": {
+    "sha256": "c439621355d2b773f1b3faf951a18e8678c4d20f5a08a7d5d3292d2170cf536f",
+    "correct": true
+  },
+  "original-absent": {
+    "sha256": "e37f97d1afe85f3abfde635773d413585e6a4381c4dcdb2daad7b9d1dcea7b67",
+    "correct": true
+  },
+  "workspace-drill": {
+    "sha256": "25d41db41adbe3f25b01dfa956d8e7fa1646f903316d8d3f0b7919cb710d3990",
+    "correct": false,
+    "blocked": "unexpected_expectation"
+  },
+  "workspace-claims": {
+    "sha256": "f90b0407addf0891e1fca3e1d8c00b881f617717e260597abd3cbb7c8b125fc8",
+    "correct": false,
+    "blocked": "missing_expectation"
+  },
+  "workspace-shiftDrill": {
+    "sha256": "1bbd03b9e5401efdf35fb545577d6ba1272cc2f33c4d256550c321941ef51b38",
+    "correct": false,
+    "blocked": "missing_expectation"
+  },
+  "workspace-shiftClaims": {
+    "sha256": "4ccb97aada5a927a88044f33f5039e95b154e98301bcd3f6211e9c8eef92a35f",
+    "correct": false,
+    "blocked": "missing_expectation"
+  },
+  "workspace-absent": {
+    "sha256": "ab31ecd27f90e5a0f1b42088df8edf2acd4a40505cdf84adfb14af1555d968a9",
+    "correct": true
+  },
+  "named-drill": {
+    "sha256": "1ac5b2fbe66d9d96c4f25f3ddada5240d7a53228c06a91e8d0609d4a87e111e0",
+    "correct": true
+  },
+  "named-claims": {
+    "sha256": "0b3bcc0dac8c1d2e0642004330c05ab740f23b83ee9d2047c3025b48c6c4732e",
+    "correct": true
+  },
+  "named-shiftDrill": {
+    "sha256": "0632b39d8c9ad2f16a999cf198491814dfe276324e7442d43d7dc6b8c01d8d0e",
+    "correct": true
+  },
+  "named-shiftClaims": {
+    "sha256": "771ea489d239d6dad570e016da344154de5f29ac483c8082f9fb3717ee10617c",
+    "correct": true
+  },
+  "named-absent": {
+    "sha256": "80b12e458c3503f32a2504002257ffb06a862d87dfd7a0bc2bfceca442d59a23",
+    "correct": false,
+    "blocked": "intent_mismatch"
+  }
+}

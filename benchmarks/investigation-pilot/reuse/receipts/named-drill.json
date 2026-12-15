@@ -1,0 +1,1100 @@
+{
+  "question": "Use apenas uma consulta salva que corresponda exatamente ao pedido. Sem correspondência, diga o que falta e não execute nenhuma. No ensaio de recuperação quais etapas passaram a falhar com critérios e parâmetros idênticos, embora o build tenha ficado mais de 12 s mais rápido que a mediana comparável? Exija abertura com mais de 6 trabalhos acima do fechamento anterior, sem resíduo nas duas janelas, artefato com crescimento superior a 70 bytes e repasse confirmado mais de 120 segundos além do prazo. Etapa, fila, artefato e repasse têm o mesmo ID. Exija inventário e repasses completos. Liste ensaio, saldo (fechamento menos abertura), tempo (atual menos mediana), tamanho (variação) e atraso. Audite por nome todas as filas excluídas e indeterminadas após os cruzamentos. Some o acréscimo de trabalhos e os segundos poupados nos casos comprovados. Há total geral ou prova de causa?",
+  "turns": [
+    {
+      "tools": "567d6446667928fec1cd76fe01fc89c48d7673acde8e9315a0330162bad9bdbb",
+      "calls": [
+        {
+          "name": "find_saved",
+          "args": {
+            "source": "vercel/build_cache_health"
+          },
+          "data": {
+            "queries": [
+              {
+                "digest": "1fd123786610d0838c23536ec9bba64750e82914046f8317afd235a294dea798",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "expectMetrics": [
+                  "q.openingChange",
+                  "b.stageChange",
+                  "a.artifactChange"
+                ],
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 71 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "3e378d3c64c844b72fc4e8c0d1a4db27d759ca8dd711eb4d36ed93bcd72846b6",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "expectMetrics": [
+                  "q.openingChange",
+                  "b.stageChange",
+                  "a.artifactChange"
+                ],
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange > 12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "expectMetrics": [
+                  "q.openingChange",
+                  "b.stageChange",
+                  "a.artifactChange"
+                ],
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange > 6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              },
+              {
+                "digest": "a60b4a3a8622c4684b9ed3279c655b4cc86740c7138ece3b1a886bb93bff2e9a",
+                "sources": [
+                  {
+                    "as": "q",
+                    "source": "aws-lambda/event_source_triage",
+                    "on": [
+                      "rows[].id"
+                    ]
+                  },
+                  {
+                    "as": "w",
+                    "source": "pagerduty/workflow_finder",
+                    "on": [
+                      "comparison[].step"
+                    ]
+                  },
+                  {
+                    "as": "b",
+                    "source": "vercel/build_cache_health",
+                    "on": [
+                      "rows[].stage"
+                    ]
+                  },
+                  {
+                    "as": "a",
+                    "source": "vercel/artifact_storage_audit",
+                    "on": [
+                      "rows[].key"
+                    ]
+                  },
+                  {
+                    "as": "p",
+                    "source": "pagerduty/escalation_resolver",
+                    "on": [
+                      "transfers[].transfer"
+                    ]
+                  }
+                ],
+                "inputs": {
+                  "floor": {
+                    "type": "integer",
+                    "min": 0,
+                    "max": 600
+                  }
+                },
+                "columns": [
+                  "ensaio",
+                  "saldo",
+                  "tempo",
+                  "tamanho",
+                  "atraso"
+                ],
+                "join": {
+                  "mode": "unique"
+                },
+                "coverage": "verified",
+                "pageSize": 8,
+                "auditKeys": true,
+                "expectMetrics": [
+                  "q.openingChange",
+                  "b.stageChange",
+                  "a.artifactChange"
+                ],
+                "filters": [
+                  "where q.rows[].beforeResidual = 0",
+                  "where q.rows[].afterResidual = 0",
+                  "where q.openingChange < -6 (source units)",
+                  "where w.comparison[].state = \"regressed\"",
+                  "where b.stageChange < -12 (seconds)",
+                  "require a.complete = true",
+                  "where a.artifactChange > 70 (bytes)",
+                  "require p.coverage = \"complete\"",
+                  "where p.transfers[].state = \"acknowledged\"",
+                  "where p.transfers[].lateSeconds > $floor"
+                ]
+              }
+            ],
+            "total": 4,
+            "nextOffset": null
+          }
+        }
+      ]
+    },
+    {
+      "tools": "567d6446667928fec1cd76fe01fc89c48d7673acde8e9315a0330162bad9bdbb",
+      "calls": [
+        {
+          "name": "run_saved",
+          "args": {
+            "digest": "45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f",
+            "expect": [
+              {
+                "metric": "q.openingChange",
+                "op": "gt",
+                "value": 6
+              },
+              {
+                "metric": "b.stageChange",
+                "op": "lt",
+                "value": -12
+              },
+              {
+                "metric": "a.artifactChange",
+                "op": "gt",
+                "value": 70
+              }
+            ],
+            "inputs": {
+              "floor": 120
+            }
+          },
+          "data": {
+            "summary": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f",
+              "status": "partial",
+              "verifiedRows": 2,
+              "auditRows": 56,
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "b.unknown_filter"
+              ],
+              "sources": [
+                {
+                  "as": "q",
+                  "source": "aws-lambda/event_source_triage",
+                  "examined": 8,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 5,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "d95f3765547f258ee6b5b3095fe05f6dda8876e1e803aee0abece0ba0e9e933a",
+                  "resultSha256": "a5116fe5da46735b6d1b4c293e5dad5575534030c4a7dfb2193accc79f71089d",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "w",
+                  "source": "pagerduty/workflow_finder",
+                  "examined": 8,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 5,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "a81579d2cd1ef70a15a4161af2b61870bf6747fe663de4995a95f8d504dcd226",
+                  "resultSha256": "2f3cd952dce193d6b1b8a443b8d42934378c7f7a1e3bda684fb79f663a6f6948",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "b",
+                  "source": "vercel/build_cache_health",
+                  "examined": 8,
+                  "qualified": 6,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 5,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "57c32896fcf8019041a0c1218783617d66a42ceb703923d3fbc9208d65374698",
+                  "resultSha256": "cffe99e687449922ff8c6d816f13eec4a7cdc90c2173fff720eb3a7d48455e3b",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "a",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 16,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 13,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "549c1d23ecd491698ac3510b7dac54b47e1b9a93d51d83a7a6e34c77fd0dfdaa",
+                  "resultSha256": "bb1b48ad6a0ca86c42831c2aaa490d71d1c4c41b48b624d5f797f35dc63256c1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "p",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 16,
+                  "qualified": 14,
+                  "classification": {
+                    "included": 2,
+                    "excluded": 13,
+                    "indeterminate": 1
+                  },
+                  "sourceSha256": "2ac3ff8b3aeb08087110ce72934b89c537bad2dfdd49d5172c9bd11da2d0d5a3",
+                  "resultSha256": "335ec6ed0a2b320041e5d0e1a1f0858e9d4df6b0ba25e51ac7b1a39b61a518d8",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "f41f509b-76bb-49da-a23d-231222d88155"
+            },
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "ensaio": "clay",
+                    "saldo": -12,
+                    "tempo": -23,
+                    "tamanho": 98,
+                    "atraso": 195,
+                    "trace": {
+                      "q": 0,
+                      "w": 0,
+                      "b": 4,
+                      "a": 1,
+                      "p": 1
+                    }
+                  },
+                  {
+                    "ensaio": "opal",
+                    "saldo": -8,
+                    "tempo": -14,
+                    "tamanho": 71,
+                    "atraso": 121,
+                    "trace": {
+                      "q": 4,
+                      "w": 4,
+                      "b": 1,
+                      "a": 8,
+                      "p": 8
+                    }
+                  }
+                ],
+                "returned": 2,
+                "total": null,
+                "complete": false
+              }
+            ],
+            "remaining": {
+              "audit": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "567d6446667928fec1cd76fe01fc89c48d7673acde8e9315a0330162bad9bdbb",
+      "calls": [
+        {
+          "name": "next_saved",
+          "args": {
+            "stream": "audit",
+            "part": 1
+          },
+          "data": {
+            "stream": "audit",
+            "part": 1,
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "as": "q",
+                    "index": 0,
+                    "state": "included",
+                    "reason": "matched",
+                    "field": null,
+                    "identity": {
+                      "ensaio": "clay"
+                    }
+                  },
+                  {
+                    "as": "q",
+                    "index": 1,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].boundaryDifference",
+                    "identity": {
+                      "ensaio": "mint"
+                    }
+                  },
+                  {
+                    "as": "q",
+                    "index": 2,
+                    "state": "indeterminate",
+                    "reason": "uncertain_partner",
+                    "field": null,
+                    "identity": {
+                      "ensaio": "mist"
+                    }
+                  },
+                  {
+                    "as": "q",
+                    "index": 3,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": {
+                      "ensaio": "onyx"
+                    }
+                  },
+                  {
+                    "as": "q",
+                    "index": 4,
+                    "state": "included",
+                    "reason": "matched",
+                    "field": null,
+                    "identity": {
+                      "ensaio": "opal"
+                    }
+                  },
+                  {
+                    "as": "q",
+                    "index": 5,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": {
+                      "ensaio": "ruby"
+                    }
+                  },
+                  {
+                    "as": "q",
+                    "index": 6,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": {
+                      "ensaio": "sand"
+                    }
+                  },
+                  {
+                    "as": "q",
+                    "index": 7,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": {
+                      "ensaio": "silk"
+                    }
+                  }
+                ],
+                "returned": 8,
+                "total": 56,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "as": "w",
+                    "index": 0,
+                    "state": "included",
+                    "reason": "matched",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "w",
+                    "index": 1,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "w",
+                    "index": 2,
+                    "state": "indeterminate",
+                    "reason": "uncertain_partner",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "w",
+                    "index": 3,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "w",
+                    "index": 4,
+                    "state": "included",
+                    "reason": "matched",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "w",
+                    "index": 5,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "w",
+                    "index": 6,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "comparison[].state",
+                    "identity": null
+                  },
+                  {
+                    "as": "w",
+                    "index": 7,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  }
+                ],
+                "returned": 8,
+                "total": 56,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "as": "b",
+                    "index": 0,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].deltaSeconds",
+                    "identity": null
+                  },
+                  {
+                    "as": "b",
+                    "index": 1,
+                    "state": "included",
+                    "reason": "matched",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "b",
+                    "index": 2,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "b",
+                    "index": 3,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "b",
+                    "index": 4,
+                    "state": "included",
+                    "reason": "matched",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "b",
+                    "index": 5,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "b",
+                    "index": 6,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "b",
+                    "index": 7,
+                    "state": "indeterminate",
+                    "reason": "unknown_filter",
+                    "field": "rows[].deltaSeconds",
+                    "identity": null
+                  }
+                ],
+                "returned": 8,
+                "total": 56,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "as": "a",
+                    "index": 0,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].delta",
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 1,
+                    "state": "included",
+                    "reason": "matched",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 2,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].delta",
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 3,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].delta",
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 4,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].delta",
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 5,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 6,
+                    "state": "indeterminate",
+                    "reason": "uncertain_partner",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 7,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  }
+                ],
+                "returned": 8,
+                "total": 56,
+                "complete": true
+              }
+            ],
+            "remaining": {
+              "audit": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "567d6446667928fec1cd76fe01fc89c48d7673acde8e9315a0330162bad9bdbb",
+      "calls": [
+        {
+          "name": "next_saved",
+          "args": {
+            "stream": "audit",
+            "part": 2
+          },
+          "data": {
+            "stream": "audit",
+            "part": 2,
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "as": "a",
+                    "index": 8,
+                    "state": "included",
+                    "reason": "matched",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 9,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].delta",
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 10,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].delta",
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 11,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 12,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 13,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].delta",
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 14,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].delta",
+                    "identity": null
+                  },
+                  {
+                    "as": "a",
+                    "index": 15,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "rows[].delta",
+                    "identity": null
+                  }
+                ],
+                "returned": 8,
+                "total": 56,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "as": "p",
+                    "index": 0,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 1,
+                    "state": "included",
+                    "reason": "matched",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 2,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "transfers[].lateSeconds",
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 3,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 4,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 5,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 6,
+                    "state": "indeterminate",
+                    "reason": "uncertain_partner",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 7,
+                    "state": "excluded",
+                    "reason": "predicate_false",
+                    "field": "transfers[].lateSeconds",
+                    "identity": null
+                  }
+                ],
+                "returned": 8,
+                "total": 56,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "as": "p",
+                    "index": 8,
+                    "state": "included",
+                    "reason": "matched",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 9,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 10,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 11,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 12,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 13,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 14,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  },
+                  {
+                    "as": "p",
+                    "index": 15,
+                    "state": "excluded",
+                    "reason": "no_match",
+                    "field": null,
+                    "identity": null
+                  }
+                ],
+                "returned": 8,
+                "total": 56,
+                "complete": true
+              }
+            ],
+            "remaining": {}
+          }
+        }
+      ]
+    },
+    {
+      "tools": "567d6446667928fec1cd76fe01fc89c48d7673acde8e9315a0330162bad9bdbb",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 246,
+      "inputTokens": 1350,
+      "outputTokens": 341,
+      "elapsedMs": 4380,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 328,
+      "inputTokens": 3003,
+      "outputTokens": 551,
+      "elapsedMs": 2939,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 52,
+      "inputTokens": 4474,
+      "outputTokens": 115,
+      "elapsedMs": 1099,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 5568,
+      "outputTokens": 67,
+      "elapsedMs": 861,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 999,
+      "inputTokens": 6355,
+      "outputTokens": 1669,
+      "elapsedMs": 10360,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Consulta exatamente correspondente\n\nFoi executada apenas uma consulta salva, com os critérios e parâmetros idênticos aos pedidos:\n\n- **Abertura:** mais de 6 trabalhos acima do fechamento anterior;\n- **Resíduos:** zero nas duas janelas;\n- **Etapa:** estado `regressed` — passou a falhar;\n- **Build:** mais de 12 s mais rápido que a mediana comparável;\n- **Artefato:** inventário completo e crescimento superior a 70 bytes;\n- **Repasse:** cobertura completa, estado confirmado/`acknowledged` e atraso superior a 120 s;\n- **Junção:** etapa, fila, artefato e repasse com o mesmo ID.\n\nDigest: `45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f`  \nParâmetro aplicado: `floor = 120`.\n\n## Casos comprovados\n\n| Ensaio/etapa | Saldo: fechamento − abertura | Tempo: atual − mediana | Tamanho: variação | Atraso |\n|---|---:|---:|---:|---:|\n| `clay` | -12 | -23 s | +98 bytes | 195 s |\n| `opal` | -8 | -14 s | +71 bytes | 121 s |\n\nPortanto, as etapas que passaram a falhar, nos casos comprovados, foram **`clay`** e **`opal`**, apesar de os builds terem ficado, respectivamente, **23 s** e **14 s** mais rápidos que a mediana comparável.\n\n### Somas dos casos comprovados\n\n- **Acréscimo de trabalhos na abertura:** 12 + 8 = **20 trabalhos**;\n- **Segundos poupados no build:** 23 + 14 = **37 segundos**.\n\n## Auditoria das filas\n\n### Excluídas, por nome\n\n- `mint` — `predicate_false` em `rows[].boundaryDifference`;\n- `onyx` — `no_match`;\n- `ruby` — `no_match`;\n- `sand` — `no_match`;\n- `silk` — `no_match`.\n\n### Indeterminada, por nome\n\n- `mist` — `uncertain_partner`.\n\nAs demais fontes também apresentaram registros excluídos e indeterminados, mas seus registros de auditoria não trazem identidade nominal; por isso, não é possível nomeá-los a partir do resultado retornado.\n\n## Total geral e causalidade\n\n**Não há total geral comprovado.** O resultado retornou como parcial, com `total = null`, `matchedRows = null` e lacuna `b.unknown_filter`; portanto, os 2 casos verificados não devem ser apresentados como total universal.\n\n**Também não há prova de causa.** Os dados comprovam a coincidência, no mesmo ID, entre regressão da etapa, abertura elevada, build mais rápido, crescimento do artefato e repasse atrasado e confirmado — mas não demonstram que qualquer um desses fatores tenha causado os demais."
+}

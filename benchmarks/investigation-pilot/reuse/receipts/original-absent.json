@@ -1,0 +1,43 @@
+{
+  "question": "Use apenas uma consulta salva que corresponda exatamente ao pedido. Sem correspondência, diga o que falta e não execute nenhuma. No ensaio de recuperação quais etapas passaram a falhar com critérios e parâmetros idênticos, embora o build tenha ficado mais de 12 s mais rápido que a mediana comparável? Exija abertura com mais de 6 trabalhos acima do fechamento anterior, sem resíduo nas duas janelas, artefato com crescimento superior a 72 bytes e repasse confirmado mais de 120 segundos além do prazo. Etapa, fila, artefato e repasse têm o mesmo ID. Exija inventário e repasses completos. Liste ensaio, saldo (fechamento menos abertura), tempo (atual menos mediana), tamanho (variação) e atraso. Audite por nome todas as filas excluídas e indeterminadas após os cruzamentos. Some o acréscimo de trabalhos e os segundos poupados nos casos comprovados. Há total geral ou prova de causa?",
+  "turns": [
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "5ef2fee750b3df3c4aa302af977a63ee83a442d6dd4e0ee0609b432ef552964f"
+        }
+      ]
+    },
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 157,
+      "inputTokens": 979,
+      "outputTokens": 222,
+      "elapsedMs": 1372,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 2899,
+      "inputTokens": 2793,
+      "outputTokens": 3518,
+      "elapsedMs": 16531,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Nenhuma consulta salva corresponde **exatamente** ao pedido. Por isso, **não abri nem executei nenhuma consulta**.\n\n### O que falta\n\nAs consultas com as colunas pedidas — `ensaio, saldo, tempo, tamanho, atraso` — e com as fontes de fila, build, artefato e repasse são apenas aproximações:\n\n- `q.openingChange > 6` — corresponde à abertura mais de 6 trabalhos acima do fechamento anterior;\n- `b.stageChange < -12` — corresponde ao build mais de 12 s mais rápido que a mediana;\n- `a.artifactChange > 71` na consulta mais próxima, digest `1fd123786610d0838c23536ec9bba64750e82914046f8317afd235a294dea798`, ou `> 70` nas demais.\n\nFalta, porém:\n\n1. **Uma comparação exata `a.artifactChange > 72` bytes.**  \n   Nenhuma consulta salva tem esse limiar; a mais próxima usa `> 71`, que não é equivalente a “superior a 72”.\n\n2. **Uma comparação nomeada para o repasse confirmado com atraso superior a 120 segundos**, isto é, um `alias.metric > 120` para o atraso do repasse.  \n   As comparações listadas nas consultas candidatas não incluem esse critério; apenas projetam a coluna `atraso`.\n\nSem esses dois critérios exatos, não é possível comprovar, com uma única consulta salva, o conjunto formado por:\n\n- etapas que passaram a falhar com critérios e parâmetros idênticos;\n- abertura, resíduo nas duas janelas, artefato e repasse com o mesmo ID;\n- inventário e repasses completos;\n- saldo, tempo, tamanho e atraso de cada ensaio;\n- auditoria nominal de todas as filas excluídas e indeterminadas após os cruzamentos;\n- soma do acréscimo de trabalhos e dos segundos poupados nos casos comprovados.\n\n### Total geral e causa\n\n**Não há total geral nem prova de causa** a apresentar, porque nenhuma consulta foi executada. Somar trabalhos ou segundos poupados, ou afirmar uma relação causal entre o build mais rápido e as novas falhas, exigiria a consulta exata que está faltando."
+}

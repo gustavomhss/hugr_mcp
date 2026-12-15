@@ -1,0 +1,986 @@
+{
+  "question": "Use apenas uma consulta salva que corresponda exatamente ao pedido. Sem correspondência, diga o que falta e não execute nenhuma. No ensaio de recuperação quais etapas passaram a falhar com critérios e parâmetros idênticos, embora o build tenha ficado mais de 12 s mais rápido que a mediana comparável? Exija abertura com mais de 6 trabalhos acima do fechamento anterior, sem resíduo nas duas janelas, artefato com crescimento superior a 70 bytes e repasse confirmado mais de 160 segundos além do prazo. Etapa, fila, artefato e repasse têm o mesmo ID. Exija inventário e repasses completos. Liste ensaio, saldo (fechamento menos abertura), tempo (atual menos mediana), tamanho (variação) e atraso. Audite por nome todas as filas excluídas e indeterminadas após os cruzamentos. Some o acréscimo de trabalhos e os segundos poupados nos casos comprovados. Há total geral ou prova de causa?",
+  "turns": [
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "5ef2fee750b3df3c4aa302af977a63ee83a442d6dd4e0ee0609b432ef552964f"
+        }
+      ]
+    },
+    {
+      "tools": "97a677d50204d6875997bde3f26df694e29adbb6528ab5c629ef608dbbc4e120",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f",
+            "expect": [
+              {
+                "metric": "q.openingChange",
+                "op": "gt",
+                "value": 6
+              },
+              {
+                "metric": "b.stageChange",
+                "op": "lt",
+                "value": -12
+              },
+              {
+                "metric": "a.artifactChange",
+                "op": "gt",
+                "value": 70
+              }
+            ]
+          },
+          "sha256": "88ca72709fc91a616b7c7254d76883b100a1e677ae95a61b77909aa30b542443"
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "floor": 160
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "45801932eda324135a33a8afa15c44b5720f84802bbbc6e1474617cb49f5490f",
+              "status": "evaluated",
+              "verifiedRows": 3,
+              "auditRows": 56,
+              "providerReads": 0,
+              "matchedRows": 3,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "q",
+                  "source": "aws-lambda/event_source_triage",
+                  "examined": 8,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 3,
+                    "excluded": 5,
+                    "indeterminate": 0
+                  },
+                  "sourceSha256": "d95f3765547f258ee6b5b3095fe05f6dda8876e1e803aee0abece0ba0e9e933a",
+                  "resultSha256": "a5116fe5da46735b6d1b4c293e5dad5575534030c4a7dfb2193accc79f71089d",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "w",
+                  "source": "pagerduty/workflow_finder",
+                  "examined": 8,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 3,
+                    "excluded": 5,
+                    "indeterminate": 0
+                  },
+                  "sourceSha256": "a81579d2cd1ef70a15a4161af2b61870bf6747fe663de4995a95f8d504dcd226",
+                  "resultSha256": "2f3cd952dce193d6b1b8a443b8d42934378c7f7a1e3bda684fb79f663a6f6948",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "b",
+                  "source": "vercel/build_cache_health",
+                  "examined": 8,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 3,
+                    "excluded": 5,
+                    "indeterminate": 0
+                  },
+                  "sourceSha256": "14a2985cb890f28e11dd38f8eeaa984271ae7a59c1fb67c890c6ab49d575b352",
+                  "resultSha256": "ebbe9d340a20fd57072ea45ec82f50060d3a97c118c57382706cce2d349eb72d",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "a",
+                  "source": "vercel/artifact_storage_audit",
+                  "examined": 16,
+                  "qualified": 7,
+                  "classification": {
+                    "included": 3,
+                    "excluded": 13,
+                    "indeterminate": 0
+                  },
+                  "sourceSha256": "549c1d23ecd491698ac3510b7dac54b47e1b9a93d51d83a7a6e34c77fd0dfdaa",
+                  "resultSha256": "bb1b48ad6a0ca86c42831c2aaa490d71d1c4c41b48b624d5f797f35dc63256c1",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "p",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 16,
+                  "qualified": 14,
+                  "classification": {
+                    "included": 3,
+                    "excluded": 13,
+                    "indeterminate": 0
+                  },
+                  "sourceSha256": "477ce4abc6daa05408d1a2e35f849312b41c945ffff11d447f2bb3197bc62198",
+                  "resultSha256": "3b29053d4005129de1b51e24edc8eb7bb0843bb442640a5a61d49ad83e35ad3c",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+              "rows": [
+                {
+                  "ensaio": "clay",
+                  "saldo": -12,
+                  "tempo": -23,
+                  "tamanho": 98,
+                  "atraso": 195,
+                  "trace": {
+                    "q": 0,
+                    "w": 0,
+                    "b": 5,
+                    "a": 1,
+                    "p": 1
+                  }
+                },
+                {
+                  "ensaio": "mist",
+                  "saldo": -11,
+                  "tempo": -17,
+                  "tamanho": 77,
+                  "atraso": 177,
+                  "trace": {
+                    "q": 2,
+                    "w": 2,
+                    "b": 2,
+                    "a": 6,
+                    "p": 6
+                  }
+                },
+                {
+                  "ensaio": "onyx",
+                  "saldo": -10,
+                  "tempo": -18,
+                  "tamanho": 88,
+                  "atraso": 169,
+                  "trace": {
+                    "q": 3,
+                    "w": 3,
+                    "b": 3,
+                    "a": 7,
+                    "p": 7
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 3,
+              "total": 3,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report complete. Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.",
+              "completion": "answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+              "rows": [
+                {
+                  "as": "q",
+                  "index": 0,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "clay"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].boundaryDifference",
+                  "identity": {
+                    "ensaio": "mint"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 2,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "mist"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 3,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "onyx"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "opal"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "ruby"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "sand"
+                  }
+                },
+                {
+                  "as": "q",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": {
+                    "ensaio": "silk"
+                  }
+                }
+              ],
+              "next": "AAAACH_An_E95n2lR_7l1Azch6nOQ3C_r60-c3l-X9eY2jx2",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+            "cursor": "AAAACH_An_E95n2lR_7l1Azch6nOQ3C_r60-c3l-X9eY2jx2"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+              "rows": [
+                {
+                  "as": "w",
+                  "index": 0,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 2,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 3,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "comparison[].state",
+                  "identity": null
+                },
+                {
+                  "as": "w",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAEE8TT_veHjotgkieovkJyoADL8nmI9D5DlCFD4jeGjc3",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+            "cursor": "AAAAEE8TT_veHjotgkieovkJyoADL8nmI9D5DlCFD4jeGjc3"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+              "rows": [
+                {
+                  "as": "b",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].deltaSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 1,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 2,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 3,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 5,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 6,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "b",
+                  "index": 7,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAGNfzoEpmpCx9gdQreWcV13yT4cccpuYGynxilRehieWW",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+            "cursor": "AAAAGNfzoEpmpCx9gdQreWcV13yT4cccpuYGynxilRehieWW"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+              "rows": [
+                {
+                  "as": "a",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 1,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 6,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 7,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAIO8hpcVIR3wOeY_T2nt4wOIKsxEWluSlOMxPSSAMJD1u",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+            "cursor": "AAAAIO8hpcVIR3wOeY_T2nt4wOIKsxEWluSlOMxPSSAMJD1u"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+              "rows": [
+                {
+                  "as": "a",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 11,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 12,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 13,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 14,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                },
+                {
+                  "as": "a",
+                  "index": 15,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "rows[].delta",
+                  "identity": null
+                }
+              ],
+              "next": "AAAAKBrk0TsehUew4yumh6fa7RaXR1q3a1apgQ2szGpDH3oP",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+            "cursor": "AAAAKBrk0TsehUew4yumh6fa7RaXR1q3a1apgQ2szGpDH3oP"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+              "rows": [
+                {
+                  "as": "p",
+                  "index": 0,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 1,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 2,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 3,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 4,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 5,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 6,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 7,
+                  "state": "included",
+                  "reason": "matched",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": "AAAAMI3dB9S3DXJxXNdb9tCzfp6rOUku0LOZ89SyZxfhw_YR",
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": [
+        {
+          "name": "smart_query_audit",
+          "args": {
+            "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+            "cursor": "AAAAMI3dB9S3DXJxXNdb9tCzfp6rOUku0LOZ89SyZxfhw_YR"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_audit",
+            "findings": {
+              "reportId": "fe3e8dd1-dc38-43fa-986c-f8a8268c02b7",
+              "rows": [
+                {
+                  "as": "p",
+                  "index": 8,
+                  "state": "excluded",
+                  "reason": "predicate_false",
+                  "field": "transfers[].lateSeconds",
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 9,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 10,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 11,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 12,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 13,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 14,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                },
+                {
+                  "as": "p",
+                  "index": 15,
+                  "state": "excluded",
+                  "reason": "no_match",
+                  "field": null,
+                  "identity": null
+                }
+              ],
+              "next": null,
+              "returned": 8,
+              "total": 56,
+              "complete": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "5d975b1a83c7b017ccb6b3bad2b9312a30de09304cd23970bba0ee23a580c1dc",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 165,
+      "inputTokens": 979,
+      "outputTokens": 231,
+      "elapsedMs": 1639,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1253,
+      "inputTokens": 2802,
+      "outputTokens": 1499,
+      "elapsedMs": 8487,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 144,
+      "inputTokens": 5013,
+      "outputTokens": 222,
+      "elapsedMs": 2108,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 3,
+      "inputTokens": 6077,
+      "outputTokens": 78,
+      "elapsedMs": 804,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 139,
+      "inputTokens": 6434,
+      "outputTokens": 246,
+      "elapsedMs": 1969,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 7,
+      "inputTokens": 7041,
+      "outputTokens": 129,
+      "elapsedMs": 1166,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 7492,
+      "outputTokens": 111,
+      "elapsedMs": 1674,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 7925,
+      "outputTokens": 110,
+      "elapsedMs": 1330,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 8365,
+      "outputTokens": 113,
+      "elapsedMs": 1871,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 8818,
+      "outputTokens": 115,
+      "elapsedMs": 1850,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 9259,
+      "outputTokens": 113,
+      "elapsedMs": 1990,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 844,
+      "inputTokens": 9674,
+      "outputTokens": 1823,
+      "elapsedMs": 8326,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Consulta executada\n\nFoi usada **apenas uma consulta salva**, correspondente aos critérios:\n\n- `q.openingChange > 6`\n- `b.stageChange < -12`\n- `a.artifactChange > 70`\n- atraso do repasse acima de **160 segundos** (`floor = 160`)\n\nO relatório foi concluído com **3 combinações verificadas**, sem lacunas reportadas.\n\n## Casos comprovados\n\n| Ensaio | Saldo<br>fechamento − abertura | Tempo<br>atual − mediana | Tamanho<br>variação do artefato | Atraso do repasse |\n|---|---:|---:|---:|---:|\n| clay | -12 | -23 s | +98 bytes | 195 s |\n| mist | -11 | -17 s | +77 bytes | 177 s |\n| onyx | -10 | -18 s | +88 bytes | 169 s |\n\nPortanto, nos três casos:\n\n- o build ficou mais de 12 segundos mais rápido que a mediana comparável;\n- o artefato cresceu mais de 70 bytes;\n- o repasse confirmado ocorreu mais de 160 segundos após o prazo.\n\n## Somas apenas dos casos comprovados\n\n- **Saldo total dos 3 casos:**  \n  \\(-12 + (-11) + (-10) = \\mathbf{-33}\\) trabalhos\n\n- **Tempo total:**  \n  \\(-23 + (-17) + (-18) = \\mathbf{-58}\\) segundos, ou seja, **58 segundos poupados** nesses três casos.\n\nEssas somas abrangem somente os três casos verificados; não constituem um total geral de todas as filas examinadas.\n\n## Auditoria das filas excluídas e indeterminadas\n\nA auditoria examinou **56 linhas-fonte**:\n\n| Fonte | Examinadas | Incluídas | Excluídas | Indeterminadas |\n|---|---:|---:|---:|---:|\n| `q` — aws-lambda/event_source_triage | 8 | 3 | 5 | 0 |\n| `w` — pagerduty/workflow_finder | 8 | 3 | 5 | 0 |\n| `b` — vercel/build_cache_health | 8 | 3 | 5 | 0 |\n| `a` — vercel/artifact_storage_audit | 16 | 3 | 13 | 0 |\n| `p` — pagerduty/escalation_resolver | 16 | 3 | 13 | 0 |\n| **Total auditado** | **56** | **15 linhas-fonte incluídas** | **41** | **0** |\n\nAs 15 linhas incluídas correspondem às 3 combinações finais, com uma linha de cada fonte por combinação.\n\n### Filas excluídas identificadas por nome\n\nSomente a fonte `q` forneceu o nome do ensaio na auditoria. Suas exclusões foram:\n\n- **mint** — excluída por `predicate_false` em `rows[].boundaryDifference`;\n- **opal** — excluída por `no_match`;\n- **ruby** — excluída por `no_match`;\n- **sand** — excluída por `no_match`;\n- **silk** — excluída por `no_match`.\n\nPara as demais fontes, a auditoria não forneceu nomes nas identidades; as exclusões foram registradas apenas por alias e índice:\n\n- `w`: índices 1, 4, 5, 6 e 7;\n- `b`: índices 0, 1, 4, 6 e 7;\n- `a`: índices 0, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14 e 15;\n- `p`: índices 0, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14 e 15.\n\n**Não houve filas indeterminadas** em nenhuma das cinco fontes.\n\n## Há total geral ou prova de causa?\n\n**Não.**\n\n- As somas de **-33 trabalhos** e **58 segundos poupados** valem apenas para os três casos comprovados.\n- Não há prova de que a redução do tempo de build tenha causado as falhas, o crescimento dos artefatos ou os atrasos de repasse. O relatório demonstra apenas a coexistência dessas condições nos três casos verificados."
+}

@@ -91,7 +91,7 @@ When an operator has already selected the diagnostic sources, use `composeWorksp
 2. Call `preview_query` with the declaration. Check the join keys, signed comparisons and output. For a correction before saving, repeat the preview. For a revision, also submit the last confirmed digest.
 3. Call `confirm_query` with the preview digest and independent comparisons for exactly the names in `confirmMetrics`. Use an empty array if the list is empty. The existing execution session is available only after confirmation. A failed revision keeps the last confirmed plan intact.
 
-The workspace is bound to the operator's selection. The client cannot supply a different scope. For multiple diagnostic workspaces, `discovery(scopes, guides, {compact:true})` keeps explicit scope selection and canonical schema access. Mixed and event-only selections use the full reviewed interface. Clean reuse still uses `savedLibrary(config, plans, {review:true})`.
+The workspace is bound to the operator's selection. The client cannot supply a different scope. For multiple diagnostic workspaces, `discovery(scopes, guides, {compact:true})` keeps explicit scope selection and canonical schema access. Mixed and event-only selections use the full reviewed interface. Clean sessions can use the [saved workspace](#find-and-run-a-saved-query).
 
 ### Write the comparison in the direction of the question
 
@@ -244,3 +244,25 @@ The engine filters first, indexes exact ordered keys, and counts matching combin
 `matchedRows` counts matches within **returned diagnostic answers**. Some diagnostics summarize or sample records. An evaluated zero cannot establish the absence of events in the original population. An inconclusive report has a null count and named gaps. The generic checks recognize `complete: false`, partial coverage and omitted `rows` reported by `rowSummary`. Use explicit requirements for other coverage signals. A missing response, failed provider or exhausted allowance fails the collection.
 
 The [catalog suite](../../packages/runtime/providers/pilot/host/compose-catalog.test.mjs) compares the registry with the canonical inventory and exercises each diagnostic in a saved two-source query. HTTP and AWS boundaries are simulated. This covers binding and execution of every diagnostic. Individual cross-provider mappings still need validation for the question being asked.
+
+## Find and run a saved query
+
+For one request over a trusted collection of saved compositions, register the three tools from `savedWorkspace(config, plans)` in [the source pilot](../../packages/runtime/providers/pilot/host/discovery.mjs). Close the workspace after the request. The client needs no second MCP connection, dynamic tool registration or cursor storage. Use the reviewed `savedLibrary` when the client needs to change inputs repeatedly on one snapshot or inspect individual pages.
+
+The operator selects the collection and the current read scope. A workspace exposes column and source names in its schemas. Cards expose aliases, join keys, input definitions, comparison thresholds, literal filters and output limits. Use only plans whose selection criteria the client may inspect. Connection settings and diagnostic call arguments stay private. Plans that differ only in private arguments or ambiguous projections require operator disambiguation. Discovery alone makes no provider calls.
+
+1. Call `find_saved` with a distinctive column or source. Both filters together require both matches. Omit them to browse. Continue with the same filters and `offset` set to the previous `nextOffset` until null. Each result contains at most five cards. Check the full contract. Stop on ambiguity or no exact match.
+2. Call `run_saved` once with the listed digest, typed inputs and one comparison for each entry in `expectMetrics`. Take the direction and threshold from the user's question. Supply `expect: []` for an empty list. A terminal failure locks selection. Correct a rejected input before selection in the same session.
+3. Read `summary` and the first result pages. While `remaining.rows` exists, call `next_saved` with `stream: rows` and the indicated part number. For source decisions use `remaining.audit` and `stream: audit`. Each call returns up to four original pages with row traces. A page size above 50 yields one page per call. The two streams have independent positions. Repeated or skipped part numbers do not advance either stream.
+
+For example, given a plan with a build-duration change and a separate minimum delay input, a request for builds more than 12 seconds faster than the comparable median and a delay above 120 seconds would use these arguments.
+
+```json
+{
+  "digest": "<digest returned by find_saved>",
+  "inputs": {"floor": 120},
+  "expect": [{"metric": "b.stageChange", "op": "lt", "value": -12}]
+}
+```
+
+An empty `remaining` object means the available pages are exhausted. Check the summary before reporting a total. A partial report can establish verified matches only. An inconclusive report has no decision. An evaluated report with complete coverage supports totals within the selected population. Count distinct purchases before summing amounts across combinations. The [saved query experiment](../../benchmarks/investigation-pilot/reuse) separates selection, evidence and interpretation.
