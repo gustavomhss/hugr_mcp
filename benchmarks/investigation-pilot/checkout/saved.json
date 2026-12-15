@@ -1,0 +1,15 @@
+{
+  "question": "investigate_payment_failure",
+  "use": ["payment_outcome", "release_exposure"],
+  "operation": "correlate",
+  "by": "order",
+  "sequence": [
+    {"from": "requests", "revision": "candidate"},
+    {"from": "attempts", "state": "failed", "withinSeconds": 23},
+    {"from": "attempts", "state": "failed", "withinSeconds": 41},
+    {"from": "attempts", "state": "captured", "withinSeconds": 67}
+  ],
+  "outcome": "recovered",
+  "groupBy": "route",
+  "output": {"view": "rows", "fields": ["ref","route","amountMinor","trace"], "limit": 100}
+}
