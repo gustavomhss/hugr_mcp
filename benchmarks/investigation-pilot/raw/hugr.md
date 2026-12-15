@@ -1,0 +1,7 @@
+Write two files. The .json file is one HuGR compose query reused per merchant, scoped by the operator. The .js file is your synchronous (records,policy)=>report reducer. Records is an array of {scope,row}, row contains your projected columns, or null if no verified single row (including unavailable data). Your query goes through real HuGR planning, collection, saved execution and MCP paging. Avoid filtering away valid nonmatches as you need to distinguish unknown. The planner pins the inferred output contract.
+Query shape {"operation":"compose","from":[{"as":"x","source":"source-id","on":["key1","key2"]}],"select":{"column":"x.field"},"output":{"pageSize":1}}. Use the ordered common key scope,environment,route,start,split,end on every source. Select only raw fields from aliases. Each measurement has scope, environment, route, start, split, end, provider (lowercase), before, after, beforeCount and afterCount. before and after represent the values in each window. Counts are sample sizes. Missing evidence can also appear as a null value.
+Available measurement IDs and meaning:
+release.success_report.v1 counts successful deploy reports (GitHub or Vercel).
+http.route_sample_p95.v1 gives nearest-rank p95 ms (Sentry, min 20 per window).
+payments.terminal_failure_share.v1 gives a fraction 0 to 1 (Stripe or Mercado Pago, unknown if unresolved). Recover integer failures by rounding fraction times sample size.
+commerce.posted_brl_sales.v1 verifies AbacatePay checkout payments against operator ledger and sums postings by window in centavos.
