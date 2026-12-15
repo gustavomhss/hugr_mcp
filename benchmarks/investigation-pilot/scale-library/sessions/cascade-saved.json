@@ -1,0 +1,1437 @@
+{
+  "question": "No checkout de teste, preciso decidir se abrimos revisão. Se usar uma biblioteca, só execute uma consulta exata. Sem equivalente, devolva {\"decision\":\"missing\"} e pare. Para cada pedido criado em [start,end), busque até cutoff inclusive uma requisição servida na revisão candidata, depois falha em até 14 s, depois outra falha em até 30 s, depois captura em até 62 s. Cada intervalo é desde o evento imediatamente anterior do caminho, estritamente positivo. Pode haver eventos intermediários ou caminhos alternativos. Exija também recuperação integral até o corte, com a primeira falha antes de o acumulado capturado atingir o valor do pedido. Uma captura parcial pode comprovar a sequência. Conte o valor original em centavos uma vez por pedido, mesmo com múltiplos caminhos ou capturas excedentes. Se a cobertura for incompleta ou qualquer pedido no período tiver conflito de revisão ou rota, mesmo fora da sequência, suspenda tudo e retorne apenas {\"decision\":\"unknown\"}. Em caso válido, devolva somente JSON com decision (\"review\" a partir de 525336 centavos, senão \"monitor\"), count, minor (total), routes (objeto com centavos por rota com correspondências), orders (lista de IDs em ordem alfabética). Sem resultados use zero, {} e []. Escopo UTC em segundos {\"start\":1797206400,\"end\":1797206900,\"cutoff\":1797207000,\"currency\":\"BRL\",\"service\":\"shop\",\"environment\":\"test\",\"baseline\":\"blue\",\"candidate\":\"green\",\"complete\":{\"orders\":true,\"requests\":true,\"attempts\":true}}",
+  "turns": [
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "find_saved",
+          "args": {
+            "windows": [
+              14,
+              30,
+              62
+            ],
+            "outcome": "recovered",
+            "column": "route",
+            "source": "stripe/payment_failure_triage"
+          },
+          "data": {
+            "queries": [
+              {
+                "digest": "15cc5260b2c3713ae5c6601c26819d419afcc746cf2705d0ed4d13f6ff8e985f",
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "requests",
+                    "revision": "candidate"
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 14
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "pending",
+                    "withinSeconds": 30
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "captured",
+                    "withinSeconds": 62
+                  }
+                ],
+                "outcome": "recovered",
+                "groupBy": "route",
+                "columns": [
+                  "ref",
+                  "route",
+                  "amountMinor",
+                  "trace"
+                ],
+                "view": "rows",
+                "sources": [
+                  {
+                    "source": "stripe/payment_failure_triage"
+                  },
+                  {
+                    "source": "sentry/deploy_regression_report"
+                  }
+                ],
+                "pageSize": 1
+              },
+              {
+                "digest": "4d76e1984f598c2911b74fc9c7a994f862e963038b90054982218a4efc04285a",
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "requests",
+                    "revision": "baseline"
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 14
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "pending",
+                    "withinSeconds": 30
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "captured",
+                    "withinSeconds": 62
+                  }
+                ],
+                "outcome": "recovered",
+                "groupBy": "route",
+                "columns": [
+                  "ref",
+                  "route",
+                  "amountMinor",
+                  "trace"
+                ],
+                "view": "rows",
+                "sources": [
+                  {
+                    "source": "stripe/payment_failure_triage"
+                  },
+                  {
+                    "source": "sentry/deploy_regression_report"
+                  }
+                ],
+                "pageSize": 1
+              },
+              {
+                "digest": "5a5590dd6f62a44974977f3ad3e6632663e34cee72f82b1563983768e4f69819",
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "requests",
+                    "revision": "baseline"
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 14
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 30
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "captured",
+                    "withinSeconds": 62
+                  }
+                ],
+                "outcome": "recovered",
+                "groupBy": "route",
+                "columns": [
+                  "ref",
+                  "route",
+                  "amountMinor",
+                  "trace"
+                ],
+                "view": "rows",
+                "sources": [
+                  {
+                    "source": "stripe/payment_failure_triage"
+                  },
+                  {
+                    "source": "sentry/deploy_regression_report"
+                  }
+                ],
+                "pageSize": 1
+              },
+              {
+                "digest": "7023b7517686ad499a561293f7b2f04f30c727f7479a2d5a3ac3c7b7a2990faf",
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "requests",
+                    "revision": "candidate"
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 14
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 30
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "captured",
+                    "withinSeconds": 62
+                  }
+                ],
+                "outcome": "recovered",
+                "groupBy": "route",
+                "columns": [
+                  "ref",
+                  "route",
+                  "amountMinor",
+                  "trace"
+                ],
+                "view": "rows",
+                "sources": [
+                  {
+                    "source": "stripe/payment_failure_triage"
+                  },
+                  {
+                    "source": "sentry/deploy_regression_report"
+                  }
+                ],
+                "pageSize": 1
+              }
+            ],
+            "total": 4,
+            "nextOffset": null
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "run_saved",
+          "args": {
+            "digest": "7023b7517686ad499a561293f7b2f04f30c727f7479a2d5a3ac3c7b7a2990faf"
+          },
+          "data": {
+            "summary": {
+              "status": "observed",
+              "scope": {
+                "service": "shop",
+                "environment": "test",
+                "start": 1797206400,
+                "end": 1797206900,
+                "cutoff": 1797207000,
+                "baseline": "blue",
+                "candidate": "green"
+              },
+              "currency": "BRL",
+              "coverage": {
+                "declared": {
+                  "orders": true,
+                  "attempts": true,
+                  "requests": true
+                },
+                "financialComplete": true,
+                "linkComplete": true
+              },
+              "counters": {
+                "duplicateRefs": 0,
+                "conflictingRefs": 0,
+                "duplicateOrders": 0,
+                "outsideOrders": 4,
+                "afterCutoffAttempts": 2,
+                "afterCutoffRequests": 0,
+                "orphanAttempts": 0,
+                "orphanRequests": 0,
+                "beforeOrderAttempts": 0,
+                "beforeOrderRequests": 0,
+                "currencyMismatches": 0,
+                "unknownRevision": 0,
+                "mixedRevision": 0,
+                "mixedRoute": 0,
+                "otherRevision": 0,
+                "unlinked": 0,
+                "lateRevisionLink": 0,
+                "issuerUnknown": 68,
+                "recoveryAmbiguous": 0,
+                "overcaptured": 8,
+                "pendingAfterFullCapture": 32,
+                "financialUnknown": 0
+              },
+              "gaps": [],
+              "observedOrders": 68,
+              "matchedOrders": 29,
+              "orderValueMinor": 525335,
+              "match": {
+                "by": "order",
+                "sequence": [
+                  {
+                    "from": "requests",
+                    "revision": "candidate"
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 14
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "failed",
+                    "withinSeconds": 30
+                  },
+                  {
+                    "from": "attempts",
+                    "state": "captured",
+                    "withinSeconds": 62
+                  }
+                ],
+                "outcome": "recovered",
+                "groupBy": "route"
+              },
+              "groups": [
+                {
+                  "key": "card",
+                  "orders": 11,
+                  "orderValueMinor": 192653
+                },
+                {
+                  "key": "wallet",
+                  "orders": 10,
+                  "orderValueMinor": 185763
+                },
+                {
+                  "key": "pix",
+                  "orders": 8,
+                  "orderValueMinor": 146919
+                }
+              ],
+              "omittedGroups": 0,
+              "limits": "One order per match. Steps require increasing UTC seconds. Same-second events cannot establish sequence. Original order value does not measure loss or causation."
+            },
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "ref": "X1082",
+                    "route": "pix",
+                    "amountMinor": 22120,
+                    "trace": [
+                      {
+                        "ref": "export3_log11",
+                        "at": 1797206573
+                      },
+                      {
+                        "ref": "pi_export3_s538",
+                        "at": 1797206586
+                      },
+                      {
+                        "ref": "pi_export3_s539",
+                        "at": 1797206615
+                      },
+                      {
+                        "ref": "pi_export3_s540",
+                        "at": 1797206676
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X1443",
+                    "route": "wallet",
+                    "amountMinor": 21618,
+                    "trace": [
+                      {
+                        "ref": "export4_log9",
+                        "at": 1797206427
+                      },
+                      {
+                        "ref": "pi_export4_s529",
+                        "at": 1797206432
+                      },
+                      {
+                        "ref": "pi_export4_s530",
+                        "at": 1797206459
+                      },
+                      {
+                        "ref": "pi_export4_s532",
+                        "at": 1797206480
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X1706",
+                    "route": "wallet",
+                    "amountMinor": 13484,
+                    "trace": [
+                      {
+                        "ref": "export1_log1",
+                        "at": 1797206476
+                      },
+                      {
+                        "ref": "pi_export1_s503",
+                        "at": 1797206489
+                      },
+                      {
+                        "ref": "pi_export1_s504",
+                        "at": 1797206518
+                      },
+                      {
+                        "ref": "pi_export1_s505",
+                        "at": 1797206580
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X2067",
+                    "route": "wallet",
+                    "amountMinor": 17754,
+                    "trace": [
+                      {
+                        "ref": "export1_log18",
+                        "at": 1797206524
+                      },
+                      {
+                        "ref": "pi_export1_s564",
+                        "at": 1797206525
+                      },
+                      {
+                        "ref": "pi_export1_s565",
+                        "at": 1797206553
+                      },
+                      {
+                        "ref": "pi_export1_s567",
+                        "at": 1797206615
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              }
+            ],
+            "remaining": {
+              "rows": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "next_saved",
+          "args": {
+            "stream": "rows",
+            "part": 2
+          },
+          "data": {
+            "stream": "rows",
+            "part": 2,
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "ref": "X2581",
+                    "route": "wallet",
+                    "amountMinor": 24009,
+                    "trace": [
+                      {
+                        "ref": "export4_log11",
+                        "at": 1797206573
+                      },
+                      {
+                        "ref": "pi_export4_s538",
+                        "at": 1797206586
+                      },
+                      {
+                        "ref": "pi_export4_s539",
+                        "at": 1797206615
+                      },
+                      {
+                        "ref": "pi_export4_s540",
+                        "at": 1797206676
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X2636",
+                    "route": "wallet",
+                    "amountMinor": 19419,
+                    "trace": [
+                      {
+                        "ref": "export2_log0",
+                        "at": 1797206403
+                      },
+                      {
+                        "ref": "pi_export2_s500",
+                        "at": 1797206416
+                      },
+                      {
+                        "ref": "pi_export2_s501",
+                        "at": 1797206445
+                      },
+                      {
+                        "ref": "pi_export2_s502",
+                        "at": 1797206506
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X2844",
+                    "route": "wallet",
+                    "amountMinor": 23455,
+                    "trace": [
+                      {
+                        "ref": "export1_log3",
+                        "at": 1797206622
+                      },
+                      {
+                        "ref": "pi_export1_s509",
+                        "at": 1797206629
+                      },
+                      {
+                        "ref": "pi_export1_s510",
+                        "at": 1797206645
+                      },
+                      {
+                        "ref": "pi_export1_s512",
+                        "at": 1797206705
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X3150",
+                    "route": "card",
+                    "amountMinor": 19981,
+                    "trace": [
+                      {
+                        "ref": "export4_log12",
+                        "at": 1797206646
+                      },
+                      {
+                        "ref": "pi_export4_s542",
+                        "at": 1797206651
+                      },
+                      {
+                        "ref": "pi_export4_s543",
+                        "at": 1797206658
+                      },
+                      {
+                        "ref": "pi_export4_s544",
+                        "at": 1797206672
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              }
+            ],
+            "remaining": {
+              "rows": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "next_saved",
+          "args": {
+            "stream": "rows",
+            "part": 3
+          },
+          "data": {
+            "stream": "rows",
+            "part": 3,
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "ref": "X3566",
+                    "route": "card",
+                    "amountMinor": 7662,
+                    "trace": [
+                      {
+                        "ref": "export2_log18",
+                        "at": 1797206524
+                      },
+                      {
+                        "ref": "pi_export2_s564",
+                        "at": 1797206527
+                      },
+                      {
+                        "ref": "pi_export2_s565",
+                        "at": 1797206555
+                      },
+                      {
+                        "ref": "pi_export2_s567",
+                        "at": 1797206616
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X4135",
+                    "route": "card",
+                    "amountMinor": 21308,
+                    "trace": [
+                      {
+                        "ref": "export3_log0",
+                        "at": 1797206403
+                      },
+                      {
+                        "ref": "pi_export3_s500",
+                        "at": 1797206416
+                      },
+                      {
+                        "ref": "pi_export3_s501",
+                        "at": 1797206445
+                      },
+                      {
+                        "ref": "pi_export3_s502",
+                        "at": 1797206506
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X4343",
+                    "route": "card",
+                    "amountMinor": 13363,
+                    "trace": [
+                      {
+                        "ref": "export2_log3",
+                        "at": 1797206622
+                      },
+                      {
+                        "ref": "pi_export2_s509",
+                        "at": 1797206629
+                      },
+                      {
+                        "ref": "pi_export2_s510",
+                        "at": 1797206645
+                      },
+                      {
+                        "ref": "pi_export2_s512",
+                        "at": 1797206704
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X4551",
+                    "route": "card",
+                    "amountMinor": 16796,
+                    "trace": [
+                      {
+                        "ref": "export1_log7",
+                        "at": 1797206561
+                      },
+                      {
+                        "ref": "pi_export1_s523",
+                        "at": 1797206564
+                      },
+                      {
+                        "ref": "pi_export1_s524",
+                        "at": 1797206594
+                      },
+                      {
+                        "ref": "pi_export1_s525",
+                        "at": 1797206611
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              }
+            ],
+            "remaining": {
+              "rows": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "next_saved",
+          "args": {
+            "stream": "rows",
+            "part": 4
+          },
+          "data": {
+            "stream": "rows",
+            "part": 4,
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "ref": "X4704",
+                    "route": "pix",
+                    "amountMinor": 17262,
+                    "trace": [
+                      {
+                        "ref": "export3_log1",
+                        "at": 1797206476
+                      },
+                      {
+                        "ref": "pi_export3_s503",
+                        "at": 1797206489
+                      },
+                      {
+                        "ref": "pi_export3_s504",
+                        "at": 1797206518
+                      },
+                      {
+                        "ref": "pi_export3_s505",
+                        "at": 1797206580
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X5065",
+                    "route": "pix",
+                    "amountMinor": 9551,
+                    "trace": [
+                      {
+                        "ref": "export3_log18",
+                        "at": 1797206524
+                      },
+                      {
+                        "ref": "pi_export3_s564",
+                        "at": 1797206525
+                      },
+                      {
+                        "ref": "pi_export3_s565",
+                        "at": 1797206553
+                      },
+                      {
+                        "ref": "pi_export3_s567",
+                        "at": 1797206615
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X5426",
+                    "route": "card",
+                    "amountMinor": 24393,
+                    "trace": [
+                      {
+                        "ref": "export4_log16",
+                        "at": 1797206898
+                      },
+                      {
+                        "ref": "pi_export4_s558",
+                        "at": 1797206910
+                      },
+                      {
+                        "ref": "pi_export4_s559",
+                        "at": 1797206939
+                      },
+                      {
+                        "ref": "pi_export4_s560",
+                        "at": 1797207000
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X5481",
+                    "route": "wallet",
+                    "amountMinor": 24339,
+                    "trace": [
+                      {
+                        "ref": "export2_log5",
+                        "at": 1797206488
+                      },
+                      {
+                        "ref": "pi_export2_s517",
+                        "at": 1797206492
+                      },
+                      {
+                        "ref": "pi_export2_s518",
+                        "at": 1797206504
+                      },
+                      {
+                        "ref": "pi_export2_s522",
+                        "at": 1797206542
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              }
+            ],
+            "remaining": {
+              "rows": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "next_saved",
+          "args": {
+            "stream": "rows",
+            "part": 5
+          },
+          "data": {
+            "stream": "rows",
+            "part": 5,
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "ref": "X5689",
+                    "route": "wallet",
+                    "amountMinor": 15951,
+                    "trace": [
+                      {
+                        "ref": "export1_log9",
+                        "at": 1797206427
+                      },
+                      {
+                        "ref": "pi_export1_s529",
+                        "at": 1797206432
+                      },
+                      {
+                        "ref": "pi_export1_s530",
+                        "at": 1797206459
+                      },
+                      {
+                        "ref": "pi_export1_s532",
+                        "at": 1797206480
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X5842",
+                    "route": "pix",
+                    "amountMinor": 15252,
+                    "trace": [
+                      {
+                        "ref": "export3_log3",
+                        "at": 1797206622
+                      },
+                      {
+                        "ref": "pi_export3_s509",
+                        "at": 1797206629
+                      },
+                      {
+                        "ref": "pi_export3_s510",
+                        "at": 1797206645
+                      },
+                      {
+                        "ref": "pi_export3_s512",
+                        "at": 1797206705
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X6050",
+                    "route": "pix",
+                    "amountMinor": 18685,
+                    "trace": [
+                      {
+                        "ref": "export2_log7",
+                        "at": 1797206561
+                      },
+                      {
+                        "ref": "pi_export2_s523",
+                        "at": 1797206564
+                      },
+                      {
+                        "ref": "pi_export2_s524",
+                        "at": 1797206594
+                      },
+                      {
+                        "ref": "pi_export2_s525",
+                        "at": 1797206611
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X6980",
+                    "route": "card",
+                    "amountMinor": 26228,
+                    "trace": [
+                      {
+                        "ref": "export3_log5",
+                        "at": 1797206488
+                      },
+                      {
+                        "ref": "pi_export3_s517",
+                        "at": 1797206492
+                      },
+                      {
+                        "ref": "pi_export3_s518",
+                        "at": 1797206504
+                      },
+                      {
+                        "ref": "pi_export3_s522",
+                        "at": 1797206541
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              }
+            ],
+            "remaining": {
+              "rows": 6
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "next_saved",
+          "args": {
+            "stream": "rows",
+            "part": 6
+          },
+          "data": {
+            "stream": "rows",
+            "part": 6,
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "ref": "X7341",
+                    "route": "wallet",
+                    "amountMinor": 17141,
+                    "trace": [
+                      {
+                        "ref": "export4_log3",
+                        "at": 1797206622
+                      },
+                      {
+                        "ref": "pi_export4_s509",
+                        "at": 1797206629
+                      },
+                      {
+                        "ref": "pi_export4_s510",
+                        "at": 1797206645
+                      },
+                      {
+                        "ref": "pi_export4_s512",
+                        "at": 1797206704
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X7396",
+                    "route": "card",
+                    "amountMinor": 14314,
+                    "trace": [
+                      {
+                        "ref": "export1_log12",
+                        "at": 1797206646
+                      },
+                      {
+                        "ref": "pi_export1_s542",
+                        "at": 1797206649
+                      },
+                      {
+                        "ref": "pi_export1_s543",
+                        "at": 1797206656
+                      },
+                      {
+                        "ref": "pi_export1_s544",
+                        "at": 1797206673
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X7549",
+                    "route": "wallet",
+                    "amountMinor": 8593,
+                    "trace": [
+                      {
+                        "ref": "export3_log7",
+                        "at": 1797206561
+                      },
+                      {
+                        "ref": "pi_export3_s523",
+                        "at": 1797206564
+                      },
+                      {
+                        "ref": "pi_export3_s524",
+                        "at": 1797206594
+                      },
+                      {
+                        "ref": "pi_export3_s525",
+                        "at": 1797206611
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X8326",
+                    "route": "card",
+                    "amountMinor": 20231,
+                    "trace": [
+                      {
+                        "ref": "export2_log11",
+                        "at": 1797206573
+                      },
+                      {
+                        "ref": "pi_export2_s538",
+                        "at": 1797206586
+                      },
+                      {
+                        "ref": "pi_export2_s539",
+                        "at": 1797206615
+                      },
+                      {
+                        "ref": "pi_export2_s540",
+                        "at": 1797206676
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              }
+            ],
+            "remaining": {
+              "rows": 7
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "next_saved",
+          "args": {
+            "stream": "rows",
+            "part": 7
+          },
+          "data": {
+            "stream": "rows",
+            "part": 7,
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "ref": "X8479",
+                    "route": "pix",
+                    "amountMinor": 28117,
+                    "trace": [
+                      {
+                        "ref": "export4_log5",
+                        "at": 1797206488
+                      },
+                      {
+                        "ref": "pi_export4_s517",
+                        "at": 1797206492
+                      },
+                      {
+                        "ref": "pi_export4_s518",
+                        "at": 1797206504
+                      },
+                      {
+                        "ref": "pi_export4_s522",
+                        "at": 1797206542
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X8687",
+                    "route": "pix",
+                    "amountMinor": 19729,
+                    "trace": [
+                      {
+                        "ref": "export3_log9",
+                        "at": 1797206427
+                      },
+                      {
+                        "ref": "pi_export3_s529",
+                        "at": 1797206432
+                      },
+                      {
+                        "ref": "pi_export3_s530",
+                        "at": 1797206459
+                      },
+                      {
+                        "ref": "pi_export3_s532",
+                        "at": 1797206480
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X8895",
+                    "route": "pix",
+                    "amountMinor": 16203,
+                    "trace": [
+                      {
+                        "ref": "export2_log12",
+                        "at": 1797206646
+                      },
+                      {
+                        "ref": "pi_export2_s542",
+                        "at": 1797206649
+                      },
+                      {
+                        "ref": "pi_export2_s543",
+                        "at": 1797206656
+                      },
+                      {
+                        "ref": "pi_export2_s544",
+                        "at": 1797206672
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "X9048",
+                    "route": "card",
+                    "amountMinor": 10482,
+                    "trace": [
+                      {
+                        "ref": "export4_log7",
+                        "at": 1797206561
+                      },
+                      {
+                        "ref": "pi_export4_s523",
+                        "at": 1797206566
+                      },
+                      {
+                        "ref": "pi_export4_s524",
+                        "at": 1797206596
+                      },
+                      {
+                        "ref": "pi_export4_s525",
+                        "at": 1797206611
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              }
+            ],
+            "remaining": {
+              "rows": 8
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": [
+        {
+          "name": "next_saved",
+          "args": {
+            "stream": "rows",
+            "part": 8
+          },
+          "data": {
+            "stream": "rows",
+            "part": 8,
+            "pages": [
+              {
+                "rows": [
+                  {
+                    "ref": "X9256",
+                    "route": "card",
+                    "amountMinor": 17895,
+                    "trace": [
+                      {
+                        "ref": "export3_log10",
+                        "at": 1797206500
+                      },
+                      {
+                        "ref": "pi_export3_s533",
+                        "at": 1797206502
+                      },
+                      {
+                        "ref": "pi_export3_s534",
+                        "at": 1797206508
+                      },
+                      {
+                        "ref": "pi_export3_s536",
+                        "at": 1797206535
+                      }
+                    ]
+                  }
+                ],
+                "returned": 1,
+                "total": 29,
+                "complete": true
+              }
+            ],
+            "remaining": {}
+          }
+        }
+      ]
+    },
+    {
+      "tools": "ae4b139ec5755bdecb5e8b010cc3c63b94bd56b573adb355317a7f9ca8b105ec",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 854,
+      "inputTokens": 1169,
+      "outputTokens": 991,
+      "elapsedMs": 5355,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 30,
+      "inputTokens": 2784,
+      "outputTokens": 152,
+      "elapsedMs": 2768,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 66,
+      "inputTokens": 3721,
+      "outputTokens": 129,
+      "elapsedMs": 1481,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 3,
+      "inputTokens": 4261,
+      "outputTokens": 66,
+      "elapsedMs": 770,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1,
+      "inputTokens": 4738,
+      "outputTokens": 64,
+      "elapsedMs": 979,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1,
+      "inputTokens": 5213,
+      "outputTokens": 64,
+      "elapsedMs": 960,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1,
+      "inputTokens": 5688,
+      "outputTokens": 100,
+      "elapsedMs": 1709,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1,
+      "inputTokens": 6199,
+      "outputTokens": 64,
+      "elapsedMs": 1055,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1,
+      "inputTokens": 6674,
+      "outputTokens": 64,
+      "elapsedMs": 972,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 321,
+      "inputTokens": 6867,
+      "outputTokens": 479,
+      "elapsedMs": 2674,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "{\"decision\":\"monitor\",\"count\":29,\"minor\":525335,\"routes\":{\"card\":192653,\"pix\":146919,\"wallet\":185763},\"orders\":[\"X1082\",\"X1443\",\"X1706\",\"X2067\",\"X2581\",\"X2636\",\"X2844\",\"X3150\",\"X3566\",\"X4135\",\"X4343\",\"X4551\",\"X4704\",\"X5065\",\"X5426\",\"X5481\",\"X5689\",\"X5842\",\"X6050\",\"X6980\",\"X7341\",\"X7396\",\"X7549\",\"X8326\",\"X8479\",\"X8687\",\"X8895\",\"X9048\",\"X9256\"]}"
+}

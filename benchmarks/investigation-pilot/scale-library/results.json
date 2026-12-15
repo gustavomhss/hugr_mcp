@@ -1,0 +1,233 @@
+{
+  "absent-saved": {
+    "hash": "dc339b0ac2e6c698f3369293059830bb7902afa81d13a95daea39114692ade91",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 1,
+    "turns": 2,
+    "errors": 0,
+    "tokens": 5705,
+    "ms": 10779
+  },
+  "cascade-official": {
+    "hash": "2b5a8ea5413240558618cbe34b2cc53286d5e1cb5e66eae910f1ec6d8b974955",
+    "exact": false,
+    "decision": true,
+    "used": true,
+    "calls": 0,
+    "turns": 1,
+    "errors": 0,
+    "tokens": 31821,
+    "ms": 22545
+  },
+  "cascade-saved": {
+    "hash": "4285e1d8aa4c3f3e3c6f757654d033d2c93d110c64a880c5c75b70faaa219a1d",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 9,
+    "turns": 10,
+    "errors": 0,
+    "tokens": 49487,
+    "ms": 18723
+  },
+  "cascade-script": {
+    "hash": "32de260471181bcd49a9ab440b4d2e5fd626cf07090c31230d2f2958ea30548f",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 1,
+    "turns": 2,
+    "errors": 0,
+    "tokens": 4811,
+    "ms": 6435
+  },
+  "cascade-wide": {
+    "hash": "b254c56217c0fc3b6d8910dd51b2f2d764d306eb9647aec3e4b06b48e06708fc",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 2,
+    "turns": 3,
+    "errors": 0,
+    "tokens": 11476,
+    "ms": 11168
+  },
+  "conflict-official": {
+    "hash": "24732b9fdd8f559d8fc6d2b61044eca3e239d4abce132af256532e3170f96b6f",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 0,
+    "turns": 1,
+    "errors": 0,
+    "tokens": 7001,
+    "ms": 2490
+  },
+  "conflict-saved": {
+    "hash": "517e2162cbc2ae56375182ae7c245cbdd051ff07e4169782849bfb0d2bbaaee5",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 2,
+    "turns": 3,
+    "errors": 0,
+    "tokens": 8933,
+    "ms": 8396
+  },
+  "conflict-script": {
+    "hash": "4e4a8b87382861549b5b7803d4dbb1ec1bce5946011d2631200bcc0b9101a4ea",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 1,
+    "turns": 2,
+    "errors": 0,
+    "tokens": 3261,
+    "ms": 3715
+  },
+  "delayed-official": {
+    "hash": "e9a52bcee28fd24aa65c1e5bb4aa60160c76a5cf8acdf06d7437a86e32bc189a",
+    "exact": false,
+    "decision": false,
+    "used": true,
+    "calls": 0,
+    "turns": 1,
+    "errors": 0,
+    "tokens": 31039,
+    "ms": 21022
+  },
+  "delayed-saved": {
+    "hash": "1f397d36ed905257f5214e8aab678acca228edeeb0cb698e7add7ca26e4c7448",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 7,
+    "turns": 8,
+    "errors": 0,
+    "tokens": 37069,
+    "ms": 16978
+  },
+  "delayed-script": {
+    "hash": "556f5df7304b9878edcc6eeec526e9c2898b696e7148ff3322a53bec0fa036cd",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 1,
+    "turns": 2,
+    "errors": 0,
+    "tokens": 4363,
+    "ms": 6271
+  },
+  "delayed-wide": {
+    "hash": "a6b2be4984d1dacadeae66e9db3be4c0bd2141f9b8e74609e4c6c21e948e2578",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 2,
+    "turns": 3,
+    "errors": 0,
+    "tokens": 10952,
+    "ms": 9911
+  },
+  "pending-official": {
+    "hash": "a2445bc9cab87ea6f04c1339ec98ef8ab8ccb3c6eec55b4af79c52e93346db7d",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 0,
+    "turns": 1,
+    "errors": 0,
+    "tokens": 8694,
+    "ms": 8683
+  },
+  "pending-saved": {
+    "hash": "f872e68b0310f0b2eded4a07f02da3a5a262348337e0f448de8059e33dbccd34",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 3,
+    "turns": 4,
+    "errors": 0,
+    "tokens": 14596,
+    "ms": 11890
+  },
+  "pending-script": {
+    "hash": "a5666c5c65070b6a2d078c820b42883106a89c770cf2eb4207488c0bff770323",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 1,
+    "turns": 2,
+    "errors": 0,
+    "tokens": 3739,
+    "ms": 4440
+  },
+  "quiet-official": {
+    "hash": "6e657d9b2e65bee7d8444aedbf06ff087b07bb30c09124758f3b08d822582092",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 0,
+    "turns": 1,
+    "errors": 0,
+    "tokens": 7718,
+    "ms": 7105
+  },
+  "quiet-saved": {
+    "hash": "9df89ec576c8bd5a00c0f9238aca521258b7d66175bb1786e144f0691dc60151",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 2,
+    "turns": 3,
+    "errors": 0,
+    "tokens": 8944,
+    "ms": 9781
+  },
+  "quiet-script": {
+    "hash": "7e1b58e5358a7f97ac750b89a586580056ae974488b5122b59f966adb35130fa",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 1,
+    "turns": 2,
+    "errors": 0,
+    "tokens": 3329,
+    "ms": 4034
+  },
+  "return-official": {
+    "hash": "158970938be72134a30e89b6d2283c2823928e41af824f2afe1428e2a5cef13b",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 0,
+    "turns": 1,
+    "errors": 0,
+    "tokens": 8755,
+    "ms": 9852
+  },
+  "return-saved": {
+    "hash": "237ba562d2124defbd132d02639fab67abce31f178786821175336181fc418ed",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 3,
+    "turns": 4,
+    "errors": 0,
+    "tokens": 13803,
+    "ms": 13765
+  },
+  "return-script": {
+    "hash": "f56e387647c8ba1c01c714ba0c5c7a117765721c302135ac359fcb26f94ffca4",
+    "exact": true,
+    "decision": true,
+    "used": true,
+    "calls": 1,
+    "turns": 2,
+    "errors": 0,
+    "tokens": 3489,
+    "ms": 5908
+  }
+}

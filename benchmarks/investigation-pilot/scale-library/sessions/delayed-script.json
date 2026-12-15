@@ -1,0 +1,181 @@
+{
+  "question": "No checkout de teste, preciso decidir se abrimos revisão. Se usar uma biblioteca, só execute uma consulta exata. Sem equivalente, devolva {\"decision\":\"missing\"} e pare. Para cada pedido criado em [start,end), busque até cutoff inclusive uma requisição servida na revisão candidata, depois falha em até 14 s, depois uma tentativa pendente em até 30 s, depois captura em até 62 s. Cada intervalo é desde o evento imediatamente anterior do caminho, estritamente positivo. Pode haver eventos intermediários ou caminhos alternativos. Exija também recuperação integral até o corte, com a primeira falha antes de o acumulado capturado atingir o valor do pedido. Uma captura parcial pode comprovar a sequência. Conte o valor original em centavos uma vez por pedido, mesmo com múltiplos caminhos ou capturas excedentes. Se a cobertura for incompleta ou qualquer pedido no período tiver conflito de revisão ou rota, mesmo fora da sequência, suspenda tudo e retorne apenas {\"decision\":\"unknown\"}. Em caso válido, devolva somente JSON com decision (\"review\" a partir de 452752 centavos, senão \"monitor\"), count, minor (total), routes (objeto com centavos por rota com correspondências), orders (lista de IDs em ordem alfabética). Sem resultados use zero, {} e []. Escopo UTC em segundos {\"start\":1797206400,\"end\":1797206900,\"cutoff\":1797207000,\"currency\":\"BRL\",\"service\":\"shop\",\"environment\":\"test\",\"baseline\":\"blue\",\"candidate\":\"green\",\"complete\":{\"orders\":true,\"requests\":true,\"attempts\":true}}",
+  "turns": [
+    {
+      "tools": "0eac202c1b6fd3abc340aec2308f37e608785c2c7c39d1453a281273621c5fc3",
+      "calls": [
+        {
+          "name": "run_script",
+          "args": {
+            "revision": "candidate",
+            "middle": "pending",
+            "windows": [
+              14,
+              30,
+              62
+            ]
+          },
+          "data": {
+            "rows": [
+              {
+                "ref": "X1498",
+                "route": "pix",
+                "amountMinor": 19367
+              },
+              {
+                "ref": "X2275",
+                "route": "card",
+                "amountMinor": 32816
+              },
+              {
+                "ref": "X2067",
+                "route": "wallet",
+                "amountMinor": 17754
+              },
+              {
+                "ref": "X8534",
+                "route": "card",
+                "amountMinor": 12936
+              },
+              {
+                "ref": "X5689",
+                "route": "wallet",
+                "amountMinor": 15951
+              },
+              {
+                "ref": "X2997",
+                "route": "wallet",
+                "amountMinor": 21256
+              },
+              {
+                "ref": "X3774",
+                "route": "pix",
+                "amountMinor": 34705
+              },
+              {
+                "ref": "X3566",
+                "route": "card",
+                "amountMinor": 7662
+              },
+              {
+                "ref": "X1290",
+                "route": "pix",
+                "amountMinor": 14825
+              },
+              {
+                "ref": "X7757",
+                "route": "wallet",
+                "amountMinor": 16006
+              },
+              {
+                "ref": "X5481",
+                "route": "wallet",
+                "amountMinor": 24339
+              },
+              {
+                "ref": "X4496",
+                "route": "card",
+                "amountMinor": 23145
+              },
+              {
+                "ref": "X5273",
+                "route": "wallet",
+                "amountMinor": 36594
+              },
+              {
+                "ref": "X5065",
+                "route": "pix",
+                "amountMinor": 9551
+              },
+              {
+                "ref": "X2789",
+                "route": "wallet",
+                "amountMinor": 4733
+              },
+              {
+                "ref": "X6980",
+                "route": "card",
+                "amountMinor": 26228
+              },
+              {
+                "ref": "X8687",
+                "route": "pix",
+                "amountMinor": 19729
+              },
+              {
+                "ref": "X5995",
+                "route": "pix",
+                "amountMinor": 13053
+              },
+              {
+                "ref": "X6772",
+                "route": "card",
+                "amountMinor": 26502
+              },
+              {
+                "ref": "X6564",
+                "route": "wallet",
+                "amountMinor": 11440
+              },
+              {
+                "ref": "X4288",
+                "route": "card",
+                "amountMinor": 6622
+              },
+              {
+                "ref": "X2012",
+                "route": "pix",
+                "amountMinor": 7803
+              },
+              {
+                "ref": "X8479",
+                "route": "pix",
+                "amountMinor": 28117
+              },
+              {
+                "ref": "X1443",
+                "route": "wallet",
+                "amountMinor": 21618
+              }
+            ],
+            "routes": {
+              "pix": 147150,
+              "card": 135911,
+              "wallet": 169691
+            },
+            "minor": 452752,
+            "count": 24
+          }
+        }
+      ]
+    },
+    {
+      "tools": "0eac202c1b6fd3abc340aec2308f37e608785c2c7c39d1453a281273621c5fc3",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 628,
+      "inputTokens": 917,
+      "outputTokens": 749,
+      "elapsedMs": 2933,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 458,
+      "inputTokens": 2101,
+      "outputTokens": 596,
+      "elapsedMs": 3338,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "{\"decision\":\"review\",\"count\":24,\"minor\":452752,\"routes\":{\"pix\":147150,\"card\":135911,\"wallet\":169691},\"orders\":[\"X1290\",\"X1443\",\"X1498\",\"X2012\",\"X2067\",\"X2275\",\"X2789\",\"X2997\",\"X3566\",\"X3774\",\"X4288\",\"X4496\",\"X5065\",\"X5273\",\"X5481\",\"X5689\",\"X5995\",\"X6564\",\"X6772\",\"X6980\",\"X7757\",\"X8479\",\"X8534\",\"X8687\"]}"
+}

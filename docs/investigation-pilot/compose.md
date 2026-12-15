@@ -266,3 +266,17 @@ For example, given a plan with a build-duration change and a separate minimum de
 ```
 
 An empty `remaining` object means the available pages are exhausted. Check the summary before reporting a total. A partial report can establish verified matches only. An inconclusive report has no decision. An evaluated report with complete coverage supports totals within the selected population. Count distinct purchases before summing amounts across combinations. The [saved query experiment](../../benchmarks/investigation-pilot/reuse) separates selection, evidence and interpretation.
+
+### Reuse a sequence of events
+
+A saved workspace can also contain a collection of pinned `correlate` plans for one event host. Keep composition and sequence collections separate. The host checks each plan against the public catalog and revalidates the chosen digest against the current scope and read budget before opening it.
+
+Call `find_saved` with optional `windows` and `outcome` filters. For a request followed by a failure within 13 seconds, another failure within 29 more and a capture within 61 more, use the following arguments.
+
+```json
+{"windows":[13,29,61],"outcome":"recovered"}
+```
+
+The windows are ordered and must match exactly, including the number of gaps. A match on time alone cannot distinguish failed from pending attempts, different revisions or grouping fields. Inspect the returned sequence, grouping and projection before calling `run_saved` with only the digest. Stop if the requested sequence is missing or ambiguous. A summary-only plan has no pages. For row projections, retain the original trace references and follow `remaining.rows` as above.
+
+The [192-plan benchmark](../../benchmarks/investigation-pilot/scale-library) compares the same checkout decisions with direct reading of vendor MCP responses and a reusable JavaScript program.
