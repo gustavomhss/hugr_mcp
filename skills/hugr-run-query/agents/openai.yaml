@@ -1,0 +1,4 @@
+interface:
+  display_name: "Run a HuGR Smart Query"
+  short_description: "Run saved queries and verify the evidence over MCP"
+  default_prompt: "Use $hugr-run-query to run my saved HuGR query and explain what the evidence supports."

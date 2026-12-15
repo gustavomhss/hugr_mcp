@@ -59,3 +59,18 @@ The initial parser discarded the invalid response. A diagnostic reproduction cap
 Run one mode at a time with the same optional command, appending `--text` (default), `--native`, `--ranked`, `--contracts` or `--feedback`. Native mode exposes the three benchmark actions as model functions. Ranked mode adds the five matches from the pilot search over all 46 IDs. Contracts mode includes published string choices during field inspection. Feedback mode returns a static compiler hint for known declaration errors. All modes retain the same maximum of three inspections, two submissions, six inference requests and zero edits after execution. Tests replay the recorded actions locally. They cannot reproduce external inference.
 
 The model had a grammar, two preset thresholds and a three-provider scope. The adapter handled MCP invocation and pagination. A future comparison should freeze the interface before choosing new questions and include a reusable script baseline.
+
+## Skill trials
+
+On 2026-12-14 we supplied each relevant `SKILL.md` directly to Muse Ember 1.1. No example declaration or reference file was sent. The optional trials use the same free-only transport as above. Read the [recorded calls, answers, skill digests and usage](skill-receipts.json). Run from `packages/runtime` with local OpenRouter authentication.
+
+```sh
+node --import tsx ../../benchmarks/investigation-pilot/authoring-trial.mjs --skill
+node --import tsx ../../benchmarks/investigation-pilot/saved-trial.mjs
+```
+
+**Compose.** The first command adds the [authoring skill](../../skills/hugr-compose-query/SKILL.md) to the feedback trial. The same question, grammar, ranking, allowed values, budgets and compiler feedback remain available. Muse inspected four sources together, submitted once and answered correctly. Its digest matches the earlier repaired query. All 12 checks passed, including ten hidden replays. The model used three requests and 9,758 input plus 1,487 output tokens. The earlier feedback trial needed four requests and one repair. This is one development question reused across trials.
+
+**Run.** The second command gives the [execution skill](../../skills/hugr-run-query/SKILL.md) and the two real MCP tool descriptors to the model. The SDK client relays arguments and results. The server uses the documented synthetic build example with a page size of one and an install duration of 35 seconds. The two qualifying stages slowed by 50 and 15 seconds. The project growth of 30 bytes appears twice. No stage exceeded 50 seconds. The first trial returned the right answer but fetched an extra empty page, failing the four-call check. After clarifying when the summary suffices, the next trial used two summaries and two pages, returning the same correct answer. The score and call budget stayed fixed.
+
+CI replays the recorded actions without model access, using fresh report IDs and cursors. It also runs the guide's YAML on the unchanged build host. These trials do not measure automatic skill selection, live provider compatibility or success on unrelated questions.

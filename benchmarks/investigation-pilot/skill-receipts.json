@@ -1,0 +1,408 @@
+{
+  "compose": {
+    "skillSha256": "3a6298e0996fc8d8a2df0fa0c9a076c3f0a32e34de2b77f01085e60002fe0fce",
+    "transport": "skill",
+    "reason": "answer",
+    "actions": [
+      {
+        "inspect": [
+          "sentry/deploy_regression_report",
+          "sentry/latency_spike_investigation",
+          "vercel/route_exposure_audit",
+          "cloudflare/incident_triage"
+        ]
+      },
+      {
+        "run": {
+          "operation": "compose",
+          "inputs": {
+            "sampleFloor": {
+              "type": "integer",
+              "min": 0,
+              "max": 100
+            }
+          },
+          "from": [
+            {
+              "as": "reg",
+              "source": "sentry/deploy_regression_report",
+              "on": [
+                "windows[].route"
+              ],
+              "where": [
+                {
+                  "field": "windows[].deltaPercentagePoints",
+                  "op": "gt",
+                  "value": 25
+                },
+                {
+                  "field": "windows[].sufficientVolume",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "windows[].assignedRate",
+                  "op": "eq",
+                  "value": "higher"
+                }
+              ]
+            },
+            {
+              "as": "lat",
+              "source": "sentry/latency_spike_investigation",
+              "on": [
+                "routes[].route"
+              ],
+              "where": [
+                {
+                  "field": "routes[].recentSamples",
+                  "op": "gt",
+                  "value": {
+                    "input": "sampleFloor"
+                  }
+                }
+              ]
+            },
+            {
+              "as": "exp",
+              "source": "vercel/route_exposure_audit",
+              "on": [
+                "rows[].route"
+              ],
+              "where": [
+                {
+                  "field": "rows[].destination",
+                  "op": "eq",
+                  "value": "persistent"
+                }
+              ],
+              "require": [
+                {
+                  "field": "baselineComplete",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "revisedComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "as": "mon",
+              "source": "cloudflare/incident_triage",
+              "require": [
+                {
+                  "field": "interruptionsComplete",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "select": {
+            "route": "reg.windows[].route",
+            "deltaPercentagePoints": "reg.windows[].deltaPercentagePoints",
+            "recentSamples": "lat.routes[].recentSamples",
+            "destination": "exp.rows[].destination",
+            "monitorMinutes": "mon.interruptedMinutes"
+          },
+          "limit": 100
+        }
+      },
+      {
+        "answer": {
+          "at3": [
+            "basket",
+            "offers"
+          ],
+          "at6": [
+            "offers"
+          ],
+          "monitorMinutes": 2,
+          "monitorCauseProven": false
+        }
+      }
+    ],
+    "inspections": 1,
+    "attempts": 1,
+    "score": {
+      "digest": "c903e561407649c845afcf85aaca802534e7230227a588b2b7b87a7403989420",
+      "decision": true,
+      "outcomes": {
+        "base": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        },
+        "shift": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        },
+        "zero": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        },
+        "monitor": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        },
+        "baseline": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        },
+        "revised": {
+          "toolCalls": 4,
+          "sameDigest": true,
+          "singleCollection": true,
+          "decisions": [
+            true,
+            true
+          ]
+        }
+      },
+      "pass": true
+    },
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 115,
+        "inputTokens": 2226,
+        "outputTokens": 229,
+        "elapsedMs": 2225,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 624,
+        "inputTokens": 3128,
+        "outputTokens": 1127,
+        "elapsedMs": 5244,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 54,
+        "inputTokens": 4404,
+        "outputTokens": 131,
+        "elapsedMs": 1142,
+        "finish": "stop"
+      }
+    ]
+  },
+  "initialRun": {
+    "skillSha256": "48b76f3a64af63b4b4646b68522a647a42dcd56e50610b0980f1932847318516",
+    "calls": [
+      {
+        "seconds": 5,
+        "matched": 2
+      },
+      {
+        "returned": 1,
+        "more": true
+      },
+      {
+        "returned": 1,
+        "more": false
+      },
+      {
+        "seconds": 50,
+        "matched": 0
+      },
+      {
+        "returned": 0,
+        "more": false
+      }
+    ],
+    "answer": {
+      "stages": {
+        "compile": 50,
+        "install": 15
+      },
+      "projectGrowthBytes": 30,
+      "above50": 0,
+      "synthetic": true
+    },
+    "correct": true,
+    "verified": false,
+    "pass": false,
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 135,
+        "inputTokens": 1316,
+        "outputTokens": 222,
+        "elapsedMs": 2415,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 8,
+        "inputTokens": 1898,
+        "outputTokens": 108,
+        "elapsedMs": 1779,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 2,
+        "inputTokens": 2156,
+        "outputTokens": 119,
+        "elapsedMs": 1368,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 376,
+        "inputTokens": 2396,
+        "outputTokens": 485,
+        "elapsedMs": 3830,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 48,
+        "inputTokens": 3229,
+        "outputTokens": 126,
+        "elapsedMs": 1103,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 48,
+        "inputTokens": 3447,
+        "outputTokens": 85,
+        "elapsedMs": 1428,
+        "finish": "stop"
+      }
+    ]
+  },
+  "run": {
+    "skillSha256": "395c74d2a3b788d3e1fd0c4bc2ae4bee81255a94c2c2de1744b0b35d46c6264a",
+    "calls": [
+      {
+        "seconds": 5,
+        "matched": 2
+      },
+      {
+        "returned": 1,
+        "more": true
+      },
+      {
+        "returned": 1,
+        "more": false
+      },
+      {
+        "seconds": 50,
+        "matched": 0
+      }
+    ],
+    "answer": {
+      "stages": {
+        "compile": 50,
+        "install": 15
+      },
+      "projectGrowthBytes": 30,
+      "above50": 0,
+      "synthetic": true
+    },
+    "correct": true,
+    "verified": true,
+    "pass": true,
+    "usage": [
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 147,
+        "inputTokens": 1347,
+        "outputTokens": 231,
+        "elapsedMs": 2494,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 13,
+        "inputTokens": 1941,
+        "outputTokens": 114,
+        "elapsedMs": 1207,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 6,
+        "inputTokens": 2205,
+        "outputTokens": 123,
+        "elapsedMs": 1070,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 104,
+        "inputTokens": 2448,
+        "outputTokens": 194,
+        "elapsedMs": 1546,
+        "finish": "stop"
+      },
+      {
+        "provider": "Meta",
+        "model": "meta/muse-ember-1.1:free",
+        "cost": 0,
+        "reasoningTokens": 87,
+        "inputTokens": 3006,
+        "outputTokens": 133,
+        "elapsedMs": 1233,
+        "finish": "stop"
+      }
+    ]
+  }
+}

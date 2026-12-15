@@ -1,5 +1,6 @@
 // Optional text-in / JSON-action benchmark. No model-supplied URLs, paths,
 // credentials or provider options. Only the synthetic host can execute.
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { prompt, inspect, execute, suggestions } from './authoring.mjs';
 import { assess } from './authoring-score.mjs';
@@ -57,7 +58,10 @@ const tools=Object.entries(actions).map(([name,schema])=>({type:'function',funct
   name,description:'Submit the '+name+' action described in the question.',
   parameters:{type:'object',properties:{[name]:schema},required:[name],additionalProperties:false},
 }}));
-export function nativeActions(request,ranked=false) {
+// Compare the same trial with the public authoring instructions. Keep all
+// worked examples, host data, evaluator files and answers outside the prompt.
+const skillURL=new URL('../../skills/hugr-compose-query/SKILL.md',import.meta.url);
+export function nativeActions(request,ranked=false,withSkill=false) {
   let previous;
   return async messages=>{
     // museSession retains the original native messages and tool call IDs.
@@ -69,6 +73,7 @@ export function nativeActions(request,ranked=false) {
       let content=prompt.replace('Respond with exactly one JSON object each turn.',
         'Each turn call exactly one tool with the corresponding JSON action object as its arguments.');
       if (ranked) content+='\nCatalog search matches for the question (unverified): '+JSON.stringify(suggestions());
+      if (withSkill) content+='\nUsage skill\n'+readFileSync(skillURL,'utf8');
       history=[{role:'user',content}];
     }
     const reply=await request(history,tools);
@@ -81,15 +86,9 @@ export function nativeActions(request,ranked=false) {
   };
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
+export function museRequest(native) {
   const key=process.env.OPENROUTER_API_KEY;
   if (!key) throw Error('Set OPENROUTER_API_KEY for the optional trial');
-  const modes=['text','native','ranked','contracts','feedback'];
-  const mode=process.argv[2]?.slice(2)??'text';
-  if (process.argv.length>3 || (process.argv[2] && !process.argv[2].startsWith('--')) || !modes.includes(mode))
-    throw Error('Expected --text, --native, --ranked, --contracts or --feedback');
-  const level=modes.indexOf(mode);
-  const native=level>=1,ranked=level>=2;
   const usage=[];
   const session=()=>museSession(async payload=>{
     const {tools,...request}=payload;
@@ -111,7 +110,18 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
       elapsedMs:Math.round(performance.now()-start),finish:reply.done_reason});
     return reply;
   }
-  const result=await trial(native?nativeActions(request,ranked):async messages=>{
+  return {request,usage};
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
+  const modes=['text','native','ranked','contracts','feedback','skill'];
+  const mode=process.argv[2]?.slice(2)??'text';
+  if (process.argv.length>3 || (process.argv[2] && !process.argv[2].startsWith('--')) || !modes.includes(mode))
+    throw Error('Expected --text, --native, --ranked, --contracts, --feedback or --skill');
+  const level=modes.indexOf(mode);
+  const native=level>=1,ranked=level>=2;
+  const {request,usage}=museRequest(native);
+  const result=await trial(native?nativeActions(request,ranked,mode==='skill'):async messages=>{
     const reply=await request(messages,[]);
     return reply.done_reason==='stop'?reply.message.content:'';
   },{contracts:level>=3,feedback:level>=4});

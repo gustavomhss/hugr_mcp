@@ -4,6 +4,30 @@ This opt-in launcher runs from the source checkout with Node 22.12+ and a frozen
 
 Use [catalog composition](compose.md) to filter and join diagnostic answers from the full registry. For ordered events across three or four providers, try [application sequences](applications.md).
 
+## Agent skills
+
+Use [`$hugr-compose-query`](../../skills/hugr-compose-query/SKILL.md) to turn a question into a validated declaration. Use [`$hugr-run-query`](../../skills/hugr-run-query/SKILL.md) to run a saved query and interpret the evidence. Each folder contains standalone instructions and a separate reference for the source CLI. Only the execution skill is needed for an attached MCP server serving a saved plan.
+
+For Codex, copy either skill directory from the repository root into your skills directory. The following installs both and leaves existing copies alone.
+
+```sh
+dest="${CODEX_HOME:-$HOME/.codex}/skills"
+mkdir -p "$dest"
+for name in hugr-compose-query hugr-run-query; do
+  if [ ! -e "$dest/$name" ] && [ ! -L "$dest/$name" ]; then
+    cp -R "skills/$name" "$dest/$name"
+  fi
+done
+```
+
+In a new session, try these prompts with the example host or a configured server.
+
+> Use $hugr-compose-query with the synthetic build-growth host to find stages slower than a configurable threshold and show project artifact growth. Save the validated query.
+
+> Use $hugr-run-query to list all matching stages above 30 seconds. Report growth once per project and flag gaps.
+
+The skills provide instructions. The operator supplies a source checkout or an attached server and authorized selection. The published 1.4 package stays unchanged. See [model trials](../../benchmarks/investigation-pilot/AUTHORING.md#skill-trials) for observed behavior and limits.
+
 ## Which orders failed after a release?
 
 ```sh

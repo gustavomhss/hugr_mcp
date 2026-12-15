@@ -9,6 +9,8 @@ Based on v1.4.0. The code is isolated in [providers/pilot](../../packages/runtim
 | [Evidence](../../packages/runtime/providers/pilot/evidence/HANDOFF.md) · #125, #126 | Order outcomes, matched revision comparisons and snapshot-bound pages |
 | [Independent evaluation](../../benchmarks/investigation-pilot/HANDOFF.md) · #127 | Raw Python/SQLite reference and separate expectations for 14 synthetic cases |
 
+For agent-assisted use, [install the authoring or execution skill](yaml.md#agent-skills).
+
 ## Reproduce from the repository root
 
 Use the frozen pnpm install, Node 22.12+ and Python 3 with SQLite. No credentials are needed.
