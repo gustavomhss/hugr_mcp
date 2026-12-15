@@ -23,8 +23,8 @@ const semantics=new Map([
   ['vercel/build_cache_health',{
     'rows[].deltaSeconds':delta('stageChange','seconds','current duration','comparable median',
       'missing current duration or fewer than three historical samples'),
-    'rows[].sameCache.deltaSeconds':delta('sameCacheChange','seconds','current duration','same-cache median',
-      'unknown cache, missing duration or fewer than three matched samples'),
+    'rows[].medianSeconds':{unit:'seconds',formula:'median duration of the earlier comparable stages',
+      unknown:'fewer than three historical samples'},
   }],
   ['vercel/artifact_storage_audit',{
     'rows[].delta':delta('artifactChange','bytes','revised size','baseline size',
@@ -51,4 +51,13 @@ export function describeMeasurements(entry){
   if(!values)return entry;
   return {...entry,measurements:structuredClone(values),
     interpretation:'formula gives the raw field. For a named metric, multiply the raw field by factor. Positive and negative describe the metric. Null is unknown.'};
+}
+
+// Restrict the index to the session's source IDs. Detailed notes remain
+// available on demand, with no prompt-dependent ranking or source choice.
+export function measurementIndex(sources){
+  return Object.fromEntries(sources.filter(s=>semantics.has(s)).map(source=>[
+    source,Object.entries(semantics.get(source)).map(([path,def])=>
+      def.metric?path+' ('+def.metric+')':path),
+  ]));
 }

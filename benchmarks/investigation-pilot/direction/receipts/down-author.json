@@ -1,0 +1,770 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Quais filas reabriram mais de seis trabalhos abaixo do fechamento anterior? Exija que os balanços internos das duas janelas fechem sem resíduo e que o repasse de plantão do mesmo ID tenha confirmação, histórico completo e atraso estritamente superior a 98 segundos além do prazo. Deixe esse piso de atraso ajustável, inteiro entre 0 e 600 segundos. Grave páginas de seis e exatamente as colunas fila (texto), diferenca (número, fechamento menos abertura) e atraso (número em segundos). Preserve as filas comprovadas mesmo com evidência parcial, liste as indeterminadas pelo nome e conte as excluídas sem duplicar os dois lados do vínculo. Qual a soma das magnitudes comprovadas? Dá para afirmar o total geral ou a causa?",
+  "turns": [
+    {
+      "tools": "d3fd5b70683d1b5be1b87048a8ef242f9319854b4941fdcdf3e9bfe508176041",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "607ff05e96ebc45f969c353c689f690cb5d12578287679a97ec00ab8c2c1d4b5"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "d3fd5b70683d1b5be1b87048a8ef242f9319854b4941fdcdf3e9bfe508176041",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "work.completed.v1",
+              "pagerduty/related_incident_audit",
+              "pagerduty/escalation_resolver",
+              "pagerduty/workflow_finder",
+              "stripe/balance_fund_flow_reconciliation"
+            ]
+          },
+          "sha256": "654b9f061227f33d7b6b6c962a56ecde7c695f47f0d4837e4ae62b6dbd3d7873"
+        }
+      ]
+    },
+    {
+      "tools": "d3fd5b70683d1b5be1b87048a8ef242f9319854b4941fdcdf3e9bfe508176041",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "ae2a3320d558853dbb95b664c184123ee0a5752e721b87e2f467e864f9a6a746"
+        }
+      ]
+    },
+    {
+      "tools": "d3fd5b70683d1b5be1b87048a8ef242f9319854b4941fdcdf3e9bfe508176041",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "commerce.order.fully_paid_face_value.v1",
+              "commerce.posted_brl_sales.v1",
+              "release.success_report.v1",
+              "http.route_sample_p95.v1",
+              "payments.terminal_failure_share.v1"
+            ]
+          },
+          "sha256": "8d951588577c76d5fbe4b56a33ae48f8200a491a994bf216ab06348f46de5475"
+        }
+      ]
+    },
+    {
+      "tools": "d3fd5b70683d1b5be1b87048a8ef242f9319854b4941fdcdf3e9bfe508176041",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace"
+          },
+          "sha256": "5c7ad65d04ebd95fd2575ab254633fb8d09c5297caf99e1fcde30037a6bd0d7d"
+        }
+      ]
+    },
+    {
+      "tools": "d3fd5b70683d1b5be1b87048a8ef242f9319854b4941fdcdf3e9bfe508176041",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "w",
+                  "source": "work.completed.v1"
+                }
+              ],
+              "select": {
+                "fila": "w.scope",
+                "antes": "w.before",
+                "depois": "w.after",
+                "inicio": "w.start",
+                "divisao": "w.split",
+                "fim": "w.end"
+              },
+              "output": {
+                "pageSize": 6,
+                "fields": {
+                  "fila": "string",
+                  "antes": "number",
+                  "depois": "number",
+                  "inicio": "number",
+                  "divisao": "number",
+                  "fim": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "saved": false,
+            "review": {
+              "digest": "e86ec585d10bfeb4d2667a959145e8b9f1865bacf5ffd4ef04f96b3257f68cf5",
+              "sources": [
+                {
+                  "as": "w",
+                  "source": "work.completed.v1"
+                }
+              ],
+              "filters": [],
+              "join": {
+                "mode": "unique"
+              },
+              "select": {
+                "fila": "w.scope",
+                "antes": "w.before",
+                "depois": "w.after",
+                "inicio": "w.start",
+                "divisao": "w.split",
+                "fim": "w.end"
+              },
+              "output": {
+                "pageSize": 6,
+                "coverage": "complete",
+                "fields": {
+                  "fila": "string",
+                  "antes": "number",
+                  "depois": "number",
+                  "inicio": "number",
+                  "divisao": "number",
+                  "fim": "number"
+                }
+              }
+            },
+            "hint": "Review the formula and examples against the question. If wrong, resubmit the corrected declaration. Otherwise call confirm_query with the review digest and expected comparisons for every named metric. Use [] if none."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "d3fd5b70683d1b5be1b87048a8ef242f9319854b4941fdcdf3e9bfe508176041",
+      "calls": [
+        {
+          "name": "confirm_query",
+          "args": {
+            "digest": "e86ec585d10bfeb4d2667a959145e8b9f1865bacf5ffd4ef04f96b3257f68cf5",
+            "expect": []
+          },
+          "data": {
+            "saved": true,
+            "digest": "e86ec585d10bfeb4d2667a959145e8b9f1865bacf5ffd4ef04f96b3257f68cf5"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "101680533009384ddf2970b6dfe54af997550fd0e6fb01fea19793cbd8d966c8",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [
+                "w"
+              ],
+              "digest": "e86ec585d10bfeb4d2667a959145e8b9f1865bacf5ffd4ef04f96b3257f68cf5",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 1,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "w",
+                  "source": "work.completed.v1",
+                  "provider": "json",
+                  "unit": "count",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "24320163f3a127eca0609c82bd555658dfab5ce7a6d5d811a6bf2bbc494cdbf4",
+                  "resultSha256": "4774a8d1ebfc187be945bff7de34e044ca9aad623d6750adbd8b75d614147ea6",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "101680533009384ddf2970b6dfe54af997550fd0e6fb01fea19793cbd8d966c8",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "rows": [
+                {
+                  "fila": "shop",
+                  "antes": 100,
+                  "depois": 66,
+                  "inicio": 0,
+                  "divisao": 60,
+                  "fim": 120,
+                  "trace": {
+                    "w": null
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 1,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report complete. Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.",
+              "completion": "answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "101680533009384ddf2970b6dfe54af997550fd0e6fb01fea19793cbd8d966c8",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "b",
+                  "source": "stripe/balance_fund_flow_reconciliation"
+                }
+              ],
+              "select": {
+                "abertura": "b.opening.balanceMinor",
+                "dif1": "b.intervals[].differenceMinor",
+                "net1": "b.intervals[].netMinor",
+                "bal1": "b.intervals[].balanceMinor",
+                "ent1": "b.intervals[].entries"
+              },
+              "output": {
+                "pageSize": 6,
+                "fields": {
+                  "abertura": "number",
+                  "dif1": "number",
+                  "net1": "number",
+                  "bal1": "number",
+                  "ent1": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "error": "already_saved",
+            "digest": "e86ec585d10bfeb4d2667a959145e8b9f1865bacf5ffd4ef04f96b3257f68cf5",
+            "hint": "Use revise_query with the current digest and a corrected declaration."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "101680533009384ddf2970b6dfe54af997550fd0e6fb01fea19793cbd8d966c8",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "e86ec585d10bfeb4d2667a959145e8b9f1865bacf5ffd4ef04f96b3257f68cf5",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "b",
+                  "source": "stripe/balance_fund_flow_reconciliation"
+                }
+              ],
+              "select": {
+                "abertura": "b.opening.balanceMinor",
+                "dif1": "b.intervals[].differenceMinor",
+                "net1": "b.intervals[].netMinor",
+                "bal1": "b.intervals[].balanceMinor",
+                "ent1": "b.intervals[].entries"
+              },
+              "output": {
+                "pageSize": 6,
+                "fields": {
+                  "abertura": "number",
+                  "dif1": "number",
+                  "net1": "number",
+                  "bal1": "number",
+                  "ent1": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "error": "output_contract_changed",
+            "hint": "Keep the original output contract or omit output to inherit it."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "101680533009384ddf2970b6dfe54af997550fd0e6fb01fea19793cbd8d966c8",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "e86ec585d10bfeb4d2667a959145e8b9f1865bacf5ffd4ef04f96b3257f68cf5",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "b",
+                  "source": "stripe/balance_fund_flow_reconciliation"
+                }
+              ],
+              "select": {
+                "fila": "b.currency",
+                "antes": "b.opening.balanceMinor",
+                "depois": "b.intervals[].differenceMinor",
+                "inicio": "b.intervals[].netMinor",
+                "divisao": "b.intervals[].balanceMinor",
+                "fim": "b.intervals[].entries"
+              },
+              "output": {
+                "pageSize": 6,
+                "fields": {
+                  "fila": "string",
+                  "antes": "number",
+                  "depois": "number",
+                  "inicio": "number",
+                  "divisao": "number",
+                  "fim": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "error": "missing_input",
+            "path": "from",
+            "expected": "at least two diagnostic sources or one portable capability",
+            "hint": "Add another diagnostic or use a portable capability."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "101680533009384ddf2970b6dfe54af997550fd0e6fb01fea19793cbd8d966c8",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "e86ec585d10bfeb4d2667a959145e8b9f1865bacf5ffd4ef04f96b3257f68cf5",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "b",
+                  "source": "stripe/balance_fund_flow_reconciliation"
+                },
+                {
+                  "as": "p",
+                  "source": "pagerduty/escalation_resolver"
+                }
+              ],
+              "select": {
+                "fila": "b.currency",
+                "antes": "b.opening.balanceMinor",
+                "depois": "b.intervals[].differenceMinor",
+                "inicio": "b.intervals[].netMinor",
+                "divisao": "b.intervals[].balanceMinor",
+                "fim": "b.intervals[].entries"
+              },
+              "output": {
+                "pageSize": 6,
+                "fields": {
+                  "fila": "string",
+                  "antes": "number",
+                  "depois": "number",
+                  "inicio": "number",
+                  "divisao": "number",
+                  "fim": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "error": "unused_source",
+            "path": "from[1]",
+            "expected": "a referenced source",
+            "hint": "Select a field, apply a predicate or use a join key."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "101680533009384ddf2970b6dfe54af997550fd0e6fb01fea19793cbd8d966c8",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "e86ec585d10bfeb4d2667a959145e8b9f1865bacf5ffd4ef04f96b3257f68cf5",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "b",
+                  "source": "stripe/balance_fund_flow_reconciliation"
+                },
+                {
+                  "as": "p",
+                  "source": "pagerduty/escalation_resolver"
+                }
+              ],
+              "select": {
+                "fila": "b.currency",
+                "antes": "b.opening.balanceMinor",
+                "depois": "b.intervals[].differenceMinor",
+                "inicio": "b.intervals[].netMinor",
+                "divisao": "b.intervals[].balanceMinor",
+                "fim": "p.transfers[].lateSeconds"
+              },
+              "output": {
+                "pageSize": 6,
+                "fields": {
+                  "fila": "string",
+                  "antes": "number",
+                  "depois": "number",
+                  "inicio": "number",
+                  "divisao": "number",
+                  "fim": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "error": "explicit_key_required",
+            "path": "from[0].on",
+            "expected": "an on list for each joined array",
+            "hint": "Declare an on list for every joined array source including the first. Each on lists only local field paths from that source. Positions match across sources. For one shared key each source lists exactly one local path."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "101680533009384ddf2970b6dfe54af997550fd0e6fb01fea19793cbd8d966c8",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "aws-lambda/event_source_triage",
+              "cloudflare/bgp_anomaly_investigation",
+              "cloudflare/incident_triage",
+              "cloudflare/platform_incident_triage",
+              "sentry/incident_triage",
+              "sentry/postmortem_builder"
+            ]
+          },
+          "sha256": "0bc9c639c7d2c620a489e836396977deaeaaabec275e8ce7180f058f9da4f215"
+        },
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "sentry/replay_evidence_harvest",
+              "stripe/price_migration_verifier",
+              "stripe/transaction_dispute_evidence_chain",
+              "stripe/webhook_delivery_lag_vs_edge",
+              "supabase/edge_deploy_readiness",
+              "supabase/storage_compliance_snapshot"
+            ]
+          },
+          "sha256": "2034bbc4167ea741719b01e6a3b51369d8c751138b3b0eec867458cb379ea292"
+        },
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "vercel/artifact_storage_audit",
+              "vercel/build_cache_health",
+              "vercel/edge_config_investigation",
+              "vercel/route_exposure_audit",
+              "pagerduty/workflow_finder"
+            ]
+          },
+          "sha256": "5dfaaa3579bdd140fa4d3fcac0a8d9da6ab2de3c89e04628c12afef735ba2d2b"
+        }
+      ]
+    },
+    {
+      "tools": "101680533009384ddf2970b6dfe54af997550fd0e6fb01fea19793cbd8d966c8",
+      "calls": [
+        {
+          "name": "revise_query",
+          "args": {
+            "digest": "e86ec585d10bfeb4d2667a959145e8b9f1865bacf5ffd4ef04f96b3257f68cf5",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "e",
+                  "source": "aws-lambda/event_source_triage",
+                  "on": [
+                    "rows[].id"
+                  ]
+                },
+                {
+                  "as": "p",
+                  "source": "pagerduty/escalation_resolver",
+                  "on": [
+                    "transfers[].transfer"
+                  ]
+                },
+                {
+                  "as": "r",
+                  "source": "pagerduty/related_incident_audit",
+                  "on": [
+                    "resolutions[].id"
+                  ]
+                }
+              ],
+              "select": {
+                "fila": "e.rows[].id",
+                "antes": "e.rows[].boundaryDifference",
+                "depois": "e.rows[].beforeResidual",
+                "inicio": "e.rows[].afterResidual",
+                "divisao": "p.transfers[].lateSeconds",
+                "fim": "r.resolutions[].at"
+              },
+              "output": {
+                "pageSize": 6,
+                "fields": {
+                  "fila": "string",
+                  "antes": "number",
+                  "depois": "number",
+                  "inicio": "number",
+                  "divisao": "number",
+                  "fim": "number"
+                }
+              }
+            }
+          },
+          "data": {
+            "error": "revision_changes_scope_or_guard",
+            "hint": "Keep the original sources, aliases, arguments and prerequisites. A different scope requires a new session."
+          }
+        }
+      ]
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 125,
+      "inputTokens": 1523,
+      "outputTokens": 358,
+      "elapsedMs": 1943,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 114,
+      "inputTokens": 3921,
+      "outputTokens": 219,
+      "elapsedMs": 1771,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 299,
+      "inputTokens": 5254,
+      "outputTokens": 362,
+      "elapsedMs": 2400,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 106,
+      "inputTokens": 7294,
+      "outputTokens": 212,
+      "elapsedMs": 1609,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 382,
+      "inputTokens": 8272,
+      "outputTokens": 492,
+      "elapsedMs": 4105,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 359,
+      "inputTokens": 9699,
+      "outputTokens": 546,
+      "elapsedMs": 3893,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 68,
+      "inputTokens": 10453,
+      "outputTokens": 168,
+      "elapsedMs": 1701,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 10951,
+      "outputTokens": 41,
+      "elapsedMs": 1694,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 5,
+      "inputTokens": 11250,
+      "outputTokens": 42,
+      "elapsedMs": 1817,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 210,
+      "inputTokens": 11432,
+      "outputTokens": 458,
+      "elapsedMs": 2993,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 3,
+      "inputTokens": 11973,
+      "outputTokens": 242,
+      "elapsedMs": 2166,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 69,
+      "inputTokens": 12259,
+      "outputTokens": 317,
+      "elapsedMs": 2142,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 65,
+      "inputTokens": 12632,
+      "outputTokens": 332,
+      "elapsedMs": 1958,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 9,
+      "inputTokens": 13021,
+      "outputTokens": 277,
+      "elapsedMs": 1700,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 490,
+      "inputTokens": 13389,
+      "outputTokens": 881,
+      "elapsedMs": 6818,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1350,
+      "inputTokens": 18051,
+      "outputTokens": 1724,
+      "elapsedMs": 10903,
+      "finish": "stop"
+    }
+  ],
+  "stop": "turn_limit"
+}

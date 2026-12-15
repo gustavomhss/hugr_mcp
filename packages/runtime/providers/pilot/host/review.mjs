@@ -69,8 +69,13 @@ export function reviewIntent({intent,digest}){
 // dropped condition or a second bound on the same metric cannot pass.
 export function checkIntent({intent},raw){
   const remaining=[...expectations.parse(raw)];
-  for(const {rule,metric,def} of conditions(intent)){
-    if(!metric)continue;
+  const rules=[...conditions(intent)].filter(r=>r.metric);
+  const needed=Object.groupBy(rules,r=>r.metric);
+  const provided=Object.groupBy(remaining,r=>r.metric);
+  for(const [metric,group] of Object.entries(needed)){
+    if((provided[metric]?.length??0)<group.length)return {error:'missing_expectation',metric};
+  }
+  for(const {rule,metric,def} of rules){
     const factor=def.factor;
     const op=factor===1?rule.op:flip(rule.op);
     const matches=v=>typeof rule.value==='number'?v===rule.value*factor:

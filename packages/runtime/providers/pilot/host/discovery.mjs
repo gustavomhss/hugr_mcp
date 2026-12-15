@@ -2,7 +2,7 @@
 // metadata crosses the discovery boundary. No prompt or ranking input.
 import {z} from 'zod';
 import {isDeepStrictEqual as same} from 'node:util';
-import {describeMeasurements} from '../catalog/measurements.mjs';
+import {describeMeasurements,measurementIndex} from '../catalog/measurements.mjs';
 import {reviewIntent,checkIntent,expectations} from './review.mjs';
 import {checkConstraints} from './constraints.mjs';
 import {describeAvailability,checkAvailability} from './availability.mjs';
@@ -57,7 +57,7 @@ export function discovery(scopes,guides=new Map(),{historical=false,review=false
       const {entity,streams,sources}=authoringSelection(config.host);
       if(sources) {
         const modes=declaredModes(config,sources);
-        return {scope,sources,...Object.keys(modes).length?{modes}:{}};
+        return {scope,sources,...review?{measurements:measurementIndex(sources)}:{},...Object.keys(modes).length?{modes}:{}};
       }
       const {capabilities,total}=relation(entity,streams);
       return {scope,entity,streams,capabilities,total};
@@ -197,7 +197,7 @@ export function discovery(scopes,guides=new Map(),{historical=false,review=false
 
 // One trusted, local collection of saved compositions. Never accept a path,
 // provider preference or plan from the caller. Revalidate on open, before I/O.
-export function savedLibrary({host,reads,deps,expectedOutput,expectedComparisons},plans,{completion=true,review=false}={}) {
+export function savedLibrary({host,reads,deps,expectedOutput,expectedComparisons},plans,{completion=true,review=false,verifySelection=review}={}) {
   const {tools,add}=registry();
   const available=new Map();
   for(const plan of plans) {
@@ -217,8 +217,8 @@ export function savedLibrary({host,reads,deps,expectedOutput,expectedComparisons
       return item;
     }),
   }));
-  add('open_saved','Choose one saved query for this session. On success call smart_query_saved. On a terminal error report the issue and stop. Never substitute another plan.',
-    {digest:z.string().regex(/^[a-f0-9]{64}$/)},({digest})=>{
+  add('open_saved',verifySelection?'Choose only a query whose comparisons match the question. Include expect with every requested named metric in the direction asked, using the exact alias.metric and op lt, gt or eq. Use [] for no named comparisons. If none match, stop. On success call smart_query_saved. A mismatch closes selection.':'Choose one saved query for this session. On success call smart_query_saved. On a terminal error report the issue and stop. Never substitute another plan.',
+    {digest:z.string().regex(/^[a-f0-9]{64}$/),...verifySelection?{expect:expectations}:{}},({digest,expect})=>{
       if(closed) return {error:'session_closed',terminal:true};
       if(blocked) return structuredClone(blocked);
       if(accepted) return {error:'already_open',digest:selected};
@@ -244,8 +244,9 @@ export function savedLibrary({host,reads,deps,expectedOutput,expectedComparisons
           if(!blocked.issues.length) blocked.issues.push({reason:'read_budget_required'});
           return structuredClone(blocked);
         }
-        if(expectedComparisons){
-          const issue=checkIntent(prepared.save(),expectedComparisons);
+        for(const checks of [expectedComparisons,verifySelection?expect:undefined]){
+          if(checks===undefined)continue;
+          const issue=checkIntent(prepared.save(),checks);
           if(issue){
             blocked.issues=[{reason:issue.error}];
             return structuredClone(blocked);

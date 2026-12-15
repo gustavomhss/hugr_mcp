@@ -5,7 +5,7 @@ import {discovery,savedLibrary} from '../../../packages/runtime/providers/pilot/
 import {museRequest} from '../authoring-trial.mjs';
 import {conversation} from '../autonomous/run.mjs';
 import {guides,withTools} from '../autonomous/session.mjs';
-import {pool,question,ids} from './cases.mjs';
+import {mirrored as pool,nextQuestion as question,ids} from './cases.mjs';
 
 export function session(reuse,plans,fn){
   const f=pool(reuse);

@@ -32,8 +32,10 @@ async function execute() {
   const limit=extra.length && !['--inputs','--expect'].includes(extra[0])?extra.shift():'0';
   let inputs,expect;
   if (extra.length) {
-    if (mode!=='run' || extra.length!==2 || !['--inputs','--expect'].includes(extra[0]) || !isAbsolute(extra[1])) throw Error();
-    inputs=extra[1];
+    if (extra.length!==2 || !isAbsolute(extra[1])) throw Error();
+    if (mode==='run' && extra[0]==='--inputs') inputs=extra[1];
+    else if (mode==='save' && extra[0]==='--expect') expect=extra[1];
+    else throw Error();
   }
   if (!['plan','run','save','serve'].includes(mode) || !isAbsolute(host) || !isAbsolute(file) ||
       !/^(0|[1-9][0-9]{0,2})$/.test(limit) || Number(limit)>192) throw Error();

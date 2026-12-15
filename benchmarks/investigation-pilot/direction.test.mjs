@@ -4,9 +4,9 @@ import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 const runtime=createRequire(new URL('../../packages/runtime/package.json',import.meta.url));
 await import(runtime.resolve('tsx'));
-const {session}=await import('./direction/run.mjs');
-const {pool,question,ids}=await import('./direction/cases.mjs');
-const {expected,unknown}=await import('./direction/criteria.mjs');
+const {archived:session}=await import('./direction/archived.mjs');
+const {pool,question,ids,nextQuestion,mirrored}=await import('./direction/cases.mjs');
+const {expected,unknown,mirroredExpected}=await import('./direction/criteria.mjs');
 const {savedLibrary,discovery}=await import('../../packages/runtime/providers/pilot/host/discovery.mjs');
 const {withTools}=await import('./autonomous/session.mjs');
 const {checkStream,pages,rows}=await import('./output-trial/check.mjs');
@@ -25,8 +25,8 @@ const variant=id=>{
 };
 const unique=xs=>[...new Set(xs)].sort();
 
-function grade(id,reuse,actions,saved){
-  const w=expected[id][reuse?'reuse':'author'];
+function grade(id,reuse,actions,saved,followup=false){
+  const w=(followup?mirroredExpected:expected)[id][reuse?'reuse':'author'];
   const runs=pages(actions,'smart_query_saved');
   assert.equal(runs.length,1);
   const {args,data:{findings:s}}=runs[0];
@@ -38,7 +38,7 @@ function grade(id,reuse,actions,saved){
   assert.equal(output.auditKeys,true);
   const [[name,{type,min,max}]]=Object.entries(inputs);
   assert.deepEqual([type,min,max],['integer',0,600]);
-  assert.deepEqual(args,{[name]:reuse?120:98});
+  assert.deepEqual(args,{[name]:followup?(reuse?125:101):(reuse?120:98)});
   assert.equal(s.status,'partial');
   assert.equal(s.matchedRows,null);
   assert.equal(s.verifiedRows,Object.keys(w.rows).length);
@@ -86,11 +86,11 @@ test('offline controls / both directions, matching source names and columns, two
     assert.ok((await call('confirm_query',{digest:review.digest,expect:expect(id)})).saved);
     plans.push(author.accepted.saved);
   });
-  for(const reuse of [false,true])for(const [i,id] of ids.entries()){
-    const f={...pool(reuse),expectedComparisons:expect(id)};
+  for(const followup of [false,true])for(const reuse of [false,true])for(const [i,id] of ids.entries()){
+    const f={...(followup?mirrored:pool)(reuse),expectedComparisons:expect(id)};
     const open=fn=>withTools(savedLibrary(f,plans,{review:true}),fn,{current:true});
     await open(async({call,author})=>{
-      const bad=await call('open_saved',{digest:plans[1-i].digest});
+      const bad=await call('open_saved',{digest:plans[1-i].digest,expect:expect(ids[1-i])});
       assert.equal(bad.issues[0].reason,'intent_mismatch');
       assert.equal(author.accepted,undefined);
     });
@@ -104,8 +104,8 @@ test('offline controls / both directions, matching source names and columns, two
         assert.ok(data.findings,JSON.stringify(data));
         return data.findings;
       };
-      assert.ok((await call('open_saved',{digest:plans[i].digest})).opened);
-      const {reportId}=await run('smart_query_saved',{atrasoMin:reuse?120:98});
+      assert.ok((await call('open_saved',{digest:plans[i].digest,expect:expect(id)})).opened);
+      const {reportId}=await run('smart_query_saved',{atrasoMin:followup?(reuse?125:101):(reuse?120:98)});
       for(const name of ['smart_query_page','smart_query_audit']){
         let cursor;
         do{
@@ -113,7 +113,51 @@ test('offline controls / both directions, matching source names and columns, two
           ({next:cursor}=await run(name,{reportId,...cursor?{cursor}:{}}));
         }while(cursor);
       }
-      grade(id,reuse,actions,author.accepted.saved);
+      grade(id,reuse,actions,author.accepted.saved,followup);
     });
   }
+});
+
+const {session:current}=await import('./direction/run.mjs');
+const reviewed=json('./direction/reviewed');
+
+async function restore(id,reuse,plans,followup=false){
+  const key=(followup?'mirror-':'')+id+'-'+(reuse?'reuse':'author');
+  const r=json('./direction/receipts/'+key);
+  assert.equal(r.question,(followup?nextQuestion:question)(id,reuse));
+  assert.equal(r.stop==='answer'?hash(r.answer):r.stop,reviewed[key]);
+  const saved=await replayCalls(r,fn=>(followup?current:session)(reuse,plans,fn));
+  return {r,saved,actions:events(r)};
+}
+
+test('first trial / preserve the exploratory save, turn limit and wrong-direction reuse',async()=>{
+  const up=await restore('up',false,[]);
+  grade('up',false,up.actions,up.saved);
+  const down=await restore('down',false,[]);
+  assert.equal(down.r.stop,'turn_limit');
+  assert.deepEqual(down.saved.intent.from.map(s=>s.source),['work.completed.v1']);
+  assert.equal(down.actions.at(-1).data.error,'revision_changes_scope_or_guard');
+  const plans=[up.saved,down.saved];
+  for(const id of ids){
+    const reuse=await restore(id,true,plans);
+    assert.equal(reuse.saved.digest,up.saved.digest);
+    // Both answers used the positive opening change. This fails the second question.
+    grade('up',true,reuse.actions,reuse.saved);
+    if(id==='down')assert.notEqual(expected.down.reuse.sum,expected.up.reuse.sum);
+  }
+});
+
+test('reviewed selection rejects a reversed comparison even with no host-supplied expectation',async()=>{
+  const saved=await current(false,[],async({call,author})=>{
+    const {review}=await call('save_query',variant('up'));
+    assert.ok((await call('confirm_query',{digest:review.digest,expect:expect('up')})).saved);
+    return author.accepted.saved;
+  });
+  await current(true,[saved],async({call,author})=>{
+    const response=await call('open_saved',{digest:saved.digest,expect:expect('down')});
+    assert.equal(response.issues[0].reason,'intent_mismatch');
+    assert.equal(response.terminal,true);
+    assert.equal(author.accepted,undefined);
+    assert.deepEqual(await call('open_saved',{digest:saved.digest,expect:expect('up')}),response);
+  });
 });
