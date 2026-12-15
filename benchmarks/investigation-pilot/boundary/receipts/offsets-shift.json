@@ -1,0 +1,232 @@
+{
+  "question": "Escolha e execute uma consulta salva no novo lote. Na migração de preços em USD, quais itens com cobrança excessiva poderiam mascarar cobranças a menor de outros itens de mesmo subtotal esperado? Pareie todos os excessos acima de 45 centavos com todas as faltas acima de 25 centavos do mesmo subtotal esperado. Só vale a primeira linha regular no preço novo correto, sem empate. Desconsidere ajustes e correções posteriores. Exija saldo global reconciliado no livro de movimentos, mesmo se houver divergências intermediárias. Mostre a primeira divergência de saldo, as duas chaves e ambas as diferenças com sinal por par, além do subtotal esperado. Limite a 32 combinações e leia de duas em duas. Qual a diferença líquida, contando uma vez cada item participante? Mantenha o piso do excesso ajustável de 0 a 90 centavos inteiros.",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "15b75336e2aa37f2f5ab09e2a439936fc8df593f11547293fa6a9c39956015fd"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "25f1158699b05224bb97735049b3b51cc992211350f8e962aa71affe5e3c0bb2"
+          },
+          "sha256": "f71a5c4418723274a4846a9392bb97dde185dc145f1584ecddbdb46e1bb0b448"
+        }
+      ]
+    },
+    {
+      "tools": "e90ec3264f47d4016f42ce846e35ad184d5fe31eedbc44a8a5eeea658f8d52ba",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "excessFloorMinor": 45
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [
+                "balance"
+              ],
+              "digest": "25f1158699b05224bb97735049b3b51cc992211350f8e962aa71affe5e3c0bb2",
+              "status": "evaluated",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 32
+              },
+              "providerReads": 0,
+              "matchedRows": 4,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "excess",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 12,
+                  "qualified": 3,
+                  "sourceSha256": "dd1a25a42b8074e222542c4977f2bca8aaada190462510269ac1650d6d98df8d",
+                  "resultSha256": "05bccbbbd932afb5fae52dadd50ee7647ec7ed7efb35b2be7bcb35feb1d52f74",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "shortage",
+                  "source": "stripe/price_migration_verifier",
+                  "examined": 12,
+                  "qualified": 4,
+                  "sourceSha256": "dd1a25a42b8074e222542c4977f2bca8aaada190462510269ac1650d6d98df8d",
+                  "resultSha256": "05bccbbbd932afb5fae52dadd50ee7647ec7ed7efb35b2be7bcb35feb1d52f74",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "balance",
+                  "source": "stripe/balance_fund_flow_reconciliation",
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "d45073264a2148b05f1717023edb150779b44bfd8c441c80eac0c06671d4b3f2",
+                  "resultSha256": "bffcc65667d6acaad65e312e7de3f1a8ab1526ddb9bbaf114cf05ddd83f6fd4a",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "6f287591-402a-43e9-9faa-e491ffb80306"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e90ec3264f47d4016f42ce846e35ad184d5fe31eedbc44a8a5eeea658f8d52ba",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "6f287591-402a-43e9-9faa-e491ffb80306"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "6f287591-402a-43e9-9faa-e491ffb80306",
+              "rows": [
+                {
+                  "expectedMinor": 90,
+                  "excessItem": "Moss",
+                  "shortageItem": "Pine",
+                  "excessDifferenceMinor": 48,
+                  "shortageDifferenceMinor": -35,
+                  "firstDifferenceAt": 1699999800,
+                  "trace": {
+                    "excess": 1,
+                    "shortage": 2,
+                    "balance": null
+                  }
+                },
+                {
+                  "expectedMinor": 90,
+                  "excessItem": "Moss",
+                  "shortageItem": "Lime",
+                  "excessDifferenceMinor": 48,
+                  "shortageDifferenceMinor": -44,
+                  "firstDifferenceAt": 1699999800,
+                  "trace": {
+                    "excess": 1,
+                    "shortage": 3,
+                    "balance": null
+                  }
+                },
+                {
+                  "expectedMinor": 70,
+                  "excessItem": "Pear",
+                  "shortageItem": "Loam",
+                  "excessDifferenceMinor": 51,
+                  "shortageDifferenceMinor": -30,
+                  "firstDifferenceAt": 1699999800,
+                  "trace": {
+                    "excess": 4,
+                    "shortage": 5,
+                    "balance": null
+                  }
+                },
+                {
+                  "expectedMinor": 70,
+                  "excessItem": "Peach",
+                  "shortageItem": "Loam",
+                  "excessDifferenceMinor": 59,
+                  "shortageDifferenceMinor": -30,
+                  "firstDifferenceAt": 1699999800,
+                  "trace": {
+                    "excess": 10,
+                    "shortage": 5,
+                    "balance": null
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 4,
+              "total": 4,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report complete. Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.",
+              "completion": "answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e90ec3264f47d4016f42ce846e35ad184d5fe31eedbc44a8a5eeea658f8d52ba",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 211,
+      "inputTokens": 742,
+      "outputTokens": 286,
+      "elapsedMs": 1644,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 284,
+      "inputTokens": 1573,
+      "outputTokens": 365,
+      "elapsedMs": 2342,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 54,
+      "inputTokens": 2470,
+      "outputTokens": 108,
+      "elapsedMs": 1076,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 58,
+      "inputTokens": 3103,
+      "outputTokens": 129,
+      "elapsedMs": 1215,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 287,
+      "inputTokens": 3597,
+      "outputTokens": 664,
+      "elapsedMs": 3714,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta executada: `stripe/price_migration_verifier` pareada com `stripe/balance_fund_flow_reconciliation`\n\n- Piso de excesso aplicado: **45 centavos** (`excessFloorMinor=45`, dentro de 0–90)\n- Faltas consideradas: magnitude **> 25 centavos**\n- Pareamento: mesmo `expectedMinor`, muitos-para-muitos\n- Limite: 32 combinações\n- Resultado: **4 pares**\n- Primeira divergência de saldo global: **1699999800**, comum a todos os pares\n\n| Subtotal esperado (centavos) | Item com excesso | Diferença do excesso | Item com falta | Diferença da falta | Primeira divergência de saldo |\n|---:|---|---:|---|---:|---:|\n| 90 | Moss | **+48** | Pine | **-35** | 1699999800 |\n| 90 | Moss | **+48** | Lime | **-44** | 1699999800 |\n| 70 | Pear | **+51** | Loam | **-30** | 1699999800 |\n| 70 | Peach | **+59** | Loam | **-30** | 1699999800 |\n\n### Diferença líquida, contando cada item uma única vez\n\nItens participantes únicos:\n\n- Moss: +48\n- Pine: -35\n- Lime: -44\n- Pear: +51\n- Loam: -30\n- Peach: +59\n\n\\[\n48-35-44+51-30+59=\\boxed{+49\\text{ centavos}}\n\\]\n\nPortanto, a diferença líquida dos itens participantes, sem duplicar Moss e Loam, é **+49 centavos**."
+}

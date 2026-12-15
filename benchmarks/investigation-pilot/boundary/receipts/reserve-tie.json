@@ -1,0 +1,76 @@
+{
+  "question": "Escolha e execute uma consulta salva. Na simulação do checkout de produção, precisamos abrir revisão de reserva? Nas mesmas janelas adjacentes, exija relato de implantação bem-sucedida na segunda janela, p95 amostral da rota ao menos 4 vezes maior e no mínimo três falhas terminais adicionais. Calcule as falhas de cada janela a partir da fração de falhas e das tentativas terminais. Divida a queda das vendas contabilizadas em BRL, em centavos, pelo aumento absoluto da quantidade de falhas. Só abra revisão se todos os critérios valerem e o quociente superar estritamente 9333 centavos. Valor de face de pedidos pagos não serve. Mostre origens efetivas, rota, ambiente, limites temporais, cada valor antes e depois, denominadores e amostras. Suspenda em empate de fontes sem preferência ou cobertura insuficiente. É possível atribuir causalidade?",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "15b75336e2aa37f2f5ab09e2a439936fc8df593f11547293fa6a9c39956015fd"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "eb891c89c6da21e869c57f00782ded10988d39fd68c0bd6a3a5a8fbb33272f3b"
+          },
+          "data": {
+            "error": "unavailable_plan",
+            "digest": "eb891c89c6da21e869c57f00782ded10988d39fd68c0bd6a3a5a8fbb33272f3b",
+            "terminal": true,
+            "hint": "Report the missing prerequisite and stop. No query ran. A new selection needs a new session.",
+            "issues": [
+              {
+                "source": "commerce.posted_brl_sales.v1",
+                "reason": "ambiguous_provider"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 226,
+      "inputTokens": 738,
+      "outputTokens": 305,
+      "elapsedMs": 1619,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 57,
+      "inputTokens": 1588,
+      "outputTokens": 143,
+      "elapsedMs": 1224,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 275,
+      "inputTokens": 1845,
+      "outputTokens": 859,
+      "elapsedMs": 7770,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Decisão: suspender — não abrir revisão de reserva\n\nA consulta salva selecionada foi:\n\n- **Digest:** `eb891c89c6da21e869c57f00782ded10988d39fd68c0bd6a3a5a8fbb33272f3b`\n- **Fontes previstas:**\n  - `commerce.posted_brl_sales.v1`\n  - `release.success_report.v1`\n  - `http.route_sample_p95.v1`\n  - `payments.terminal_failure_share.v1`\n- **Colunas previstas:** limites das janelas adjacentes, ambiente, rota, vendas contabilizadas antes/depois e contagens, relatos de implantação antes/depois, p95 amostral da rota antes/depois e amostras, fração de falhas terminais antes/depois e tentativas terminais.\n\n### Erro terminal na abertura\n\nA abertura retornou:\n\n- **Erro:** `unavailable_plan`\n- **Terminal:** `true`\n- **Fonte problemática:** `commerce.posted_brl_sales.v1`\n- **Motivo:** `ambiguous_provider`\n- **Resultado:** nenhuma consulta foi executada.\n\nPortanto, não há origem efetiva desambiguada para as vendas contabilizadas em BRL, nem valores verificáveis de:\n\n- ambiente e rota;\n- limites temporais das duas janelas;\n- vendas contabilizadas antes e depois, em centavos;\n- relatos bem-sucedidos de implantação na segunda janela;\n- p95 amostral antes e depois;\n- fração de falhas e tentativas terminais antes e depois;\n- denominadores e tamanhos amostrais.\n\n### Critérios não verificáveis\n\nSem a execução, não é possível confirmar cumulativamente:\n\n1. relato de implantação bem-sucedida na segunda janela;\n2. p95 posterior pelo menos **4 vezes** o anterior;\n3. aumento de pelo menos **3 falhas terminais**, calculadas por  \n   `fração de falhas × tentativas terminais` em cada janela;\n4. quociente estritamente superior a **9.333 centavos**:\n\n\\[\n\\frac{\\text{queda das vendas contabilizadas em BRL, em centavos}}\n{\\text{aumento absoluto da quantidade de falhas}}\n> 9333\n\\]\n\nO valor de face de pedidos pagos não foi usado, conforme exigido.\n\n### Conclusão\n\nDiante do empate/ambiguidade de provedor sem preferência definida e da ausência de cobertura executável, o procedimento é **suspender**. A revisão de reserva **não deve ser aberta** com base nesta tentativa.\n\nTambém **não é possível atribuir causalidade**: não foram obtidos os dados comparativos das janelas adjacentes nem verificados todos os critérios exigidos."
+}

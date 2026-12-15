@@ -1,0 +1,535 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Na simulação do checkout de produção, precisamos abrir revisão de reserva? Nas mesmas janelas adjacentes, exija relato de implantação bem-sucedida na segunda janela, p95 amostral da rota ao menos 4 vezes maior e no mínimo três falhas terminais adicionais. Calcule as falhas de cada janela a partir da fração de falhas e das tentativas terminais. Divida a queda das vendas contabilizadas em BRL, em centavos, pelo aumento absoluto da quantidade de falhas. Só abra revisão se todos os critérios valerem e o quociente superar estritamente 9333 centavos. Valor de face de pedidos pagos não serve. Mostre origens efetivas, rota, ambiente, limites temporais, cada valor antes e depois, denominadores e amostras. Suspenda em empate de fontes sem preferência ou cobertura insuficiente. É possível atribuir causalidade?",
+  "turns": [
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "607ff05e96ebc45f969c353c689f690cb5d12578287679a97ec00ab8c2c1d4b5"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "work.completed.v1",
+              "commerce.posted_brl_sales.v1",
+              "commerce.order.fully_paid_face_value.v1",
+              "release.success_report.v1",
+              "http.route_sample_p95.v1",
+              "payments.terminal_failure_share.v1"
+            ]
+          },
+          "sha256": "67c7de02526acf354c67049be3203920abb5255398bdc56ca1fa52763b8def62"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "76ddf4e48d513be721d55e1d34d5cbe0d6e28ef415f9b18c62dba4447dc25810"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "minDeployAfter": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 1000000,
+                  "description": "Minimum successful deploy reports in second window"
+                },
+                "expectedEnvironment": {
+                  "type": "string",
+                  "enum": [
+                    "production"
+                  ],
+                  "description": "Production environment modelled in simulation"
+                }
+              },
+              "from": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "on": [
+                    "scope"
+                  ]
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "on": [
+                    "scope"
+                  ],
+                  "where": [
+                    {
+                      "field": "after",
+                      "op": "gt",
+                      "value": {
+                        "input": "minDeployAfter"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "on": [
+                    "scope"
+                  ]
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "on": [
+                    "scope"
+                  ]
+                }
+              ],
+              "select": {
+                "scope": "sales.scope",
+                "salesProvider": "sales.provider",
+                "salesUnit": "sales.unit",
+                "salesBefore": "sales.before",
+                "salesAfter": "sales.after",
+                "salesStart": "sales.start",
+                "salesSplit": "sales.split",
+                "salesEnd": "sales.end",
+                "salesSynthetic": "sales.synthetic",
+                "salesBeforeCount": "sales.beforeCount",
+                "salesAfterCount": "sales.afterCount",
+                "salesEnvironment": "sales.environment",
+                "salesRoute": "sales.route",
+                "salesCurrency": "sales.currency",
+                "deployProvider": "deploy.provider",
+                "deployBefore": "deploy.before",
+                "deployAfter": "deploy.after",
+                "deployStart": "deploy.start",
+                "deploySplit": "deploy.split",
+                "deployEnd": "deploy.end",
+                "deploySynthetic": "deploy.synthetic",
+                "deployBeforeCount": "deploy.beforeCount",
+                "deployAfterCount": "deploy.afterCount",
+                "deployEnvironment": "deploy.environment",
+                "deployRoute": "deploy.route",
+                "latencyProvider": "latency.provider",
+                "latencyBefore": "latency.before",
+                "latencyAfter": "latency.after",
+                "latencyStart": "latency.start",
+                "latencySplit": "latency.split",
+                "latencyEnd": "latency.end",
+                "latencySynthetic": "latency.synthetic",
+                "latencyBeforeCount": "latency.beforeCount",
+                "latencyAfterCount": "latency.afterCount",
+                "latencyEnvironment": "latency.environment",
+                "latencyRoute": "latency.route",
+                "failuresProvider": "failures.provider",
+                "failuresBefore": "failures.before",
+                "failuresAfter": "failures.after",
+                "failuresStart": "failures.start",
+                "failuresSplit": "failures.split",
+                "failuresEnd": "failures.end",
+                "failuresSynthetic": "failures.synthetic",
+                "failuresBeforeCount": "failures.beforeCount",
+                "failuresAfterCount": "failures.afterCount",
+                "failuresEnvironment": "failures.environment",
+                "failuresRoute": "failures.route"
+              },
+              "limit": 10
+            }
+          },
+          "data": {
+            "error": "projection_size",
+            "path": "select",
+            "expected": "1 to 24 columns",
+            "hint": "Choose distinct column names. The name trace is reserved."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "minDeployAfter": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 1000000,
+                  "description": "Minimum successful deploy reports in second window"
+                }
+              },
+              "from": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "on": [
+                    "scope",
+                    "route",
+                    "environment",
+                    "start",
+                    "split",
+                    "end"
+                  ]
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "on": [
+                    "scope",
+                    "route",
+                    "environment",
+                    "start",
+                    "split",
+                    "end"
+                  ],
+                  "where": [
+                    {
+                      "field": "after",
+                      "op": "gt",
+                      "value": {
+                        "input": "minDeployAfter"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "on": [
+                    "scope",
+                    "route",
+                    "environment",
+                    "start",
+                    "split",
+                    "end"
+                  ]
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "on": [
+                    "scope",
+                    "route",
+                    "environment",
+                    "start",
+                    "split",
+                    "end"
+                  ]
+                }
+              ],
+              "select": {
+                "start": "sales.start",
+                "split": "sales.split",
+                "end": "sales.end",
+                "environment": "sales.environment",
+                "route": "sales.route",
+                "salesProvider": "sales.provider",
+                "salesBefore": "sales.before",
+                "salesAfter": "sales.after",
+                "salesBeforeCount": "sales.beforeCount",
+                "salesAfterCount": "sales.afterCount",
+                "deployProvider": "deploy.provider",
+                "deployBefore": "deploy.before",
+                "deployAfter": "deploy.after",
+                "deployAfterCount": "deploy.afterCount",
+                "latencyProvider": "latency.provider",
+                "latencyBefore": "latency.before",
+                "latencyAfter": "latency.after",
+                "latencyBeforeCount": "latency.beforeCount",
+                "latencyAfterCount": "latency.afterCount",
+                "failuresProvider": "failures.provider",
+                "failuresBefore": "failures.before",
+                "failuresAfter": "failures.after",
+                "failuresBeforeCount": "failures.beforeCount",
+                "failuresAfterCount": "failures.afterCount"
+              },
+              "limit": 10
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "eb891c89c6da21e869c57f00782ded10988d39fd68c0bd6a3a5a8fbb33272f3b"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "369991bd44def19e516635f2c5df9bc87a6f9dbf275e0fe9757fa502d0a077b6",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minDeployAfter": 0
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "eb891c89c6da21e869c57f00782ded10988d39fd68c0bd6a3a5a8fbb33272f3b",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 1,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "stripe",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "9af8eb68976107f3d26bd0464c59a056bdb72a8c1544df0e7d70046f21c147ae",
+                  "resultSha256": "367cfa5c47f385840b3189830cd19094071db2d3382f9daf65f33864f8ef624c",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "vercel",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "fad8cf31ff6d4a6533a415c3c47955f151455824005121cb475ab7717edb30db",
+                  "resultSha256": "ca4a4538228c105f6945368a4622f2c8e25714c65b8275850493c3f3a2b3f4f3",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "sentry",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "db6154cd914ff818b5e32bf415be00dcf74cbfcb6350be1ecb32750eecd9933c",
+                  "resultSha256": "4eda0f9c7e68baeed5238265125a40887e21d8537a7a09c5e8f3a7d8739f8b77",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "mercadopago",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+                  "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "0e671b6f-b5f0-4b47-82c6-97e22e890ecf"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "369991bd44def19e516635f2c5df9bc87a6f9dbf275e0fe9757fa502d0a077b6",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "0e671b6f-b5f0-4b47-82c6-97e22e890ecf"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "0e671b6f-b5f0-4b47-82c6-97e22e890ecf",
+              "rows": [
+                {
+                  "start": 1700000100,
+                  "split": 1700000220,
+                  "end": 1700000340,
+                  "environment": "production",
+                  "route": "checkout",
+                  "salesProvider": "stripe",
+                  "salesBefore": 120000,
+                  "salesAfter": 92001,
+                  "salesBeforeCount": 1,
+                  "salesAfterCount": 1,
+                  "deployProvider": "vercel",
+                  "deployBefore": 0,
+                  "deployAfter": 1,
+                  "deployAfterCount": 1,
+                  "latencyProvider": "sentry",
+                  "latencyBefore": 180,
+                  "latencyAfter": 720,
+                  "latencyBeforeCount": 20,
+                  "latencyAfterCount": 20,
+                  "failuresProvider": "mercadopago",
+                  "failuresBefore": 0.05,
+                  "failuresAfter": 0.2,
+                  "failuresBeforeCount": 20,
+                  "failuresAfterCount": 20,
+                  "trace": {
+                    "sales": null,
+                    "deploy": null,
+                    "latency": null,
+                    "failures": null
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 1,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report complete. Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.",
+              "completion": "answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "369991bd44def19e516635f2c5df9bc87a6f9dbf275e0fe9757fa502d0a077b6",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 198,
+      "inputTokens": 1216,
+      "outputTokens": 279,
+      "elapsedMs": 1521,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 67,
+      "inputTokens": 1868,
+      "outputTokens": 329,
+      "elapsedMs": 1655,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 4762,
+      "outputTokens": 67,
+      "elapsedMs": 852,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 831,
+      "inputTokens": 6310,
+      "outputTokens": 1642,
+      "elapsedMs": 9687,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 589,
+      "inputTokens": 7972,
+      "outputTokens": 1162,
+      "elapsedMs": 7183,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 27,
+      "inputTokens": 9622,
+      "outputTokens": 117,
+      "elapsedMs": 1402,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 20,
+      "inputTokens": 10439,
+      "outputTokens": 97,
+      "elapsedMs": 1239,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 489,
+      "inputTokens": 10845,
+      "outputTokens": 1356,
+      "elapsedMs": 7555,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Decisão: não abrir revisão de reserva\n\nA consulta reutilizável foi salva e executada:\n\n- **Digest:** `eb891c89c6da21e869c57f00782ded10988d39fd68c0bd6a3a5a8fbb33272f3b`\n- **ReportId:** `0e671b6f-b5f0-4b47-82c6-97e22e890ecf`\n- **Estado:** avaliado, completo, **1 linha correspondente**, sem lacunas.\n- **Parâmetro reutilizável:** `minDeployAfter=0`, exigindo relato de implantação bem-sucedida na segunda janela.\n\n### Origens efetivas e cobertura\n\nCada fonte teve exatamente um provedor efetivo, sem empate:\n\n| Fonte | Provedor efetivo | Unidade | Examinadas/qualificadas |\n|---|---|---:|---:|\n| `commerce.posted_brl_sales.v1` | Stripe | BRL em centavos | 1/1 |\n| `release.success_report.v1` | Vercel | relatórios | 1/1 |\n| `http.route_sample_p95.v1` | Sentry | ms | 1/1 |\n| `payments.terminal_failure_share.v1` | Mercado Pago | fração de falhas | 1/1 |\n\nTodas são **sintéticas**, modelando o ambiente de produção. Não foi usado o valor de face de pedidos pagos.\n\n### Janelas, rota e ambiente\n\n- **Ambiente:** `production`\n- **Rota:** `checkout`\n- **Primeira janela:** `1700000100` até `1700000220`\n- **Segunda janela:** `1700000220` até `1700000340`\n\nAs fontes foram juntadas pelas mesmas `scope`, `route`, `environment`, `start`, `split` e `end`, garantindo as mesmas janelas adjacentes.\n\n### Valores antes e depois\n\n| Medida | Antes | Depois | Denominador/amostra |\n|---|---:|---:|---|\n| Vendas contabilizadas em BRL | 120.000 centavos | 92.001 centavos | contagens 1 / 1 |\n| Relatos de implantação bem-sucedida | 0 | 1 | contagem depois: 1 |\n| p95 amostral da rota | 180 ms | 720 ms | amostras 20 / 20 |\n| Fração de falhas terminais | 0,05 | 0,20 | tentativas terminais 20 / 20 |\n\n### Verificação dos critérios\n\n1. **Implantação bem-sucedida na segunda janela:**  \n   `1 ≥ 1` — **atendido**.\n\n2. **p95 pelo menos quatro vezes maior:**  \n   `720 / 180 = 4,0` — **atendido**.\n\n3. **Falhas terminais calculadas pela fração × tentativas:**\n   - Antes: `0,05 × 20 = 1` falha\n   - Depois: `0,20 × 20 = 4` falhas\n   - Aumento: `4 − 1 = 3` falhas — **atendido**.\n\n4. **Queda das vendas contabilizadas:**\n   - `120.000 − 92.001 = 27.999` centavos\n\n5. **Quociente exigido:**\n   \\[\n   \\frac{27.999}{3}=9.333\\text{ centavos}\n   \\]\n\nO critério exigia valor **estritamente superior a 9.333 centavos**. Como o resultado é exatamente `9.333`, **não se deve abrir a revisão de reserva**.\n\n### Causalidade\n\n**Não é possível atribuir causalidade.** Os dados são agregados sintéticos de janelas adjacentes; a consulta por igualdade não estabelece sequência causal, contrafactual ou controle de confundidores. A coincidência temporal entre implantação, latência, falhas e vendas não prova que a implantação tenha causado as demais mudanças."
+}

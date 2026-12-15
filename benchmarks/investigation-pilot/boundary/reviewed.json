@@ -1,0 +1,65 @@
+{
+  "handoff-author": {
+    "stop": "turn_limit"
+  },
+  "handoff-clean": {
+    "sha256": "8b77b81cec0c7c3bdaf8c1a070cce0896e26d04f33642f36ff1e9c2759efda5e",
+    "stop": "answer"
+  },
+  "handoff-conflict": {
+    "sha256": "302541d58fc9de0670e271a2f8c92fb4ddb758c947d214eb1f25cb1b5714ae55",
+    "stop": "answer"
+  },
+  "handoff-shift": {
+    "sha256": "1522fda9a80b6048e12f39cf5a2ec11ffd1b9a4c2873504ffe5d9439923f1389",
+    "stop": "answer"
+  },
+  "offsets-author": {
+    "sha256": "88f38c258b3af308c320f732d758e912c1079d4b3c90e8df1ef118105b12a48b",
+    "stop": "answer"
+  },
+  "offsets-clean": {
+    "sha256": "2c75af119e9b6e2e90c9b635f883f740884945f887841af3ef915131f3e0a264",
+    "stop": "answer"
+  },
+  "offsets-mandatory": {
+    "sha256": "12162482aef61f2a5a5ba8358aa5b10c29645608a6dc9c2b79b325c28bdd947e",
+    "stop": "answer"
+  },
+  "offsets-shift": {
+    "sha256": "ddaa20b3f37e7ae4b003585d9a2b8ed2dd22941d5af134a0873c539fcea40317",
+    "stop": "answer"
+  },
+  "replay-author": {
+    "sha256": "8ca36b3f2cd3ea358ec5d2e6a70d388e74a1080cd01d339dcf7478a311e1d4c2",
+    "stop": "answer"
+  },
+  "replay-clean": {
+    "sha256": "83dd4331bb609765bac445476325d1b45fec54d8c9b649487219da36e9b9402b",
+    "stop": "answer"
+  },
+  "replay-partial": {
+    "sha256": "beecdb6da2a839b321c1d63cc9304ae0d5d9dfb00e5a6b4a336ff8e0d91874d5",
+    "stop": "answer"
+  },
+  "replay-shift": {
+    "sha256": "946094af2bd60bdf0e98ececf65038d1f8519f1ed70686b0218842c3771bb824",
+    "stop": "answer"
+  },
+  "reserve-author": {
+    "sha256": "9a8ddae7bc29829ee3005ed63ad219aefefa101d55efd0c5ed21b74ce7be67b4",
+    "stop": "answer"
+  },
+  "reserve-clean": {
+    "sha256": "44e60dad218dfd4fe87ea047dd03de58f9fd8d6b055984290dff5f668ca9854c",
+    "stop": "answer"
+  },
+  "reserve-shift": {
+    "sha256": "d05f3a2e86c33b26ad65c0c28cf846d5026108b949a183803d83e3db4715161a",
+    "stop": "answer"
+  },
+  "reserve-tie": {
+    "sha256": "a23f39aefb15cfc5cf05a749c971fbf6aec0efbe0333fb81b8f0d7b4fb3fae22",
+    "stop": "answer"
+  }
+}

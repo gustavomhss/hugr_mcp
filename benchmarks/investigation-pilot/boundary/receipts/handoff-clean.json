@@ -1,0 +1,125 @@
+{
+  "question": "Escolha e execute uma consulta salva. Quais filas de processamento precisam de auditoria na passagem de turno? Exija resíduo interno zero em cada uma das duas janelas, mas saldo de fechamento anterior maior que a abertura seguinte por mais de 3 trabalhos. Cruze o ID da fonte de eventos com o identificador do repasse de plantão. Só considere repasses confirmados com registro completo. Liste ID, ambos os resíduos, diferença de fronteira, tipo de checagem de identidade, tempo de resposta e atraso além do prazo. Some a diferença das filas selecionadas. Isso comprova perda de trabalhos? Use a versão final com atraso estritamente acima de 90 segundos.",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "15b75336e2aa37f2f5ab09e2a439936fc8df593f11547293fa6a9c39956015fd"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "01f1d7bc4b89a8fc6f99cb1a9f0531b76219f90abf3ccefedd3f33594cbb55ed"
+          },
+          "sha256": "a6e4822395b522eaaed11ac12779d606a5195079a83e62f8b5864c3a54176eed"
+        }
+      ]
+    },
+    {
+      "tools": "c88c53c8b197ca7710cd85e3097576342bab16de37ab7e1c86677d1dcc151b5f",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {},
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "01f1d7bc4b89a8fc6f99cb1a9f0531b76219f90abf3ccefedd3f33594cbb55ed",
+              "status": "inconclusive",
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "events.unknown_filter"
+              ],
+              "sources": [
+                {
+                  "as": "events",
+                  "source": "aws-lambda/event_source_triage",
+                  "examined": 11,
+                  "qualified": 6,
+                  "sourceSha256": "fa039ee0a65b0b69c1f263b371723ad4b207b1fe992db4150b4e0852b83dfb35",
+                  "resultSha256": "d445bf6dffde1a2837cca17bfde9cfb720d7aeec1a913de6a2b6043dce370239",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "handoff",
+                  "source": "pagerduty/escalation_resolver",
+                  "examined": 11,
+                  "qualified": 8,
+                  "sourceSha256": "6c08fcfa024d39d8c5488b25c5e33fac05c4de6a0b62b3b7fae06a48f16b60cf",
+                  "resultSha256": "2f2fefb84bdf8a12905cba1d10f8a9d9d07e06e5503c3009d9ebffabb4c651e0",
+                  "startedAt": 1700000400
+                }
+              ]
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "inconclusive",
+              "hint": "Report gaps and withhold a decision. No pages are available.",
+              "completion": "abstain"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "c88c53c8b197ca7710cd85e3097576342bab16de37ab7e1c86677d1dcc151b5f",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 153,
+      "inputTokens": 692,
+      "outputTokens": 233,
+      "elapsedMs": 2191,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 77,
+      "inputTokens": 1470,
+      "outputTokens": 165,
+      "elapsedMs": 1263,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 1968,
+      "outputTokens": 41,
+      "elapsedMs": 1271,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 214,
+      "inputTokens": 2406,
+      "outputTokens": 484,
+      "elapsedMs": 3796,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Não foi possível concluir a auditoria com a consulta salva selecionada.\n\n**Consulta executada**\n- Digest: `01f1d7bc4b89a8fc6f99cb1a9f0531b76219f90abf3ccefedd3f33594cbb55ed`\n- Fontes:\n  - `aws-lambda/event_source_triage` — 11 examinados, 6 qualificados\n  - `pagerduty/escalation_resolver` — 8 qualificados de 11 examinados\n\n**Resultado**\n- Status: `inconclusive`\n- Linhas correspondentes: `null`\n- Lacuna reportada: `events.unknown_filter`\n- Paginação: interrompida — nenhum cursor/página disponível\n\nDiante do relatório inconclusivo, **abstenho-me de identificar filas, listar resíduos/diferença de fronteira/identidade/tempos, somar diferenças ou afirmar perda de trabalhos**. Não há dados retornados suficientes para aplicar, com segurança, os critérios de resíduo zero nas duas janelas, diferença de fronteira > 3, repasse confirmado completo e atraso final > 90 segundos."
+}

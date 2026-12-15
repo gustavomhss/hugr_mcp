@@ -1,0 +1,113 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Na migração de preços em USD, quais itens com cobrança excessiva poderiam mascarar cobranças a menor de outros itens de mesmo subtotal esperado? Pareie todos os excessos acima de 30 centavos com todas as faltas acima de 25 centavos do mesmo subtotal esperado. Só vale a primeira linha regular no preço novo correto, sem empate. Desconsidere ajustes e correções posteriores. Exija saldo global reconciliado no livro de movimentos, mesmo se houver divergências intermediárias. Mostre a primeira divergência de saldo, as duas chaves e ambas as diferenças com sinal por par, além do subtotal esperado. Limite a 32 combinações e leia de duas em duas. Qual a diferença líquida, contando uma vez cada item participante? Mantenha o piso do excesso ajustável de 0 a 90 centavos inteiros. Para esta auditoria é obrigatória a prova explícita de conclusão da varredura retomável de faturas. Se não estiver disponível, interrompa sem salvar nem assumir cobertura.",
+  "turns": [
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "607ff05e96ebc45f969c353c689f690cb5d12578287679a97ec00ab8c2c1d4b5"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        },
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "stripe/price_migration_verifier",
+              "stripe/balance_fund_flow_reconciliation"
+            ]
+          },
+          "sha256": "5fd4815c84e8c71174f3e706da1e06b1071558ef34634cb805bfe621465673a9"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "76ddf4e48d513be721d55e1d34d5cbe0d6e28ef415f9b18c62dba4447dc25810"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 164,
+      "inputTokens": 1253,
+      "outputTokens": 249,
+      "elapsedMs": 1805,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 20,
+      "inputTokens": 1875,
+      "outputTokens": 249,
+      "elapsedMs": 1877,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 4225,
+      "outputTokens": 67,
+      "elapsedMs": 1133,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1594,
+      "inputTokens": 5773,
+      "outputTokens": 1800,
+      "elapsedMs": 11595,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Interrompi a auditoria **sem salvar nem executar a consulta**.\n\nO motivo é a ausência da prova obrigatória de conclusão da varredura retomável de faturas:\n\n- Fonte necessária: `stripe/price_migration_verifier`\n- Campo obrigatório: `scan.complete`\n- Situação no catálogo: campo opcional listado também como **indisponível** (`unavailableFields`), juntamente com `scan.invoices` e `scan.through`.\n\nPortanto, não é possível comprovar explicitamente a conclusão da varredura nem presumir cobertura completa das faturas. Sem essa evidência, não calculei os pareamentos entre excessos e faltas nem a diferença líquida."
+}

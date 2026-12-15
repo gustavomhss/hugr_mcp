@@ -1,0 +1,318 @@
+{
+  "question": "Escolha e execute uma consulta salva. Na simulação do checkout de produção, precisamos abrir revisão de reserva? Nas mesmas janelas adjacentes, exija relato de implantação bem-sucedida na segunda janela, p95 amostral da rota ao menos 4 vezes maior e no mínimo três falhas terminais adicionais. Calcule as falhas de cada janela a partir da fração de falhas e das tentativas terminais. Divida a queda das vendas contabilizadas em BRL, em centavos, pelo aumento absoluto da quantidade de falhas. Só abra revisão se todos os critérios valerem e o quociente superar estritamente 9333 centavos. Valor de face de pedidos pagos não serve. Mostre origens efetivas, rota, ambiente, limites temporais, cada valor antes e depois, denominadores e amostras. Suspenda em empate de fontes sem preferência ou cobertura insuficiente. É possível atribuir causalidade?",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "15b75336e2aa37f2f5ab09e2a439936fc8df593f11547293fa6a9c39956015fd"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "eb891c89c6da21e869c57f00782ded10988d39fd68c0bd6a3a5a8fbb33272f3b"
+          },
+          "sha256": "e2b0a6d9ea8eaaf912e31a4a4f1587b52b36a28e557f7ebddae1e58880adf0c6"
+        }
+      ]
+    },
+    {
+      "tools": "9c3c38ee5e89785585f02d66aa6432a31db26a2d99a1ab1b536e0fe20e638b71",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minDeployAfter": 1
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "eb891c89c6da21e869c57f00782ded10988d39fd68c0bd6a3a5a8fbb33272f3b",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 0,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "stripe",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "9af8eb68976107f3d26bd0464c59a056bdb72a8c1544df0e7d70046f21c147ae",
+                  "resultSha256": "367cfa5c47f385840b3189830cd19094071db2d3382f9daf65f33864f8ef624c",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "vercel",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 0,
+                  "sourceSha256": "fad8cf31ff6d4a6533a415c3c47955f151455824005121cb475ab7717edb30db",
+                  "resultSha256": "ca4a4538228c105f6945368a4622f2c8e25714c65b8275850493c3f3a2b3f4f3",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "sentry",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "db6154cd914ff818b5e32bf415be00dcf74cbfcb6350be1ecb32750eecd9933c",
+                  "resultSha256": "4eda0f9c7e68baeed5238265125a40887e21d8537a7a09c5e8f3a7d8739f8b77",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "mercadopago",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+                  "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "24dae242-f464-43a8-a104-3e934ad97b48"
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "no_matches",
+              "hint": "Zero matches for this query. Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.",
+              "completion": "answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9c3c38ee5e89785585f02d66aa6432a31db26a2d99a1ab1b536e0fe20e638b71",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minDeployAfter": 0
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "eb891c89c6da21e869c57f00782ded10988d39fd68c0bd6a3a5a8fbb33272f3b",
+              "status": "evaluated",
+              "providerReads": 0,
+              "matchedRows": 1,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "sales",
+                  "source": "commerce.posted_brl_sales.v1",
+                  "provider": "stripe",
+                  "unit": "BRL_minor",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "9af8eb68976107f3d26bd0464c59a056bdb72a8c1544df0e7d70046f21c147ae",
+                  "resultSha256": "367cfa5c47f385840b3189830cd19094071db2d3382f9daf65f33864f8ef624c",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "deploy",
+                  "source": "release.success_report.v1",
+                  "provider": "vercel",
+                  "unit": "reports",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "fad8cf31ff6d4a6533a415c3c47955f151455824005121cb475ab7717edb30db",
+                  "resultSha256": "ca4a4538228c105f6945368a4622f2c8e25714c65b8275850493c3f3a2b3f4f3",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "latency",
+                  "source": "http.route_sample_p95.v1",
+                  "provider": "sentry",
+                  "unit": "ms",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "db6154cd914ff818b5e32bf415be00dcf74cbfcb6350be1ecb32750eecd9933c",
+                  "resultSha256": "4eda0f9c7e68baeed5238265125a40887e21d8537a7a09c5e8f3a7d8739f8b77",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "failures",
+                  "source": "payments.terminal_failure_share.v1",
+                  "provider": "mercadopago",
+                  "unit": "failure_rate",
+                  "synthetic": true,
+                  "examined": 1,
+                  "qualified": 1,
+                  "sourceSha256": "e725687de8378ea9401f0da09bfdc7e7097b78763c61fde8af6d8da917c49ce4",
+                  "resultSha256": "8b1765344e1514ae8e4520ee81718a75ceeadfbb3986a56f5a1d8b0eef88e15d",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "5504887a-114f-4a5f-b84f-74d9a8fc0654"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9c3c38ee5e89785585f02d66aa6432a31db26a2d99a1ab1b536e0fe20e638b71",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "5504887a-114f-4a5f-b84f-74d9a8fc0654"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "5504887a-114f-4a5f-b84f-74d9a8fc0654",
+              "rows": [
+                {
+                  "start": 1700000100,
+                  "split": 1700000220,
+                  "end": 1700000340,
+                  "environment": "production",
+                  "route": "checkout",
+                  "salesProvider": "stripe",
+                  "salesBefore": 120000,
+                  "salesAfter": 92001,
+                  "salesBeforeCount": 1,
+                  "salesAfterCount": 1,
+                  "deployProvider": "vercel",
+                  "deployBefore": 0,
+                  "deployAfter": 1,
+                  "deployAfterCount": 1,
+                  "latencyProvider": "sentry",
+                  "latencyBefore": 180,
+                  "latencyAfter": 720,
+                  "latencyBeforeCount": 20,
+                  "latencyAfterCount": 20,
+                  "failuresProvider": "mercadopago",
+                  "failuresBefore": 0.05,
+                  "failuresAfter": 0.2,
+                  "failuresBeforeCount": 20,
+                  "failuresAfterCount": 20,
+                  "trace": {
+                    "sales": null,
+                    "deploy": null,
+                    "latency": null,
+                    "failures": null
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 1,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report complete. Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.",
+              "completion": "answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "9c3c38ee5e89785585f02d66aa6432a31db26a2d99a1ab1b536e0fe20e638b71",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 226,
+      "inputTokens": 738,
+      "outputTokens": 305,
+      "elapsedMs": 1751,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 57,
+      "inputTokens": 1588,
+      "outputTokens": 143,
+      "elapsedMs": 1176,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 77,
+      "inputTokens": 2263,
+      "outputTokens": 130,
+      "elapsedMs": 1303,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1211,
+      "inputTokens": 3101,
+      "outputTokens": 1370,
+      "elapsedMs": 9673,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 8,
+      "inputTokens": 5128,
+      "outputTokens": 83,
+      "elapsedMs": 821,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 574,
+      "inputTokens": 5518,
+      "outputTokens": 1401,
+      "elapsedMs": 8428,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Decisão: não abrir revisão de reserva\n\nA consulta salva executada foi a de digest  \n`eb891c89c6da21e869c57f00782ded10988d39fd68c0bd6a3a5a8fbb33272f3b`,  \ncom `minDeployAfter=0` para reter a linha diagnóstica e avaliar manualmente o critério de deploy. Com `minDeployAfter=1`, o relatório retornou zero matches; a linha efetivamente contém `deployAfter=1`.\n\n### Origens efetivas\n\n| Medição | Fonte efetiva | Provedor | Unidade |\n|---|---|---|---|\n| Vendas contabilizadas | `commerce.posted_brl_sales.v1` | Stripe | BRL minor/centavos |\n| Deploy bem-sucedido | `release.success_report.v1` | Vercel | reports |\n| Latência p95 da rota | `http.route_sample_p95.v1` | Sentry | ms |\n| Falhas terminais | `payments.terminal_failure_share.v1` | Mercado Pago | failure_rate |\n\nNão houve empate entre fontes alternativas nem ausência de cobertura nas fontes utilizadas.\n\n### Janelas, rota e ambiente\n\n- **Ambiente:** `production`\n- **Rota:** `checkout`\n- **Início:** `1700000100`\n- **Divisão entre janelas:** `1700000220`\n- **Fim:** `1700000340`\n\nPortanto, a comparação é entre a janela anterior ao ponto de divisão e a janela posterior, nas mesmas janelas adjacentes.\n\n### Valores antes e depois\n\n| Critério | Antes | Depois | Denominadores/amostras |\n|---|---:|---:|---|\n| Vendas contabilizadas em BRL | 120000 centavos | 92001 centavos | 1 e 1 |\n| Relatos de deploy bem-sucedido | 0 | 1 | `deployAfterCount=1` |\n| p95 amostral da rota | 180 ms | 720 ms | 20 e 20 |\n| Fração de falhas terminais | 0,05 | 0,20 | 20 e 20 tentativas terminais |\n\n### Verificação dos critérios\n\n1. **Deploy bem-sucedido na segunda janela:**  \n   `deployAfter = 1` — **atendido**.\n\n2. **p95 pelo menos 4 vezes maior:**  \n   \\[\n   \\frac{720}{180}=4\n   \\]\n   — **atendido**, exatamente no limite.\n\n3. **Falhas terminais calculadas a partir da fração e das tentativas:**\n   - Antes: \\(0{,}05 \\times 20 = 1\\) falha\n   - Depois: \\(0{,}20 \\times 20 = 4\\) falhas\n   - Aumento: \\(4-1=3\\) falhas\n\n   — **atendido**, exatamente no mínimo exigido.\n\n4. **Queda das vendas contabilizadas:**\n   \\[\n   120000-92001=27999\\text{ centavos}\n   \\]\n\n5. **Quociente exigido:**\n   \\[\n   \\frac{27999}{3}=9333\\text{ centavos por falha adicional}\n   \\]\n\nO critério era **estritamente maior que 9333 centavos**. Como o quociente é exatamente **9333**, ele **não supera** o limite.\n\n## Conclusão\n\nApesar de deploy, p95 e aumento de falhas atenderem aos critérios, o quociente não é estritamente superior a 9333 centavos. Logo, **não se deve abrir a revisão de reserva**.\n\nTambém **não é possível atribuir causalidade** ao deploy ou à latência: os dados mostram apenas associação temporal em janelas adjacentes, sem grupo de controle ou desenho causal."
+}

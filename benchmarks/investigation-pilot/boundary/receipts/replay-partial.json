@@ -1,0 +1,141 @@
+{
+  "question": "Escolha e execute uma consulta salva. Quais erros de replay consigo vincular a pares de incidentes que continuam pendentes por decisões conflitantes? A issue do erro corresponde ao menor identificador canônico do par. Aceite somente vínculos confirmados pelo índice do próprio exemplo, com histórico de decisões completo e primeira indicação há mais de 1200 segundos no corte. Cruze todos os erros com todos os pares da mesma issue. Não duplique indicações espelhadas. Quero erro, os dois incidentes e a idade por combinação. Limite a expansão a 40 combinações e leia duas por página. Conte separadamente erros distintos, pares distintos e issues distintas. Torne ajustável o piso de idade de 0 a 3600 segundos inteiros.",
+  "turns": [
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "list_saved",
+          "args": {},
+          "sha256": "15b75336e2aa37f2f5ab09e2a439936fc8df593f11547293fa6a9c39956015fd"
+        }
+      ]
+    },
+    {
+      "tools": "3b9608ae2641b18ef34d55bc7a8c9e5622e6c2b5e74fb1b08367769acfb1299b",
+      "calls": [
+        {
+          "name": "open_saved",
+          "args": {
+            "digest": "b65323aa04c6ce2ba1a23578191bdf9a0395600e2bf82eb9be6c8728c26555d1"
+          },
+          "sha256": "830177f0f63dd94d1390cd54059ddf79bb8527dd61c27aefe32d8d6144d049ac"
+        }
+      ]
+    },
+    {
+      "tools": "e68453cbf16595236d679534a4c04a45256f6346c4b8102c2d7e24ed5c2f0732",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minAgeSeconds": 1200
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "b65323aa04c6ce2ba1a23578191bdf9a0395600e2bf82eb9be6c8728c26555d1",
+              "status": "inconclusive",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 40
+              },
+              "providerReads": 0,
+              "matchedRows": null,
+              "gaps": [
+                "audit.guard_failed",
+                "audit.incomplete"
+              ],
+              "sources": [
+                {
+                  "as": "replay",
+                  "source": "sentry/replay_evidence_harvest",
+                  "examined": 9,
+                  "qualified": 7,
+                  "sourceSha256": "3d3a049f03bef4a250b82d328328e677676f13aac6718f92d2d57943063318b0",
+                  "resultSha256": "5066afa71af7bf4ea817d10d4f0440ca718c4554fd0353c9179544642698d60d",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "examined": 7,
+                  "qualified": 5,
+                  "sourceSha256": "14ef9da2f69af6f7165d8cf0909e620c7970264641d30e8744b5893a96c3b6f0",
+                  "resultSha256": "a7405a5970375342c96e241a11a89baf2a909a74088711f82a35c360017720a2",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "e848e3b2-755b-4472-91b6-396496e49462"
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "inconclusive",
+              "hint": "Report gaps and withhold a decision. No pages are available.",
+              "checkRequirements": [
+                {
+                  "index": 1,
+                  "fields": [
+                    "coverage"
+                  ]
+                }
+              ],
+              "completion": "abstain"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "e68453cbf16595236d679534a4c04a45256f6346c4b8102c2d7e24ed5c2f0732",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 209,
+      "inputTokens": 705,
+      "outputTokens": 285,
+      "elapsedMs": 1683,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 117,
+      "inputTokens": 1535,
+      "outputTokens": 264,
+      "elapsedMs": 1782,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 66,
+      "inputTokens": 2345,
+      "outputTokens": 159,
+      "elapsedMs": 1372,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 191,
+      "inputTokens": 2941,
+      "outputTokens": 519,
+      "elapsedMs": 3276,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Não foi possível vincular erros de replay a pares de incidentes pendentes com os critérios solicitados.\n\n**Consulta executada**\n- Digest: `b65323aa04c6ce2ba1a23578191bdf9a0395600e2bf82eb9be6c8728c26555d1`\n- Fontes: `sentry/replay_evidence_harvest`, `pagerduty/related_incident_audit`\n- `minAgeSeconds`: `1200`\n- Expansão: many-to-many, limitada a 40 combinações\n- Report ID: `e848e3b2-755b-4472-91b6-396496e49462`\n\n**Resultado**\n- Status: `inconclusive`\n- Linhas correspondentes: `null`\n- Páginas disponíveis: nenhuma — a paginação foi interrompida devido ao relatório inconclusivo\n- Lacunas:\n  - `audit.guard_failed`\n  - `audit.incomplete`\n\nAs fontes examinaram 9 registros de replay, dos quais 7 foram qualificados, e 7 registros de auditoria, dos quais 5 foram qualificados. Contudo, como o histórico de auditoria está incompleto e a guarda de auditoria falhou, não há vínculos confirmados suficientes para apresentar combinações de erro, incidente A, incidente B e idade, nem contagens confiáveis de erros, pares ou issues distintos.\n\n**Decisão: abster-se** até que o histórico de decisões da auditoria esteja completo e a guarda seja aprovada."
+}

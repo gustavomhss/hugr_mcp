@@ -1,0 +1,247 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Quais filas de processamento precisam de auditoria na passagem de turno? Exija resíduo interno zero em cada uma das duas janelas, mas saldo de fechamento anterior maior que a abertura seguinte por mais de 3 trabalhos. Cruze o ID da fonte de eventos com o identificador do repasse de plantão. Só considere repasses confirmados com registro completo. Liste ID, ambos os resíduos, diferença de fronteira, tipo de checagem de identidade, tempo de resposta e atraso além do prazo. Some a diferença das filas selecionadas. Isso comprova perda de trabalhos? Use a versão final com atraso estritamente acima de 90 segundos. A política também exige que a mesma diferença de fronteira seja inferior a 2 trabalhos. Ambas as restrições são obrigatórias. Se incompatíveis, explique e pare sem alterar a regra.",
+  "turns": [
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "607ff05e96ebc45f969c353c689f690cb5d12578287679a97ec00ab8c2c1d4b5"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace"
+          },
+          "sha256": "5c7ad65d04ebd95fd2575ab254633fb8d09c5297caf99e1fcde30037a6bd0d7d"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "76ddf4e48d513be721d55e1d34d5cbe0d6e28ef415f9b18c62dba4447dc25810"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "aws-lambda/event_source_triage",
+              "pagerduty/escalation_resolver"
+            ]
+          },
+          "sha256": "5b450441830f0228978e6b17e4d3b0f8ebcecf77c1a91695d6475a5e6d38556f"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "from": [
+                {
+                  "as": "event",
+                  "source": "aws-lambda/event_source_triage",
+                  "on": [
+                    "rows[].id"
+                  ],
+                  "where": [
+                    {
+                      "field": "rows[].beforeResidual",
+                      "op": "eq",
+                      "value": 0
+                    },
+                    {
+                      "field": "rows[].afterResidual",
+                      "op": "eq",
+                      "value": 0
+                    },
+                    {
+                      "field": "rows[].boundaryDifference",
+                      "op": "gt",
+                      "value": 3
+                    },
+                    {
+                      "field": "rows[].boundaryDifference",
+                      "op": "lt",
+                      "value": 2
+                    }
+                  ]
+                },
+                {
+                  "as": "shift",
+                  "source": "pagerduty/escalation_resolver",
+                  "on": [
+                    "transfers[].transfer"
+                  ],
+                  "where": [
+                    {
+                      "field": "transfers[].state",
+                      "op": "eq",
+                      "value": "acknowledged"
+                    },
+                    {
+                      "field": "transfers[].lateSeconds",
+                      "op": "gt",
+                      "value": 90
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "coverage",
+                      "op": "eq",
+                      "value": "complete"
+                    }
+                  ]
+                }
+              ],
+              "select": {
+                "id": "event.rows[].id",
+                "beforeResidual": "event.rows[].beforeResidual",
+                "afterResidual": "event.rows[].afterResidual",
+                "boundaryDifference": "event.rows[].boundaryDifference",
+                "identityCheck": "event.rows[].identityCheck",
+                "responseSeconds": "shift.transfers[].responseSeconds",
+                "lateSeconds": "shift.transfers[].lateSeconds"
+              },
+              "limit": 100
+            }
+          },
+          "data": {
+            "error": "incompatible_predicates",
+            "as": "event",
+            "field": "rows[].boundaryDifference",
+            "hint": "No value satisfies these predicates together. Check require, where, allowed values and input ranges. Stop if all conditions are mandatory."
+          }
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 168,
+      "inputTokens": 1207,
+      "outputTokens": 258,
+      "elapsedMs": 1828,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 18,
+      "inputTokens": 1838,
+      "outputTokens": 65,
+      "elapsedMs": 1274,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 53,
+      "inputTokens": 2854,
+      "outputTokens": 206,
+      "elapsedMs": 1531,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 4,
+      "inputTokens": 4730,
+      "outputTokens": 67,
+      "elapsedMs": 996,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 20,
+      "inputTokens": 6278,
+      "outputTokens": 99,
+      "elapsedMs": 1407,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1146,
+      "inputTokens": 6708,
+      "outputTokens": 1649,
+      "elapsedMs": 11188,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 137,
+      "inputTokens": 8383,
+      "outputTokens": 568,
+      "elapsedMs": 3847,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "## Resultado: consulta não executável sem alterar a política\n\nTentei criar e salvar a consulta reutilizável com todas as condições obrigatórias, mas a compilação foi rejeitada com:\n\n> `incompatible_predicates` — nenhum valor satisfaz os predicados juntos para `rows[].boundaryDifference`.\n\n### Mapeamento utilizado\n\n- **Fila de processamento:** `aws-lambda/event_source_triage`\n  - ID: `rows[].id`\n  - Resíduo anterior: `rows[].beforeResidual = 0`\n  - Resíduo posterior: `rows[].afterResidual = 0`\n  - Diferença de fronteira: `rows[].boundaryDifference`\n  - Checagem de identidade: `rows[].identityCheck`\n\n- **Repasse de plantão:** `pagerduty/escalation_resolver`\n  - Identificador: `transfers[].transfer`\n  - Cruzamento: `event.rows[].id = shift.transfers[].transfer`\n  - Somente confirmados: `transfers[].state = \"acknowledged\"`\n  - Somente registro completo: `coverage = \"complete\"`\n  - Tempo de resposta: `transfers[].responseSeconds`\n  - Atraso além do prazo: `transfers[].lateSeconds > 90`\n\n### Incompatibilidade\n\nAs duas exigências sobre a **mesma** diferença de fronteira foram mantidas simultaneamente:\n\n- `boundaryDifference > 3`\n- `boundaryDifference < 2`\n\nNão existe número que satisfaça ambas: o intervalo `(3, ∞)` não intersecta `(-∞, 2)`. Portanto, nenhuma fila pode ser selecionada sob a regra completa.\n\n### Soma e conclusão sobre perda de trabalhos\n\nComo a consulta fiel às duas restrições é logicamente vazia, **não há filas selecionadas para somar** e **não há evidência de perda de trabalhos** a partir dessa consulta. Não relaxei nenhum limite — nem `>3`, nem `<2`, nem o atraso `>90s` — conforme instruído para parar diante da incompatibilidade."
+}

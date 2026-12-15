@@ -1,0 +1,513 @@
+{
+  "question": "Crie, salve e execute uma consulta reutilizável. Quais erros de replay consigo vincular a pares de incidentes que continuam pendentes por decisões conflitantes? A issue do erro corresponde ao menor identificador canônico do par. Aceite somente vínculos confirmados pelo índice do próprio exemplo, com histórico de decisões completo e primeira indicação há mais de 1200 segundos no corte. Cruze todos os erros com todos os pares da mesma issue. Não duplique indicações espelhadas. Quero erro, os dois incidentes e a idade por combinação. Limite a expansão a 40 combinações e leia duas por página. Conte separadamente erros distintos, pares distintos e issues distintas. Torne ajustável o piso de idade de 0 a 3600 segundos inteiros.",
+  "turns": [
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "list_scopes",
+          "args": {},
+          "sha256": "607ff05e96ebc45f969c353c689f690cb5d12578287679a97ec00ab8c2c1d4b5"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-query"
+          },
+          "sha256": "7e5adc9fd74d3f3e85d5e4b18ab34db56097618975afc773948c2314a9712c44"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-compose-correlation"
+          },
+          "sha256": "7f3875072fa321904e3aa2548a0373e9a17d9b66fbe3feda6833ab7cc6e2c17c"
+        },
+        {
+          "name": "read_skill",
+          "args": {
+            "name": "hugr-run-query"
+          },
+          "sha256": "b45ae041dcf39cdcdd8334ff8c44cd6e4eb1dbe5d0324bcb0bb5f147d7db8803"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "sentry/replay_evidence_harvest",
+              "pagerduty/related_incident_audit",
+              "sentry/incident_triage",
+              "pagerduty/workflow_finder"
+            ]
+          },
+          "sha256": "9f10303bff49e44512ddc878c96d275e8f19c5c0cf9a2a20d0345a27aa3e03ec"
+        },
+        {
+          "name": "query_schema",
+          "args": {
+            "scope": "workspace",
+            "operation": "compose"
+          },
+          "sha256": "76ddf4e48d513be721d55e1d34d5cbe0d6e28ef415f9b18c62dba4447dc25810"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "catalog",
+          "args": {
+            "scope": "workspace",
+            "sources": [
+              "sentry/postmortem_builder",
+              "pagerduty/escalation_resolver",
+              "cloudflare/incident_triage",
+              "cloudflare/platform_incident_triage"
+            ]
+          },
+          "sha256": "d51e1d3a4cf39327d30702ade9efea87b71b7ea38ef6a40375f1d7be8ba20a06"
+        }
+      ]
+    },
+    {
+      "tools": "476619a348b3ad802bab6f88fdcbd17dada07336f984116f59754da336a8d7d3",
+      "calls": [
+        {
+          "name": "save_query",
+          "args": {
+            "scope": "workspace",
+            "declaration": {
+              "operation": "compose",
+              "inputs": {
+                "minAgeSeconds": {
+                  "type": "integer",
+                  "min": 0,
+                  "max": 3600,
+                  "description": "Piso de idade em segundos inteiros para a primeira indicação pendente no corte; padrão de uso 1200."
+                }
+              },
+              "from": [
+                {
+                  "as": "replay",
+                  "source": "sentry/replay_evidence_harvest",
+                  "where": [
+                    {
+                      "field": "checks[].result",
+                      "op": "eq",
+                      "value": "confirmed"
+                    }
+                  ],
+                  "on": [
+                    "checks[].issue"
+                  ]
+                },
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "where": [
+                    {
+                      "field": "pending[].reason",
+                      "op": "eq",
+                      "value": "conflict"
+                    },
+                    {
+                      "field": "pending[].ageSeconds",
+                      "op": "gt",
+                      "value": {
+                        "input": "minAgeSeconds"
+                      }
+                    }
+                  ],
+                  "require": [
+                    {
+                      "field": "coverage",
+                      "op": "eq",
+                      "value": "complete"
+                    }
+                  ],
+                  "on": [
+                    "pending[].a"
+                  ]
+                }
+              ],
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 40
+              },
+              "select": {
+                "error": "replay.checks[].error",
+                "incidentA": "audit.pending[].a",
+                "incidentB": "audit.pending[].b",
+                "ageSeconds": "audit.pending[].ageSeconds"
+              },
+              "limit": 2
+            }
+          },
+          "data": {
+            "saved": true,
+            "digest": "b65323aa04c6ce2ba1a23578191bdf9a0395600e2bf82eb9be6c8728c26555d1"
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a57d1b2e99a9abd3ab8eb930b49299b75f43bdcd2e80438158357d810ab7413b",
+      "calls": [
+        {
+          "name": "smart_query_saved",
+          "args": {
+            "minAgeSeconds": 1200
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_saved",
+            "findings": {
+              "scope": "returned_answers",
+              "context": [],
+              "digest": "b65323aa04c6ce2ba1a23578191bdf9a0395600e2bf82eb9be6c8728c26555d1",
+              "status": "evaluated",
+              "join": {
+                "mode": "many_to_many",
+                "maxRows": 40
+              },
+              "providerReads": 0,
+              "matchedRows": 7,
+              "gaps": [],
+              "sources": [
+                {
+                  "as": "replay",
+                  "source": "sentry/replay_evidence_harvest",
+                  "examined": 9,
+                  "qualified": 7,
+                  "sourceSha256": "3d3a049f03bef4a250b82d328328e677676f13aac6718f92d2d57943063318b0",
+                  "resultSha256": "5066afa71af7bf4ea817d10d4f0440ca718c4554fd0353c9179544642698d60d",
+                  "startedAt": 1700000400
+                },
+                {
+                  "as": "audit",
+                  "source": "pagerduty/related_incident_audit",
+                  "examined": 6,
+                  "qualified": 5,
+                  "sourceSha256": "49f31b320f189753da9cfffe099be30d6368a2cb25a6467dae6fc9ba79c4412b",
+                  "resultSha256": "36b4faf259d1d14065e2b7140857308f3e4ce86afd7366e163b42ad4ad11af22",
+                  "startedAt": 1700000400
+                }
+              ],
+              "reportId": "f36ba2b7-b258-45cc-81c2-8e59d8bd2081"
+            },
+            "pagination": {
+              "action": "first",
+              "hint": "Omit cursor on the first page. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a57d1b2e99a9abd3ab8eb930b49299b75f43bdcd2e80438158357d810ab7413b",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "f36ba2b7-b258-45cc-81c2-8e59d8bd2081"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "f36ba2b7-b258-45cc-81c2-8e59d8bd2081",
+              "rows": [
+                {
+                  "error": "err0",
+                  "incidentA": "A1",
+                  "incidentB": "Y1",
+                  "ageSeconds": 2700,
+                  "trace": {
+                    "replay": 0,
+                    "audit": 0
+                  }
+                },
+                {
+                  "error": "err0",
+                  "incidentA": "A1",
+                  "incidentB": "X2",
+                  "ageSeconds": 1660,
+                  "trace": {
+                    "replay": 0,
+                    "audit": 3
+                  }
+                }
+              ],
+              "next": "AAAAAiQiuzxj8T9iAhNjx9Yq7mOu4_C4VNIyj1VETwhBufaF",
+              "returned": 2,
+              "total": 7,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a57d1b2e99a9abd3ab8eb930b49299b75f43bdcd2e80438158357d810ab7413b",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "f36ba2b7-b258-45cc-81c2-8e59d8bd2081",
+            "cursor": "AAAAAiQiuzxj8T9iAhNjx9Yq7mOu4_C4VNIyj1VETwhBufaF"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "f36ba2b7-b258-45cc-81c2-8e59d8bd2081",
+              "rows": [
+                {
+                  "error": "err1",
+                  "incidentA": "C3",
+                  "incidentB": "Z3",
+                  "ageSeconds": 1920,
+                  "trace": {
+                    "replay": 1,
+                    "audit": 2
+                  }
+                },
+                {
+                  "error": "err2",
+                  "incidentA": "A1",
+                  "incidentB": "Y1",
+                  "ageSeconds": 2700,
+                  "trace": {
+                    "replay": 2,
+                    "audit": 0
+                  }
+                }
+              ],
+              "next": "AAAABF_pttIl41jZR1HGK3Vaqn6Kfbe72v5rl8pf2tUfHpIv",
+              "returned": 2,
+              "total": 7,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a57d1b2e99a9abd3ab8eb930b49299b75f43bdcd2e80438158357d810ab7413b",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "f36ba2b7-b258-45cc-81c2-8e59d8bd2081",
+            "cursor": "AAAABF_pttIl41jZR1HGK3Vaqn6Kfbe72v5rl8pf2tUfHpIv"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "f36ba2b7-b258-45cc-81c2-8e59d8bd2081",
+              "rows": [
+                {
+                  "error": "err2",
+                  "incidentA": "A1",
+                  "incidentB": "X2",
+                  "ageSeconds": 1660,
+                  "trace": {
+                    "replay": 2,
+                    "audit": 3
+                  }
+                },
+                {
+                  "error": "err5",
+                  "incidentA": "G6",
+                  "incidentB": "T6",
+                  "ageSeconds": 1310,
+                  "trace": {
+                    "replay": 5,
+                    "audit": 4
+                  }
+                }
+              ],
+              "next": "AAAABpNo9OSr0PIMt870txXdPTzWO_KxDD7G3OGSDIf42YRm",
+              "returned": 2,
+              "total": 7,
+              "complete": true
+            },
+            "pagination": {
+              "action": "next",
+              "hint": "For subsequent pages copy only the previous page’s next into cursor. Never invent a cursor. Include the current summary’s reportId on every page.",
+              "completion": "continue"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a57d1b2e99a9abd3ab8eb930b49299b75f43bdcd2e80438158357d810ab7413b",
+      "calls": [
+        {
+          "name": "smart_query_page",
+          "args": {
+            "reportId": "f36ba2b7-b258-45cc-81c2-8e59d8bd2081",
+            "cursor": "AAAABpNo9OSr0PIMt870txXdPTzWO_KxDD7G3OGSDIf42YRm"
+          },
+          "data": {
+            "protocol": "hugr/observation/1",
+            "tool": "smart_query_page",
+            "findings": {
+              "reportId": "f36ba2b7-b258-45cc-81c2-8e59d8bd2081",
+              "rows": [
+                {
+                  "error": "err7",
+                  "incidentA": "G6",
+                  "incidentB": "T6",
+                  "ageSeconds": 1310,
+                  "trace": {
+                    "replay": 7,
+                    "audit": 4
+                  }
+                }
+              ],
+              "next": null,
+              "returned": 1,
+              "total": 7,
+              "complete": true
+            },
+            "pagination": {
+              "action": "stop",
+              "reason": "end_of_report",
+              "hint": "Report complete. Answer now from this report if it covers the request. Only run again for a requested change or a concrete mismatch.",
+              "completion": "answer"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": "a57d1b2e99a9abd3ab8eb930b49299b75f43bdcd2e80438158357d810ab7413b",
+      "calls": []
+    }
+  ],
+  "usage": [
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 126,
+      "inputTokens": 1183,
+      "outputTokens": 359,
+      "elapsedMs": 2356,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 144,
+      "inputTokens": 3582,
+      "outputTokens": 302,
+      "elapsedMs": 2004,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 496,
+      "inputTokens": 6095,
+      "outputTokens": 613,
+      "elapsedMs": 4187,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 1708,
+      "inputTokens": 7446,
+      "outputTokens": 2204,
+      "elapsedMs": 14553,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 179,
+      "inputTokens": 10139,
+      "outputTokens": 233,
+      "elapsedMs": 2806,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 17,
+      "inputTokens": 10783,
+      "outputTokens": 136,
+      "elapsedMs": 1268,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 11150,
+      "outputTokens": 113,
+      "elapsedMs": 1591,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 11495,
+      "outputTokens": 114,
+      "elapsedMs": 1111,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 0,
+      "inputTokens": 11838,
+      "outputTokens": 111,
+      "elapsedMs": 1040,
+      "finish": "stop"
+    },
+    {
+      "provider": "Meta",
+      "model": "meta/muse-ember-1.1:free",
+      "cost": 0,
+      "reasoningTokens": 322,
+      "inputTokens": 12118,
+      "outputTokens": 783,
+      "elapsedMs": 4520,
+      "finish": "stop"
+    }
+  ],
+  "stop": "answer",
+  "answer": "Consulta reutilizável criada, salva e executada com `minAgeSeconds=1200`.\n\n- **Digest:** `b65323aa04c6ce2ba1a23578191bdf9a0395600e2bf82eb9be6c8728c26555d1`\n- **Fontes:** `sentry/replay_evidence_harvest` × `pagerduty/related_incident_audit`\n- **Vínculo:** `checks[].issue = pending[].a` — a issue do erro é o menor identificador canônico do par\n- **Filtros:** `checks[].result = confirmed`; `pending[].reason = conflict`; `pending[].ageSeconds > minAgeSeconds`; `coverage = complete` como pré-requisito\n- **Expansão:** many-to-many, máximo de 40 combinações, 2 linhas por página\n- **Parâmetro ajustável:** `minAgeSeconds`, inteiro de 0 a 3600 segundos\n\n### Combinações encontradas\n\n| Erro | Incidente A (issue) | Incidente B | Idade (s) |\n|---|---|---|---:|\n| err0 | A1 | Y1 | 2700 |\n| err0 | A1 | X2 | 1660 |\n| err1 | C3 | Z3 | 1920 |\n| err2 | A1 | Y1 | 2700 |\n| err2 | A1 | X2 | 1660 |\n| err5 | G6 | T6 | 1310 |\n| err7 | G6 | T6 | 1310 |\n\n### Contagens distintas\n\n- **Combinações:** 7\n- **Erros distintos:** 5 — `err0`, `err1`, `err2`, `err5`, `err7`\n- **Pares de incidentes distintos:** 4 — `(A1,Y1)`, `(A1,X2)`, `(C3,Z3)`, `(G6,T6)`\n- **Issues distintas:** 3 — `A1`, `C3`, `G6`\n\nNão houve duplicação de pares espelhados nas combinações retornadas."
+}
