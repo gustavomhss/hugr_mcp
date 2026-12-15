@@ -101,6 +101,9 @@ jobs:
       - name: Reproduce first publication, ordinary maintenance and derived balances
         working-directory: packages/runtime/experiments/cost-trial
         run: sh replay.sh
+      - name: Verify hybrid SDK and reproduce creation, change and fresh reuse
+        working-directory: packages/runtime/experiments/hybrid-trial
+        run: sh replay.sh
   interop:
     name: Read-only MCP interoperability
     runs-on: ubuntu-latest
