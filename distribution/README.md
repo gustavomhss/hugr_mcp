@@ -2,9 +2,9 @@
 
 Open [the checkout replay](https://humangr.com/tools/mcp) or try the same incident in a compatible MCPB client with Node.js 22.12+. This extension runs six read-only investigations. The [regular launcher](../docs/clients.md) also supports the 108 individual diagnostics.
 
-## Try the release candidate
+## Try the desktop extension
 
-Build the extension below or, once attached to the [2.0.0-rc.2 prerelease](https://github.com/gustavomhss/hugr_mcp/releases/tag/v2.0.0-rc.2), download both `hugr-mcp.mcpb` and `server.json`. Check the bundle before opening it. On Linux with jq, run this in the folder containing those two files.
+Build the extension below or use the [2.0.0 release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v2.0.0) to download both `hugr-mcp.mcpb` and `server.json`. Check the bundle before opening it. On Linux with jq, run this in the folder containing those two files.
 
 ```sh
 echo "$(jq -er '.packages[0].fileSha256' server.json)  hugr-mcp.mcpb" | sha256sum -c -
@@ -26,7 +26,7 @@ Use a prepared checkout with frozen dependencies, Node.js 22.12+, Python 3 and u
 set -e
 tmp=$(mktemp -d)
 node scripts/build-experimental.mjs --out-dir "$tmp/package"
-archive="$tmp/package/hugr-mcp-2.0.0-rc.2.tgz"
+archive="$tmp/package/hugr-mcp-2.0.0.tgz"
 python3 distribution/bundle.py "$archive" "$tmp/hugr-mcp.mcpb" --write-registry
 python3 distribution/bundle.py "$archive" "$tmp/check.mcpb"
 cmp "$tmp/hugr-mcp.mcpb" "$tmp/check.mcpb"

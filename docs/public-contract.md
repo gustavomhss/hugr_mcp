@@ -48,6 +48,8 @@ Tool errors set `isError: true` with a text item containing JSON such as `{"erro
 
 ## Compatibility and review
 
+**2.0.0** preserves the reviewed RC2 inputs, outputs and example fingerprints. See the [migration guide](upgrade.md) for changes from 1.4.0.
+
 **2.0.0-rc.2** keeps all 108 diagnostic and six investigation names, MCP inputs and the case plan. Reconnect to refresh output schemas before collecting. Strict readers must allow the following additions.
 
 - `aws_lambda_work_boundary_review` can report `reversed` in `gaps` for disjoint windows supplied in reverse order. Treat this as a failed handoff comparison.

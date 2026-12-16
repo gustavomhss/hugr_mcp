@@ -2,7 +2,7 @@
 
 ## Try an incident without credentials
 
-Use **Node.js 22.12+**. From the [extracted 2.0.0-rc.2 package](experimental-package-readme.md#obtain-and-verify-the-package), run the following commands. From a [prepared source checkout](../README.md), substitute `node packages/runtime/bin/local-decisions.mjs` for `node bin/hugr-mcp.mjs` throughout.
+Use **Node.js 22.12+**. From the [extracted 2.0.0 package](experimental-package-readme.md#obtain-and-verify-the-package), run the following commands. From a [prepared source checkout](../README.md), substitute `node packages/runtime/bin/local-decisions.mjs` for `node bin/hugr-mcp.mjs` throughout.
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"

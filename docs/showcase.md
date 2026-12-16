@@ -4,7 +4,7 @@ A release is rolling out, shoppers report slow checkout and a payment fails. Wha
 
 ## Replay in a browser
 
-From the **2.0.0-rc.2** source directory, run the following command and open [the interactive replay](http://127.0.0.1:8080/replay.html). The page reads saved MCP responses and historical benchmark scores. It runs no model. Compare the two route scenarios, hold each provider bill flat and inspect the evidence behind each answer.
+From the **2.0.0** source directory, run the following command and open [the interactive replay](http://127.0.0.1:8080/replay.html). The page reads saved MCP responses and historical benchmark scores. It runs no model. Compare the two route scenarios, hold each provider bill flat and inspect the evidence behind each answer.
 
 ```sh
 python3 -m http.server 8080 --bind 127.0.0.1 --directory site
