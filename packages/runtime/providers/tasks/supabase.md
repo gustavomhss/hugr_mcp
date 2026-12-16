@@ -86,6 +86,12 @@ Supply both arrays, one of which may be empty. Literal CIDR strings identify ent
 
 For two complete lists, `addressChanges` counts distinct IPv4 addresses entering and leaving the unions, including network and broadcast addresses. Overlaps and duplicate ranges count once. Partial lists yield null. These counts describe address sets independently of inventory labels.
 
+#### Does the inventory account for all changes?
+
+`inventoryReconciliation` counts each listed address once. Two labels for the same address add one to `extraLabels`. If 128 addresses leave and only those two labels change, `leaving.listed` counts one and `leaving.unlisted` counts 127. Check `entering` separately.
+
+For complete lists, each minimum equals its maximum. With a partial list, a recorded address is present and an omitted address could be present or absent. The minimum counts guaranteed changes. The maximum allows every compatible omission across the IPv4 address space. Entering and leaving maxima may require different completions. Unlisted counts describe mathematical set sizes only and say nothing about actual devices or use.
+
 ### Pool usage from timestamped samples
 
 Replace `readings` with up to 576 samples across the selected pools.
@@ -122,6 +128,12 @@ capacity and cannot predict unsampled peaks or validate application performance.
 Replace `start` and `end` with `"lastSeconds":180` for the 180 seconds before collection, excluding collection time. Profile and identity login times, event times and explicit window bounds also accept whole-second UTC timestamps such as `"2023-11-14T22:12:20Z"`. Fractional times fail to avoid introducing false matches through rounding. Keep independent authorized profile and event exports, explicit coverage for the intended window and consistent opaque owner and identity references.
 
 Each identity lists linked event positions in `beforeProfile` and `afterProfile` even when the event also matches the identity time. `maxLagSeconds` measures the largest observed positive difference from profile login, or null without a later link. Missing or out-of-window profile times withhold both lists. Ambiguous events never contribute. Partial exports describe observed links only.
+
+#### Could filling in missing references explain every identity timestamp?
+
+`linkGaps.missingLinkRows` indexes in-window identity timestamps without an explicit event at the same second. `minimumAdditionalEvents` asks how many more rows would still be required if every missing owner or identity reference could be filled optimally. One event can support one identity. If three identities share a second, two ambiguous events naming the first identity and one with no identity can cover at most two. Known references stay fixed. This hypothetical assignment leaves observed links unchanged.
+
+`supersededRows` identifies identity timestamps with a later explicit link, even when an exact match also exists. Missing or out-of-window identity times go to `unassessedRows`. `profileVsLatestLink` compares the profile time with the latest explicitly linked event across all supplied identities. `identitiesAtLatestLink` counts distinct identities tied there. With partial exports these results describe only supplied rows. A gap can reflect incomplete records.
 
 ### Storage partitions from individual object records
 

@@ -40,6 +40,7 @@ export const tasks = {
       duplicates: 1,
       selected: 1,
       pending: 1,
+      "recurrenceSpread.later": [],
       "events.0.pages": [1, 2],
       "events.1.status": "missing_severity",
     },
@@ -90,7 +91,10 @@ export const tasks = {
     question: "What mean latency was observed, weighted by sample count, and how many seconds lacked readings?",
     requires: "Identify a millisecond metric and window. Exported records need identity fields on every row.",
     options: { metric, start, period, periods: 3, source: "aws" },
-    expected: { weightedMs: 19, samples: 10, missingSeconds: 60 },
+    expected: {
+      weightedMs: 19, samples: 10, missingSeconds: 60,
+      "meanSensitivity.omitOne.low.ms": 10, "meanSensitivity.omitOne.high.ms": 100,
+    },
     async mock() {
       return {
         Label: "Latency",
@@ -149,6 +153,7 @@ export const tasks = {
       },
     },
     expected: {
+      "targetCoverage.minimumUnaccounted": 1,
       "bindings.0.status": "different",
       "bindings.0.actual": "eni-33333333",
       "bindings.1.status": "unconfirmed",
@@ -171,7 +176,9 @@ export const tasks = {
     options: {
       plan: { ...plan, rules: [{ rule: "placement", field: "SubnetId", relation: "distinct", interfaces: ids }] },
     },
-    expected: { divergent: 1, inconclusive: 2, "pairs.0.rule": "placement" },
+    expected: {
+      divergent: 1, inconclusive: 2, "pairs.0.rule": "placement", "planConflicts.minimumRulesToReconcile": 0,
+    },
     async mock() {
       return { NetworkInterfaces: ids.slice(0, 2).map(eni) };
     },
@@ -186,6 +193,7 @@ export const tasks = {
       cases: [{ id: "example", ip: "192.0.2.5", protocol: "tcp", port: 443 }],
     },
     expected: {
+      "reviewWorkload.distinctRecords": 1,
       "cases.0.status": "documented",
       "cases.0.matches.0.group": "sg-11111111",
       "unresolved.0": "sg-22222222",

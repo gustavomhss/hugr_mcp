@@ -216,6 +216,29 @@ async function readDeclarations({name,id},io) {
 }
 const policyAgeLimit = count.max(86400);
 const policyStates = ["incomplete","deny_present","pair","url_only","function_only","absent"];
+// Export times use whole seconds. A fractional configuration timestamp
+// therefore constrains the earliest usable export to the *next* second.
+const functionIds = z.array(alias).max(8);
+const captureWindow = obj({
+  earliestKnownAt:epoch.nullable(), limitingConfigurations:functionIds,
+  ageRemainingSeconds:count, refresh:functionIds, incomplete:functionIds,
+  unknownTime:functionIds, afterObservation:functionIds, tiedAtCapture:functionIds,
+});
+function compareCaptureTimes(rows,policyAt,observedAt,age) {
+  const known = rows.filter(r => r.configurationModifiedAtMs !== null);
+  const ageFloor = Math.max(0,observedAt-age);
+  const earliest = Math.max(ageFloor,...known.map(r => Math.ceil(r.configurationModifiedAtMs/1000)));
+  return {
+    earliestKnownAt:earliest > observedAt ? null : earliest,
+    limitingConfigurations:ids(known.filter(r => Math.ceil(r.configurationModifiedAtMs/1000) === earliest)),
+    ageRemainingSeconds:Math.max(0,policyAt+age-observedAt),
+    refresh:ids(rows.filter(r => r.freshnessGaps.length)),
+    incomplete:ids(rows.filter(r => !r.complete)),
+    unknownTime:ids(rows.filter(r => r.configurationModifiedAtMs === null)),
+    afterObservation:ids(known.filter(r => r.configurationModifiedAtMs > observedAt*1000)),
+    tiedAtCapture:ids(known.filter(r => r.configurationModifiedAtMs === policyAt*1000)),
+  };
+}
 const declarations = {
   name:"aws_lambda_url_declaration_review", kind:"hybrid", evidenceFields:["policies"],
   kinds:["hybrid","direct"],kindFor:o => o.readPolicies ? "direct" : "hybrid",
@@ -231,7 +254,7 @@ const declarations = {
     policyState:z.enum(policyStates),configurationModifiedAtMs:z.int().nullable(),
     freshnessGaps:z.array(z.enum(["stale_policy","configuration_changed"])).max(2),
     state:z.enum(["iam_auth","inconclusive",...policyStates]),
-  })).max(8) }),
+  })).max(8),captureWindow:captureWindow.optional() }),
   async collect({functions,policies:p,readPolicies,maxPolicyAgeSeconds=300},io) {
     const policyAt = readPolicies ? io.now : p.at;
     if (!readPolicies) {
@@ -265,7 +288,8 @@ const declarations = {
       rows.push({id:f.id,auth:r.AuthType,complete:f.complete,urlAllows,functionAllows,denies,unknown,restricted,
         policyState,configurationModifiedAtMs,freshnessGaps,state});
     }
-    return {policyAt,observedAt:io.now,maxPolicyAgeSeconds,rows:rows.sort(byId)};
+    return {policyAt,observedAt:io.now,maxPolicyAgeSeconds,rows:rows.sort(byId),
+      captureWindow:compareCaptureTimes(rows,policyAt,io.now,maxPolicyAgeSeconds)};
   },
 };
 
@@ -322,7 +346,48 @@ function reconcile(api,records) {
     }).sort((a,b) => a.atMs-b.atMs);
   const aligned = !differences.length;
   const discrepancies = {differenceCount:differences.length,differences:differences.slice(0,80)};
-  return {aligned,rows,discrepancies,duplicates:records.length - rows.length};
+  const excessApiRows = differences.reduce((n,d) => n+Math.max(0,d.apiCount-d.exportCount),0);
+  const excessExportKeys = differences.reduce((n,d) => n+Math.max(0,d.exportCount-d.apiCount),0);
+  return {aligned,rows,discrepancies,duplicates:records.length - rows.length,excessApiRows,excessExportKeys};
+}
+const movement = obj({
+  deliveries:obj({
+    repeatsBefore:count,repeatsAfter:count,directionChanged:z.boolean().nullable(),
+    excessApiRows:count,excessExportKeys:count,
+  }).nullable(),
+  attribution:obj({
+    gains:count,losses:count,offset:count,minimumCategories:count,
+    firstContributors:z.array(category).max(5),requiredCount:count,firstRequired:z.array(category).max(5),
+  }).nullable(),
+});
+function eventMovement(categories,records,split,totals,match) {
+  const {delta} = totals;
+  let deliveries = null, attribution = null;
+  if (records) {
+    const rawBefore = records.events.filter(e => e.atMs < split*1000).length;
+    const rawAfter = records.events.length-rawBefore;
+    deliveries = {
+      repeatsBefore:rawBefore-totals.before,repeatsAfter:rawAfter-totals.after,
+      directionChanged:delta === null ? null : Math.sign(rawAfter-rawBefore) !== Math.sign(delta),
+      excessApiRows:match.excessApiRows,excessExportKeys:match.excessExportKeys,
+    };
+  }
+  if (delta !== null) {
+    const gains = categories.reduce((sum,c) => sum+Math.max(0,c.delta),0);
+    const losses = categories.reduce((sum,c) => sum+Math.max(0,-c.delta),0);
+    const offset = Math.min(gains,losses);
+    // A contributor is necessary precisely when all the others together
+    // would fall short of the absolute net movement.
+    const ranked = categories.filter(c => c.delta*delta > 0)
+      .sort((a,b) => Math.abs(b.delta)-Math.abs(a.delta));
+    const required = ranked.filter(c => Math.abs(c.delta)>offset);
+    let remaining = Math.abs(delta), minimumCategories = 0;
+    while (remaining > 0) remaining -= Math.abs(ranked[minimumCategories++].delta);
+    attribution = {gains,losses,offset,minimumCategories,
+      firstContributors:ranked.slice(0,Math.min(5,minimumCategories)).map(c => c.category),
+      requiredCount:required.length,firstRequired:required.slice(0,5).map(c => c.category)};
+  }
+  return {deliveries,attribution};
 }
 const volume = {
   name:"aws_rds_category_change",kind:"hybrid",evidenceFields:["records"],
@@ -339,6 +404,7 @@ const volume = {
     differences:z.array(obj({atMs:z.int().nonnegative(),category,apiCount:count,exportCount:count})).max(80).optional(),
     duplicates:count.nullable(), before:count,after:count,delta:z.int().nullable(),
     categories:z.array(obj({category,before:count,after:count,delta:z.int().nullable()})).max(50),
+    movement:movement.optional(),
   }),
   async collect({id,name,end,seconds,records},io) {
     if (end === "now") end = epoch.parse(io.now);
@@ -385,7 +451,9 @@ const volume = {
     const categories = [...new Set(rows.map(e => e.category))].sort()
       .map(category => ({category,...changes(rows.filter(e => e.category === category))}))
       .sort((a,b) => (b.delta ?? 0) - (a.delta ?? 0));
-    return {id,start,split,end,pages,apiRows:api.length,basis,...match?.discrepancies,duplicates:match?.duplicates ?? null,...changes(rows),categories};
+    const totals = changes(rows);
+    return {id,start,split,end,pages,apiRows:api.length,basis,...match?.discrepancies,duplicates:match?.duplicates ?? null,
+      ...totals,categories,movement:eventMovement(categories,records,split,totals,match)};
   },
 };
 
@@ -394,6 +462,31 @@ const token = r => r.type + "/" + r.id;
 const investigation = obj({id:alias,complete:z.boolean(),refs:z.array(ref).max(6).refine(rs => unique(rs,token))});
 const review = obj({scope:alias,map:alias,at:epoch,complete:z.boolean(),cases:list(investigation,5)});
 const contains = (c,r) => c?.refs.some(x => token(x) === token(r));
+const caseCover = obj({
+  pairs:count.max(10),minimumFiles:count.max(5),choices:positive.max(32),
+  example:z.array(alias).max(5),required:z.array(alias).max(5),
+});
+// At most 32 subsets. One file suffices to start a pair review, even when
+// the pair has several shared references. Verification can require both.
+function coverPairs(cases,includePossible) {
+  const edges = [];
+  for (const [i,a] of cases.entries()) {
+    for (let j=i+1; j<cases.length; j++) {
+      const b = cases[j];
+      const shared = a.refs.some(r => contains(b,r));
+      const possible = (!a.complete && (!b.complete || b.refs.length)) || (!b.complete && a.refs.length);
+      if (shared || (includePossible && possible)) edges.push((1 << i) | (1 << j));
+    }
+  }
+  const covers = [];
+  for (let mask=0; mask<2**cases.length; mask++) {
+    if (edges.every(edge => mask & edge)) covers.push(ids(cases.filter((_,i) => mask & (1 << i))));
+  }
+  const minimumFiles = Math.min(...covers.map(c => c.length));
+  const best = covers.filter(c => c.length === minimumFiles);
+  const example = best[0], required = example.filter(id => best.every(c => c.includes(id)));
+  return {pairs:edges.length,minimumFiles,choices:best.length,example,required};
+}
 const overlap = {
   name:"aws_detective_reference_changes",kind:"local",evidenceFields:["before","after"],
   description:"Which investigation pairs now share typed references, and does prior coverage establish a change?",
@@ -402,6 +495,7 @@ const overlap = {
   answer:obj({
     scope:alias,map:alias,beforeAt:epoch,afterAt:epoch,priorComplete:z.boolean(),currentComplete:z.boolean(),
     priorPartial:z.array(alias),currentPartial:z.array(alias),priorOnly:z.array(alias),currentOnly:z.array(alias),
+    pairReview:obj({observed:caseCover,includingPossible:caseCover}).optional(),
     lost:z.array(obj({left:alias,right:alias,references:z.array(ref).min(1).max(6),
       state:z.enum(["confirmed_loss","uncertain_absence"])})).max(20),
     shared:z.array(obj({left:alias,right:alias,reference:ref,
@@ -446,6 +540,7 @@ const overlap = {
     const absent = (a,b) => ids(a.cases.filter(c => !b.cases.some(k => c.id === k.id)));
     return {scope:after.scope,map:after.map,beforeAt:before.at,afterAt:after.at,
       priorComplete:before.complete,currentComplete:after.complete,
+      pairReview:{observed:coverPairs(cases,false),includingPossible:coverPairs(cases,true)},
       priorPartial:ids(before.cases.filter(c => !c.complete)),currentPartial:ids(cases.filter(c => !c.complete)),
       priorOnly:absent(before,after),currentOnly:absent(after,before),shared,lost};
   },
@@ -557,6 +652,46 @@ const guardFinding = z.object({
 });
 const reviewOptions = {cutoff:severity,selected:selection,detectorId:awsId};
 const guardPoints = list(obj({id:alias,severity}),24);
+const reviewRange = obj({minimum:z.int().min(-24).max(24),maximum:z.int().min(-24).max(24)});
+const reviewWorkload = obj({
+  entering:reviewRange,leaving:reviewRange,net:reviewRange,
+  replacementsIfFlat:reviewRange.nullable(),
+  uncertainMembership:z.array(alias).max(24),unorderedMoves:z.array(alias).max(24),
+});
+// Compare the membership of two review lists, independent of update order.
+// A missing row can enter OR leave, never both. For each feasible net change
+// retain the possible number of entrants (departures follow by subtraction).
+function reviewFlow(rows,priorComplete,cutoff) {
+  const uncertainMembership = [], unorderedMoves = [];
+  let outcomes = new Map([[0,new Set([0])]]);
+  for (const r of rows) {
+    const prior = r.before !== null ? [Number(r.before >= cutoff)]
+      : !r.priorPresent && priorComplete ? [0] : cutoff === 0 && r.priorPresent ? [1] : [0,1];
+    const current = r.after === null ? [0,1] : [Number(r.after >= cutoff)];
+    if (prior.length > 1 || current.length > 1) uncertainMembership.push(r.id);
+    if (["temporal_conflict","temporal_tie"].includes(r.state) && prior[0] !== current[0]) unorderedMoves.push(r.id);
+    const changes = new Set(prior.flatMap(a => current.map(b => b-a)));
+    const next = new Map();
+    for (const [net,entrants] of outcomes) {
+      for (const change of changes) {
+        const key = net+change;
+        if (!next.has(key)) next.set(key,new Set());
+        for (const n of entrants) next.get(key).add(n+Math.max(0,change));
+      }
+    }
+    outcomes = next;
+  }
+  const range = values => ({minimum:Math.min(...values),maximum:Math.max(...values)});
+  const entering = [], leaving = [];
+  for (const [net,entrants] of outcomes) {
+    for (const n of entrants) {
+      entering.push(n);
+      leaving.push(n-net);
+    }
+  }
+  return {entering:range(entering),leaving:range(leaving),net:range([...outcomes.keys()]),
+    replacementsIfFlat:outcomes.has(0) ? range(outcomes.get(0)) : null,uncertainMembership,unorderedMoves};
+}
 const handoff = {
   name:"aws_guardduty_review_changes",kind:"hybrid",evidenceFields:["previous"],
   kinds:["hybrid","direct"],kindFor:o => o.trackReview ? "direct" : "hybrid",
@@ -567,6 +702,7 @@ const handoff = {
   }) }),obj({...reviewOptions,trackReview:z.literal(true)})]),
   historyKey:o => o.trackReview ? {detectorId:o.detectorId,selected:structuredClone(o.selected).sort(byId)} : null,
   answer:obj({ previousAt:epoch,observedAt:epoch,priorComplete:z.boolean(),cutoff:severity,
+    reviewWorkload:reviewWorkload.optional(),
     rows:z.array(obj({id:alias,priorPresent:z.boolean(),before:severity.nullable(),after:severity.nullable(),
       updatedAtMs:z.int().nullable(),updatedSinceReview:z.boolean().nullable(),state:z.enum(["missing_current","unknown_history","new_above","new_below",
         "temporal_conflict","temporal_tie","crossed_up","crossed_down","still_above","still_below"]),
@@ -619,7 +755,8 @@ const handoff = {
         : before >= cutoff ? "crossed_down" : "still_below";
       return {id,priorPresent:!!old,before,after,updatedAtMs,updatedSinceReview,state};
     });
-    return {previousAt:p.at,observedAt:io.now,priorComplete:p.complete,cutoff,rows};
+    return {previousAt:p.at,observedAt:io.now,priorComplete:p.complete,cutoff,rows,
+      reviewWorkload:reviewFlow(rows,p.complete,cutoff)};
   },
 };
 
@@ -648,12 +785,44 @@ function latestAssignments({changes,...roster}) {
   check(latest.size <= 48);
   return {...roster,rows:[...latest.values()]};
 }
+const assignmentHistory = obj({
+  id:alias,snapshots:count,preOpening:count,ownerChanges:count,reassignmentsAfterGap:count,
+  extensions:count,extensionsPastDue:count,
+  lastPastDueExtension:obj({previousDueAt:epoch,changedAt:epoch,revisedDueAt:epoch}).nullable(),
+});
+// A null owner breaks the chain. Deadline comparisons need valid dates at
+// both adjacent snapshots and a change strictly later than the old deadline.
+function assignmentChanges({id,openedAt},changes) {
+  const matched = changes.filter(c => c.id === id);
+  const ordered = matched.filter(c => openedAt === undefined || c.at >= openedAt)
+    .sort((a,b) => a.at-b.at);
+  let ownerChanges = 0, reassignmentsAfterGap = 0, seenOwner = false;
+  let extensions = 0, extensionsPastDue = 0, lastPastDueExtension = null;
+  for (const [i,row] of ordered.entries()) {
+    const prior = ordered[i-1];
+    if (row.owner !== null) {
+      if (seenOwner && prior.owner === null) reassignmentsAfterGap++;
+      else if (seenOwner && prior.owner !== row.owner) ownerChanges++;
+      seenOwner = true;
+    }
+    if (!prior || prior.dueAt === null || row.dueAt === null ||
+        prior.dueAt < (openedAt ?? 0) || row.dueAt <= prior.dueAt) continue;
+    extensions++;
+    if (row.at > prior.dueAt) {
+      extensionsPastDue++;
+      lastPastDueExtension = {previousDueAt:prior.dueAt,changedAt:row.at,revisedDueAt:row.dueAt};
+    }
+  }
+  return {id,snapshots:ordered.length,preOpening:matched.length-ordered.length,
+    ownerChanges,reassignmentsAfterGap,extensions,extensionsPastDue,lastPastDueExtension};
+}
 const tickets = {
   name:"aws_inspector_ticket_handoff",kind:"local",evidenceFields:["alerts","roster"],
   description:"Which existing alerts match the team's review filter and need ownership, deadline or data follow-up? No scans or ticket writes.",
   config:obj({filters,alerts:obj({...records,rows:list(alert,24)}),
     roster:z.union([obj({...records,rows:list(assignment,48)}),updates])}),
   answer:obj({scope:alias,alertsAt:epoch,rosterAt:epoch,asOf:epoch,alertsComplete:z.boolean(),rosterComplete:z.boolean(),
+    assignmentHistory:z.array(assignmentHistory).max(24).nullable().optional(),
     filters,unmatchedRoster:z.array(alias),rows:z.array(alert.extend({
       mismatch:z.array(field),missing:z.array(field),owner:alias.nullable(),dueAt:epoch.nullable(),
       assignmentAt:epoch.optional(),assignmentBeforeOpening:z.literal(true).optional(),
@@ -663,7 +832,8 @@ const tickets = {
   }),
   async collect({filters,alerts,roster},io) {
     check(alerts.scope === roster.scope && alerts.map === roster.map && alerts.at <= io.now && roster.at <= io.now);
-    if (roster.changes) roster = latestAssignments(roster);
+    const changes = roster.changes;
+    if (changes) roster = latestAssignments(roster);
     const rows = alerts.rows.map(a => {
       check(a.openedAt === undefined || a.openedAt <= alerts.at);
       const missing = field.options.filter(k => a[k] === null);
@@ -687,6 +857,8 @@ const tickets = {
     }).sort(byId);
     return {scope:alerts.scope,alertsAt:alerts.at,rosterAt:roster.at,asOf:io.now,
       alertsComplete:alerts.complete,rosterComplete:roster.complete,filters,rows,
+      assignmentHistory:changes ? rows.filter(r => !r.mismatch.length && !r.missing.length)
+        .map(r => assignmentChanges(r,changes)) : null,
       unmatchedRoster:ids(roster.rows.filter(t => !rows.some(a => a.id === t.id)))};
   },
 };

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Compare incident and service policy and teams. Current context compares two point reads only. With opening records and version intervals, check opening alignment and subsequent changes without inferring ownership.";
+export const description = "Compare incident and service policy and teams. Current context compares two point reads only. With opening records and version intervals, check opening alignment and the longest continuous mismatch in either field. No ownership inference.";
 const id = z.string().min(1).max(32).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.number().int().min(0).max(4102444799).describe("Unix seconds");
 const context = {
@@ -33,9 +33,14 @@ const point = z.strictObject({
 const duration = z.strictObject({
   differentSeconds: time, unknownSeconds: time, atCapture: comparison,
 });
+const span = z.strictObject({ start: time, end: time }).nullable();
+const drift = z.strictObject({ seconds: time, longest: span });
 export const answer = z.strictObject({
   coverage: z.enum(["scope_mismatch", "partial", "complete"]),
   summary: z.strictObject({ policy: duration, teams: duration }).optional(),
+  jointDrift: z.strictObject({
+    confirmed: drift, includingUnknown: drift, atCapture: comparison,
+  }).optional().describe("History only. Either field differs from opening. Each scenario merges adjacent spans and counts overlaps once."),
   opening: point.nullable(), subsequent: z.array(point).max(64),
   current: z.strictObject({
     capturedAt: time, openedAt: time, incident: z.strictObject(context), service: z.strictObject(context),
@@ -48,6 +53,29 @@ function compare(a: string | null, b: string | null): z.infer<typeof comparison>
   return a === null || b === null ? "unknown" : a === b ? "match" : "different";
 }
 const key = (teams: string[] | null) => sorted(teams)?.join("/") ?? null;
+
+function jointState(row: Point): z.infer<typeof comparison> {
+  const fields = [row.policyVsIncident, row.teamsVsIncident];
+  return fields.includes("different") ? "different" : fields.includes("unknown") ? "unknown" : "match";
+}
+
+// Keep an episode open when the reason changes from policy to teams.
+// The observation at capture never contributes duration by itself.
+function driftTime(timeline: Point[], capturedAt: number, includeUnknown: boolean): z.infer<typeof drift> {
+  let start: number | null = null, longest: z.infer<typeof span> = null, seconds = 0;
+  for (const [index, row] of timeline.entries()) {
+    const state = jointState(row);
+    if (state === "match" || (state === "unknown" && !includeUnknown)) {
+      start = null;
+      continue;
+    }
+    start ??= row.at;
+    const end = timeline[index + 1]?.at ?? capturedAt;
+    seconds += end - row.at;
+    if (end - start > (longest ? longest.end - longest.start : 0)) longest = { start, end };
+  }
+  return { seconds, longest };
+}
 
 export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.infer<typeof answer> {
   if ("mode" in d) {
@@ -99,7 +127,18 @@ export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.
     }
     return { differentSeconds, unknownSeconds, atCapture: timeline.at(-1)![field] };
   }
-  return { coverage: complete ? "complete" : "partial", opening: timeline[0]!, subsequent: timeline.slice(1),
+  const report: z.infer<typeof answer> = {
+    coverage: complete ? "complete" : "partial", opening: timeline[0]!, subsequent: timeline.slice(1),
     summary: { policy: summarize("policyVsIncident"), teams: summarize("teamsVsIncident") },
   };
+  const enriched = {
+    ...report,
+    jointDrift: {
+      confirmed: driftTime(timeline, d.capturedAt, false),
+      includingUnknown: driftTime(timeline, d.capturedAt, true),
+      atCapture: jointState(timeline.at(-1)!),
+    },
+  };
+  // Preserve the full timeline and reserve space for the query and envelope.
+  return Buffer.byteLength(JSON.stringify(enriched)) <= 19700 ? enriched : report;
 }

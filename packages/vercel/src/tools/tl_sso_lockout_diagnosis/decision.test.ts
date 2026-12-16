@@ -26,3 +26,37 @@ it("preserves ambiguity and rejects direct identifiers", () => {
   expect(run([prior], "complete", [auth, { ...auth, id: "a2" }]).attempt).toBe("ambiguous");
   expect(input.safeParse({ ...query, user: "user@example.test" }).success).toBe(false);
 });
+
+it("times uninterrupted evidence, including repeated confirmations, simultaneous conflicts and disputed IDs", () => {
+  const rows = [
+    { ...change, at: 36000, id: "initial" }, { ...change, at: 36020, id: "repeat" },
+    { ...change, at: 36080, id: "x", state: "absent" }, { ...change, at: 36080, id: "y" },
+    { ...change, at: 36100, id: "lost", state: "unconfirmed" },
+    { ...change, at: 36200, id: "back" }, { ...change, at: 36300, id: "reused" },
+    { ...change, at: 36350, id: "reused" }, { ...change, at: 36400, id: "later" },
+    { ...change, at: 36500, id: "other", user: "other", state: "absent" },
+  ];
+  const history = run(rows).historyCoverage;
+  expect(history).toEqual({ elapsedSeconds: 1000, confirmedSeconds: 780, unconfirmedSeconds: 100,
+    absentSeconds: 0, unknownSeconds: 120, firstSupportedConfirmationInSeconds: 0,
+    interruptedConfirmations: 2, endingConfirmedSeconds: 600 });
+  expect(run([...rows.reverse(), rows[0]!]).historyCoverage).toEqual(history);
+});
+
+it("withholds duration on partial histories and distinguishes confirmation exactly at the endpoint", () => {
+  expect(run([change], "partial")).toMatchObject({ firstLaterConfirmation: 36300,
+    historyCoverage: { unknownSeconds: 1000, confirmedSeconds: 0, endingConfirmedSeconds: null,
+      firstSupportedConfirmationInSeconds: null } });
+  expect(run([{ ...change, at: 37000 }]).historyCoverage).toMatchObject({
+    unknownSeconds: 1000, confirmedSeconds: 0, firstSupportedConfirmationInSeconds: 1000, endingConfirmedSeconds: 0 });
+  expect(run([change], "complete", [auth, { ...auth, id: "second" }]).historyCoverage).toBeUndefined();
+});
+
+it("keeps 32 changes and 32 duplicate attempt observations bounded", () => {
+  const rows = Array.from({ length: 32 }, (_, i) => ({ ...change, at: 36000 + i, id: String(i).padStart(32, "a"),
+    state: i % 2 === 0 ? "confirmed" : "absent" }));
+  const result = run(rows, "complete", Array(32).fill(auth));
+  expect(result.historyCoverage).toMatchObject({ interruptedConfirmations: 16, confirmedSeconds: 16,
+    absentSeconds: 984, endingConfirmedSeconds: null });
+  expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThan(20_000);
+});

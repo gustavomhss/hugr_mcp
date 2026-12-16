@@ -176,6 +176,36 @@ const edgeManifest = object({ project: alias, release: alias, convention: alias,
 const operation = z.enum(["added", "removed", "changed"]);
 const edgePlan = object({ ...versions, convention: alias,
   changes: keyed(object({ key: alias, operation }), "key") });
+// Reserve same-key matches first. A remaining copy can explain only one
+// other key, even when several candidate keys share the same digest.
+function contentBalance({ baseline, revised }) {
+  const right = index(revised.rows, "key");
+  const fixed = new Set(baseline.rows.filter(r => right.get(r.key)?.fingerprint === r.fingerprint).map(r => r.key));
+  const groups = new Map();
+  for (const [side, manifest] of [["before", baseline], ["after", revised]]) {
+    for (const { key, fingerprint } of manifest.rows) {
+      if (fixed.has(key)) continue;
+      const group = groups.get(fingerprint) ?? { before: [], after: [] };
+      group[side].push(key);
+      groups.set(fingerprint, group);
+    }
+  }
+  const candidates = [];
+  let otherKeyMatches = 0;
+  for (const { before, after } of groups.values()) {
+    const matches = Math.min(before.length, after.length);
+    if (!matches) continue;
+    otherKeyMatches += matches;
+    candidates.push({ before: before.sort(), after: after.sort(), matches });
+  }
+  candidates.sort((a, b) => byName(a.before[0], b.before[0]));
+  const matched = fixed.size + otherKeyMatches;
+  // A partial opposite side may be hiding another copy.
+  const unmatchedBefore = revised.complete ? baseline.rows.length - matched : null;
+  const unmatchedAfter = baseline.complete ? revised.rows.length - matched : null;
+  const sameMultiset = unmatchedBefore || unmatchedAfter ? false : baseline.complete && revised.complete ? true : null;
+  return { sameMultiset, sameKeyMatches: fixed.size, otherKeyMatches, unmatchedBefore, unmatchedAfter, candidates };
+}
 const edge = {
   name: "vercel_edge_config_release_diff", kind: "local",
   description: "Which anonymized Edge Config keys differ across two manifests? No content or cause is returned.",
@@ -186,6 +216,9 @@ const edge = {
         o.plan.after === o.revised.release && o.plan.convention === o.revised.convention))),
   evidenceFields: ["baseline", "revised", "plan"],
   answer: object({ ...versions, complete: boolean, netKeys: z.int().nullable(), convention: alias,
+    contentBalance: object({ sameMultiset: boolean.nullable(), sameKeyMatches: count.max(24), otherKeyMatches: count.max(24),
+      unmatchedBefore: count.max(24).nullable(), unmatchedAfter: count.max(24).nullable(),
+      candidates: list(object({ before: list(alias, 24, 1), after: list(alias, 24, 1), matches: count.positive().max(24) })) }).optional(),
     assessment: list(object({ key: alias, expected: operation.nullable(),
       result: z.enum(["planned", "unexpected", "unverified", "not_applied"]) }), 72).optional(),
     rows: list(object({ key: alias, state: changes }), 48) }),
@@ -204,7 +237,7 @@ const edge = {
         summary.assessment.push({ key, expected, result });
       }
     }
-    return { ...summary, convention: o.baseline.convention,
+    return { ...summary, convention: o.baseline.convention, contentBalance: contentBalance(o),
       netKeys: summary.complete ? o.revised.rows.length - o.baseline.rows.length : null };
   },
 };
@@ -311,6 +344,24 @@ const termApproval = object({ project: alias, exception: alias, revision: alias.
   validSeconds: z.int().positive() }).transform(({ validSeconds, ...a }) => ({
     ...a, expiresAt: a.approvedAt + validSeconds,
   })).pipe(approval);
+// A tie remains ambiguous in the register. Ask separately whether every
+// choice at that timestamp would produce the same review decision.
+function approvalHistory(row, matches, at, complete) {
+  const latestAt = matches[0]?.approvedAt;
+  const latest = matches.filter(a => a.approvedAt === latestAt);
+  const variants = new Set(latest.map(a => JSON.stringify([a.revision, a.owner, a.expiresAt])));
+  const qualifies = a => !!row.revision && a.revision === row.revision && !!a.owner &&
+    a.expiresAt !== null && a.expiresAt > at;
+  const eligible = latest.filter(qualifies).length;
+  const reviewIfTieResolved = row.reference !== "known" || !row.revision ? true : !complete ? null
+    : !eligible ? true : eligible === latest.length ? false : null;
+  const older = matches.slice(latest.length);
+  const priorTerms = new Set(older.filter(a => a.approvedAt === older[0].approvedAt).map(a => a.expiresAt));
+  const [priorEnd] = priorTerms;
+  return { exception: row.exception, latestCount: latest.length, distinctLatest: variants.size,
+    reviewIfTieResolved, lastSupersededMatchAt: older.find(qualifies)?.approvedAt ?? null,
+    priorTermGapSeconds: complete && priorTerms.size === 1 && priorEnd !== null ? Math.max(0, latestAt - priorEnd) : null };
+}
 const exceptions = {
   name: "vercel_exception_approval_review", kind: "local",
   description: "Which documented project exceptions lack a current approval, owner or reference? No enforcement claims.",
@@ -319,16 +370,20 @@ const exceptions = {
     approvals: list(approval.or(termApproval), 128), approvalsComplete: boolean }),
   evidenceFields: ["capture", "approvals", "approvalsComplete"],
   answer: object({ project: alias, at: time, complete: boolean, review: list(alias),
+    approvalHistory: list(object({ exception: alias, latestCount: count.max(128), distinctLatest: count.max(128),
+      reviewIfTieResolved: boolean.nullable(), lastSupersededMatchAt: time.nullable(), priorTermGapSeconds: time.nullable() })).optional(),
     rows: list(exception.extend({ approvalRevision: alias.nullable(),
       scopeMatch: boolean.nullable(), owner: alias.nullable(), approvedAt: time.nullable(), expiresAt: time.nullable(),
       approval: z.enum(["current", "expired", "missing", "unknown_expiry", "incomplete_history", "ambiguous"]) })) }),
   async collect(o, io) {
     const { at, project } = o.capture;
     requireEvidence(project === o.project && at <= io.now);
+    const history = [];
     const rows = o.capture.exceptions.map(row => {
       const matches = o.approvals.filter(a => a.project === project && a.exception === row.exception &&
         a.approvedAt <= at).sort((a, b) => b.approvedAt - a.approvedAt);
       const tied = matches.length > 1 && matches[0].approvedAt === matches[1].approvedAt;
+      history.push(approvalHistory(row, matches, at, o.approvalsComplete));
       const a = tied ? null : matches[0];
       const approval = tied ? "ambiguous" : !o.approvalsComplete ? "incomplete_history" : !a ? "missing"
         : a.expiresAt === null ? "unknown_expiry" : a.expiresAt <= at ? "expired" : "current";
@@ -336,7 +391,7 @@ const exceptions = {
       return { ...row, approval, approvalRevision: a?.revision ?? null, scopeMatch,
         owner: a?.owner ?? null, approvedAt: a?.approvedAt ?? null, expiresAt: a?.expiresAt ?? null };
     });
-    return { project, at, complete: o.capture.complete && o.approvalsComplete, rows,
+    return { project, at, complete: o.capture.complete && o.approvalsComplete, rows, approvalHistory: history,
       review: rows.filter(r => r.approval !== "current" || r.scopeMatch !== true || !r.owner || r.reference !== "known").map(r => r.exception) };
   },
 };
@@ -346,12 +401,69 @@ const capture = object({ project: alias, at: time, controls: switches });
 const policy = object({ project: alias, revision: alias, start: time, end: time, controls: switches })
   .refine(p => p.start < p.end);
 const reading = object({ observed: boolean.nullable(), required: boolean.nullable(), policy: alias.nullable() });
+// Include both capture seconds, even when a new policy starts exactly at
+// the second review. Only interval boundaries can change the active set.
+function policyTimeline({ project, baseline, revised, policies }, keys) {
+  const start = baseline.at, end = revised.at + 1;
+  const windows = policies.filter(p => p.project === project && p.start < end && p.end > start);
+  const boundaries = [...new Set([start, end, ...windows.flatMap(p =>
+    [Math.max(start, p.start), Math.min(end, p.end)])])].sort((a, b) => a - b);
+  const spans = [];
+  let gapSeconds = 0, overlapSeconds = 0, firstGapAt = null, firstOverlapAt = null;
+  for (let i = 0; i + 1 < boundaries.length; i++) {
+    const at = boundaries[i], seconds = boundaries[i + 1] - at;
+    const active = windows.filter(p => p.start <= at && at < p.end);
+    if (!active.length) {
+      gapSeconds += seconds;
+      firstGapAt ??= at;
+    } else if (active.length > 1) {
+      overlapSeconds += seconds;
+      firstOverlapAt ??= at;
+    }
+    spans.push({ at, values: index(active.length === 1 ? active[0].controls : [], "control") });
+  }
+  // Intermediate revisions can mention controls absent from both captures.
+  const controls = union(keys, ...windows.map(p => p.controls.map(c => c.control)));
+  const changed = [];
+  let minimumChanges = 0, controlsWithUnknowns = 0;
+  for (const control of controls) {
+    let previous = null, changes = 0, firstDifferentAt = null;
+    const values = spans.map(({ at, values }) => {
+      const row = values.get(control);
+      const value = row?.project === project ? row.value : null;
+      // Unknown spans cannot erase a difference between known observations.
+      if (value !== null) {
+        if (previous !== null && previous !== value) {
+          changes++;
+          firstDifferentAt ??= at;
+        }
+        previous = value;
+      }
+      return value;
+    });
+    if (values.includes(null)) controlsWithUnknowns++;
+    if (!changes) continue;
+    minimumChanges += changes;
+    const returned = values[0] === null || values.at(-1) === null ? null : values[0] === values.at(-1);
+    changed.push({ control, minimumChanges: changes, firstDifferentAt, returned });
+  }
+  changed.sort((a, b) => Number(b.returned) - Number(a.returned) ||
+    b.minimumChanges - a.minimumChanges || byName(a.control, b.control));
+  return { gapSeconds, overlapSeconds, firstGapAt, firstOverlapAt, controlsWithUnknowns,
+    minimumChanges, changedControls: changed.length, returnedControls: changed.filter(c => c.returned).length,
+    examples: changed.slice(0, 8) };
+}
 const controls = {
   name: "vercel_control_policy_history", kind: "local",
   description: "Which configuration changes followed the policy effective at each review? No incident attribution.",
   config: object({ project: alias, baseline: capture, revised: capture, policies: list(policy, 24) }),
   evidenceFields: ["baseline", "revised", "policies"],
   answer: object({ project: alias, from: time, through: time,
+    policyTimeline: object({ gapSeconds: count.max(4102444800), overlapSeconds: count.max(4102444800),
+      firstGapAt: time.nullable(), firstOverlapAt: time.nullable(), controlsWithUnknowns: count.max(624),
+      minimumChanges: count.max(624 * 48), changedControls: count.max(624), returnedControls: count.max(624),
+      examples: list(object({ control: alias, minimumChanges: count.positive().max(48),
+        firstDifferentAt: time, returned: boolean.nullable() }), 8) }).optional(),
     rows: list(object({ control: alias, before: reading, after: reading,
       resolution: z.enum(["control_changed", "requirement_changed"]).optional(), state: z.enum([
       "identity_mismatch", "inconclusive", "planned_change", "aligned", "new_deviation",
@@ -389,7 +501,7 @@ const controls = {
         resolution: before.observed !== after.observed ? "control_changed" : "requirement_changed",
       }) };
     });
-    return { project, from: baseline.at, through: revised.at, rows };
+    return { project, from: baseline.at, through: revised.at, rows, policyTimeline: policyTimeline(o, keys) };
   },
 };
 
@@ -400,6 +512,30 @@ const report = object({ project: alias, manifest: alias, at: time, complete: boo
   route: alias, methods: methods.nullable(), destination: alias.nullable(), type: alias.nullable(),
 }), "route") });
 const comparison = z.enum(["new", "persistent", "without_history", "resolved", "aligned", "unknown"]);
+const reportState = z.enum(["matches", "differs", "absent", "unknown"]);
+const sameField = (a, b) => Array.isArray(a) ? a.length === b.length && a.every(m => b.includes(m)) : a === b;
+// Can we reproduce the approved records without mixing fields from
+// different captures? A known difference rules out that whole record.
+function reportFit(o, left, right) {
+  const all = values => values.includes(false) ? false : values.includes(null) ? null : true;
+  const either = (a, b) => a || b ? true : a === null || b === null ? null : false;
+  const records = o.approved.map(expected => {
+    function compareFields(row, complete) {
+      const fields = ["methods", "type", "destination"].map(field => !row && complete ? false
+        : row?.[field] == null ? null : sameField(row[field], expected[field]));
+      const matches = all(fields);
+      return { fields, matches, state: !row && complete ? "absent"
+        : matches === null ? "unknown" : matches ? "matches" : "differs" };
+    }
+    const a = compareFields(left.get(expected.route), o.baseline.complete);
+    const b = compareFields(right.get(expected.route), o.revised.complete);
+    return { route: expected.route, baseline: a.state, revised: b.state,
+      eitherRecord: either(a.matches, b.matches), byField: all(a.fields.map((m, i) => either(m, b.fields[i]))) };
+  });
+  const fits = side => all(records.map(r => r[side] === "unknown" ? null : r[side] === "matches"));
+  return { oneReport: either(fits("baseline"), fits("revised")), byRoute: all(records.map(r => r.eitherRecord)),
+    byField: all(records.map(r => r.byField)), records };
+}
 const routes = {
   name: "vercel_route_manifest_history", kind: "local",
   description: "Which route fields diverge and which routes fall outside the manifest? Offline configuration only.",
@@ -409,6 +545,9 @@ const routes = {
   answer: object({ project: alias, manifest: alias, from: time, through: time,
     baselineComplete: boolean.optional(), revisedComplete: boolean.optional(),
     outsideManifest: list(object({ route: alias, state: comparison.exclude(["aligned"]) }), 48).optional(),
+    reportFit: object({ oneReport: boolean.nullable(), byRoute: boolean.nullable(), byField: boolean.nullable(),
+      records: list(object({ route: alias, baseline: reportState, revised: reportState,
+        eitherRecord: boolean.nullable(), byField: boolean.nullable() })) }).optional(),
     rows: list(object({ route: alias, methods: comparison, destination: comparison, type: comparison,
       missing: methods.nullable(), extra: methods.nullable() })) }),
   async collect(o, io) {
@@ -418,8 +557,7 @@ const routes = {
       const a = o.baseline.rows.find(r => r.route === expected.route);
       const b = o.revised.rows.find(r => r.route === expected.route);
       function assess(field) {
-        const normalize = value => Array.isArray(value) ? [...value].sort().join(",") : value;
-        const matches = r => normalize(r[field]) === normalize(expected[field]);
+        const matches = r => sameField(r[field], expected[field]);
         if (b?.[field] == null) return "unknown";
         if (a?.[field] == null) return matches(b) ? "aligned" : "without_history";
         return matches(b) ? matches(a) ? "aligned" : "resolved" : matches(a) ? "new" : "persistent";
@@ -436,7 +574,7 @@ const routes = {
       .map(route => ({ route, state: !left.has(route) ? baselineComplete ? "new" : "without_history"
         : right.has(route) ? "persistent" : revisedComplete ? "resolved" : "unknown" }));
     return { project: o.project, manifest: o.manifest, from: o.baseline.at, through: o.revised.at,
-      baselineComplete, revisedComplete, outsideManifest, rows };
+      baselineComplete, revisedComplete, outsideManifest, rows, reportFit: reportFit(o, left, right) };
   },
 };
 

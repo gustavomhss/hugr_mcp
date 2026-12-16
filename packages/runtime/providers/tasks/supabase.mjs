@@ -246,6 +246,32 @@ function unionSize(intervals) {
   return count;
 }
 const contains = ranges => address => ranges.some(r => r.start <= address && address < r.end);
+const addressBounds = z.strictObject({
+  minimum: amount.max(2 ** 32), maximum: amount.max(2 ** 32),
+});
+const movement = z.strictObject({ listed: addressBounds, unlisted: addressBounds });
+const inventoryReconciliation = z.strictObject({
+  distinctAddresses: amount.max(64), extraLabels: amount.max(63), entering: movement, leaving: movement,
+}).describe("Independent bounds on distinct address changes represented and unrepresented by the supplied inventory.");
+function reconcileInventory(addresses, from, to, fromComplete, toComplete, combined) {
+  const listed = [...new Set(addresses.map(r => numberOf(r.ip)))];
+  // A transition requires absence on the first side and presence on the
+  // second. A partial list supports presence only. Reverse for departures.
+  function bounds(first, second, firstComplete, secondComplete) {
+    const hasFirst = contains(first), hasSecond = contains(second);
+    const firstSize = unionSize(first);
+    const observed = combined - firstSize;
+    const listedOnlySecond = listed.filter(n => !hasFirst(n) && hasSecond(n)).length;
+    const listedMaximum = secondComplete ? listedOnlySecond : listed.filter(n => !hasFirst(n)).length;
+    return {
+      listed: { minimum: firstComplete ? listedOnlySecond : 0, maximum: listedMaximum },
+      unlisted: { minimum: firstComplete ? observed - listedOnlySecond : 0,
+        maximum: (secondComplete ? observed : 2 ** 32 - firstSize) - listedMaximum },
+    };
+  }
+  return { distinctAddresses: listed.length, extraLabels: addresses.length - listed.length,
+    entering: bounds(from, to, fromComplete, toComplete), leaving: bounds(to, from, toComplete, fromComplete) };
+}
 const network = {
   name: "supabase_compare_ipv4_membership", kind: "hybrid", evidenceFields: ["inventory", "proposal", "baseline"],
   kindFor: o => o.baseline ? "local" : "hybrid",
@@ -258,6 +284,7 @@ const network = {
   }).refine(o => !o.baseline || o.proposal !== "pending"),
   answer: z.strictObject({ checkedAt: time, source: z.enum(["pending", "manifest"]), revision: alias.nullable(),
     beforeCount: amount, proposedCount: amount, coverage, baselineRevision: alias.nullable(), baselineCoverage: coverage,
+    inventoryReconciliation: inventoryReconciliation.optional(),
     addressChanges: z.strictObject({ entering: amount, leaving: amount }).nullable(),
     changes: z.array(z.strictObject({ label: alias, before: z.boolean().nullable(), after: z.boolean().nullable(),
       result: z.enum(["joins", "leaves", "unchanged", "inconclusive"]) })).max(64) }),
@@ -287,6 +314,8 @@ const network = {
     });
     return { checkedAt: io.now, source: pending ? "pending" : "manifest", revision: pending ? null : proposal.revision,
       baselineRevision: baseline?.revision ?? null, baselineCoverage,
+      inventoryReconciliation: reconcileInventory(inventory.addresses, from, to,
+        baselineCoverage === "complete", coverage === "complete", combined),
       addressChanges, beforeCount: original.length, proposedCount: candidate.length, coverage, changes };
   },
 };
@@ -431,6 +460,46 @@ const loginSources = {
     owner: alias.nullable(), identity: alias.nullable(), at: loginTime,
   })).max(128) }),
 };
+const identityRows = z.array(amount.max(31)).max(32);
+const linkGaps = z.strictObject({
+  unassessedRows: identityRows, missingLinkRows: identityRows, supersededRows: identityRows,
+  minimumAdditionalEvents: amount.max(32),
+  profileVsLatestLink: z.enum(["unassessed", "no_link", "earlier", "same", "later"]),
+  identitiesAtLatestLink: amount.max(32),
+}).describe("Observed in-window links only. The minimum assumes missing references can be filled optimally, one identity per event.");
+function reviewLinks(profile, events, inside, identities, ambiguousEvents) {
+  const missingLinkRows = [], supersededRows = [], unassessedRows = [];
+  const latest = identities.map((row, index) => {
+    const at = profile.identities[index].lastLogin;
+    const links = [...row.identityEvents, ...row.profileEvents, ...row.otherEvents];
+    const last = Math.max(...links.map(i => events[i].at));
+    if (!inside(at)) unassessedRows.push(index);
+    else {
+      if (!row.identityEvents.length) missingLinkRows.push(index);
+      if (last > at) supersededRows.push(index);
+    }
+    return last;
+  });
+  // At each second, reserve identity-specific candidates first. Only events
+  // with a missing identity can fill any remaining gap at that same second.
+  const candidates = ambiguousEvents.map(i => events[i]);
+  const unresolved = new Map();
+  for (const row of missingLinkRows) {
+    const { id, lastLogin } = profile.identities[row];
+    if (!candidates.some(e => e.identity === id && e.at === lastLogin))
+      unresolved.set(lastLogin, (unresolved.get(lastLogin) ?? 0) + 1);
+  }
+  let minimumAdditionalEvents = 0;
+  for (const [at, needed] of unresolved) {
+    const flexible = candidates.filter(e => e.at === at && e.identity === null).length;
+    minimumAdditionalEvents += Math.max(0, needed - flexible);
+  }
+  const last = Math.max(...latest);
+  const profileVsLatestLink = !inside(profile.lastLogin) ? "unassessed" : last < 0 ? "no_link"
+    : profile.lastLogin < last ? "earlier" : profile.lastLogin > last ? "later" : "same";
+  return { unassessedRows, missingLinkRows, supersededRows, minimumAdditionalEvents, profileVsLatestLink,
+    identitiesAtLatestLink: last < 0 ? 0 : latest.filter(t => t === last).length };
+}
 const auth = {
   name: "supabase_reconcile_login_times", kind: "local", evidenceFields: ["profile", "logins"],
   description: "Which identity login times differ from the selected profile, and which timestamps have explicit event links? No compromise inference.",
@@ -439,7 +508,7 @@ const auth = {
     z.strictObject({ ...loginSources, lastSeconds: time.min(1) }),
   ]),
   answer: z.strictObject({ identityCoverage: coverage, eventCoverage: coverage,
-    ambiguousEvents: z.array(amount).max(128), outsideWindow: amount,
+    ambiguousEvents: z.array(amount).max(128), outsideWindow: amount, linkGaps: linkGaps.optional(),
     identities: z.array(z.strictObject({ row: amount, deltaSeconds: z.int().nullable(),
       result: z.enum(["different", "same", "missing_time", "outside_window"]),
       identityEvents: z.array(amount).max(128), profileEvents: z.array(amount).max(128),
@@ -485,7 +554,8 @@ const auth = {
       if (hitProfile) identities[row].profileEvents.push(index);
       if (!hitIdentity && !hitProfile) identities[row].otherEvents.push(index);
     });
-    return { identityCoverage: profile.coverage, eventCoverage: logins.coverage, ambiguousEvents, outsideWindow, identities };
+    return { identityCoverage: profile.coverage, eventCoverage: logins.coverage, ambiguousEvents, outsideWindow, identities,
+      linkGaps: reviewLinks(profile, logins.events, inside, identities, ambiguousEvents) };
   },
 };
 

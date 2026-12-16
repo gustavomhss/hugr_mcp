@@ -419,3 +419,68 @@ test("peak demand planning never substitutes the latest sample for incomplete hi
   assert.equal(gap.peak.plan, "exceeds");
   assert.equal(gap.demandLimits.pools[0].maxPerReplica, null);
 });
+
+test("distinct inventory addresses partition movement even with repeated labels and partial lists", async () => {
+  const check = (baseline, proposal) => run(network, o => {
+    o.baseline = { ...o.proposal, coverage: baseline, cidrs: ["192.0.2.0/30", "192.0.2.2/31"] };
+    o.proposal = { ...o.proposal, coverage: proposal, cidrs: ["192.0.2.2/31", "192.0.2.5/31"] };
+    o.inventory.addresses = [0, 0, 2, 4, 6].map((n, i) => ({ label: "alias" + i, ip: "192.0.2." + n }));
+  });
+  const full = await check("complete", "complete");
+  const one = { minimum: 1, maximum: 1 };
+  assert.deepEqual(full.inventoryReconciliation, { distinctAddresses: 4, extraLabels: 1,
+    entering: { listed: one, unlisted: one }, leaving: { listed: one, unlisted: one } });
+  assert.deepEqual(full.addressChanges, { entering: 2, leaving: 2 });
+  const partial = (await check("partial", "complete")).inventoryReconciliation;
+  assert.deepEqual(partial.entering, { listed: { minimum: 0, maximum: 1 }, unlisted: { minimum: 0, maximum: 1 } });
+  assert.deepEqual(partial.leaving, { listed: { minimum: 1, maximum: 2 },
+    unlisted: { minimum: 1, maximum: 2 ** 32 - 6 } });
+  const unknown = (await check("partial", "partial")).inventoryReconciliation;
+  assert.deepEqual(unknown.entering, { listed: { minimum: 0, maximum: 2 },
+    unlisted: { minimum: 0, maximum: 2 ** 32 - 6 } });
+  assert.deepEqual(unknown.entering, unknown.leaving);
+});
+
+test("ambiguous events can close at most one identity gap each and never become observed links", async () => {
+  const check = reverse => run(auth, o => {
+    const e = o.logins.events[0], at = e.at;
+    o.profile.identities = ["A", "B", "C", "D", "E", "F"].map((id, row) => ({
+      ...o.profile.identities[0], id, lastLogin: row === 5 ? null : at,
+    }));
+    o.profile.coverage = o.logins.coverage = "partial";
+    o.logins.events = [
+      { ...e, identity: null }, { ...e, owner: null }, { ...e, owner: null },
+      { ...e, identity: "unlisted" }, { ...e, identity: null, at: at - 1 },
+      { ...e, identity: "D" }, { ...e, identity: "D", at: at + 10 },
+      { ...e, identity: "D", at: at + 10 }, { ...e, identity: "E", at: at + 10 },
+      { ...e, identity: "F", at: o.end },
+    ];
+    if (reverse) o.logins.events.reverse();
+  });
+  const expected = { unassessedRows: [5], missingLinkRows: [0, 1, 2, 4], supersededRows: [3, 4],
+    minimumAdditionalEvents: 2, profileVsLatestLink: "earlier", identitiesAtLatestLink: 2 };
+  for (const reverse of [true, false]) assert.deepEqual((await check(reverse)).linkGaps, expected);
+  const empty = await run(auth, o => { o.profile.identities = []; });
+  assert.deepEqual(empty.linkGaps, { unassessedRows: [], missingLinkRows: [], supersededRows: [],
+    minimumAdditionalEvents: 0, profileVsLatestLink: "no_link", identitiesAtLatestLink: 0 });
+});
+
+test("maximum inventory and login exports preserve typed answers within the observation budget", async () => {
+  const addresses = await run(network, o => {
+    o.inventory.addresses = Array.from({ length: 64 }, (_, i) => ({
+      label: String(i).padStart(32, "x"), ip: "192.0.2." + i,
+    }));
+    o.baseline = { ...o.proposal, cidrs: Array.from({ length: 256 }, (_, i) => "192.0.2." + i + "/32") };
+    o.proposal.cidrs = Array(256).fill("0.0.0.0/0");
+  });
+  assert.deepEqual(addresses.inventoryReconciliation.entering.unlisted,
+    { minimum: 2 ** 32 - 256, maximum: 2 ** 32 - 256 });
+  const logins = await run(auth, o => {
+    const e = o.logins.events[0];
+    o.profile.identities = Array.from({ length: 32 }, (_, i) => ({ ...o.profile.identities[0], id: "i" + i }));
+    o.logins.events = Array.from({ length: 128 }, (_, i) => ({ ...e, identity: "i" + i % 32, at: e.at + 6 }));
+  });
+  assert.equal(logins.linkGaps.minimumAdditionalEvents, 32);
+  assert.equal(logins.linkGaps.identitiesAtLatestLink, 32);
+  for (const result of [addresses, logins]) assert(Buffer.byteLength(JSON.stringify(result)) < 20_000);
+});

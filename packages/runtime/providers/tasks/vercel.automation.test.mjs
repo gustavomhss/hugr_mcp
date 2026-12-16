@@ -211,3 +211,51 @@ test("Unchanged approvals affect the private evidence digest and oversized diffe
   assert.ok(Buffer.byteLength(JSON.stringify(oversized)) > 20000);
   assert.throws(() => bindTask(id, entry, oversized), { code: "invalid_observation" });
 });
+
+test("Large local Vercel histories fit the original observation envelope with all decision fields", async () => {
+  const { collectTask, bindTask } = await import("./bind.mjs");
+  const label = (prefix, i) => (prefix + i).padEnd(32, "x");
+  const batch = fn => Array.from({ length: 24 }, (_, i) => fn(i));
+  async function bind(key, build) {
+    const id = "vercel/" + key;
+    const { entry, now, parse, o } = setup(key);
+    build(o, now);
+    const data = await collectTask({ id, entry, kind: entry.kind, connection: {}, options: parse(o) }, { now });
+    bindTask(id, entry, data);
+    return data.answer;
+  }
+  const edge = await bind("edge_config_investigation", o => {
+    const keys = prefix => batch(i => ({ key: label(prefix, i), fingerprint: String(i).padStart(64, "0") }));
+    o.baseline.rows = keys("before");
+    o.revised.rows = keys("after");
+    o.plan = { project: o.project, convention: "teamV1", before: "v1", after: "v2",
+      changes: batch(i => ({ key: label("plan", i), operation: "changed" })) };
+  });
+  assert.equal(edge.assessment.length, 72);
+  assert.equal(edge.contentBalance.candidates.length, 24);
+  const exceptions = await bind("firewall_bypass_audit", (o, now) => {
+    o.capture.exceptions = batch(i => ({ exception: label("item", i), reference: "unknown", revision: label("rev", i) }));
+    o.approvals = Array.from({ length: 128 }, (_, i) => ({ project: o.project, exception: label("item", i % 24),
+      owner: label("owner", i), revision: label("rev", i % 24), approvedAt: now - i, expiresAt: now + 1 }));
+  });
+  assert.equal(exceptions.approvalHistory.length, 24);
+  assert.equal(exceptions.review.length, 24);
+  const policy = await bind("firewall_incident_state", (o, now) => {
+    const controls = value => batch(i => ({ control: label("required", i), project: o.project, value }));
+    o.policies = batch(i => ({ revision: label("rev", i), project: o.project, start: now - 23 + i,
+      end: now - 22 + i, controls: controls(i % 2 === 0) }));
+    o.baseline.at = now - 23;
+    o.baseline.controls = o.revised.controls = batch(i => ({ control: label("other", i), project: o.project, value: true }));
+  });
+  assert.equal(policy.rows.length, 48);
+  assert.equal(policy.policyTimeline.minimumChanges, 24 * 23);
+  assert.equal(policy.policyTimeline.examples.length, 8);
+  const routes = await bind("route_exposure_audit", o => {
+    const rows = prefix => batch(i => ({ ...o.approved[0], route: label(prefix, i) }));
+    o.baseline.rows = rows("before");
+    o.revised.rows = rows("after");
+    o.approved = rows("approved");
+  });
+  assert.equal(routes.reportFit.records.length, 24);
+  assert.equal(routes.outsideManifest.length, 48);
+});

@@ -31,6 +31,10 @@ Hybrid. Supply the same incident and service selectors plus `account`. Read the 
 
 The `summary` compares policy and teams independently against the incident. `differentSeconds` and `unknownSeconds` cover opening through capture, using exclusive interval ends. Gaps, overlaps, conflicts and missing values contribute unknown time. `atCapture` uses only the state at capture. Current-only reads leave the entire elapsed interval unknown.
 
+How long did the service differ from the opening record in **either** field? In historical mode, `jointDrift.confirmed` counts that time once even if both fields differ. A mismatch in one field suffices when the other is unknown. Adjacent mismatches form one episode even if the reason changes. `longest` gives the earliest longest positive interval, or null when none was observed. `atCapture` describes only the final instant.
+
+Compare `includingUnknown` to see how gaps could connect episodes if every unresolved interval differed. Two ten-minute mismatches separated by a five-minute gap give a confirmed longest interval of ten minutes and a possible continuous span of 25 minutes. Both calculations depend on the supplied intervals. Omitted versions could change them. Current-only observations have no `jointDrift`. The field is also omitted when the extra detail would crowd out the original timeline.
+
 ## pagerduty/alert_grouping_diagnosis
 
 Hybrid. Set `account`, `service` alias, real `serviceId`, and `since <= start < end`. `GET /incidents` filters by service and incident creation from since through end (maximum 90 days, 26 incidents). `GET /incidents/{id}/alerts` supplies alert times and parent incident groups (100 alerts per incident, 48 in the comparison window). Both use `incidents.read`. Supply historical `versions` (up to 12), independent `reviews` (up to 64 by alert ID), `versionsComplete` and `reviewsComplete`.

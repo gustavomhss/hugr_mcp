@@ -26,3 +26,39 @@ it("rejects cross-attribution, conflicting starts and impossible clocks", () => 
   for (const startedAt of [99, 701]) expect(run([{ ...start, startedAt }]).attempts[0]?.status).toBe("invalid_time");
   expect(input.safeParse({ ...query, limitSeconds: 0 }).success).toBe(false);
 });
+
+it("bounds disputed and missing starts independently from measured queue effects and inclusive crossings", () => {
+  const commands = ["a", "b", "c", "d", "e", "f", "g"].map(attempt => ({ ...state, attempt }));
+  commands.push({ ...state, attempt: "h", createdAt: 640 });
+  const rows = [["a", 640], ["b", 640], ["c", 639], ["d", 600], ["d", 639], ["e", 639], ["e", 640],
+    ["f", 99], ["f", 600]].map(([attempt, startedAt]) => ({ ...start, attempt: String(attempt), startedAt: Number(startedAt) }));
+  const first = run(rows, "partial", commands);
+  expect(first.aboveLimit).toEqual(["c"]);
+  expect(first.limitSensitivity).toEqual({
+    runningConsidered: 7, ageAboveLimit: 6, queueExplains: 2, minimumAboveLimit: 2, maximumAboveLimit: 4,
+    unresolved: [
+      { row: 3, basis: "disputed_starts", minimumSeconds: 61, maximumSeconds: 100 },
+      { row: 4, basis: "disputed_starts", minimumSeconds: 60, maximumSeconds: 61 },
+      { row: 6, basis: "creation_to_capture", minimumSeconds: 0, maximumSeconds: 600 },
+      { row: 7, basis: "creation_to_capture", minimumSeconds: 0, maximumSeconds: 60 },
+    ],
+    excludedConflictsOrClocks: [5], nextTimedExcessInSeconds: 1, nextTimedRows: [0, 1],
+  });
+  expect(run([...rows.reverse(), rows[0]!], "partial", commands.reverse())).toEqual(first);
+});
+
+it("excludes mismatched commands and inconsistent states, and never models a starts-only snapshot", () => {
+  expect(run([{ ...start, command: "other" }]).limitSensitivity?.excludedConflictsOrClocks).toEqual([0]);
+  expect(run([start], "complete", [state, { ...state, state: "queued" }]).limitSensitivity?.runningConsidered).toBe(0);
+  expect(analyze({ sandbox: "box" }, { mode: "starts_only", sandbox: "box", capturedAt: 700,
+    starts: [{ attempt: "a", startedAt: 200, exitRecorded: false }] }).limitSensitivity).toBeUndefined();
+});
+
+it("fits 32 unresolved attempts and 48 unmatched starts", () => {
+  const commands = Array.from({ length: 32 }, (_, i) => ({ ...state, attempt: String(i).padStart(32, "a"), command: "c".repeat(32) }));
+  const rows = Array.from({ length: 48 }, (_, i) => ({ ...start, attempt: String(i).padStart(32, "b") }));
+  const result = run(rows, "complete", commands);
+  expect(result.limitSensitivity?.maximumAboveLimit).toBe(32);
+  expect(result.unmatchedStarts).toHaveLength(48);
+  expect(Buffer.byteLength(JSON.stringify(result))).toBeLessThan(20_000);
+});

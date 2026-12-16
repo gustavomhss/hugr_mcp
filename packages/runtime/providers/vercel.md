@@ -45,11 +45,23 @@ Read `GET /v1/drains/{drainId}?includeDeliveryStats=true` (getDrain) for a singl
 
 Read `GET /v2/sandboxes/sessions/{sessionId}/cmd/{id}` (getSessionCommand) for 1–32 selected attempts. Configure sandbox alias, session ID, capture time, command and attempt aliases, queue creation time and independently observed state at capture. Vercel supplies execution start. A null exit code may persist after completion. Supply unknown when running status is uncertain. Only commands already started at capture are supported. No command execution, argument export, logs or waiting.
 
+### Could waiting time or disputed starts change the count above the limit?
+
+For supervised attempts, `limitSensitivity.ageAboveLimit` measures age from creation across `runningConsidered`. `queueExplains` counts timed attempts over budget by age but within budget by execution. Among measured attempts still within budget, `nextTimedExcessInSeconds` and `nextTimedRows` give the earliest crossing and all ties assuming continuous execution. At exactly 60 seconds on a 60-second budget, one more whole second crosses the limit. Row numbers index `attempts` from zero.
+
+`minimumAboveLimit` and `maximumAboveLimit` include conditional scenarios for `unresolved` rows. A missing start could be anywhere from creation through capture. For disputed starts, assume one of the supplied valid times for that same running attempt is correct. Check `excludedConflictsOrClocks` for incompatible records outside these bounds. Only measured excesses appear in `aboveLimit`. Partial sources can omit attempts and a starts-only snapshot has no such analysis.
+
 ## vercel/sso_lockout_diagnosis – partial
 
 Read `GET /v3/events` (listUserEvents) filtered to one team, user principal, `sso-login` and one second. Supply anonymous team/user aliases, user ID, exact recorded event second, inclusive history interval, up to 32 independent effective membership changes and coverage. Only visible, non-delegated login events count. Outcome defaults to unknown. An empty response cannot exclude an attempt. The collector rejects a full 20-event page and unexpected pagination. Event generation time is the reference second. Provider retention and logging can omit failed attempts.
 
 Optional `idpResults` accepts up to 32 independent identity-provider records such as `{"teamId":"team_demo","userId":"uid_example","eventId":"evt_demo","at":1699999700,"outcome":"failure"}`. Use only a verified cross-reference to the Vercel event ID, its exact second and the selected team and principal. One matching record supplies `success` or `failure` for a unique event. Duplicate or unmatched results leave the event outcome unknown. The result does not determine membership and is never accumulated across history windows.
+
+### Did membership records support continuous confirmation after the attempt?
+
+For a uniquely recorded attempt, `historyCoverage` splits elapsed time until the window end into confirmed, unconfirmed, absent and unknown seconds. `firstSupportedConfirmationInSeconds` is zero for confirmation at the attempt. `endingConfirmedSeconds` measures the uninterrupted confirmed interval at the end. It is zero for a first confirmation exactly at the endpoint and null without confirmation there.
+
+A repeated confirmation preserves continuity. A conflicting ID, a same-second disagreement or an explicit unknown breaks it. Each break from confirmed to any other state counts in `interruptedConfirmations`, even when the new state is uncertain. A later clear record can start a fresh interval. Partial change history leaves all elapsed time unknown even when `firstLaterConfirmation` reports an observed row. These durations concern membership records only and cannot explain the outcome of an attempt.
 
 ## Optional host lookups
 

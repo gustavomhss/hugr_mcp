@@ -26,11 +26,27 @@ The separate `uncorroborated` list identifies pairs that lose every path when th
 
 `pd_team_field_backlog` (hybrid) takes classified `services` and a versioned `policy` of required field IDs per class. Maximum 12 services, 12 rules and 24 applicable pairs. For each applicable service, `/services/{id}` supplies current team ownership and `/services/{id}/custom_fields/values` supplies presence. Null, blank or empty values are missing. Zero and false count as present. Omitted observations remain unknown. Team lists reference zero-based backlog positions. A null group covers unresolved ownership and empty team lists, distinguished in the backlog. Presence does not validate field correctness.
 
+What is the smallest set of listed teams that covers the known backlog? `reviewCover.missing` covers confirmed missing fields. `includingUnknown` also covers presence checks. Each `teamIndexes` list gives one minimum solution using zero-based `byTeam` positions. `requiredInEveryMinimum` identifies the teams common to all minimum solutions. For example, if teams A and B share one service and only B covers a second, B alone covers both. Multiple fields on one service use the same team choices.
+
+`unassignedItems` points into `backlog` for work without any listed team. Classify services in `needsClassification` separately. The calculation assumes any listed team can review a service and ignores workload and permissions. It assigns no work.
+
 ## Local records
 
 - `pd_shift_ack_deadlines` pairs up to 48 events in a shift `log` by transfer ID. Requests must fall within the shift, excluding its end. Acknowledgments may arrive later. A request exactly at its deadline remains pending. `openRequests` lists pending and overdue transfers only. Valid acknowledgments include `responseSeconds` from request to acknowledgment and `lateSeconds` beyond the deadline. Both are null for unpaired or reversed events. Age still runs to the cutoff. Partial coverage leaves unacknowledged requests unknown.
 - `pd_incident_pair_review_queue` requires a `queue` of up to 40 nominations and 60 decisions. Reversed pairs share the earliest nomination across groups. Earlier decisions cannot close a new review. Conflicting judgments or partial history keep the pair in the queue.
 - `pd_rehearsal_regressions` aligns `before` and `after` by workflow and step ID (32 steps per report, five typed parameters each). Only a pass followed by failure under the same criterion, version and complete parameter set counts. Changed thresholds, unknown outcomes and unpaired steps remain separate.
+
+### Did multiple handoffs run late together?
+
+`overdueWindows.confirmed` counts elapsed `seconds` with at least one late handoff and `simultaneousSeconds` with at least two. Each interval starts at the request deadline and ends at a valid acknowledgment or the cutoff for a confirmed open request. Touching intervals contribute no overlap. `peak` gives the earliest interval with the greatest simultaneous count and zero-based indexes into `transfers`. A null peak means no positive delay in that scenario.
+
+`includingUnknown` assumes every recorded request lacking a receipt in a partial log remained open through the cutoff. Neither scenario accounts for absent requests. `excluded` identifies reversed or unpaired acknowledgments. Durations measure the recorded handoff process only.
+
+### Which disagreements still need evidence?
+
+`conflictReview` orders open conflicts by the first observed disagreement among surviving votes. `pendingIndex` points to the zero-based pending pair. `since` can be much later than the nomination date if a past conflict was resolved and then reopened. Compare `lastVoteAt` with the proposed resolution time. A resolution must be strictly later and free of simultaneous votes. `activeIds` includes repeated named votes and surviving resolutions. Any `anonymous` votes or partial history leave `canReferenceAll` false. This reports reference availability only. The queue never decides which judgment is correct.
+
+Older saved reports can lack these additional analyses. Very long team and vote identifiers can also leave too little space for `reviewCover` or `conflictReview`. In that case the original tables take precedence. An absent field leaves the analysis unavailable.
 
 ## Optional preparation from scoped observations
 
@@ -59,6 +75,10 @@ For `pd_incident_action_records`, a service ledger can replace per-invocation as
 Intervals include `from` and exclude `until`. Windows for the same action cannot overlap. Missing creation timestamps and gaps leave invocations unbound. This requires authoritative version-at-creation semantics. Use the exact invocation ID mode for pinned versions, exceptions or uncertain cutovers.
 
 Both action modes report `queueSeconds` from queued to running and `executionSeconds` from running to completed, aborted or error. The collector uses whole elapsed seconds from unique, ordered transitions matching the final state. Missing or conflicting timings leave both values null with `timingStatus` explaining why. Recorded durations cannot establish incident impact.
+
+Did a completed invocation start after an earlier error or abort? In `followUp`, use zero-based `actionIndex` and `recordIndex` to locate each bound error or abort in `actions` and its `records`. `later` indexes completed records of that same version created strictly after the unsuccessful invocation ended. A completion already underway at the time of the error does not qualify. The comparison uses millisecond timestamps even though `createdAt` displays whole seconds.
+
+`uncertainOrder` identifies ties, conflicting timings or missing comparison timestamps. Unrelated missing transitions such as queue entry do not prevent comparison. `verifyVersion` indexes completed `unbound` rows of the same action whose timing does not rule them out. Empty lists describe the returned sample only. The records cannot establish a retry relationship or an incident recovery.
 
 ### Service classification
 

@@ -52,7 +52,8 @@ export const tasks = {
       CreationTime:"2023-11-10T00:00:00.000+0000",LastModifiedTime:"2023-11-11T00:00:00.000+0000",
       AuthType:"NONE",FunctionArn:"arn:aws:lambda:us-east-1:123456789012:function:"+FunctionName,
     })),
-    expected:{"rows.0.state":"url_only","rows.0.urlAllows":["onlyUrl"],"rows.1.state":"absent"},
+    expected:{"rows.0.state":"url_only","rows.0.urlAllows":["onlyUrl"],"rows.1.state":"absent",
+      "captureWindow.ageRemainingSeconds":240,"captureWindow.refresh":[]},
   },
   "aws-rds/db_event_log":{
     now,query:{},options:{id:"orders",name:db,end:now,seconds:3600,records:{
@@ -68,7 +69,8 @@ export const tasks = {
       })),
     })),
     expected:{basis:"distinct_keys",pages:2,duplicates:1,before:10,after:14,delta:4,
-      "categories.0.category":"maintenance","categories.0.delta":6,"categories.1.delta":-2},
+      "categories.0.category":"maintenance","categories.0.delta":6,"categories.1.delta":-2,
+      "movement.deliveries.repeatsAfter":1,"movement.attribution.firstRequired":["maintenance"]},
   },
   "aws-security-ext/detective_finding_groups":{
     now,query:{},options:{
@@ -77,7 +79,8 @@ export const tasks = {
     },
     question:"Is the shared finding reference between investigations A and B new?",
     requires:"Supply two authorized exports with the same alias map and separate case and reference coverage.",
-    expected:{"shared.0.reference.type":"finding","shared.0.state":"first_seen_history_uncertain",priorPartial:["B"]},
+    expected:{"shared.0.reference.type":"finding","shared.0.state":"first_seen_history_uncertain",priorPartial:["B"],
+      "pairReview.observed.minimumFiles":1,"pairReview.observed.choices":2},
   },
   "aws-security-ext/macie_finding_summary":{
     now,query:{},options:{complete:true,minimum:"High",
@@ -104,13 +107,14 @@ export const tasks = {
         CreatedAt:new Date((now-7200)*1000).toISOString(),
         Severity:Id === selected[0].findingId ? 7 : 8,UpdatedAt:new Date((now-30)*1000).toISOString()})),
     })),
-    expected:{"rows.0.state":"crossed_up","rows.1.state":"still_above","rows.1.updatedSinceReview":true},
+    expected:{"rows.0.state":"crossed_up","rows.1.state":"still_above","rows.1.updatedSinceReview":true,
+      "reviewWorkload.net.minimum":1,"reviewWorkload.net.maximum":1},
   },
   "aws-security/vulnerability_triage":{
     now,query:{},options:{filters,alerts:{...base,rows:[{id:"A",...ticket},{id:"B",...ticket}]},
       roster:{...base,rows:[{id:"A",owner:"teamA",dueAt:now-86400}]}},
     question:"Which existing review tickets are overdue and which need assignment?",
     requires:"Import existing normalized alert and assignment exports with stable aliases, explicit filters, due dates and coverage.",
-    expected:{"rows.0.state":"overdue","rows.0.owner":"teamA","rows.1.state":"unassigned"},
+    expected:{"rows.0.state":"overdue","rows.0.owner":"teamA","rows.1.state":"unassigned",assignmentHistory:null},
   },
 };

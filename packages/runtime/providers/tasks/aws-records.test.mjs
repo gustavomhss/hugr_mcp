@@ -397,3 +397,173 @@ test("Inspector checks assignment and deadline against opening independently",as
   assert.deepEqual([valid.state,valid.owner,valid.assignmentAt,valid.dueAt],
     ["overdue","teamA",openedAt,openedAt]);
 });
+
+test("Lambda finds the earliest common whole-second export and retains clock and coverage gaps",async()=>{
+  const at = tasks[urls].options.policies.at;
+  const compare = offset => run(urls,o=>{
+    o.maxPolicyAgeSeconds = 60;
+    o.policies.functions[1].complete = false;
+    o.policies.functions.reverse();
+  },(r,{FunctionName})=>{
+    if (FunctionName === "sample-b") delete r.LastModifiedTime;
+    else r.LastModifiedTime = new Date(at*1000+offset).toISOString();
+  });
+  assert.deepEqual((await compare(1)).captureWindow,{
+    earliestKnownAt:at+1,limitingConfigurations:["A"],ageRemainingSeconds:0,refresh:["A"],
+    incomplete:["B"],unknownTime:["B"],afterObservation:[],tiedAtCapture:[],
+  });
+  const tie = (await compare(0)).captureWindow;
+  assert.deepEqual(tie.tiedAtCapture,["A"]);
+  assert.deepEqual(tie.refresh,[]);
+  const future = (await compare(60001)).captureWindow;
+  assert.equal(future.earliestKnownAt,null);
+  assert.deepEqual(future.afterObservation,["A"]);
+});
+
+test("repeated RDS deliveries can reverse the trend and complete frequency agreement still needs coverage",async()=>{
+  const repeated = complete => run(volume,o=>{
+    o.records.complete = complete;
+    o.records.events.push(...Array(6).fill(o.records.events[0]));
+  });
+  assert.deepEqual((await repeated(true)).movement,{
+    deliveries:{repeatsBefore:6,repeatsAfter:1,directionChanged:true,excessApiRows:0,excessExportKeys:0},
+    attribution:{gains:6,losses:2,offset:2,minimumCategories:1,firstContributors:["maintenance"],
+      requiredCount:1,firstRequired:["maintenance"]},
+  });
+  const partial = (await repeated(false)).movement;
+  assert.equal(partial.attribution,null);
+  assert.equal(partial.deliveries.directionChanged,null);
+});
+
+test("RDS finds the minimum contributors for a decrease and separates interchangeable ties",async()=>{
+  const compare = n => run(volume,o=>{ delete o.records; },(r,input)=>{
+    const categories = input.Marker ? Array(n).fill("up") : ["a","b","c","c","a","b","a","a"];
+    r.Events = categories.map(category => ({...r.Events[0],EventCategories:[category]}));
+  });
+  const down = await compare(2);
+  assert.equal(down.movement.deliveries,null);
+  assert.deepEqual(down.movement.attribution,{gains:2,losses:8,offset:2,minimumCategories:2,
+    firstContributors:["a","b"],requiredCount:1,firstRequired:["a"]});
+  assert.deepEqual((await compare(8)).movement.attribution,{gains:8,losses:8,offset:8,
+    minimumCategories:0,firstContributors:[],requiredCount:0,firstRequired:[]});
+});
+
+test("Detective covers each observed pair once, then allows unseen edges only for partial lists",async()=>{
+  const compare = reverse => run(cases,o=>{
+    const x = {id:"x",type:"finding"}, y = {id:"y",type:"group"};
+    o.after.cases = [
+      {id:"A",complete:true,refs:[x,y]},
+      {id:"B",complete:true,refs:[x]},
+      {id:"C",complete:true,refs:[y]},
+      {id:"D",complete:false,refs:[]},
+      {id:"E",complete:true,refs:[]},
+    ];
+    if (reverse) o.after.cases.reverse();
+  });
+  const result = (await compare(false)).pairReview;
+  assert.deepEqual(result.observed,{pairs:2,minimumFiles:1,choices:1,example:["A"],required:["A"]});
+  assert.deepEqual(result.includingPossible,{pairs:5,minimumFiles:2,choices:1,example:["A","D"],required:["A","D"]});
+  assert.deepEqual((await compare(true)).pairReview,result);
+  const uncertain = await run(cases,o=>{
+    o.after.complete = false;
+    o.after.cases.forEach(c=>Object.assign(c,{complete:false,refs:[]}));
+  });
+  assert.equal(uncertain.pairReview.observed.minimumFiles,0);
+  assert.deepEqual(uncertain.pairReview.includingPossible,
+    {pairs:1,minimumFiles:1,choices:2,example:["A"],required:[]});
+});
+
+test("GuardDuty flat review size can require turnover, but one unresolved ID cannot replace itself",async()=>{
+  const flat = await run(guard,null,r=>{
+    r.Findings[1].Severity = 6;
+    r.Findings[1].UpdatedAt = new Date(tasks[guard].options.previous.at*1000).toISOString();
+  });
+  const one = {minimum:1,maximum:1}, zero = {minimum:0,maximum:0};
+  assert.deepEqual(flat.reviewWorkload,{entering:one,leaving:one,net:zero,replacementsIfFlat:one,
+    uncertainMembership:[],unorderedMoves:["B"]});
+  const uncertain = await run(guard,o=>{
+    o.selected.pop();
+    o.previous.findings = [];
+    o.previous.complete = false;
+  },r=>{r.Findings = [];});
+  assert.deepEqual(uncertain.reviewWorkload,{entering:{minimum:0,maximum:1},leaving:{minimum:0,maximum:1},
+    net:{minimum:-1,maximum:1},replacementsIfFlat:zero,uncertainMembership:["A"],unorderedMoves:[]});
+  const inclusive = await run(guard,o=>{
+    o.cutoff = 0;
+    o.previous.findings[0].severity = null;
+    o.previous.findings.pop();
+  });
+  assert.deepEqual(inclusive.reviewWorkload.net,one);
+  assert.equal(inclusive.reviewWorkload.replacementsIfFlat,null);
+});
+
+test("Inspector orders changes since opening, distinguishes ownership gaps and compares only adjacent valid deadlines",async()=>{
+  const at = tasks[tickets].options.roster.at-100;
+  const compare = reverse => run(tickets,o=>{
+    o.alerts.rows[0].openedAt = at;
+    o.alerts.rows[1].status = "CLOSED";
+    delete o.roster.rows;
+    o.roster.complete = false;
+    o.roster.changes = [
+      [-2,"X",1],[0,"A",10],[10,"B",15],[16,"B",30],[20,null,null],
+      [35,"A",40],[50,"A",200],
+    ].map(([t,owner,due]) => ({at:at+t,id:"A",owner,dueAt:due === null ? null : at+due}));
+    if (reverse) o.roster.changes.reverse();
+  });
+  const result = await compare(false);
+  assert.equal(result.rows[0].state,"scheduled");
+  assert.deepEqual(result.assignmentHistory,[{id:"A",snapshots:6,preOpening:1,ownerChanges:1,
+    reassignmentsAfterGap:1,extensions:3,extensionsPastDue:2,
+    lastPastDueExtension:{previousDueAt:at+40,changedAt:at+50,revisedDueAt:at+200}}]);
+  assert.deepEqual((await compare(true)).assignmentHistory,result.assignmentHistory);
+  assert.equal((await run(tickets)).assignmentHistory,null);
+});
+
+test("large AWS record reports fit the observation envelope and legacy answers remain valid",async()=>{
+  const alias = i => "A"+String(i).padStart(23,"0");
+  const entries = (n,make) => Array.from({length:n},(_,i) => make(i));
+  const check = (id,answer,field) => {
+    const {name:tool,kind} = collectors[id];
+    const envelope = {protocol:"hugr/observation/1",tool,
+      findings:{kind,answer,query:{},sourceSha256:"a".repeat(64)}};
+    const bytes = Buffer.byteLength(JSON.stringify(envelope));
+    assert.ok(bytes <= 20000,tool+" "+bytes);
+    assert.ok(Object.hasOwn(answer,field));
+    const legacy = {...answer};
+    delete legacy[field];
+    assert.deepEqual(collectors[id].answer.parse(legacy),legacy);
+  };
+  check(urls,await run(urls,o=>{
+    o.functions = entries(8,alias);
+    o.policies.functions = o.functions.map(id=>({id,name:id,complete:false,
+      statements:entries(16,i=>({id:alias(i),action:"both",effect:"Allow",applicability:"broad"}))}));
+  }),"captureWindow");
+  const db = await run(volume,o=>{
+    o.records.events = entries(500,i=>({id:alias(i),atMs:o.records.start*1000+i,
+      category:"x".repeat(46)+String(i%50).padStart(2,"0")}));
+  });
+  assert.equal(db.differences.length,80);
+  assert.equal(db.differenceCount,524);
+  assert.deepEqual(db.movement.deliveries,{repeatsBefore:0,repeatsAfter:0,directionChanged:null,
+    excessApiRows:24,excessExportKeys:500});
+  check(volume,db,"movement");
+  check(cases,await run(cases,o=>{
+    for (const [i,review] of [o.before,o.after].entries()) {
+      review.cases = entries(5,j=>({id:alias(j),complete:false,
+        refs:entries(6,k=>({id:alias(k+i*6),type:"finding"}))}));
+    }
+  }),"pairReview");
+  const uncertain = await run(guard,o=>{
+    o.selected = entries(24,i=>({id:alias(i),findingId:alias(i)}));
+    o.previous.complete = false;
+    o.previous.findings = [];
+  },r=>{ r.Findings = []; });
+  assert.deepEqual(uncertain.reviewWorkload.replacementsIfFlat,{minimum:0,maximum:12});
+  check(guard,uncertain,"reviewWorkload");
+  check(tickets,await run(tickets,o=>{
+    const {at} = o.roster;
+    o.alerts.rows = entries(24,i=>({...o.alerts.rows[0],id:alias(i),openedAt:at-1000}));
+    delete o.roster.rows;
+    o.roster.changes = entries(500,i=>({at:at-500+i,id:alias(i%48),owner:alias(i),dueAt:at-499+i}));
+  }),"assignmentHistory");
+});

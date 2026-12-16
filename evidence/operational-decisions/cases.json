@@ -482,6 +482,7 @@
     "name": "cloudflare_actor_history",
     "query": {"account": "acct", "start": 28800, "end": 43200},
     "expected": {
+      "gapReview": {"episodes": [{"group": 0, "start": 36000, "end": 43200, "eventCount": 1}], "episodesWithoutDisputedLinks": 1},
       "gapGroups": [{"actor": "T", "kind": "token", "gaps": [{"event": "E2", "previousLink": "L", "secondsSinceEnd": 3600}]}],
       "scopeMatches": true,
       "auditComplete": true,
@@ -673,6 +674,7 @@
     "name": "pagerduty_policy_history",
     "query": {"incidentId": "I"},
     "expected": {
+      "jointDrift": {"confirmed": {"seconds": 3600, "longest": {"start": 36000, "end": 39600}}, "includingUnknown": {"seconds": 3600, "longest": {"start": 36000, "end": 39600}}, "atCapture": "different"},
       "summary": {"policy": {"differentSeconds": 3600, "unknownSeconds": 0, "atCapture": "different"}, "teams": {"differentSeconds": 0, "unknownSeconds": 0, "atCapture": "match"}},
       "coverage": "complete",
       "opening": {
@@ -1248,6 +1250,17 @@
       "capturedAt": 700,
       "aboveLimit": [],
       "unmatchedStarts": [],
+      "limitSensitivity": {
+        "runningConsidered": 1,
+        "ageAboveLimit": 1,
+        "queueExplains": 1,
+        "minimumAboveLimit": 0,
+        "maximumAboveLimit": 0,
+        "unresolved": [],
+        "excludedConflictsOrClocks": [],
+        "nextTimedExcessInSeconds": 31,
+        "nextTimedRows": [0]
+      },
       "attempts": [
         {
           "attempt": "a",
@@ -1274,6 +1287,16 @@
       "effectiveAt": null,
       "firstLaterConfirmation": 36300,
       "timeline": [{"id": "m", "at": 36300, "state": "confirmed"}],
+      "historyCoverage": {
+        "elapsedSeconds": 1000,
+        "confirmedSeconds": 700,
+        "unconfirmedSeconds": 0,
+        "absentSeconds": 0,
+        "unknownSeconds": 300,
+        "firstSupportedConfirmationInSeconds": 300,
+        "interruptedConfirmations": 0,
+        "endingConfirmedSeconds": 700
+      },
       "conflictingChanges": []
     }
   }

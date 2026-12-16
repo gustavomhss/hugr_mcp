@@ -98,7 +98,7 @@ export const tasks = {
         ],
       },
     },
-    expected: { "transfers.0.transfer": "handoff1", "transfers.0.state": "overdue", "transfers.1.state": "pending" },
+    expected: { "overdueWindows.confirmed.seconds": 300, "transfers.0.transfer": "handoff1", "transfers.0.state": "overdue", "transfers.1.state": "pending" },
   },
   "pagerduty/incident_automation_triage": {
     ...base,
@@ -118,6 +118,7 @@ export const tasks = {
       },
     },
     expected: {
+      followUp: [],
       "actions.0.evidence": "association_only",
       "actions.1.version": "v3",
       "actions.1.records.0.state": "completed",
@@ -144,6 +145,7 @@ export const tasks = {
       },
     },
     expected: {
+      "conflictReview.0.anonymous": 2,
       "pending.0.groups": ["g1", "g2"],
       "pending.0.ageSeconds": 3600,
       "pending.0.reason": "conflict",
@@ -166,6 +168,7 @@ export const tasks = {
       policy: { version: "v2", rules: [{ rule: "r1", class: "critical", field: "ONCALL" }] },
     },
     expected: {
+      "reviewCover.includingUnknown.teamIndexes": [0],
       "backlog.0.service": "A",
       "backlog.0.state": "missing",
       "backlog.1.state": "unknown",

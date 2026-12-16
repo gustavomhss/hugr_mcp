@@ -43,6 +43,36 @@ Both migration and placement plans carry `accountId`, `region`, `revision`, `eff
 
 **aws_iam_compare_action_clauses** uses [iam:GetPolicyVersion](https://docs.aws.amazon.com/cli/latest/reference/iam/get-policy-version.html) twice on one account-owned managed policy. Supply up to 24 approved catalog actions. Results compare case-insensitive [Action patterns](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_action.html) by Allow and Deny independently, including wildcards. Statement numbers start at one. NotAction and unsupported patterns are skipped. Ignored context flags conditions, principals and NotResource. Resources are never evaluated. Changes refer only to supported clauses and cannot establish effective authorization.
 
+## How much does a single record change the answer?
+
+These optional sections appear under `findings.answer`. Older recordings can omit them. They use the same source rows and permissions as the comparisons above.
+
+### Which errors recur even if one log stream is missing?
+
+For **aws_cloudwatch_select_recurring_errors**, `recurrenceSpread` lists snapshot-local group numbers. Two selected events at the same millisecond go in `simultaneousOnly` if no other time appears. Groups with distinct timestamps go in `later`. Among these, `crossStream` requires multiple streams and `survivesAnyOneStreamLoss` requires two distinct timestamps to remain after dropping any single stream.
+
+Suppose group A repeats only on the west stream and B repeats only on the east stream. Neither is individually robust. Yet `minimumLaterAfterOneStreamLoss` is one, since dropping one stream cannot erase both repeats. The calculation uses only retained, deduplicated selected events. A partial page budget or pending records can hide later events. The same-time classification can change with more evidence. No stream identifier is returned.
+
+### Could a different period reading flip the latency decision?
+
+For **aws_cloudwatch_window_latency**, `meanSensitivity.omitOne` shows the low and high weighted means after removing exactly one admitted period. The example's 19 ms becomes either 10 or 100 ms. With fewer than two admitted periods the result is null. `omittedRows` includes all tied one-based source rows in time order. The sample count describes the first tied omission.
+
+`chooseOne` separately asks what would happen if exactly one eligible reading were correct for each duplicated period. It keeps every unique period. Each endpoint gives one set of source `rows` in time order. A 20 ms reading with 100 samples can pull a 100 ms baseline lower than a 10 ms reading with one sample. The bounds optimize the weighted mean across the whole window. With a configured limit, `aboveLimit` compares the decimal inputs before rounding. This scenario is null without duplicate periods. `absentPeriods` counts periods without any eligible reading. Neither scenario fills those gaps or changes `weightedMs`.
+
+### Could mixed-up allocation labels alone explain the migration report?
+
+For **aws_ec2_migration_bindings**, `targetCoverage.sameAllocation` counts planned targets with at least one matching candidate for their own allocation. The remaining comparisons allow records to be paired with different planned slots. Each source allocation and each slot can count once, even if several slots share an interface. Required private addresses must agree too.
+
+`uniqueOnly` gives the maximum covered slots using allocations with one observed row. `choosingDuplicates` also permits one candidate from each duplicated allocation. `includingUnknowns` additionally allows absent records or unavailable fields to agree wherever known fields permit. `minimumUnaccounted` counts slots left over even then. Two crossed records can cover both slots despite two binding differences. Full coverage does not prove a labeling error or verify any binding.
+
+### Could every deployment rule hold simultaneously?
+
+For **aws_ec2_deployment_constraints**, `planConflicts.minimalConflicts` lists each smallest-by-inclusion contradiction among named rules. For example, A and B must share a subnet, B and C must share a subnet, and A and C must differ. Even a complete inventory cannot satisfy all three. `minimumRulesToReconcile` is the fewest rules that collectively touch all contradictions. `minimumSets` lists every equally small review set. Both lists are empty for a consistent plan. Each field is tested separately under equality and inequality alone. Physical placement feasibility and the observed pair results are separate questions.
+
+### How many distinct records appear in the case files?
+
+For **aws_ec2_review_ingress_cases**, `reviewWorkload` counts references to records by group and original ordinal. Subtract `repeatReferences` from `references` to get `distinctRecords`. A record cited once counts under `single`. For shared records, `agree` requires every case to have the same known comparison label. `mixed` requires two different known labels, even when other labels are missing. Otherwise missing labels count under `incomplete`. Different approvals can explain different labels. Counts cover only the reported references and imply nothing about access. Near the response size limit the summary is omitted to preserve the original records.
+
 ## Reusing approved inputs
 
 These alternatives use the same provider reads, permissions and result contracts as the examples. Replace only the indicated options. The timestamps below refer to the simulated clock at 1700000000.

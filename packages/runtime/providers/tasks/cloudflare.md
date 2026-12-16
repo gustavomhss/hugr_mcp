@@ -59,6 +59,15 @@ Each selection needs only the relevant read permissions. The four tasks accept a
   at least that many seconds leaves every rule pending, including explicit links and complete omissions.
   Future captures are rejected. Entry checks remain independent. Replay preserves the collection-time
   review. The review cannot establish detection effectiveness.
+  In `cf_profile_requirement_review`, can a fresh reference export alone settle all pending rows?
+  `evidenceGaps` separates entry tokens needing an enabled field (`enabledOnly`), validation evidence
+  (`validationOnly`) or `both`. Rule tokens need a fresh record (`refresh`), a value for an explicit
+  unknown (`unavailable`) or a missing row in a partial export (`omitted`). Expiry takes precedence.
+  `decision` tests all approved requirements together. Any deviation settles that question even if
+  other rows are pending. `checksToSettleAll` counts individual facts needed to decide every pending
+  row, assuming conclusive evidence becomes available. Check enabled first for each `both` entry.
+  If false it needs one fact, otherwise two. Each pending rule needs one reference fact. These are
+  counts of facts, independent of how many exports supply them.
 - **emergency_network_triage** uses Magic WAN Read or Magic Transit Read for
   [routes](https://developers.cloudflare.com/api/magic-transit/routes/methods/list/),
   [GRE](https://developers.cloudflare.com/api/magic-transit/gre-tunnels/methods/list/) and
@@ -96,6 +105,13 @@ The backticked fields below can be imported via the host evidence file.
   incomplete issue coverage or unknown linked states yield `uncertain`. Only `resolved_only`
   and `no_issue` qualify for `withoutOpenIssue`. A partial indicator list limits the scope to
   supplied indicators.
+  In `cf_campaign_issue_queue`, how many case files must a reviewer read to see every indicator
+  already linked to an open case? `openCover.minimumIssues` gives the exact minimum for the supplied
+  links. `example` gives one such set. `requiredInEveryMinimum` identifies cases shared by every
+  minimum set and `alternatives` indicates a tie. If A covers indicators 1 and 2, B covers 2 and 3
+  and C covers 1 and 3, any two suffice and none is individually required. `coveredIndicators`
+  counts distinct selected IDs with open links. Incomplete exports can change the minimum in
+  either direction. This calculation never settles an issue or removes it from the queue.
 - **incident_triage** uses `observations` (64 coverage intervals and 64 interruption intervals from one monitor).
   The calculation intersects interval unions within the specified window. With no coverage the percentage
   is null. `windowBounds` gives minimum and maximum interrupted minutes and percentages of the
@@ -114,12 +130,27 @@ The backticked fields below can be imported via the host evidence file.
   Opposing fresh `clean` and `malicious` verdicts at the latest timestamp yield status
   `conflict`. Other inconclusive reviews yield `inconclusive`. Either counts once per address
   in `pending`. No message content or URL is used.
+  In `cf_message_review_queue`, which addresses account for at least half the pending findings?
+  `workload.halfBatch` gives a smallest set, taking the largest groups first and breaking ties
+  by alias. Compare `coveredFindings` with `pendingFindings`. Three findings for one address
+  count as one address review. `nextExpiry` gives the seconds until the first current group
+  expires, all addresses tied there and the pending finding count afterward, assuming no new
+  records. It is null when none are current. Partial history cannot establish a current group.
+  These figures describe review effort for supplied findings only.
 - **waf_rule_investigation** uses `approved` and `current` (48 each) for the same zone and selected package.
   This preserves historical evidence for the [deprecated legacy WAF group API](https://developers.cloudflare.com/api/firewall/waf/packages/groups/methods/list/).
   Its group modes are `on` and `off`. The additional `default_off` label is local review metadata.
   A group missing from a partial capture yields `pending_current` or `pending_approved` to
   identify the capture to complete. With complete coverage on the missing side, `approved_only`
   or `current_only` confirms absence in that capture. No removal or enforcement is inferred.
+  In `cf_package_mode_changes`, could unchanged totals conceal a change of labels?
+  `retainedMix` compares only group identities present on both sides. `byIdentity` bounds how
+  many changed. `byTotalsAlone` bounds how many changes the label counts alone force, allowing
+  arbitrary pairing. Both ranges span all ways to fill unknown modes. `minimumHiddenChanges`
+  is the smallest difference between those measures for the same completion. For example,
+  three groups cycling through three different labels leave the totals unchanged and hide
+  three changes even if other retained groups have unknown labels. The bounds exclude groups
+  missing from either capture.
 - **weekly_threat_landscape** uses `previous` and `current` for equal, non-overlapping windows.
   Bind one series alias to an identical dimension, filter, source and unit across both periods.
   Independently supply counts where available. Percentage comparisons allow half a millionth of a
@@ -127,6 +158,15 @@ The backticked fields below can be imported via the host evidence file.
   on each applicable period. The collector checks the exact ratio at 0–9 decimal places using
   `half_up`, `half_even` or `truncate`. This also works with partitions and checkpoints.
   Missing or inconsistent counts suppress the volume delta.
+  In `cf_category_share_and_volume`, would the old mix at the new total explain the change?
+  `volumeBridge.atPreviousShare` gives the implied category count. `totalEffect` measures its
+  difference from the old count and `mixEffect` measures the new count minus the implied count.
+  Each reports the floor and ceiling in occurrences. Pair one effect's floor with the other's
+  ceiling to recover the signed change. Going from 100 of 1,000 to 80 of 400 gives 40 at the
+  old mix, a total effect of −60 and a mix effect of +40. `exactShare` gives the direction from
+  counts even when the displayed percentages tie. `toReachOrCrossPreviousShare` is the minimum
+  occurrences that would have to switch category at the new fixed total for the share to reach
+  or cross its old value. The bridge is null unless both count pairs are consistent.
 
 ## Optional preparation from existing records
 

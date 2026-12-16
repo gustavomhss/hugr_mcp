@@ -390,3 +390,168 @@ test("comparable rehearsal series count alternations and failures across bounded
   assert.equal(history.previous.value.earlier.length, 6);
   assert.equal((await read(report(20, "fail"))).series[0].results.length, 8);
 });
+
+test("overdue time counts overlaps once, excludes invalid records and bounds partial receipts", async () => {
+  const o = sample("escalation_resolver");
+  const event = (transfer, at, type = "request") => ({ transfer, at: now + at, type });
+  o.deadlineMinutes = 1;
+  o.log.events = [
+    event("one", -180), event("one", -60, "ack"), event("two", -150),
+    event("three", -120), event("three", -20, "ack"), event("unknown", -10, "ack"),
+    event("bad", -80), event("bad", -90, "ack"), event("two", 1, "ack"),
+  ].reverse();
+  o.log.coverage = "partial";
+  const { overdueWindows } = await run("escalation_resolver", o);
+  assert.deepEqual(overdueWindows, {
+    confirmed: { seconds: 100, simultaneousSeconds: 0, peak: { start: now - 120, end: now - 60, transfers: [0] } },
+    includingUnknown: { seconds: 120, simultaneousSeconds: 70, peak: { start: now - 90, end: now - 60, transfers: [0, 1] } },
+    excluded: [3, 4],
+  });
+  o.log.coverage = "complete";
+  assert.deepEqual((await run("escalation_resolver", o)).overdueWindows.confirmed, overdueWindows.includingUnknown);
+});
+
+test("conflict review rebuilds references after supersession and distinguishes partial and anonymous votes", async () => {
+  const pair = { a: "A", b: "B" }, other = { a: "A", b: "C" };
+  const queue = {
+    cutoff: now, coverage: "complete",
+    nominations: [{ ...pair, group: "g", at: 1 }, { ...other, group: "g", at: 2 }],
+    decisions: [
+      { ...pair, id: "one", at: 10, decision: "confirmed" },
+      { ...pair, id: "two", at: 20, decision: "dismissed" },
+      { ...pair, id: "new", at: 30, decision: "confirmed", supersedes: ["one", "two"] },
+      { ...pair, id: "again", at: 40, decision: "confirmed" },
+      { a: "B", b: "A", id: "opposite", at: 50, decision: "dismissed" },
+      { ...pair, id: "stale", at: 60, decision: "confirmed", supersedes: ["one", "two"] },
+      { ...other, at: 35, decision: "confirmed" }, { ...other, at: 35, decision: "dismissed" },
+    ].reverse(),
+  };
+  const read = async () => (await run("related_incident_audit", { queue })).conflictReview;
+  assert.deepEqual(await read(), [
+    { pendingIndex: 1, since: 35, lastVoteAt: 35, activeIds: [], anonymous: 2, canReferenceAll: false },
+    { pendingIndex: 0, since: 50, lastVoteAt: 50, activeIds: ["new", "again", "opposite"], anonymous: 0, canReferenceAll: true },
+  ]);
+  queue.coverage = "partial";
+  assert.deepEqual((await read())[0], {
+    pendingIndex: 0, since: 20, lastVoteAt: 50, activeIds: ["one", "two", "again", "opposite"], anonymous: 0, canReferenceAll: false,
+  });
+});
+
+test("completed records must be created strictly after an error on the same version", async () => {
+  const o = sample("incident_automation_triage");
+  o.catalog.definitions = [
+    { action: "A", version: "v1", invocationIds: ["failed", "overlap", "tie", "later", "missing", "bad"] },
+    { action: "A", version: "v2", invocationIds: ["other"] },
+  ];
+  const time = (state, offset) => ({ state, timestamp: new Date(now * 1000 - 10000 + offset).toISOString() });
+  const row = (id, offset, state = "completed", timing = []) => ({
+    id, action_id: "A", metadata: { incident: { id: "I1" } }, state,
+    timing: offset === null ? [] : [time("created", offset), ...timing],
+  });
+  const invocations = [
+    row("failed", 0, "error", [time("error", 500)]), row("overlap", 499), row("tie", 500),
+    row("later", 501), row("bad", 600, "completed", [time("completed", 599)]), row("missing", null),
+    row("other", 900), row("unbound", 700), row("before", 100),
+  ];
+  const get = path => path.includes("invocations") ? { body: { invocations } } : undefined;
+  const read = async () => (await run("incident_automation_triage", o, { get })).followUp;
+  // All creation times floor to the same second in the published table.
+  // Its ID order is bad, failed, later, overlap, tie, then missing.
+  assert.deepEqual(await read(), [{
+    actionIndex: 0, recordIndex: 1, later: [2], uncertainOrder: [0, 4, 5], verifyVersion: [1],
+  }]);
+  invocations[0] = row("failed", 0, "aborted");
+  invocations.reverse();
+  assert.deepEqual(await read(), [{
+    actionIndex: 0, recordIndex: 1, later: [], uncertainOrder: [0, 2, 3, 4, 5], verifyVersion: [0, 1],
+  }]);
+});
+
+function serviceRecords(teams, unknown = []) {
+  return path => {
+    const id = path.split("/")[2];
+    if (path.endsWith("/values")) return { body: { custom_fields: unknown.includes(id) ? [] :
+      [{ id: "ONCALL", value: null }, { id: "OTHER", value: "" }] } };
+    return { body: { service: { id, teams: teams[id]?.map(id => ({ id })) ?? null } } };
+  };
+}
+
+test("minimum team cover avoids a greedy dead end and separates ties, verification and unassigned work", async () => {
+  const { policy } = sample("required_field_audit");
+  const teams = {
+    s1: ["A", "B"], s2: ["A", "B"], s3: ["A", "C"], s4: ["A", "C"],
+    s5: ["B"], s6: ["C"], s7: ["D", "E"], s8: [], s9: null,
+  };
+  const services = Object.keys(teams).reverse().map(service => ({ service, class: "critical" }));
+  const get = serviceRecords(teams, ["s7", "s9"]);
+  const result = await run("required_field_audit", { policy, services }, { get });
+  assert.deepEqual(result.byTeam.map(r => r.team), [null, "A", "B", "C", "D", "E"]);
+  assert.deepEqual(result.reviewCover, {
+    missing: { teamIndexes: [2, 3], requiredInEveryMinimum: [2, 3], unassignedItems: [7] },
+    includingUnknown: { teamIndexes: [2, 3, 4], requiredInEveryMinimum: [2, 3], unassignedItems: [7, 8] },
+  });
+});
+
+test("large fixed reports retain original evidence within the observation budget", async () => {
+  const rows = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const alias = i => String(i).padStart(32, "x");
+  const id = i => String(i).padStart(40, "s");
+  const shift = sample("escalation_resolver");
+  shift.log.events = rows(48, i => ({ transfer: alias(i), at: now - 1200, type: "request" }));
+  const delays = await run("escalation_resolver", shift);
+  assert.equal(delays.overdueWindows.confirmed.peak.transfers.length, 48);
+
+  const nominations = rows(40, i => ({ a: id(i), b: id(i + 50), at: now - 10, group: alias(i) }));
+  const decisions = rows(60, i => {
+    const { a, b } = nominations[i % 30];
+    return { a, b, id: alias(i), at: now, decision: i < 30 ? "confirmed" : "dismissed" };
+  });
+  const conflicts = await run("related_incident_audit", { queue: { cutoff: now, coverage: "complete", nominations, decisions } });
+  assert.equal(conflicts.conflictReview.length, 30);
+
+  const services = rows(12, i => ({ service: id(i), class: "critical" }));
+  const policy = { version: "v", rules: ["ONCALL", "OTHER"].map(field => ({ field, class: "critical", rule: field })) };
+  const teams = Object.fromEntries(services.map(({ service }, i) => [service, rows(8, j => id(i * 8 + j))]));
+  const fields = await run("required_field_audit", { policy, services }, { get: serviceRecords(teams) });
+  assert.equal(fields.backlog.length, 24);
+  assert.equal(fields.byTeam.length, 96);
+  assert.deepEqual(fields.reviewCover.missing.requiredInEveryMinimum, []);
+  assert.equal(fields.reviewCover.missing.teamIndexes.length, 12);
+
+  const actions = sample("incident_automation_triage");
+  actions.catalog.definitions = rows(24, i => ({ action: id(i), version: alias(i), invocationIds: i ? [] : rows(25, id) }));
+  const invocations = rows(25, i => ({ id: id(i), action_id: id(0), state: i < 13 ? "error" : "completed",
+    metadata: { incident: { id: "I1" } } }));
+  const records = await run("incident_automation_triage", actions, {
+    get: path => path.includes("invocations") ? { body: { invocations } } : undefined,
+  });
+  assert.equal(records.followUp.length, 13);
+  for (const report of [delays, conflicts, fields, records]) {
+    const size = Buffer.byteLength(JSON.stringify(report));
+    assert(size < 19500, String(size));
+  }
+});
+
+test("near the envelope limit the original queue and backlog remain intact", async () => {
+  const rows = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const alias = i => String(i).padStart(32, "x");
+  const id = i => String(i).padStart(40, "s");
+  const nominations = rows(40, i => ({ a: id(i), b: id(i + 50), at: now - 10, group: alias(i) }));
+  const decisions = rows(60, i => {
+    const { a, b } = nominations[i % 6];
+    return { a, b, id: alias(i), at: now, decision: i < 6 ? "confirmed" : "dismissed",
+      ...(i >= 12 && { supersedes: ["stale", "foreign"] }) };
+  });
+  const conflicts = await run("related_incident_audit", { queue: { cutoff: now, coverage: "complete", nominations, decisions } });
+  assert.equal(conflicts.conflictReview, undefined);
+  assert.equal(conflicts.pending.length, 40);
+  assert.equal(conflicts.resolutions.length, 48);
+  const services = rows(12, i => ({ service: id(i), class: "c".repeat(10) }));
+  const policy = { version: alias(0), rules: rows(2, i => ({ field: id(i), class: "c".repeat(10), rule: alias(i) })) };
+  const teams = Object.fromEntries(services.map(({ service }, i) => [service, rows(8, j => id(i * 8 + j))]));
+  const fields = await run("required_field_audit", { policy, services }, { get: serviceRecords(teams) });
+  assert.equal(fields.reviewCover, undefined);
+  assert.equal(fields.backlog.length, 24);
+  assert.equal(fields.byTeam.length, 96);
+  for (const report of [conflicts, fields]) assert(Buffer.byteLength(JSON.stringify(report)) < 19700);
+});

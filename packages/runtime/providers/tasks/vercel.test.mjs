@@ -724,6 +724,10 @@ test("Decision fields accept older snapshots but reject malformed or oversized a
     ["artifact_storage_audit", "sizeScenarios", { restoreLabels: Array(49).fill("a") }],
     ["build_cache_health", "sensitivity", null],
     ["check_gated_promotion", "unresolvedIfActiveSucceeded", Array(25).fill("A")],
+    ["edge_config_investigation", "contentBalance", { sameKeyMatches: 25 }],
+    ["firewall_bypass_audit", "approvalHistory", Array(25).fill({})],
+    ["firewall_incident_state", "policyTimeline", { gapSeconds: -1 }],
+    ["route_exposure_audit", "reportFit", { byField: "maybe" }],
     ["feature_flag_deployment_state", "defaultScenarios", { unexpected: true }],
     ["ssl_cert_health", "registeredCoverage", { chain: Array(9).fill("a") }],
     ["webhook_registration_check", "routingCoverage", { redundant: 193 }],
@@ -739,4 +743,127 @@ test("Decision fields accept older snapshots but reject malformed or oversized a
     owner[field] = bad === null ? Array(13).fill(value[0]) : Array.isArray(bad) ? bad : { ...value, ...bad };
     assert.equal(answer.safeParse(result).success, false, field);
   }
+});
+
+test("Edge content accounts for swaps and duplicate copies without guessing a reassignment", async () => {
+  const key = "edge_config_investigation";
+  const row = (key, value) => ({ key, fingerprint: value.repeat(64) });
+  function setup(o) {
+    o.baseline.rows = [row("fixed", "a"), row("Z", "a"), row("B", "b"), row("A", "a")];
+    o.revised.rows = [row("B", "a"), row("A", "b"), row("fixed", "a"), row("Y", "c")];
+  }
+  const diff = await run(key, setup);
+  assert.equal(diff.netKeys, 0);
+  assert.deepEqual(diff.contentBalance, { sameMultiset: false, sameKeyMatches: 1, otherKeyMatches: 2,
+    unmatchedBefore: 1, unmatchedAfter: 1, candidates: [
+      { before: ["A", "Z"], after: ["B"], matches: 1 },
+      { before: ["B"], after: ["A"], matches: 1 },
+    ] });
+  assert.doesNotMatch(JSON.stringify(diff), /aaaaaa|bbbbbb|cccccc/);
+  const compare = (complete, value) => run(key, o => {
+    setup(o);
+    o.revised.complete = complete;
+    o.revised.rows[3] = row("Y", value);
+    o.baseline.rows.reverse();
+  });
+  const reordered = (await compare(true, "a")).contentBalance;
+  assert.equal(reordered.sameMultiset, true);
+  assert.equal(reordered.otherKeyMatches, 3);
+  assert.equal((await compare(false, "a")).contentBalance.sameMultiset, null);
+  const partial = (await compare(false, "c")).contentBalance;
+  assert.equal(partial.sameMultiset, false);
+  assert.equal(partial.unmatchedBefore, null);
+  assert.equal(partial.unmatchedAfter, 1);
+});
+
+test("Latest approval variants distinguish a duplicate export from a decision-changing tie", async () => {
+  const key = "firewall_bypass_audit";
+  function setup(o) {
+    const { at } = o.capture;
+    o.capture.exceptions[0].revision = "v1";
+    const record = { ...o.approvals[0], revision: "v1", approvedAt: at - 10, expiresAt: at + 1 };
+    o.approvals.push(record, { ...record, approvedAt: at - 100 }, { ...record, approvedAt: at - 30, expiresAt: at - 11 },
+      { ...record, owner: null, approvedAt: at + 1, expiresAt: null });
+    o.approvals.unshift({ ...record });
+  }
+  const duplicate = await run(key, setup);
+  assert.deepEqual(duplicate.review, ["E"]);
+  assert.equal(duplicate.rows[0].approval, "ambiguous");
+  assert.deepEqual(duplicate.approvalHistory, [{ exception: "E", latestCount: 2, distinctLatest: 1,
+    reviewIfTieResolved: false, lastSupersededMatchAt: duplicate.at - 100, priorTermGapSeconds: 1 }]);
+  const check = async edit => (await run(key, o => {
+    setup(o);
+    edit(o);
+    o.approvals.reverse();
+  })).approvalHistory[0];
+  const conflict = await check(o => { o.approvals[0].expiresAt = o.capture.at; });
+  assert.equal(conflict.distinctLatest, 2);
+  assert.equal(conflict.reviewIfTieResolved, null);
+  assert.equal((await check(o => { o.capture.exceptions[0].reference = "unknown"; })).reviewIfTieResolved, true);
+  const incomplete = await check(o => { o.approvalsComplete = false; });
+  assert.equal(incomplete.reviewIfTieResolved, null);
+  assert.equal(incomplete.priorTermGapSeconds, null);
+  const missingRevision = await check(o => { o.approvalsComplete = false; delete o.capture.exceptions[0].revision; });
+  assert.equal(missingRevision.reviewIfTieResolved, true);
+  assert.equal((await check(o => { o.approvals.push({ ...o.approvals.at(-2), expiresAt: null }); })).priorTermGapSeconds, null);
+});
+
+test("Policy history includes intervening revisions, overlap, gaps and the final review second", async () => {
+  const key = "firewall_incident_state";
+  function setup(o) {
+    const { project, revised: { at } } = o;
+    const policy = (from, to, value) => ({ revision: "v" + from, project, start: at + from, end: at + to,
+      controls: [{ control: "A", project, value }, { control: "B", project: "other", value }] });
+    o.baseline.controls = o.revised.controls = [{ control: "A", project, value: false }];
+    o.policies = [policy(0, 2, false), policy(-80, -60, false), policy(-90, -85, true),
+      policy(-78, -74, true), policy(-110, -90, false), policy(-60, 0, null),
+      { ...policy(-100, 1, true), project: "other" }];
+    o.policies[1].controls.push({ control: "temporary", project, value: false });
+    o.policies[2].controls.push({ control: "temporary", project, value: true });
+  }
+  const data = await run(key, setup);
+  assert.equal(data.rows[0].state, "aligned");
+  assert.deepEqual(data.policyTimeline, { gapSeconds: 5, overlapSeconds: 4, firstGapAt: data.through - 85,
+    firstOverlapAt: data.through - 78, controlsWithUnknowns: 3, minimumChanges: 3, changedControls: 2,
+    returnedControls: 1, examples: [
+      { control: "A", minimumChanges: 2, firstDifferentAt: data.through - 90, returned: true },
+      { control: "temporary", minimumChanges: 1, firstDifferentAt: data.through - 80, returned: null },
+    ] });
+  const duplicated = await run(key, o => { setup(o); o.policies.push(o.policies[0]); o.policies.reverse(); });
+  assert.equal(duplicated.policyTimeline.overlapSeconds, 5);
+  assert.equal(duplicated.policyTimeline.examples[0].returned, null);
+  assert.equal(duplicated.policyTimeline.returnedControls, 0);
+  const empty = await run(key, o => { o.policies = []; });
+  assert.equal(empty.policyTimeline.gapSeconds, 101);
+  assert.equal(empty.policyTimeline.minimumChanges, 0);
+});
+
+test("Approval evidence can require combining reports by route or combining fields within one route", async () => {
+  const key = "route_exposure_audit";
+  function setup(o) {
+    const other = { ...o.approved[0], route: "returns" };
+    o.approved.push(other);
+    o.baseline.rows.push({ ...other, type: "old" });
+    o.revised.rows.push(other);
+  }
+  const split = (await run(key, setup)).reportFit;
+  assert.equal(split.oneReport, false);
+  assert.equal(split.byRoute, true);
+  assert.equal(split.byField, true);
+  const mixed = (await run(key, o => {
+    setup(o);
+    o.baseline.rows[0].type = "old";
+  })).reportFit;
+  assert.equal(mixed.byRoute, false);
+  assert.equal(mixed.byField, true);
+  assert.deepEqual(mixed.records[0], { route: "orders", baseline: "differs", revised: "differs",
+    eitherRecord: false, byField: true });
+  const absent = async complete => (await run(key, o => {
+    o.baseline.complete = complete;
+    o.baseline.rows = [];
+  })).reportFit;
+  assert.deepEqual((await absent(false)).records[0], { route: "orders", baseline: "unknown", revised: "differs",
+    eitherRecord: null, byField: null });
+  assert.deepEqual((await absent(true)).records[0], { route: "orders", baseline: "absent", revised: "differs",
+    eitherRecord: false, byField: false });
 });

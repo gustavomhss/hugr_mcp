@@ -9,7 +9,8 @@ const alias = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,23}$/);
 const tag = z.string().regex(/^[a-f0-9]{32}$/);
 const uuid = z.string().regex(/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/);
 const time = z.int().min(0).max(4102444799);
-const count = z.int().min(0).max(1e12);
+const maxCount = 1e12;
+const count = z.int().min(0).max(maxCount);
 const bool = z.boolean();
 const period = obj({ start: time, end: time });
 const complete = { complete: bool };
@@ -62,6 +63,38 @@ function accumulate(batch, schema, io) {
 // Existing notices only. Prefix tokens are opaque aliases in a dated service inventory.
 const notice = obj({ id: alias, prefix: alias, at: time.nullable(), endAt: time.optional() });
 const noticeBatch = rows(notice);
+const durationCoverage = obj({
+  confirmedSeconds: time, maximumSeconds: time, sharedSeconds: time,
+  exclusive: list(obj({ id: alias, seconds: time.positive() })),
+  longestExcluded: period.nullable(),
+});
+function noticeCoverage(window, spans, candidates, inventoryComplete, noticesComplete) {
+  // Each notice already has disjoint spans. Sweep their boundaries once to
+  // attribute a second only when removing that one ID would lose coverage.
+  const boundaries = [...new Set(spans.flatMap(s => [s.start, s.end]))].sort((a,b) => a - b);
+  const unique = new Map();
+  let confirmedSeconds = 0, sharedSeconds = 0;
+  for (let i = 1; i < boundaries.length; i++) {
+    const at = boundaries[i - 1], duration = boundaries[i] - at;
+    const active = spans.filter(s => s.start <= at && at < s.end);
+    if (!active.length) continue;
+    confirmedSeconds += duration;
+    if (active.length > 1) sharedSeconds += duration;
+    else {
+      const id = active[0].id;
+      unique.set(id, (unique.get(id) ?? 0) + duration);
+    }
+  }
+  // Missing assignments could cover the rest of a recorded interval. Missing
+  // notices could span any assigned instant, subject to the inventory.
+  let potential = spans;
+  if (!inventoryComplete) potential = candidates.notices;
+  if (!noticesComplete) potential = inventoryComplete ? candidates.assignments : [window];
+  const possible = merge(potential, window, Infinity);
+  return { confirmedSeconds, maximumSeconds: seconds(possible), sharedSeconds,
+    exclusive: [...unique.keys()].sort().map(id => ({ id, seconds: unique.get(id) })),
+    longestExcluded: longestSpan(uncovered(window, possible)) };
+}
 const bgp = local("cf_service_notice_timeline",
   "Which recorded routing notices coincide with the service interruption under the dated inventory?",
   { ...account, service: alias, window: period,
@@ -69,6 +102,7 @@ const bgp = local("cf_service_notice_timeline",
       assignments: list(obj({ prefix: alias, active: period })) }),
     notices: noticeBatch, rememberNotices: z.literal(true).optional() },
   { service: alias, window: period, inventoryComplete: bool, noticesComplete: bool,
+    durationCoverage: durationCoverage.optional(),
     timeline: list(notice.extend({ overlapSeconds: time.optional(), classification: z.enum(["coincides", "outside_window", "not_assigned",
       "time_unknown", "assignment_unknown"]) })) },
   ["inventory", "notices"], async (o, io) => {
@@ -80,6 +114,7 @@ const bgp = local("cf_service_notice_timeline",
     check(inventory.service === service);
     for (const { active } of inventory.assignments) check(active.start < active.end);
     index(notices.rows);
+    const spans = [], durations = [];
     const timeline = notices.rows.map(n => {
       const t = n.at;
       check(t === null || t <= now);
@@ -88,7 +123,10 @@ const bgp = local("cf_service_notice_timeline",
         const start = Math.max(window.start, t), end = Math.min(window.end, n.endAt);
         const assignments = inventory.assignments.filter(a => a.prefix === n.prefix).map(a => a.active);
         // Assignments can extend past collection time. Clip and union before counting.
-        const overlapSeconds = seconds(merge(assignments, { start, end }, Infinity));
+        const matches = merge(assignments, { start, end }, Infinity);
+        const overlapSeconds = seconds(matches);
+        durations.push({ start: t, end: n.endAt });
+        spans.push(...matches.map(span => ({ ...span, id: n.id })));
         return { ...n, overlapSeconds, classification: start >= end ? "outside_window" :
           overlapSeconds ? "coincides" : inventory.complete ? "not_assigned" : "assignment_unknown" };
       }
@@ -98,7 +136,9 @@ const bgp = local("cf_service_notice_timeline",
           inventory.complete ? "not_assigned" : "assignment_unknown" };
     }).sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
     if (o.rememberNotices) io.history.save(notices);
-    return { service, window, inventoryComplete: inventory.complete, noticesComplete: notices.complete, timeline };
+    const candidates = { notices: durations, assignments: inventory.assignments.map(a => a.active) };
+    return { service, window, inventoryComplete: inventory.complete, noticesComplete: notices.complete, timeline,
+      durationCoverage: noticeCoverage(window, spans, candidates, inventory.complete, notices.complete) };
   }, o => o.rememberNotices ? { account: o.account, service: o.service, window: o.window } : null);
 
 const ref = obj({ type: z.enum(["domain", "address"]), value: alias });
@@ -120,6 +160,34 @@ function groupCases(source) {
   return cases.parse({ account: source.account, complete: source.complete, rows: [...grouped.values()] });
 }
 const linked = obj({ issue: alias, indicators: list(alias, 24) });
+// At most 24 issues and 24 indicators. For an uncovered indicator, every
+// solution must include one of its issues. Memoize the residual problem and
+// intersect tied optima to distinguish unavoidable cases from a sample choice.
+function minimumOpenCover(open) {
+  const cases = [...open].sort((a, b) => a.issue < b.issue ? -1 : 1);
+  const ids = [...new Set(open.flatMap(r => r.indicators))].sort();
+  const masks = cases.map(r => ids.reduce((m, id, i) => r.indicators.includes(id) ? m | (1 << i) : m, 0));
+  const choices = ids.map((_, i) => ({ bit: 1 << i,
+    issues: masks.flatMap((m, j) => m & (1 << i) ? [j] : []) })).sort((a, b) => a.issues.length - b.issues.length);
+  const memo = new Map([[0, { size: 0, sample: 0, essential: 0 }]]);
+  function cover(remaining) {
+    if (memo.has(remaining)) return memo.get(remaining);
+    const { issues } = choices.find(c => c.bit & remaining);
+    let best;
+    for (const i of issues) {
+      const sub = cover(remaining & ~masks[i]);
+      const size = 1 + sub.size, essential = sub.essential | (1 << i);
+      if (!best || size < best.size) best = { size, sample: sub.sample | (1 << i), essential };
+      else if (size === best.size) best.essential &= essential;
+    }
+    memo.set(remaining, best);
+    return best;
+  }
+  const result = cover((1 << ids.length) - 1);
+  const names = mask => cases.filter((_, i) => mask & (1 << i)).map(r => r.issue);
+  return { coveredIndicators: ids.length, minimumIssues: result.size, example: names(result.sample),
+    requiredInEveryMinimum: names(result.essential), alternatives: result.essential !== result.sample };
+}
 const campaign = local("cf_campaign_issue_queue",
   "Which account issues explicitly cite indicators from this dataset and event, by recorded issue state?",
   { ...account, dataset: alias, event: alias, indicators: rows(indicator, 24),
@@ -127,7 +195,9 @@ const campaign = local("cf_campaign_issue_queue",
   { dataset: alias, event: alias, issuesComplete: bool, indicatorsComplete: bool, open: list(linked),
     resolved: list(linked), unknown: list(linked), noObservedIssue: list(alias),
     followUp: list(obj({ indicator: alias, status: z.enum(["open", "resolved_only", "no_issue", "uncertain"]) }), 24),
-    withoutOpenIssue: list(alias, 24) },
+    withoutOpenIssue: list(alias, 24),
+    openCover: obj({ coveredIndicators: count, minimumIssues: count, example: list(alias, 24),
+      requiredInEveryMinimum: list(alias, 24), alternatives: bool }).optional() },
   ["indicators", "issues"], async o => {
     const { dataset, event, indicators } = o;
     const issues = groupCases(o.issues);
@@ -150,7 +220,7 @@ const campaign = local("cf_campaign_issue_queue",
     });
     const withoutOpenIssue = followUp.filter(r => ["resolved_only", "no_issue"].includes(r.status)).map(r => r.indicator);
     return { dataset, event, followUp, withoutOpenIssue, issuesComplete: issues.complete, indicatorsComplete: indicators.complete,
-      ...buckets, noObservedIssue: [...unmatched] };
+      ...buckets, noObservedIssue: [...unmatched], openCover: minimumOpenCover(buckets.open) };
   });
 
 const endpoint = z.ipv4().nullable();
@@ -281,11 +351,38 @@ function unpackBuckets(source, now) {
   return intervals.parse({ monitor: source.monitor, interruptionsComplete: source.interruptionsComplete,
     coverage, interruptions });
 }
+function uncovered(window, spans) {
+  let cursor = window.start;
+  const gaps = [];
+  for (const { start, end } of spans) {
+    if (cursor < start) gaps.push({ start: cursor, end: start });
+    cursor = end;
+  }
+  if (cursor < window.end) gaps.push({ start: cursor, end: window.end });
+  return gaps;
+}
+function longestSpan(spans) {
+  return spans.reduce((best, s) => !best || s.end - s.start > best.end - best.start ? s : best, null);
+}
+function interruptionContinuity(window, observed, gaps, complete) {
+  const possible = complete ? merge([...observed, ...gaps], window, Infinity) : [window];
+  let minimumEpisodes = 0, bridgeSeconds = 0;
+  for (const span of possible) {
+    const runs = observed.filter(r => r.start >= span.start && r.end <= span.end);
+    if (!runs.length) continue;
+    minimumEpisodes++;
+    bridgeSeconds += runs.at(-1).end - runs[0].start - seconds(runs);
+  }
+  return { longestObserved: longestSpan(observed), longestPossible: longestSpan(possible),
+    minimumEpisodes, bridgeSeconds };
+}
 const monitor = local("cf_observed_interruption_time",
   "How much monitor coverage was interrupted without counting overlaps, and when are the gaps?",
   { monitor: alias, window: z.union([period, obj({ lastSeconds: time.positive() })]),
     observations: z.union([intervals, buckets]) },
   { monitor: alias, window: period, gaps: list(period, 65), observedInterruptions: list(period, 128),
+    continuity: obj({ longestObserved: period.nullable(), longestPossible: period.nullable(),
+      minimumEpisodes: z.int().min(0).max(128), bridgeSeconds: time }).optional(),
     coveredMinutes: z.number(), interruptedMinutes: z.number(), outsideCoverageMinutes: z.number(),
     windowBounds: obj({ minMinutes: z.number(), maxMinutes: z.number(), minPercent: z.number(), maxPercent: z.number() }),
     percentOfCoverage: z.number().nullable(), interruptionsComplete: bool },
@@ -295,18 +392,13 @@ const monitor = local("cf_observed_interruption_time",
     dated(window, now);
     check(monitor === obs.monitor);
     const coverage = merge(obs.coverage, window, now), outages = merge(obs.interruptions, window, now);
-    const gaps = [], observedInterruptions = [];
-    let cursor = window.start;
-    for (const span of coverage) {
-      if (cursor < span.start) gaps.push({ start: cursor, end: span.start });
-      cursor = span.end;
-      observedInterruptions.push(...merge(outages, span, now));
-    }
-    if (cursor < window.end) gaps.push({ start: cursor, end: window.end });
+    const gaps = uncovered(window, coverage);
+    const observedInterruptions = coverage.flatMap(span => merge(outages, span, now));
     const covered = seconds(coverage), interrupted = seconds(observedInterruptions);
     const duration = window.end - window.start;
     const maximum = obs.interruptionsComplete ? interrupted + duration - covered : duration;
     return { monitor, window, gaps, observedInterruptions,
+      continuity: interruptionContinuity(window, observedInterruptions, gaps, obs.interruptionsComplete),
       windowBounds: { minMinutes: interrupted / 60, maxMinutes: maximum / 60,
         minPercent: 100 * interrupted / duration, maxPercent: 100 * maximum / duration },
       coveredMinutes: covered / 60,
@@ -335,12 +427,66 @@ function queueLedger(o, io) {
   io.history.save(current);
   return result;
 }
+const queueFields = ["opening", "arrivals", "completions", "discarded", "closing"];
+const field = z.enum(queueFields);
+const queueRange = obj({ minimum: count, maximum: count });
+const targetStatus = z.enum(["met", "missed", "uncertain"]);
+const queueReconciliation = z.discriminatedUnion("feasible", [
+  obj({ feasible: z.literal(false), minimumCorrection: z.int().positive().max(3 * maxCount),
+    singleFieldCorrections: list(obj({ field, corrected: count }), 5) }),
+  obj({ feasible: z.literal(true), missing: list(queueRange.extend({ field }), 5),
+    arrivalsCompleted: queueRange, target: targetStatus, targetFromArrivals: targetStatus }),
+]);
+function reconcileQueue(ledger, target) {
+  // Supply minus uses must be zero. Each missing total can take any integer in
+  // its schema range, so the sum also fills every integer between its bounds.
+  const terms = queueFields.map(field => {
+    const sign = field === "opening" || field === "arrivals" ? 1 : -1;
+    const known = ledger[field] !== null;
+    const min = known ? sign * ledger[field] : sign < 0 ? -maxCount : 0;
+    return { field, sign, known, min, max: known ? min : min + maxCount };
+  });
+  const low = terms.reduce((sum, t) => sum + t.min, 0);
+  const high = terms.reduce((sum, t) => sum + t.max, 0);
+  if (low > 0 || high < 0) {
+    const excess = low > 0 ? low : high;
+    const singleFieldCorrections = terms.flatMap(({ field, sign, known }) => {
+      if (!known) return [];
+      const corrected = ledger[field] - sign * excess;
+      return corrected >= 0 && corrected <= maxCount ? [{ field, corrected }] : [];
+    });
+    return { feasible: false, minimumCorrection: Math.abs(excess), singleFieldCorrections };
+  }
+  // Intersect each term with the negative sum of the other four.
+  const ranges = {}, missing = [];
+  for (const { field, sign, known, min, max } of terms) {
+    const left = Math.max(min, max - high), right = Math.min(max, min - low);
+    const minimum = sign > 0 ? left : Math.abs(right);
+    const maximum = sign > 0 ? right : Math.abs(left);
+    ranges[field] = { minimum, maximum };
+    if (!known) missing.push({ field, minimum, maximum });
+  }
+  const { opening, arrivals, completions, discarded, closing } = ranges;
+  // For any balanced ledger, completions - opening = arrivals - discarded - closing.
+  // The two sides use disjoint totals, hence the lower endpoint of their intersection
+  // is attainable. Arrivals and completions can also attain their maxima together:
+  // their difference is restricted only by the other three totals.
+  const arrivalsCompleted = {
+    minimum: Math.max(0, completions.minimum - opening.maximum,
+      arrivals.minimum - discarded.maximum - closing.maximum),
+    maximum: Math.min(arrivals.maximum, completions.maximum),
+  };
+  const status = r => r.minimum >= target ? "met" : r.maximum < target ? "missed" : "uncertain";
+  return { feasible: true, missing, arrivalsCompleted, target: status(completions),
+    targetFromArrivals: status(arrivalsCompleted) };
+}
 const throughput = local("cf_queue_balance",
   "Did work accumulate, get discarded or fall short of target? Joint signals require reconciled queue totals.",
   obj({ queue: alias, window: z.union([period, obj({ seconds: time.positive() })]),
     target: count.positive(), ledger: z.union([ledger, counters]) })
     .refine(o => ("seconds" in o.window) === ("epoch" in o.ledger)),
   { ledger, target: count, shortfall: count.nullable(), growth: z.int().nullable(), residual: z.int().nullable(),
+    reconciliation: queueReconciliation.optional(),
     signals: obj({ growth: count, discarded: count, shortfall: count }).nullable(),
     assessment: z.enum(["unknown", "inconsistent", "accumulation", "discards", "low_demand", "target_met", "backlog"]) },
   ["ledger"], async (o, io) => {
@@ -358,19 +504,43 @@ const throughput = local("cf_queue_balance",
       growth > 0 ? "accumulation" : discarded > 0 ? "discards" :
       shortfall === 0 ? "target_met" : closing === 0 ? "low_demand" : "backlog";
     const signals = residual === 0 ? { growth: Math.max(0, growth), discarded, shortfall } : null;
-    return { ledger, target, shortfall, growth, residual, assessment, signals };
+    return { ledger, target, shortfall, growth, residual, assessment, signals,
+      reconciliation: reconcileQueue(ledger, target) };
   }, o => o.window.seconds ? { queue: o.queue, epoch: o.ledger.epoch, seconds: o.window.seconds } : null);
 
 const verdict = z.enum(["malicious", "clean", "inconclusive"]);
 const finding = obj({ id: alias, address: alias });
 const review = finding.extend({ at: time, verdict });
 const reviewBatch = rows(review, 96).extend(account);
+function reviewWorkload(references, ttlSeconds) {
+  // Each finding belongs to exactly one address. The k largest pending
+  // groups cover the most findings possible with any k address reviews.
+  const pending = references.filter(r => r.status !== "current").sort((a, b) =>
+    b.findings.length - a.findings.length || (a.address < b.address ? -1 : 1));
+  const weight = rows => rows.reduce((n, r) => n + r.findings.length, 0);
+  const pendingFindings = weight(pending);
+  let coveredFindings = 0;
+  const halfBatch = [];
+  for (const row of pending) {
+    if (2 * coveredFindings >= pendingFindings) break;
+    halfBatch.push(row.address);
+    coveredFindings += row.findings.length;
+  }
+  const current = references.filter(r => r.status === "current");
+  const oldest = Math.max(...current.map(r => r.ageSeconds));
+  const next = current.filter(r => r.ageSeconds === oldest);
+  return { pendingFindings, halfBatch, coveredFindings,
+    nextExpiry: !next.length ? null : { inSeconds: ttlSeconds - oldest,
+      addresses: next.map(r => r.address).sort(), pendingFindingsAfter: pendingFindings + weight(next) } };
+}
 const messages = local("cf_message_review_queue",
   "Which message references lack a recent conclusive assessment in the authorized review history?",
   { ...account, message: alias, ttlSeconds: count.positive(),
     findings: rows(finding).extend({ ...account, message: alias }), history: reviewBatch,
     rememberReviews: z.literal(true).optional() },
   { message: alias, asOf: time, ttlSeconds: count, findingsComplete: bool, historyComplete: bool,
+    workload: obj({ pendingFindings: count, halfBatch: list(alias), coveredFindings: count,
+      nextExpiry: obj({ inSeconds: count.positive(), addresses: list(alias), pendingFindingsAfter: count }).nullable() }).optional(),
     pending: count, references: list(obj({ address: alias, findings: list(alias), latest: list(alias, 96),
       ageSeconds: count.nullable(), verdict: verdict.nullable(),
       status: z.enum(["expired", "conflict", "inconclusive", "missing", "current", "partial_history"]) })) },
@@ -398,16 +568,39 @@ const messages = local("cf_message_review_queue",
     });
     if (o.rememberReviews) io.history.save(history);
     return { message, asOf: now, ttlSeconds, findingsComplete: findings.complete, historyComplete: history.complete,
-      pending: references.filter(r => r.status !== "current").length, references };
+      pending: references.filter(r => r.status !== "current").length, references, workload: reviewWorkload(references, ttlSeconds) };
   }, o => o.rememberReviews ? { account: o.account, message: o.message } : null);
 
 const mode = z.enum(["on", "off", "default_off"]).nullable();
 const groups = rows(obj({ package: alias, group: alias, mode })).extend({ zone: alias, at: time });
+function retainedMix(groups) {
+  const retained = groups.filter(r => ["changed", "pending", "unchanged"].includes(r.status));
+  const modes = ["on", "off", "default_off"];
+  const frequencies = side => modes.map(m => retained.filter(r => r[side] === m).length);
+  const a = frequencies("approved"), b = frequencies("current");
+  const n = retained.length, changed = retained.filter(r => r.status === "changed").length;
+  const pending = retained.filter(r => r.status === "pending").length;
+  // Matching totals alone can preserve at most the smaller count per label.
+  // Unknowns can fill deficits up to the retained population. For three labels
+  // the unmatched count equals the largest absolute single-label imbalance.
+  const missingA = n - a.reduce((s, x) => s + x, 0), missingB = n - b.reduce((s, x) => s + x, 0);
+  const minimum = Math.max(0, a.reduce((s, x, i) => s + Math.max(x, b[i]), 0) - n);
+  const maximum = Math.max(...a.map((x, i) => Math.max(x + missingA - b[i], b[i] + missingB - x)));
+  // Unknown pairs can all keep the same mode. Each extra changed pair can
+  // increase the apparent mix turnover by at most one, so this bound is tight.
+  const net = modes.map(m => retained.reduce((s, r) => r.status !== "changed" ? s :
+    s + Number(r.current === m) - Number(r.approved === m), 0));
+  return { retained: n, byIdentity: { minimum: changed, maximum: changed + pending },
+    byTotalsAlone: { minimum, maximum }, minimumHiddenChanges: changed - net.reduce((s, d) => s + Math.max(0, d), 0) };
+}
+const mixRange = obj({ minimum: count, maximum: count });
 const packages = local("cf_package_mode_changes",
   "Which legacy WAF groups changed mode in the same zone and package between authorized captures?",
   obj({ zone: alias, package: alias, approved: z.union([groups, obj({ reuseAt: time })]), current: groups,
     rememberApproval: z.literal(true).optional() }).refine(o => o.approved.reuseAt === undefined || o.rememberApproval),
   { zone: alias, package: alias, approvedAt: time, currentAt: time, approvedComplete: bool, currentComplete: bool,
+    retainedMix: obj({ retained: count, byIdentity: mixRange, byTotalsAlone: mixRange,
+      minimumHiddenChanges: count }).optional(),
     groups: list(obj({ group: alias, approved: mode, current: mode,
       status: z.enum(["changed", "unchanged", "approved_only", "current_only", "pending_approved", "pending_current", "pending"]) }), 96) },
   ["approved", "current"], async (o, io) => {
@@ -423,15 +616,16 @@ const packages = local("cf_package_mode_changes",
     }
     const a = select(approved), b = select(current);
     if (o.rememberApproval && !stored) io.history.save(approved);
+    const comparisons = union(a.keys(), b.keys()).map(group => {
+      const x = a.get(group), y = b.get(group);
+      return { group, approved: x?.mode ?? null, current: y?.mode ?? null,
+        status: !x ? (approved.complete ? "current_only" : "pending_approved") :
+          !y ? (current.complete ? "approved_only" : "pending_current") : x.mode === null || y.mode === null ?
+          "pending" : x.mode === y.mode ? "unchanged" : "changed" };
+    });
     return { zone, package: o.package, approvedAt: approved.at, currentAt: current.at,
       approvedComplete: approved.complete, currentComplete: current.complete,
-      groups: union(a.keys(), b.keys()).map(group => {
-        const x = a.get(group), y = b.get(group);
-        return { group, approved: x?.mode ?? null, current: y?.mode ?? null,
-          status: !x ? (approved.complete ? "current_only" : "pending_approved") :
-            !y ? (current.complete ? "approved_only" : "pending_current") : x.mode === null || y.mode === null ?
-            "pending" : x.mode === y.mode ? "unchanged" : "changed" };
-      }) };
+      groups: comparisons, retainedMix: retainedMix(comparisons) };
   }, o => o.rememberApproval ? { zone: o.zone, package: o.package, at: o.approved.reuseAt ?? o.approved.at } : null);
 
 const statistics = obj({ series: alias, category: alias, window: period, percent: z.number().min(0).max(100),
@@ -464,11 +658,27 @@ function compareShare(s) {
     (twiceRemainder === denominator && (rule === "half_up" || whole % 2n === 1n)));
   return Number(whole + BigInt(up)) / scale === s.percent ? "consistent" : "inconsistent";
 }
+const occurrenceRange = obj({ floor: z.int(), ceiling: z.int() });
+function volumeBridge(previous, current) {
+  // Hold the old mix at the new total, then change the mix. Counts can
+  // differ by a single unit in products far beyond Number.MAX_SAFE_INTEGER.
+  const numerator = BigInt(previous.category) * BigInt(current.total), denominator = BigInt(previous.total);
+  const floor = Number(numerator / denominator), ceiling = floor + Number(numerator % denominator !== 0n);
+  const difference = BigInt(current.category) * denominator - numerator;
+  return { exactShare: difference > 0n ? "rose" : difference < 0n ? "fell" : "unchanged",
+    atPreviousShare: { floor, ceiling },
+    totalEffect: { floor: floor - previous.category, ceiling: ceiling - previous.category },
+    mixEffect: { floor: current.category - ceiling, ceiling: current.category - floor },
+    // Fixed current denominator. Equality needs no reclassification.
+    toReachOrCrossPreviousShare: difference < 0n ? ceiling - current.category : current.category - floor };
+}
 const radar = local("cf_category_share_and_volume",
   "Did category volume increase along with its reported share for comparable periods of the same series?",
   { series: alias, category: alias, previous: z.union([measured, checkpoint]), current: measured },
   { previous: statistics, current: statistics, previousCounts: consistency, currentCounts: consistency,
-    changePoints: z.number(), changeOccurrences: z.int().nullable() },
+    changePoints: z.number(), changeOccurrences: z.int().nullable(),
+    volumeBridge: obj({ exactShare: z.enum(["rose", "fell", "unchanged"]), atPreviousShare: occurrenceRange,
+      totalEffect: occurrenceRange, mixEffect: occurrenceRange, toReachOrCrossPreviousShare: count }).nullable().optional() },
   ["previous", "current"], async ({ series, category, previous: source, current: reading }, io) => {
     const rolling = source === "checkpoint";
     const previous = rolling ? prior(io, statistics) : totals(source);
@@ -488,10 +698,11 @@ const radar = local("cf_category_share_and_volume",
       io.history.save(current);
     }
     const previousCounts = compareShare(previous), currentCounts = compareShare(current);
+    const comparable = previousCounts === "consistent" && currentCounts === "consistent";
     return { previous, current, previousCounts, currentCounts,
+      volumeBridge: comparable ? volumeBridge(previous.counts, current.counts) : null,
       changePoints: Number((current.percent - previous.percent).toFixed(12)),
-      changeOccurrences: previousCounts === "consistent" && currentCounts === "consistent" ?
-        current.counts.category - previous.counts.category : null };
+      changeOccurrences: comparable ? current.counts.category - previous.counts.category : null };
   }, o => o.previous === "checkpoint" ? { series: o.series, category: o.category,
     seconds: o.current.window.end - o.current.window.start } : null);
 
@@ -577,6 +788,27 @@ const identity = {
 };
 
 const requirement = z.enum(["met", "deviation", "pending"]);
+function profileGaps(entries, rules, approvedIds, references, expired) {
+  const enabledOnly = [], validationOnly = [], both = [];
+  const refresh = [], omitted = [], unavailable = [];
+  for (const r of entries) {
+    if (r.status !== "pending") continue;
+    const validation = r.validationRequired && r.luhnReported === null;
+    (r.enabled !== null ? validationOnly : validation ? both : enabledOnly).push(r.entry);
+  }
+  for (const [i, r] of rules.entries()) {
+    if (r.status !== "pending") continue;
+    (expired ? refresh : references.has(approvedIds[i]) ? unavailable : omitted).push(r.rule);
+  }
+  const unresolved = enabledOnly.length + validationOnly.length + both.length +
+    refresh.length + unavailable.length + omitted.length;
+  // Each pending entry needs one fact unless both are missing and enabled
+  // turns out true. An existing deviation already settles the joint question.
+  const decision = [...entries, ...rules].some(r => r.status === "deviation") ? "deviation" :
+    unresolved ? "pending" : "met";
+  return { decision, enabledOnly, validationOnly, both, refresh, unavailable, omitted,
+    checksToSettleAll: { minimum: unresolved, maximum: unresolved + both.length } };
+}
 const dlp = {
   name: "cf_profile_requirement_review", kind: "hybrid",
   description: "Which approved enabled-entry, validation and rule-reference requirements lack evidence? Configuration only.",
@@ -590,6 +822,9 @@ const dlp = {
   evidenceFields: ["approved", "references"],
   answer: obj({ version: alias, profile: alias, referenceTime: time, referencesComplete: bool,
     referenceMaxAgeSeconds: time.positive(), referenceAgeSeconds: time, referencesExpired: bool,
+    evidenceGaps: obj({ decision: requirement, enabledOnly: list(alias, 24), validationOnly: list(alias, 24),
+      both: list(alias, 24), refresh: list(alias, 24), unavailable: list(alias, 24), omitted: list(alias, 24),
+      checksToSettleAll: obj({ minimum: count, maximum: count }) }).optional(),
     entries: list(obj({ entry: alias, enabled: bool.nullable(), validationRequired: bool,
       luhnReported: bool.nullable(), status: requirement })), rules: list(obj({ rule: alias, status: requirement })) }),
   async collect({ accountId, profileId, version, approved, references, referenceMaxAgeSeconds = 3600 }, io) {
@@ -605,22 +840,23 @@ const dlp = {
     const actual = index(list(z.object({ id: uuid, enabled: bool.optional(), profile_id: uuid.nullish(),
       pattern: z.object({ validation: z.string().nullish() }).optional() }), 256).parse(profile.entries));
     for (const row of actual.values()) check(row.profile_id == null || row.profile_id === profileId);
+    const entries = approved.entries.map(({ id, requireValidation }) => {
+      const row = actual.get(id);
+      const enabled = row?.enabled ?? null;
+      const luhnReported = row?.pattern?.validation === "luhn" ? true : null;
+      return { entry: token(id), enabled, validationRequired: requireValidation, luhnReported,
+        status: !row || enabled === false ? "deviation" :
+          enabled === null || (requireValidation && !luhnReported) ? "pending" : "met" };
+    });
+    const comparisons = approved.rules.map(id => {
+      const row = rules.get(id);
+      const value = !row ? (references.complete ? false : null) : "profileIds" in row ?
+        (row.profileIds?.includes(profileId) ?? null) : row.referencesProfile;
+      return { rule: token(id), status: referencesExpired || value === null ? "pending" : value ? "met" : "deviation" };
+    });
     return { profile: token(profileId), version, referenceTime: references.at, referencesComplete: references.complete,
-      referenceAgeSeconds, referenceMaxAgeSeconds, referencesExpired,
-      entries: approved.entries.map(({ id, requireValidation }) => {
-        const row = actual.get(id);
-        const enabled = row?.enabled ?? null;
-        const luhnReported = row?.pattern?.validation === "luhn" ? true : null;
-        return { entry: token(id), enabled, validationRequired: requireValidation, luhnReported,
-          status: !row || enabled === false ? "deviation" :
-            enabled === null || (requireValidation && !luhnReported) ? "pending" : "met" };
-      }),
-      rules: approved.rules.map(id => {
-        const row = rules.get(id);
-        const value = !row ? (references.complete ? false : null) : "profileIds" in row ?
-          (row.profileIds?.includes(profileId) ?? null) : row.referencesProfile;
-        return { rule: token(id), status: referencesExpired || value === null ? "pending" : value ? "met" : "deviation" };
-      }) };
+      referenceAgeSeconds, referenceMaxAgeSeconds, referencesExpired, entries, rules: comparisons,
+      evidenceGaps: profileGaps(entries, comparisons, approved.rules, rules, referencesExpired) };
   },
 };
 

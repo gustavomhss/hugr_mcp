@@ -88,3 +88,31 @@ These options are host settings. They leave the request scope, number of reads, 
 - **Assignment.** `postRemoval.latestOffsetUs` is last seen minus the latest consistent recorded removal, in microseconds. A strictly newer last-seen timestamp than the newest listed event can prove one additional post-removal event on a capped page. `minimumEvents` counts that witness once. A tie with removal has unknown order. Set `reviewAfterSeconds` to 1–7,776,000 whole seconds to ask if last activity reached that age since removal, inclusive. Omit it for null `reachedReviewAge`. Missing or inconsistent removal evidence also leaves this check null. Partial activity history can hide other ownership changes.
 - **Release selection.** `minimumExcess` sums each project's excess over its own limit. Spare capacity in one project cannot offset another's excess. `exactExcess` requires all exact counts. Optional `resolutionBudget` (0–1,000,000,000 whole issues) adds `budgetReview`. Assuming one hypothetical resolution removes one unresolved issue and no new arrivals, each list maximizes the number of selected projects within limit by taking smallest excesses first, then alias order. `guaranteed` uses exact counts only. `optimistic` assumes lower bounds are exact and unmapped projects need no reductions. These are separate scenarios. Even the optimistic list missing a project proves insufficient budget. Without the option the scenario is omitted. Excluded release projects are outside both lists.
 - **Incident.** `possibleLongest` preserves each distinct set of tied longest phases across feasible recorded times. Each inner list in `verifyMilestones` is one smallest set of timestamps whose confirmation would settle that result, assuming the confirmed values belong to a feasible timeline. An empty outer list means the result is already invariant, even for a tie. Null means no complete timeline fits. Values outside the recorded alternatives require a fresh review.
+
+### Reconcile disputed records
+
+The fields below are optional on earlier recordings. Each calculation uses the original sample. It makes no extra requests.
+
+#### Which rule mismatches should I review together?
+
+In `sentry_rule_rechecks`, `identityReview` groups mismatched requests connected by a requested or returned alias. For example, if A returns B, B returns A and C returns B, the three requests form one group with a cycle. B appears in `sharedReturns` because two distinct requests returned it. Ten incidents referring to A still represent only one request.
+
+Groups rank by the number of affected identity-matched incidents and then the first request alias. The `requests` list contains only mismatches from those incidents. A chain's `end` is the final returned alias. Its own lookup supplies `terminal` when available. An unused mismatched lookup at that endpoint is marked `unused_mismatch`. A cycle has no endpoint. A match or explicit absence at the endpoint settles only its own lookup. The separate `recheck` and `scopeReview` lists retain their original meaning. No additional alias is queried.
+
+#### Would the latest event change at a different clock tolerance?
+
+In `sentry_latest_verified_event`, `clockReview.current` gives the inclusive range of whole-second tolerances that preserve the entire latest eligible set by list time. `tighter` and `wider` show the adjacent ranges where that set changes. Null means there is no such range within 0–3600 seconds. A newly eligible older event can leave the set unchanged. An offset of 5.000001 seconds requires at least six seconds. Missing times, identity conflicts and details outside the window never enter these scenarios.
+
+At the configured tolerance, `detailLatest` ranks the same eligible events by detail time. `agreement` distinguishes identical sets, partial overlap, disjoint sets and no eligible events. Ties remain visible. The original `selected` still uses list time. Additional pages may change both rankings.
+
+#### Can the largest pending and critical counts occur together?
+
+In `sentry_prevent_batch_scope`, `scopeBounds` considers every assignment of whole unattributed batches to the selected repository that preserves unique finding aliases. A batch sharing even a resolved alias with a matched batch appears in `conflictsWithMatched` and cannot join under this assumption. External batches are always excluded. Two unattributed batches with a shared alias can each qualify alone.
+
+For `pending` and `pendingCritical`, the minimum counts only known matches. The maximum allows unknown states to be pending and unknown severities to be critical. `smallestWitness` gives one smallest set of additional batches attaining that maximum, breaking ties by alias. `requiredForMaximum` lists the batches in every maximizing assignment. If one batch has three pending low labels and an incompatible batch has two pending critical labels, `jointlyAttainable` can be false. These bounds concern only the supplied labels. A zero minimum with `inScope: null` still means no batch was positively attributed. The calculation makes no claim about repository contents.
+
+#### How many synthetic records need checking?
+
+In `sentry_synthetic_replay_check`, `fixtureReview` is null when fixture origins disagree or are missing. Otherwise `indexChecks` ranks missing or uncertain issue records by the number of linked errors they could settle, with alias order breaking ties. `linkChecks` lists errors whose association still needs confirmation. Explicitly unlinked errors and confirmed absences are already decided. Issue status is independent of presence.
+
+Assume each check supplies one conclusive record. Three errors sharing one missing issue and two more errors with unknown links need at least three checks. They need at most five if each unknown link introduces a different unseen issue. These are `minimumChecks` and `maximumChecks` for the synthetic example, independent of how many records fit in one export. No checks are run and no session data is used.

@@ -6,6 +6,9 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { contract, fingerprint } from "./rc-contract.mjs";
 import { version } from "../packages/runtime/bin/release.mjs";
+import { bindDecisions } from "../packages/runtime/src/candidates/operational-decisions.ts";
+import { diagnostics } from "../packages/runtime/bin/configure-search.mjs";
+import { tasks } from "../packages/runtime/providers/tasks/index.mjs";
 import { createLocalServer } from "../packages/runtime/src/server.ts";
 
 const runtime = createRequire(new URL("../packages/runtime/package.json", import.meta.url));
@@ -73,4 +76,28 @@ test("the documented CLI still exposes its command forms and release version", (
     "--evidence-templates /path/selection.json", "--collect-once /path/selection.json",
     "--replay /path/selection.json", "--upgrade-plan /path/selection.json [NEW_ABSOLUTE_DIR]",
   ]) assert(help.includes(form), form);
+});
+
+test("the decision guide points to a declared answer field and collection mode for every diagnostic", () => {
+  const guide = new URL("../docs/diagnostics.md", import.meta.url);
+  const rows = [...readFileSync(guide, "utf8").matchAll(
+    /^\| \[(\w+)\]\(([^)]+)\) · `(\w+)` \| (API mode|Local only) \|/gm,
+  )];
+  const entries = diagnostics();
+  assert.deepEqual(rows.map(row => row[1]).sort(), entries.map(entry => entry.name).sort());
+  const sources = new URL("../evidence/operational-decisions/sources.json", import.meta.url);
+  const local = bindDecisions(JSON.parse(readFileSync(sources, "utf8")));
+  function declares(schema, field) {
+    if (!schema || typeof schema !== "object") return false;
+    return Object.hasOwn(schema.properties ?? {}, field) ||
+      Object.values(schema).some(child => declares(child, field));
+  }
+  for (const [, name, path, field, mode] of rows) {
+    const { id, kind, modes = [kind] } = entries.find(entry => entry.name === name);
+    assert.equal(mode, modes.every(m => m === "local") ? "Local only" : "API mode", name);
+    const answer = tasks.get(id)?.answer.toJSONSchema() ??
+      local.get(name).descriptor.outputSchema.properties.findings.properties.answer;
+    assert.ok(declares(answer, field), name + " has no answer field " + field);
+    assert.ok(readFileSync(new URL(path, guide), "utf8").includes(field), name + " guide omits " + field);
+  }
 });

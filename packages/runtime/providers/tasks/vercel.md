@@ -73,6 +73,72 @@ These comparisons use the full selected evidence before limiting displayed rows.
 - **Certificates.** For a known binding, `registeredCoverage` looks for the shortest sequence of registered validity windows covering capture through the inclusive cutoff. A handoff exactly at expiry works. Expiry at the cutoff alone falls short. If coverage stops, `chain` shows the verified prefix and `firstUnverifiedMs` marks its end. Unknown starts that could close all gaps leave `covers` null. Temporal coverage alone cannot verify compatibility or a switch.
 - **Webhooks.** `routingCoverage` counts each expected event once. Two or more confirmed expected subscriptions give redundancy. For one confirmed destination, inspect `singleDestination` to see which events would lose all expected subscriptions and which would need verification if it disappeared. With none confirmed, pending evidence keeps an event uncertain. Extras outside expected destinations cannot fill a confirmed gap. Examples show up to three events per loss category per destination and four per gap category.
 
+### Can the release records be reconciled?
+
+**Could the keys have changed while the content stayed the same?** In
+`vercel_edge_config_release_diff`, `contentBalance.sameMultiset` compares
+anonymous fingerprints including repeated copies. Unchanged keys take their
+matches first. Each `candidates` group gives the remaining aliases with equal
+fingerprints on both sides. Two earlier aliases and one later alias contribute
+one to `otherKeyMatches`. Neither earlier alias has priority. This is a
+possible pairing of observed copies, with no evidence of a rename or intent.
+
+`unmatchedBefore` counts earlier copies left over when the revised inventory
+is complete. `unmatchedAfter` needs a complete baseline. An unavailable
+count is null. Either positive count rules out a pure rearrangement, even
+when the list with the surplus is partial. Equality requires two complete
+lists. The independent plan still compares operations by key.
+
+**Would choosing one of the latest approvals settle the review?** In
+`vercel_exception_approval_review`, `approvalHistory` distinguishes
+`latestCount` from `distinctLatest` after normalizing owner, revision and
+expiry. If all choices have a current term, matching revision and owner,
+and the reference is known, `reviewIfTieResolved` is false. If none would
+clear review it is true. Mixed decisions leave it null. Incomplete approval
+history also gives null unless the reference or missing capture revision
+already requires review.
+Ties still appear in `review`, even for identical copies.
+
+`lastSupersededMatchAt` identifies the newest earlier supplied approval
+that would independently satisfy the revision, owner and term checks at
+capture. It cannot replace a newer record. `priorTermGapSeconds` measures
+the gap from the immediately preceding term's expiry to the latest
+approval, with zero for overlaps or touching terms. It requires complete
+approval history and one agreed, known prior expiry. This comparison
+uses dates alone.
+
+**Did a requirement change and return between reviews?** In
+`vercel_control_policy_history`, `policyTimeline` examines the supplied
+project policies from the first capture second through the last, inclusive.
+A policy ending at a given second no longer applies in that second.
+`gapSeconds` and `overlapSeconds` count seconds with zero or multiple
+applicable policies. Duplicate windows count as overlap.
+
+For each control mentioned in the captures or intervening policies,
+`minimumChanges` counts switches between successive known requirements
+and the total sums these across controls. Gaps, overlaps, foreign entries,
+omissions and nulls add to `controlsWithUnknowns` once per affected control.
+Known differences across a gap still count. `firstDifferentAt` marks the
+first observation of a switch, which can be later than the switch itself.
+`returnedControls` counts changed requirements whose known endpoints agree.
+Up to eight examples prioritize these returns, then larger change counts.
+The timeline concerns requirements only. It cannot show what the project
+did between captures.
+
+**Can one report substantiate all approved route records?** In
+`vercel_route_manifest_history`, `reportFit.oneReport` asks whether one
+capture matches every approved record. `byRoute` allows a different capture
+for each route. `byField` also allows the methods set, destination and type
+to come from different captures. If only `byField` is true, the combined
+fields do not establish that the approved record existed at one time.
+Inspect `records` for the individual comparisons.
+
+A known difference rules out a record even with another field unknown.
+An omitted route is absent only on a complete report. Otherwise it is
+unknown. Null means available evidence cannot settle that comparison.
+The question covers approved routes alone. Extra routes remain separate
+in `outsideManifest`. These comparisons describe supplied records only.
+
 ### Would one corrected reference be enough?
 
 For `vercel_canary_stable_references`, `scenarios.topology` distinguishes a

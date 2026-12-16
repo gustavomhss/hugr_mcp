@@ -146,12 +146,38 @@ const backlog = {
 };
 
 const tolerance=z.int().min(0).max(3600);
+// Only in-window, identity-matched details can enter as tolerance increases.
+// At most 20 distinct thresholds can change the set of latest list times.
+const clockBand=obj({fromSeconds:tolerance,throughSeconds:tolerance,latestEligible:list(alias,20)});
+function clockReview(events,eligible,toleranceSeconds) {
+  const candidates=events.filter(e=>e.reason==="eligible" || e.reason==="clock_difference");
+  const threshold=e=>Math.ceil(Math.abs(e.offsetUs)/1e6);
+  const starts=[...new Set([0,...candidates.map(threshold).filter(t=>t<=3600)])].sort((a,b)=>a-b);
+  const bands=[];
+  for (const fromSeconds of starts) {
+    const admitted=candidates.filter(e=>threshold(e)<=fromSeconds);
+    const latestEligible=admitted.filter(e=>e.listedUs===admitted[0].listedUs).map(e=>e.event);
+    const prior=bands.at(-1);
+    if (prior && prior.latestEligible.join()===latestEligible.join()) continue;
+    if (prior) prior.throughSeconds=fromSeconds-1;
+    bands.push({fromSeconds,throughSeconds:3600,latestEligible});
+  }
+  const i=bands.findIndex(b=>b.throughSeconds>=toleranceSeconds);
+  const latest=Math.max(...eligible.map(e=>e.detailUs));
+  const detailLatest=eligible.filter(e=>e.detailUs===latest).map(e=>e.event).sort();
+  const common=detailLatest.filter(event=>bands[i].latestEligible.includes(event));
+  return {current:bands[i],tighter:bands[i-1] ?? null,wider:bands[i+1] ?? null,detailLatest,
+    agreement:!eligible.length ? "none_eligible" : !common.length ? "disjoint" :
+      common.length===detailLatest.length && common.length===bands[i].latestEligible.length ? "same_set" : "partial"};
+}
 const forensic = {
   name:"sentry_latest_verified_event",kind:"direct",
   description:"Which event in this bounded issue sample has the latest list time and matching detail identity within tolerance?",
   config:obj({organization,projectId:id,issueId:id,start:time,end:time,toleranceSeconds:tolerance})
     .refine(o=>o.start<o.end && o.end-o.start<=14*86400),
   answer:obj({issue:alias,start:time,end:time,toleranceSeconds:tolerance,moreEvents:z.boolean(),
+    clockReview:obj({current:clockBand,tighter:clockBand.nullable(),wider:clockBand.nullable(),
+      detailLatest:list(alias,20),agreement:z.enum(["none_eligible","same_set","partial","disjoint"])}).optional(),
     latestEligible:list(alias,20),selected:alias.nullable(),events:list(obj({event:alias,listPosition:z.int().min(1).max(20),listedUs:n,detailUs:n.nullable(),offsetUs:z.int().nullable(),
       reason:z.enum(["eligible","event_mismatch","issue_mismatch","missing_time","outside_window","clock_difference"])}),20)}),
   async collect(o,io) {
@@ -180,6 +206,7 @@ const forensic = {
     const eligible=events.filter(e=>e.reason==="eligible");
     const latestEligible=eligible.filter(e=>e.listedUs===eligible[0].listedUs).map(e=>e.event);
     return {issue:ref("g",issueId),start,end,toleranceSeconds,moreEvents:more,events,latestEligible,
+      clockReview:clockReview(events,eligible,toleranceSeconds),
       selected:latestEligible.length===1 ? latestEligible[0] : null};
   },
 };
@@ -301,6 +328,35 @@ async function workflowLookups({workflowScope:{organizationId,allowedIds},workfl
   return {incidents,rules};
 }
 const ruleGroup=obj({rule:alias,affected:n,incidents:list(alias)});
+// Each requested alias has at most one recorded return. A connected group
+// of mismatches therefore ends at a single target or contains one cycle.
+function identityReview(incidents,rules) {
+  const edges=new Map();
+  for (const row of incidents)
+    if (row.reason==="rule_mismatch") edges.set(row.rule,row.returnedRule);
+  const groups=[];
+  while (edges.size) {
+    const ids=new Set([edges.keys().next().value]);
+    const requests=[],returns=new Map();
+    for (const id of ids) {
+      for (const [from,to] of edges) {
+        if (from!==id && to!==id) continue;
+        ids.add(from).add(to);
+        requests.push(from);
+        returns.set(to,(returns.get(to) ?? 0)+1);
+        edges.delete(from);
+      }
+    }
+    const end=[...ids].find(id=>!requests.includes(id)) ?? null;
+    const lookup=rules.find(r=>r.requested===end);
+    const terminal=end===null ? "cycle" : !lookup ? "no_lookup" :
+      lookup.outcome!=="found" ? lookup.outcome : lookup.returned===end ? "matched" : "unused_mismatch";
+    groups.push({requests:requests.sort(),end,terminal,
+      sharedReturns:[...returns.keys()].filter(id=>returns.get(id)>1).sort(),
+      affected:incidents.filter(i=>i.reason==="rule_mismatch" && ids.has(i.rule)).length});
+  }
+  return groups.sort((a,b)=>b.affected-a.affected || compare(a.requests[0],b.requests[0]));
+}
 const triage={
   name:"sentry_rule_rechecks",kind:"local",
   kinds:["local","hybrid"],kindFor:o=>o.workflowScope ? "hybrid" : "local",
@@ -309,6 +365,8 @@ const triage={
   config:z.union([obj({report:alias,incidents:keyed(incidentRow,"incident"),rules:keyed(ruleLookup,"requested")})
     .refine(o=>o.incidents.every(i=>i.returnedIncident!==null || i.rule===null)),workflowReport]),
   answer:obj({report:alias,confirmedAbsent:n,unusedRules:list(alias),
+    identityReview:list(obj({requests:list(alias).min(1),affected:n.min(1).max(32),sharedReturns:list(alias,16),
+      end:alias.nullable(),terminal:z.enum(["cycle","no_lookup","unknown","absent","matched","unused_mismatch"])})).optional(),
     incidents:list(incidentRow.extend({returnedRule:alias.nullable(),reason:z.enum([
       "incident_unknown","incident_mismatch","no_reference","no_lookup","outside_scope","rule_unknown","rule_mismatch","absent","matched",
     ])})),recheck:list(ruleGroup),scopeReview:list(ruleGroup)}),
@@ -334,7 +392,7 @@ const triage={
     });
     const rank=queue=>Array.from(queue,([rule,ids])=>({rule,affected:ids.length,incidents:ids.sort()}))
       .sort((a,b)=>b.affected-a.affected || compare(a.rule,b.rule));
-    return {report:o.report,incidents,recheck:rank(pending),scopeReview:rank(review),confirmedAbsent:incidents.filter(i=>i.reason==="absent").length,
+    return {report:o.report,incidents,identityReview:identityReview(incidents,o.rules),recheck:rank(pending),scopeReview:rank(review),confirmedAbsent:incidents.filter(i=>i.reason==="absent").length,
       unusedRules:o.rules.map(r=>r.requested).filter(r=>!used.has(r))};
   },
 };
@@ -463,12 +521,45 @@ function summarize(rows) {
     unknown:rows.filter(r=>r.state==="unknown").length,pendingCritical:pending.filter(r=>r.severity==="critical").length};
 }
 const findingGroup=obj({batch:alias,findings:list(alias,16).min(1)});
+// Assign whole unattributed batches to the repository only when the
+// existing uniqueness rule still holds. At most 2^8 possible assignments.
+const scopeRange=obj({minimum:n.max(128),maximum:n.max(128),smallestWitness:list(alias,8),requiredForMaximum:list(alias,8)});
+function scopeBounds(matched,batches) {
+  const known=matched.flatMap(b=>b.findings);
+  const ids=new Set(known.map(f=>f.finding));
+  const unknown=batches.filter(b=>b.repository===null).sort((a,b)=>compare(a.batch,b.batch));
+  const conflictsWithMatched=unknown.filter(b=>b.findings.some(f=>ids.has(f.finding))).map(b=>b.batch);
+  const candidates=unknown.filter(b=>!conflictsWithMatched.includes(b.batch));
+  const assignments=[];
+  for (let mask=0;mask<2**candidates.length;mask++) {
+    const chosen=candidates.filter((_,i)=>mask & (1<<i));
+    const rows=known.concat(chosen.flatMap(b=>b.findings));
+    if (!unique(rows.map(f=>f.finding))) continue;
+    const possible=rows.filter(f=>f.state!=="resolved");
+    assignments.push({batches:chosen.map(b=>b.batch),pending:possible.length,
+      critical:possible.filter(f=>f.severity==="critical" || f.severity==="unknown").length});
+  }
+  function range(key,minimum) {
+    const maximum=Math.max(...assignments.map(a=>a[key]));
+    const winners=assignments.filter(a=>a[key]===maximum).map(a=>a.batches)
+      .sort((a,b)=>a.length-b.length || compare(a.join(),b.join()));
+    return {minimum,maximum,smallestWitness:winners[0],
+      requiredForMaximum:winners[0].filter(batch=>winners.every(w=>w.includes(batch)))};
+  }
+  const base=summarize(known);
+  const pending=range("pending",base.pending.length);
+  const pendingCritical=range("critical",base.pendingCritical);
+  return {pending,pendingCritical,conflictsWithMatched,
+    jointlyAttainable:assignments.some(a=>a.pending===pending.maximum && a.critical===pendingCritical.maximum)};
+}
 const prevent={
   name:"sentry_prevent_batch_scope",kind:"local",
   description:"Which pending labels belong to the selected repository in authorized offline reports? No exposure assessment.",
   evidenceFields:["batches","labels"],
   config:z.union([preventBatches,flatFindings]),
   answer:obj({repository:alias,inScope:summary.extend({critical:list(findingGroup,8),needsSeverity:list(findingGroup,8)}).nullable(),review:list(alias,8),
+    scopeBounds:obj({pending:scopeRange,pendingCritical:scopeRange,conflictsWithMatched:list(alias,8),
+      jointlyAttainable:z.boolean()}).optional(),
     batches:list(obj({batch:alias,repository:alias.nullable(),scope:z.enum(["matched","external","unknown"]),summary}),8)}),
   async collect(o) {
     const matched=o.batches.filter(b=>b.repository===o.repository);
@@ -477,7 +568,7 @@ const prevent={
     const pendingByBatch=severity=>matched.map(({batch,findings})=>({batch,
       findings:findings.filter(r=>r.state==="pending" && r.severity===severity).map(r=>r.finding),
     })).filter(group=>group.findings.length);
-    return {repository:o.repository,batches,inScope:matched.length ? {...summarize(matched.flatMap(b=>b.findings)),
+    return {repository:o.repository,batches,scopeBounds:scopeBounds(matched,o.batches),inScope:matched.length ? {...summarize(matched.flatMap(b=>b.findings)),
       critical:pendingByBatch("critical"),needsSeverity:pendingByBatch("unknown")} : null,
       review:batches.filter(b=>b.scope!=="matched").map(b=>b.batch)};
   },
@@ -504,6 +595,21 @@ function projectToyPair({example,toyReferences:a,toyIndex:b}) {
     links:{example:a.replayAlias,rows:a.associations.records.map(r=>({error:r.errorAlias,issue:r.issueAlias,outcome:r.outcome}))},
     index:{example:b.replayAlias,rows:b.issues.records}};
 }
+// An undecided link costs one record check. It may point to an additional
+// unseen issue. A known key needs at most one check across all its errors.
+function fixtureReview(checks) {
+  const linkChecks=[],groups=new Map();
+  for (const {error,issue,result} of checks) {
+    if (["missing_link","unknown_link","unknown_issue"].includes(result)) linkChecks.push(error);
+    if (result!=="missing_issue" && result!=="unknown_presence") continue;
+    if (!groups.has(issue)) groups.set(issue,[]);
+    groups.get(issue).push(error);
+  }
+  const indexChecks=Array.from(groups,([issue,errors])=>({issue,errors:errors.sort()}))
+    .sort((a,b)=>b.errors.length-a.errors.length || compare(a.issue,b.issue));
+  const minimumChecks=indexChecks.length+linkChecks.length;
+  return {linkChecks:linkChecks.sort(),indexChecks,minimumChecks,maximumChecks:minimumChecks+linkChecks.length};
+}
 const replay={
   name:"sentry_synthetic_replay_check",kind:"local",
   description:"Synthetic integration check for error links and issue records from one example. Fictitious data only.",
@@ -513,6 +619,8 @@ const replay={
     index:fixture(list(alias).refine(unique))})]),
   answer:obj({example:alias,origins:obj({errors:alias.nullable(),links:alias.nullable(),index:alias.nullable()}),
     sourceGaps:list(z.enum(sources),3),collisions:list(alias),confirmed:list(alias),unusedLinks:list(alias),
+    fixtureReview:obj({linkChecks:list(alias),indexChecks:list(obj({issue:alias,errors:list(alias).min(1)})),
+      minimumChecks:n.max(32),maximumChecks:n.max(64)}).nullable().optional(),
     checks:list(link.extend({outcome:toyLink.shape.outcome.nullable(),presence:toyIssue.shape.presence.nullable(),
       status:toyIssue.shape.status.nullable(),result:z.enum(["source_gap","missing_link","unknown_issue","missing_issue",
         "confirmed_unlinked","unknown_link","unknown_presence","confirmed_absent","confirmed"])}))}),
@@ -540,6 +648,7 @@ const replay={
       return {error,issue,outcome,presence,status:indexed?.status ?? null,result};
     });
     return {example:o.example,origins,sourceGaps,checks,collisions:[...collisions],
+      fixtureReview:sourceGaps.length ? null : fixtureReview(checks),
       confirmed:checks.filter(c=>c.result==="confirmed").map(c=>c.error),
       unusedLinks:o.links.rows.map(l=>l.error).filter(e=>!o.errors.rows.includes(e))};
   },
