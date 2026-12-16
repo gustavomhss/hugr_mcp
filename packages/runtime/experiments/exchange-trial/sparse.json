@@ -1,0 +1,3970 @@
+[
+  {
+    "kind": "contract",
+    "id": "x393dae6d9/data@1",
+    "title": "Gallery ceiling readings",
+    "tags": [
+      "museum",
+      "room",
+      "gallery",
+      "hall",
+      "lux",
+      "lighting",
+      "display"
+    ],
+    "claims": {
+      "basis": "Certified public opening window with constant illuminance measured at the ceiling sensor.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, hall, rev. Greatest published revision per site and hall supersedes the whole record."
+    },
+    "fields": {
+      "event": "id",
+      "site": "id",
+      "hall": "id",
+      "rev": [
+        1,
+        999
+      ],
+      "posted": "int",
+      "status": [
+        "open",
+        "closed"
+      ],
+      "opens": "int",
+      "closes": "int",
+      "lux": [
+        1,
+        500
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "site",
+        "hall",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "g1",
+        "site": "elm",
+        "hall": "bay",
+        "rev": 4,
+        "posted": 15,
+        "status": "open",
+        "opens": 100,
+        "closes": 119,
+        "lux": 40
+      },
+      {
+        "event": "g2",
+        "site": "ash",
+        "hall": "red",
+        "rev": 2,
+        "posted": 22,
+        "status": "open",
+        "opens": 110,
+        "closes": 125,
+        "lux": 80
+      },
+      {
+        "event": "g3",
+        "site": "elm",
+        "hall": "bay",
+        "rev": 5,
+        "posted": 24,
+        "status": "closed",
+        "opens": 94,
+        "closes": 109,
+        "lux": 30
+      }
+    ],
+    "invalid": [
+      {
+        "event": "g1",
+        "site": "elm",
+        "hall": "bay",
+        "rev": 0,
+        "posted": 15,
+        "status": "open",
+        "opens": 100,
+        "closes": 119,
+        "lux": 40
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "x8303ee195/data@1",
+    "title": "Conservation light allowances",
+    "tags": [
+      "lux",
+      "dose",
+      "conservator",
+      "exposure",
+      "light",
+      "object"
+    ],
+    "claims": {
+      "basis": "Conservator release with peak lux and residual lux-hours after all prior exposure.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, work, rev. Greatest published revision per site and work supersedes the whole record."
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "x5516e6510": "budget [0,48000] Exposure allowance for this work in lux-hours.",
+      "x9d2ab32ee": "peak [1,500] Maximum illuminance in lux.",
+      "x1c0efa120": "status [\"clear\",\"hold\"] clear releases the work, hold blocks exhibition.",
+      "xf9d446353": "posted \"int\" Publication hour since campaign epoch.",
+      "x64aca6e72": "rev [1,999] Revision number, highest published wins.",
+      "x8fcd3b897": "work \"id\" Object code local to borrowing museum.",
+      "xdaefb35e0": "site \"id\" Borrowing museum code.",
+      "x91e61b97f": "event \"id\" Unique event ID within this history."
+    },
+    "samples": [
+      {
+        "x5516e6510": 420,
+        "x9d2ab32ee": 70,
+        "x1c0efa120": "clear",
+        "xf9d446353": 21,
+        "x64aca6e72": 9,
+        "x8fcd3b897": "urn",
+        "xdaefb35e0": "elm",
+        "x91e61b97f": "c1"
+      },
+      {
+        "x5516e6510": 0,
+        "x9d2ab32ee": 50,
+        "x1c0efa120": "hold",
+        "xf9d446353": 31,
+        "x64aca6e72": 6,
+        "x8fcd3b897": "fan",
+        "xdaefb35e0": "elm",
+        "x91e61b97f": "c2"
+      },
+      {
+        "x5516e6510": 95,
+        "x9d2ab32ee": 30,
+        "x1c0efa120": "clear",
+        "xf9d446353": 12,
+        "x64aca6e72": 1,
+        "x8fcd3b897": "urn",
+        "xdaefb35e0": "ash",
+        "x91e61b97f": "c3"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "x9dfc5fead/data@1",
+    "title": "Filming permits",
+    "tags": [
+      "municipal",
+      "permit",
+      "stage",
+      "scene"
+    ],
+    "claims": {
+      "basis": "Issued municipal filming authority for a specific scene and stage",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, scene, rev). Highest published revision governs."
+    },
+    "tool": "git_show",
+    "columns": {
+      "x5f988df4d": "state [\"approved\",\"revoked\"] approved means affirmative disposition, revoked cancels it",
+      "x9c583fd4d": "closes [0,5000] Exclusive end minute",
+      "x112cd76d1": "opens [0,5000] First covered minute",
+      "x69b59524d": "stage \"id\" Stage code within lot",
+      "xd4195ddf5": "rev [1,99] Revision number, larger supersedes smaller",
+      "x18251f8f9": "posted [0,5000] Minute published",
+      "xc9bee7818": "scene \"id\" Scene code within lot",
+      "xc955949eb": "lot \"id\" Studio lot code",
+      "xa8d4bb650": "event \"id\" Unique bulletin ID within this history"
+    },
+    "samples": [
+      {
+        "x5f988df4d": "approved",
+        "x9c583fd4d": 190,
+        "x112cd76d1": 128,
+        "x69b59524d": "South",
+        "xd4195ddf5": 1,
+        "x18251f8f9": 31,
+        "xc9bee7818": "Dawn",
+        "xc955949eb": "Pine",
+        "xa8d4bb650": "m1"
+      },
+      {
+        "x5f988df4d": "approved",
+        "x9c583fd4d": 231,
+        "x112cd76d1": 141,
+        "x69b59524d": "East",
+        "xd4195ddf5": 1,
+        "x18251f8f9": 41,
+        "xc9bee7818": "Gate",
+        "xc955949eb": "Hill",
+        "xa8d4bb650": "m2"
+      },
+      {
+        "x5f988df4d": "revoked",
+        "x9c583fd4d": 233,
+        "x112cd76d1": 155,
+        "x69b59524d": "East",
+        "xd4195ddf5": 2,
+        "x18251f8f9": 82,
+        "xc9bee7818": "Dawn",
+        "xc955949eb": "Pine",
+        "xa8d4bb650": "m3"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x182eac27c/data@1",
+    "contract": "xbbd2dc42d/data@1",
+    "offer": "xc0e005152/data@1",
+    "map": {
+      "event": "x22d553572",
+      "site": "x292b55093",
+      "work": "x4d515346e",
+      "rev": "x5a3bb6a7f",
+      "posted": "x8b3c8f60b",
+      "status": "xa974137e5",
+      "opens": "xa2206bf2e",
+      "closes": "xe1c149991",
+      "rest": "x6f591e21c"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "xda2749eea/data@1",
+    "title": "Gallery opening certificates",
+    "tags": [
+      "museum",
+      "room",
+      "gallery",
+      "hall",
+      "lux",
+      "lighting",
+      "display"
+    ],
+    "claims": {
+      "basis": "Certified public opening window with constant illuminance measured at the object plane.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, hall, rev. Greatest published revision per site and hall supersedes the whole record."
+    },
+    "tool": "read_query",
+    "columns": {
+      "x0ede8d743": "lux [1,500] Measured illuminance in lux during opening.",
+      "xef680b96e": "closes \"int\" Exclusive closing hour.",
+      "x72df247df": "opens \"int\" First available hour.",
+      "x7bf0bfbcc": "status [\"open\",\"closed\"] open permits display, closed suspends it.",
+      "x429246c2d": "posted \"int\" Publication hour since campaign epoch.",
+      "x77e010021": "rev [1,999] Revision number, highest published wins.",
+      "xf171acdb5": "hall \"id\" Gallery code local to borrowing museum.",
+      "xc3b28ac3e": "site \"id\" Borrowing museum code.",
+      "xdeef34fe1": "event \"id\" Unique event ID within this history."
+    },
+    "samples": [
+      {
+        "x0ede8d743": 40,
+        "xef680b96e": 119,
+        "x72df247df": 100,
+        "x7bf0bfbcc": "open",
+        "x429246c2d": 15,
+        "x77e010021": 4,
+        "xf171acdb5": "bay",
+        "xc3b28ac3e": "elm",
+        "xdeef34fe1": "g1"
+      },
+      {
+        "x0ede8d743": 80,
+        "xef680b96e": 125,
+        "x72df247df": 110,
+        "x7bf0bfbcc": "open",
+        "x429246c2d": 22,
+        "x77e010021": 2,
+        "xf171acdb5": "red",
+        "xc3b28ac3e": "ash",
+        "xdeef34fe1": "g2"
+      },
+      {
+        "x0ede8d743": 30,
+        "xef680b96e": 109,
+        "x72df247df": 94,
+        "x7bf0bfbcc": "closed",
+        "x429246c2d": 24,
+        "x77e010021": 5,
+        "xf171acdb5": "bay",
+        "xc3b28ac3e": "elm",
+        "xdeef34fe1": "g3"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x39197b483/data@1",
+    "contract": "xd9052599b/data@1",
+    "offer": "x2d8584d7d/data@1",
+    "map": {
+      "event": "x5fc606902",
+      "lot": "x5cda85a28",
+      "crew": "xba6cc31c9",
+      "posted": "xdeea45094",
+      "rev": "x36b3a9b90",
+      "opens": "xe65825333",
+      "closes": "x6f887f6fa",
+      "rest": "x330944600",
+      "state": "x855c32eb5"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "xa056eb186/data@1",
+    "title": "Museum exhibition proposals",
+    "tags": [
+      "show",
+      "display",
+      "curator",
+      "schedule",
+      "request"
+    ],
+    "claims": {
+      "basis": "Curator-signed requests for public display time only.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, ticket, rev. Greatest published revision per site and ticket supersedes the whole record."
+    },
+    "fields": {
+      "event": "id",
+      "site": "id",
+      "ticket": "id",
+      "rev": [
+        1,
+        999
+      ],
+      "posted": "int",
+      "status": [
+        "filed",
+        "withdrawn"
+      ],
+      "work": "id",
+      "hall": "id",
+      "start": "int",
+      "hours": [
+        1,
+        96
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "site",
+        "ticket",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "p1",
+        "site": "elm",
+        "ticket": "one",
+        "rev": 1,
+        "posted": 39,
+        "status": "filed",
+        "work": "ark",
+        "hall": "red",
+        "start": 130,
+        "hours": 3
+      },
+      {
+        "event": "p2",
+        "site": "elm",
+        "ticket": "one",
+        "rev": 3,
+        "posted": 40,
+        "status": "withdrawn",
+        "work": "ark",
+        "hall": "red",
+        "start": 130,
+        "hours": 3
+      },
+      {
+        "event": "p3",
+        "site": "oak",
+        "ticket": "two",
+        "rev": 2,
+        "posted": 26,
+        "status": "filed",
+        "work": "fan",
+        "hall": "bay",
+        "start": 118,
+        "hours": 2
+      }
+    ],
+    "invalid": [
+      {
+        "event": "p1",
+        "site": "elm",
+        "ticket": "one",
+        "rev": 0,
+        "posted": 39,
+        "status": "filed",
+        "work": "ark",
+        "hall": "red",
+        "start": 130,
+        "hours": 3
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x54159c8b2/data@1",
+    "contract": "xefd143372/data@1",
+    "offer": "x9b913e0c9/data@1",
+    "map": {
+      "event": "x1d3f98a84",
+      "depot": "x947bb7a00",
+      "store": "xf03c4bf1f",
+      "sku": "xed086121c",
+      "cases": "x624895f1e",
+      "life": "xed822ae6b",
+      "points": "x623fd8d1f",
+      "rev": "x80b53ddfe",
+      "posted": "xb9879a9c6",
+      "state": "x0158a1998"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "xb21db31c2/data@1",
+    "title": "Opening lot advice",
+    "tags": [
+      "inventory",
+      "food",
+      "expiry",
+      "stock"
+    ],
+    "claims": {
+      "basis": "Supplier advised opening cases before destruction and dispatch",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + lot + rev"
+    },
+    "tool": "git_show",
+    "columns": {
+      "x4010e6c67": "state [\"live\",\"void\"] live replaces the whole record, void withdraws it",
+      "xf189d294d": "posted [0,9999] Publication day, inclusive",
+      "x377be189c": "rev [1,99] Replacement revision number",
+      "xf34d15052": "expiry [0,9999] Last permissible shipping day inclusive",
+      "xe3c89bfcf": "cases [1,999] Opening quantity in whole cases",
+      "xe85e2f158": "sku \"id\" Product code",
+      "xe9e26c00e": "lot \"id\" Lot code local to the depot",
+      "x6ca219bd6": "depot \"id\" Distribution depot code",
+      "x3523b6ca8": "event \"id\" Unique publication identifier"
+    },
+    "samples": [
+      {
+        "x4010e6c67": "live",
+        "xf189d294d": 62,
+        "x377be189c": 2,
+        "xf34d15052": 81,
+        "xe3c89bfcf": 17,
+        "xe85e2f158": "pear",
+        "xe9e26c00e": "F",
+        "x6ca219bd6": "N",
+        "x3523b6ca8": "i1"
+      },
+      {
+        "x4010e6c67": "live",
+        "xf189d294d": 61,
+        "x377be189c": 1,
+        "xf34d15052": 80,
+        "xe3c89bfcf": 14,
+        "xe85e2f158": "apple",
+        "xe9e26c00e": "C",
+        "x6ca219bd6": "N",
+        "x3523b6ca8": "i2"
+      },
+      {
+        "x4010e6c67": "void",
+        "xf189d294d": 68,
+        "x377be189c": 3,
+        "xf34d15052": 73,
+        "xe3c89bfcf": 9,
+        "xe85e2f158": "pear",
+        "xe9e26c00e": "F",
+        "x6ca219bd6": "S",
+        "x3523b6ca8": "i3"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "xa6a4ab920/data@1",
+    "contract": "xeb7e8e95a/data@1",
+    "offer": "x9dfc5fead/data@1",
+    "map": {
+      "event": "xa8d4bb650",
+      "lot": "xc955949eb",
+      "scene": "xc9bee7818",
+      "posted": "x18251f8f9",
+      "rev": "xd4195ddf5",
+      "stage": "x69b59524d",
+      "opens": "x112cd76d1",
+      "closes": "x9c583fd4d",
+      "state": "x5f988df4d"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "xeb7e8e95a/data@1",
+    "title": "Filming permits",
+    "tags": [
+      "municipal",
+      "permit",
+      "stage",
+      "scene"
+    ],
+    "claims": {
+      "basis": "Issued municipal filming authority for a specific scene and stage",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, scene, rev). Highest published revision governs."
+    },
+    "fields": {
+      "event": "id",
+      "lot": "id",
+      "scene": "id",
+      "posted": [
+        0,
+        5000
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "stage": "id",
+      "opens": [
+        0,
+        5000
+      ],
+      "closes": [
+        0,
+        5000
+      ],
+      "state": [
+        "approved",
+        "revoked"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "lot",
+        "scene",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "m1",
+        "lot": "Pine",
+        "scene": "Dawn",
+        "posted": 31,
+        "rev": 1,
+        "stage": "South",
+        "opens": 128,
+        "closes": 190,
+        "state": "approved"
+      },
+      {
+        "event": "m2",
+        "lot": "Hill",
+        "scene": "Gate",
+        "posted": 41,
+        "rev": 1,
+        "stage": "East",
+        "opens": 141,
+        "closes": 231,
+        "state": "approved"
+      },
+      {
+        "event": "m3",
+        "lot": "Pine",
+        "scene": "Dawn",
+        "posted": 82,
+        "rev": 2,
+        "stage": "East",
+        "opens": 155,
+        "closes": 233,
+        "state": "revoked"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "bad",
+        "lot": "Pine",
+        "scene": "Dawn",
+        "posted": 31,
+        "rev": 0,
+        "stage": "South",
+        "opens": 128,
+        "closes": 190,
+        "state": "approved"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "x6fbf335f5/data@1",
+    "title": "Crew duty releases",
+    "tags": [
+      "crew",
+      "rest",
+      "shift"
+    ],
+    "claims": {
+      "basis": "Union-confirmed on-camera duty availability of the full crew",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, crew, rev). Highest published revision governs."
+    },
+    "fields": {
+      "event": "id",
+      "lot": "id",
+      "crew": "id",
+      "posted": [
+        0,
+        5000
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "opens": [
+        0,
+        5000
+      ],
+      "closes": [
+        0,
+        5000
+      ],
+      "rest": [
+        0,
+        90
+      ],
+      "state": [
+        "ready",
+        "off"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "lot",
+        "crew",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "c1",
+        "lot": "Pine",
+        "crew": "Fox",
+        "posted": 12,
+        "rev": 1,
+        "opens": 96,
+        "closes": 211,
+        "rest": 5,
+        "state": "ready"
+      },
+      {
+        "event": "c2",
+        "lot": "Bay",
+        "crew": "Bug",
+        "posted": 18,
+        "rev": 1,
+        "opens": 52,
+        "closes": 349,
+        "rest": 8,
+        "state": "off"
+      },
+      {
+        "event": "c3",
+        "lot": "Pine",
+        "crew": "Fox",
+        "posted": 53,
+        "rev": 4,
+        "opens": 98,
+        "closes": 265,
+        "rest": 0,
+        "state": "ready"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "bad",
+        "lot": "Pine",
+        "crew": "Fox",
+        "posted": 12,
+        "rev": 0,
+        "opens": 96,
+        "closes": 211,
+        "rest": 5,
+        "state": "ready"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "x5f1753b6f/data@1",
+    "title": "Projected gallery occupancy",
+    "tags": [
+      "show",
+      "display",
+      "curator",
+      "schedule",
+      "request"
+    ],
+    "claims": {
+      "basis": "Registrar forecasts of installation occupancy including setup and removal.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, ticket, rev. Greatest published revision per site and ticket supersedes the whole record."
+    },
+    "tool": "read_text_file",
+    "columns": {
+      "x174dc6abd": "hours [1,96] Requested duration in hours.",
+      "x6a2476d2f": "start \"int\" First requested hour.",
+      "xaf45f55e0": "hall \"id\" Gallery code local to borrowing museum.",
+      "xec606884d": "work \"id\" Object code local to borrowing museum.",
+      "xcc5363f10": "status [\"filed\",\"withdrawn\"] filed requests display, withdrawn cancels it.",
+      "x461c93eeb": "posted \"int\" Publication hour since campaign epoch.",
+      "x9f6c61ecd": "rev [1,999] Revision number, highest published wins.",
+      "xc508e24f8": "ticket \"id\" Proposal code local to museum.",
+      "xd4f57db15": "site \"id\" Borrowing museum code.",
+      "x35a3e61e1": "event \"id\" Unique event ID within this history."
+    },
+    "samples": [
+      {
+        "x174dc6abd": 3,
+        "x6a2476d2f": 130,
+        "xaf45f55e0": "red",
+        "xec606884d": "ark",
+        "xcc5363f10": "filed",
+        "x461c93eeb": 39,
+        "x9f6c61ecd": 1,
+        "xc508e24f8": "one",
+        "xd4f57db15": "elm",
+        "x35a3e61e1": "p1"
+      },
+      {
+        "x174dc6abd": 3,
+        "x6a2476d2f": 130,
+        "xaf45f55e0": "red",
+        "xec606884d": "ark",
+        "xcc5363f10": "withdrawn",
+        "x461c93eeb": 40,
+        "x9f6c61ecd": 3,
+        "xc508e24f8": "one",
+        "xd4f57db15": "elm",
+        "x35a3e61e1": "p2"
+      },
+      {
+        "x174dc6abd": 2,
+        "x6a2476d2f": 118,
+        "xaf45f55e0": "bay",
+        "xec606884d": "fan",
+        "xcc5363f10": "filed",
+        "x461c93eeb": 26,
+        "x9f6c61ecd": 2,
+        "xc508e24f8": "two",
+        "xd4f57db15": "oak",
+        "x35a3e61e1": "p3"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "xc056fb44f/data@1",
+    "title": "Opening lot census",
+    "tags": [
+      "inventory",
+      "food",
+      "expiry",
+      "stock"
+    ],
+    "claims": {
+      "basis": "Physically counted opening cases before destruction and dispatch",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + lot + rev"
+    },
+    "fields": {
+      "event": "id",
+      "depot": "id",
+      "lot": "id",
+      "sku": "id",
+      "cases": [
+        1,
+        999
+      ],
+      "expiry": [
+        0,
+        9999
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "posted": [
+        0,
+        9999
+      ],
+      "state": [
+        "live",
+        "void"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "depot",
+        "lot",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "i1",
+        "depot": "N",
+        "lot": "F",
+        "sku": "pear",
+        "cases": 17,
+        "expiry": 81,
+        "rev": 2,
+        "posted": 62,
+        "state": "live"
+      },
+      {
+        "event": "i2",
+        "depot": "N",
+        "lot": "C",
+        "sku": "apple",
+        "cases": 14,
+        "expiry": 80,
+        "rev": 1,
+        "posted": 61,
+        "state": "live"
+      },
+      {
+        "event": "i3",
+        "depot": "S",
+        "lot": "F",
+        "sku": "pear",
+        "cases": 9,
+        "expiry": 73,
+        "rev": 3,
+        "posted": 68,
+        "state": "void"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "i1",
+        "depot": "N",
+        "lot": "F",
+        "sku": "pear",
+        "cases": 17,
+        "expiry": 81,
+        "rev": 0,
+        "posted": 62,
+        "state": "live"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x5ec1887c7/data@1",
+    "contract": "x42477f3b5/data@1",
+    "offer": "x5f1753b6f/data@1",
+    "map": {
+      "event": "x35a3e61e1",
+      "site": "xd4f57db15",
+      "ticket": "xc508e24f8",
+      "rev": "x9f6c61ecd",
+      "posted": "x461c93eeb",
+      "status": "xcc5363f10",
+      "work": "xec606884d",
+      "hall": "xaf45f55e0",
+      "start": "x6a2476d2f",
+      "hours": "x174dc6abd"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "x7f9a5e4c0/data@1",
+    "title": "Outbound picking tickets",
+    "tags": [
+      "shipment",
+      "dispatch",
+      "store",
+      "handover"
+    ],
+    "claims": {
+      "basis": "Picking reservations for future gate exits to stores",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + ticket + rev"
+    },
+    "fields": {
+      "event": "id",
+      "depot": "id",
+      "ticket": "id",
+      "lot": "id",
+      "store": "id",
+      "cases": [
+        1,
+        999
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "posted": [
+        0,
+        9999
+      ],
+      "state": [
+        "live",
+        "void"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "depot",
+        "ticket",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "g1",
+        "depot": "N",
+        "ticket": "X",
+        "lot": "F",
+        "store": "hill",
+        "cases": 6,
+        "rev": 1,
+        "posted": 62,
+        "state": "live"
+      },
+      {
+        "event": "g2",
+        "depot": "S",
+        "ticket": "X",
+        "lot": "C",
+        "store": "park",
+        "cases": 4,
+        "rev": 3,
+        "posted": 61,
+        "state": "live"
+      },
+      {
+        "event": "g3",
+        "depot": "N",
+        "ticket": "Y",
+        "lot": "A",
+        "store": "park",
+        "cases": 5,
+        "rev": 2,
+        "posted": 62,
+        "state": "void"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "g1",
+        "depot": "N",
+        "ticket": "X",
+        "lot": "F",
+        "store": "hill",
+        "cases": 6,
+        "rev": 0,
+        "posted": 62,
+        "state": "live"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "xf0665db41/data@1",
+    "title": "Construction access",
+    "tags": [
+      "stage",
+      "facilities",
+      "reset"
+    ],
+    "claims": {
+      "basis": "Facilities release for exclusive set construction on the soundstage",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, stage, rev). Highest published revision governs."
+    },
+    "tool": "read_query",
+    "columns": {
+      "x0e569ede4": "state [\"open\",\"shut\"] open authorizes use, shut withdraws access",
+      "x6ce504e55": "reset [0,90] Required idle minutes between shoots on this stage",
+      "xbd0514dc3": "closes [0,5000] Exclusive end minute",
+      "xbf017ca4e": "opens [0,5000] First covered minute",
+      "x26a543532": "rev [1,99] Revision number, larger supersedes smaller",
+      "x3a8e1c951": "posted [0,5000] Minute published",
+      "x6fad2080a": "stage \"id\" Stage code within lot",
+      "xd28f9a723": "lot \"id\" Studio lot code",
+      "x8e41fa729": "event \"id\" Unique bulletin ID within this history"
+    },
+    "samples": [
+      {
+        "x0e569ede4": "open",
+        "x6ce504e55": 9,
+        "xbd0514dc3": 210,
+        "xbf017ca4e": 90,
+        "x26a543532": 1,
+        "x3a8e1c951": 20,
+        "x6fad2080a": "East",
+        "xd28f9a723": "Pine",
+        "x8e41fa729": "f1"
+      },
+      {
+        "x0e569ede4": "shut",
+        "x6ce504e55": 8,
+        "xbd0514dc3": 200,
+        "xbf017ca4e": 94,
+        "x26a543532": 2,
+        "x3a8e1c951": 30,
+        "x6fad2080a": "East",
+        "xd28f9a723": "Pine",
+        "x8e41fa729": "f2"
+      },
+      {
+        "x0e569ede4": "open",
+        "x6ce504e55": 0,
+        "xbd0514dc3": 400,
+        "xbf017ca4e": 100,
+        "x26a543532": 1,
+        "x3a8e1c951": 44,
+        "x6fad2080a": "West",
+        "xd28f9a723": "Bay",
+        "x8e41fa729": "f3"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "xefd143372/data@1",
+    "title": "Store sales outlook",
+    "tags": [
+      "order",
+      "demand",
+      "priority",
+      "life"
+    ],
+    "claims": {
+      "basis": "Nonbinding store sales forecasts, total cases including prior shipments",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + store + sku + rev"
+    },
+    "fields": {
+      "event": "id",
+      "depot": "id",
+      "store": "id",
+      "sku": "id",
+      "cases": [
+        1,
+        999
+      ],
+      "life": [
+        0,
+        30
+      ],
+      "points": [
+        1,
+        99
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "posted": [
+        0,
+        9999
+      ],
+      "state": [
+        "live",
+        "void"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "depot",
+        "store",
+        "sku",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "o1",
+        "depot": "S",
+        "store": "hill",
+        "sku": "pear",
+        "cases": 14,
+        "life": 2,
+        "points": 8,
+        "rev": 1,
+        "posted": 61,
+        "state": "live"
+      },
+      {
+        "event": "o2",
+        "depot": "N",
+        "store": "park",
+        "sku": "apple",
+        "cases": 12,
+        "life": 0,
+        "points": 5,
+        "rev": 2,
+        "posted": 63,
+        "state": "void"
+      },
+      {
+        "event": "o3",
+        "depot": "S",
+        "store": "park",
+        "sku": "pear",
+        "cases": 13,
+        "life": 1,
+        "points": 8,
+        "rev": 1,
+        "posted": 62,
+        "state": "live"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "o1",
+        "depot": "S",
+        "store": "hill",
+        "sku": "pear",
+        "cases": 14,
+        "life": 2,
+        "points": 8,
+        "rev": 0,
+        "posted": 61,
+        "state": "live"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "xd4ca49b2b/data@1",
+    "title": "Provisional loan terms",
+    "tags": [
+      "lender",
+      "consent",
+      "loan",
+      "rest",
+      "object",
+      "display"
+    ],
+    "claims": {
+      "basis": "Proposed lender terms pending countersignature for public display and dark rest.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, work, rev. Greatest published revision per site and work supersedes the whole record."
+    },
+    "tool": "git_show",
+    "columns": {
+      "x9a1f1ca46": "rest [0,72] Minimum whole hours between displays of this work.",
+      "x764207f2b": "closes \"int\" Exclusive end hour of permission.",
+      "x11be54912": "opens \"int\" First permitted hour.",
+      "x42fc8f602": "status [\"granted\",\"revoked\"] granted permits the loan, revoked cancels it.",
+      "xb94279e7c": "posted \"int\" Publication hour since campaign epoch.",
+      "xb7a1bb1a2": "rev [1,999] Revision number, highest published wins.",
+      "xbc5431c1b": "work \"id\" Object code local to borrowing museum.",
+      "x15df7c45d": "site \"id\" Borrowing museum code.",
+      "xed0eae3e7": "event \"id\" Unique event ID within this history."
+    },
+    "samples": [
+      {
+        "x9a1f1ca46": 1,
+        "x764207f2b": 110,
+        "x11be54912": 90,
+        "x42fc8f602": "granted",
+        "xb94279e7c": 41,
+        "xb7a1bb1a2": 3,
+        "xbc5431c1b": "fan",
+        "x15df7c45d": "oak",
+        "xed0eae3e7": "l1"
+      },
+      {
+        "x9a1f1ca46": 2,
+        "x764207f2b": 120,
+        "x11be54912": 91,
+        "x42fc8f602": "revoked",
+        "xb94279e7c": 61,
+        "xb7a1bb1a2": 4,
+        "xbc5431c1b": "map",
+        "x15df7c45d": "ash",
+        "xed0eae3e7": "l2"
+      },
+      {
+        "x9a1f1ca46": 0,
+        "x764207f2b": 115,
+        "x11be54912": 80,
+        "x42fc8f602": "granted",
+        "xb94279e7c": 44,
+        "xb7a1bb1a2": 2,
+        "xbc5431c1b": "fan",
+        "x15df7c45d": "oak",
+        "xed0eae3e7": "l3"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "x5f530d8fc/data@1",
+    "title": "Director call sheets",
+    "tags": [
+      "film",
+      "shoot",
+      "scene",
+      "priority"
+    ],
+    "claims": {
+      "basis": "Director-signed principal photography requests and priority points",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, scene, rev). Highest published revision governs."
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "x41cebe535": "points [0,100] Priority points. Zero withdraws request",
+      "x25406b471": "duration [1,240] Continuous minutes on camera",
+      "x9799c79b1": "start [0,5000] Requested roll minute",
+      "xb22e86e44": "crew \"id\" Crew code within lot",
+      "x50ff90176": "stage \"id\" Stage code within lot",
+      "x462e3e1bb": "rev [1,99] Revision number, larger supersedes smaller",
+      "x8e50582e8": "posted [0,5000] Minute published",
+      "x4edcc8640": "scene \"id\" Scene code within lot",
+      "x66ba90161": "lot \"id\" Studio lot code",
+      "xe3cdb6e56": "event \"id\" Unique bulletin ID within this history"
+    },
+    "samples": [
+      {
+        "x41cebe535": 6,
+        "x25406b471": 30,
+        "x9799c79b1": 140,
+        "xb22e86e44": "Fox",
+        "x50ff90176": "East",
+        "x462e3e1bb": 1,
+        "x8e50582e8": 40,
+        "x4edcc8640": "Dawn",
+        "x66ba90161": "Hill",
+        "xe3cdb6e56": "d1"
+      },
+      {
+        "x41cebe535": 0,
+        "x25406b471": 40,
+        "x9799c79b1": 199,
+        "xb22e86e44": "Bug",
+        "x50ff90176": "West",
+        "x462e3e1bb": 3,
+        "x8e50582e8": 64,
+        "x4edcc8640": "Dawn",
+        "x66ba90161": "Hill",
+        "xe3cdb6e56": "d2"
+      },
+      {
+        "x41cebe535": 12,
+        "x25406b471": 60,
+        "x9799c79b1": 204,
+        "xb22e86e44": "Bug",
+        "x50ff90176": "South",
+        "x462e3e1bb": 2,
+        "x8e50582e8": 68,
+        "x4edcc8640": "Gate",
+        "x66ba90161": "Pine",
+        "xe3cdb6e56": "d3"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x92a7b90a5/data@1",
+    "contract": "xc459e9f9e/data@1",
+    "offer": "xd4ca49b2b/data@1",
+    "map": {
+      "event": "xed0eae3e7",
+      "site": "x15df7c45d",
+      "work": "xbc5431c1b",
+      "rev": "xb7a1bb1a2",
+      "posted": "xb94279e7c",
+      "status": "x42fc8f602",
+      "opens": "x11be54912",
+      "closes": "x764207f2b",
+      "rest": "x9a1f1ca46"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "x70c249499/data@1",
+    "title": "Outbound gate tickets",
+    "tags": [
+      "shipment",
+      "dispatch",
+      "store",
+      "handover"
+    ],
+    "claims": {
+      "basis": "Confirmed physical gate exits to stores",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + ticket + rev"
+    },
+    "tool": "read_text_file",
+    "columns": {
+      "x7d9d6380c": "state [\"live\",\"void\"] live replaces the whole record, void withdraws it",
+      "xe80772f5f": "posted [0,9999] Publication day, inclusive",
+      "x11cc22291": "rev [1,99] Replacement revision number",
+      "xb42c4789b": "cases [1,999] Ticket quantity in whole cases",
+      "x85c5b7ee1": "store \"id\" Store code",
+      "xc0338dc06": "lot \"id\" Lot code local to the depot",
+      "xd45a846bd": "ticket \"id\" Ticket code local to the depot",
+      "xf8a38a67a": "depot \"id\" Distribution depot code",
+      "x36a90f5b9": "event \"id\" Unique publication identifier"
+    },
+    "samples": [
+      {
+        "x7d9d6380c": "live",
+        "xe80772f5f": 62,
+        "x11cc22291": 1,
+        "xb42c4789b": 6,
+        "x85c5b7ee1": "hill",
+        "xc0338dc06": "F",
+        "xd45a846bd": "X",
+        "xf8a38a67a": "N",
+        "x36a90f5b9": "g1"
+      },
+      {
+        "x7d9d6380c": "live",
+        "xe80772f5f": 61,
+        "x11cc22291": 3,
+        "xb42c4789b": 4,
+        "x85c5b7ee1": "park",
+        "xc0338dc06": "C",
+        "xd45a846bd": "X",
+        "xf8a38a67a": "S",
+        "x36a90f5b9": "g2"
+      },
+      {
+        "x7d9d6380c": "void",
+        "xe80772f5f": 62,
+        "x11cc22291": 2,
+        "xb42c4789b": 5,
+        "x85c5b7ee1": "park",
+        "xc0338dc06": "A",
+        "xd45a846bd": "Y",
+        "xf8a38a67a": "N",
+        "x36a90f5b9": "g3"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "xeb23db364/data@1",
+    "title": "Original conservation allocations",
+    "tags": [
+      "lux",
+      "dose",
+      "conservator",
+      "exposure",
+      "light",
+      "object"
+    ],
+    "claims": {
+      "basis": "Conservator release with peak lux and original gross lux-hours before prior exposure.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, work, rev. Greatest published revision per site and work supersedes the whole record."
+    },
+    "fields": {
+      "event": "id",
+      "site": "id",
+      "work": "id",
+      "rev": [
+        1,
+        999
+      ],
+      "posted": "int",
+      "status": [
+        "clear",
+        "hold"
+      ],
+      "peak": [
+        1,
+        500
+      ],
+      "budget": [
+        0,
+        48000
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "site",
+        "work",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "c1",
+        "site": "elm",
+        "work": "urn",
+        "rev": 9,
+        "posted": 21,
+        "status": "clear",
+        "peak": 70,
+        "budget": 420
+      },
+      {
+        "event": "c2",
+        "site": "elm",
+        "work": "fan",
+        "rev": 6,
+        "posted": 31,
+        "status": "hold",
+        "peak": 50,
+        "budget": 0
+      },
+      {
+        "event": "c3",
+        "site": "ash",
+        "work": "urn",
+        "rev": 1,
+        "posted": 12,
+        "status": "clear",
+        "peak": 30,
+        "budget": 95
+      }
+    ],
+    "invalid": [
+      {
+        "event": "c1",
+        "site": "elm",
+        "work": "urn",
+        "rev": 0,
+        "posted": 21,
+        "status": "clear",
+        "peak": 70,
+        "budget": 420
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x448500ccd/data@1",
+    "contract": "xa056eb186/data@1",
+    "offer": "x6572b1267/data@1",
+    "map": {
+      "event": "x234f0e02e",
+      "site": "x41a8f3498",
+      "ticket": "xaf79a5389",
+      "rev": "x541ccc7c7",
+      "posted": "xb7d346c3c",
+      "status": "x95c5eb1b3",
+      "work": "x0da10e76f",
+      "hall": "xc9524e877",
+      "start": "x0ed672dc8",
+      "hours": "x236893c93"
+    }
+  },
+  {
+    "kind": "integration",
+    "id": "x3a901639c/data@1",
+    "contract": "x7f9a5e4c0/data@1",
+    "offer": "xc5d1f1d7b/data@1",
+    "map": {
+      "event": "xc0e51bb31",
+      "depot": "xfdd486c20",
+      "ticket": "xe5a6a26ca",
+      "lot": "x9813e4c98",
+      "store": "xc37f3bb70",
+      "cases": "xa6a9e529a",
+      "rev": "xba13f197c",
+      "posted": "xff995a906",
+      "state": "x6e88cec2e"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "xd9052599b/data@1",
+    "title": "Projected crew duty",
+    "tags": [
+      "crew",
+      "rest",
+      "shift"
+    ],
+    "claims": {
+      "basis": "Crew chief estimate of full crew on-camera duty availability",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, crew, rev). Highest published revision governs."
+    },
+    "fields": {
+      "event": "id",
+      "lot": "id",
+      "crew": "id",
+      "posted": [
+        0,
+        5000
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "opens": [
+        0,
+        5000
+      ],
+      "closes": [
+        0,
+        5000
+      ],
+      "rest": [
+        0,
+        90
+      ],
+      "state": [
+        "ready",
+        "off"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "lot",
+        "crew",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "c1",
+        "lot": "Pine",
+        "crew": "Fox",
+        "posted": 12,
+        "rev": 1,
+        "opens": 96,
+        "closes": 211,
+        "rest": 5,
+        "state": "ready"
+      },
+      {
+        "event": "c2",
+        "lot": "Bay",
+        "crew": "Bug",
+        "posted": 18,
+        "rev": 1,
+        "opens": 52,
+        "closes": 349,
+        "rest": 8,
+        "state": "off"
+      },
+      {
+        "event": "c3",
+        "lot": "Pine",
+        "crew": "Fox",
+        "posted": 53,
+        "rev": 4,
+        "opens": 98,
+        "closes": 265,
+        "rest": 0,
+        "state": "ready"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "bad",
+        "lot": "Pine",
+        "crew": "Fox",
+        "posted": 12,
+        "rev": 0,
+        "opens": 96,
+        "closes": 211,
+        "rest": 5,
+        "state": "ready"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "xee3bfe417/data@1",
+    "title": "Filming applications",
+    "tags": [
+      "municipal",
+      "permit",
+      "stage",
+      "scene"
+    ],
+    "claims": {
+      "basis": "Municipal permit application status before issuance for a specific scene and stage",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, scene, rev). Highest published revision governs."
+    },
+    "fields": {
+      "event": "id",
+      "lot": "id",
+      "scene": "id",
+      "posted": [
+        0,
+        5000
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "stage": "id",
+      "opens": [
+        0,
+        5000
+      ],
+      "closes": [
+        0,
+        5000
+      ],
+      "state": [
+        "approved",
+        "revoked"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "lot",
+        "scene",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "m1",
+        "lot": "Pine",
+        "scene": "Dawn",
+        "posted": 31,
+        "rev": 1,
+        "stage": "South",
+        "opens": 128,
+        "closes": 190,
+        "state": "approved"
+      },
+      {
+        "event": "m2",
+        "lot": "Hill",
+        "scene": "Gate",
+        "posted": 41,
+        "rev": 1,
+        "stage": "East",
+        "opens": 141,
+        "closes": 231,
+        "state": "approved"
+      },
+      {
+        "event": "m3",
+        "lot": "Pine",
+        "scene": "Dawn",
+        "posted": 82,
+        "rev": 2,
+        "stage": "East",
+        "opens": 155,
+        "closes": 233,
+        "state": "revoked"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "bad",
+        "lot": "Pine",
+        "scene": "Dawn",
+        "posted": 31,
+        "rev": 0,
+        "stage": "South",
+        "opens": 128,
+        "closes": 190,
+        "state": "approved"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "x92b696f09/data@1",
+    "title": "Director rehearsal calls",
+    "tags": [
+      "film",
+      "shoot",
+      "scene",
+      "priority"
+    ],
+    "claims": {
+      "basis": "Director-signed rehearsal requests and priority points",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, scene, rev). Highest published revision governs."
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "xe61c715c4": "points [0,100] Priority points. Zero withdraws request",
+      "xc4090b43d": "duration [1,240] Continuous minutes on camera",
+      "x137c3ead0": "start [0,5000] Requested roll minute",
+      "xb53905001": "crew \"id\" Crew code within lot",
+      "x7d5f8d635": "stage \"id\" Stage code within lot",
+      "x2869ffdac": "rev [1,99] Revision number, larger supersedes smaller",
+      "x654396396": "posted [0,5000] Minute published",
+      "x7af5d5f33": "scene \"id\" Scene code within lot",
+      "xb72e10d9b": "lot \"id\" Studio lot code",
+      "xaac11b73f": "event \"id\" Unique bulletin ID within this history"
+    },
+    "samples": [
+      {
+        "xe61c715c4": 6,
+        "xc4090b43d": 30,
+        "x137c3ead0": 140,
+        "xb53905001": "Fox",
+        "x7d5f8d635": "East",
+        "x2869ffdac": 1,
+        "x654396396": 40,
+        "x7af5d5f33": "Dawn",
+        "xb72e10d9b": "Hill",
+        "xaac11b73f": "d1"
+      },
+      {
+        "xe61c715c4": 0,
+        "xc4090b43d": 40,
+        "x137c3ead0": 199,
+        "xb53905001": "Bug",
+        "x7d5f8d635": "West",
+        "x2869ffdac": 3,
+        "x654396396": 64,
+        "x7af5d5f33": "Dawn",
+        "xb72e10d9b": "Hill",
+        "xaac11b73f": "d2"
+      },
+      {
+        "xe61c715c4": 12,
+        "xc4090b43d": 60,
+        "x137c3ead0": 204,
+        "xb53905001": "Bug",
+        "x7d5f8d635": "South",
+        "x2869ffdac": 2,
+        "x654396396": 68,
+        "x7af5d5f33": "Gate",
+        "xb72e10d9b": "Pine",
+        "xaac11b73f": "d3"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "xa8f93b14f/data@1",
+    "title": "Gallery ceiling readings",
+    "tags": [
+      "museum",
+      "room",
+      "gallery",
+      "hall",
+      "lux",
+      "lighting",
+      "display"
+    ],
+    "claims": {
+      "basis": "Certified public opening window with constant illuminance measured at the ceiling sensor.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, hall, rev. Greatest published revision per site and hall supersedes the whole record."
+    },
+    "tool": "read_query",
+    "columns": {
+      "x8431d7f9a": "lux [1,500] Measured illuminance in lux during opening.",
+      "xdd6c0cc76": "closes \"int\" Exclusive closing hour.",
+      "xd44fd6dfa": "opens \"int\" First available hour.",
+      "xdfcdf890f": "status [\"open\",\"closed\"] open permits display, closed suspends it.",
+      "x35270302b": "posted \"int\" Publication hour since campaign epoch.",
+      "x7645f1f6a": "rev [1,999] Revision number, highest published wins.",
+      "xc6d721c4a": "hall \"id\" Gallery code local to borrowing museum.",
+      "xb017cfe32": "site \"id\" Borrowing museum code.",
+      "x380bc352f": "event \"id\" Unique event ID within this history."
+    },
+    "samples": [
+      {
+        "x8431d7f9a": 40,
+        "xdd6c0cc76": 119,
+        "xd44fd6dfa": 100,
+        "xdfcdf890f": "open",
+        "x35270302b": 15,
+        "x7645f1f6a": 4,
+        "xc6d721c4a": "bay",
+        "xb017cfe32": "elm",
+        "x380bc352f": "g1"
+      },
+      {
+        "x8431d7f9a": 80,
+        "xdd6c0cc76": 125,
+        "xd44fd6dfa": 110,
+        "xdfcdf890f": "open",
+        "x35270302b": 22,
+        "x7645f1f6a": 2,
+        "xc6d721c4a": "red",
+        "xb017cfe32": "ash",
+        "x380bc352f": "g2"
+      },
+      {
+        "x8431d7f9a": 30,
+        "xdd6c0cc76": 109,
+        "xd44fd6dfa": 94,
+        "xdfcdf890f": "closed",
+        "x35270302b": 24,
+        "x7645f1f6a": 5,
+        "xc6d721c4a": "bay",
+        "xb017cfe32": "elm",
+        "x380bc352f": "g3"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "x7915a81b8/data@1",
+    "title": "Opening lot census",
+    "tags": [
+      "inventory",
+      "food",
+      "expiry",
+      "stock"
+    ],
+    "claims": {
+      "basis": "Physically counted opening cases before destruction and dispatch",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + lot + rev"
+    },
+    "tool": "git_show",
+    "columns": {
+      "x57123a8b3": "state [\"live\",\"void\"] live replaces the whole record, void withdraws it",
+      "x67333c26e": "posted [0,9999] Publication day, inclusive",
+      "x9c6b1ab3b": "rev [1,99] Replacement revision number",
+      "xaf9b09da8": "expiry [0,9999] Last permissible shipping day inclusive",
+      "x459c86f61": "cases [1,999] Opening quantity in whole cases",
+      "x63e9bc6a8": "sku \"id\" Product code",
+      "xc6f4953d2": "lot \"id\" Lot code local to the depot",
+      "x64f2d4ea8": "depot \"id\" Distribution depot code",
+      "x27a54cb7a": "event \"id\" Unique publication identifier"
+    },
+    "samples": [
+      {
+        "x57123a8b3": "live",
+        "x67333c26e": 62,
+        "x9c6b1ab3b": 2,
+        "xaf9b09da8": 81,
+        "x459c86f61": 17,
+        "x63e9bc6a8": "pear",
+        "xc6f4953d2": "F",
+        "x64f2d4ea8": "N",
+        "x27a54cb7a": "i1"
+      },
+      {
+        "x57123a8b3": "live",
+        "x67333c26e": 61,
+        "x9c6b1ab3b": 1,
+        "xaf9b09da8": 80,
+        "x459c86f61": 14,
+        "x63e9bc6a8": "apple",
+        "xc6f4953d2": "C",
+        "x64f2d4ea8": "N",
+        "x27a54cb7a": "i2"
+      },
+      {
+        "x57123a8b3": "void",
+        "x67333c26e": 68,
+        "x9c6b1ab3b": 3,
+        "xaf9b09da8": 73,
+        "x459c86f61": 9,
+        "x63e9bc6a8": "pear",
+        "xc6f4953d2": "F",
+        "x64f2d4ea8": "S",
+        "x27a54cb7a": "i3"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "xeab9faac9/data@1",
+    "title": "Store commitments",
+    "tags": [
+      "order",
+      "demand",
+      "priority",
+      "life"
+    ],
+    "claims": {
+      "basis": "Binding accepted store orders, total cases including prior shipments",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + store + sku + rev"
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "x7806cffea": "state [\"live\",\"void\"] live replaces the whole record, void withdraws it",
+      "x9705a4808": "posted [0,9999] Publication day, inclusive",
+      "x0f9b45eb3": "rev [1,99] Replacement revision number",
+      "xbea21d542": "points [1,99] Service points for a complete line",
+      "x033cd285b": "life [0,30] Minimum remaining days, expiry less shipping day",
+      "x4539ce1bd": "cases [1,999] Total quantity in whole cases",
+      "xfb2f0fa0a": "sku \"id\" Product code",
+      "xa12aaaede": "store \"id\" Store code",
+      "x43ae34ff2": "depot \"id\" Distribution depot code",
+      "x67ce880e6": "event \"id\" Unique publication identifier"
+    },
+    "samples": [
+      {
+        "x7806cffea": "live",
+        "x9705a4808": 61,
+        "x0f9b45eb3": 1,
+        "xbea21d542": 8,
+        "x033cd285b": 2,
+        "x4539ce1bd": 14,
+        "xfb2f0fa0a": "pear",
+        "xa12aaaede": "hill",
+        "x43ae34ff2": "S",
+        "x67ce880e6": "o1"
+      },
+      {
+        "x7806cffea": "void",
+        "x9705a4808": 63,
+        "x0f9b45eb3": 2,
+        "xbea21d542": 5,
+        "x033cd285b": 0,
+        "x4539ce1bd": 12,
+        "xfb2f0fa0a": "apple",
+        "xa12aaaede": "park",
+        "x43ae34ff2": "N",
+        "x67ce880e6": "o2"
+      },
+      {
+        "x7806cffea": "live",
+        "x9705a4808": 62,
+        "x0f9b45eb3": 1,
+        "xbea21d542": 8,
+        "x033cd285b": 1,
+        "x4539ce1bd": 13,
+        "xfb2f0fa0a": "pear",
+        "xa12aaaede": "park",
+        "x43ae34ff2": "S",
+        "x67ce880e6": "o3"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "x4f85415ae/data@1",
+    "title": "Director rehearsal calls",
+    "tags": [
+      "film",
+      "shoot",
+      "scene",
+      "priority"
+    ],
+    "claims": {
+      "basis": "Director-signed rehearsal requests and priority points",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, scene, rev). Highest published revision governs."
+    },
+    "fields": {
+      "event": "id",
+      "lot": "id",
+      "scene": "id",
+      "posted": [
+        0,
+        5000
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "stage": "id",
+      "crew": "id",
+      "start": [
+        0,
+        5000
+      ],
+      "duration": [
+        1,
+        240
+      ],
+      "points": [
+        0,
+        100
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "lot",
+        "scene",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "d1",
+        "lot": "Hill",
+        "scene": "Dawn",
+        "posted": 40,
+        "rev": 1,
+        "stage": "East",
+        "crew": "Fox",
+        "start": 140,
+        "duration": 30,
+        "points": 6
+      },
+      {
+        "event": "d2",
+        "lot": "Hill",
+        "scene": "Dawn",
+        "posted": 64,
+        "rev": 3,
+        "stage": "West",
+        "crew": "Bug",
+        "start": 199,
+        "duration": 40,
+        "points": 0
+      },
+      {
+        "event": "d3",
+        "lot": "Pine",
+        "scene": "Gate",
+        "posted": 68,
+        "rev": 2,
+        "stage": "South",
+        "crew": "Bug",
+        "start": 204,
+        "duration": 60,
+        "points": 12
+      }
+    ],
+    "invalid": [
+      {
+        "event": "bad",
+        "lot": "Hill",
+        "scene": "Dawn",
+        "posted": 40,
+        "rev": 0,
+        "stage": "East",
+        "crew": "Fox",
+        "start": 140,
+        "duration": 30,
+        "points": 6
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "x0b620c3a5/data@1",
+    "title": "Lot destruction tally",
+    "tags": [
+      "waste",
+      "spoilage",
+      "loss",
+      "discard"
+    ],
+    "claims": {
+      "basis": "Cumulative confirmed spoilage destroyed at the depot",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + lot + rev"
+    },
+    "tool": "read_query",
+    "columns": {
+      "x12b25d55a": "state [\"live\",\"void\"] live replaces the whole record, void withdraws it",
+      "x9dff0000e": "posted [0,9999] Publication day, inclusive",
+      "xda4f81c58": "rev [1,99] Replacement revision number",
+      "x0a630c6a1": "cases [0,999] Cumulative spoiled quantity in whole cases",
+      "x2321615ba": "lot \"id\" Lot code local to the depot",
+      "x9835c1338": "depot \"id\" Distribution depot code",
+      "x496aa7842": "event \"id\" Unique publication identifier"
+    },
+    "samples": [
+      {
+        "x12b25d55a": "live",
+        "x9dff0000e": 61,
+        "xda4f81c58": 2,
+        "x0a630c6a1": 5,
+        "x2321615ba": "F",
+        "x9835c1338": "N",
+        "x496aa7842": "w1"
+      },
+      {
+        "x12b25d55a": "live",
+        "x9dff0000e": 62,
+        "xda4f81c58": 1,
+        "x0a630c6a1": 3,
+        "x2321615ba": "C",
+        "x9835c1338": "S",
+        "x496aa7842": "w2"
+      },
+      {
+        "x12b25d55a": "void",
+        "x9dff0000e": 63,
+        "xda4f81c58": 4,
+        "x0a630c6a1": 1,
+        "x2321615ba": "A",
+        "x9835c1338": "N",
+        "x496aa7842": "w3"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "x68354a7a8/data@1",
+    "title": "Projected lot waste",
+    "tags": [
+      "waste",
+      "spoilage",
+      "loss",
+      "discard"
+    ],
+    "claims": {
+      "basis": "Cumulative projected spoilage to be destroyed at the depot",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + lot + rev"
+    },
+    "fields": {
+      "event": "id",
+      "depot": "id",
+      "lot": "id",
+      "cases": [
+        0,
+        999
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "posted": [
+        0,
+        9999
+      ],
+      "state": [
+        "live",
+        "void"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "depot",
+        "lot",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "w1",
+        "depot": "N",
+        "lot": "F",
+        "cases": 5,
+        "rev": 2,
+        "posted": 61,
+        "state": "live"
+      },
+      {
+        "event": "w2",
+        "depot": "S",
+        "lot": "C",
+        "cases": 3,
+        "rev": 1,
+        "posted": 62,
+        "state": "live"
+      },
+      {
+        "event": "w3",
+        "depot": "N",
+        "lot": "A",
+        "cases": 1,
+        "rev": 4,
+        "posted": 63,
+        "state": "void"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "w1",
+        "depot": "N",
+        "lot": "F",
+        "cases": 5,
+        "rev": 0,
+        "posted": 61,
+        "state": "live"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "xc0e005152/data@1",
+    "title": "Museum loan permissions",
+    "tags": [
+      "lender",
+      "consent",
+      "loan",
+      "rest",
+      "object",
+      "display"
+    ],
+    "claims": {
+      "basis": "Executed lender permission for public display and mandatory dark rest between appearances.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, work, rev. Greatest published revision per site and work supersedes the whole record."
+    },
+    "tool": "git_show",
+    "columns": {
+      "x6f591e21c": "rest [0,72] Minimum whole hours between displays of this work.",
+      "xe1c149991": "closes \"int\" Exclusive end hour of permission.",
+      "xa2206bf2e": "opens \"int\" First permitted hour.",
+      "xa974137e5": "status [\"granted\",\"revoked\"] granted permits the loan, revoked cancels it.",
+      "x8b3c8f60b": "posted \"int\" Publication hour since campaign epoch.",
+      "x5a3bb6a7f": "rev [1,999] Revision number, highest published wins.",
+      "x4d515346e": "work \"id\" Object code local to borrowing museum.",
+      "x292b55093": "site \"id\" Borrowing museum code.",
+      "x22d553572": "event \"id\" Unique event ID within this history."
+    },
+    "samples": [
+      {
+        "x6f591e21c": 1,
+        "xe1c149991": 110,
+        "xa2206bf2e": 90,
+        "xa974137e5": "granted",
+        "x8b3c8f60b": 41,
+        "x5a3bb6a7f": 3,
+        "x4d515346e": "fan",
+        "x292b55093": "oak",
+        "x22d553572": "l1"
+      },
+      {
+        "x6f591e21c": 2,
+        "xe1c149991": 120,
+        "xa2206bf2e": 91,
+        "xa974137e5": "revoked",
+        "x8b3c8f60b": 61,
+        "x5a3bb6a7f": 4,
+        "x4d515346e": "map",
+        "x292b55093": "ash",
+        "x22d553572": "l2"
+      },
+      {
+        "x6f591e21c": 0,
+        "xe1c149991": 115,
+        "xa2206bf2e": 80,
+        "xa974137e5": "granted",
+        "x8b3c8f60b": 44,
+        "x5a3bb6a7f": 2,
+        "x4d515346e": "fan",
+        "x292b55093": "oak",
+        "x22d553572": "l3"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "x63eb0354b/data@1",
+    "title": "Outbound gate tickets",
+    "tags": [
+      "shipment",
+      "dispatch",
+      "store",
+      "handover"
+    ],
+    "claims": {
+      "basis": "Confirmed physical gate exits to stores",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + ticket + rev"
+    },
+    "fields": {
+      "event": "id",
+      "depot": "id",
+      "ticket": "id",
+      "lot": "id",
+      "store": "id",
+      "cases": [
+        1,
+        999
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "posted": [
+        0,
+        9999
+      ],
+      "state": [
+        "live",
+        "void"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "depot",
+        "ticket",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "g1",
+        "depot": "N",
+        "ticket": "X",
+        "lot": "F",
+        "store": "hill",
+        "cases": 6,
+        "rev": 1,
+        "posted": 62,
+        "state": "live"
+      },
+      {
+        "event": "g2",
+        "depot": "S",
+        "ticket": "X",
+        "lot": "C",
+        "store": "park",
+        "cases": 4,
+        "rev": 3,
+        "posted": 61,
+        "state": "live"
+      },
+      {
+        "event": "g3",
+        "depot": "N",
+        "ticket": "Y",
+        "lot": "A",
+        "store": "park",
+        "cases": 5,
+        "rev": 2,
+        "posted": 62,
+        "state": "void"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "g1",
+        "depot": "N",
+        "ticket": "X",
+        "lot": "F",
+        "store": "hill",
+        "cases": 6,
+        "rev": 0,
+        "posted": 62,
+        "state": "live"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "xb43d6e5a2/data@1",
+    "title": "Construction access",
+    "tags": [
+      "stage",
+      "facilities",
+      "reset"
+    ],
+    "claims": {
+      "basis": "Facilities release for exclusive set construction on the soundstage",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, stage, rev). Highest published revision governs."
+    },
+    "fields": {
+      "event": "id",
+      "lot": "id",
+      "stage": "id",
+      "posted": [
+        0,
+        5000
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "opens": [
+        0,
+        5000
+      ],
+      "closes": [
+        0,
+        5000
+      ],
+      "reset": [
+        0,
+        90
+      ],
+      "state": [
+        "open",
+        "shut"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "lot",
+        "stage",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "f1",
+        "lot": "Pine",
+        "stage": "East",
+        "posted": 20,
+        "rev": 1,
+        "opens": 90,
+        "closes": 210,
+        "reset": 9,
+        "state": "open"
+      },
+      {
+        "event": "f2",
+        "lot": "Pine",
+        "stage": "East",
+        "posted": 30,
+        "rev": 2,
+        "opens": 94,
+        "closes": 200,
+        "reset": 8,
+        "state": "shut"
+      },
+      {
+        "event": "f3",
+        "lot": "Bay",
+        "stage": "West",
+        "posted": 44,
+        "rev": 1,
+        "opens": 100,
+        "closes": 400,
+        "reset": 0,
+        "state": "open"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "bad",
+        "lot": "Pine",
+        "stage": "East",
+        "posted": 20,
+        "rev": 0,
+        "opens": 90,
+        "closes": 210,
+        "reset": 9,
+        "state": "open"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "xbdc471663/data@1",
+    "title": "Conservation light allowances",
+    "tags": [
+      "lux",
+      "dose",
+      "conservator",
+      "exposure",
+      "light",
+      "object"
+    ],
+    "claims": {
+      "basis": "Conservator release with peak lux and residual lux-hours after all prior exposure.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, work, rev. Greatest published revision per site and work supersedes the whole record."
+    },
+    "fields": {
+      "event": "id",
+      "site": "id",
+      "work": "id",
+      "rev": [
+        1,
+        999
+      ],
+      "posted": "int",
+      "status": [
+        "clear",
+        "hold"
+      ],
+      "peak": [
+        1,
+        500
+      ],
+      "budget": [
+        0,
+        48000
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "site",
+        "work",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "c1",
+        "site": "elm",
+        "work": "urn",
+        "rev": 9,
+        "posted": 21,
+        "status": "clear",
+        "peak": 70,
+        "budget": 420
+      },
+      {
+        "event": "c2",
+        "site": "elm",
+        "work": "fan",
+        "rev": 6,
+        "posted": 31,
+        "status": "hold",
+        "peak": 50,
+        "budget": 0
+      },
+      {
+        "event": "c3",
+        "site": "ash",
+        "work": "urn",
+        "rev": 1,
+        "posted": 12,
+        "status": "clear",
+        "peak": 30,
+        "budget": 95
+      }
+    ],
+    "invalid": [
+      {
+        "event": "c1",
+        "site": "elm",
+        "work": "urn",
+        "rev": 0,
+        "posted": 21,
+        "status": "clear",
+        "peak": 70,
+        "budget": 420
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x2cab658cf/data@1",
+    "contract": "x63eb0354b/data@1",
+    "offer": "x70c249499/data@1",
+    "map": {
+      "event": "x36a90f5b9",
+      "depot": "xf8a38a67a",
+      "ticket": "xd45a846bd",
+      "lot": "xc0338dc06",
+      "store": "x85c5b7ee1",
+      "cases": "xb42c4789b",
+      "rev": "x11cc22291",
+      "posted": "xe80772f5f",
+      "state": "x7d9d6380c"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "x9b913e0c9/data@1",
+    "title": "Store sales outlook",
+    "tags": [
+      "order",
+      "demand",
+      "priority",
+      "life"
+    ],
+    "claims": {
+      "basis": "Nonbinding store sales forecasts, total cases including prior shipments",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + store + sku + rev"
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "x0158a1998": "state [\"live\",\"void\"] live replaces the whole record, void withdraws it",
+      "xb9879a9c6": "posted [0,9999] Publication day, inclusive",
+      "x80b53ddfe": "rev [1,99] Replacement revision number",
+      "x623fd8d1f": "points [1,99] Service points for a complete line",
+      "xed822ae6b": "life [0,30] Minimum remaining days, expiry less shipping day",
+      "x624895f1e": "cases [1,999] Total quantity in whole cases",
+      "xed086121c": "sku \"id\" Product code",
+      "xf03c4bf1f": "store \"id\" Store code",
+      "x947bb7a00": "depot \"id\" Distribution depot code",
+      "x1d3f98a84": "event \"id\" Unique publication identifier"
+    },
+    "samples": [
+      {
+        "x0158a1998": "live",
+        "xb9879a9c6": 61,
+        "x80b53ddfe": 1,
+        "x623fd8d1f": 8,
+        "xed822ae6b": 2,
+        "x624895f1e": 14,
+        "xed086121c": "pear",
+        "xf03c4bf1f": "hill",
+        "x947bb7a00": "S",
+        "x1d3f98a84": "o1"
+      },
+      {
+        "x0158a1998": "void",
+        "xb9879a9c6": 63,
+        "x80b53ddfe": 2,
+        "x623fd8d1f": 5,
+        "xed822ae6b": 0,
+        "x624895f1e": 12,
+        "xed086121c": "apple",
+        "xf03c4bf1f": "park",
+        "x947bb7a00": "N",
+        "x1d3f98a84": "o2"
+      },
+      {
+        "x0158a1998": "live",
+        "xb9879a9c6": 62,
+        "x80b53ddfe": 1,
+        "x623fd8d1f": 8,
+        "xed822ae6b": 1,
+        "x624895f1e": 13,
+        "xed086121c": "pear",
+        "xf03c4bf1f": "park",
+        "x947bb7a00": "S",
+        "x1d3f98a84": "o3"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "x43c877586/data@1",
+    "title": "Store commitments",
+    "tags": [
+      "order",
+      "demand",
+      "priority",
+      "life"
+    ],
+    "claims": {
+      "basis": "Binding accepted store orders, total cases including prior shipments",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + store + sku + rev"
+    },
+    "fields": {
+      "event": "id",
+      "depot": "id",
+      "store": "id",
+      "sku": "id",
+      "cases": [
+        1,
+        999
+      ],
+      "life": [
+        0,
+        30
+      ],
+      "points": [
+        1,
+        99
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "posted": [
+        0,
+        9999
+      ],
+      "state": [
+        "live",
+        "void"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "depot",
+        "store",
+        "sku",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "o1",
+        "depot": "S",
+        "store": "hill",
+        "sku": "pear",
+        "cases": 14,
+        "life": 2,
+        "points": 8,
+        "rev": 1,
+        "posted": 61,
+        "state": "live"
+      },
+      {
+        "event": "o2",
+        "depot": "N",
+        "store": "park",
+        "sku": "apple",
+        "cases": 12,
+        "life": 0,
+        "points": 5,
+        "rev": 2,
+        "posted": 63,
+        "state": "void"
+      },
+      {
+        "event": "o3",
+        "depot": "S",
+        "store": "park",
+        "sku": "pear",
+        "cases": 13,
+        "life": 1,
+        "points": 8,
+        "rev": 1,
+        "posted": 62,
+        "state": "live"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "o1",
+        "depot": "S",
+        "store": "hill",
+        "sku": "pear",
+        "cases": 14,
+        "life": 2,
+        "points": 8,
+        "rev": 0,
+        "posted": 61,
+        "state": "live"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "xc5d1f1d7b/data@1",
+    "title": "Outbound picking tickets",
+    "tags": [
+      "shipment",
+      "dispatch",
+      "store",
+      "handover"
+    ],
+    "claims": {
+      "basis": "Picking reservations for future gate exits to stores",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + ticket + rev"
+    },
+    "tool": "read_text_file",
+    "columns": {
+      "x6e88cec2e": "state [\"live\",\"void\"] live replaces the whole record, void withdraws it",
+      "xff995a906": "posted [0,9999] Publication day, inclusive",
+      "xba13f197c": "rev [1,99] Replacement revision number",
+      "xa6a9e529a": "cases [1,999] Ticket quantity in whole cases",
+      "xc37f3bb70": "store \"id\" Store code",
+      "x9813e4c98": "lot \"id\" Lot code local to the depot",
+      "xe5a6a26ca": "ticket \"id\" Ticket code local to the depot",
+      "xfdd486c20": "depot \"id\" Distribution depot code",
+      "xc0e51bb31": "event \"id\" Unique publication identifier"
+    },
+    "samples": [
+      {
+        "x6e88cec2e": "live",
+        "xff995a906": 62,
+        "xba13f197c": 1,
+        "xa6a9e529a": 6,
+        "xc37f3bb70": "hill",
+        "x9813e4c98": "F",
+        "xe5a6a26ca": "X",
+        "xfdd486c20": "N",
+        "xc0e51bb31": "g1"
+      },
+      {
+        "x6e88cec2e": "live",
+        "xff995a906": 61,
+        "xba13f197c": 3,
+        "xa6a9e529a": 4,
+        "xc37f3bb70": "park",
+        "x9813e4c98": "C",
+        "xe5a6a26ca": "X",
+        "xfdd486c20": "S",
+        "xc0e51bb31": "g2"
+      },
+      {
+        "x6e88cec2e": "void",
+        "xff995a906": 62,
+        "xba13f197c": 2,
+        "xa6a9e529a": 5,
+        "xc37f3bb70": "park",
+        "x9813e4c98": "A",
+        "xe5a6a26ca": "Y",
+        "xfdd486c20": "N",
+        "xc0e51bb31": "g3"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x0b6906374/data@1",
+    "contract": "x68354a7a8/data@1",
+    "offer": "x211611b6b/data@1",
+    "map": {
+      "event": "xf78998d85",
+      "depot": "xf5295c9e3",
+      "lot": "xff4a8a0ea",
+      "cases": "x8c30797b8",
+      "rev": "x3cc9fe2d6",
+      "posted": "xc42bad070",
+      "state": "x373fd4dcb"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "x7323bc864/data@1",
+    "title": "Original conservation allocations",
+    "tags": [
+      "lux",
+      "dose",
+      "conservator",
+      "exposure",
+      "light",
+      "object"
+    ],
+    "claims": {
+      "basis": "Conservator release with peak lux and original gross lux-hours before prior exposure.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, work, rev. Greatest published revision per site and work supersedes the whole record."
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "x1906b251e": "budget [0,48000] Exposure allowance for this work in lux-hours.",
+      "x0fe648685": "peak [1,500] Maximum illuminance in lux.",
+      "x56e556196": "status [\"clear\",\"hold\"] clear releases the work, hold blocks exhibition.",
+      "xc17c20d1a": "posted \"int\" Publication hour since campaign epoch.",
+      "xa143748d6": "rev [1,999] Revision number, highest published wins.",
+      "xf880fcc95": "work \"id\" Object code local to borrowing museum.",
+      "xa80feea13": "site \"id\" Borrowing museum code.",
+      "x5c47de6e6": "event \"id\" Unique event ID within this history."
+    },
+    "samples": [
+      {
+        "x1906b251e": 420,
+        "x0fe648685": 70,
+        "x56e556196": "clear",
+        "xc17c20d1a": 21,
+        "xa143748d6": 9,
+        "xf880fcc95": "urn",
+        "xa80feea13": "elm",
+        "x5c47de6e6": "c1"
+      },
+      {
+        "x1906b251e": 0,
+        "x0fe648685": 50,
+        "x56e556196": "hold",
+        "xc17c20d1a": 31,
+        "xa143748d6": 6,
+        "xf880fcc95": "fan",
+        "xa80feea13": "elm",
+        "x5c47de6e6": "c2"
+      },
+      {
+        "x1906b251e": 95,
+        "x0fe648685": 30,
+        "x56e556196": "clear",
+        "xc17c20d1a": 12,
+        "xa143748d6": 1,
+        "xf880fcc95": "urn",
+        "xa80feea13": "ash",
+        "x5c47de6e6": "c3"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "x2d8584d7d/data@1",
+    "title": "Projected crew duty",
+    "tags": [
+      "crew",
+      "rest",
+      "shift"
+    ],
+    "claims": {
+      "basis": "Crew chief estimate of full crew on-camera duty availability",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, crew, rev). Highest published revision governs."
+    },
+    "tool": "read_text_file",
+    "columns": {
+      "x855c32eb5": "state [\"ready\",\"off\"] ready confirms duty, off cancels duty",
+      "x330944600": "rest [0,90] Minimum rest minutes between shoots by this crew",
+      "x6f887f6fa": "closes [0,5000] Exclusive end minute",
+      "xe65825333": "opens [0,5000] First covered minute",
+      "x36b3a9b90": "rev [1,99] Revision number, larger supersedes smaller",
+      "xdeea45094": "posted [0,5000] Minute published",
+      "xba6cc31c9": "crew \"id\" Crew code within lot",
+      "x5cda85a28": "lot \"id\" Studio lot code",
+      "x5fc606902": "event \"id\" Unique bulletin ID within this history"
+    },
+    "samples": [
+      {
+        "x855c32eb5": "ready",
+        "x330944600": 5,
+        "x6f887f6fa": 211,
+        "xe65825333": 96,
+        "x36b3a9b90": 1,
+        "xdeea45094": 12,
+        "xba6cc31c9": "Fox",
+        "x5cda85a28": "Pine",
+        "x5fc606902": "c1"
+      },
+      {
+        "x855c32eb5": "off",
+        "x330944600": 8,
+        "x6f887f6fa": 349,
+        "xe65825333": 52,
+        "x36b3a9b90": 1,
+        "xdeea45094": 18,
+        "xba6cc31c9": "Bug",
+        "x5cda85a28": "Bay",
+        "x5fc606902": "c2"
+      },
+      {
+        "x855c32eb5": "ready",
+        "x330944600": 0,
+        "x6f887f6fa": 265,
+        "xe65825333": 98,
+        "x36b3a9b90": 4,
+        "xdeea45094": 53,
+        "xba6cc31c9": "Fox",
+        "x5cda85a28": "Pine",
+        "x5fc606902": "c3"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "xd5b4b561a/data@1",
+    "contract": "xc056fb44f/data@1",
+    "offer": "x7915a81b8/data@1",
+    "map": {
+      "event": "x27a54cb7a",
+      "depot": "x64f2d4ea8",
+      "lot": "xc6f4953d2",
+      "sku": "x63e9bc6a8",
+      "cases": "x459c86f61",
+      "expiry": "xaf9b09da8",
+      "rev": "x9c6b1ab3b",
+      "posted": "x67333c26e",
+      "state": "x57123a8b3"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "x6572b1267/data@1",
+    "title": "Museum exhibition proposals",
+    "tags": [
+      "show",
+      "display",
+      "curator",
+      "schedule",
+      "request"
+    ],
+    "claims": {
+      "basis": "Curator-signed requests for public display time only.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, ticket, rev. Greatest published revision per site and ticket supersedes the whole record."
+    },
+    "tool": "read_text_file",
+    "columns": {
+      "x236893c93": "hours [1,96] Requested duration in hours.",
+      "x0ed672dc8": "start \"int\" First requested hour.",
+      "xc9524e877": "hall \"id\" Gallery code local to borrowing museum.",
+      "x0da10e76f": "work \"id\" Object code local to borrowing museum.",
+      "x95c5eb1b3": "status [\"filed\",\"withdrawn\"] filed requests display, withdrawn cancels it.",
+      "xb7d346c3c": "posted \"int\" Publication hour since campaign epoch.",
+      "x541ccc7c7": "rev [1,999] Revision number, highest published wins.",
+      "xaf79a5389": "ticket \"id\" Proposal code local to museum.",
+      "x41a8f3498": "site \"id\" Borrowing museum code.",
+      "x234f0e02e": "event \"id\" Unique event ID within this history."
+    },
+    "samples": [
+      {
+        "x236893c93": 3,
+        "x0ed672dc8": 130,
+        "xc9524e877": "red",
+        "x0da10e76f": "ark",
+        "x95c5eb1b3": "filed",
+        "xb7d346c3c": 39,
+        "x541ccc7c7": 1,
+        "xaf79a5389": "one",
+        "x41a8f3498": "elm",
+        "x234f0e02e": "p1"
+      },
+      {
+        "x236893c93": 3,
+        "x0ed672dc8": 130,
+        "xc9524e877": "red",
+        "x0da10e76f": "ark",
+        "x95c5eb1b3": "withdrawn",
+        "xb7d346c3c": 40,
+        "x541ccc7c7": 3,
+        "xaf79a5389": "one",
+        "x41a8f3498": "elm",
+        "x234f0e02e": "p2"
+      },
+      {
+        "x236893c93": 2,
+        "x0ed672dc8": 118,
+        "xc9524e877": "bay",
+        "x0da10e76f": "fan",
+        "x95c5eb1b3": "filed",
+        "xb7d346c3c": 26,
+        "x541ccc7c7": 2,
+        "xaf79a5389": "two",
+        "x41a8f3498": "oak",
+        "x234f0e02e": "p3"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "x418903088/data@1",
+    "title": "Filming applications",
+    "tags": [
+      "municipal",
+      "permit",
+      "stage",
+      "scene"
+    ],
+    "claims": {
+      "basis": "Municipal permit application status before issuance for a specific scene and stage",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, scene, rev). Highest published revision governs."
+    },
+    "tool": "git_show",
+    "columns": {
+      "xf000c43e7": "state [\"approved\",\"revoked\"] approved means affirmative disposition, revoked cancels it",
+      "x9d9bff69f": "closes [0,5000] Exclusive end minute",
+      "x1c7658ecf": "opens [0,5000] First covered minute",
+      "xf063bf513": "stage \"id\" Stage code within lot",
+      "x82575589a": "rev [1,99] Revision number, larger supersedes smaller",
+      "x2af45d2d6": "posted [0,5000] Minute published",
+      "xd811e4f13": "scene \"id\" Scene code within lot",
+      "x07eeaa7e6": "lot \"id\" Studio lot code",
+      "x3d3390c61": "event \"id\" Unique bulletin ID within this history"
+    },
+    "samples": [
+      {
+        "xf000c43e7": "approved",
+        "x9d9bff69f": 190,
+        "x1c7658ecf": 128,
+        "xf063bf513": "South",
+        "x82575589a": 1,
+        "x2af45d2d6": 31,
+        "xd811e4f13": "Dawn",
+        "x07eeaa7e6": "Pine",
+        "x3d3390c61": "m1"
+      },
+      {
+        "xf000c43e7": "approved",
+        "x9d9bff69f": 231,
+        "x1c7658ecf": 141,
+        "xf063bf513": "East",
+        "x82575589a": 1,
+        "x2af45d2d6": 41,
+        "xd811e4f13": "Gate",
+        "x07eeaa7e6": "Hill",
+        "x3d3390c61": "m2"
+      },
+      {
+        "xf000c43e7": "revoked",
+        "x9d9bff69f": 233,
+        "x1c7658ecf": 155,
+        "xf063bf513": "East",
+        "x82575589a": 2,
+        "x2af45d2d6": 82,
+        "xd811e4f13": "Dawn",
+        "x07eeaa7e6": "Pine",
+        "x3d3390c61": "m3"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "x818c051cd/data@1",
+    "title": "Opening lot advice",
+    "tags": [
+      "inventory",
+      "food",
+      "expiry",
+      "stock"
+    ],
+    "claims": {
+      "basis": "Supplier advised opening cases before destruction and dispatch",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + lot + rev"
+    },
+    "fields": {
+      "event": "id",
+      "depot": "id",
+      "lot": "id",
+      "sku": "id",
+      "cases": [
+        1,
+        999
+      ],
+      "expiry": [
+        0,
+        9999
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "posted": [
+        0,
+        9999
+      ],
+      "state": [
+        "live",
+        "void"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "depot",
+        "lot",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "i1",
+        "depot": "N",
+        "lot": "F",
+        "sku": "pear",
+        "cases": 17,
+        "expiry": 81,
+        "rev": 2,
+        "posted": 62,
+        "state": "live"
+      },
+      {
+        "event": "i2",
+        "depot": "N",
+        "lot": "C",
+        "sku": "apple",
+        "cases": 14,
+        "expiry": 80,
+        "rev": 1,
+        "posted": 61,
+        "state": "live"
+      },
+      {
+        "event": "i3",
+        "depot": "S",
+        "lot": "F",
+        "sku": "pear",
+        "cases": 9,
+        "expiry": 73,
+        "rev": 3,
+        "posted": 68,
+        "state": "void"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "i1",
+        "depot": "N",
+        "lot": "F",
+        "sku": "pear",
+        "cases": 17,
+        "expiry": 81,
+        "rev": 0,
+        "posted": 62,
+        "state": "live"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x591531c29/data@1",
+    "contract": "x6fbf335f5/data@1",
+    "offer": "x16833674f/data@1",
+    "map": {
+      "event": "xfaa5bbc29",
+      "lot": "x842ce856d",
+      "crew": "xea702e424",
+      "posted": "xf4f25d4ac",
+      "rev": "x39e843b1d",
+      "opens": "x76ec1659a",
+      "closes": "x938a5931a",
+      "rest": "x35b67486d",
+      "state": "x6af0d7711"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "xbbd2dc42d/data@1",
+    "title": "Museum loan permissions",
+    "tags": [
+      "lender",
+      "consent",
+      "loan",
+      "rest",
+      "object",
+      "display"
+    ],
+    "claims": {
+      "basis": "Executed lender permission for public display and mandatory dark rest between appearances.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, work, rev. Greatest published revision per site and work supersedes the whole record."
+    },
+    "fields": {
+      "event": "id",
+      "site": "id",
+      "work": "id",
+      "rev": [
+        1,
+        999
+      ],
+      "posted": "int",
+      "status": [
+        "granted",
+        "revoked"
+      ],
+      "opens": "int",
+      "closes": "int",
+      "rest": [
+        0,
+        72
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "site",
+        "work",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "l1",
+        "site": "oak",
+        "work": "fan",
+        "rev": 3,
+        "posted": 41,
+        "status": "granted",
+        "opens": 90,
+        "closes": 110,
+        "rest": 1
+      },
+      {
+        "event": "l2",
+        "site": "ash",
+        "work": "map",
+        "rev": 4,
+        "posted": 61,
+        "status": "revoked",
+        "opens": 91,
+        "closes": 120,
+        "rest": 2
+      },
+      {
+        "event": "l3",
+        "site": "oak",
+        "work": "fan",
+        "rev": 2,
+        "posted": 44,
+        "status": "granted",
+        "opens": 80,
+        "closes": 115,
+        "rest": 0
+      }
+    ],
+    "invalid": [
+      {
+        "event": "l1",
+        "site": "oak",
+        "work": "fan",
+        "rev": 0,
+        "posted": 41,
+        "status": "granted",
+        "opens": 90,
+        "closes": 110,
+        "rest": 1
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x3fba9a43e/data@1",
+    "contract": "x4f85415ae/data@1",
+    "offer": "x92b696f09/data@1",
+    "map": {
+      "event": "xaac11b73f",
+      "lot": "xb72e10d9b",
+      "scene": "x7af5d5f33",
+      "posted": "x654396396",
+      "rev": "x2869ffdac",
+      "stage": "x7d5f8d635",
+      "crew": "xb53905001",
+      "start": "x137c3ead0",
+      "duration": "xc4090b43d",
+      "points": "xe61c715c4"
+    }
+  },
+  {
+    "kind": "integration",
+    "id": "xa63ca27c0/data@1",
+    "contract": "x818c051cd/data@1",
+    "offer": "xb21db31c2/data@1",
+    "map": {
+      "event": "x3523b6ca8",
+      "depot": "x6ca219bd6",
+      "lot": "xe9e26c00e",
+      "sku": "xe85e2f158",
+      "cases": "xe3c89bfcf",
+      "expiry": "xf34d15052",
+      "rev": "x377be189c",
+      "posted": "xf189d294d",
+      "state": "x4010e6c67"
+    }
+  },
+  {
+    "kind": "integration",
+    "id": "xeb4630d29/data@1",
+    "contract": "xee3bfe417/data@1",
+    "offer": "x418903088/data@1",
+    "map": {
+      "event": "x3d3390c61",
+      "lot": "x07eeaa7e6",
+      "scene": "xd811e4f13",
+      "posted": "x2af45d2d6",
+      "rev": "x82575589a",
+      "stage": "xf063bf513",
+      "opens": "x1c7658ecf",
+      "closes": "x9d9bff69f",
+      "state": "xf000c43e7"
+    }
+  },
+  {
+    "kind": "integration",
+    "id": "xaf57a6568/data@1",
+    "contract": "x393dae6d9/data@1",
+    "offer": "xa8f93b14f/data@1",
+    "map": {
+      "event": "x380bc352f",
+      "site": "xb017cfe32",
+      "hall": "xc6d721c4a",
+      "rev": "x7645f1f6a",
+      "posted": "x35270302b",
+      "status": "xdfcdf890f",
+      "opens": "xd44fd6dfa",
+      "closes": "xdd6c0cc76",
+      "lux": "x8431d7f9a"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "xd846fe5ba/data@1",
+    "title": "Soundstage access",
+    "tags": [
+      "stage",
+      "facilities",
+      "reset"
+    ],
+    "claims": {
+      "basis": "Facilities release for exclusive live filming on the soundstage",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, stage, rev). Highest published revision governs."
+    },
+    "tool": "read_query",
+    "columns": {
+      "x6cbac3e12": "state [\"open\",\"shut\"] open authorizes use, shut withdraws access",
+      "x3f78c0265": "reset [0,90] Required idle minutes between shoots on this stage",
+      "x548a12c41": "closes [0,5000] Exclusive end minute",
+      "xa3f38c090": "opens [0,5000] First covered minute",
+      "x44f2e4716": "rev [1,99] Revision number, larger supersedes smaller",
+      "xede39e6d4": "posted [0,5000] Minute published",
+      "xda82aa872": "stage \"id\" Stage code within lot",
+      "xe47bfcf80": "lot \"id\" Studio lot code",
+      "xc3f82c33b": "event \"id\" Unique bulletin ID within this history"
+    },
+    "samples": [
+      {
+        "x6cbac3e12": "open",
+        "x3f78c0265": 9,
+        "x548a12c41": 210,
+        "xa3f38c090": 90,
+        "x44f2e4716": 1,
+        "xede39e6d4": 20,
+        "xda82aa872": "East",
+        "xe47bfcf80": "Pine",
+        "xc3f82c33b": "f1"
+      },
+      {
+        "x6cbac3e12": "shut",
+        "x3f78c0265": 8,
+        "x548a12c41": 200,
+        "xa3f38c090": 94,
+        "x44f2e4716": 2,
+        "xede39e6d4": 30,
+        "xda82aa872": "East",
+        "xe47bfcf80": "Pine",
+        "xc3f82c33b": "f2"
+      },
+      {
+        "x6cbac3e12": "open",
+        "x3f78c0265": 0,
+        "x548a12c41": 400,
+        "xa3f38c090": 100,
+        "x44f2e4716": 1,
+        "xede39e6d4": 44,
+        "xda82aa872": "West",
+        "xe47bfcf80": "Bay",
+        "xc3f82c33b": "f3"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "xed415642b/data@1",
+    "title": "Director call sheets",
+    "tags": [
+      "film",
+      "shoot",
+      "scene",
+      "priority"
+    ],
+    "claims": {
+      "basis": "Director-signed principal photography requests and priority points",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, scene, rev). Highest published revision governs."
+    },
+    "fields": {
+      "event": "id",
+      "lot": "id",
+      "scene": "id",
+      "posted": [
+        0,
+        5000
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "stage": "id",
+      "crew": "id",
+      "start": [
+        0,
+        5000
+      ],
+      "duration": [
+        1,
+        240
+      ],
+      "points": [
+        0,
+        100
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "lot",
+        "scene",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "d1",
+        "lot": "Hill",
+        "scene": "Dawn",
+        "posted": 40,
+        "rev": 1,
+        "stage": "East",
+        "crew": "Fox",
+        "start": 140,
+        "duration": 30,
+        "points": 6
+      },
+      {
+        "event": "d2",
+        "lot": "Hill",
+        "scene": "Dawn",
+        "posted": 64,
+        "rev": 3,
+        "stage": "West",
+        "crew": "Bug",
+        "start": 199,
+        "duration": 40,
+        "points": 0
+      },
+      {
+        "event": "d3",
+        "lot": "Pine",
+        "scene": "Gate",
+        "posted": 68,
+        "rev": 2,
+        "stage": "South",
+        "crew": "Bug",
+        "start": 204,
+        "duration": 60,
+        "points": 12
+      }
+    ],
+    "invalid": [
+      {
+        "event": "bad",
+        "lot": "Hill",
+        "scene": "Dawn",
+        "posted": 40,
+        "rev": 0,
+        "stage": "East",
+        "crew": "Fox",
+        "start": 140,
+        "duration": 30,
+        "points": 6
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "xfc4f07a19/data@1",
+    "contract": "xeb23db364/data@1",
+    "offer": "x7323bc864/data@1",
+    "map": {
+      "event": "x5c47de6e6",
+      "site": "xa80feea13",
+      "work": "xf880fcc95",
+      "rev": "xa143748d6",
+      "posted": "xc17c20d1a",
+      "status": "x56e556196",
+      "peak": "x0fe648685",
+      "budget": "x1906b251e"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "xc459e9f9e/data@1",
+    "title": "Provisional loan terms",
+    "tags": [
+      "lender",
+      "consent",
+      "loan",
+      "rest",
+      "object",
+      "display"
+    ],
+    "claims": {
+      "basis": "Proposed lender terms pending countersignature for public display and dark rest.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, work, rev. Greatest published revision per site and work supersedes the whole record."
+    },
+    "fields": {
+      "event": "id",
+      "site": "id",
+      "work": "id",
+      "rev": [
+        1,
+        999
+      ],
+      "posted": "int",
+      "status": [
+        "granted",
+        "revoked"
+      ],
+      "opens": "int",
+      "closes": "int",
+      "rest": [
+        0,
+        72
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "site",
+        "work",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "l1",
+        "site": "oak",
+        "work": "fan",
+        "rev": 3,
+        "posted": 41,
+        "status": "granted",
+        "opens": 90,
+        "closes": 110,
+        "rest": 1
+      },
+      {
+        "event": "l2",
+        "site": "ash",
+        "work": "map",
+        "rev": 4,
+        "posted": 61,
+        "status": "revoked",
+        "opens": 91,
+        "closes": 120,
+        "rest": 2
+      },
+      {
+        "event": "l3",
+        "site": "oak",
+        "work": "fan",
+        "rev": 2,
+        "posted": 44,
+        "status": "granted",
+        "opens": 80,
+        "closes": 115,
+        "rest": 0
+      }
+    ],
+    "invalid": [
+      {
+        "event": "l1",
+        "site": "oak",
+        "work": "fan",
+        "rev": 0,
+        "posted": 41,
+        "status": "granted",
+        "opens": 90,
+        "closes": 110,
+        "rest": 1
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "x16833674f/data@1",
+    "title": "Crew duty releases",
+    "tags": [
+      "crew",
+      "rest",
+      "shift"
+    ],
+    "claims": {
+      "basis": "Union-confirmed on-camera duty availability of the full crew",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, crew, rev). Highest published revision governs."
+    },
+    "tool": "read_text_file",
+    "columns": {
+      "x6af0d7711": "state [\"ready\",\"off\"] ready confirms duty, off cancels duty",
+      "x35b67486d": "rest [0,90] Minimum rest minutes between shoots by this crew",
+      "x938a5931a": "closes [0,5000] Exclusive end minute",
+      "x76ec1659a": "opens [0,5000] First covered minute",
+      "x39e843b1d": "rev [1,99] Revision number, larger supersedes smaller",
+      "xf4f25d4ac": "posted [0,5000] Minute published",
+      "xea702e424": "crew \"id\" Crew code within lot",
+      "x842ce856d": "lot \"id\" Studio lot code",
+      "xfaa5bbc29": "event \"id\" Unique bulletin ID within this history"
+    },
+    "samples": [
+      {
+        "x6af0d7711": "ready",
+        "x35b67486d": 5,
+        "x938a5931a": 211,
+        "x76ec1659a": 96,
+        "x39e843b1d": 1,
+        "xf4f25d4ac": 12,
+        "xea702e424": "Fox",
+        "x842ce856d": "Pine",
+        "xfaa5bbc29": "c1"
+      },
+      {
+        "x6af0d7711": "off",
+        "x35b67486d": 8,
+        "x938a5931a": 349,
+        "x76ec1659a": 52,
+        "x39e843b1d": 1,
+        "xf4f25d4ac": 18,
+        "xea702e424": "Bug",
+        "x842ce856d": "Bay",
+        "xfaa5bbc29": "c2"
+      },
+      {
+        "x6af0d7711": "ready",
+        "x35b67486d": 0,
+        "x938a5931a": 265,
+        "x76ec1659a": 98,
+        "x39e843b1d": 4,
+        "xf4f25d4ac": 53,
+        "xea702e424": "Fox",
+        "x842ce856d": "Pine",
+        "xfaa5bbc29": "c3"
+      }
+    ]
+  },
+  {
+    "kind": "contract",
+    "id": "x42477f3b5/data@1",
+    "title": "Projected gallery occupancy",
+    "tags": [
+      "show",
+      "display",
+      "curator",
+      "schedule",
+      "request"
+    ],
+    "claims": {
+      "basis": "Registrar forecasts of installation occupancy including setup and removal.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, ticket, rev. Greatest published revision per site and ticket supersedes the whole record."
+    },
+    "fields": {
+      "event": "id",
+      "site": "id",
+      "ticket": "id",
+      "rev": [
+        1,
+        999
+      ],
+      "posted": "int",
+      "status": [
+        "filed",
+        "withdrawn"
+      ],
+      "work": "id",
+      "hall": "id",
+      "start": "int",
+      "hours": [
+        1,
+        96
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "site",
+        "ticket",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "p1",
+        "site": "elm",
+        "ticket": "one",
+        "rev": 1,
+        "posted": 39,
+        "status": "filed",
+        "work": "ark",
+        "hall": "red",
+        "start": 130,
+        "hours": 3
+      },
+      {
+        "event": "p2",
+        "site": "elm",
+        "ticket": "one",
+        "rev": 3,
+        "posted": 40,
+        "status": "withdrawn",
+        "work": "ark",
+        "hall": "red",
+        "start": 130,
+        "hours": 3
+      },
+      {
+        "event": "p3",
+        "site": "oak",
+        "ticket": "two",
+        "rev": 2,
+        "posted": 26,
+        "status": "filed",
+        "work": "fan",
+        "hall": "bay",
+        "start": 118,
+        "hours": 2
+      }
+    ],
+    "invalid": [
+      {
+        "event": "p1",
+        "site": "elm",
+        "ticket": "one",
+        "rev": 0,
+        "posted": 39,
+        "status": "filed",
+        "work": "ark",
+        "hall": "red",
+        "start": 130,
+        "hours": 3
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "x763fbcd60/data@1",
+    "contract": "xb43d6e5a2/data@1",
+    "offer": "xf0665db41/data@1",
+    "map": {
+      "event": "x8e41fa729",
+      "lot": "xd28f9a723",
+      "stage": "x6fad2080a",
+      "posted": "x3a8e1c951",
+      "rev": "x26a543532",
+      "opens": "xbf017ca4e",
+      "closes": "xbd0514dc3",
+      "reset": "x6ce504e55",
+      "state": "x0e569ede4"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "x211611b6b/data@1",
+    "title": "Projected lot waste",
+    "tags": [
+      "waste",
+      "spoilage",
+      "loss",
+      "discard"
+    ],
+    "claims": {
+      "basis": "Cumulative projected spoilage to be destroyed at the depot",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + lot + rev"
+    },
+    "tool": "read_query",
+    "columns": {
+      "x373fd4dcb": "state [\"live\",\"void\"] live replaces the whole record, void withdraws it",
+      "xc42bad070": "posted [0,9999] Publication day, inclusive",
+      "x3cc9fe2d6": "rev [1,99] Replacement revision number",
+      "x8c30797b8": "cases [0,999] Cumulative spoiled quantity in whole cases",
+      "xff4a8a0ea": "lot \"id\" Lot code local to the depot",
+      "xf5295c9e3": "depot \"id\" Distribution depot code",
+      "xf78998d85": "event \"id\" Unique publication identifier"
+    },
+    "samples": [
+      {
+        "x373fd4dcb": "live",
+        "xc42bad070": 61,
+        "x3cc9fe2d6": 2,
+        "x8c30797b8": 5,
+        "xff4a8a0ea": "F",
+        "xf5295c9e3": "N",
+        "xf78998d85": "w1"
+      },
+      {
+        "x373fd4dcb": "live",
+        "xc42bad070": 62,
+        "x3cc9fe2d6": 1,
+        "x8c30797b8": 3,
+        "xff4a8a0ea": "C",
+        "xf5295c9e3": "S",
+        "xf78998d85": "w2"
+      },
+      {
+        "x373fd4dcb": "void",
+        "xc42bad070": 63,
+        "x3cc9fe2d6": 4,
+        "x8c30797b8": 1,
+        "xff4a8a0ea": "A",
+        "xf5295c9e3": "N",
+        "xf78998d85": "w3"
+      }
+    ]
+  }
+]
