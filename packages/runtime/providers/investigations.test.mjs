@@ -881,3 +881,15 @@ test("post-cutoff PagerDuty points can confirm impact without adding interval su
   h.current.observedAt = c.end;
   assert.equal((await ask(await investigate(c, offline), "incident_blast_radius")).outcome, "inconclusive");
 });
+
+test("directory hints leave the 2.0.0 detail input contract intact", async () => {
+  const registry = await investigate(example, offline);
+  assert.equal(registry.size, 6);
+  for (const { descriptor } of registry.values()) {
+    const { description, ...detail } = descriptor.inputSchema.properties.detail;
+    assert.match(description, /summary.*evidence.*same session/);
+    assert.deepEqual(detail, { default: "summary", type: "string", enum: ["summary", "evidence"] });
+    assert.equal(descriptor.inputSchema.additionalProperties, false);
+    assert.deepEqual(descriptor.inputSchema.required ?? [], []);
+  }
+});

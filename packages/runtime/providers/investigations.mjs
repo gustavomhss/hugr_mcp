@@ -32,6 +32,15 @@ const profiles = {
   investigate_payment_failure: profile("Were failed orders still unrecovered at cutoff?", ["payments"], ["event", "interruptions"],
     "Verify individual failures against request logs. Events in the same second may concern different payments."),
 };
+// Routing guidance stays separate from the short questions used in setup and reports.
+const guidance = {
+  investigate_revenue_drop: "Compare Stripe gross captures or signed statement totals across periods. Check whether one entry drives a decline. Failed orders alone cannot establish lost revenue. Gross captures exclude refunds and fees.",
+  investigate_deployment_regression: "Compare error rates on matched releases or log counts around a deploy. Check missing version tags before blaming a revision. A failed build may never have served requests.",
+  investigate_latency_spike: "Test whether slower requests persist at a fixed route mix, or compare metric means and sample counts. Check overlapping signals before tracing a bottleneck. A histogram bounds p95 without giving an exact duration.",
+  investigate_incident_blast_radius: "Identify services with observed impact and distinguish them from reachable dependencies. For historical duration or concurrency, use only the impact_duration review. If absent, abstain from those estimates.",
+  investigate_cost_anomaly: "Compare selected provider bills across periods and identify cost increases. Check currency and coverage before combining deltas. Adding component estimates to provider totals can double count costs.",
+  investigate_payment_failure: "Count failed Stripe orders still unrecovered at the cutoff after retries. Check incomplete payment histories before treating failures as final. Order counts do not measure revenue lost.",
+};
 const financial = { stripe: "revenue", aws: "awsCost", supabase: "supabaseCost", vercel: "vercelCost" };
 const alias = z.string().regex(/^[a-zA-Z0-9_.-]{1,64}$/);
 const time = z.int().min(0).max(253402300799);
@@ -569,16 +578,16 @@ export async function investigate(raw, dependencies = {}) {
     }));
   }
   const registry = new Map();
-  for (const { name, question } of plan) {
+  for (const { name } of plan) {
     const fullSchema = evidenceFindings(name);
     const tool = defineObservationTool({
       id: "investigations/" + name, name,
-      description: (c.synthetic ? demoWarning + " " : "") + question + " Host selection " + c.service + " (" + c.environment + "), UTC [" + c.start + ", " + c.end
-        + "). Default summary gives the decision and next check. Use detail=evidence for measurements, timeline and supporting calculations. Overlap is not causation."
-        + (name === "investigate_incident_blast_radius"
-          ? " For historical duration or concurrency, use only the impact_duration review. If absent, abstain from those estimates."
-          : ""),
-      input: obj({ detail: z.enum(["summary", "evidence"]).default("summary") }), findings: z.union([summaryFindings, fullSchema]),
+      description: (c.synthetic ? demoWarning + " " : "") + guidance[name]
+        + " Read-only startup snapshot for " + c.service + " (" + c.environment + "), UTC seconds [" + c.start + ", " + c.end + ")."
+        + " Returns a decision, uncertainty and next check. Use detail=evidence to verify the calculations. Overlap is not causation.",
+      input: obj({ detail: z.enum(["summary", "evidence"]).default("summary")
+        .describe("Start with summary for the decision. Choose evidence in the same session for source measurements, timeline, gaps and sensitivity checks when available.") }),
+      findings: z.union([summaryFindings, fullSchema]),
       async run({ detail }) {
         const result = report(name, c, records, origin);
         const findings = c.synthetic ? { ...result, synthetic: true, explanation: demoWarning + " " + result.explanation } : result;

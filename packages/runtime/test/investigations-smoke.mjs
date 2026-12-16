@@ -155,10 +155,25 @@ try {
       const { tools } = await client.listTools();
       assert.match(client.getInstructions(), /^Synthetic demo/);
       assert.deepEqual(tools.map(t => t.name).sort(), names);
+      const routes = {
+        investigate_revenue_drop: /gross captures.*statement/i,
+        investigate_payment_failure: /unrecovered.*retries/i,
+        investigate_latency_spike: /route mix.*sample counts/i,
+        investigate_deployment_regression: /error rates.*version tags/i,
+        investigate_incident_blast_radius: /observed impact.*dependencies/i,
+        investigate_cost_anomaly: /provider bills.*currency/i,
+      };
       for (const name of names) {
         const tool = tools.find(t => t.name === name);
         assert(tool.annotations.readOnlyHint);
         assert.match(tool.description, /^Synthetic demo/);
+        assert.match(tool.description, routes[name]);
+        assert.match(tool.description, /Read-only startup snapshot/);
+        assert.match(tool.description, /detail=evidence/);
+        const detail = tool.inputSchema.properties.detail;
+        assert.deepEqual(detail.enum, ["summary", "evidence"]);
+        assert.equal(detail.default, "summary");
+        assert.match(detail.description, /summary.*evidence.*same session/);
         assert.deepEqual(Object.keys(tool.inputSchema.properties), ["detail"]);
         let summary;
         for (const args of [{}, { detail: "evidence" }]) {
