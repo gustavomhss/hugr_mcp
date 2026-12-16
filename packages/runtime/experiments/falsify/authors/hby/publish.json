@@ -1,0 +1,616 @@
+[
+  {
+    "kind": "contract",
+    "id": "imagery/pass-forecasts@1",
+    "title": "Crop imagery pass forecasts",
+    "tags": [
+      "pass",
+      "forecast",
+      "opportunities",
+      "acquisition",
+      "district",
+      "capacity",
+      "strips",
+      "cloud",
+      "downlink"
+    ],
+    "claims": {
+      "scope": "One forecast revision per global pass code and revision number.",
+      "coverage": "Each publication replaces the agricultural district, scheduled acquisition minute, capacity, cloud forecast and downlink terms for the pass.",
+      "acquisition": "Scheduled acquisition uses absolute minutes.",
+      "capacity": "Maximum available whole strips.",
+      "cloud": "Forecast cloud coverage in percent.",
+      "downlink": "Consumption in MiB per strip from the named downlink pool.",
+      "publication": "Unique publication identifier per journal entry. The known minute is the absolute minute when the revision became known.",
+      "precedence": "Higher revision numbers supersede lower revisions of the same entity."
+    },
+    "fields": {
+      "publicationId": "id",
+      "knownMinute": "int",
+      "passId": "id",
+      "revision": [
+        1,
+        999
+      ],
+      "districtId": "id",
+      "acquisitionMinute": "int",
+      "stripCapacity": [
+        0,
+        50
+      ],
+      "cloudPercent": [
+        0,
+        100
+      ],
+      "downlinkPoolId": "id",
+      "downlinkMiBPerStrip": [
+        1,
+        500
+      ]
+    },
+    "keys": [
+      [
+        "publicationId"
+      ],
+      [
+        "passId",
+        "revision"
+      ]
+    ],
+    "valid": [
+      {
+        "publicationId": "F8",
+        "knownMinute": 11,
+        "passId": "B1",
+        "revision": 1,
+        "districtId": "Corn",
+        "acquisitionMinute": 81,
+        "stripCapacity": 2,
+        "cloudPercent": 12,
+        "downlinkPoolId": "Gold",
+        "downlinkMiBPerStrip": 3
+      },
+      {
+        "publicationId": "F7",
+        "knownMinute": 10,
+        "passId": "C4",
+        "revision": 2,
+        "districtId": "Tea",
+        "acquisitionMinute": 58,
+        "stripCapacity": 0,
+        "cloudPercent": 41,
+        "downlinkPoolId": "Blue",
+        "downlinkMiBPerStrip": 2
+      },
+      {
+        "publicationId": "F2",
+        "knownMinute": 7,
+        "passId": "C4",
+        "revision": 1,
+        "districtId": "Tea",
+        "acquisitionMinute": 60,
+        "stripCapacity": 4,
+        "cloudPercent": 32,
+        "downlinkPoolId": "Blue",
+        "downlinkMiBPerStrip": 2
+      }
+    ],
+    "invalid": [
+      {
+        "publicationId": "F8",
+        "knownMinute": 11,
+        "passId": "B1",
+        "revision": 1,
+        "districtId": "Corn",
+        "acquisitionMinute": 81,
+        "stripCapacity": 2,
+        "cloudPercent": 101,
+        "downlinkPoolId": "Gold",
+        "downlinkMiBPerStrip": 3
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "k9ae15cb08/export@1",
+    "title": "Crop imagery pass forecasts",
+    "tags": [
+      "pass",
+      "forecast",
+      "opportunities",
+      "acquisition",
+      "district",
+      "capacity",
+      "strips",
+      "cloud",
+      "downlink"
+    ],
+    "claims": {
+      "scope": "One forecast revision per global pass code and revision number.",
+      "coverage": "Each publication replaces the agricultural district, scheduled acquisition minute, capacity, cloud forecast and downlink terms for the pass.",
+      "acquisition": "Scheduled acquisition uses absolute minutes.",
+      "capacity": "Maximum available whole strips.",
+      "cloud": "Forecast cloud coverage in percent.",
+      "downlink": "Consumption in MiB per strip from the named downlink pool.",
+      "publication": "Unique publication identifier per journal entry. The known minute is the absolute minute when the revision became known.",
+      "precedence": "Higher revision numbers supersede lower revisions of the same entity."
+    },
+    "tool": "read_query",
+    "columns": {
+      "k1a8191205": "Global pass code",
+      "k1a8cea46c": "Unique publication identifier",
+      "k334930567": "Minute this revision became known on the absolute clock",
+      "k5c658f0d9": "Forecast cloud coverage percentage",
+      "k65e766118": "Scheduled acquisition minute on the absolute clock",
+      "k939874cc7": "Downlink pool code",
+      "kaeeada7bd": "Agricultural district code",
+      "kb01e2f065": "Maximum whole strips available",
+      "kbe247a1d1": "Replacement revision number, higher takes precedence",
+      "kfb3a0157a": "Downlink consumption in MiB for one strip"
+    },
+    "samples": [
+      {
+        "k1a8191205": "B1",
+        "k1a8cea46c": "F8",
+        "k334930567": 11,
+        "k5c658f0d9": 12,
+        "k65e766118": 81,
+        "k939874cc7": "Gold",
+        "kaeeada7bd": "Corn",
+        "kb01e2f065": 2,
+        "kbe247a1d1": 1,
+        "kfb3a0157a": 3
+      },
+      {
+        "k1a8191205": "C4",
+        "k1a8cea46c": "F7",
+        "k334930567": 10,
+        "k5c658f0d9": 41,
+        "k65e766118": 58,
+        "k939874cc7": "Blue",
+        "kaeeada7bd": "Tea",
+        "kb01e2f065": 0,
+        "kbe247a1d1": 2,
+        "kfb3a0157a": 2
+      },
+      {
+        "k1a8191205": "C4",
+        "k1a8cea46c": "F2",
+        "k334930567": 7,
+        "k5c658f0d9": 32,
+        "k65e766118": 60,
+        "k939874cc7": "Blue",
+        "kaeeada7bd": "Tea",
+        "kb01e2f065": 4,
+        "kbe247a1d1": 1,
+        "kfb3a0157a": 2
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "k9ae15cb08/pass-forecasts@1",
+    "contract": "imagery/pass-forecasts@1",
+    "offer": "k9ae15cb08/export@1",
+    "map": {
+      "publicationId": "k1a8cea46c",
+      "knownMinute": "k334930567",
+      "passId": "k1a8191205",
+      "revision": "kbe247a1d1",
+      "districtId": "kaeeada7bd",
+      "acquisitionMinute": "k65e766118",
+      "stripCapacity": "kb01e2f065",
+      "cloudPercent": "k5c658f0d9",
+      "downlinkPoolId": "k939874cc7",
+      "downlinkMiBPerStrip": "kfb3a0157a"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "imagery/downlink-vouchers@1",
+    "title": "Cooperative downlink voucher revisions",
+    "tags": [
+      "voucher",
+      "grant",
+      "cancellation",
+      "downlink",
+      "pool",
+      "cooperative",
+      "MiB",
+      "validity",
+      "expiry"
+    ],
+    "claims": {
+      "scope": "A voucher code is local to a cooperative and downlink pool. Each row is one revision of that voucher.",
+      "totals": "Published grant and cancellation totals replace prior totals for the voucher.",
+      "grant": "Gross grant in MiB before cancellations.",
+      "cancellation": "Cumulative MiB cancelled to date.",
+      "validity": "Validity starts at the first valid absolute minute and ends just before the first absolute minute after expiry.",
+      "publication": "Unique publication identifier per journal entry. The known minute is the absolute minute when the revision became known.",
+      "precedence": "Higher revision numbers supersede lower revisions of the same entity."
+    },
+    "fields": {
+      "publicationId": "id",
+      "knownMinute": "int",
+      "cooperativeId": "id",
+      "downlinkPoolId": "id",
+      "voucherId": "id",
+      "revision": [
+        1,
+        999
+      ],
+      "grantedMiB": [
+        1,
+        5000
+      ],
+      "cumulativeCancelledMiB": [
+        0,
+        5000
+      ],
+      "validFromMinute": "int",
+      "validUntilMinuteExclusive": "int"
+    },
+    "keys": [
+      [
+        "publicationId"
+      ],
+      [
+        "cooperativeId",
+        "downlinkPoolId",
+        "voucherId",
+        "revision"
+      ]
+    ],
+    "valid": [
+      {
+        "publicationId": "U9",
+        "knownMinute": 7,
+        "cooperativeId": "North",
+        "downlinkPoolId": "Gold",
+        "voucherId": "D4",
+        "revision": 1,
+        "grantedMiB": 35,
+        "cumulativeCancelledMiB": 0,
+        "validFromMinute": 18,
+        "validUntilMinuteExclusive": 95
+      },
+      {
+        "publicationId": "U3",
+        "knownMinute": 9,
+        "cooperativeId": "Lake",
+        "downlinkPoolId": "Blue",
+        "voucherId": "D4",
+        "revision": 2,
+        "grantedMiB": 40,
+        "cumulativeCancelledMiB": 11,
+        "validFromMinute": 20,
+        "validUntilMinuteExclusive": 80
+      },
+      {
+        "publicationId": "U1",
+        "knownMinute": 5,
+        "cooperativeId": "Lake",
+        "downlinkPoolId": "Blue",
+        "voucherId": "D4",
+        "revision": 1,
+        "grantedMiB": 40,
+        "cumulativeCancelledMiB": 4,
+        "validFromMinute": 20,
+        "validUntilMinuteExclusive": 80
+      }
+    ],
+    "invalid": [
+      {
+        "publicationId": "U9",
+        "knownMinute": 7,
+        "cooperativeId": "North",
+        "downlinkPoolId": "Gold",
+        "voucherId": "D4",
+        "revision": 1,
+        "grantedMiB": 0,
+        "cumulativeCancelledMiB": 0,
+        "validFromMinute": 18,
+        "validUntilMinuteExclusive": 95
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "kccb1aa611/export@1",
+    "title": "Cooperative downlink voucher revisions",
+    "tags": [
+      "voucher",
+      "grant",
+      "cancellation",
+      "downlink",
+      "pool",
+      "cooperative",
+      "MiB",
+      "validity",
+      "expiry"
+    ],
+    "claims": {
+      "scope": "A voucher code is local to a cooperative and downlink pool. Each row is one revision of that voucher.",
+      "totals": "Published grant and cancellation totals replace prior totals for the voucher.",
+      "grant": "Gross grant in MiB before cancellations.",
+      "cancellation": "Cumulative MiB cancelled to date.",
+      "validity": "Validity starts at the first valid absolute minute and ends just before the first absolute minute after expiry.",
+      "publication": "Unique publication identifier per journal entry. The known minute is the absolute minute when the revision became known.",
+      "precedence": "Higher revision numbers supersede lower revisions of the same entity."
+    },
+    "tool": "read_text_file",
+    "columns": {
+      "k19b36a771": "Voucher code local to a cooperative and downlink pool",
+      "k2cac817bb": "Total MiB cancelled to date on this voucher",
+      "k3862fe9d7": "First minute of validity",
+      "k39c3047d1": "Downlink pool code",
+      "k3cf0cf430": "First minute after expiry",
+      "k562152aee": "Granted MiB before cancellations",
+      "k5b4ac2602": "Cooperative code",
+      "k8077eb546": "Minute this revision became known on the absolute clock",
+      "kb3e4cec49": "Replacement revision number, higher takes precedence",
+      "kfa31a5290": "Unique publication identifier"
+    },
+    "samples": [
+      {
+        "k19b36a771": "D4",
+        "k2cac817bb": 0,
+        "k3862fe9d7": 18,
+        "k39c3047d1": "Gold",
+        "k3cf0cf430": 95,
+        "k562152aee": 35,
+        "k5b4ac2602": "North",
+        "k8077eb546": 7,
+        "kb3e4cec49": 1,
+        "kfa31a5290": "U9"
+      },
+      {
+        "k19b36a771": "D4",
+        "k2cac817bb": 11,
+        "k3862fe9d7": 20,
+        "k39c3047d1": "Blue",
+        "k3cf0cf430": 80,
+        "k562152aee": 40,
+        "k5b4ac2602": "Lake",
+        "k8077eb546": 9,
+        "kb3e4cec49": 2,
+        "kfa31a5290": "U3"
+      },
+      {
+        "k19b36a771": "D4",
+        "k2cac817bb": 4,
+        "k3862fe9d7": 20,
+        "k39c3047d1": "Blue",
+        "k3cf0cf430": 80,
+        "k562152aee": 40,
+        "k5b4ac2602": "Lake",
+        "k8077eb546": 5,
+        "kb3e4cec49": 1,
+        "kfa31a5290": "U1"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "kccb1aa611/downlink-vouchers@1",
+    "contract": "imagery/downlink-vouchers@1",
+    "offer": "kccb1aa611/export@1",
+    "map": {
+      "publicationId": "kfa31a5290",
+      "knownMinute": "k8077eb546",
+      "cooperativeId": "k5b4ac2602",
+      "downlinkPoolId": "k39c3047d1",
+      "voucherId": "k19b36a771",
+      "revision": "kb3e4cec49",
+      "grantedMiB": "k562152aee",
+      "cumulativeCancelledMiB": "k2cac817bb",
+      "validFromMinute": "k3862fe9d7",
+      "validUntilMinuteExclusive": "k3cf0cf430"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "imagery/crop-requests@1",
+    "title": "Cooperative crop imagery requests",
+    "tags": [
+      "request",
+      "crop",
+      "imagery",
+      "demand",
+      "strips",
+      "district",
+      "cooperative",
+      "deadline",
+      "points",
+      "completion bonus"
+    ],
+    "claims": {
+      "scope": "A request code is local to a cooperative. Each row is one revision for crop imagery in an agricultural district.",
+      "demand": "Published outstanding strips replace the prior count.",
+      "deadline": "Each revision states the latest acceptable acquisition minute on the planning clock, inclusive.",
+      "points": "Each revision restates points per strip before cloud adjustment and the completion bonus in points.",
+      "publication": "Unique publication identifier per journal entry. The known minute is the absolute minute when the revision became known.",
+      "precedence": "Higher revision numbers supersede lower revisions of the same entity."
+    },
+    "fields": {
+      "publicationId": "id",
+      "knownMinute": "int",
+      "cooperativeId": "id",
+      "requestId": "id",
+      "revision": [
+        1,
+        999
+      ],
+      "districtId": "id",
+      "outstandingStrips": [
+        0,
+        50
+      ],
+      "deadlineMinute": "int",
+      "basePointsPerStrip": [
+        1,
+        500
+      ],
+      "completionBonusPoints": [
+        0,
+        500
+      ]
+    },
+    "keys": [
+      [
+        "publicationId"
+      ],
+      [
+        "cooperativeId",
+        "requestId",
+        "revision"
+      ]
+    ],
+    "valid": [
+      {
+        "publicationId": "A9",
+        "knownMinute": 13,
+        "cooperativeId": "Lake",
+        "requestId": "02",
+        "revision": 1,
+        "districtId": "Tea",
+        "outstandingStrips": 2,
+        "deadlineMinute": 70,
+        "basePointsPerStrip": 12,
+        "completionBonusPoints": 5
+      },
+      {
+        "publicationId": "A6",
+        "knownMinute": 10,
+        "cooperativeId": "North",
+        "requestId": "01",
+        "revision": 2,
+        "districtId": "Corn",
+        "outstandingStrips": 1,
+        "deadlineMinute": 90,
+        "basePointsPerStrip": 13,
+        "completionBonusPoints": 0
+      },
+      {
+        "publicationId": "A5",
+        "knownMinute": 8,
+        "cooperativeId": "North",
+        "requestId": "01",
+        "revision": 1,
+        "districtId": "Corn",
+        "outstandingStrips": 3,
+        "deadlineMinute": 85,
+        "basePointsPerStrip": 12,
+        "completionBonusPoints": 9
+      }
+    ],
+    "invalid": [
+      {
+        "publicationId": "A9",
+        "knownMinute": 13,
+        "cooperativeId": "Lake",
+        "requestId": "02",
+        "revision": 1,
+        "districtId": "Tea",
+        "outstandingStrips": -1,
+        "deadlineMinute": 70,
+        "basePointsPerStrip": 12,
+        "completionBonusPoints": 5
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "k1384700e4/export@1",
+    "title": "Cooperative crop imagery requests",
+    "tags": [
+      "request",
+      "crop",
+      "imagery",
+      "demand",
+      "strips",
+      "district",
+      "cooperative",
+      "deadline",
+      "points",
+      "completion bonus"
+    ],
+    "claims": {
+      "scope": "A request code is local to a cooperative. Each row is one revision for crop imagery in an agricultural district.",
+      "demand": "Published outstanding strips replace the prior count.",
+      "deadline": "Each revision states the latest acceptable acquisition minute on the planning clock, inclusive.",
+      "points": "Each revision restates points per strip before cloud adjustment and the completion bonus in points.",
+      "publication": "Unique publication identifier per journal entry. The known minute is the absolute minute when the revision became known.",
+      "precedence": "Higher revision numbers supersede lower revisions of the same entity."
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "k3d105821c": "Latest acceptable acquisition minute",
+      "k409905a28": "Agricultural district code",
+      "k48a8bcda4": "Replacement revision number, higher takes precedence",
+      "k492d9330e": "Unique publication identifier",
+      "k5881fb997": "Completion bonus in points",
+      "k7063e0a24": "Points per strip before cloud adjustment",
+      "k9608b9d0c": "Local request code within this cooperative",
+      "kb467b070c": "Cooperative code",
+      "kb50e35bfd": "Minute this revision became known on the absolute clock",
+      "kcb7e5ee84": "Strips outstanding following this revision"
+    },
+    "samples": [
+      {
+        "k3d105821c": 70,
+        "k409905a28": "Tea",
+        "k48a8bcda4": 1,
+        "k492d9330e": "A9",
+        "k5881fb997": 5,
+        "k7063e0a24": 12,
+        "k9608b9d0c": "02",
+        "kb467b070c": "Lake",
+        "kb50e35bfd": 13,
+        "kcb7e5ee84": 2
+      },
+      {
+        "k3d105821c": 90,
+        "k409905a28": "Corn",
+        "k48a8bcda4": 2,
+        "k492d9330e": "A6",
+        "k5881fb997": 0,
+        "k7063e0a24": 13,
+        "k9608b9d0c": "01",
+        "kb467b070c": "North",
+        "kb50e35bfd": 10,
+        "kcb7e5ee84": 1
+      },
+      {
+        "k3d105821c": 85,
+        "k409905a28": "Corn",
+        "k48a8bcda4": 1,
+        "k492d9330e": "A5",
+        "k5881fb997": 9,
+        "k7063e0a24": 12,
+        "k9608b9d0c": "01",
+        "kb467b070c": "North",
+        "kb50e35bfd": 8,
+        "kcb7e5ee84": 3
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "k1384700e4/crop-requests@1",
+    "contract": "imagery/crop-requests@1",
+    "offer": "k1384700e4/export@1",
+    "map": {
+      "publicationId": "k492d9330e",
+      "knownMinute": "kb50e35bfd",
+      "cooperativeId": "kb467b070c",
+      "requestId": "k9608b9d0c",
+      "revision": "k48a8bcda4",
+      "districtId": "k409905a28",
+      "outstandingStrips": "kcb7e5ee84",
+      "deadlineMinute": "k3d105821c",
+      "basePointsPerStrip": "k7063e0a24",
+      "completionBonusPoints": "k5881fb997"
+    }
+  }
+]
