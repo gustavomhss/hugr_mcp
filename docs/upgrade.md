@@ -1,18 +1,26 @@
-# Moving from 1.x to the 2.0 development build
+# Moving from 1.4.0 to 2.0.0-rc.1
 
-This is a breaking CLI change. The last published 1.x package remains pinned at [1.4.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0). Keep a separate server entry for any workflows that still depend on it. There is no automatic translation of a saved plan into a diagnostic.
+The release candidate changes the CLI and the default investigation response. The last published 1.x package remains pinned at [1.4.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0). Keep a separate server entry for any workflows that still depend on it. There is no automatic translation of a saved plan into a diagnostic.
 
 | Previous entry | Migration |
 | --- | --- |
 | `--providers`, `--preflight`, `--collect-once`, `--replay` | Keep the same version 1 selection. Check history as described below before writing another batch. |
-| Standard `--investigate` cases | Use `--investigation-plan` first. The original six names and summary/evidence modes remain available. |
+| Standard `--investigate` cases | Use `--investigation-plan` first. The six names remain available. Request `{"detail":"evidence"}` to read timelines and measurements. |
 | Smart Queries Studio, `--query-*`, `--compose`, `--compose-demand` | Stop scheduled runs. Keep old profiles and exports private. Create a new selection with `--init` and choose search or investigate. Review read scope before reconnecting. |
 | `--ops-*`, `--release-*`, `--investigate-ops`, `--investigate-release`, revenue plans with `kind: "revenue"` | These optional query packs are retired. Use [the six investigations](investigations.md) where they cover the decision. Otherwise keep 1.4 pinned until you replace that use case. |
 | Offline v0.1.0 | Keep the existing offline launcher pinned separately. |
 
 The new launcher leaves old local profiles, plaintext query history and browser storage untouched. Back up any exports you need using the original client. The encrypted provider history below is separate. Refresh observations from the original sources to obtain new analysis fields. Older reports can lack them.
 
-To try the [checkout](../README.md#try-the-development-build), use `node packages/runtime/bin/local-decisions.mjs` as the launcher. A durable local installation of the development tarball also works. Temporary package caches can yield a configuration that points at a future release URL.
+## Move a client safely
+
+1. [Install the candidate](clients.md) alongside the old launcher and verify `--version`. The commands below use `hugr-mcp` to mean the absolute path to that candidate. Start with `--demo` to check discovery before adding credentials.
+2. Review the original selection with `--preflight` or the case with `--investigation-plan`. Check source IDs, collection modes and scope. The value `providerAccess: "not_checked"` leaves permissions and connectivity unverified. For encrypted snapshots, follow the offline checks below before collecting.
+3. Reconnect to refresh the MCP schemas. For the six investigations, `{}` and `{"detail":"summary"}` now give a concise decision, uncertainty and next check. Consumers reading `findings.evidence`, `timeline` or `overlaps` must ask for `{"detail":"evidence"}` in the same session. The summary's `findings.evidenceSha256` identifies the full observation by its exact UTF-8 JSON text. Reformatting the JSON can change the digest.
+
+For example, the [1.4.0 Vercel selection](../scripts/fixtures/v1.4.0/build-growth.json) still works with `--providers` and reads only local records. Call `vercel_artifact_growth_by_label` and `vercel_build_stage_regression` separately with `{}`. The app grew by 30 bytes while vendor files shrank by 30 bytes. Compilation took 50 seconds longer. The old [saved composition](../scripts/fixtures/v1.4.0/build-stage.json) cannot run with `--compose`. Review the two results together or keep that workflow pinned.
+
+The [clean installation check](../scripts/check-rc-consumer.mjs) uses four files from [the 1.4.0 source](https://github.com/gustavomhss/hugr_mcp/tree/1581cbdaecd023aed29d5ce0cbd1580a2b6c3aa1/packages/runtime/examples). It covers the refund source, the six-question incident, the Vercel selection and rejection of the saved composition. This covers synthetic input migration only. Verify private history separately.
 
 ## Upgrade encrypted provider snapshots
 
@@ -59,7 +67,7 @@ A successful check exits zero. Inspect `status` before deciding what to do. For 
 Choose an unused absolute path outside the old history, under an existing directory owned by you with mode 0700. Use a trusted local filesystem and omit trailing slashes. The optional second argument creates a new 0700 directory, an empty 0700 `history` subdirectory and a 0600 `selection.json`. It works for either successful plan status.
 
 ```sh
-next="$HOME/.hugr-mcp/v1"
+next="$HOME/.hugr-mcp/v2-history"
 hugr-mcp --upgrade-plan "$old" "$next"
 ```
 

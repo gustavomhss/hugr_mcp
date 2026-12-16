@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHash } from "node:crypto";
 import { investigate } from "./investigations.mjs";
 import { cases } from "../../../benchmarks/decisions/cases.mjs";
 
@@ -7,16 +8,27 @@ const fixture = id => structuredClone(cases.find(row=>row.id===id).config);
 async function read(c) {
   const registry = await investigate(c,{env:{},fetchImpl:assert.fail,run:assert.fail});
   const tool = registry.get(c.questions[0]);
-  const answers = [];
-  for (const detail of ["summary","evidence"]) {
+  return (await pairedFindings(tool)).review;
+}
+
+async function pairedFindings(tool) {
+  const invoke = async detail => {
     const reply = await tool.invoke({detail},new AbortController().signal);
     assert(!reply.isError,reply.content[0].text);
     assert.doesNotMatch(reply.content[0].text,/"support"|SECRET/);
     assert(Buffer.byteLength(reply.content[0].text)<=20000);
-    answers.push(reply.structuredContent.findings.review);
-  }
-  assert.deepEqual(...answers);
-  return answers[0];
+    assert.equal(reply.structuredContent.findings.causality,"not_established");
+    assert.deepEqual(JSON.parse(reply.content[0].text), reply.structuredContent);
+    return reply;
+  };
+  const summary = (await invoke("summary")).structuredContent.findings;
+  const full = await invoke("evidence");
+  const evidence = full.structuredContent.findings;
+  assert.equal(summary.evidenceSha256, createHash("sha256").update(full.content[0].text).digest("hex"));
+  assert.equal(summary.outcome, evidence.outcome);
+  assert.deepEqual(summary.gaps, evidence.gaps);
+  assert(!("review" in summary || "sensitivity" in summary));
+  return evidence;
 }
 
 test("net exposure pools eligible windows by route before ranking and excludes unmatched traffic",async()=>{
@@ -101,7 +113,7 @@ test("point readings and complete selected bills explicitly state what can be in
   for (const id of ["point","credits"]) {
     const c=fixture(id);
     const tool=(await investigate(c,{env:{},fetchImpl:assert.fail,run:assert.fail})).get(c.questions[0]);
-    const r=await tool.invoke({},new AbortController().signal);
+    const r=await tool.invoke({detail:"evidence"},new AbortController().signal);
     assert(!r.isError);
     const f=r.structuredContent.findings;
     if (id==="point") {
@@ -125,18 +137,7 @@ test("point readings and complete selected bills explicitly state what can be in
 
 async function sensitivity(c,name=c.questions[0]) {
   const tool = (await investigate(c,{env:{},fetchImpl:assert.fail,run:assert.fail})).get(name);
-  const results=[];
-  for (const detail of ["summary","evidence"]) {
-    const reply=await tool.invoke({detail},new AbortController().signal);
-    assert(!reply.isError,reply.content[0].text);
-    assert(Buffer.byteLength(reply.content[0].text)<=20000);
-    const f=reply.structuredContent.findings;
-    assert.equal(f.causality,"not_established");
-    assert.doesNotMatch(reply.content[0].text,/"support"|SECRET/);
-    results.push(f.sensitivity);
-  }
-  assert.deepEqual(...results);
-  return results[0];
+  return (await pairedFindings(tool)).sensitivity;
 }
 
 test("revenue distinguishes a single influential entry from a distributed decline across both signs",async()=>{

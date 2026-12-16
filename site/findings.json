@@ -1,5 +1,20 @@
 {
   "investigate_cost_anomaly": {
+    "sensitivity": {
+      "kind": "offsets",
+      "currency": "USD",
+      "increasesMinor": 625,
+      "decreasesMinor": 0,
+      "minimumFlatSets": [
+        {
+          "providers": [
+            "aws",
+            "supabase"
+          ],
+          "remainingDeltaMinor": 0
+        }
+      ]
+    },
     "service": "shop",
     "environment": "prod",
     "start": 1700000040,
@@ -10,7 +25,7 @@
     "outcome": "observed",
     "coverage": "partial",
     "explanation": "Synthetic demo. Do not treat these figures as production observations. Largest observed increase in minor units of USD is 600 for aws. Positive measurement windows overlap across providers. All 3 selected bills are comparable. Combined change across these bills is 625 minor units of USD. Unselected providers and component details are outside this calculation.",
-    "nextCheck": "Hold one selected provider bill flat at a time. Verify that these scopes are disjoint before using their combined change. Never add component costs again. Reconcile line items with the same account scope. Components are not additive to provider totals.",
+    "nextCheck": "No single flat bill erases the increase. Inspect the joint scenarios. Verify that these scopes are disjoint before using their combined change. Never add component costs again. Reconcile line items with the same account scope. Components are not additive to provider totals.",
     "review": {
       "kind": "bill_scenarios",
       "currency": "USD",
@@ -152,6 +167,13 @@
     "causality": "not_established"
   },
   "investigate_deployment_regression": {
+    "sensitivity": {
+      "kind": "unassigned_exposure",
+      "unassignedRequests": 100,
+      "minimumExcess": 3.656716417910448,
+      "maximumExcess": 15.821917808219178,
+      "direction": "always_positive"
+    },
     "service": "shop",
     "environment": "prod",
     "start": 1700000040,
@@ -452,6 +474,21 @@
     "causality": "not_established"
   },
   "investigate_latency_spike": {
+    "sensitivity": {
+      "kind": "latency_context",
+      "windows": [
+        {
+          "measure": "p95",
+          "start": 1700000160,
+          "end": 1700000280,
+          "queueAloneSeconds": 85,
+          "interruptionAloneSeconds": 0,
+          "bothSeconds": 35,
+          "neitherObservedSeconds": 0,
+          "incompleteContext": false
+        }
+      ]
+    },
     "service": "shop",
     "environment": "prod",
     "start": 1700000040,
@@ -462,7 +499,7 @@
     "outcome": "observed",
     "coverage": "partial",
     "explanation": "Synthetic demo. Do not treat these figures as production observations. Baseline, recent and mix-adjusted p95 fell in histogram ranges [0, 100], (100, 900], (100, 900] ms. The 800 ms difference compares bucket ceilings. The exact change is unknown. Positive measurement windows overlap across providers. Measurement windows do not establish spike onset.",
-    "nextCheck": "Inspect traces for fast. Restoring each route alone to its baseline distribution at the original mix gives the lowest modeled p95 bucket ceiling of 100 ms. This reaches the baseline p95 bucket ceiling or lower. Effects are not additive. Verify with fresh samples. Compare request timings with the pool queue measurements. Check monitor coverage and interruption times for missing samples.",
+    "nextCheck": "Compare traces inside and outside the joint queue and interruption intervals. Missing observations cannot establish normal operation. Inspect traces for fast. Restoring each route alone to its baseline distribution at the original mix gives the lowest modeled p95 bucket ceiling of 100 ms. This reaches the baseline p95 bucket ceiling or lower. Effects are not additive. Verify with fresh samples. Compare request timings with the pool queue measurements. Check monitor coverage and interruption times for missing samples.",
     "timeline": [
       {
         "start": 1700000160,
@@ -640,6 +677,15 @@
     "causality": "not_established"
   },
   "investigate_payment_failure": {
+    "sensitivity": {
+      "kind": "failure_sequence",
+      "interruptedOnly": 1,
+      "beforeFirstHit": 0,
+      "afterLastHit": 0,
+      "hitWithUnknownAttempts": 0,
+      "minimumPossibleHits": 1,
+      "maximumPossibleHits": 1
+    },
     "service": "shop",
     "environment": "prod",
     "start": 1700000040,
@@ -756,6 +802,14 @@
     "causality": "not_established"
   },
   "investigate_revenue_drop": {
+    "sensitivity": {
+      "kind": "drop_concentration",
+      "currency": "USD",
+      "basis": "signed_lines",
+      "largestAdverseMinor": 30000,
+      "deltaWithoutLargestMinor": 18000,
+      "minimumEntriesToEraseDrop": 1
+    },
     "service": "shop",
     "environment": "prod",
     "start": 1700000040,
@@ -766,7 +820,7 @@
     "outcome": "observed",
     "coverage": "partial",
     "explanation": "Synthetic demo. Do not treat these figures as production observations. Reported revenue changed by -12000 minor units of USD across equal periods. Recorded requests included 1000 on the release, 1000 on its predecessor, 0 on other versions and 100 with unknown version (5 with errors). Rate comparisons cover assigned pairs only. Unknown traffic cannot implicate or clear the release. Positive measurement windows overlap across providers.",
-    "nextCheck": "Inspect positive and negative line changes separately. Line signs cannot identify refunds or numbers of orders. Check order cohorts and matched release errors before attributing a revenue decline. Reconcile refunds separately.",
+    "nextCheck": "Removing the largest adverse entry leaves a delta of 18000 minor units. Verify large entries against the source. Inspect positive and negative line changes separately. Line signs cannot identify refunds or numbers of orders. Check order cohorts and matched release errors before attributing a revenue decline. Reconcile refunds separately.",
     "review": {
       "kind": "signed_lines",
       "currency": "USD",

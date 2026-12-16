@@ -6,6 +6,12 @@ on:
       - "site/**"
       - "distribution/**"
       - "server.json"
+      - "docs/diagnostics.md"
+      - "docs/experimental-package-readme.md"
+      - "packages/**"
+      - "scripts/build-experimental.mjs"
+      - "benchmarks/**/*.jsonl"
+      - "pnpm-lock.yaml"
       - ".github/workflows/launch.yml"
   workflow_dispatch:
     inputs:
@@ -20,6 +26,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      registry_sha: ${{ steps.desktop.outputs.registry_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,20 +37,35 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Build from the pinned release and compare all six MCP responses
+      - name: Build the candidate, reproduce the extension and compare all six MCP responses
+        id: desktop
         run: |
-          curl -fsSL --retry 3 https://github.com/gustavomhss/hugr_mcp/releases/download/v1.1.0/hugr-mcp-1.1.0.tgz -o "$RUNNER_TEMP/server.tgz"
-          python3 distribution/bundle.py "$RUNNER_TEMP/server.tgz" "$RUNNER_TEMP/hugr-mcp.mcpb"
+          node scripts/build-experimental.mjs --out-dir "$RUNNER_TEMP/package"
+          archive=$(node --input-type=module -e 'import {archiveName} from "./packages/runtime/bin/release.mjs"; console.log(archiveName)')
+          python3 distribution/bundle.py "$RUNNER_TEMP/package/$archive" "$RUNNER_TEMP/hugr-mcp.mcpb" --write-registry
+          python3 distribution/bundle.py "$RUNNER_TEMP/package/$archive" "$RUNNER_TEMP/check.mcpb"
+          cmp "$RUNNER_TEMP/hugr-mcp.mcpb" "$RUNNER_TEMP/check.mcpb"
+          echo "registry_sha=$(sha256sum "$RUNNER_TEMP/server.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           unzip -q "$RUNNER_TEMP/hugr-mcp.mcpb" -d "$RUNNER_TEMP/extension"
           node distribution/capture.mjs "$RUNNER_TEMP/extension" > "$RUNNER_TEMP/findings.json"
           diff -u site/findings.json "$RUNNER_TEMP/findings.json"
           node distribution/scores.mjs > "$RUNNER_TEMP/scores.json"
           diff -u site/scores.json "$RUNNER_TEMP/scores.json"
+          node distribution/catalog.mjs > "$RUNNER_TEMP/diagnostics.json"
+          diff -u site/diagnostics.json "$RUNNER_TEMP/diagnostics.json"
           node --check site/app.js
+      - name: Validate generated registry metadata without publication
+        run: |
+          curl -fsSL --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.30/mcp-publisher_linux_amd64.tar.gz -o "$RUNNER_TEMP/publisher.tgz"
+          echo "a0d546ee7d174b8c47465be5053df11992faf805cc13fb76720cb5c7b446247f  $RUNNER_TEMP/publisher.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/publisher.tgz" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" validate "$RUNNER_TEMP/server.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: hugr-desktop
-          path: ${{ runner.temp }}/hugr-mcp.mcpb
+          path: |
+            ${{ runner.temp }}/hugr-mcp.mcpb
+            ${{ runner.temp }}/server.json
           if-no-files-found: error
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: github.ref == 'refs/heads/main' && inputs.target == 'site'
@@ -74,8 +97,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Verify the published extension and register it with GitHub OIDC
+        env:
+          REGISTRY_SHA: ${{ needs.verify.outputs.registry_sha }}
         run: |
           url=$(jq -er '.packages[0].identifier' server.json)
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 "${url%/*}/server.json" -o server.json
+          echo "$REGISTRY_SHA  server.json" | sha256sum -c -
           curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/download.mcpb"
           echo "$(jq -er '.packages[0].fileSha256' server.json)  $RUNNER_TEMP/download.mcpb" | sha256sum -c -
           curl -fsSL --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.30/mcp-publisher_linux_amd64.tar.gz -o "$RUNNER_TEMP/publisher.tgz"

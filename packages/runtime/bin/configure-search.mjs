@@ -1,4 +1,6 @@
 // Render only trusted provider schemas. The adapter preflight remains authoritative.
+import { guidance, hostRequirement } from "./configure-guidance.mjs";
+import { providerFor } from "../providers/transport.mjs";
 import { providerSchemas } from "../providers/session.mjs";
 import { sourceDescriptions, sourceSchemas } from "../src/candidates/operational-decisions.ts";
 
@@ -146,12 +148,34 @@ export async function stripeLive(ask) {
 export async function search(ask, print) {
   const rows = matches(await ask("Question or keywords (e.g. Stripe refunds)"));
   if (!rows.length) throw new SetupHint("No matching diagnostic. Choose search again with fewer keywords or use catalog to browse a provider.");
-  for (const [i, s] of rows.entries()) print(`${i + 1}. ${s.name}  ${s.id}\n   ${s.question}\n`);
+  const shown = new Set();
+  const show = (start, end) => {
+    for (let i = start; i < end; i++) {
+      const s = rows[i];
+      print(`${i + 1}. ${s.name}  ${s.id}\n   ${s.question.split(/(?<=[?.]) /)[0]}\n   ${guidance(s)}\n`);
+    }
+    for (const s of rows.slice(start, end)) {
+      const provider = providerFor(s.id);
+      if (!shown.has(provider)) print(hostRequirement(provider));
+      shown.add(provider);
+    }
+  };
+  const first = Math.min(5, rows.length);
+  show(0, first);
   if (["sentry_latency_mix", "aws_cloudwatch_window_latency"].includes(rows[0].name))
     print("For investigate_latency_spike across providers, start a separate --init and choose investigate, then demo or api, then latency.\n");
-  const choice = await ask("Tool number, name or ID");
+  let choice = await ask("Tool number, name or ID" + (first < rows.length ? " (more to see all " + rows.length + ")" : ""));
+  if (choice === "more" && first < rows.length) {
+    show(first, rows.length);
+    choice = await ask("Tool number, name or ID");
+  }
   const entry = rows.find((s, i) => choice === String(i + 1) || choice === s.id || choice === s.name);
   if (!entry) throw new SetupHint("Choose search again and use a listed number, tool name or ID.");
+  return selectDiagnostic(entry, ask, print, shown.has(providerFor(entry.id)));
+}
+
+export async function selectDiagnostic(entry, ask, print, announced = false) {
+  if (!announced) print(hostRequirement(providerFor(entry.id)));
   const { id } = entry;
   if (id === "stripe/ops_charge_refund_resolver") {
     const key = await ask("Charge ID or PaymentIntent ID (pi_… authorizes lookup of its single captured charge)");

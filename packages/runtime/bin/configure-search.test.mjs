@@ -56,3 +56,15 @@ test("latency search points to separate investigation setup and still requires a
     assert.deepEqual(answers, []);
   }
 });
+
+test("all diagnostics show collection requirements from the catalog before asking for scope", async () => {
+  for (const entry of diagnostics()) {
+    const answers = [entry.name, "invalid"];
+    let output = "";
+    await assert.rejects(search(async () => answers.shift(), text => { output += text; }), SetupHint);
+    if (entry.kind) assert.ok(output.includes((entry.modes ?? [entry.kind]).join("/")), entry.name);
+    else assert.match(output, /direct|hybrid/i, entry.name);
+    assert.match(output, /For API reads at launch, set [A-Z_]+/, entry.name);
+    assert.doesNotMatch(output, /undefined|configuration-only/, entry.name);
+  }
+});

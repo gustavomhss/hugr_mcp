@@ -31,7 +31,11 @@ A provider selection contains 1–38 distinct sources. The 38 local analyzers ca
 
 For example, call `stripe_refund_reconciliation` in `--demo` with `{"chargeId":"demo_charge","asOf":1700000100}`. Read `structuredContent.tool`, `protocol` and `findings`. Operational findings include the effective `query`, `sourceSha256` and tool-specific `answer`. Fixed questions report `kind` as `direct` (provider records), `hybrid` (provider records and independent evidence) or `local` (host evidence only). The digest identifies input evidence and cannot establish authenticity or completeness. Interpret monetary units, denominators, gaps and time boundaries using the individual answer contract. Missing evidence cannot establish a zero.
 
-For investigations, pass `{}` for summary or `{"detail":"evidence"}` for the expanded timeline. Check `outcome` (observed, not_observed or inconclusive) alongside `coverage` (complete or partial), `gaps`, omitted counts and `evidence`. UTC windows are half-open. Overlap can suggest a check. Causality stays `not_established`. No tool executes remediation.
+For investigations, `{}` and `{"detail":"summary"}` return an executive summary. Inspect `findings.outcome` (observed, not_observed or inconclusive), `coverage` (complete or partial), `explanation`, `uncertainty`, `gaps` and `nextCheck`. The selected evidence sources are in `sources`. A partial result can still support a specific observation.
+
+Use `{"detail":"evidence"}` on the same tool in the same session for the timeline, omitted counts, measurements, supporting calculations and source queries. To match the evidence to the summary, compare the lowercase SHA-256 of the evidence reply’s exact UTF-8 `content[0].text` with the summary’s `findings.evidenceSha256`. Hash before reformatting JSON. A new capture may produce a different digest. The digest establishes correspondence within this session. It cannot authenticate the provider.
+
+UTC windows are half-open. Overlap can suggest a check. Causality stays `not_established`. No tool executes remediation.
 
 Tool errors set `isError: true` with a text item containing JSON such as `{"error":"invalid_arguments"}`. Handle unknown codes as failures. A successful report with partial coverage is still an observation.
 
@@ -43,6 +47,8 @@ Tool errors set `isError: true` with a text item containing JSON such as `{"erro
 | `tool_failed`, `invalid_configuration`, `invalid_envelope`, `wrong_tool`, `non_json_result`, `payload_too_large` | No usable answer. The canonical observation limit is 20,000 UTF-8 bytes |
 
 ## Compatibility and review
+
+**2.0.0-rc.1** changes the default result for all six investigations. Clients that read `evidence`, `timeline`, `overlaps`, `hypotheses`, `review` or `sensitivity` must request evidence explicitly. The output schema accepts the executive and detailed shapes. The default and expanded replies use the same authorized snapshot. This change updates the six output and example fingerprints. The 108 diagnostic contracts, investigation input schemas and case plan are unchanged from the preceding development build. See [migration](upgrade.md) for retired commands.
 
 The [26 additional provider modes](automatic-collection.md) extend host options. A local selection keeps its original privileges. The reviewed input and output fingerprints include an entry per mode. Adding modes changes these fingerprints even though the MCP argument is still `{}` and the answer schema is unchanged. Inspect `findings.kind` to distinguish direct reads, hybrid results and local replay. A direct read may cover only one part of a question.
 

@@ -34,13 +34,13 @@ const runtimeSources = new Set([
 const providerSources = new Set([
   "aws-metrics", "aws-records", "cloudflare", "stripe", "vercel", "pagerduty",
   "sentry", "sentry.pagination", "supabase", "session", "transport", "files", "history", "evidence", "artifacts",
-  "refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "investigation-review",
+  "refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "investigation-review", "investigation-summary",
   "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records", "tasks/cloudflare",
   "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/supabase-queries", "tasks/vercel",
 ].map(name => "packages/runtime/providers/" + name + ".mjs"));
 const entrySources = new Set([
   "packages/runtime/bin/configure.mjs",
-  "packages/runtime/bin/configure-search.mjs",
+  "packages/runtime/bin/configure-search.mjs", "packages/runtime/bin/configure-guidance.mjs",
   "packages/runtime/bin/configure-investigations.mjs",
   "packages/runtime/examples/investigation.json",
   "packages/runtime/bin/release.mjs",

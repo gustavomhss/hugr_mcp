@@ -4,7 +4,7 @@ import test from "node:test";
 import { archive as releaseUrl, archiveName, packageName, tag, version } from "../packages/runtime/bin/release.mjs";
 import { expectedFiles } from "./check-experimental.mjs";
 import { sha256 } from "./publish-standalone.mjs";
-import { options, promote, verifyCheckout, verifyReceipts, verifyRun } from "./publish-stable.mjs";
+import { options, promote, releasePolicy, verifyCheckout, verifyReceipts, verifyRun } from "./publish-stable.mjs";
 
 const sha = "a".repeat(40), base = "b".repeat(40), merge = "c".repeat(40), tree = "d".repeat(40);
 const repository = { id: 1489383282, full_name: "gustavomhss/hugr_mcp", private: false };
@@ -12,6 +12,15 @@ const run = { id: 10, head_sha: sha, name: "Foundation", workflow_id: 446469641,
   path: ".github/workflows/foundation.yml", repository, head_repository: repository, run_attempt: 1,
   run_started_at: "2026-01-01T00:00:00Z", event: "push", head_branch: "main", status: "completed", conclusion: "success" };
 const request = { id: 10, sha, publish: false };
+const pr = { ...run, event: "pull_request", head_branch: "candidate",
+  pull_requests: [{ number: 8, head: { sha }, base: { sha: base, ref: "main" } }] };
+
+test("only stable versions can become latest and only numbered RCs can be prereleases", () => {
+  assert.deepEqual(releasePolicy("2.0.0"), { prerelease: false, make_latest: "true" });
+  assert.deepEqual(releasePolicy("2.0.0-rc.1"), { prerelease: true, make_latest: "false" });
+  for (const invalid of ["2.0.0-dev.0", "2.0.0-beta.1", "v2.0.0", "2.0.0-rc", "2.0.0-rc.0",
+    "2.0.0-rc.01", "02.0.0", "2.0.0-rc.1+build", "2.0.0-rc.1/other"]) assert.throws(() => releasePolicy(invalid));
+});
 
 test("requires the exact run and full SHA, with explicit opt-in to write", () => {
   const args = ["--run", "10", "--sha", sha];
@@ -22,8 +31,6 @@ test("requires the exact run and full SHA, with explicit opt-in to write", () =>
 });
 
 test("binds main or the exact ordered PR merge to the successful workflow and source tree", () => {
-  const pr = { ...run, event: "pull_request", head_branch: "candidate",
-    pull_requests: [{ head: { sha }, base: { sha: base, ref: "main" } }] };
   const commit = { sha: merge, tree: { sha: tree }, parents: [{ sha: base }, { sha }] };
   const artifact = { id: 9, expired: false, created_at: "2026-01-01T00:02:00Z", size_in_bytes: 10,
     name: "hugr-mcp-experimental-" + merge, workflow_run: { id: 10, head_sha: sha,
@@ -40,6 +47,7 @@ test("binds main or the exact ordered PR merge to the successful workflow and so
   assert.throws(() => verifyCheckout(pr, artifact, commit, base));
   assert.throws(() => verifyCheckout(pr, artifact, { ...commit, parents: [...commit.parents].reverse() }, tree));
   assert.throws(() => verifyCheckout(pr, { ...artifact, expired: true }, commit, tree));
+  assert.throws(() => verifyCheckout(pr, { ...artifact, created_at: "2025-12-31T23:59:59Z" }, commit, tree));
 });
 
 function record(path) {
@@ -81,22 +89,42 @@ test("ties both receipts to the checksum file, package, checkout and Linux accep
   assert.throws(() => verifyReceipts(fixture((_, checked) => checked.operatorExamples.passed--)), /Incomplete/);
 });
 
-function mockApi(tamper) {
+const candidate = version.includes("-rc.");
+
+function mockApi(tamper, main = sha) {
   let release;
   const writes = [];
   return {
     writes,
     async json(path, { method, body } = {}) {
       if (method) writes.push(method);
-      if (path === "/git/ref/heads/main") return { object: { sha } };
+      if (path === "/git/ref/heads/main") return { object: { sha: main } };
+      if (path === "/git/commits/" + main) return { tree: { sha: tamper === "diverged" ? base : tree } };
+      if (path === "/pulls/8") return { base: { ref: "main" }, head: { sha: tamper === "advanced" ? merge : sha,
+        repo: repository }, state: tamper === "closed" ? "closed" : "open" };
       if (path === "/git/ref/tags/" + tag) return release?.draft === false || tamper === "tag" ? { object: { sha } } : null;
       if (path === "/releases?per_page=100") return tamper === "existing" ? [{ tag_name: tag }] : [];
-      if (path === "/releases" && method === "POST") return release = { id: 7, ...body, assets: [] };
-      if (path === "/releases/7" && method === "PATCH") {
-        assert.deepEqual(body, { draft: false, make_latest: "true" });
-        return Object.assign(release, body);
+      if (path === "/releases/latest") {
+        if (release?.draft === false && tamper === "changed latest")
+          return { id: 6, tag_name: "v1.5.0", draft: false, prerelease: false };
+        if (release?.draft === false && !candidate) return release;
+        return { id: release && tamper === "new stable" ? 5 : 4, tag_name: "v1.4.0", draft: false, prerelease: false };
       }
-      if (path === "/releases/7" || path === "/releases/latest") {
+      if (path === "/releases" && method === "POST") {
+        assert.equal(body.target_commitish, sha);
+        assert.equal(body.tag_name, tag);
+        assert.equal(body.make_latest, "false");
+        assert.equal(body.prerelease, candidate);
+        return release = { id: 7, ...body, assets: [] };
+      }
+      if (path === "/releases/7" && method === "PATCH") {
+        assert.deepEqual(body, { draft: false, prerelease: candidate, make_latest: candidate ? "false" : "true" });
+        release = { ...release, ...body };
+        if (tamper === "published channel") release.prerelease = !candidate;
+        return release;
+      }
+      if (path === "/releases/7") {
+        if (tamper === "channel") release.prerelease = !candidate;
         if (tamper === "target") release.target_commitish = base;
         if (tamper === "asset") release.assets[0].digest = "sha256:" + "0".repeat(64);
         return release;
@@ -117,11 +145,37 @@ test("dry run is read-only, existing tags and drafts are protected, changed uplo
   const api = mockApi();
   assert.equal(await promote(api, run, tree, files, "notes", false), "dry-run");
   assert.deepEqual(api.writes, []);
-  for (const failure of ["tag", "existing", "target", "asset"]) {
+  for (const failure of ["tag", "existing", "target", "asset", "channel"]) {
     const broken = mockApi(failure);
     await assert.rejects(promote(broken, run, tree, files, "notes", true), /exists|mismatch/);
     assert.deepEqual(broken.writes, ["tag", "existing"].includes(failure) ? [] : ["POST", ...files.keys()]);
   }
   assert.equal(await promote(api, run, tree, files, "notes", true), "published");
   assert.deepEqual(api.writes, ["POST", ...files.keys(), "PATCH"]);
+});
+
+test("PR releases require a current head and either its recorded base or a main with the tested tree", async () => {
+  const files = fixture().set("investigation.json", Buffer.from("1")).set("investigation-apis.json", Buffer.from("2"));
+  for (const main of [base, merge]) {
+    assert.equal(await promote(mockApi(null, main), pr, tree, files, "notes", true), "published");
+  }
+  for (const failure of ["advanced", "closed", "diverged"]) {
+    const api = mockApi(failure, merge);
+    await assert.rejects(promote(api, pr, tree, files, "notes", true), /changed|diverged/);
+    assert.deepEqual(api.writes, []);
+  }
+});
+
+test("stops on latest drift and checks the final channel and stable release after publication", async () => {
+  const files = fixture().set("investigation.json", Buffer.from("1")).set("investigation-apis.json", Buffer.from("2"));
+  if (candidate) {
+    const changed = mockApi("new stable");
+    await assert.rejects(promote(changed, run, tree, files, "notes", true), /Latest stable release changed/);
+    assert.deepEqual(changed.writes, ["POST", ...files.keys()]);
+  }
+  for (const failure of ["changed latest", "published channel"]) {
+    const api = mockApi(failure);
+    await assert.rejects(promote(api, run, tree, files, "notes", true), /mismatch/);
+    assert.deepEqual(api.writes, ["POST", ...files.keys(), "PATCH"]);
+  }
 });

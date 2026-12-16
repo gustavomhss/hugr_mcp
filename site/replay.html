@@ -3,39 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HuGR MCP — Investigate incidents with your AI agent</title>
-<meta name="description" content="Replay a checkout incident across latency, deployments, service impact, payments, revenue and costs. Free, read-only MCP server. No HuGR account required.">
-<meta name="theme-color" content="#f6f6f0">
+<title>HuGR MCP · 108 diagnostics and six investigations</title>
+<meta name="description" content="Search 108 diagnostics and replay six questions about one checkout incident. Free, read-only MCP server. No HuGR account required.">
+<meta name="theme-color" content="#f8fafc">
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css">
 <script src="app.js" type="module"></script>
 </head>
 <body>
 <header><div class="wrap nav">
-<a class="brand" href="./"><img src="mark.svg" width="35" height="35" alt="">HuGR <span>MCP</span></a>
-<nav><a href="#demo">Demo</a><a href="#results">Benchmarks</a><a href="https://github.com/gustavomhss/hugr_mcp/blob/v1.1.0/docs/setup.md">Docs ↗</a><a class="git" href="https://github.com/gustavomhss/hugr_mcp">GitHub ↗</a></nav>
+<a class="brand" href="https://humangr.com/tools/mcp"><img src="mark.svg" width="35" height="35" alt="">HuGR <span>MCP</span></a>
+<nav><a href="#demo">Replay</a><a href="#results">Benchmarks</a><a href="#catalog">Catalog</a><a href="https://github.com/gustavomhss/hugr_mcp/blob/v2.0.0-rc.1/docs/setup.md">Docs ↗</a><a class="git" href="https://github.com/gustavomhss/hugr_mcp">GitHub ↗</a></nav>
 </div></header>
 <main class="wrap">
 <section class="intro">
-<div><div class="eyebrow"><b></b> Open-source MCP server <span>/</span> v1.1.0</div>
+<div><div class="eyebrow"><b></b> Local MCP server <span>/</span> v2.0.0-rc.1</div>
 <h1>Ask your agent<br> <em>what changed.</em></h1></div>
-<div class="lead"><p>HuGR connects the evidence behind a slow checkout, a bad deploy or a jump in costs. Run six read-only investigations locally with your AI agent.</p>
-<div class="links"><a class="action" href="#start">Get started <span>↓</span></a><a href="#results">See the tests ↘</a></div></div>
+<div class="lead"><p>Checkout is slower. Did shoppers take a different route, or did the same route slow down? Replay six investigations and explore 108 read-only diagnostics.</p>
+<div class="links"><a class="action" href="#start">Run locally <span>↓</span></a><a href="#catalog">Browse tools ↘</a></div></div>
 </section>
 <section id="demo" aria-label="Interactive checkout case">
 <div class="topline"><h2>Checkout investigation</h2><span class="tag">Synthetic replay</span><span class="clock">10 min window</span></div>
 <div class="work">
 <div id="selector" role="group" aria-label="Choose a question"></div>
-<article><div id="case" aria-live="polite"><p>Loading the packaged demo…</p></div>
+<article><div id="case" aria-live="polite"><p>Choose a question to inspect the evidence.</p></div>
 <div class="meta"><button id="evidence">View evidence ↗</button><button id="prompt">Copy agent prompt</button></div></article>
 </div>
-<noscript><a href="https://github.com/gustavomhss/hugr_mcp/blob/v1.1.0/docs/showcase.md">Read the six cases without JavaScript</a></noscript>
+<noscript><a href="https://github.com/gustavomhss/hugr_mcp/blob/v2.0.0-rc.1/docs/showcase.md">Read the six cases without JavaScript</a></noscript>
 </section>
-<p class="caption">Replayed from the released server. No live connections. <a href="https://github.com/gustavomhss/hugr_mcp/blob/v1.1.0/packages/runtime/examples/investigation.json">Inspect the input ↗</a></p>
+<p class="caption">Synthetic MCP responses · Partial coverage · No live provider access. <a href="https://github.com/gustavomhss/hugr_mcp/blob/v2.0.0-rc.1/packages/runtime/examples/investigation.json">Inspect the input ↗</a></p>
+<section id="catalog" class="section">
+<div class="eyebrow">01 / Single-provider diagnostics</div>
+<h2>What would you check first?</h2>
+<p>Pick a provider to explore a simulated decision. Each example runs independently from the checkout incident above.</p>
+<div class="switch" id="providers" role="group" aria-label="Featured provider"></div>
+<div id="feature" aria-live="polite"></div>
+<details id="directory">
+<summary>Search all 108 diagnostics</summary>
+<div class="filters">
+<label>Find a tool or decision<input id="search" type="search" placeholder="Try latency, refund or queue"></label>
+<label>Provider<select id="provider"><option value="">All providers</option></select></label>
+</div>
+<div id="count" role="status"></div>
+<div id="tools"></div>
+<button id="more" hidden>Show more tools ↓</button>
+</details>
+<p class="caption">Run simulations from a <a href="#start">prepared checkout</a>. For API mode, some tools also need a plan or exported records. <a href="https://github.com/gustavomhss/hugr_mcp/blob/v2.0.0-rc.1/docs/diagnostics.md">Read the full guide ↗</a></p>
+</section>
+<section id="start" class="section">
+<div class="eyebrow">02 / Quickstart</div><h2>Try the release candidate.</h2>
+<p>From the 2.0.0-rc.1 source directory, use Node.js 22.12+ and pnpm 10.32.1. The demos use synthetic data and need no provider credentials.</p>
+<div class="command"><pre id="install"><code>pnpm install --frozen-lockfile
+node packages/runtime/test/provider-tasks.mjs stripe_card_decline_mix</code></pre><button id="copy">Copy</button></div>
+<p>Look for <code>commonAttribution</code> in the result. The mix accounts for three extra expected declines. For another diagnostic, copy its command from the <a href="#catalog">catalog</a>.</p>
+<h3>Connect your MCP client</h3>
+<p>For the six investigations, create a fresh file and choose <code>investigate</code> → <code>demo</code> → <code>all</code>.</p>
+<div class="command"><pre id="wizard"><code>mkdir -p -m 700 "$HOME/.hugr-mcp"
+node packages/runtime/bin/local-decisions.mjs --init "$HOME/.hugr-mcp/shop.json"</code></pre><button id="copy-wizard">Copy</button></div>
+<p>Add the printed settings to a <a href="https://github.com/gustavomhss/hugr_mcp/blob/v2.0.0-rc.1/docs/clients.md">stdio MCP client</a> and reconnect. Copy a prompt from the <a href="#demo">replay</a> and compare your agent’s answer with the evidence.</p>
+<p>For your own systems, authorize only the read-only sources you need. Tests use simulated responses. Live account compatibility remains unverified.</p>
+</section>
 <section id="results" class="section">
-<div class="eyebrow">01 / Paired evaluation</div>
+<div class="eyebrow">03 / Historical evaluation · v1.1.0</div>
 <h2>When does HuGR help?</h2>
-<p>One model, the same question and one MCP call per session. The raw server returned all selected records in one read. HuGR returned its analysis. Explore the results for Meta Muse Ember 1.1.</p>
+<p>These earlier trials do not measure the release candidate. One model, the same question and one MCP call per session. The raw server returned all selected records in one read. HuGR returned its analysis. Explore the results for Meta Muse Ember 1.1.</p>
 <div class="switch" id="cohorts" role="group" aria-label="Choose an evaluation"></div>
 <div id="scores" aria-live="polite"></div>
 <details><summary>Reproduce the comparison</summary><p>From a checkout of <a href="https://github.com/gustavomhss/hugr_mcp/tree/v1.1.0">v1.1.0</a> with Node.js 22.12+ and pnpm 10.32.1, run the commands below to regrade the saved answers and check the packaged tools. No model key is needed. A fresh model run is optional.</p>
@@ -48,18 +79,9 @@ node benchmarks/latency/compare.mjs "$PWD/dist/experimental/package/bin/hugr-mcp
 <p><a href="https://github.com/gustavomhss/hugr_mcp/tree/v1.1.0/benchmarks/decisions">Decision methods and errors ↗</a> · <a href="https://github.com/gustavomhss/hugr_mcp/tree/v1.1.0/benchmarks/latency">Latency data and prompts ↗</a></p>
 </details>
 </section>
-<section id="start" class="section">
-<div class="eyebrow">02 / Quickstart</div><h2>Run the same six questions.</h2>
-<p>You’ll need Node.js 22.12+ and a client that supports MCP over stdio. Start with synthetic data. No account, API key or provider access is needed.</p>
-<div class="command"><pre id="install"><code>mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts hugr-mcp@1.1.0 --init "$HOME/.hugr-mcp/shop.json"</code></pre><button id="copy">Copy</button></div>
-<ol><li>Use a fresh filename. Choose <code>investigate</code>, then <code>demo</code>, then <code>all</code>.</li><li>Add the printed settings to your <a href="https://github.com/gustavomhss/hugr_mcp/blob/v1.1.0/docs/clients.md">MCP client</a> and reconnect.</li><li>Copy a prompt from the <a href="#demo">checkout investigation</a> and ask your agent. Check its answer against the evidence.</li></ol>
-<p>Prefer a desktop bundle? <a href="https://github.com/gustavomhss/hugr_mcp/releases/tag/mcpb-v1.1.0">Get the MCPB extension ↗</a> Leave the case field empty for the demo.</p>
-<p>For your own systems, choose from <a href="https://github.com/gustavomhss/hugr_mcp/blob/v1.1.0/packages/runtime/providers/README.md">108 diagnostics</a>. Limit each server to trusted read-only sources. Provider tests use simulated responses. Live account compatibility remains unverified.</p>
-</section>
 <aside><div><h2>Did it change your next step?</h2><p>Tell us which question you tried and what you still had to check. Feedback is public. Leave out logs, secrets and customer data.</p></div><a class="action" href="https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml">Share feedback ↗</a></aside>
 </main>
-<footer class="wrap"><span>HuGR MCP · MIT · No product telemetry</span><a href="https://www.npmjs.com/package/hugr-mcp">npm ↗</a><a href="https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.1.0">Release notes ↗</a></footer>
+<footer class="wrap"><span>HuGR MCP · MIT · No product telemetry</span><a href="https://www.npmjs.com/package/hugr-mcp/v/2.0.0-rc.1">npm ↗</a><a href="https://github.com/gustavomhss/hugr_mcp/releases">Releases ↗</a></footer>
 <dialog aria-labelledby="dialog-title"><div class="topline"><h2 id="dialog-title">MCP evidence</h2><button id="close">Close ×</button></div><p id="dialog-sub"></p><pre id="json"></pre></dialog>
 <div id="status" role="status"></div>
 </body></html>

@@ -13,6 +13,8 @@ On the two additional successes, the raw sessions hit the output limit while wor
 
 ## Method
 
+These historical measurements predate the 2.0 executive summary. The current replay explicitly requests `{"detail":"evidence"}` for HuGR because the scoring key uses the detailed review. The raw source still takes `{}`. Use the original tag to reproduce the historical prompts.
+
 The [cases and literal keys](cases.mjs) test signed revenue changes, traffic-adjusted release error exposure, confirmed impact durations, cost scenarios and payment retries. Both paths start the official MCP SDK client in a fresh directory. Each gets the same authorized synthetic case, the same question and the same permission to read it. [Raw MCP](raw.mjs) returns the full case in one call. HuGR exposes one investigation from the candidate archive. The raw server incurs no pagination penalty. Neither path fetches a live provider. The paired calls measure work from a prepared selection through the submitted answer. They exclude acquisition, permission setup and investigation selection.
 
 Each model session receives one input schema and description. It calls the tool with `{}` and receives one structured result per valid invocation. The client does not send duplicate text or output schemas. The raw and HuGR arms alternate order by case. The model never receives the key. A submission must call the authorized tool and produce the exact requested JSON decision, including all units, ties or a required abstention. A length stop counts as a miss. There is no post hoc credit for partial work. See the [driver](compare.mjs), [shared model transport](../latency/model.mjs) and [receipt checker](score.mjs).

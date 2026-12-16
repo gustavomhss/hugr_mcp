@@ -46,12 +46,14 @@ async function trial({id,config,name,answer,task},arm) {
     const {tools} = await client.listTools();
     assert.deepEqual(tools.map(t=>t.name),[arm==="raw" ? "read_case" : name]);
     const inputSha256 = createHash("sha256").update(JSON.stringify(config)).digest("hex");
+    // Decision scoring consumes the detailed review, which moved behind explicit detail in 2.0.
+    const query = arm === "raw" ? {} : {detail:"evidence"};
     if (model) {
-      const result = await model.evaluate(client,tools[0],{},task,answer,instruction);
+      const result = await model.evaluate(client,tools[0],query,task,answer,instruction.replace("with {}", "with " + JSON.stringify(query)));
       console.log(JSON.stringify({id,arm,inputSha256,...result,totalMs:Math.round(performance.now()-start)}));
       return;
     }
-    const response = await client.callTool({name:tools[0].name,arguments:{}});
+    const response = await client.callTool({name:tools[0].name,arguments:query});
     assert(!response.isError,id);
     if (arm==="raw") assert.deepEqual(response.structuredContent,config);
     else {
