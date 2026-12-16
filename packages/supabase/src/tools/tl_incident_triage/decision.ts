@@ -46,6 +46,13 @@ export const answer = z.strictObject({
   decision: z.enum(["increase", "no_increase", "unknown"]),
   issue: z.enum(["scope", "release", "windows", "incomplete", "empty"]).nullable(),
   leaders: z.array(alias).max(24), rows: z.array(row).max(48),
+  errorBridge: z.strictObject({
+    observedChange: z.int().min(-48_000_000).max(48_000_000),
+    volumeEffect: signed.unwrap(), mixEffect: signed.unwrap(), rateEffect: signed.unwrap(),
+    pooledRate: z.enum(["higher", "equal", "lower"]),
+    sufficientAlone: z.array(alias).max(24),
+    minimumRateRestorations: z.array(alias).max(24).nullable(),
+  }).nullable().optional(),
 });
 type Answer = z.infer<typeof answer>;
 type Bucket = z.infer<typeof bucket>;
@@ -55,6 +62,43 @@ function totals(rows: Bucket[]) {
   const errors = rows.reduce((sum, r) => sum + r.errors, 0);
   return { versions: [...new Set(rows.map(r => r.version))].sort(), executions, errors,
     ratePercent: executions ? round(100 * errors / executions) : null };
+}
+
+// Decompose errors at fixed old rates, first scaling volume, then changing the
+// function mix. Compare the resulting fractions before rounding any amounts.
+function errorBridge(rows: Answer["rows"]): Answer["errorBridge"] {
+  if (rows.some(r => r.issue)) return null;
+  let beforeN = 0, beforeE = 0, afterN = 0, afterE = 0;
+  for (const { before, after } of rows) {
+    beforeN += before!.executions;
+    beforeE += before!.errors;
+    afterN += after!.executions;
+    afterE += after!.errors;
+  }
+  // At most 24 denominators (one for each disjoint pair).
+  const scale = rows.reduce((n, r) => n * BigInt(r.before!.executions), BigInt(beforeN));
+  const amounts = rows.map(({ fn, before, after }) => ({
+    fn, excess: BigInt(after!.errors * before!.executions - before!.errors * after!.executions)
+      * (scale / BigInt(before!.executions)),
+  })).sort((a, b) => a.excess === b.excess ? 0 : a.excess > b.excess ? -1 : 1);
+  const volume = BigInt(beforeE * (afterN - beforeN)) * (scale / BigInt(beforeN));
+  const abovePriorRate = BigInt(afterE - beforeE) * scale - volume;
+  const rate = amounts.reduce((n, r) => n + r.excess, 0n);
+  const display = (n: bigint) => round(Number(n) / Number(scale));
+  const sufficientAlone = amounts.filter(r => abovePriorRate > 0n && r.excess >= abovePriorRate).map(r => r.fn);
+  const restored: string[] = [];
+  let remaining = abovePriorRate;
+  for (const { fn, excess } of amounts) {
+    if (remaining <= 0n || excess <= 0n) break;
+    restored.push(fn);
+    remaining -= excess;
+  }
+  return {
+    observedChange: afterE - beforeE, volumeEffect: display(volume),
+    mixEffect: display(abovePriorRate - rate), rateEffect: display(rate),
+    pooledRate: abovePriorRate > 0n ? "higher" : abovePriorRate < 0n ? "lower" : "equal",
+    sufficientAlone, minimumRateRestorations: remaining > 0n ? null : restored,
+  };
 }
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): Answer {
@@ -107,5 +151,5 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   });
   const complete = rows.every(r => !r.issue);
   return answer.parse({ decision: !complete ? "unknown" : leaders.length ? "increase" : "no_increase",
-    issue: complete ? null : "incomplete", leaders: complete ? leaders : [], rows });
+    errorBridge: errorBridge(rows), issue: complete ? null : "incomplete", leaders: complete ? leaders : [], rows });
 }

@@ -50,6 +50,13 @@ export const answer = z.strictObject({
   extras: ids, unresolvedExtras: ids,
   conflicts: z.array(alias).max(48),
   plan: z.array(entry).max(24),
+  prefixReview: z.strictObject({
+    possiblePrefix: count,
+    evidenceNeeded: ids,
+    firstBarrier: alias.nullable(),
+    appliedBeyondBarrier: ids,
+    verifiedPendingTail: ids.nullable(),
+  }).nullable().optional(),
 });
 
 function compare(planned: z.infer<typeof hash>, recorded: z.infer<typeof hash>): z.infer<typeof entry>["content"] {
@@ -85,7 +92,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   if (conflicts.size) return answer.parse({
     result: "inconclusive", coverage: "partial", applied: null, matching: null,
     appliedPrefix: null, verifiedPrefix: null, firstObservedMismatch: null,
-    extras: [], unresolvedExtras: [], conflicts: [...conflicts].sort(), plan: [],
+    prefixReview: null, extras: [], unresolvedExtras: [], conflicts: [...conflicts].sort(), plan: [],
   });
 
   const applications = new Map(history.records.map(r => [r.id, r]));
@@ -109,6 +116,17 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const firstObservedMismatch = plan.find(r => r.content === "mismatch")?.id ?? null;
   const complete = fullPlan && history.coverage === "complete" && !unknown &&
     plan.every(r => r.application !== "applied" || r.content === "match" || r.content === "mismatch");
+  // Resolve unknowns only as far as the first hard stop. Later matches cannot extend this prefix.
+  const barrier = plan.findIndex(r => r.application === "confirmed_not_applied" || r.content === "mismatch");
+  const possiblePrefix = barrier < 0 ? plan.length : barrier;
+  const tail = plan.slice(verifiedPrefix);
+  const prefixReview = !fullPlan || !plan.length ? null : {
+    possiblePrefix, firstBarrier: plan[possiblePrefix]?.id ?? null,
+    evidenceNeeded: plan.slice(0, possiblePrefix).filter(r => r.content !== "match").map(r => r.id),
+    appliedBeyondBarrier: plan.slice(possiblePrefix + 1).filter(r => r.application === "applied").map(r => r.id),
+    verifiedPendingTail: complete && !extras.length && tail.every(r => r.application === "confirmed_not_applied")
+      ? tail.map(r => r.id) : null,
+  };
   const divergent = gap || extras.length > 0 || firstObservedMismatch !== null;
   return answer.parse({
     result: divergent ? "divergence" : complete && plan.length ? "aligned" : "inconclusive",
@@ -117,6 +135,6 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     matching: plan.filter(r => r.content === "match").length,
     appliedPrefix: fullPlan ? appliedPrefix : null,
     verifiedPrefix: fullPlan ? verifiedPrefix : null,
-    firstObservedMismatch, extras, unresolvedExtras: fullPlan ? [] : unmatched, conflicts: [], plan,
+    prefixReview, firstObservedMismatch, extras, unresolvedExtras: fullPlan ? [] : unmatched, conflicts: [], plan,
   });
 }

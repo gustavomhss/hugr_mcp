@@ -31,6 +31,11 @@ const row = z.strictObject({
 export const answer = z.strictObject({
   decision: z.enum(["build_deviations", "build_matches", "unknown"]),
   target: alias.nullable(), clearedAtLaterBuild: z.array(alias).max(24).optional(), rows: z.array(row).max(24),
+  baselineReplay: z.strictObject({
+    result: z.enum(["all_rules_match", "deviations_remain", "inconclusive"]),
+    wouldClear: z.array(alias).max(24), wouldReintroduce: z.array(alias).max(24),
+    wouldPersist: z.array(alias).max(24), unresolved: z.array(alias).max(24),
+  }).optional().describe("Presence only if the exact baseline manifest replaced the revised one under this policy."),
   issues: z.array(z.enum(["scope", "deployment", "policy", "policy_partial", "baseline_manifest",
     "revised_manifest", "later_scope_or_time"])).max(7),
 });
@@ -83,5 +88,16 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     ? { clearedAtLaterBuild: rows.filter(r => r.revised !== "unknown" && r.later !== "unknown" &&
       (r.revised === "present") !== r.required && (r.later === "present") === r.required).map(r => r.key) }
     : {};
-  return answer.parse({ decision, target: a.target, rows, issues, ...followup });
+  // A regression alone does not justify reverting a build. The old manifest
+  // can reintroduce other violations, even when the revised build fixed them.
+  const keysFor = (transition: typeof rows[number]["transition"]) =>
+    rows.filter(r => r.transition === transition).map(r => r.key).sort();
+  const violates = rows.some(r => r.baseline !== "unknown" && (r.baseline === "present") !== r.required);
+  const baselineReplay = {
+    result: violates ? "deviations_remain" : rows.length && policy.coverage === "complete" &&
+      rows.every(r => r.baseline !== "unknown") ? "all_rules_match" : "inconclusive",
+    wouldClear: keysFor("new"), wouldReintroduce: keysFor("corrected"),
+    wouldPersist: keysFor("persistent"), unresolved: keysFor("unknown"),
+  };
+  return answer.parse({ decision, target: a.target, rows, issues, baselineReplay, ...followup });
 }

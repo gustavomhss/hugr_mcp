@@ -22,3 +22,19 @@ it("isolates conflicts, missing attribution, and mismatched periods", () => {
   expect(input.safeParse({ start: 100, end: 100 }).success).toBe(false);
   expect(source.safeParse({ ...d, charges: [{ ...line, members: ["A","A"] }] }).success).toBe(false);
 });
+
+it("tests the strict leader against every competing shared maximum without assigning the line", () => {
+  const direct = { ...line, id: "D", members: ["A"], minor: 90001 };
+  const charges = [direct, ...d.charges];
+  expect(check({ charges }).allocationSensitivity).toEqual({
+    ranges: [{ id: "A", minMinor: 90001, maxMinor: 180001 }, { id: "B", minMinor: 0, maxMinor: 90000 }],
+    soleLeader: "A",
+  });
+  expect(check({ charges: [line, { ...direct, minor: 90000 }] }).allocationSensitivity?.soleLeader).toBeNull();
+  expect(check({ charges }).instances.every(i => i.rank === null)).toBe(true);
+  for (const patch of [{ billing: "partial" as const }, { inventory: "partial" as const },
+    { charges: [direct] }, { charges: [line, { ...line, minor: 2 }] },
+    { charges: [line, { ...direct, members: ["X"] }] },
+    { instances: [...d.instances, { ...d.instances[0]!, family: null }] }])
+    expect(check(patch).allocationSensitivity).toBeUndefined();
+});

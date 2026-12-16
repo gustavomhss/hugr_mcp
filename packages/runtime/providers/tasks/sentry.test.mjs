@@ -250,3 +250,57 @@ test("backlog requires lastSeen to match the newest event on a complete list",as
   assert.deepEqual(await read(iso(60),true),["triage",0,"at_least",1]);
   assert.deepEqual(await read(iso(181),true),["confirm",null,"unknown",1]);
 });
+
+test("latest activity can establish review age and one more event than a truncated page",async()=>{
+  const iso=offset=>new Date((tasks[backlog].now-offset)*1000).toISOString();
+  const review=async(lastSeen,removal,listed=iso(70))=>{
+    const {issues:[issue]}=await run(backlog,{reviewAfterSeconds:60},(r,path,q)=>{
+      if (q.project) r.body=[{...r.body[0],lastSeen}];
+      else if (path.endsWith("/events/")) {
+        r.body=[{...r.body[0],dateCreated:listed}];
+        r.headers.set("link",'<x>; rel="next"; results="true"; cursor="more"');
+      } else r.body.activity[0].dateCreated=removal;
+    });
+    return issue.postRemoval;
+  };
+  assert.deepEqual(await review(iso(60),iso(120)),{activity:"later",latestOffsetUs:60000000,
+    minimumEvents:2,reviewAfterSeconds:60,reachedReviewAge:true});
+  const boundary=await review(iso(60),iso(120).replace(".000Z",".000001Z"),iso(60));
+  assert.equal(boundary.minimumEvents,1);
+  assert.equal(boundary.reachedReviewAge,false);
+  assert.equal((await review(iso(60),iso(60))).activity,"tied");
+  assert.equal((await review(iso(60),iso(40))).activity,"earlier");
+  assert.equal((await review(iso(80),iso(120))).reachedReviewAge,null);
+  assert.equal((await run(backlog)).issues[0].postRemoval.reachedReviewAge,null);
+  await assert.rejects(run(backlog,{reviewAfterSeconds:0}));
+});
+
+test("per-project excess cannot be paid with unused headroom on a different project",async()=>{
+  const manifest=[{project:"large",projectId:"456"},{project:"small",projectId:"123"}];
+  const exact=(budget,limit=9)=>run(baseline,{manifest,limit,resolutionBudget:budget},(r,p,q)=>{
+    if (q.cursor) r.headers.set("link",'<x>; rel="next"; results="false"');
+  });
+  assert.deepEqual((await exact(2)).budgetReview,{budget:2,guaranteed:["small"],optimistic:["small"],allProjects:"insufficient"});
+  assert.equal((await exact(3)).budgetReview.allProjects,"within_budget");
+  const partial=await run(baseline,{resolutionBudget:1});
+  assert.equal(partial.minimumExcess,1);
+  assert.equal(partial.exactExcess,null);
+  assert.deepEqual(partial.budgetReview,{budget:1,guaranteed:["A"],optimistic:["A","C","B"],allProjects:"unknown"});
+  assert.equal((await run(baseline,{resolutionBudget:0})).budgetReview.allProjects,"insufficient");
+  await assert.rejects(run(baseline,{resolutionBudget:1e9+1}));
+});
+
+test("minimum milestone checks identify the complete longest set including ties",async()=>{
+  const review=groups=>run(incident,{transitions:groups.flatMap((values,i)=>values.map((at,j)=>({
+    record:"r"+i+j,incident:"I1",source:"review",at,milestone:["detected","acknowledged","mitigated","resolved"][i],
+  })))});
+  const result=await review([[0],[1,4],[6,9],[10]]);
+  assert.deepEqual(result.verifyMilestones,[["acknowledged","mitigated"]]);
+  assert.deepEqual(result.possibleLongest,[["ack_to_mitigation"],["detection_to_ack","mitigation_to_resolution"]]);
+  assert.deepEqual((await review([[0],[2],[6,9],[10]])).verifyMilestones,[["mitigated"]]);
+  assert.deepEqual((await review([[0],[2],[6],[10]])).verifyMilestones,[]);
+  assert.equal((await review([[0],[],[6],[10]])).verifyMilestones,null);
+  const full=await review(Array.from({length:4},(_,i)=>Array.from({length:8},(_,j)=>i*8+j)));
+  assert.equal(full.validTimelines,4096);
+  assert.deepEqual(full.verifyMilestones,[["detected","acknowledged","mitigated","resolved"]]);
+});

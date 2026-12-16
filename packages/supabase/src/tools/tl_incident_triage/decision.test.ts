@@ -33,3 +33,29 @@ it("requires a unique publication and valid equal windows", () => {
   d.buckets[0]!.errors = 101;
   expect(source.safeParse(d).success).toBe(false);
 });
+
+it("separates a shift toward a high-error route from improvements on every route", () => {
+  const d = fixture();
+  const samples = [[100, 2], [10, 0], [10, 5], [100, 40]] as const;
+  d.buckets.forEach((b, i) => { [b.executions, b.errors] = samples[i]!; });
+  expect(analyze(query, d)).toMatchObject({ decision: "no_increase", errorBridge: {
+    observedChange: 33, volumeEffect: 0, mixEffect: 43.2, rateEffect: -10.2, pooledRate: "higher",
+    sufficientAlone: [], minimumRateRestorations: null,
+  } });
+  d.coverage = "partial";
+  expect(analyze(query, d).errorBridge).toBeNull();
+});
+
+it("tests restoration sufficiency against unrounded fractions, preserving exact ties", () => {
+  const d = fixture();
+  for (const b of d.buckets) {
+    b.executions = b.start === 90 ? 3 : 2;
+    b.errors = 1;
+  }
+  expect(analyze(query, d).errorBridge).toEqual({
+    observedChange: 0, volumeEffect: -0.666667, mixEffect: 0, rateEffect: 0.666667, pooledRate: "higher",
+    sufficientAlone: [], minimumRateRestorations: ["A", "B"],
+  });
+  d.buckets[1]!.errors = 0;
+  expect(analyze(query, d).errorBridge).toMatchObject({ pooledRate: "lower", minimumRateRestorations: [] });
+});

@@ -27,3 +27,21 @@ it("does not invent chronology or choose between conflicting identities", () => 
   expect(run({occurrences:{coverage:"complete",rows:[...data.occurrences.rows,{id:"a",issue:"B",at:140}]}}).conflictingIssues).toEqual(["A","B"]);
   expect(() => run({end:140})).toThrow();
 });
+
+it("isolates the latest recurrence episode, version ties and subsequent status changes",()=>{
+  const occurrences=[{id:"e1",issue:"B",at:101},{id:"e2",issue:"B",at:130},{id:"e3",issue:"B",at:130}];
+  const transitions=[{id:"r1",issue:"B",at:110,action:"resolved"},{id:"r2",issue:"B",at:140,action:"resolved"},
+    {id:"o1",issue:"B",at:141,action:"reopened"}];
+  const review=(events=occurrences,changes=transitions,coverage="complete")=>answer.parse(analyze(query,source.parse({
+    ...data,eventVersions:{previous:"v1",rows:[{event:"e1",version:"v1"},{event:"e2",version:"v2"}]},
+    occurrences:{coverage:"complete",rows:events},transitions:{coverage,rows:changes},
+  })));
+  const result=review();
+  expect(result.recurringByVersion?.previous).toEqual(["B"]);
+  expect(result.lastRecurrences).toEqual([{issue:"B",priorResolutionAt:110,lastAt:130,
+    serving:["release","unknown"],subsequentResolutionAt:140,followup:"reopened_again"}]);
+  expect(review([...occurrences].reverse(),[...transitions].reverse())).toEqual(result);
+  expect(review(occurrences,transitions.slice(0,2)).lastRecurrences?.[0]?.followup).toBe("resolved_again");
+  expect(review(occurrences,[...transitions,{...transitions[1]!,at:130,id:"bad"}]).lastRecurrences).toBeUndefined();
+  expect(review(occurrences,transitions,"partial").lastRecurrences).toBeUndefined();
+});

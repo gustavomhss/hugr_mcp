@@ -46,6 +46,10 @@ export const answer = z.strictObject({
   periodSeconds: z.int().min(1).max(86400),
   selectedAt: time.optional(),
   lines: z.array(line).max(18),
+  fleetPeak: z.strictObject({
+    firstAt: time.nullable(), instances: z.array(alias).max(6),
+    possiblePeak: z.int().min(0).max(6).nullable(),
+  }).optional().describe("First largest concurrent set of observed failing instances and upper bound across all sampled slots"),
 });
 type Result = z.infer<typeof answer>;
 type Line = z.infer<typeof line>;
@@ -97,6 +101,25 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       result.lines.push(row);
     }
   }
+  // A failed check suffices for the whole instance. Unknown checks can add
+  // at most one instance per slot, never one instance per check.
+  const peak: NonNullable<Result["fleetPeak"]> = { firstAt: null, instances: [], possiblePeak: null };
+  let upper = 0;
+  for (let slot = 0; slot < slots; slot++) {
+    const failed = new Set<string>(), possible = new Set<string>();
+    for (const row of result.lines) {
+      const value = row.timeline[slot]!;
+      if (value === "failed") failed.add(row.instance);
+      if (["failed", "conflict", "unknown", "missing"].includes(value)) possible.add(row.instance);
+    }
+    if (failed.size > peak.instances.length) {
+      peak.firstAt = start + slot * periodSeconds;
+      peak.instances = [...failed];
+    }
+    upper = Math.max(upper, possible.size);
+  }
+  if (host.coverage === "complete") peak.possiblePeak = upper;
+  result.fleetPeak = peak;
   // Keep current observed failures first, then longer current sequences, then stable identity order.
   const activeLength = (r: Line) => r.latest === "failed" ? r.runs[r.runs.length - 1]!.samples : 0;
   result.lines.sort((a, b) => activeLength(b) - activeLength(a));

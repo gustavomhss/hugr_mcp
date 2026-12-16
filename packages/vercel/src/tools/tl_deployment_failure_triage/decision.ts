@@ -23,6 +23,10 @@ const finding = z.strictObject({
   revision: alias, target: attempt.shape.target, failedAttempts: z.array(alias).max(48),
   latestAttempts: z.array(alias).max(48), latestAt: time,
   status: z.enum(["persistent", "recovered", "pending", "unknown"]),
+  episodes: z.strictObject({
+    recoveries: z.int().min(0).max(24), relapses: z.int().min(0).max(24),
+    longestRecoverySeconds: time.nullable(), openSince: time.nullable(), openSeconds: time.nullable(),
+  }).nullable().optional().describe("Failure to first later success on the same target and revision. Open durations end at the query cutoff."),
 });
 export const answer = z.strictObject({
   history: z.enum(["complete", "partial", "wrong_project", "conflict"]),
@@ -30,6 +34,26 @@ export const answer = z.strictObject({
   persistentProduction: z.array(alias).max(48), groups: z.array(finding).max(48),
   successfulPreviewRevisions: z.array(alias).max(48).describe("Revisions with an observed successful preview. Does not establish production recovery or traffic."),
 });
+
+function episodes(rows: z.infer<typeof attempt>[], cutoff: number) {
+  let recoveries = 0, relapses = 0;
+  let openSince: number | null = null, longestRecoverySeconds: number | null = null;
+  for (const at of new Set(rows.map(r => r.at))) {
+    const outcomes = new Set(rows.filter(r => r.at === at).map(r => r.outcome));
+    if (outcomes.size !== 1 || outcomes.has("unknown")) return null;
+    if (outcomes.has("failed") && openSince === null) {
+      if (recoveries) relapses++;
+      openSince = at;
+    }
+    if (outcomes.has("succeeded") && openSince !== null) {
+      recoveries++;
+      longestRecoverySeconds = Math.max(longestRecoverySeconds ?? 0, at - openSince);
+      openSince = null;
+    }
+  }
+  return { recoveries, relapses, longestRecoverySeconds, openSince,
+    openSeconds: openSince === null ? null : cutoff - openSince };
+}
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
   const q = input.parse(query);
@@ -66,7 +90,8 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       const status = result.history !== "complete" || latest.some(r => r.outcome !== outcome) ? "unknown"
         : outcome === "failed" ? "persistent" : outcome === "succeeded" ? "recovered"
         : outcome === "pending" ? "pending" : "unknown";
-      result.groups.push({ revision, target, failedAttempts, latestAt, latestAttempts: latest.map(r => r.id), status });
+      result.groups.push({ revision, target, failedAttempts, latestAt, latestAttempts: latest.map(r => r.id), status,
+        episodes: result.history === "complete" ? episodes(relevant, q.end) : null });
       if (target === "production" && status === "persistent") result.persistentProduction.push(revision);
     }
   }

@@ -4,7 +4,7 @@ const alias = z.string().min(1).max(24).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.int().min(0).max(4_102_444_799);
 const coverage = z.enum(["complete", "partial"]);
 
-export const description = "Which sites lost connections between endpoints or in consecutive minutes? Tracks site-local device recoveries and gaps. Coincident events do not establish cause.";
+export const description = "Which sites lost connections between endpoints or in consecutive minutes? Separates sample turnover from device losses and finds simultaneous drops. Coincident events do not establish cause.";
 export const input = z.strictObject({
   fleet: alias.describe("Fleet alias"), start: time.describe("First sample in Unix seconds"),
   end: time.describe("Later sample in Unix seconds"),
@@ -34,6 +34,10 @@ const minutes = z.strictObject({
 const siteResult = z.strictObject({
   site: alias, first: state, last: state, connectedBefore: count, connectedAfter: count,
   compared: count, disconnected: count, reconnected: count, enteredSample: count, leftSample: count,
+  connectedChange: z.strictObject({
+    observed: z.int().min(-200).max(200), matched: z.int().min(-200).max(200),
+    enteredConnected: total.max(200), leftConnected: total.max(200),
+  }).nullable().optional(),
   eventIds: z.array(alias).max(32),
   minutes: minutes.optional(),
 });
@@ -41,6 +45,10 @@ export const answer = z.strictObject({
   decision: z.enum(["multiple_sites_observed", "one_site_observed", "none_observed", "inconclusive"]),
   sites: z.array(siteResult).max(8), eventsCoverage: coverage, conflictingEvents: z.array(alias).max(32),
   transientSites: total.max(8).optional(),
+  dropOverlap: z.strictObject({
+    multiSiteMinutes: total.max(8 * 1441),
+    peak: z.strictObject({ at: time, sites: z.array(alias).min(1).max(8), drops: total.positive().max(1600) }).nullable(),
+  }).optional(),
 });
 
 function census(rows: z.infer<typeof sample>[]): { state: z.infer<typeof state>, devices?: Map<string, boolean> } {
@@ -60,7 +68,8 @@ function census(rows: z.infer<typeof sample>[]): { state: z.infer<typeof state>,
   return { state: rows.some(r => r.coverage === "partial") ? "partial" : "complete", devices };
 }
 
-function minuteTransitions(rows: z.infer<typeof sample>[], start: number, end: number, details: boolean) {
+function minuteTransitions(rows: z.infer<typeof sample>[], start: number, end: number, details: boolean,
+  recordDrop: (at: number) => void) {
   const buckets = new Map<number, typeof rows>();
   for (const row of rows) {
     if (row.at < start || row.at > end || (row.at - start) % 60) continue;
@@ -87,7 +96,7 @@ function minuteTransitions(rows: z.infer<typeof sample>[], start: number, end: n
       record.missingMinutes--;
       if (at - lastAt !== 60 || !previous.has(id)) continue;
       if (!connected) {
-        if (previous.get(id)) { counts.drops++; record.drops++; }
+        if (previous.get(id)) { counts.drops++; record.drops++; recordDrop(at); }
         if (previous.get(id) || pending.has(id)) next.add(id);
       } else if (!previous.get(id)) {
         counts.recoveries++;
@@ -117,6 +126,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   }
   const byMinute = (end - start) % 60 === 0;
   const details = new Set(d.samples.flatMap(r => [...r.connected, ...r.disconnected].map(id => r.site + "/" + id))).size <= 24;
+  const dropsByTime = new Map<number, { at: number, sites: Set<string>, drops: number }>();
   const sites = [...d.sites].sort().map(site => {
     const rows = d.samples.filter(r => r.site === site);
     const at = (t: number) => census(rows.filter(r => r.at === t));
@@ -124,23 +134,40 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     const a = first.devices, b = last.devices;
     const disconnected = a && b ? [...a].filter(([id, v]) => v && b.get(id) === false).length : null;
     const reconnected = a && b ? [...a].filter(([id, v]) => !v && b.get(id) === true).length : null;
+    const connectedBefore = a ? [...a.values()].filter(Boolean).length : null;
+    const connectedAfter = b ? [...b.values()].filter(Boolean).length : null;
+    const connectedChange = a && b ? {
+      observed: connectedAfter! - connectedBefore!, matched: reconnected! - disconnected!,
+      enteredConnected: [...b].filter(([id, v]) => v && !a.has(id)).length,
+      leftConnected: [...a].filter(([id, v]) => v && !b.has(id)).length,
+    } : null;
+    const recordDrop = (at: number) => {
+      const bucket = dropsByTime.get(at) ?? { at, sites: new Set<string>(), drops: 0 };
+      bucket.sites.add(site);
+      bucket.drops++;
+      dropsByTime.set(at, bucket);
+    };
     return {
       site, first: first.state, last: last.state,
-      connectedBefore: a ? [...a.values()].filter(Boolean).length : null,
-      connectedAfter: b ? [...b.values()].filter(Boolean).length : null,
+      connectedBefore, connectedAfter, connectedChange,
       compared: a && b ? [...a.keys()].filter(id => b.has(id)).length : null,
       disconnected, reconnected,
-      ...(byMinute ? { minutes: { ...minuteTransitions(rows, start, end, details),
+      ...(byMinute ? { minutes: { ...minuteTransitions(rows, start, end, details, recordDrop),
         netDisconnected: disconnected === null || reconnected === null ? null : disconnected - reconnected } } : {}),
       enteredSample: a && b ? [...b.keys()].filter(id => !a.has(id)).length : null,
       leftSample: a && b ? [...a.keys()].filter(id => !b.has(id)).length : null,
       eventIds: events.filter(e => e.site === site).map(e => e.id),
     };
   });
+  const buckets = [...dropsByTime.values()].sort((a, b) =>
+    b.sites.size - a.sites.size || b.drops - a.drops || a.at - b.at);
+  const peak = buckets[0];
+  const dropOverlap = { multiSiteMinutes: buckets.filter(b => b.sites.size > 1).length,
+    peak: peak ? { at: peak.at, sites: [...peak.sites], drops: peak.drops } : null };
   const affected = sites.filter(s => s.disconnected || s.minutes?.drops).length;
   const uncertain = sites.some(s => s.first !== "complete" || s.last !== "complete" || !s.compared ||
     (!s.disconnected && !s.minutes?.drops && (s.minutes?.missingMinutes || s.minutes?.partialMinutes || s.minutes?.conflictMinutes)));
   return { decision: affected >= 2 ? "multiple_sites_observed" : uncertain ? "inconclusive"
     : affected ? "one_site_observed" : "none_observed", sites, eventsCoverage: d.events.coverage, conflictingEvents,
-    ...(byMinute ? { transientSites: sites.filter(s => s.minutes?.transientDrops).length } : {}) };
+    ...(byMinute ? { dropOverlap, transientSites: sites.filter(s => s.minutes?.transientDrops).length } : {}) };
 }

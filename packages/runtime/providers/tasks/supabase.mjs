@@ -32,6 +32,24 @@ export const buildManifest = z.strictObject({
   bytes: amount, artifactSha256: digest.nullable(), coverage, extractedSha256: digest.optional(),
   files: z.array(z.strictObject({ file: alias, sha256: digest.nullable() })).max(64).refine(uniqueBy(f => f.file)),
 });
+// Remove identical file pairs first. A digest group can have many possible
+// alias pairings, so retain both sides instead of inventing a rename.
+function comparePayloads(files, a, b) {
+  const groups = new Map();
+  for (const [index, { file, result }] of files.entries()) {
+    if (result === "same") continue;
+    for (const [name, hash] of [["first", a.get(file)], ["second", b.get(file)]]) {
+      if (!hash) continue;
+      if (!groups.has(hash)) groups.set(hash, { first: [], second: [] });
+      groups.get(hash)[name].push(index);
+    }
+  }
+  const changes = [...groups.values()];
+  const lost = changes.reduce((n, g) => n + Math.max(0, g.first.length - g.second.length), 0);
+  const gained = changes.reduce((n, g) => n + Math.max(0, g.second.length - g.first.length), 0);
+  return { result: gained || lost ? "payload_changed" : changes.length ? "alias_redistribution" : "unchanged",
+    gained, lost, changes };
+}
 const build = {
   name: "supabase_compare_edge_builds", kind: "local", evidenceFields: ["first", "second"],
   description: "Which files differ across two CI builds of one Edge Function? Repeatability requires matching build inputs.",
@@ -48,6 +66,13 @@ const build = {
     extractedContent: z.enum(["equal", "different", "unknown", "conflicting_evidence"]),
     differenceOrigin: z.enum(["packaging_only", "content_changed", "undetermined"]),
     repeatability: z.enum(["identical", "different", "inconclusive", "conflicting_evidence"]),
+    payloads: z.strictObject({
+      result: z.enum(["payload_changed", "alias_redistribution", "unchanged"]),
+      gained: amount.max(64), lost: amount.max(64),
+      changes: z.array(z.strictObject({
+        first: z.array(amount.max(127)).max(64), second: z.array(amount.max(127)).max(64),
+      })).max(128),
+    }).nullable().optional(),
     files: z.array(z.strictObject({ file: alias, result: z.enum([
       "changed", "same", "added", "removed", "missing_first", "missing_second", "missing_hash",
     ]) })).max(128),
@@ -89,7 +114,10 @@ const build = {
     const differenceOrigin = repeatability !== "different" || artifactHash !== "different" ? "undetermined"
       : extractedContent === "equal" ? "packaging_only"
       : extractedContent === "different" ? "content_changed" : "undetermined";
-    return { extractedContent, differenceOrigin, fn, runs: [first.run, second.run], bytes: [first.bytes, second.bytes],
+    const payloads = [first, second].every(m => m.coverage === "complete" && m.files.every(f => f.sha256)) &&
+      extractedContent !== "conflicting_evidence" && !(artifactHash === "equal" && differences)
+      ? comparePayloads(files, a, b) : null;
+    return { payloads, extractedContent, differenceOrigin, fn, runs: [first.run, second.run], bytes: [first.bytes, second.bytes],
       coverage: [first.coverage, second.coverage], differingInputs, unknownInputs, artifactHash, repeatability, files };
   },
 };
@@ -109,6 +137,25 @@ function projectRules(policy, rows) {
   // Keep overrides even when the corresponding function was not returned.
   return rules.parse([...policy.overrides, ...rest.sort((a, b) => a.id < b.id ? -1 : 1)]);
 }
+// This calendar accounts for policy exceptions only. Unknown rows remain
+// unresolved on every date, and no change in actual settings is assumed.
+function exceptionCalendar(functions, nextReviewAt) {
+  const expiries = new Map();
+  let known = 0, unresolved = 0, addedDeviationSeconds = 0;
+  for (const { fn, exceptionUntil, result } of functions) {
+    if (result === "deviation") known++;
+    else if (result === "exception") {
+      if (!expiries.has(exceptionUntil)) expiries.set(exceptionUntil, []);
+      expiries.get(exceptionUntil).push(fn);
+      if (nextReviewAt !== undefined) addedDeviationSeconds += Math.max(0, nextReviewAt - exceptionUntil);
+    } else if (result !== "aligned") unresolved++;
+  }
+  const schedule = [...expiries].sort(([a], [b]) => a - b).map(([at, aliases]) => {
+    known += aliases.length;
+    return { at, functions: aliases.sort(), knownDeviations: known, unresolved };
+  });
+  return { schedule, addedDeviationSeconds: nextReviewAt === undefined ? null : addedDeviationSeconds };
+}
 const jwt = {
   name: "supabase_compare_function_jwt_policy", kind: "hybrid", evidenceFields: ["policy"],
   description: "Which selected functions differ from the versioned JWT policy? Compares reported configuration only.",
@@ -120,6 +167,13 @@ const jwt = {
     revision: alias, checkedAt: time, outsidePolicy: amount,
     review: z.strictObject({ at: time, newDeviations: z.array(alias).max(48) }).optional(),
     deviations: amount, unknown: amount, exceptions: amount,
+    exceptionCalendar: z.strictObject({
+      schedule: z.array(z.strictObject({
+        at: time, functions: z.array(alias).min(1).max(48),
+        knownDeviations: amount.max(48), unresolved: amount.max(48),
+      })).max(48),
+      addedDeviationSeconds: amount.max(48 * 4102444799).nullable(),
+    }).optional(),
     functions: z.array(z.strictObject({
       fn: alias, required: z.boolean(), observed: z.boolean().nullable(), status: state.nullable(),
       exceptionUntil: time.nullable(),
@@ -142,6 +196,7 @@ const jwt = {
       return { fn, required: verify, observed, status: row?.status ?? null, exceptionUntil: exceptionUntil ?? null, result };
     });
     return { revision: policy.revision, checkedAt: io.now, outsidePolicy: byId.size,
+      exceptionCalendar: exceptionCalendar(functions, nextReviewAt),
       ...(nextReviewAt !== undefined && { review: { at: nextReviewAt, newDeviations: functions
         .filter(f => f.result === "exception" && f.exceptionUntil <= nextReviewAt)
         .map(f => f.fn) } }),
@@ -458,20 +513,63 @@ function partitionObjects({ objects, ...meta }, boundaries) {
 function overlaps(parts) {
   return parts.flatMap((p, i) => parts.some((q, j) => j !== i && q.start < p.end && p.start < q.end) ? [i] : []);
 }
-function compareObjects(expected, observed) {
+const manifestLimit = 32 * 100_000_000_000_000;
+const partitionReview = z.strictObject({
+  result: z.enum(["inconclusive", "equal_partitions", "shortages", "excesses", "offsetting_partitions"]),
+  netBytes: z.int().min(-manifestLimit).max(manifestLimit).nullable(),
+  offsetAcrossPartitionsBytes: amount.max(manifestLimit).nullable(),
+  largestShortageStart: amount.nullable(), remainingShortageBytes: amount.max(manifestLimit).nullable(),
+});
+function reviewPartitions(totals, pairs) {
+  if (!totals) return { result: "inconclusive", netBytes: null, offsetAcrossPartitionsBytes: null,
+    largestShortageStart: null, remainingShortageBytes: null };
+  const { shortageBytes, excessBytes } = totals;
+  const largest = pairs.filter(p => p.deltaBytes < 0)
+    .sort((a, b) => a.deltaBytes - b.deltaBytes || a.start - b.start)[0];
+  return { result: shortageBytes && excessBytes ? "offsetting_partitions" : shortageBytes ? "shortages"
+    : excessBytes ? "excesses" : "equal_partitions",
+    netBytes: totals.observedBytes - totals.expectedBytes,
+    offsetAcrossPartitionsBytes: Math.min(shortageBytes, excessBytes),
+    largestShortageStart: largest?.start ?? null, remainingShortageBytes: shortageBytes + (largest?.deltaBytes ?? 0) };
+}
+const indexDrift = z.strictObject({
+  missing: amount.max(4096), added: amount.max(4096), firstMissing: amount.nullable(), firstAdded: amount.nullable(),
+  offsetWithinPartitionsBytes: amount.max(manifestLimit), largestOffsetStart: amount.nullable(),
+  largestOffsetBytes: amount.max(100_000_000_000_000),
+}).describe("Additional evidence when index membership changes or byte deltas cancel inside a partition.");
+function compareObjects(expected, observed, pairs) {
   const [before, after] = [expected, observed].map(m => new Map(m.objects.map(r => [r.index, r.bytes])));
   const indices = [...new Set([...before.keys(), ...after.keys()])].sort((a, b) => a - b);
   const changes = [];
   let shortageBytes = 0, excessBytes = 0, changed = 0;
+  const drift = { missing: 0, added: 0, firstMissing: null, firstAdded: null,
+    offsetWithinPartitionsBytes: 0, largestOffsetStart: null, largestOffsetBytes: 0 };
+  const shortages = new Map();
   for (const index of indices) {
+    // Membership can change even when both byte totals are zero.
+    if (!after.has(index)) { drift.missing++; drift.firstMissing ??= index; }
+    if (!before.has(index)) { drift.added++; drift.firstAdded ??= index; }
     const deltaBytes = (after.get(index) ?? 0) - (before.get(index) ?? 0);
     if (!deltaBytes) continue;
+    if (deltaBytes < 0) {
+      const { start } = pairs.find(p => p.start <= index && index < p.end);
+      shortages.set(start, (shortages.get(start) ?? 0) - deltaBytes);
+    }
     shortageBytes += Math.max(0, -deltaBytes);
     excessBytes += Math.max(0, deltaBytes);
     changed++;
     if (changes.length < 64) changes.push({ index, deltaBytes, result: deltaBytes < 0 ? "shortage" : "excess" });
   }
-  return { compared: indices.length, changed, omitted: changed - changes.length, shortageBytes, excessBytes, changes };
+  for (const p of pairs) {
+    const offset = (shortages.get(p.start) ?? 0) - Math.max(0, -p.deltaBytes);
+    drift.offsetWithinPartitionsBytes += offset;
+    if (offset > drift.largestOffsetBytes) {
+      drift.largestOffsetStart = p.start;
+      drift.largestOffsetBytes = offset;
+    }
+  }
+  const byIndex = { compared: indices.length, changed, omitted: changed - changes.length, shortageBytes, excessBytes, changes };
+  return drift.missing || drift.added || drift.offsetWithinPartitionsBytes ? { byIndex, indexDrift: drift } : { byIndex };
 }
 const storage = {
   name: "supabase_reconcile_storage_partitions", kind: "local", evidenceFields: ["expected", "observed"],
@@ -486,6 +584,7 @@ const storage = {
     observedOverlaps: z.array(amount).max(32), totals: z.strictObject({
       expectedBytes: amount, observedBytes: amount, shortageBytes: amount, excessBytes: amount,
     }).nullable(),
+    partitionReview: partitionReview.optional(), indexDrift: indexDrift.optional(),
     byIndex: z.strictObject({
       compared: amount.max(8192), changed: amount.max(8192), omitted: amount.max(8192),
       shortageBytes: amount, excessBytes: amount,
@@ -531,7 +630,8 @@ const storage = {
     };
     return { bucket, at: expected.at, ordering: expected.ordering, unit: expected.unit,
       coverage, expectedOverlaps, observedOverlaps, totals, pairs,
-      ...(boundaries && { byIndex: totals ? compareObjects(expectedObjects, observedObjects) : null }) };
+      partitionReview: reviewPartitions(totals, pairs),
+      ...(boundaries && (totals ? compareObjects(expectedObjects, observedObjects, pairs) : { byIndex: null })) };
   },
 };
 

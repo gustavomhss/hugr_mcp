@@ -28,6 +28,19 @@ describe("role revision review", () => {
     expect(result.trust.changes).toEqual([{ policy: "base", clause: "a", fields: ["added"] }]);
     expect(review({ ...current, permissions: { coverage: "complete", rows: [b, a, b] } }).permissions.state).toBe("unchanged");
   });
+  it("retains intermediate differences after a return to baseline and isolates missing records", () => {
+    const mid = { ...current, id: "mid", at: 105, permissions: { ...current.permissions, coverage: "partial" } };
+    const observed = { ...baseline, id: "r2", at: 110 };
+    const check = (other: unknown) => analyze(query, source.parse({ roleAlias: "staff", scopeAlias: "west",
+      currentRevision: "r2", revisions: [observed, other, mid, baseline] })).approval;
+    expect(check({ ...mid, id: "future", at: 111 })).toEqual({
+      current: { id: "r2", permissions: "same", trust: "same" },
+      intervening: [{ id: "mid", permissions: "different", trust: "incomplete" }],
+    });
+    expect(check({ ...mid, at: 106 })?.intervening)
+      .toEqual([{ id: "mid", permissions: "conflict", trust: "conflict" }]);
+    expect(review({ ...current, id: "wrong" }).approval).toBeUndefined();
+  });
   it("rejects invalid chronology, missing version and non-alias content", () => {
     expect(review({ ...current, at: 90 }).comparison).toBe("invalid_chronology");
     expect(review({ ...current, id: "r3" }).comparison).toBe("revision_missing");

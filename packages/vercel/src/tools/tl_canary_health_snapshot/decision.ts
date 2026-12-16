@@ -46,7 +46,14 @@ const reason = z.enum([
 const checkCount = z.int().min(0).max(40);
 const comparison = z.enum(["canary_higher", "canary_lower", "equal", "inconclusive"]);
 const points = z.number().min(-100).max(100).nullable();
+const excess = z.number().min(-16_000_000).max(16_000_000);
 export const answer = z.strictObject({
+  canaryLoad: z.strictObject({
+    expectedErrorsAtStableRates: z.number().min(0).max(16_000_000), excessErrors: excess,
+    higherWindows: z.int().min(0).max(16), lowerWindows: z.int().min(0).max(16),
+    largestExcess: z.strictObject({ ...interval, excessErrors: z.number().positive().max(1_000_000),
+      remainingExcessErrors: excess, remainingComparison: comparison }).nullable(),
+  }).optional().describe("Canary errors minus stable rates applied to canary volume in each qualified window. The remainder excludes the largest positive window."),
   comparison,
   windows: z.array(z.strictObject({
     ...interval, canaryRequests: count, stableRequests: count, differencePoints: points,
@@ -69,6 +76,41 @@ function summarize(deployment: string, rows: z.infer<typeof measured>["traffic"]
   const requests = rows.reduce((sum, r) => sum + r.requests, 0);
   const errors = rows.reduce((sum, r) => sum + r.errors, 0);
   return { deployment, requests, errors, errorPercent: requests ? errors * 100 / requests : null };
+}
+
+// A brief high-volume interval can dominate the number of excess errors.
+// Compare exact rational contributions before rounding the reported estimates.
+function atCanaryLoad(left: z.infer<typeof bucket>[], right: z.infer<typeof bucket>[], minimum: number) {
+  const contributions = left.map((r, i) => {
+    const stable = right[i]!;
+    return { start: r.start, end: r.end, requests: r.requests, stableRequests: stable.requests,
+      n: BigInt(r.errors * stable.requests - stable.errors * r.requests), d: BigInt(stable.requests) };
+  });
+  let n = 0n, d = 1n, errors = 0, requests = 0, stableRequests = 0;
+  let peak: typeof contributions[number] | undefined;
+  for (const [i, w] of contributions.entries()) {
+    n = n * w.d + w.n * d;
+    d *= w.d;
+    errors += left[i]!.errors;
+    requests += w.requests;
+    stableRequests += w.stableRequests;
+    if (w.n > 0n && (!peak || w.n * peak.d > peak.n * w.d)) peak = w;
+  }
+  const estimate = (num: bigint, den: bigint, bound: number) =>
+    Math.max(-bound, Math.min(bound, Number(num) / Number(den)));
+  let largestExcess: NonNullable<Result["canaryLoad"]>["largestExcess"] = null;
+  if (peak) {
+    const remaining = n * peak.d - peak.n * d;
+    const enough = requests - peak.requests >= minimum && stableRequests - peak.stableRequests >= minimum;
+    largestExcess = { start: peak.start, end: peak.end,
+      excessErrors: estimate(peak.n, peak.d, peak.requests),
+      remainingExcessErrors: estimate(remaining, d * peak.d, requests - peak.requests),
+      remainingComparison: !enough ? "inconclusive" : remaining > 0n ? "canary_higher"
+        : remaining < 0n ? "canary_lower" : "equal" };
+  }
+  return { expectedErrorsAtStableRates: estimate(BigInt(errors) * d - n, d, requests),
+    excessErrors: estimate(n, d, requests), higherWindows: contributions.filter(w => w.n > 0n).length,
+    lowerWindows: contributions.filter(w => w.n < 0n).length, largestExcess };
 }
 
 function countChecks(checks: z.infer<typeof check>[], complete: boolean) {
@@ -175,6 +217,7 @@ export function analyze(query: z.infer<typeof input> | z.infer<typeof snapshotIn
   if (reasons.length) return result;
   result.comparison = delta > 0 ? "canary_higher" : delta < 0 ? "canary_lower" : "equal";
   if (result.windows.every(w => w.differencePoints !== null)) {
+    result.canaryLoad = atCanaryLoad(left, right, minimumRequests);
     const duration = BigInt(c.end - c.start);
     // Scale before conversion. Guard the exact ±100 bounds against floating-point rounding.
     const adjusted = Number(numerator * 100n) / Number(denominator * duration);

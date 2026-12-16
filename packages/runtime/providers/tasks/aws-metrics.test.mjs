@@ -465,6 +465,31 @@ test("latency peaks preserve weighted volume and break strict runs at gaps", asy
   await assert.rejects(run(latency, { limitMs: -1 }));
 });
 
+test("joint departures split at missing data, equality and opposite sides of disjoint bands", async () => {
+  const { period, equivalentStarts } = tasks[bands].options;
+  const start = tasks[bands].options.start - 600;
+  const recent = [25, 29, 15, 9, 10, 9, null, 9, 9];
+  const at = i => start + i * period;
+  const reads = [];
+  const result = await run(bands, { start, periods: recent.length }, ({ input }) => {
+    const t = Date.parse(input.StartTime) / 1000;
+    reads.push(t);
+    return { Label: input.MetricName, Datapoints: recent.flatMap((v, i) => {
+      const Average = t === start ? v : t === equivalentStarts[0] && i === 7 ? null
+        : equivalentStarts.includes(t) ? 20 : 10;
+      return Average === null ? [] : [{ Timestamp: new Date((t + period * i) * 1000).toISOString(),
+        Unit: "Milliseconds", Average }];
+    }).reverse() };
+  });
+  assert.equal(reads.length, 4);
+  assert.deepEqual(result.jointRuns, [
+    { start, end: at(2), vsPrevious: "above", vsCalendar: "above" },
+    { start: at(2), end: at(3), vsPrevious: "above", vsCalendar: "below" },
+    ...[3, 5, 8].map(i => ({ start: at(i), end: at(i + 1), vsPrevious: "below", vsCalendar: "below" })),
+  ]);
+  assert.equal(result.points[7].outsideCalendar, null);
+});
+
 test("calendar median exposes an outlier inside the range and withholds incomplete ranks", async () => {
   const { start } = tasks[bands].options;
   const equivalentStarts = [5, 4, 3, 2, 1].map(d => start - 86400 * d);

@@ -11,6 +11,12 @@ const compare = (current = now) => analyze(query, source.parse({ captures: [curr
 it("groups by stable requirement and orders by earliest current deadline", () => {
   expect(compare()).toEqual({
     status: "partial", baselineAt: 10, currentAt: 100000, conflicts: [],
+    workload: { byDeadline: [
+      { deadline: 272800, secondsFromCapture: 172800, capabilities: ["A"], additionalRequirements: ["R"],
+        cumulativeDistinct: 1, reusedLinks: 0 },
+      { deadline: 532000, secondsFromCapture: 432000, capabilities: ["B"], additionalRequirements: [],
+        cumulativeDistinct: 1, reusedLinks: 1 },
+    ], undatedOnly: [], undatedCapabilities: [], incompleteCapabilities: ["B"], completeCurrentLists: false },
     requirements: [
       { requirement: "R", earliestObservedDeadline: 272800, links: [
         { capability: "A", previousDeadline: 532000, currentDeadline: 272800, change: "earlier" },
@@ -46,4 +52,21 @@ it("accepts one capture only for current_due and withholds historical claims", (
   expect(analyze({ account: "other" }, data)).toMatchObject({
     status: "scope_mismatch", requirements: [], currentAt: null,
   });
+});
+
+it("counts tied shared requirements once and keeps undated-only work separate", () => {
+  const rows = [{ ...a, deadline: 9 }, { ...b, deadline: 9 },
+    { ...b, capability: "C", deadline: null, requirements: ["X", "Y", "Y"] }];
+  const audit = () => analyze(query, source.parse({ mode: "current_due", captures: [{ ...before, rows }] }));
+  const result = audit();
+  expect(result.workload).toEqual({
+    byDeadline: [{ deadline: 9, secondsFromCapture: -1, capabilities: ["A", "B"], additionalRequirements: ["R", "X"],
+      cumulativeDistinct: 2, reusedLinks: 1 }],
+    undatedOnly: ["Y"], undatedCapabilities: ["C"], incompleteCapabilities: [], completeCurrentLists: true,
+  });
+  rows.reverse();
+  expect(audit()).toEqual(result);
+  rows.push({ ...b, deadline: 11 });
+  expect(audit().workload).toMatchObject({ incompleteCapabilities: ["B"], undatedOnly: ["X", "Y"] });
+  expect(compare({ ...now, account: "other" }).workload).toBeUndefined();
 });

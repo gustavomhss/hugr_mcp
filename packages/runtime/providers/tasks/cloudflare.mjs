@@ -173,15 +173,37 @@ function resolve(row, snapshot) {
     candidates.length === 1 ? "unique" : "lost";
   return { state, candidates, exhaustive };
 }
+// Compare exact (tunnel, side) sets, independent of inventory order. Cross the
+// captures to distinguish a changed route from changed inventory at a fixed hop.
+function reconcileRoute(oldRoute, newRoute, before, after, x, y) {
+  if (!oldRoute || !newRoute) return null;
+  const nextHopChanged = oldRoute.nextHop === null || newRoute.nextHop === null ? null :
+    oldRoute.nextHop !== newRoute.nextHop;
+  const same = (a, b) => a.exhaustive && b.exhaustive
+    ? a.candidates.length === b.candidates.length && a.candidates.every(c =>
+      b.candidates.some(d => d.tunnel === c.tunnel && d.side === c.side))
+    : null;
+  const sameCandidates = same(x, y);
+  const routeAlone = same(resolve(newRoute, before), y);
+  const inventoryAlone = same(resolve(oldRoute, after), y);
+  const reproducesChange = sameCandidates === null ? "pending" : sameCandidates ? "no_change" :
+    routeAlone === null || inventoryAlone === null ? "pending" :
+    routeAlone && inventoryAlone ? "either" : routeAlone ? "route_only" :
+      inventoryAlone ? "inventory_only" : "both_required";
+  return { nextHopChanged, reproducesChange };
+}
 const routes = {
   kind: "hybrid", name: "cf_route_reference_changes", description:
-  "Which routes lost or recovered a unique tunnel-side reference between account captures? Traffic is unobserved.",
+  "Did changing the route or the tunnel inventory alone reproduce the changed reference set? Traffic is unobserved.",
   config: obj({ accountId: tag, before: z.union([capture, checkpoint]) }),
   kinds: ["hybrid", "direct"],
   kindFor: o => o.before === "checkpoint" ? "direct" : "hybrid",
   historyKey: o => o.before === "checkpoint" ? { accountId: o.accountId } : null,
   answer: obj({ before: time, after: time, routesComplete: bool, tunnelsComplete: bool,
-    routes: list(obj({ route: alias, before: match, after: match, change: z.enum(["new_ambiguity", "lost",
+    routes: list(obj({ route: alias, before: match, after: match,
+      reconciliation: obj({ nextHopChanged: bool.nullable(), reproducesChange: z.enum(["no_change", "pending",
+        "route_only", "inventory_only", "either", "both_required"]) }).nullable().optional(),
+      change: z.enum(["new_ambiguity", "lost",
       "switched", "unchanged", "pending", "route_removed", "route_added", "previously_unresolved",
       "ambiguity_resolved", "ambiguity_persistent", "reference_recovered"]) })) }),
   evidenceFields: ["before"],
@@ -219,7 +241,8 @@ const routes = {
         y.state === "ambiguous" ? "new_ambiguity" : y.state === "lost" ? "lost" :
         x.candidates[0].side === y.candidates[0].side && x.candidates[0].tunnel === y.candidates[0].tunnel ?
           "unchanged" : "switched";
-      return { route: token(route), before: x, after: y, change };
+      return { route: token(route), before: x, after: y, change,
+        reconciliation: reconcileRoute(a.get(route), b.get(route), before, after, x, y) };
     });
     return { before: before.at, after: after.at, routes, routesComplete: before.routes.complete && after.routes.complete,
       tunnelsComplete: before.tunnels.complete && after.tunnels.complete };
@@ -509,12 +532,17 @@ async function inventory(io, path, schema) {
 
 const identity = {
   name: "cf_missing_identity_references", kind: "direct", reportSizeFailure: true,
-  description: "Which applications list the absent provider and have no registered alternative? Authentication success is unknown.",
+  description: "How many application lists gain or lose their last registered match if the selected provider registration changes? Authentication unknown.",
   config: obj({ accountId: tag, providerId: uuid }),
   answer: obj({ provider: alias, present: bool, applicationCount: count.max(inventoryLimit), referencedBy: list(alias, inventoryLimit),
     onlyReferenceMissing: list(alias, inventoryLimit), referencesUnavailable: list(alias, inventoryLimit),
     noListedProviderPresent: list(alias, inventoryLimit),
     registeredAlternatives: list(obj({ application: alias, provider: alias, count: count.positive() }), inventoryLimit),
+    registrationImpact: obj({
+      direction: z.enum(["gain_first_match", "lose_last_match"]),
+      minimumApps: count.max(inventoryLimit), maximumApps: count.max(inventoryLimit),
+      soleListed: count.max(inventoryLimit), otherListedButAbsent: count.max(inventoryLimit),
+    }).optional(),
     authentication: z.literal("unknown") }),
   async collect({ accountId, providerId }, io) {
     const path = "/client/v4/accounts/" + accountId + "/access/";
@@ -522,20 +550,28 @@ const identity = {
     const apps = await inventory(io, path + "apps", z.object({ id: uuid, allowed_idps: list(uuid, 100).optional() }));
     const present = providers.has(providerId), referencedBy = [], onlyReferenceMissing = [], referencesUnavailable = [];
     const noListedProviderPresent = [], registeredAlternatives = [];
+    let soleListed = 0, otherListedButAbsent = 0;
     for (const { id, allowed_idps } of apps.values()) {
       if (allowed_idps === undefined) referencesUnavailable.push(token(id));
       else if (allowed_idps.includes(providerId)) {
         const application = token(id);
         referencedBy.push(application);
-        if (present) continue;
         const listed = new Set(allowed_idps);
+        const matches = [...listed].filter(candidate => candidate !== providerId && providers.has(candidate)).sort();
+        if (!matches.length) {
+          if (listed.size === 1) soleListed++;
+          else otherListedButAbsent++;
+        }
+        if (present) continue;
         if (listed.size === 1) onlyReferenceMissing.push(application);
-        const matches = [...listed].filter(candidate => providers.has(candidate)).sort();
         if (!matches.length) noListedProviderPresent.push(application);
         else registeredAlternatives.push({ application, provider: token(matches[0]), count: matches.length });
       }
     }
-    return { provider: token(providerId), present, applicationCount: apps.size, referencedBy,
+    const minimumApps = soleListed + otherListedButAbsent;
+    const registrationImpact = { direction: present ? "lose_last_match" : "gain_first_match",
+      minimumApps, maximumApps: minimumApps + referencesUnavailable.length, soleListed, otherListedButAbsent };
+    return { provider: token(providerId), present, applicationCount: apps.size, referencedBy, registrationImpact,
       onlyReferenceMissing, referencesUnavailable, noListedProviderPresent, registeredAlternatives, authentication: "unknown" };
   },
 };
@@ -596,12 +632,37 @@ function compare(a, b, field) {
   if (a?.[field] == null || b?.[field] == null) return "pending";
   return a[field] === b[field] ? "same" : "changed";
 }
+// In the approved order, the longest increasing subsequence of current positions
+// is the largest group that can keep its relative order without any moves.
+function compareOrder(approved, current) {
+  const common = [...approved.keys()].filter(id => current.has(id));
+  const positions = common.map(id => current.get(id).state.position);
+  const kept = positions.map(() => 1);
+  const crossed = new Map(common.map(id => [id, 0]));
+  let inversions = 0;
+  for (const [i, id] of common.entries()) {
+    for (let j = 0; j < i; j++) {
+      if (positions[j] < positions[i]) kept[i] = Math.max(kept[i], kept[j] + 1);
+      else {
+        inversions++;
+        crossed.set(id, crossed.get(id) + 1);
+        crossed.set(common[j], crossed.get(common[j]) + 1);
+      }
+    }
+  }
+  return { crossed, order: { retained: common.length, added: current.size - common.length,
+    removed: approved.size - common.length, inversions, minimumMoves: common.length - Math.max(0, ...kept) } };
+}
+const ruleCount = count.max(64);
 const waf = {
   name: "cf_custom_rule_changes", kind: "direct",
-  description: "Which custom rules changed enabled state, action, position or expression text since the approved version? Traffic effects unknown.",
+  description: "Which approved rule pairs reversed order, and how many moves are needed beyond additions and removals? Compares settings and expression text. Traffic effects unknown.",
   config: obj({ accountId: tag, zoneId: tag, rulesetId: tag, approvedVersion: version }),
   answer: obj({ ruleset: alias, approvedVersion: version, currentVersion: version,
+    order: obj({ retained: ruleCount, added: ruleCount, removed: ruleCount,
+      inversions: count.max(2016), minimumMoves: count.max(63) }).optional(),
     rules: list(obj({ rule: alias, approved: state.nullable(), current: state.nullable(),
+      crossedPeers: count.max(63).nullable().optional(),
       enabled: comparison, action: comparison, position: comparison, expressionText: comparison }), 64) }),
   async collect({ accountId, zoneId, rulesetId, approvedVersion }, io) {
     const path = "/client/v4/zones/" + zoneId;
@@ -621,12 +682,13 @@ const waf = {
     check(a.version === approvedVersion);
     const b = await load("");
     check(Number(b.version) >= Number(a.version));
-    return { ruleset: token(rulesetId), approvedVersion, currentVersion: b.version,
+    const { order, crossed } = compareOrder(a.records, b.records);
+    return { ruleset: token(rulesetId), approvedVersion, currentVersion: b.version, order,
       rules: union(a.records.keys(), b.records.keys()).map(id => {
         const approved = a.records.get(id)?.state ?? null, current = b.records.get(id)?.state ?? null;
         const expressionText = compare(a.records.get(id), b.records.get(id), "expression");
         if (a.version === b.version) check(isDeepStrictEqual(approved, current) && expressionText !== "changed");
-        return { rule: token(id), approved, current, expressionText, enabled: compare(approved, current, "enabled"),
+        return { rule: token(id), approved, current, expressionText, crossedPeers: crossed.get(id) ?? null, enabled: compare(approved, current, "enabled"),
           action: compare(approved, current, "action"), position: compare(approved, current, "position") };
       }) };
   },

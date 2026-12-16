@@ -80,6 +80,8 @@ try {
       findings: { query, sourceSha256: createHash("sha256").update(JSON.stringify(sources[0].data)).digest("hex"),
         answer: { mode: "refunds_only", currency: "usd", capturedMinor: 1000, coverage: "complete",
           interruption: null, confirmedMinor: 350, pendingMinor: 200, observedConfirmedMinor: 350,
+          exposure: { afterPendingMinor: 550, afterPendingAndActionMinor: 550, remainingCaptureMinor: 450,
+            aboveApprovalIfPendingMinor: null, aboveApprovalIfAllMinor: null, fewestToExceedApproval: null },
           observedPendingMinor: 200, requiresActionIds: [], unknownIds: [], rows: [
             { id: "demo_confirmed", amountMinor: 350, state: "confirmed" },
             { id: "demo_failed", amountMinor: 450, state: "failed" },

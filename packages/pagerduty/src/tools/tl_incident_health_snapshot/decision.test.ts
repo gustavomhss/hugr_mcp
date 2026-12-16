@@ -17,7 +17,10 @@ function run(intervals: ReturnType<typeof row>[], overrides = {}) {
 it("counts only 15 minutes after the 10:20 relapse and 10:25 recovery at 10:40", () => {
   const rows = [row(37500, 38400), down, row(36000, 37200), row(37200, 37500, "impacted")];
   const result = run(rows);
-  expect(result).toEqual({ coverage: "complete", services: [{
+  expect(result).toEqual({ coverage: "complete", jointRecovery: {
+    atCutoff: "waiting", requiredSeconds: 1800, sharedOperationalSeconds: 900,
+    remainingIfUninterrupted: 900, limitingServices: ["web"], impactedAtObservation: [],
+  }, services: [{
     serviceId: "web", decision: "too_short", observedOperationalSince: 37500,
     impactIntervals: [{ start: 35400, end: 36000 }, { start: 37200, end: 37500 }],
     continuousSeconds: 900, relapseTimes: [37200], uncertainIntervals: [],
@@ -70,4 +73,27 @@ it("rejects malformed selectors, windows, references and oversized histories", (
   expect(() => run([down], { services: [...base.services, ...base.services] })).toThrow();
   expect(() => run([down], { cutoff: base.openedAt })).toThrow();
   expect(() => run(Array(33).fill(down))).toThrow();
+});
+
+it("uses the latest recovery across the entire roster and keeps later impacts separate", () => {
+  const rows = [down, row(36000, 38400), ...["cache", "db"].flatMap(service => [
+    row(35400, 36600, "impacted", service), row(36600, 38400, "operational", service),
+  ])];
+  const options = { services: ["web", "db", "cache"].map(serviceId => ({ serviceId })),
+    current: { observedAt: 38401, rows: [{ serviceId: "web", status: "impacted" }] } };
+  const joint = run(rows, options).jointRecovery;
+  expect(joint).toEqual({ atCutoff: "sustained", requiredSeconds: 1800, sharedOperationalSeconds: 1800,
+    remainingIfUninterrupted: 0, limitingServices: ["cache", "db"], impactedAtObservation: ["web"] });
+  expect(run(rows, { ...options, cutoff: 38399 }).jointRecovery).toEqual({
+    ...joint, atCutoff: "waiting", remainingIfUninterrupted: 1, sharedOperationalSeconds: 1799,
+  });
+  for (const override of [{ servicesComplete: false }, { historyComplete: false }]) {
+    expect(run(rows, { ...options, ...override }).jointRecovery).toMatchObject({
+      atCutoff: "unknown", remainingIfUninterrupted: null, sharedOperationalSeconds: null, limitingServices: [],
+    });
+  }
+  expect(run(rows.slice(0, -1), options).jointRecovery?.atCutoff).toBe("unknown");
+  expect(run([row(35400, 38400, "impacted")], { servicesComplete: false }).jointRecovery).toMatchObject({
+    atCutoff: "impacted", limitingServices: ["web"], remainingIfUninterrupted: null,
+  });
 });

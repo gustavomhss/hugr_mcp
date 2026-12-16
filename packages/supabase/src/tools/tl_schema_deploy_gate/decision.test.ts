@@ -99,3 +99,21 @@ it("limits alignment to complete nonempty evidence and handles the size boundary
   d.manifest.files.push(files[0]!);
   expect(source.safeParse(d).success).toBe(false);
 });
+
+it("separates a confirmed pending tail from a broken prefix and avoids chasing evidence past a barrier", () => {
+  const d = dataset();
+  d.history.records.splice(1);
+  d.history.confirmedAbsent = ["B", "C"];
+  expect(analyze(query, d).prefixReview).toEqual({
+    possiblePrefix: 1, firstBarrier: "B", evidenceNeeded: [], appliedBeyondBarrier: [], verifiedPendingTail: ["B", "C"],
+  });
+  d.history.records[0]!.hash = null;
+  d.history.confirmedAbsent = ["B"];
+  d.history.records.push({ id: "C", state: "applied", hash: null });
+  expect(analyze(query, d).prefixReview).toEqual({
+    possiblePrefix: 1, firstBarrier: "B", evidenceNeeded: ["A"], appliedBeyondBarrier: ["C"], verifiedPendingTail: null,
+  });
+  d.history.records.reverse();
+  d.manifest.coverage = "partial";
+  expect(analyze(query, d).prefixReview).toBeNull();
+});

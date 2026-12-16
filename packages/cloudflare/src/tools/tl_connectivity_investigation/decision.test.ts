@@ -28,3 +28,19 @@ it("rejects unknown sites and reversed windows", () => {
   expect(() => analyze({ ...query, end: 0 }, fixture())).toThrow();
   expect(() => analyze(query, { ...fixture(), sites: ["B"] })).toThrow();
 });
+it("finds coincident drops separately from endpoint turnover and rejects a gap as a witness", () => {
+  const q = { fleet: "f", start: 0, end: 120 };
+  const d = source.parse({ fleet: "f", sites: ["B", "A"], events: { rows: [], coverage: "partial" },
+    samples: ["B", "A"].flatMap(site => [
+      { site, at: 120, connected: ["new"], disconnected: ["d"], coverage: "complete" },
+      { site, at: 60, connected: [], disconnected: ["d"], coverage: "partial" },
+      { site, at: 0, connected: ["d"], disconnected: ["old"], coverage: "complete" },
+    ]) });
+  const result = answer.parse(analyze(q, d));
+  expect(result.dropOverlap).toEqual({ multiSiteMinutes: 1, peak: { at: 60, sites: ["A", "B"], drops: 2 } });
+  expect(result.sites[0]?.connectedChange).toEqual({ observed: 0, matched: -1, enteredConnected: 1, leftConnected: 0 });
+  d.samples.splice(1, 1);
+  expect(analyze(q, d).dropOverlap).toEqual({ multiSiteMinutes: 0, peak: { at: 60, sites: ["A"], drops: 1 } });
+  d.samples.push({ ...d.samples.at(-2)!, connected: ["d"] });
+  expect(analyze(q, d).dropOverlap).toEqual({ multiSiteMinutes: 0, peak: null });
+});

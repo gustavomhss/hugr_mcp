@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Did cancellations among starting subscriptions increase by the threshold? Compares equal disjoint [start,end) windows. One lifetime per ID with a fixed plan or independent price history. Starts at the boundary enter before cancellations at that instant. No causal claim.";
+export const description = "Did cancellations among starting subscriptions increase by the threshold? Shows how many cancellations would flip the decision at fixed populations. Compares equal disjoint [start,end) windows. One lifetime per ID with a fixed plan or independent price history. Starts at the boundary enter before cancellations at that instant. No causal claim.";
 const id = z.string().min(1).max(16).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.number().int().min(0).max(4_102_444_799);
 const coverage = z.enum(["complete", "partial", "unavailable"]);
@@ -37,6 +37,11 @@ export const answer = z.strictObject({
   decision: z.enum(["threshold_met", "below_threshold", "too_small", "unknown"]),
   issues: z.array(z.enum(["invalid_windows", "incomplete", "conflicting_history", "unlinked_event", "unknown_reason"])).max(5),
   migrations: z.strictObject({ intoPlan: z.int().nonnegative(), outOfPlan: z.int().nonnegative() }).optional(),
+  sensitivity: z.strictObject({
+    recentNeeded: count.nullable(), fewerToFallBelow: count.nullable(), moreToReach: count.nullable(),
+    bothStarts: count, cancelledFromBoth: count, cancelledFromRecentOnly: count,
+    stillMetWithoutRecentOnlyCancellations: z.boolean(),
+  }).optional(),
   baseline: cohort.nullable(), recent: cohort.nullable(),
   deltaBps: z.number().min(-10000).max(10000).nullable(),
 });
@@ -144,8 +149,21 @@ export function analyze(query: z.infer<typeof input>, data: Data): z.infer<typeo
   // At most 128 * 128 * 10000, so integer comparison is exact even for repeating fractions.
   const numerator = 10000 * (recent.cancellations * baseline.population - baseline.cancellations * recent.population);
   const denominator = baseline.population * recent.population;
+  const met = numerator >= q.thresholdBps * denominator;
+  // Solve the same integer inequality for the smallest recent cancellation count.
+  const needed = Math.ceil((q.thresholdBps * denominator + 10000 * baseline.cancellations * recent.population)
+    / (10000 * baseline.population));
+  const earlier = new Set(baseline.members);
+  const cancelledFromBoth = recent.cancelled.filter(id => earlier.has(id)).length;
+  const reachable = needed <= recent.population;
+  const sensitivity = { recentNeeded: reachable ? needed : null,
+    fewerToFallBelow: met ? recent.cancellations - needed + 1 : null,
+    moreToReach: !met && reachable ? needed - recent.cancellations : null,
+    bothStarts: recent.members.filter(id => earlier.has(id)).length, cancelledFromBoth,
+    cancelledFromRecentOnly: recent.cancellations - cancelledFromBoth,
+    stillMetWithoutRecentOnlyCancellations: cancelledFromBoth >= needed };
   return answer.parse({
-    decision: numerator >= q.thresholdBps * denominator ? "threshold_met" : "below_threshold",
+    sensitivity, decision: met ? "threshold_met" : "below_threshold",
     issues: [], ...context, baseline, recent, deltaBps: numerator / denominator,
   });
 }

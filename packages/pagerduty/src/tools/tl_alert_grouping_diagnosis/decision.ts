@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Count observed alerts per incident group. With independent problem reviews and revision history, compare groups mixing different problems before and after a revision without inferring causation.";
+export const description = "Count observed alerts per incident group. With independent problem reviews and revision history, compare the share of grouped alert pairs with different problems across a revision, bounding unresolved labels. No causal inference.";
 const id = z.string().min(1).max(24).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.number().int().min(0).max(4102444799);
 const window = { start: time.describe("Inclusive Unix seconds"), end: time.describe("Exclusive Unix seconds") };
@@ -31,10 +31,17 @@ const period = classification.extend({
   version: id, ...window, alertCount: count,
   unreviewedAlerts: ids, conflictingReviews: ids, ungroupedAlerts: ids,
 });
+const pairs = z.int().min(0).max(1128); // 48 choose 2
+const pairRange = z.strictObject({ pairs, minimumDifferent: pairs, maximumDifferent: pairs });
+const pairComparison = z.strictObject({
+  before: pairRange, after: pairRange,
+  direction: z.enum(["higher", "lower", "equal", "overlap", "no_pairs", "incomplete"]),
+});
 export const answer = z.strictObject({
   status: z.enum(["scope_mismatch", "window_uncovered", "configuration_unresolved", "alert_conflict", "empty", "partial", "compared"]),
   before: period.nullable(), after: period.nullable(),
   crossPeriod: classification.optional(),
+  pairComparison: pairComparison.optional(),
   observed: z.strictObject({
     incidentsSince: time, alertCount: count, groupCount: count, mixing: z.literal("unknown"),
     groups: z.array(z.strictObject({ group: id, alertCount: count, firstAt: time, lastAt: time })).max(48),
@@ -60,18 +67,58 @@ function summarize(d: Data, alerts: Alert[], version: string, start: number, end
   const rows = alerts.filter(r => start <= r.at && r.at < end);
   const unreviewedAlerts: string[] = [], conflictingReviews: string[] = [], ungroupedAlerts: string[] = [];
   const groups: Groups = new Map();
+  const labelsByGroup = new Map<string, (string | null)[]>();
   for (const row of rows) {
     const labels = new Set(d.reviews.filter(r => r.alert === row.alert).map(r => r.problem));
     if (!labels.size) unreviewedAlerts.push(row.alert);
     if (labels.size > 1) conflictingReviews.push(row.alert);
     if (row.group === null) { ungroupedAlerts.push(row.alert); continue; }
     const problems = groups.get(row.group) ?? new Set<string | null>();
-    problems.add(labels.size === 1 ? [...labels][0]! : null);
+    const label = labels.size === 1 ? [...labels][0]! : null;
+    const members = labelsByGroup.get(row.group) ?? [];
+    members.push(label);
+    labelsByGroup.set(row.group, members);
+    problems.add(label);
     groups.set(row.group, problems);
   }
   const evidence = { version, start, end, alertCount: rows.length, unreviewedAlerts, conflictingReviews, ungroupedAlerts };
   const complete = d.alertsComplete && d.reviewsComplete && !ungroupedAlerts.length;
-  return { groups, evidence, complete };
+  return { groups, evidence, complete, labelsByGroup };
+}
+
+// Singletons contribute no pairs. To minimize disagreements put every
+// unresolved member in the largest known class. Distinct fresh labels
+// maximize disagreements. Only revision-exclusive groups are comparable.
+function pairBounds(period: ReturnType<typeof summarize>) {
+  const chooseTwo = (n: number) => n * (n - 1) / 2;
+  let pairs = 0, minimumDifferent = 0, maximumDifferent = 0;
+  for (const group of period.groups.keys()) {
+    const members = period.labelsByGroup.get(group)!;
+    const counts = new Map<string, number>();
+    let unknown = 0;
+    for (const label of members) {
+      if (label === null) unknown++;
+      else counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    const total = chooseTwo(members.length);
+    const same = [...counts.values()].reduce((sum, n) => sum + chooseTwo(n), 0);
+    const largest = Math.max(0, ...counts.values());
+    pairs += total;
+    maximumDifferent += total - same;
+    minimumDifferent += total - same - largest * unknown - chooseTwo(unknown);
+  }
+  return { pairs, minimumDifferent, maximumDifferent };
+}
+
+function comparePairs(left: ReturnType<typeof summarize>, right: ReturnType<typeof summarize>): z.infer<typeof pairComparison> {
+  const before = pairBounds(left), after = pairBounds(right);
+  const direction = !left.complete || !right.complete ? "incomplete"
+    : !before.pairs || !after.pairs ? "no_pairs"
+    : after.minimumDifferent * before.pairs > before.maximumDifferent * after.pairs ? "higher"
+    : after.maximumDifferent * before.pairs < before.minimumDifferent * after.pairs ? "lower"
+    : before.minimumDifferent === before.maximumDifferent && after.minimumDifferent === after.maximumDifferent
+      ? "equal" : "overlap";
+  return { before, after, direction };
 }
 
 export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.infer<typeof answer> {
@@ -117,5 +164,5 @@ export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.
   const crossPeriod = classify(shared, left.complete && right.complete);
   const partial = !d.alertsComplete || !d.reviewsComplete || [before, after].some(p =>
     p.unreviewedAlerts.length || p.conflictingReviews.length || p.ungroupedAlerts.length);
-  return { before, after, crossPeriod, status: partial ? "partial" : !before.alertCount || !after.alertCount ? "empty" : "compared" };
+  return { before, after, crossPeriod, pairComparison: comparePairs(left, right), status: partial ? "partial" : !before.alertCount || !after.alertCount ? "empty" : "compared" };
 }

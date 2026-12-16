@@ -29,3 +29,32 @@ it("rejects ambiguous alert identities and configuration windows", () => {
   expect(run({ start: 1 }).status).toBe("window_uncovered");
   expect(() => input.parse({ ...q, end: 0 })).toThrow();
 });
+
+it("bounds all pairs jointly, excluding a spanning incident and singletons", () => {
+  const rows = Array.from("11112223", (group, at) => ({ alert: String(at), at, group }));
+  const known = Array.from("AAB-ABC-", (problem, at) => ({ alert: String(at), problem })).filter(r => r.problem !== "-");
+  // AAB? has at least three disagreements, even though only two pairs are known different.
+  const expected = { before: { pairs: 6, minimumDifferent: 3, maximumDifferent: 5 },
+    after: { pairs: 3, minimumDifferent: 3, maximumDifferent: 3 }, direction: "higher" };
+  expect(run({ alerts: rows, reviews: known }).pairComparison).toEqual(expected);
+  expect(run({ alerts: rows, reviews: known.slice(0, -1) }).pairComparison?.direction).toBe("overlap");
+  expect(run({ alerts: rows, reviews: known, reviewsComplete: false }).pairComparison?.direction).toBe("incomplete");
+  expect(run({ alerts: rows, reviews: known, alertsComplete: false }).pairComparison?.direction).toBe("incomplete");
+  rows[7]!.group = "1";
+  expect(run({ alerts: rows, reviews: known }).pairComparison).toMatchObject({
+    before: { pairs: 0 }, after: { pairs: 3 }, direction: "no_pairs",
+  });
+});
+
+it("checks the bounds against exhaustive label assignments and preserves exact ratios", () => {
+  const rows = alerts.map(r => ({ ...r, group: r.at < 4 ? "first" : "last" }));
+  for (const prefix of ["", "A", "AA", "AB", "AAA", "AAB", "ABC", "ABCD"]) {
+    let possibilities = [prefix];
+    for (let i = prefix.length; i < 4; i++) possibilities = possibilities.flatMap(s => [..."ABCD"].map(c => s+c));
+    const counts = possibilities.map(s => [...s].reduce((n,c,i) => n + [...s.slice(i+1)].filter(d => d !== c).length, 0));
+    const labels = [...prefix].map((problem, i) => ({ problem, alert: String(i) }));
+    const value = run({ alerts: rows, reviews: labels }).pairComparison!;
+    expect(value.before).toEqual({ pairs: 6, minimumDifferent: Math.min(...counts), maximumDifferent: Math.max(...counts) });
+  }
+  expect(run({ alerts: rows }).pairComparison?.direction).toBe("equal");
+});

@@ -597,6 +597,20 @@ function referencePosition(value, observations) {
   };
 }
 const position = obj({ median: z.number(), below: count, above: count }).nullable();
+const direction = z.enum(["above", "below"]);
+function jointRuns(points, previous, period) {
+  const runs = [];
+  for (const point of points) {
+    if (!point.outsidePrevious || !point.outsideCalendar) continue;
+    const vsPrevious = point.value > previous.max ? "above" : "below";
+    const vsCalendar = point.value > point.equivalent.max ? "above" : "below";
+    const last = runs.at(-1);
+    if (last?.end === point.at && last.vsPrevious === vsPrevious && last.vsCalendar === vsCalendar)
+      last.end += period;
+    else runs.push({ start: point.at, end: point.at + period, vsPrevious, vsCalendar });
+  }
+  return runs;
+}
 const anomaly = {
   name: "aws_cloudwatch_compare_reference_bands",
   kind: "hybrid",
@@ -612,6 +626,9 @@ const anomaly = {
   }),
   answer: obj({
     previous: band,
+    jointRuns: z.array(obj({
+      start: stamp, end: stamp, vsPrevious: direction, vsCalendar: direction,
+    })).max(24).optional().describe("Contiguous periods outside both ranges, split on gaps or changes of direction. End exclusive."),
     equivalentStarts: z.array(stamp),
     points: z.array(
       obj({
@@ -641,29 +658,26 @@ const anomaly = {
       previous = range(prior, preceding),
       calendar = [];
     for (const start of equivalentStarts) calendar.push(await averages({ ...o, start }, io));
-    return {
-      previous,
-      equivalentStarts,
-      points: times.map((at, i) => {
-        const value = recent[i],
-          equivalent = range(
-            equivalentStarts[0] + i * o.period,
-            calendar.map((c) => c[i]),
-          );
-        const a = outside(value, previous),
-          b = outside(value, equivalent);
-        return {
-          at,
-          value,
-          equivalent,
-          calendarPosition: referencePosition(value, calendar.map((c) => c[i])),
-          previousPosition: referencePosition(value, preceding),
-          outsidePrevious: a,
-          outsideCalendar: b,
-          disagree: a === null || b === null ? null : a !== b,
-        };
-      }),
-    };
+    const points = times.map((at, i) => {
+      const value = recent[i],
+        equivalent = range(
+          equivalentStarts[0] + i * o.period,
+          calendar.map((c) => c[i]),
+        );
+      const a = outside(value, previous),
+        b = outside(value, equivalent);
+      return {
+        at,
+        value,
+        equivalent,
+        calendarPosition: referencePosition(value, calendar.map((c) => c[i])),
+        previousPosition: referencePosition(value, preceding),
+        outsidePrevious: a,
+        outsideCalendar: b,
+        disagree: a === null || b === null ? null : a !== b,
+      };
+    });
+    return { previous, equivalentStarts, points, jointRuns: jointRuns(points, previous, o.period) };
   },
 };
 

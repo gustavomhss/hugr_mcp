@@ -30,6 +30,9 @@ const count = z.int().min(0).max(40);
 const group = z.strictObject({
   code, operation: alias, before: count, after: count, examples: z.array(alias).max(2),
   distinctAfterAliases: count.nullable().describe("Distinct order aliases in a complete second window, null if coverage or an alias is missing"),
+  repeatTiming: z.strictObject({
+    firstAt: time, secondAt: time, lastAt: time, longestGapSeconds: time,
+  }).optional().describe("After-window event spacing for repeated signatures with complete after coverage"),
   recurrence: z.enum(["new", "became_repeated", "already_repeated", "not_repeated", "unknown"]),
 });
 const rate = z.strictObject({
@@ -66,6 +69,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   result.beforeComplete = covered(start, changeAt);
   result.afterComplete = covered(changeAt, end);
   const groups = new Map<string, z.infer<typeof group>>();
+  const afterTimes = new Map<string, number[]>();
   const afterAliases = new Map<string, Set<string | null>>();
   for (const id of [...new Set(host.events.map(e => e.id))].sort()) {
     const rows = host.events.filter(e => e.id === id);
@@ -89,6 +93,9 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     if (row.at < changeAt) current.before++;
     else {
       current.after++;
+      const times = afterTimes.get(key) ?? [];
+      times.push(row.at);
+      afterTimes.set(key, times);
       const aliases = afterAliases.get(key) ?? new Set<string | null>();
       aliases.add(row.orderAlias);
       afterAliases.set(key, aliases);
@@ -102,6 +109,13 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     const row = groups.get(key)!;
     const aliases = afterAliases.get(key);
     if (result.afterComplete && !aliases?.has(null)) row.distinctAfterAliases = aliases?.size ?? 0;
+    if (result.afterComplete && row.after >= 2) {
+      const times = afterTimes.get(key)!.sort((a, b) => a - b);
+      row.repeatTiming = {
+        firstAt: times[0]!, secondAt: times[1]!, lastAt: times[times.length - 1]!,
+        longestGapSeconds: Math.max(...times.slice(1).map((at, i) => at - times[i]!)),
+      };
+    }
     if (result.status === "complete") {
       row.recurrence = row.after < 2 ? "not_repeated" : row.before === 0 ? "new"
         : row.before === 1 ? "became_repeated" : "already_repeated";

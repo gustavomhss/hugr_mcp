@@ -35,7 +35,35 @@ const issue = z.enum([
 ]);
 type Issue = z.infer<typeof issue>;
 const total = z.number().int().min(0).max(32_000_000_000_000).nullable();
+const exposure = z.strictObject({
+  afterPendingMinor: minor, afterPendingAndActionMinor: minor, remainingCaptureMinor: minor,
+  aboveApprovalIfPendingMinor: minor.nullable(), aboveApprovalIfAllMinor: minor.nullable(),
+  fewestToExceedApproval: z.array(alias).max(32).nullable(),
+});
+
+// Freeze confirmed refunds. Count the minimum number of unresolved IDs
+// whose confirmation could exceed approval, with one reproducible witness.
+function scenarios(captured: number, confirmed: number, approved: number | null,
+  pending: number, action: number, unresolved: { id: string; amountMinor: number | null }[]) {
+  const afterPendingMinor = confirmed + pending;
+  const afterPendingAndActionMinor = afterPendingMinor + action;
+  const above = (amount: number) => approved === null ? null : Math.max(0, amount - approved);
+  let fewestToExceedApproval: string[] | null = null;
+  if (approved !== null && afterPendingAndActionMinor > approved) {
+    fewestToExceedApproval = [];
+    let running = confirmed;
+    for (const row of [...unresolved].sort((a, b) => b.amountMinor! - a.amountMinor! || (a.id < b.id ? -1 : 1))) {
+      if (running > approved) break;
+      fewestToExceedApproval.push(row.id);
+      running += row.amountMinor!;
+    }
+  }
+  return { afterPendingMinor, afterPendingAndActionMinor, remainingCaptureMinor: captured - afterPendingAndActionMinor,
+    aboveApprovalIfPendingMinor: above(afterPendingMinor), aboveApprovalIfAllMinor: above(afterPendingAndActionMinor),
+    fewestToExceedApproval };
+}
 export const answer = z.strictObject({
+  exposure: exposure.optional(),
   decision: z.enum(["below", "matched", "above", "unknown"]),
   currency: currency.nullable(), capturedMinor: minor.nullable(),
   approvedMinor: total, confirmedMinor: total, pendingMinor: total,
@@ -116,6 +144,9 @@ export function analyze(query: z.infer<typeof input>, data: Data): z.infer<typeo
   const delta = issues.size === 0 && approvedMinor !== null && confirmedMinor !== null
     ? confirmedMinor - approvedMinor : null;
   return answer.parse({
+    ...(capture && confirmedMinor !== null && pendingMinor !== null && requiresActionMinor !== null &&
+      !issues.has("exceeds_capture") && { exposure: scenarios(capture.capturedMinor, confirmedMinor, approvedMinor,
+        pendingMinor, requiresActionMinor, [...pending, ...action]) }),
     decision: delta === null ? "unknown" : delta < 0 ? "below" : delta > 0 ? "above" : "matched",
     currency: capture?.currency ?? null, capturedMinor: capture?.capturedMinor ?? null,
     approvedMinor, confirmedMinor, pendingMinor, confirmedMinusApprovedMinor: delta,
@@ -143,6 +174,7 @@ const currentSource = z.strictObject({
   (!s.interruption || s.rows.length > 0) && (s.interruption !== "row_limit" || s.rows.length === 32));
 
 const currentAnswer = z.strictObject({
+  exposure: exposure.optional(),
   mode: z.literal("refunds_only"), currency, capturedMinor: minor,
   coverage: z.enum(["complete", "partial", "inconsistent"]),
   interruption: interruption.nullable(),
@@ -172,6 +204,8 @@ function summarizeCurrent(query: z.infer<typeof input>, data: z.infer<typeof cur
   const coverage = observedConfirmedMinor + observedPendingMinor + sum("requires_action") > data.capturedMinor ? "inconsistent"
     : data.interruption || unknownIds.length ? "partial" : "complete";
   return currentAnswer.parse({
+    ...(coverage === "complete" && { exposure: scenarios(data.capturedMinor, observedConfirmedMinor,
+      null, observedPendingMinor, sum("requires_action"), []) }),
     mode: data.mode, currency: data.currency, capturedMinor: data.capturedMinor, coverage,
     interruption: data.interruption, observedConfirmedMinor, observedPendingMinor,
     confirmedMinor: coverage === "complete" ? observedConfirmedMinor : null,
@@ -182,7 +216,7 @@ function summarizeCurrent(query: z.infer<typeof input>, data: z.infer<typeof cur
 
 const supportedSource = z.union([source, currentSource]);
 export const diagnostic = {
-  description: "Report confirmed and pending refunds for one charge in minor units. In refunds_only mode, check coverage before using totals. Observed subtotals include only the listed states. With an approval ledger, compare against approved requests. No settlement or execution.",
+  description: "Report confirmed and pending refunds for one charge in minor units. In refunds_only mode, check coverage before using totals. Observed subtotals include only the listed states. Compare possible confirmations against capture and, with a ledger, identify the fewest refunds that could exceed approval. No settlement or execution.",
   input, source: supportedSource, answer: z.union([answer, currentAnswer]),
   queryIssue(query: z.infer<typeof input>, data: z.infer<typeof supportedSource>) {
     return "mode" in data ? currentIssue(query, data) : undefined;

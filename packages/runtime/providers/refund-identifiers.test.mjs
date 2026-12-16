@@ -83,6 +83,8 @@ async function findings(batch) {
 const currentAnswer = {
   mode: "refunds_only", currency: "usd", capturedMinor: 1000, coverage: "complete", interruption: null,
   confirmedMinor: 350, pendingMinor: 200, observedConfirmedMinor: 350, observedPendingMinor: 200,
+  exposure: { afterPendingMinor: 550, afterPendingAndActionMinor: 550, remainingCaptureMinor: 450,
+    aboveApprovalIfPendingMinor: null, aboveApprovalIfAllMinor: null, fewestToExceedApproval: null },
   requiresActionIds: [], unknownIds: [],
   rows: [
     { id: "r14da37b073ccd53", amountMinor: 450, state: "failed" },
@@ -110,6 +112,8 @@ test("approval reconciliation retains its contract for py_ and pyr_ identifiers"
     assert.deepEqual(result.answer, {
       decision: "below", currency: "usd", capturedMinor: 1000, approvedMinor: 600,
       confirmedMinor: 350, pendingMinor: 200, confirmedMinusApprovedMinor: -250, uncoveredMinor: 50,
+      exposure: { afterPendingMinor: 550, afterPendingAndActionMinor: 550, remainingCaptureMinor: 450,
+        aboveApprovalIfPendingMinor: 0, aboveApprovalIfAllMinor: 0, fewestToExceedApproval: null },
       approvedIds: ["approval"], confirmedIds: ["re6d6ad9a0e20984"], pendingIds: ["r2c2dde45e3d0d38"], issues: [],
     });
     assert.equal(host.calls(), 3);

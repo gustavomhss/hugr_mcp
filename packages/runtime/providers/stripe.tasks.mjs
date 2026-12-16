@@ -24,6 +24,7 @@ export const tasks = {
     },
     expected: {
       mode: "current_due", status: "complete", baselineAt: null, currentAt: 1700000000,
+      "workload.byDeadline.0.cumulativeDistinct": 1, "workload.byDeadline.1.reusedLinks": 1,
       requirements: [{ requirement: "qfec36c0d0898d82", earliestObservedDeadline: 1700000100, links: [
         { capability: "c5fda1233c5b0ca4", previousDeadline: null, currentDeadline: 1700000200, change: "unconfirmed" },
         { capability: "ccfa8b077a8f9387", previousDeadline: null, currentDeadline: 1700000100, change: "unconfirmed" },
@@ -48,7 +49,8 @@ export const tasks = {
       return response;
     },
     expected: { decision: "threshold_met", "baseline.population": 2, "baseline.cancellations": 0,
-      "recent.population": 2, "recent.cancellations": 1, deltaBps: 5000 },
+      "recent.population": 2, "recent.cancellations": 1, deltaBps: 5000,
+      "sensitivity.recentNeeded": 1, "sensitivity.fewerToFallBelow": 1 },
   },
   [entitlement]: {
     ...examples[entitlement],

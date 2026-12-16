@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Which affected services sustained recovery for the requested minutes? With history, reports relapses and gaps through the exclusive cutoff. Current impacts alone identify affected services but cannot establish recovery for any threshold.";
+export const description = "Which affected services sustained recovery for the requested minutes? With history, identifies the services limiting joint recovery and seconds still needed at the exclusive cutoff. Current impacts alone identify affected services but cannot establish recovery for any threshold.";
 
 const id = z.string().min(1).max(40).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.number().int().min(0).max(253402300799).describe("Unix seconds UTC");
@@ -64,6 +64,14 @@ const result = z.strictObject({
 export const answer = z.strictObject({
   coverage: z.enum(["scope_mismatch", "partial", "complete"]),
   cutoff: time.optional(),
+  jointRecovery: z.strictObject({
+    atCutoff: z.enum(["sustained", "waiting", "impacted", "unknown"]),
+    requiredSeconds: z.int().min(60).max(2592000),
+    sharedOperationalSeconds: time.nullable(),
+    remainingIfUninterrupted: z.int().min(0).max(2592000).nullable(),
+    limitingServices: z.array(id).max(8),
+    impactedAtObservation: z.array(id).max(8),
+  }).optional(),
   services: z.array(result).max(8),
   currentImpacts: z.strictObject({
     observedAt: time, openedAt: time, serviceIds: z.array(id).max(8), count: z.int().min(0).max(8),
@@ -140,6 +148,20 @@ function reconstruct(serviceId: string, data: Data, required: number): Result {
   return result;
 }
 
+function jointRecovery(services: Result[], data: Data, requiredSeconds: number): z.infer<typeof answer>["jointRecovery"] {
+  const impacted = services.filter(r => r.decision === "impacted");
+  const measurable = data.servicesComplete && services.every(r => r.decision === "stable" || r.decision === "too_short");
+  const sharedOperationalSeconds = measurable ? Math.min(...services.map(r => r.continuousSeconds!)) : null;
+  const remainingIfUninterrupted = sharedOperationalSeconds === null ? null : Math.max(0, requiredSeconds - sharedOperationalSeconds);
+  const limiting = sharedOperationalSeconds === null ? impacted : services.filter(r => r.continuousSeconds === sharedOperationalSeconds);
+  return {
+    atCutoff: impacted.length ? "impacted" : !measurable ? "unknown" : remainingIfUninterrupted ? "waiting" : "sustained",
+    requiredSeconds, sharedOperationalSeconds, remainingIfUninterrupted,
+    limitingServices: limiting.map(r => r.serviceId),
+    impactedAtObservation: services.filter(r => r.currentImpact?.status === "impacted").map(r => r.serviceId),
+  };
+}
+
 const snapshotInput = input.omit({ minimumStableMinutes: true });
 export function snapshotFor(data: z.infer<typeof source>) {
   return "mode" in data ? {
@@ -161,5 +183,7 @@ export function analyze(query: z.infer<typeof input> | z.infer<typeof snapshotIn
     .map(id => reconstruct(id, data, minimumStableMinutes * 60));
   const complete = data.servicesComplete && data.historyComplete && services.length > 0
     && services.every(r => !r.uncertainIntervals.length && r.decision !== "inconclusive");
-  return { coverage: complete ? "complete" : "partial", services, ...(data.current && { cutoff: data.cutoff }) };
+  return { coverage: complete ? "complete" : "partial", services,
+    ...(services.length > 0 && { jointRecovery: jointRecovery(services, data, minimumStableMinutes * 60) }),
+    ...(data.current && { cutoff: data.cutoff }) };
 }

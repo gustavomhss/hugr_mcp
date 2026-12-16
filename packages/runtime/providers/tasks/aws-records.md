@@ -115,3 +115,8 @@ For `aws_inspector_ticket_handoff`, retain the original `alerts` and `filters`. 
  "changes":[{"at":1699999980,"id":"A","owner":"teamB","dueAt":1700000300},
             {"at":1699999900,"id":"A","owner":"teamA","dueAt":1699999950}]}
 ```
+
+### Lambda follow-up evidence
+
+- For comparable ledgers, `combinedResidual` sums both signed interval residuals and closing minus next opening. `offsettingDifferences` flags opposite signs even when the net is zero. For complete contiguous logs without duplicate terminals, `carry.minimum` counts distinct jobs required at handoff. It combines live admissions from the first window and terminals without admission in the second, counting matches once. If A was admitted and B completed, each snapshot needs at least two slots even if both report one. `missingClosing` and `missingOpening` measure those shortfalls independently. Ineligible logs and totals-only inputs leave `carry` null. Sufficient slots alone cannot prove job identity or delivery.
+- With unchanged allocation request, `followup` reports the prior deficit, signed allocation change and seconds between observations. `deficitAtDeadline` requires a sample at that exact second. `postGraceDeficits` counts short samples at or after the deadline. Before the deadline, `pace` asks if continuing the measured net change per second would cover an in-progress deficit by the deadline, including equality. Other cases leave pace null. Two points cannot predict future capacity or prove uninterrupted shortage. Changed requests leave the entire comparison null.

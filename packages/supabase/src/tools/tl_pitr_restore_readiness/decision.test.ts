@@ -25,3 +25,19 @@ it("excludes conflicting identities, wrong projects, stale or empty reports", ()
   expect(analyze(query, { ...data, intervals: [] }).decision).toBe("no_reported_point");
   expect(source.safeParse({ ...data, through: 37799 }).success).toBe(false);
 });
+
+it("clips disjoint inclusive windows at both policy boundaries and excludes unreliable ranges", () => {
+  const q = { ...query, incidentAt: 37600, marginSeconds: 400, toleranceSeconds: 1000 };
+  expect(analyze(q, data).toleranceWindow).toEqual({
+    eligible: [{ start: 36600, end: 36600 }, { start: 37200, end: 37200 }],
+    status: "available", extraToleranceSeconds: 0, maxMarginSeconds: 1000,
+  });
+  expect(analyze({ ...q, marginSeconds: 1001 }, data).toleranceWindow).toMatchObject({
+    status: "margin_exceeds_tolerance", eligible: [], extraToleranceSeconds: 1,
+  });
+  expect(analyze({ ...q, incidentAt: 100 }, data).toleranceWindow).toMatchObject({
+    status: "before_epoch", extraToleranceSeconds: null, maxMarginSeconds: null,
+  });
+  expect(analyze(q, { ...data, coverage: "partial" }).toleranceWindow).toBeNull();
+  expect(analyze({ ...q, incidentAt: 38000 }, data).toleranceWindow).toBeNull();
+});

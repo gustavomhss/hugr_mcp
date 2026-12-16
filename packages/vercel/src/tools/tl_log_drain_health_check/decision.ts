@@ -28,6 +28,12 @@ const row = z.strictObject({
 });
 export const answer = z.strictObject({
   decision: z.enum(["gaps", "all_received", "inconclusive", "empty", "wrong_scope"]),
+  backlog: z.strictObject({
+    peakOverdue: z.int().min(0).max(40), firstPeakAt: time.nullable(),
+    openAtCutoff: z.int().min(0).max(40), oldestOpenEvent: alias.nullable(),
+    oldestOverdueSeconds: time.nullable(), overdueEventSeconds: z.int().min(0).max(40 * 4_102_444_799),
+    waiting: z.int().min(0).max(40),
+  }).nullable().optional().describe("Selected emissions overdue from deadline until first receipt or export cutoff, including late arrivals."),
   deliveredCount: z.int().min(0).max(40),
   deadline: z.strictObject({
     status: z.enum(["missed", "met", "inconclusive", "empty"]),
@@ -93,5 +99,26 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     firstLateEvent: late[0]?.event ?? null,
     maxExcessSeconds: late.length ? Math.max(...late.map(r => r.firstReceiptAt! - r.emittedAt! - q.graceSeconds)) : null,
   };
+  out.backlog = null;
+  if (out.originComplete && out.destinationComplete && !out.conflicts.length &&
+      !out.events.some(r => r.status === "conflict")) {
+    const open = out.events.filter(r => r.status === "missing");
+    const misses = [...late, ...open].map(r => ({
+      due: r.emittedAt! + q.graceSeconds, arrived: r.firstReceiptAt,
+    }));
+    // A first receipt at the same second another deadline expires frees
+    // its slot before the new event becomes overdue.
+    let peakOverdue = 0, firstPeakAt: number | null = null;
+    for (const at of misses.map(r => r.due).sort((a, b) => a - b)) {
+      const overdue = misses.filter(r => r.due <= at && (r.arrived === null || at < r.arrived)).length;
+      if (overdue > peakOverdue) { peakOverdue = overdue; firstPeakAt = at; }
+    }
+    out.backlog = {
+      peakOverdue, firstPeakAt, openAtCutoff: open.length, oldestOpenEvent: open[0]?.event ?? null,
+      oldestOverdueSeconds: open.length ? d.through - open[0]!.emittedAt! - q.graceSeconds : null,
+      overdueEventSeconds: misses.reduce((n, r) => n + (r.arrived ?? d.through) - r.due, 0),
+      waiting: out.events.filter(r => r.status === "waiting").length,
+    };
+  }
   return out;
 }

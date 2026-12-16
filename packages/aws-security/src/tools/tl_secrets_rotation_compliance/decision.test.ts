@@ -24,3 +24,27 @@ it("resolves deadline boundaries and contradictory IDs", () => {
   expect(input.safeParse({ asOf: -1 }).success).toBe(false);
   expect(source.safeParse({ ...d, history: { ...d.history, through: 9 } }).success).toBe(false);
 });
+
+it("keeps prior backlog visible with the nearest completed later deadline, independent of input order", () => {
+  const cycles = [...d.cycles, { ...d.cycles[1]!, cycle: "AB", dueAt: 15 }];
+  const records = [{ ...event, cycle: "AB", id: "F" }, event];
+  const report = (from: number) => answer.parse(analyze(q,
+    { ...d, cycles: [...cycles].reverse(), history: { ...d.history, records, from } })).cycles;
+  expect(report(0)[0]).toMatchObject({ state: "overdue_missing", deadlineOffsetSeconds: 1, laterCompletedCycle: "B" });
+  expect(report(0)[2]).toMatchObject({ state: "on_time", deadlineOffsetSeconds: -1 });
+  expect(report(1)[0]).toEqual({ item: "Key", cycle: "A", dueAt: 10, firstCompletionAt: null, state: "insufficient" });
+  expect(analyze({ asOf: 10 }, d).cycles[0]).toMatchObject({ state: "open", deadlineOffsetSeconds: 0 });
+  expect(analyze(q, { ...d, history: { ...d.history, records: [{ ...event, cycle: "A" }] } })
+    .cycles[0]).toMatchObject({ state: "late", deadlineOffsetSeconds: 1 });
+});
+it("withholds timing under conflicting calendar coverage", () => {
+  const cycles = [{ ...d.cycles[0]!, history: "complete" }, { ...d.cycles[0]!, history: "partial" }];
+  const review = () => analyze(q, source.parse({ ...d, cycles, history: { ...d.history, coverage: "partial" } }));
+  const report = review();
+  cycles.reverse();
+  expect(review()).toEqual(report);
+  expect(report.cycles[0]).toEqual({ item: "Key", cycle: "A", dueAt: null, firstCompletionAt: null, state: "conflict" });
+  cycles[1] = { ...cycles[0]!, dueAt: 12 };
+  expect(review().cycles[0]).toEqual({ item: "Key", cycle: "A", history: "partial", dueAt: null,
+    firstCompletionAt: null, state: "conflict" });
+});

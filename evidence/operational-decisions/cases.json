@@ -7,6 +7,14 @@
       "asOf": 100
     },
     "expected": {
+      "exposure": {
+        "afterPendingMinor": 85,
+        "afterPendingAndActionMinor": 85,
+        "remainingCaptureMinor": 65,
+        "aboveApprovalIfPendingMinor": 0,
+        "aboveApprovalIfAllMinor": 0,
+        "fewestToExceedApproval": null
+      },
       "decision": "below",
       "currency": "usd",
       "capturedMinor": 150,
@@ -80,6 +88,7 @@
       "environment": "stage"
     },
     "expected": {
+      "prefixReview": {"possiblePrefix": 1, "evidenceNeeded": [], "firstBarrier": "B", "appliedBeyondBarrier": ["C"], "verifiedPendingTail": null},
       "result": "divergence",
       "coverage": "partial",
       "applied": 3,
@@ -204,6 +213,7 @@
       "minimumStableMinutes": 30
     },
     "expected": {
+      "jointRecovery": {"atCutoff": "waiting", "requiredSeconds": 1800, "sharedOperationalSeconds": 900, "remainingIfUninterrupted": 900, "limitingServices": ["api"], "impactedAtObservation": []},
       "coverage": "complete",
       "services": [
         {
@@ -233,6 +243,7 @@
       "reviewAtPercent": 90
     },
     "expected": {
+      "capacitySensitivity": [{"pool": "primary", "side": "client", "observedLowerBound": 0, "minimumAddedSlots": null, "bindingPairStart": null, "queuedBelowThreshold": []}],
       "decision": "inconclusive",
       "series": [
         {
@@ -333,7 +344,8 @@
       "conflicts": [],
       "unresolved": [],
       "groups": [
-        {"code": "E7", "operation": "save", "distinctAfterAliases": 2, "before": 0, "after": 2, "examples": ["a", "b"], "recurrence": "new"},
+        {"code": "E7", "operation": "save", "distinctAfterAliases": 2, "before": 0, "after": 2, "examples": ["a", "b"],
+         "repeatTiming": {"firstAt": 100, "secondAt": 110, "lastAt": 110, "longestGapSeconds": 10}, "recurrence": "new"},
         {"code": "E8", "operation": "save", "distinctAfterAliases": 1, "before": 0, "after": 1, "examples": ["c"], "recurrence": "not_repeated"}
       ]
     }
@@ -345,6 +357,7 @@
     "expected": {
       "status": "partial",
       "periodSeconds": 10,
+      "fleetPeak": {"firstAt": 100, "instances": ["node1"], "possiblePeak": 1},
       "lines": [
         {
           "instance": "node1",
@@ -365,6 +378,7 @@
     "expected": {
       "comparison": "matched",
       "currentRevision": "r2",
+      "approval": {"current": {"id": "r2", "permissions": "different", "trust": "incomplete"}, "intervening": []},
       "permissions": {"state": "changed", "changes": [{"policy": "base", "clause": "a", "fields": ["condition_removed"]}]},
       "trust": {"state": "incomplete", "changes": []}
     }
@@ -394,6 +408,10 @@
       "inventory": "complete",
       "billing": "complete",
       "periodMatches": true,
+      "allocationSensitivity": {
+        "ranges": [{"id": "A", "minMinor": 0, "maxMinor": 90000}, {"id": "B", "minMinor": 0, "maxMinor": 90000}],
+        "soleLeader": null
+      },
       "sharedMinor": 90000,
       "unattributedMinor": 0,
       "sharedIds": ["C"],
@@ -436,6 +454,7 @@
           "freeMiB": 140,
           "declineMiBPerInterval": 20,
           "secondsToThreshold": 7200,
+          "horizonBufferMiB": {"slowest": 1, "fastest": 1},
           "state": "within"
         }
       ]
@@ -452,8 +471,9 @@
       "unmatchedIds": [],
       "conflictingIds": [],
       "cycles": [
-        {"item": "Key", "cycle": "A", "dueAt": 864000, "firstCompletionAt": null, "state": "overdue_missing"},
-        {"item": "Key", "cycle": "B", "dueAt": 1036800, "firstCompletionAt": 950400, "state": "on_time"}
+        {"item": "Key", "cycle": "A", "dueAt": 864000, "firstCompletionAt": null, "state": "overdue_missing",
+         "deadlineOffsetSeconds": 86400, "laterCompletedCycle": "B"},
+        {"item": "Key", "cycle": "B", "dueAt": 1036800, "firstCompletionAt": 950400, "state": "on_time", "deadlineOffsetSeconds": -86400}
       ]
     }
   },
@@ -481,6 +501,7 @@
       "sites": [
         {
           "site": "A",
+          "connectedChange": {"observed": -20, "matched": -20, "enteredConnected": 0, "leftConnected": 0},
           "first": "complete",
           "last": "complete",
           "connectedBefore": 100,
@@ -494,6 +515,7 @@
         },
         {
           "site": "B",
+          "connectedChange": {"observed": -20, "matched": 0, "enteredConnected": 0, "leftConnected": 20},
           "first": "complete",
           "last": "complete",
           "connectedBefore": 100,
@@ -519,6 +541,9 @@
       "through": 108000,
       "rosterCoverage": "complete",
       "historyCoverage": "complete",
+      "pairedChange": {"unpaired": 1, "versions": [
+        {"version": "v", "paired": 1, "regressions": 1, "recoveries": 0, "failuresBefore": 0, "failuresAfter": 1, "change": 1}
+      ]},
       "devices": [
         {
           "failureRun": {"since": 108000, "count": 1, "lastPassAt": 64800},
@@ -545,6 +570,7 @@
     "expected": {
       "decision": "difference",
       "coverage": "complete",
+      "targetGap": {"verdict": "missing_proven", "minimumMissing": 1, "maximumMissing": 1},
       "sets": [
         {
           "owner": "web",
@@ -568,6 +594,7 @@
       "confirmedDestinations": 1,
       "traces": [
         {
+          "firstConfirmation": {"attempt": "a2", "earlierSends": 1, "sendSeconds": 5, "transitSeconds": 2},
           "firstSendSeconds": 1,
           "firstReceiptSeconds": 7,
           "trigger": "t",
@@ -576,7 +603,7 @@
           "attempts": ["a1", "a2"],
           "confirmations": [{"attempt": "a2", "receipt": "r", "latencySeconds": 2}]
         },
-        {"firstSendSeconds": 2, "firstReceiptSeconds": null, "trigger": "t", "destination": "B", "stage": "attempted", "attempts": ["b"], "confirmations": []}
+        {"firstConfirmation": null, "firstSendSeconds": 2, "firstReceiptSeconds": null, "trigger": "t", "destination": "B", "stage": "attempted", "attempts": ["b"], "confirmations": []}
       ],
       "issues": []
     }
@@ -586,6 +613,7 @@
     "name": "cloudflare_worker_target_review",
     "query": {"worker": "api", "version": "v2", "environment": "prod"},
     "expected": {
+      "targetReuse": {"fullyMapped": true, "cycles": [], "collapsed": [], "unresolvedBindings": []},
       "decision": "discrepancy",
       "complete": true,
       "bindings": [
@@ -605,6 +633,11 @@
     "name": "pagerduty_group_mixing",
     "query": {"service": "s", "start": 0, "end": 8},
     "expected": {
+      "pairComparison": {
+        "before": {"pairs": 2, "minimumDifferent": 0, "maximumDifferent": 0},
+        "after": {"pairs": 2, "minimumDifferent": 2, "maximumDifferent": 2},
+        "direction": "higher"
+      },
       "status": "compared",
       "crossPeriod": {"groupCount": 0, "mixed": [], "homogeneous": [], "unresolved": []},
       "before": {
@@ -696,6 +729,7 @@
       "rules": [{"rule": "r", "linkedSends": 10, "candidateRepeats": 9}],
       "repetitions": [
         {
+          "tightestGap": {"from": "s0", "to": "s1", "seconds": 1, "nanos": 0},
           "intervalSeconds": [1, 1, 1, 1, 1, 1, 1, 1, 1],
           "rule": "r",
           "incident": "i0",
@@ -735,6 +769,7 @@
       "resolvedInWindow": ["A"],
       "transient": ["A"],
       "recurring": ["B"],
+      "lastRecurrences": [{"issue": "B", "priorResolutionAt": null, "lastAt": 130, "serving": ["unknown"], "subsequentResolutionAt": null, "followup": "no_later_resolution"}],
       "reopened": [],
       "continuing": [],
       "insufficientHistory": [],
@@ -747,6 +782,38 @@
     "name": "stripe_requirement_deadlines",
     "query": {"account": "shop"},
     "expected": {
+      "workload": {
+        "byDeadline": [
+          {
+            "deadline": 272800,
+            "secondsFromCapture": 172800,
+            "capabilities": [
+              "A"
+            ],
+            "additionalRequirements": [
+              "R"
+            ],
+            "cumulativeDistinct": 1,
+            "reusedLinks": 0
+          },
+          {
+            "deadline": 532000,
+            "secondsFromCapture": 432000,
+            "capabilities": [
+              "B"
+            ],
+            "additionalRequirements": [],
+            "cumulativeDistinct": 1,
+            "reusedLinks": 1
+          }
+        ],
+        "undatedOnly": [],
+        "undatedCapabilities": [],
+        "incompleteCapabilities": [
+          "B"
+        ],
+        "completeCurrentLists": false
+      },
       "status": "partial",
       "baselineAt": 10,
       "currentAt": 100000,
@@ -780,6 +847,15 @@
       "thresholdBps": 100
     },
     "expected": {
+      "sensitivity": {
+        "recentNeeded": 3,
+        "fewerToFallBelow": 1,
+        "moreToReach": null,
+        "bothStarts": 98,
+        "cancelledFromBoth": 3,
+        "cancelledFromRecentOnly": 0,
+        "stillMetWithoutRecentOnlyCancellations": true
+      },
       "decision": "threshold_met",
       "issues": [],
       "deltaBps": 100,
@@ -1032,6 +1108,8 @@
     "name": "supabase_project_cost_change",
     "query": {"account": "org"},
     "expected": {
+      "growthReview": {"categoryRows": [0], "minimumCategories": null, "residualOverMinor": 5, "assignedIncreasesMinor": 30, "assignedDecreasesMinor": 0},
+      "budgetScenarios": [{"project": "A", "categoryRows": [0], "residualOverMinor": 0, "minimumCategories": 1}],
       "reconciliation": {"totalDeltaMinor": 35, "assignedDeltaMinor": 30, "unassignedDeltaMinor": 5, "unassignedCategories": [{"category": "net", "beforeMinor": 0, "afterMinor": 5, "deltaMinor": 5}]},
       "decision": "compared",
       "issue": null,
@@ -1048,6 +1126,7 @@
     "name": "supabase_function_error_change",
     "query": {"project": "p", "release": "r"},
     "expected": {
+      "errorBridge": {"observedChange": 5, "volumeEffect": 1, "mixEffect": 0, "rateEffect": 4, "pooledRate": "higher", "sufficientAlone": ["B"], "minimumRateRestorations": ["B"]},
       "decision": "increase",
       "issue": null,
       "leaders": ["B"],
@@ -1078,6 +1157,7 @@
     "name": "supabase_recovery_point",
     "query": {"project": "p", "incidentAt": 37080, "toleranceSeconds": 300},
     "expected": {
+      "toleranceWindow": {"eligible": [], "status": "no_overlap", "extraToleranceSeconds": 180, "maxMarginSeconds": null},
       "decision": "exceeds",
       "candidateAt": 36600,
       "distanceSeconds": 480,
@@ -1092,6 +1172,7 @@
     "expected": {
       "decision": "build_deviations",
       "target": "prod",
+      "baselineReplay": {"result": "deviations_remain", "wouldClear": [], "wouldReintroduce": [], "wouldPersist": ["A"], "unresolved": []},
       "rows": [
         {
           "key": "A",
@@ -1122,7 +1203,8 @@
           "failedAttempts": ["a", "b"],
           "latestAt": 40,
           "latestAttempts": ["d"],
-          "status": "recovered"
+          "status": "recovered",
+          "episodes": {"recoveries": 1, "relapses": 0, "longestRecoverySeconds": 30, "openSince": null, "openSeconds": null}
         },
         {
           "revision": "R2",
@@ -1130,7 +1212,8 @@
           "failedAttempts": ["c"],
           "latestAt": 30,
           "latestAttempts": ["c"],
-          "status": "persistent"
+          "status": "persistent",
+          "episodes": {"recoveries": 0, "relapses": 0, "longestRecoverySeconds": null, "openSince": 30, "openSeconds": 30}
         }
       ]
     }
@@ -1141,6 +1224,7 @@
     "query": {"project": "shop", "drain": "logs", "start": 0, "end": 30, "graceSeconds": 5},
     "expected": {
       "deliveredCount": 2,
+      "backlog": {"peakOverdue": 1, "firstPeakAt": 25, "openAtCutoff": 1, "oldestOpenEvent": "B", "oldestOverdueSeconds": 15, "overdueEventSeconds": 15, "waiting": 0},
       "deadline": {"status": "missed", "lateCount": 0, "firstLateEvent": null, "maxExcessSeconds": null},
       "decision": "gaps",
       "originComplete": true,

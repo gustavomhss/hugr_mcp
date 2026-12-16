@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Which shared account requirements are due first? In current_due mode changes are unconfirmed. Two dated observations enable comparison. Deadlines belong to capabilities. Missing observations cannot prove resolution.";
+export const description = "Which distinct requirements enter the workload at each capability deadline? In current_due mode changes are unconfirmed. Two dated observations enable comparison. Deadlines belong to capabilities. Missing observations cannot prove resolution.";
 
 const id = z.string().min(1).max(20).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.number().int().min(0).max(4_102_444_799);
@@ -29,6 +29,15 @@ export const answer = z.strictObject({
   status: z.enum(["complete", "partial", "scope_mismatch", "same_time"]),
   baselineAt: time.nullable(), currentAt: time.nullable(),
   missingBaseline: z.array(id).max(6).optional(), missingCurrent: z.array(id).max(6).optional(),
+  workload: z.strictObject({
+    byDeadline: z.array(z.strictObject({
+      deadline: time, secondsFromCapture: z.int().min(-4102444799).max(4102444799),
+      capabilities: z.array(id).max(6), additionalRequirements: z.array(id).max(30),
+      cumulativeDistinct: z.int().min(1).max(30), reusedLinks: z.int().min(0).max(30),
+    })).max(6),
+    undatedOnly: z.array(id).max(30), undatedCapabilities: z.array(id).max(6),
+    incompleteCapabilities: z.array(id).max(12), completeCurrentLists: z.boolean(),
+  }).optional(),
   conflicts: z.array(id).max(12), requirements: z.array(group).max(60),
 });
 
@@ -54,6 +63,27 @@ function index(snapshot: Capture, conflicts: Set<string>) {
   return (key: string) => snapshot.coverage === "unavailable" || inconsistent.has(key) ? undefined : rows.get(key);
 }
 
+// Schedule only current links. A shared requirement enters the workload once,
+// even if several capabilities first list it in the same deadline group.
+function workload(now: Capture, keys: string[], current: ReturnType<typeof index>) {
+  const rows = keys.map(current).filter((r): r is Row => !!r?.requirements.length);
+  const deadlines = [...new Set(rows.flatMap(r => r.deadline === null ? [] : [r.deadline]))].sort((a, b) => a - b);
+  const seen = new Set<string>();
+  const byDeadline = deadlines.map(deadline => {
+    const due = rows.filter(r => r.deadline === deadline);
+    const links = due.flatMap(r => r.requirements);
+    const additionalRequirements = [...new Set(links)].filter(id => !seen.has(id)).sort();
+    for (const id of additionalRequirements) seen.add(id);
+    return { deadline, secondsFromCapture: deadline - now.at, capabilities: due.map(r => r.capability),
+      additionalRequirements, cumulativeDistinct: seen.size, reusedLinks: links.length - additionalRequirements.length };
+  });
+  const undated = rows.filter(r => r.deadline === null);
+  const incompleteCapabilities = keys.filter(k => current(k)?.coverage !== "complete");
+  return { byDeadline, undatedCapabilities: undated.map(r => r.capability),
+    undatedOnly: [...new Set(undated.flatMap(r => r.requirements))].filter(id => !seen.has(id)).sort(),
+    incompleteCapabilities, completeCurrentLists: now.coverage === "complete" && !incompleteCapabilities.length };
+}
+
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
   const { account } = input.parse(query);
   const ordered = source.parse(data).captures.sort((a, b) => a.at - b.at);
@@ -71,8 +101,8 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     c.rows.some(r => r.coverage !== "complete" || (r.requirements.length && r.deadline === null)));
   const groups = new Map<string, Group>();
   const missingBaseline: string[] = [], missingCurrent: string[] = [];
-  const keys = ordered.flatMap(c => c.rows.map(r => r.capability));
-  for (const key of [...new Set(keys)].sort()) {
+  const keys = [...new Set(ordered.flatMap(c => c.rows.map(r => r.capability)))].sort();
+  for (const key of keys) {
     const a = baseline?.(key), b = current(key);
     if ((before && !a) || !b) partial = true;
     if (before && !before.rows.some(r => r.capability === key)) missingBaseline.push(key);
@@ -94,7 +124,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   return answer.parse({
     ...mode, status: partial ? "partial" : "complete", baselineAt: before?.at ?? null, currentAt: now.at,
     ...(missingBaseline.length || missingCurrent.length ? { missingBaseline, missingCurrent } : {}),
-    conflicts: [...conflicts].sort(),
+    conflicts: [...conflicts].sort(), workload: workload(now, keys, current),
     requirements: [...groups.values()].sort((a, b) =>
       (a.earliestObservedDeadline ?? Infinity) - (b.earliestObservedDeadline ?? Infinity) ||
       (a.requirement < b.requirement ? -1 : 1)),

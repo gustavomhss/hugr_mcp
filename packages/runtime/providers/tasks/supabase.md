@@ -40,6 +40,8 @@ To compare extracted content, pass `--extracted-sha256 "$DIGEST"` in both jobs o
 
 Only two complete manifests with equal known inputs, different raw hashes and equal canonical hashes can yield `packaging_only`. The raw difference remains visible. Partial coverage or missing canonical hashes leave the origin undetermined. Conflicting file and digest evidence prevents the packaging conclusion.
 
+For complete, consistently reported file lists with known hashes, `payloads` compares file contents while ignoring alias order. After removing unchanged pairs, each digest group lists zero-based indexes in `files` from each run. For example, two identical files replaced by one under a new alias lose one copy. Equal multiplicities with changed aliases yield `alias_redistribution`. This does not establish which file moved or whether the archive is reproducible.
+
 Enable [private history](../history.md) in the selection and use this source to supply only the latest manifest.
 
 ```json
@@ -69,6 +71,8 @@ For a project-wide rule, replace `policy` with the following object.
 The host still supplies the policy, revision and approved overrides. The single functions read supplies the remaining IDs. Each receives the default requirement and a stable alias formed from `F_` and the first 16 lowercase hex digits of SHA-256 of its ID. Missing overrides stay visible as missing functions. Only named IDs can be checked for absence. Use an empty overrides array if none apply. More than 48 combined entries or an alias collision fails the comparison.
 
 For either policy form, add `"nextReviewAt":1700172800` beside `policy` in host options. Choose a Unix second after collection. `review.newDeviations` lists only currently divergent exceptions expiring on or before that instant assuming unchanged settings and policy. Current counts stay independent.
+
+`exceptionCalendar.schedule` groups all current exceptions by expiry and projects cumulative known deviations separately from unresolved rules. With a review date, `addedDeviationSeconds` sums each new deviation's elapsed seconds through review. Two exceptions expiring 10 seconds before review add 20. One expiring exactly at review counts immediately and adds zero seconds. This is administrative accounting under unchanged settings.
 
 ### IPv4 changes from a reviewed change set
 

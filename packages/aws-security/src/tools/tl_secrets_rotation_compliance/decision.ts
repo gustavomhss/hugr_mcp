@@ -26,6 +26,10 @@ export const source = z.strictObject({
   "Cycle coverage inconsistent with batch");
 const result = z.strictObject({
   ...link, history: coverage.optional(), dueAt: time.nullable(), firstCompletionAt: time.nullable(),
+  deadlineOffsetSeconds: z.int().min(-4_102_444_799).max(4_102_444_799).optional()
+    .describe("First completion minus deadline, or cutoff minus deadline for an outstanding cycle"),
+  laterCompletedCycle: alias.optional()
+    .describe("Earliest later deadline for this item with a confirmed completion while this cycle remains overdue"),
   state: z.enum(["on_time", "late", "overdue_missing", "open", "insufficient", "conflict"]),
 });
 export const answer = z.strictObject({
@@ -54,7 +58,9 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     const cycleHistory = versions[0]!.history;
     const row = { item, cycle, dueAt, firstCompletionAt: null,
       ...(cycleHistory ? { history: cycleHistory } : {}) };
-    if (versions.some(c => c.startsAt !== startsAt || c.dueAt !== dueAt || c.history !== cycleHistory))
+    if (versions.some(c => c.history !== cycleHistory))
+      return { item, cycle, dueAt: null, firstCompletionAt: null, state: "conflict" };
+    if (versions.some(c => c.startsAt !== startsAt || c.dueAt !== dueAt))
       return { ...row, dueAt: null, state: "conflict" };
     const matches = records.filter(r => key(r) === id);
     if (matches.some(r => conflicts.has(r.id) || r.completedAt < startsAt))
@@ -66,6 +72,17 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     const firstCompletionAt = Math.min(...matches.map(r => r.completedAt));
     return { ...row, firstCompletionAt, state: firstCompletionAt <= dueAt ? "on_time" : "late" };
   });
+  // Group only by item and use the deadline order, independent of cycle
+  // naming. A completion on a later schedule never clears an older cycle.
+  const completed = cycles.filter(c => c.firstCompletionAt !== null).sort((a, b) => a.dueAt! - b.dueAt!);
+  for (const c of cycles) {
+    if (c.dueAt === null || c.state === "conflict" || c.state === "insufficient") continue;
+    c.deadlineOffsetSeconds = (c.firstCompletionAt ?? asOf) - c.dueAt;
+    if (c.state === "overdue_missing") {
+      const later = completed.find(other => other.item === c.item && other.dueAt! > c.dueAt!);
+      if (later) c.laterCompletedCycle = later.cycle;
+    }
+  }
   return { account, calendar, history: history.coverage, cycles,
     unmatchedIds: [...unmatched].sort(), conflictingIds: [...conflicts].sort() };
 }

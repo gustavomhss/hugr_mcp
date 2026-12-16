@@ -27,3 +27,19 @@ it("includes the age boundary and withholds judgments for incomplete histories",
   expect(() => analyze({ ...q, maxAgeSeconds: 0 }, d)).toThrow();
   expect(() => analyze(q, { ...d, through: 1 })).toThrow();
 });
+it("separates replacement failures from net growth and excludes unmatched versions", () => {
+  const d = fixture();
+  d.devices.push("C", "D", "E");
+  d.evaluations.rows.push(row("B", 50000, false), row("B", 108000, true),
+    row("C", 50000, false, "v2"), row("C", 108000, false, "v2"),
+    row("D", 50000, true), row("D", 108000, false, "v2"),
+    row("E", 50000, true, "v2"), row("E", 108000, false, "v2"));
+  d.rosterCoverage = "partial";
+  const result = answer.parse(analyze(q, d));
+  expect(result.pairedChange).toEqual({ unpaired: 1, versions: [
+    { version: "v", paired: 2, regressions: 1, recoveries: 1, failuresBefore: 1, failuresAfter: 1, change: 0 },
+    { version: "v2", paired: 2, regressions: 1, recoveries: 0, failuresBefore: 1, failuresAfter: 2, change: 1 },
+  ] });
+  d.evaluations.coverage = "partial";
+  expect(analyze(q, d).pairedChange).toEqual({ unpaired: 5, versions: [] });
+});

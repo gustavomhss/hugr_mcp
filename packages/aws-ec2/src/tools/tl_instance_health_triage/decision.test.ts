@@ -31,6 +31,19 @@ describe("sampled instance check runs", () => {
     const conflict = analyze(query, { ...data, readings: [...data.readings, { ...fourth, system: "failed" }] });
     expect(conflict).toMatchObject({ status: "conflict", lines: [{ latest: "conflict", recoveries: [] }] });
   });
+  it("bounds simultaneous failures by instance and excludes stopped and departed members", () => {
+    const grouped = source.parse({ ...data, instances: ["node1", "node2", "node3"], checks: ["system", "guest"],
+      intervals: [{ instance: "node1", start: 100, end: 140 }, { instance: "node2", start: 110, end: 140 },
+        { instance: "node3", start: 100, end: 120 }], selectedAt: 140,
+      readings: [first, { ...first, at: 110, state: "stopped" }, { ...third, guest: "failed" }, fourth,
+        { ...third, instance: "node2" }, { ...first, instance: "node3" }] });
+    expect(analyze(query, grouped).fleetPeak).toEqual({ firstAt: 100, instances: ["node1", "node3"], possiblePeak: 2 });
+    expect(analyze(query, { ...grouped, coverage: "partial" }).fleetPeak?.possiblePeak).toBeNull();
+    expect(analyze(query, { ...grouped, readings: [first] }).fleetPeak)
+      .toEqual({ firstAt: 100, instances: ["node1"], possiblePeak: 3 });
+    expect(analyze(query, { ...data, readings: [] }).fleetPeak)
+      .toEqual({ firstAt: null, instances: [], possiblePeak: 1 });
+  });
   it("rejects misaligned samples, wrong selectors and out-of-range windows", () => {
     expect(source.safeParse({ ...data, readings: [{ ...first, at: 101 }] }).success).toBe(false);
     expect(analyze({ ...query, end: 141 }, data).status).toBe("invalid_window");

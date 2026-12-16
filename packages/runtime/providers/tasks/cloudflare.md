@@ -29,6 +29,11 @@ Each selection needs only the relevant read permissions. The four tasks accept a
   whose entire list is absent, even with multiple IDs. `registeredAlternatives` gives the distinct
   match count and one provider token per other referring application, chosen by lowest UUID.
   An omitted list cannot establish a sole reference. Authentication remains unknown.
+  `registrationImpact` holds application lists and other registrations fixed and changes only the
+  selected UUID's presence in the comparison. Count lists gaining their first registered match if
+  absent, or losing their last match if present. The minimum includes sole references and lists whose
+  other distinct IDs are all absent. The maximum adds applications with unavailable lists. An explicit
+  empty list contributes zero. This estimates configuration matches only.
 - **waf_incident_triage** directly checks [zone ownership](https://developers.cloudflare.com/api/zones/methods/get/)
   and reads the [approved ruleset version](https://developers.cloudflare.com/api/rulesets/versions/methods/get/)
   and [latest ruleset](https://developers.cloudflare.com/api/rulesets/methods/get/).
@@ -38,6 +43,12 @@ Each selection needs only the relevant read permissions. The four tasks accept a
   provide expressions, `expressionText` compares them exactly, including whitespace. An absent
   expression yields `pending`. Text is limited to 16,384 UTF-16 code units per rule and discarded
   after comparison. Text differences do not establish a change in traffic or behavior.
+  Read `order` for additions, removals and relative ordering among retained IDs. Each reversed pair
+  counts once in `inversions` and once for each participant's `crossedPeers` (null for additions
+  and removals). An insertion at the front shifts all positions with zero reversals. Reversing three
+  rules leaves the middle position unchanged but crosses two peers there. `minimumMoves` subtracts
+  the longest retained sequence that kept its relative order from the retained count. It counts
+  single-item relocations beyond insertions and removals, independent of any actual edit history.
 - **dlp_violation_triage** reads the [DLP profile](https://developers.cloudflare.com/api/zero-trust/dlp/profiles/methods/get/)
   with Zero Trust Read. Bind the profile UUID and approval version. Import `approved` (up to 24 required
   enabled entries and 24 rule IDs) and `references` (up to 64 independently verified Gateway references).
@@ -58,6 +69,12 @@ Each selection needs only the relevant read permissions. The four tasks accept a
   match after ambiguity yields `ambiguity_resolved`, or `reference_recovered` after a confirmed
   absence of candidates. Unknown endpoints preclude a unique match. A literal reference says
   nothing about traffic or reachability.
+  For retained routes, `reconciliation` checks whether the next hop changed and which substitution
+  reproduces the new set of tunnel and side pairs. It tests the current route with the old inventory
+  and the old route with the current inventory. An unchanged next hop with an extra matching tunnel
+  yields `inventory_only`. Other results are `route_only`, `either`, `both_required` or `no_change`
+  in the candidate set. Non-exhaustive matches stay `pending`. One-sided routes have null
+  reconciliation. These comparisons do not identify the order of edits.
 
 ## Local evidence only
 

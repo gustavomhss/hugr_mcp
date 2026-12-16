@@ -37,10 +37,17 @@ const axis = z.strictObject({
   changes: z.array(change).max(24),
   completePolicy: alias.optional(),
 });
+const verdict = z.enum(["different", "same", "incomplete", "conflict"]);
+const review = z.strictObject({
+  id: alias, permissions: verdict, trust: verdict,
+});
 export const answer = z.strictObject({
   currentRevision: alias.nullable(),
   comparison: z.enum(["matched", "role_mismatch", "revision_missing", "revision_conflict", "invalid_chronology"]),
   permissions: axis, trust: axis,
+  approval: z.strictObject({
+    current: review, intervening: z.array(review).max(2),
+  }).optional().describe("Comparison to the approval for each supplied revision strictly between the endpoints and the current record"),
 });
 type Clause = z.infer<typeof clause>;
 type Collection = z.infer<typeof collection>;
@@ -90,6 +97,12 @@ function compare(before: Collection, after: Collection): Axis {
     ...(completePolicy ? { completePolicy } : {}) };
 }
 
+function disposition(axis: Axis): z.infer<typeof verdict> {
+  if (axis.changes.length) return "different";
+  if (axis.state === "unchanged") return "same";
+  return axis.state === "conflict" ? "conflict" : "incomplete";
+}
+
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): Result {
   const { roleAlias, approvedRevision } = input.parse(query);
   const host = source.parse(data);
@@ -104,8 +117,19 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const a = baseline[0], b = current[0];
   if (!a || !b) return unresolved("revision_missing");
   if (a.at > b.at) return unresolved("invalid_chronology");
+  const permissions = compare(a.permissions, b.permissions), trust = compare(a.trust, b.trust);
+  const intervening = host.revisions.filter(r => a.at < r.at && r.at < b.at)
+    .sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
   return {
-    comparison: "matched", currentRevision: b.id,
-    permissions: compare(a.permissions, b.permissions), trust: compare(a.trust, b.trust),
+    comparison: "matched", currentRevision: b.id, permissions, trust,
+    approval: {
+      current: { id: b.id, permissions: disposition(permissions), trust: disposition(trust) },
+      intervening: [...new Set(intervening.map(r => r.id))].map(id => {
+        const versions = host.revisions.filter(r => r.id === id);
+        if (versions.length !== 1) return { id, permissions: "conflict", trust: "conflict" };
+        return { id, permissions: disposition(compare(a.permissions, versions[0]!.permissions)),
+          trust: disposition(compare(a.trust, versions[0]!.trust)) };
+      }),
+    },
   };
 }
