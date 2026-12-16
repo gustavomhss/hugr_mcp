@@ -11,8 +11,8 @@ export const journals = [
   {
     title:'Grower imagery requests',
     tags:['crop','imagery','growers','strips','completion'],
-    meaning:'Grower requests for crop imagery by cooperative and local number. Published revisions restate outstanding strips, deadline minute and point terms on the planning clock.',
-    near:'Grower requests for crop imagery by cooperative and local number. Published revisions restate original ordered strips, deadline minute and point terms on the planning clock.',
+    meaning:'Crop imagery requests by cooperative and local number. Published revisions restate outstanding strips, deadline minute and point terms on the planning clock.',
+    near:'Crop imagery requests by cooperative and local number. Published revisions restate original ordered strips, deadline minute and point terms on the planning clock.',
     fields:{event:'id',org:'id',ref:'id',rev:[1,999],pub:'int',zone:'id',due:'int',qty:[0,50],rate:[1,500],extra:[0,500]},
     descriptions:{event:publication,org:member,ref:'Local request code within this cooperative',rev:revision,pub:released,zone:region,due:'Latest acceptable acquisition minute',qty:'Strips outstanding following this revision',rate:'Points per strip before cloud adjustment',extra:'Completion bonus in points'},
     keys:[['event'],['org','ref','rev']],
