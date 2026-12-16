@@ -462,11 +462,53 @@ function phaseRanges(milestones,now) {
   const dominant=review.possibleLongest.length===1 && first.length===1 ? first[0] : null;
   return {ranges,validTimelines:timelines.length,dominant,...review};
 }
+// Only the host selects issue IDs. No issue title, note text or user is retained.
+async function issueMetadata(scope,issueId,io) {
+  const {body}=await io.get(issuePath(scope)+issueId+"/",{collapse:["tags","stats","release"]});
+  check(body?.id===issueId && body.project?.id===scope.projectId);
+  return body;
+}
+const interval={organization,projectId:id,start:time,end:time};
+const boundedWindow=o=>o.start<o.end && o.end-o.start<=14*86400;
+const logTimeline=obj({incident:alias,
+  incidentLogs:obj({...interval,projectSlug:organization,environment:alias}).refine(boundedWindow)});
+async function loggedMilestones({incident,incidentLogs:scope},io) {
+  // Keep the default local task runner independent of the TypeScript analyzers.
+  const {logs}=await import("../sentry.mjs");
+  const fields={record:"incident.record",source:"incident.source",milestone:"incident.milestone",seconds:"incident.seconds"};
+  const rows=await logs({...scope,marker:"incident.alias",value:incident,fields},io,32);
+  const transitions=rows.map(({record,source,milestone,seconds,at})=>{
+    check(/^(0|[1-9][0-9]{0,9})$/.test(seconds) && Number(seconds)>=scope.start && Number(seconds)<=at);
+    return {incident,record:ref("t",record),source:ref("s",source),milestone,at:Number(seconds)};
+  });
+  return timeline.parse({incident,transitions}).transitions;
+}
+// A note must itself mark the milestone according to the incident owner.
+// Assignment and issue resolution are not incident milestones.
+const noteTimeline=obj({incident:alias,issueNotes:obj({...interval,issueId:id,
+  markers:keyed(obj({activityId:id,milestone:z.enum(steps)}),"activityId").min(1),
+}).refine(boundedWindow),transitions:keyed(transition,"record").optional()})
+  .refine(o=>o.issueNotes.markers.length+(o.transitions?.length ?? 0)<=32);
+async function noteMilestones({incident,issueNotes:scope,transitions=[]},io) {
+  check(scope.end<=io.now);
+  await issueMetadata(scope,scope.issueId,io);
+  const {body}=await io.get(issuePath(scope)+scope.issueId+"/activities/",{});
+  check(Array.isArray(body?.activity) && body.activity.length<=100);
+  const records=scope.markers.map(({activityId,milestone})=>{
+    const notes=body.activity.filter(a=>a?.id===activityId);
+    check(notes.length===1 && notes[0].type==="note");
+    const us=micros(notes[0].dateCreated);
+    check(us!==null && us>=scope.start*1e6 && us<scope.end*1e6);
+    return {incident,record:ref("a",activityId),source:"sentry-note",milestone,at:Math.floor(us/1e6)};
+  });
+  return timeline.parse({incident,transitions:[...records,...transitions]}).transitions;
+}
 const postmortem={
   name:"sentry_incident_phase_review",kind:"local",
+  kinds:["local","hybrid","direct"],kindFor:o=>o.incidentLogs ? "direct" : o.issueNotes ? "hybrid" : "local",
   description:"Which recorded incident phase took longest, and which milestones need confirmation across sources?",
   evidenceFields:["transitions","summaries"],
-  config:z.union([timeline,wideTimeline]),
+  config:z.union([timeline,wideTimeline,logTimeline,noteTimeline]),
   answer:obj({incident:alias,excludedRecords:list(alias),totalSeconds:n.nullable(),
     milestones:list(obj({milestone:z.enum(steps),at:time.nullable(),state:z.enum(["missing","conflict","future","known"]),
       records:list(transition)}),4),outOfOrder:z.boolean(),
@@ -475,7 +517,10 @@ const postmortem={
     validTimelines:n,dominant:z.enum(phases).nullable(),
     ranges:list(obj({phase:z.enum(phases),minSeconds:n.nullable(),maxSeconds:n.nullable()}),3),
     durations:list(obj({phase:z.enum(phases),seconds:n.nullable()}),3),longest:list(z.enum(phases),3)}),
-  async collect({incident,transitions},io) {
+  async collect(o,io) {
+    const {incident}=o;
+    const transitions=o.incidentLogs ? await loggedMilestones(o,io) :
+      o.issueNotes ? await noteMilestones(o,io) : o.transitions;
     const milestones=steps.map(milestone=>{
       const records=transitions.filter(t=>t.incident===incident && t.milestone===milestone);
       const times=[...new Set(records.map(r=>r.at))];
@@ -552,16 +597,45 @@ function scopeBounds(matched,batches) {
   return {pending,pendingCritical,conflictsWithMatched,
     jointlyAttainable:assignments.some(a=>a.pending===pending.maximum && a.critical===pendingCritical.maximum)};
 }
+// The export must identify repositories in Sentry's organization repository
+// namespace. Only the selected name is queried, never a name from the export.
+const repositoryReport=obj({
+  repositoryScope:obj({organizationId:id,name:z.string().max(200)
+    .regex(/^[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+$/)}),
+  sourceBatches:keyed(obj({batch:alias,organizationId:id,repositoryId:id.nullable(),capturedAt:time,
+    findings:keyed(finding,"finding",16)}),"batch",8).min(1),
+}).refine(o=>o.sourceBatches.every(b=>b.organizationId===o.repositoryScope.organizationId));
+async function identifyRepository({repositoryScope:{organizationId,name},sourceBatches},io) {
+  check(sourceBatches.every(b=>b.capturedAt<=io.now));
+  const {rows,more}=await pages(io,"/api/0/organizations/"+organizationId+"/repos/",
+    {query:name,status:"active",per_page:"100"},4);
+  check(!more && rows.every(r=>id.safeParse(r?.id).success && typeof r.name==="string" && r.name.trim() &&
+    (r.status===undefined || r.status==="active") && (r.organizationId===undefined || r.organizationId===organizationId)));
+  check(unique(rows.map(r=>r.id)));
+  const exact=rows.filter(r=>r.name===name);
+  check(exact.length===1);
+  const created=micros(exact[0].dateCreated);
+  check(created!==null && sourceBatches.every(b=>created<=b.capturedAt*1e6));
+  const key=raw=>ref("r",raw);
+  const ids=new Set([exact[0].id,...sourceBatches.map(b=>b.repositoryId).filter(Boolean)]);
+  check(unique([...ids].map(key)));
+  return preventBatches.parse({repository:key(exact[0].id),
+    batches:sourceBatches.map(({batch,repositoryId,findings})=>({
+      batch,repository:repositoryId===null ? null : key(repositoryId),findings,
+    }))});
+}
 const prevent={
   name:"sentry_prevent_batch_scope",kind:"local",
+  kinds:["local","hybrid"],kindFor:o=>o.repositoryScope ? "hybrid" : "local",
   description:"Which pending labels belong to the selected repository in authorized offline reports? No exposure assessment.",
-  evidenceFields:["batches","labels"],
-  config:z.union([preventBatches,flatFindings]),
+  evidenceFields:["batches","labels","sourceBatches"],
+  config:z.union([preventBatches,flatFindings,repositoryReport]),
   answer:obj({repository:alias,inScope:summary.extend({critical:list(findingGroup,8),needsSeverity:list(findingGroup,8)}).nullable(),review:list(alias,8),
     scopeBounds:obj({pending:scopeRange,pendingCritical:scopeRange,conflictsWithMatched:list(alias,8),
       jointlyAttainable:z.boolean()}).optional(),
     batches:list(obj({batch:alias,repository:alias.nullable(),scope:z.enum(["matched","external","unknown"]),summary}),8)}),
-  async collect(o) {
+  async collect(o,io) {
+    if (o.repositoryScope) o=await identifyRepository(o,io);
     const matched=o.batches.filter(b=>b.repository===o.repository);
     const batches=o.batches.map(b=>({batch:b.batch,repository:b.repository,summary:summarize(b.findings),
       scope:b.repository===null ? "unknown" : b.repository===o.repository ? "matched" : "external"}));
@@ -610,11 +684,42 @@ function fixtureReview(checks) {
   const minimumChecks=indexChecks.length+linkChecks.length;
   return {linkChecks:linkChecks.sort(),indexChecks,minimumChecks,maximumChecks:minimumChecks+linkChecks.length};
 }
+// The host owns the issue allowlist for a dedicated synthetic project.
+// Links in the CI fixture can only narrow the allowlist, never extend it.
+function referencedIssue(fixture,issueAlias) {
+  return fixture.associations.records.some(r=>r.issueAlias===issueAlias && fixture.references.errorAliases.includes(r.errorAlias));
+}
+const syntheticRun=obj({...synthetic,scopeAlias:alias,toyReferences:toyPair.shape.toyReferences,
+  syntheticIndex:obj({...interval,example:alias,
+    issues:keyed(obj({issueId:id,issueAlias:alias}),"issueId").min(1),
+  }).refine(boundedWindow),
+}).refine(({scopeAlias,toyReferences:a,syntheticIndex:b})=>scopeAlias===a.scopeAlias && a.capturedAt===b.end &&
+  unique(b.issues.map(i=>i.issueAlias)) && b.issues.some(i=>referencedIssue(a,i.issueAlias)));
+async function syntheticIssues({example,toyReferences,syntheticIndex:scope},io) {
+  check(scope.end<=io.now);
+  const records=[];
+  for (const {issueAlias,issueId} of scope.issues) {
+    if (!referencedIssue(toyReferences,issueAlias)) continue;
+    try {
+      const row=await issueMetadata(scope,issueId,io);
+      const first=micros(row.firstSeen),last=micros(row.lastSeen);
+      check(row.issueCategory==="error" && first!==null && last!==null &&
+        first>=scope.start*1e6 && first<=last && last<scope.end*1e6);
+      check(["unresolved","resolved","ignored","archived"].includes(row.status));
+      records.push({issueAlias,presence:"present",status:["resolved","unresolved"].includes(row.status) ? row.status : "other"});
+    } catch (error) {
+      if (!(error instanceof CollectionFailure && error.code==="not_found")) throw error;
+      records.push({issueAlias,presence:"unknown",status:"unknown"});
+    }
+  }
+  return projectToyPair({example,toyReferences,toyIndex:{replayAlias:scope.example,issues:{records}}});
+}
 const replay={
   name:"sentry_synthetic_replay_check",kind:"local",
+  kinds:["local","hybrid"],kindFor:o=>o.syntheticIndex ? "hybrid" : "local",
   description:"Synthetic integration check for error links and issue records from one example. Fictitious data only.",
   evidenceFields:[...sources,"toyReferences","toyIndex"],
-  config:z.union([toyPair,obj({...synthetic,
+  config:z.union([toyPair,syntheticRun,obj({...synthetic,
     errors:fixture(list(alias).refine(unique)),links:fixture(keyed(link,"error")),
     index:fixture(list(alias).refine(unique))})]),
   answer:obj({example:alias,origins:obj({errors:alias.nullable(),links:alias.nullable(),index:alias.nullable()}),
@@ -625,7 +730,8 @@ const replay={
       status:toyIssue.shape.status.nullable(),result:z.enum(["source_gap","missing_link","unknown_issue","missing_issue",
         "confirmed_unlinked","unknown_link","unknown_presence","confirmed_absent","confirmed"])}))}),
   async collect(o,io) {
-    if (o.toyReferences) {
+    if (o.syntheticIndex) o=await syntheticIssues(o,io);
+    else if (o.toyReferences) {
       check(o.toyReferences.capturedAt<=io.now);
       o=projectToyPair(o);
     } else {

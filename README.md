@@ -102,7 +102,7 @@ For [cross-provider investigations](docs/investigations.md), review your case wi
 
 ## Project status
 
-- [82 diagnostics have an API mode and 26 use local inputs only](packages/runtime/providers/contracts/README.md). Some API modes also need independent evidence such as an approved plan or export. Provider tests use simulated responses reviewed against official references. Live account compatibility remains unverified.
+- All 108 diagnostics have a provider-backed option. Of the [26 additional collection options](docs/automatic-collection.md), nine can run directly and 17 require independent evidence. Some API modes also need independent evidence such as an approved plan or export. Provider tests use simulated responses reviewed against official references. Live account compatibility remains unverified.
 - **[v0.1.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v0.1.0)** remains available for the 108 qualified offline snapshots. You supply observations. The [operational and offline tools](docs/experimental-distribution.md) share inventory IDs but have different names and contracts. Keep offline integrations pinned to the v0.1.0 archive or its extracted launcher. Both versions use the same executable name. Avoid a global replacement.
 
 HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR account, a hosted gateway or mandatory telemetry. Diagnostics never execute remediation. Review the reported coverage and the [security policy](SECURITY.md) before using sensitive data.

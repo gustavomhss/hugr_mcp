@@ -2,7 +2,7 @@
 
 Use [these synthetic selections](./supabase.examples.mjs) as host options. Each MCP call takes `{}`. Keep `ref` fixed to an authorized 20-letter project reference. Use Unix seconds, non-sensitive aliases and explicit coverage. Array positions in results start at zero. Only the named evidence fields below can come from an independent evidence file. Check the source aliases, coverage and export times before use.
 
-Hybrid reads require `SUPABASE_ACCESS_TOKEN` with the indicated permission. Each performs one project-scoped GET using the [Management API](https://api.supabase.com/api/v1-json). Unexpected continuation, denied access, malformed required responses and inconsistent scope abort collection. No writes, connection attempts to reviewed addresses or automated remediation occur. Synthetic tests have no live credentials.
+Hybrid reads require `SUPABASE_ACCESS_TOKEN` with the indicated permission. Each performs one project-scoped read using the [Management API](https://api.supabase.com/api/v1-json). Unexpected continuation, denied access, malformed required responses and inconsistent scope abort collection. No writes, connection attempts to reviewed addresses or automated remediation occur. Synthetic tests have no live credentials.
 
 ## API reads with independent evidence
 
@@ -10,11 +10,78 @@ Hybrid reads require `SUPABASE_ACCESS_TOKEN` with the indicated permission. Each
 - **supabase/network_threat_view** reads [network restrictions](https://supabase.com/docs/reference/api/v1-get-network-restrictions) with `projects:read`. The beta endpoint must report an allowed, applied configuration and an IPv4 list. Supply `inventory` with up to 64 reviewed labels and IPv4 addresses, and `proposal` as a manifest or `"pending"` for the provider's pending list. To compare two exports locally, add `baseline` with the same manifest structure as the proposal. Each list accepts up to 256 CIDRs. A miss in a partial list remains unknown. The output gives literal set membership only, including for empty lists. IPv6 and connectivity are outside scope.
 - **supabase/replica_scale_readiness** reads [pool limits](https://supabase.com/docs/reference/api/v1-get-pooler-config) with `database:read`. Set the requested additional application replicas, maximum reading age and up to 24 pools. Supply `readings` at one instant keyed by identifier, mode and side. As in [pool diagnostics](../supabase.md), use the client maximum for client usage or default pool size for a single default-sized server pool. Ensure the limit still applies and the per-replica cost is the peak incremental usage for that same scope. The minimum whole-replica budget across selected pools binds the plan. A stale reading or missing cost withholds the maximum. A known excess still rules out the request. No throughput prediction.
 
-## Local records only
+## Local defaults with optional API reads
 
 - **supabase/edge_deploy_readiness** uses `first` and `second` from distinct CI runs of one function. Include the full Git revision, hashes of resolved dependencies and build parameters, package bytes and SHA-256, and up to 64 file aliases with hashes per run. Use null for unknown hashes. Hash the same artifact contents in each job. Missing or differing inputs suspend repeatability. File differences remain visible even with equal package sizes. Identical files alone cannot certify the archive.
 - **supabase/session_compromise_assessment** uses `profile` and `logins` from one authorized account. Export only opaque aliases and times for up to 32 identities and 128 events. Never supply subjects, tokens, emails or message bodies. Each event needs exact owner and identity references to link. Provider equality and equal timestamps never establish ownership. The comparison uses the half-open window from start through end exclusive. Delta equals identity time minus profile time. Source row indexes identify links at either timestamp, other linked events and ambiguous events. This cannot establish compromise.
 - **supabase/storage_compliance_snapshot** uses `expected` and `observed` for the same bucket, instant and ordered key space. Use stable numeric boundaries shared by both exports, independent of returned row order. Each manifest takes up to 32 half-open intervals in bytes with at most 100 trillion bytes per interval. A complete export must cover all intended ranges, including empty ones. The host attests that coverage. Overlap, partial coverage, empty comparisons, unmatched boundaries or missing bytes suspend totals. Separate shortages and excesses prevent offsetting discrepancies from disappearing.
+
+### Compare the latest deployed Edge package
+
+With `edge_functions:read`, set `source` to `deployed_ezbr`. The [function metadata GET](https://supabase.com/docs/reference/api/v1-get-a-function) supplies the latest active deployment's `ezbr_sha256`. The returned ID, slug and version must match the selected CI run. Require 64 lowercase hex digits. If CI also provides a second package hash, it must agree. No function code is downloaded.
+
+```json
+{
+  "ref":"abcdefghijklmnopqrst","fn":"worker","source":"deployed_ezbr",
+  "functionId":"f1","slug":"worker-prod",
+  "first":{
+    "ref":"abcdefghijklmnopqrst","fn":"worker","run":"ci7","coverage":"partial",
+    "bytes":1200,"artifactSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "files":[],"revision":null,"dependenciesSha256":null,"parametersSha256":null
+  },
+  "second":{
+    "ref":"abcdefghijklmnopqrst","fn":"worker","run":"ci8","version":8,"coverage":"partial",
+    "bytes":1200,"files":[],"revision":null,"dependenciesSha256":null,"parametersSha256":null
+  }
+}
+```
+
+Only use this mode when both CI records describe the **same EZBR packaging format** as the deployment. CI must establish the association between run and version, byte count, file list and inputs. A source ZIP digest cannot substitute for an EZBR digest. This example leaves repeatability inconclusive because inputs are unknown. To compare successive deployments with [history](../history.md), replace `first` with `"rolling":true`. Each subsequent capture for the same function ID and slug requires a distinct run and a strictly higher version. Local history remains separate.
+
+### Administrative metadata through the read-only database endpoint
+
+The next two options require `database:read` and access to the indicated administrative metadata. Use only a project where this permission is authorized. Each calls [the beta Management API read-only endpoint](https://supabase.com/docs/reference/api/v1-read-only-query) once by POST. [Two fixed SELECT statements](./supabase-queries.mjs) accept only a single bound scope parameter each. No selection can provide SQL. Only one result row containing the projected JSON object is accepted. The [OpenAPI specification](https://api.supabase.com/api/v1-json) leaves the 201 response shape unspecified. Tests use a simulated row array. Live behavior remains unverified.
+
+The reads require an unfiltered view of the selected object's or account's related rows. Active row filtering on the child table, missing parent records, overflow, invalid scope or database time more than 15 seconds from collection start abort the comparison. Keep the host clock synchronized.
+
+#### Storage metadata
+
+```json
+{
+  "source":"storage_metadata","ref":"abcdefghijklmnopqrst",
+  "bucket":"docs","bucketId":"app-documents","boundaries":[0,100,4503599627370496],
+  "expected":{
+    "ref":"abcdefghijklmnopqrst","bucket":"docs","bucketId":"app-documents",
+    "validFrom":1699999940,"validUntil":1700000060,"unit":"bytes",
+    "ordering":"object_id_sha256_52","coverage":"complete",
+    "objects":[{"index":4,"bytes":40},{"index":150,"bytes":100}]
+  }
+}
+```
+
+Use `bucketId` to select the [bucket and its metadata rows](https://supabase.com/docs/guides/storage/schema/design). `bucket` is the report alias. Provide an independent expected inventory valid throughout the declared half-open interval. Replace the sample times with the actual validity bounds. Both collection start and database statement time must fall inside. The report uses statement time.
+
+For each `storage.objects.id`, hash its lowercase UUID string in UTF-8 with SHA-256 and interpret the first 13 hex digits as an unsigned integer. Use this same stable index for the expected inventory. Observed or expected duplicate indices fail. Truncated hashes can collide between inventories. Boundaries must span zero through 2⁵². The projection includes up to 4,096 rows, including noncurrent versions where present, using [metadata sizes](https://supabase.com/docs/guides/platform/manage-your-usage/storage-size). Missing sizes suspend totals. The read cannot verify the underlying file contents or actual physical storage.
+
+#### Login timestamps
+
+```json
+{
+  "source":"login_metadata","ref":"abcdefghijklmnopqrst",
+  "accountId":"00000000-0000-4000-8000-000000000001",
+  "start":1699999940,"end":1700000000,
+  "logins":{
+    "ref":"abcdefghijklmnopqrst","owner":"11e594f481958c10e3015d0bf0447a22",
+    "start":1699999940,"end":1700000000,"coverage":"partial",
+    "events":[{"owner":"11e594f481958c10e3015d0bf0447a22",
+      "identity":"e79acd97ac88086665d85a762f43d533","at":1699999985}]
+  }
+}
+```
+
+Keep the selected authorized account UUID in private host options only. The query projects [user](https://supabase.com/docs/guides/auth/users) and [identity](https://supabase.com/docs/guides/auth/identities) login times and hashed IDs. It selects no sessions, contact details or provider subjects. For the independent login export, use the first 32 lowercase hex digits of SHA-256 of each lowercase UUID string in UTF-8. Use `auth.users.id` for the owner and `auth.identities.id` for the identity. Unknown event references stay null. Rows in the answer follow ascending identity hash order.
+
+The export interval must contain the requested window and end by collection time. Replace the top-level `start` and `end` with `lastSeconds` for a sliding window and refresh the export accordingly. The API supplies current profile timestamps even when inspecting older events. These timestamps retain microsecond precision for comparisons. Fractional differences leave integer `deltaSeconds` or `maxLagSeconds` null. Specify each event inside the declared export interval with either `at` in whole seconds or `atUs` in integer Unix microseconds. Never round a time to create a link.
 
 ## Optional preparation from operating records
 

@@ -30,6 +30,50 @@ What is the smallest set of listed teams that covers the known backlog? `reviewC
 
 `unassignedItems` points into `backlog` for work without any listed team. Classify services in `needsClassification` separately. The calculation assumes any listed team can review a service and ignores workload and permissions. It assigns no work.
 
+## Rehearsals, handoffs and incident reviews via PagerDuty
+
+Use the regional connection and token above. Each example is a complete host `options` object. These reads follow the [PagerDuty REST v2 specification](https://github.com/PagerDuty/api-schema/blob/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json). All three modes use whole-second timestamps and reject nonzero fractions, pagination, mismatched records and oversized reports. Their [tests](./pagerduty-api.test.mjs) use synthetic responses. Keep using the local options below when the provider records cannot establish the required facts.
+
+### Reports from a dedicated rehearsal integration
+
+For `pd_rehearsal_regressions`, select a service and integration already recording one complete report per rehearsal. This hybrid mode reads `GET /services/{id}/change_events` with `services.read`, filtered by `integration_ids[]` and the UTC window ending at collection. The host approves the integration's meaning and the only step and parameter names that may appear in the answer.
+
+```json
+{"rehearsalStream":{"service":"SERVICE","integration":"INTEGRATION","workflow":"weekly","lookbackMinutes":60,"stepNames":["run","verify"],"parameterKeys":["seconds"]}}
+```
+
+The integration must use the event timestamp as the rehearsal time and provide exactly this structure in `custom_details`. This is an agreement with the producer. PagerDuty supplies a general-purpose object and does not validate the rehearsal criteria.
+
+```json
+{"workflow":"weekly","steps":[{"step":"run","criterion":"elapsed","version":"v1","parameters":[{"key":"seconds","value":60}],"result":"pass"}]}
+```
+
+Select 1–10,080 minutes containing two to eight unique reports with distinct times. A ninth slot detects overflow. Each event must match the sole service, integration and workflow. Each report needs 1–32 distinct steps with all typed parameters, up to five per step, and explicit `pass`, `fail` or `unknown` outcomes. The two latest reports determine regressions. Earlier reports supply the series. The collector cannot discover an unrecorded rehearsal, derive success from free text or run a workflow.
+
+### Incident assignment handoffs
+
+For `pd_shift_ack_deadlines`, designate up to 24 distinct incidents where a single assignment to the selected user constitutes the handoff request under your process. The same user's explicit incident acknowledgment must constitute the receipt. Use a separate non-personal transfer alias for each. The host supplies the shift, deadline and log coverage.
+
+```json
+{"shift":"west","start":1699996400,"end":1699999400,"deadlineMinutes":15,"coverage":"partial","cutoff":1700000000,"assignmentHandoffs":[{"incident":"INC1","assignee":"USER1","transfer":"first"}]}
+```
+
+Omit `cutoff` to use the collection time. This hybrid mode reads `GET /incidents/{id}/log_entries` once per selected incident with `incidents.read`. It requests full logs from shift start through cutoff and requires a terminal page with matching total and at most 100 rows. The assignment must precede shift end. A receipt can arrive after shift end. Multiple assignments, multiple or unrelated acknowledgments, tied or reversed times, escalation, delegation or other ambiguous transitions fail the read.
+
+Use `complete` only when all handoffs and receipts in scope are represented through the cutoff. Under `partial`, missing receipts remain unknown. This mode measures the documented handoff convention. A change of on-call schedule alone cannot establish a request or an acknowledgment.
+
+### Related incidents as new review nominations
+
+For `pd_incident_pair_review_queue`, authorize a focal incident and the related incident IDs visible to its account. The direct mode reads `GET /incidents/{id}/related_incidents` with `incidents.read`. PagerDuty limits this feature to eligible plans and returns up to 20 recent related incidents.
+
+```json
+{"relatedIncident":"A"}
+```
+
+Each explicit `machine_learning_inferred` or `service_dependency` relationship nominates the pair under that group at collection time. The API omits the relationship creation time. Without prior observations, the age starts at zero. Feedback totals do not establish individual judgments. Coverage stays partial, even on an empty response, so this read alone can never close a review.
+
+To retain the first observed nomination, enable [encrypted history](../history.md) and add `"journal":{"account":"shop","stream":"support"}`. Missing pairs in later windows remain pending. An expired checkpoint starts a fresh observation history. Alternatively, supply a prior `queue` snapshot for hybrid review including independent judgments. Its nominations and decisions must involve the focal incident and fall within its cutoff. Choose either the journal or the prior queue. The combined limit remains 40 nominations and 60 decisions.
+
 ## Local records
 
 - `pd_shift_ack_deadlines` pairs up to 48 events in a shift `log` by transfer ID. Requests must fall within the shift, excluding its end. Acknowledgments may arrive later. A request exactly at its deadline remains pending. `openRequests` lists pending and overdue transfers only. Valid acknowledgments include `responseSeconds` from request to acknowledgment and `lateSeconds` beyond the deadline. Both are null for unpaired or reversed events. Age still runs to the cutoff. Partial coverage leaves unacknowledged requests unknown.

@@ -11,10 +11,13 @@ use `r` followed by the first 20 lowercase hex digits of SHA-256 of the exact UT
 These tokens can still be linked. Collectors reject malformed envelopes, scope mismatches and oversize results.
 The API paths below have synthetic tests only. A sequence of reads can span configuration changes.
 
+See [Cloudflare collection examples](../../../../docs/continuity.md#collect-cloudflare-records) for routing
+notice dispatches, aggregate HTTP monitor results, queue depth checkpoints and global Radar device shares.
+
 ## Account-scoped reads
 
 Set an account-restricted `CLOUDFLARE_API_TOKEN` on the host and an empty connection object.
-Each selection needs only the relevant read permissions. The four tasks accept a 32-character account ID.
+Each selection needs only the relevant read permissions. Use a 32-character account ID.
 
 - **identity_incident_triage** directly reads [Access applications](https://developers.cloudflare.com/api/zero-trust/access/applications/methods/list/)
   and [identity providers](https://developers.cloudflare.com/api/zero-trust/identity-providers/methods/list/).
@@ -85,9 +88,97 @@ Each selection needs only the relevant read permissions. The four tasks accept a
   in the candidate set. Non-exhaustive matches stay `pending`. One-sided routes have null
   reconciliation. These comparisons do not identify the order of edits.
 
-## Local evidence only
+## Optional API reads for administrative reviews
 
-These reviews need independently retained records. No token or network access is used.
+Use the same Cloudflare connection as above. Select one of the following host option shapes.
+Keep the API selector in the host configuration. The MCP argument remains `{}`.
+
+### Case status history
+
+For `cf_campaign_issue_queue`, replace `issues` with `caseAudit`. Provide only previously linked
+case IDs from the selected account and typed aliases from the event ledger.
+
+```json
+{
+  "account": "shop", "dataset": "spring", "event": "eventX",
+  "indicators": {"complete": true, "rows": [
+    {"id": "itemA", "dataset": "spring", "event": "eventX", "type": "domain", "value": "refA"}
+  ]},
+  "caseAudit": {"accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "complete": false, "cases": [
+    {"issueId": "existingCaseA", "references": [{"type": "domain", "value": "refA"}]}
+  ]}
+}
+```
+
+Use account-level Security Center Insights read access with permission to read the selected
+[issue audit logs](https://developers.cloudflare.com/api/security-insights/audit-logs/methods/get/).
+The collector asks for status changes before collection, newest first. The most recent recorded
+[active or resolved status](https://developers.cloudflare.com/api/resources/security_center/)
+determines the open or resolved bucket. An empty log, cleared status or conflicting latest values
+at millisecond precision leave the case unknown and coverage incomplete. The log describes
+recorded changes only. It cannot prove the current state outside its retention or reporting window.
+Set `complete` only for an exhaustive link ledger. Every selected case must match at least one
+event reference. No account-wide listing or reference lookup runs. Up to 24 cases may share
+32 requests, with up to eight pages of 50 entries per case to settle latest ties.
+
+### Completed reviews in Cloudflare Workflows
+
+For `cf_message_review_queue`, replace `history` with `reviewWorkflow` when your organization
+already records one review per [Workflow instance](https://developers.cloudflare.com/api/workflows/instances/methods/get/).
+Grant Workers Metadata Read-Only for that workflow. Select up to 32 existing instance IDs.
+
+```json
+{
+  "account": "shop", "message": "mailA", "ttlSeconds": 3600,
+  "findings": {"account": "shop", "message": "mailA", "complete": true,
+    "rows": [{"id": "itemA", "address": "refA"}]},
+  "reviewWorkflow": {"accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "workflowName": "review-records", "instances": ["recordA"], "complete": false}
+}
+```
+
+This mode requires the following convention in your existing workflow. Its `params` include
+`accountId`, `workflowName`, `instanceId`, `message` and `address` matching the host scope and
+finding aliases. Its final string `output` must be exactly `clean`, `malicious` or `inconclusive`.
+These labels have the meaning assigned by your review process. The collector reads with
+`simple=true`, checks successful completion, and uses the workflow end time in whole Unix seconds
+as the recorded review time. Supply this mode only if the end time marks the review.
+An unfinished instance or missing binding rejects the collection. No workflow runs, message
+content reads or URL checks are requested. Set `complete` only if the selected IDs exhaust the
+relevant history. `rememberReviews` scopes retained verdicts to this account, workflow and
+message. A partial update still prevents a current verdict.
+
+### Managed ruleset tag settings
+
+For `cf_package_mode_changes`, select `managedTags` alone. Give Zone Read and Zone WAF Read.
+The host explicitly approves a ruleset version and identifies one execution rule.
+
+```json
+{
+  "managedTags": {
+    "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "zoneId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "rulesetId": "cccccccccccccccccccccccccccccccc", "ruleId": "dddddddddddddddddddddddddddddddd",
+    "managedRulesetId": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "approvedVersion": "7"
+  }
+}
+```
+
+After checking [zone ownership](https://developers.cloudflare.com/api/zones/methods/get/), compare
+the [approved version](https://developers.cloudflare.com/api/rulesets/versions/methods/get/) with
+the [latest version](https://developers.cloudflare.com/api/rulesets/methods/get/) of that zone's
+`http_request_firewall_managed` ruleset. In this mode `package` identifies the managed ruleset
+executed by the selected rule, and `group` identifies a [category override](https://developers.cloudflare.com/ruleset-engine/managed-rulesets/override-examples/override-ruleset-tag-rule/).
+Both captures must contain the same execution rule and managed ruleset ID, with explicit category
+lists of up to 48 entries each. Only explicit `enabled` booleans supply on/off values.
+Missing flags remain pending. `approvedAt` is the approved version's last update time.
+`currentAt` is the collection time. The comparison excludes inherited settings, rule-level
+overrides and traffic behavior. Cloudflare [ended support for legacy package APIs](https://developers.cloudflare.com/waf/reference/legacy/old-waf-managed-rules/upgrade/)
+on June 15, 2025. Historical group IDs and modern tags are separate. Use the local option
+below for legacy comparisons.
+
+## Local evidence modes
+
+The local options below use independently retained records without a token or network access.
 The backticked fields below can be imported via the host evidence file.
 
 - **bgp_anomaly_investigation** uses `inventory` and `notices` (48 each). Match prefix aliases against service

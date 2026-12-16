@@ -909,17 +909,58 @@ const deliverySummary = obj({ deliveries: count, attempts: count, completed: cou
   additionalFirstAttempts: count });
 const deliveryScope = { live: flag, destination: alias, duration: windows.duration, followUp: time,
   delayThreshold: time, completeThrough: time, complete: flag };
+// Only the receiver can bind attempts to one destination. A Stripe Event
+// supplies the creation timestamp, never the destination's delivery outcome.
+const attemptSource = obj({ ...deliveryScope, endpointId: native("we"), attemptLog: obj({
+  endpointId: native("we"), livemode: flag, rows: rows({
+    event: native("evt"), attempt: count.positive(), at: time, status: z.int().min(100).max(599),
+  }, 1000),
+}) }).refine(o => {
+  const { rows } = o.attemptLog;
+  return o.endpointId === o.attemptLog.endpointId && o.live === o.attemptLog.livemode &&
+    o.followUp > o.delayThreshold && o.completeThrough >= 2 * o.duration + o.followUp &&
+    rows.every(r => r.at <= o.completeThrough) && unique(rows.map(r => r.event)).length <= 31 &&
+    unique(rows.map(r => r.event + ":" + r.attempt)).length === rows.length;
+});
+async function receiverLog(o, io) {
+  const from = o.completeThrough - o.followUp - 2 * o.duration;
+  const oldest = io.now - 30 * 86400;
+  check(o.completeThrough <= io.now && from > oldest);
+  async function detail(path, id, object, fields = {}) {
+    const { body, headers } = await io.get(path + id);
+    check(!headers?.get?.("link") && !headers?.link);
+    return z.object({ id: z.literal(id), object: z.literal(object), created: time,
+      livemode: z.literal(o.live), has_more: z.never().optional(), ...fields }).parse(body);
+  }
+  const endpoint = await detail("/v1/webhook_endpoints/", o.endpointId, "webhook_endpoint");
+  check(endpoint.created <= from);
+  const created = new Map();
+  for (const id of unique(o.attemptLog.rows.map(r => r.event))) {
+    const event = await detail("/v1/events/", id, "event", {
+      account: native("acct").nullish(), context: z.null().optional(),
+    });
+    check((!event.account || event.account === io.connectedAccount) &&
+      event.created > oldest && event.created >= endpoint.created && event.created <= o.completeThrough);
+    created.set(id, event.created);
+  }
+  return o.attemptLog.rows.map(({ event, at, status }) => ({
+    destination: o.destination, event, created: created.get(event), at, status, livemode: o.live,
+  }));
+}
 const lag = {
-  name: "stripe_destination_delivery_trend", kind: "local", evidenceFields: ["attempts", "completeThrough", "complete", "httpLog"],
+  name: "stripe_destination_delivery_trend", kind: "local",
+  kinds: ["local", "hybrid"], kindFor: o => o.endpointId ? "hybrid" : "local",
+  evidenceFields: ["attempts", "completeThrough", "complete", "httpLog", "attemptLog"],
   description: "How did webhook delay and open deliveries change at equal follow-up? Delayed share is conditional on observed completion.",
   config: z.union([obj({ ...deliveryScope, baselineStart: time, attempts: rows({
     destination: alias, delivery: alias, started: time, at: time, success: flag }, 1000) }),
     obj({ ...deliveryScope, httpLog: rows({ destination: alias, event: native("evt"), created: time,
-      at: time, status: z.int().min(100).max(599), livemode: flag }, 1000) })]),
+      at: time, status: z.int().min(100).max(599), livemode: flag }, 1000) }), attemptSource]),
   answer: obj({ live: flag, destination: alias, ...windows, followUp: time, delayThreshold: time, complete: flag,
     baseline: deliverySummary, recent: deliverySummary, deadlineTrend: deadlineTrend.optional(), excludedOtherDestination: count, excludedOutside: count,
     excludedAfterFollowUp: count }),
   async collect(o, io) {
+    if (o.endpointId) o = { ...o, httpLog: await receiverLog(o, io) };
     if (o.httpLog) {
       check(o.httpLog.every(r => r.livemode === o.live));
       o = { ...o, baselineStart: time.parse(o.completeThrough - o.followUp - 2 * o.duration),

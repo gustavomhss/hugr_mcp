@@ -12,10 +12,14 @@
   },
   {
     "id": "supabase/edge_deploy_readiness",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Independent CI manifests and local hashes, including rolling comparisons. No function deployment request."
+    "status": "checked",
+    "operations": [
+      "GET /v1/projects/{ref}/functions/{function_slug}"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-get-a-function"
+    ],
+    "note": "Match the selected active function ID, slug and deployment version. Require an EZBR SHA-256 digest for that CI run. CI supplies the files, bytes and build inputs. Rolling mode requires increasing versions."
   },
   {
     "id": "supabase/fleet_cost_audit",
@@ -102,17 +106,31 @@
   },
   {
     "id": "supabase/session_compromise_assessment",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Local owner and identity aliases and independent login event records. UTC input and sliding windows do not model an Auth API response."
+    "status": "partial",
+    "operations": [
+      "POST /v1/projects/{ref}/database/query/read-only"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-read-only-query",
+      "https://api.supabase.com/api/v1-json",
+      "https://supabase.com/docs/guides/auth/users",
+      "https://supabase.com/docs/guides/auth/identities"
+    ],
+    "note": "One fixed parameterized SELECT projects the authorized account and identity login times with hashed aliases. Explicit links come from independent login events. Beta response shape is unspecified. Require one projected row."
   },
   {
     "id": "supabase/storage_compliance_snapshot",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Host-defined bucket exports with explicit numeric indices, boundaries and byte counts. No Storage list response."
+    "status": "partial",
+    "operations": [
+      "POST /v1/projects/{ref}/database/query/read-only"
+    ],
+    "sources": [
+      "https://supabase.com/docs/reference/api/v1-read-only-query",
+      "https://api.supabase.com/api/v1-json",
+      "https://supabase.com/docs/guides/storage/schema/design",
+      "https://supabase.com/docs/guides/platform/manage-your-usage/storage-size"
+    ],
+    "note": "One fixed parameterized SELECT projects hashed object IDs and metadata sizes for the selected bucket. Compare an independently valid inventory at statement time. Beta response shape is unspecified. Require one projected row."
   },
   {
     "id": "vercel/access_group_restructure_audit",
@@ -131,12 +149,16 @@
   },
   {
     "id": "vercel/artifact_storage_audit",
-    "status": "local",
-    "operations": [],
+    "status": "checked",
+    "operations": [
+      "HEAD /v8/artifacts/{hash}"
+    ],
     "sources": [
+      "https://vercel.com/docs/rest-api/artifacts/check-if-a-cache-artifact-exists",
+      "https://vercel.com/docs/rest-api/artifacts/download-a-cache-artifact",
       "https://webpack.js.org/api/stats/#asset-objects"
     ],
-    "note": "Local CI manifests or a selection of webpack asset name and size with stable names, including saved baselines."
+    "note": "Use the unencoded Content-Length of exact team cache objects without downloading them. CI binds hashes to releases, stable logical keys and coverage. Deployment output size and billing are outside scope."
   },
   {
     "id": "vercel/broken_env_recovery_check",
@@ -151,12 +173,15 @@
   },
   {
     "id": "vercel/build_cache_health",
-    "status": "local",
-    "operations": [],
+    "status": "checked",
+    "operations": [
+      "GET /v13/deployments/{idOrUrl}"
+    ],
     "sources": [
+      "https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url",
       "https://docs.github.com/en/rest/actions/workflow-jobs"
     ],
-    "note": "Local stage records or selected GitHub Actions job and step fields with completed status, success conclusion, head_sha and UTC timings."
+    "note": "Use explicit ready and container exit durations for selected successful builds. Check owner, project, ID, revision, build commands, machine, framework, Node version and target. Cache stays unknown."
   },
   {
     "id": "vercel/canary_health_snapshot",
@@ -216,10 +241,14 @@
   },
   {
     "id": "vercel/edge_config_investigation",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Local key aliases and content fingerprints use one convention across direct or saved baselines. No Edge Config values are fetched."
+    "status": "checked",
+    "operations": [
+      "GET /v1/global-config/{edgeConfigId}"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/global-config/get-a-global-config"
+    ],
+    "note": "Match owner, config ID, whole-config digest, update time and item count to a sanitized release. Per-key fingerprints are independent evidence. No item values or backup contents are fetched."
   },
   {
     "id": "vercel/feature_flag_deployment_state",
@@ -236,17 +265,26 @@
   },
   {
     "id": "vercel/firewall_bypass_audit",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Host exception register and independent approvals with explicit expiry or validity duration. No firewall configuration response."
+    "status": "checked",
+    "operations": [
+      "GET /v13/deployments/{idOrUrl}"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url",
+      "https://vercel.com/docs/cli/deploy#meta"
+    ],
+    "note": "Deployment owner, project, creation time and string metadata. The releaseExceptionsV1 convention is operator-defined. A missing register fails closed. Approvals and expiry come from an independent ledger."
   },
   {
     "id": "vercel/firewall_incident_state",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Local observations and effective policies compare scoped control values, including saved baselines. No provider traffic or enforcement evidence."
+    "status": "checked",
+    "operations": [
+      "GET /v13/deployments/{idOrUrl}"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url"
+    ],
+    "note": "Compare selected deployment booleans prebuilt, previewCommentsEnabled and connectBuildsEnabled at creation against supplied policy windows. Missing fields remain unknown. No runtime or enforcement claims."
   },
   {
     "id": "vercel/log_drain_health_check",
@@ -263,10 +301,15 @@
   },
   {
     "id": "vercel/route_exposure_audit",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Independent route reports and an approved manifest use local aliases, methods and destinations, including saved baselines."
+    "status": "partial",
+    "operations": [
+      "GET /v13/deployments/{idOrUrl}"
+    ],
+    "sources": [
+      "https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url",
+      "https://vercel.com/docs/build-output-api/configuration#routes"
+    ],
+    "note": "Deployment details specify a nullable routes array but leave item shape open. Only Build Output Source records and Handler phases are supported. The approved manifest and its aliases remain independent."
   },
   {
     "id": "vercel/sandbox_incident_inspector",

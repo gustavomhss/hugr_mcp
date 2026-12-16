@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { matches, reviews } from "../test/reviewed-operations.mjs";
+import { matches, reviews, metadataReads } from "../test/reviewed-operations.mjs";
 import { providerSchemas } from "./session.mjs";
 
 test("each catalog ID has one official contract review or an explicit local boundary", () => {
@@ -19,7 +19,9 @@ test("each catalog ID has one official contract review or an explicit local boun
     assert.equal(operations.length > 0, !local, id);
     if (!local) assert.ok(sources.length > 0, id);
     for (const source of sources) assert.equal(new URL(source).protocol, "https:", id);
+    if (metadataReads.has(id)) assert.ok(operations.includes(metadataReads.get(id)), id);
     for (const op of operations) {
+      if (metadataReads.has(id) && op === metadataReads.get(id)) continue;
       assert.match(op, id.startsWith("aws-") ? /^aws [a-z0-9-]+ [a-z0-9-]+$/ : /^GET \/[^\s?#]+$/, id);
     }
   }

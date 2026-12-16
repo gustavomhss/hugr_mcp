@@ -188,10 +188,18 @@
   },
   {
     "id": "aws-lambda/event_source_triage",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Application job ledgers or transitions supply opening and closing balances. No Lambda response represents these counts."
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws cloudwatch get-metric-data"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-data.html",
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_MetricDataResult.html",
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Statistics-definitions.html"
+    ],
+    "note": "Read five application-defined Count metrics in two aligned periods. Each balance or transition total requires one sample. Reject incomplete results and pagination. Native Lambda invocations cannot establish job balances."
   },
   {
     "id": "aws-lambda/function_health_snapshot",
@@ -273,10 +281,19 @@
   },
   {
     "id": "aws-security-ext/detective_finding_groups",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Host review exports carry aliased cases, typed references and coverage. No Detective API response is modeled."
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws ssm get-ops-item"
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/ssm/get-ops-item.html",
+      "https://docs.aws.amazon.com/systems-manager/latest/APIReference/API_GetOpsItem.html",
+      "https://docs.aws.amazon.com/service-authorization/latest/reference/list_ssm.html",
+      "https://docs.aws.amazon.com/systems-manager/latest/APIReference/API_OpsItem.html"
+    ],
+    "note": "Compare RelatedOpsItems for explicitly selected administrative case records by ID, ARN and version. The host supplies the alias map, typed reference IDs and coverage. SSM links only. No native Detective discovery."
   },
   {
     "id": "aws-security-ext/macie_finding_summary",
@@ -321,11 +338,18 @@
   },
   {
     "id": "aws-security/vulnerability_triage",
-    "status": "local",
-    "operations": [],
+    "status": "checked",
+    "operations": [
+      "aws sts get-caller-identity",
+      "aws ssm get-ops-item"
+    ],
     "sources": [
+      "https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html",
+      "https://docs.aws.amazon.com/cli/latest/reference/ssm/get-ops-item.html",
+      "https://docs.aws.amazon.com/systems-manager/latest/APIReference/API_GetOpsItem.html",
+      "https://docs.aws.amazon.com/service-authorization/latest/reference/list_ssm.html",
       "https://docs.aws.amazon.com/inspector/v2/APIReference/API_Finding.html"
     ],
-    "note": "Normalized local tickets use Inspector status, severity, exploitAvailable and fixAvailable values. Owner and due date come from an independent roster."
+    "note": "Read named owner and due-time fields from OperationalData on selected OpsItems. Host supplies team aliases and existing scoped alert evidence. The metadata keys and values are team conventions. No Inspector queries or ticket writes."
   }
 ]

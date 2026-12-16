@@ -13,15 +13,26 @@ const check = condition => {
   if (!condition) throw Error("Supabase evidence incomplete or inconsistent");
 };
 
-// These three project endpoints have no documented pagination. Only project
-// scope from static host options can select a request target.
-async function read(io, project, suffix, schema) {
-  const { body, headers } = await io.get("/v1/projects/" + project + suffix, {});
+// Only static host options select targets. These reads have no pagination.
+function checkedResponse({ body, headers }, schema) {
   check(!["link", "content-range", "x-next-page", "x-next-cursor"].some(h => headers.has(h)));
-  check(!body?.has_more && !body?.next_cursor && !body?.next);
+  check(!body?.has_more && !body?.next_cursor && !body?.next && !body?.truncated && !body?.error);
   const parsed = schema.safeParse(body);
   check(parsed.success);
   return parsed.data;
+}
+
+async function read(io, project, suffix, schema) {
+  return checkedResponse(await io.get("/v1/projects/" + project + suffix, {}), schema);
+}
+
+const optionalApi = { kind: "local", kinds: ["local", "hybrid"], kindFor: o => o.source ? "hybrid" : "local" };
+async function metadata(io, project, query, key, schema) {
+  const response = await io.supabaseRead(project, query, [key]);
+  const [{ observation }] = checkedResponse(response, z.tuple([z.strictObject({ observation: schema })]));
+  // Statement time may be later than the request start, within the read timeout.
+  check(Math.abs(observation.at - io.now) <= 15);
+  return observation;
 }
 
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
@@ -50,13 +61,24 @@ function comparePayloads(files, a, b) {
   return { result: gained || lost ? "payload_changed" : changes.length ? "alias_redistribution" : "unchanged",
     gained, lost, changes };
 }
+const ezbr = {
+  ref, fn: alias, source: z.literal("deployed_ezbr"), functionId: identifier, slug: identifier,
+  second: buildManifest.extend({ version: amount.min(1), artifactSha256: digest.nullish() }),
+};
+const deployed = z.object({
+  id: identifier, slug: identifier, name: z.string().min(1), status: z.literal("ACTIVE"),
+  version: amount.min(1), ezbr_sha256: digest, created_at: amount, updated_at: amount,
+});
 const build = {
-  name: "supabase_compare_edge_builds", kind: "local", evidenceFields: ["first", "second"],
+  name: "supabase_compare_edge_builds", ...optionalApi, evidenceFields: ["first", "second"],
   description: "Which files differ across two CI builds of one Edge Function? Repeatability requires matching build inputs.",
-  historyKey: o => o.rolling ? { ref: o.ref, fn: o.fn } : null,
+  historyKey: o => o.rolling ? { ref: o.ref, fn: o.fn,
+    ...(o.source && { source: o.source, functionId: o.functionId, slug: o.slug }) } : null,
   config: z.union([
     z.strictObject({ ref, fn: alias, first: buildManifest, second: buildManifest }),
     z.strictObject({ ref, fn: alias, rolling: z.literal(true), second: buildManifest }),
+    z.strictObject({ ...ezbr, first: buildManifest }),
+    z.strictObject({ ...ezbr, rolling: z.literal(true) }),
   ]),
   answer: z.strictObject({
     fn: alias, runs: z.tuple([alias, alias]), bytes: z.tuple([amount, amount]),
@@ -77,7 +99,16 @@ const build = {
       "changed", "same", "added", "removed", "missing_first", "missing_second", "missing_hash",
     ]) })).max(128),
   }),
-  async collect({ ref, fn, first, second, rolling }, io) {
+  async collect({ ref, fn, first, second, rolling, source, functionId, slug }, io) {
+    if (source) {
+      check(second.ref === ref && second.fn === fn &&
+        (rolling || (first.ref === ref && first.fn === fn && first.run !== second.run)));
+      const row = await read(io, ref, "/functions/" + slug, deployed);
+      check(row.id === functionId && row.slug === slug && row.version === second.version &&
+        row.created_at <= row.updated_at && row.updated_at < (io.now + 1) * 1000 &&
+        (second.artifactSha256 == null || second.artifactSha256 === row.ezbr_sha256));
+      second = { ...second, artifactSha256: row.ezbr_sha256 };
+    }
     if (rolling) {
       check(io.history && second.ref === ref && second.fn === fn);
       const prior = io.history.previous;
@@ -85,7 +116,10 @@ const build = {
         io.history.save(second);
         return io.history.bootstrap();
       }
-      first = buildManifest.parse(prior.value);
+      if (source) {
+        first = buildManifest.extend({ version: amount.min(1), artifactSha256: digest }).parse(prior.value);
+        check(first.version < second.version);
+      } else first = buildManifest.parse(prior.value);
     }
     check([first, second].every(m => m.ref === ref && m.fn === fn) && first.run !== second.run);
     if (rolling) io.history.save(second);
@@ -460,6 +494,36 @@ const loginSources = {
     owner: alias.nullable(), identity: alias.nullable(), at: loginTime,
   })).max(128) }),
 };
+const micros = 1_000_000;
+const signIn = amount.max(4102444800 * micros - 1).nullable();
+const keyAlias = z.string().regex(/^[a-f0-9]{32}$/);
+const loginLink = { owner: keyAlias.nullable(), identity: keyAlias.nullable() };
+const accountLogin = {
+  source: z.literal("login_metadata"), ref, accountId: z.uuid().lowercase(),
+  logins: z.strictObject({ ref, owner: keyAlias, start: loginTime, end: loginTime, coverage,
+    events: z.array(z.union([
+      z.strictObject({ ...loginLink, at: loginTime }),
+      z.strictObject({ ...loginLink, atUs: signIn.unwrap() }),
+    ])).max(128) }),
+};
+async function loginMetadata(io, ref, accountId, logins, start, end) {
+  const hash = createHash("sha256").update(accountId).digest("hex");
+  const owner = hash.slice(0, 32);
+  check(logins.ref === ref && logins.owner === owner && logins.start <= start && logins.end >= end &&
+    logins.end <= io.now && logins.events.every(e => (e.owner === null || e.owner === owner) &&
+      logins.start * micros <= e.at && e.at < logins.end * micros));
+  const row = await metadata(io, ref, "login", accountId, z.strictObject({
+    at: time, owner: digest, lastUs: signIn,
+    identities: z.array(z.strictObject({ key: digest, lastUs: signIn })).max(32)
+      .refine(uniqueBy(i => i.key.slice(0, 32))),
+  }));
+  check(row.owner === hash && row.at >= end &&
+    [row, ...row.identities].every(r => r.lastUs === null || r.lastUs < (row.at + 1) * micros));
+  const identities = row.identities.map(r => ({ owner, id: r.key.slice(0, 32), lastLogin: r.lastUs }))
+    .sort((a, b) => a.id < b.id ? -1 : 1);
+  return { ref, owner, coverage: "complete", identities, lastLogin: row.lastUs };
+}
+
 const identityRows = z.array(amount.max(31)).max(32);
 const linkGaps = z.strictObject({
   unassessedRows: identityRows, missingLinkRows: identityRows, supersededRows: identityRows,
@@ -501,11 +565,13 @@ function reviewLinks(profile, events, inside, identities, ambiguousEvents) {
     identitiesAtLatestLink: last < 0 ? 0 : latest.filter(t => t === last).length };
 }
 const auth = {
-  name: "supabase_reconcile_login_times", kind: "local", evidenceFields: ["profile", "logins"],
+  name: "supabase_reconcile_login_times", ...optionalApi, evidenceFields: ["profile", "logins"],
   description: "Which identity login times differ from the selected profile, and which timestamps have explicit event links? No compromise inference.",
   config: z.union([
     z.strictObject({ ...loginSources, start: loginTime, end: loginTime }),
     z.strictObject({ ...loginSources, lastSeconds: time.min(1) }),
+    z.strictObject({ ...accountLogin, start: loginTime, end: loginTime }),
+    z.strictObject({ ...accountLogin, lastSeconds: time.min(1) }),
   ]),
   answer: z.strictObject({ identityCoverage: coverage, eventCoverage: coverage,
     ambiguousEvents: z.array(amount).max(128), outsideWindow: amount, linkGaps: linkGaps.optional(),
@@ -516,20 +582,30 @@ const auth = {
       beforeProfile: z.array(amount).max(128).nullable(), afterProfile: z.array(amount).max(128).nullable(),
       maxLagSeconds: amount.nullable(),
     })).max(32) }),
-  async collect({ ref, owner, start, end, lastSeconds, profile, logins }, io) {
+  async collect({ ref, owner, start, end, lastSeconds, profile, logins, accountId }, io) {
     if (lastSeconds) {
       end = time.parse(io.now);
       start = time.parse(end - lastSeconds);
     }
-    check(profile.ref === ref && logins.ref === ref && start < end && end <= io.now &&
-      profile.owner === owner && profile.identities.every(i => i.owner === owner) &&
+    check(start < end && end <= io.now);
+    // Compare exact times before projecting integer-second deltas. Rounding a
+    // provider timestamp can create a false event link in the same second.
+    if (accountId) {
+      logins = { ...logins, events: logins.events.map(e => ({ ...e, at: e.atUs ?? e.at * micros })) };
+      profile = await loginMetadata(io, ref, accountId, logins, start, end);
+      owner = profile.owner;
+      start *= micros;
+      end *= micros;
+    }
+    const seconds = n => !accountId ? n : n % micros === 0 ? n / micros : null;
+    check(profile.ref === ref && logins.ref === ref && profile.owner === owner && profile.identities.every(i => i.owner === owner) &&
       logins.events.every(e => e.owner === null || e.owner === owner));
     const inside = t => t !== null && t >= start && t < end;
     const identities = profile.identities.map(({ lastLogin }, row) => {
       const result = lastLogin === null || profile.lastLogin === null ? "missing_time"
         : !inside(lastLogin) || !inside(profile.lastLogin) ? "outside_window"
         : lastLogin === profile.lastLogin ? "same" : "different";
-      const deltaSeconds = inside(lastLogin) && inside(profile.lastLogin) ? lastLogin - profile.lastLogin : null;
+      const deltaSeconds = inside(lastLogin) && inside(profile.lastLogin) ? seconds(lastLogin - profile.lastLogin) : null;
       return { row, deltaSeconds, result, identityEvents: [], profileEvents: [], otherEvents: [],
         beforeProfile: inside(profile.lastLogin) ? [] : null, afterProfile: inside(profile.lastLogin) ? [] : null,
         maxLagSeconds: null };
@@ -554,6 +630,7 @@ const auth = {
       if (hitProfile) identities[row].profileEvents.push(index);
       if (!hitIdentity && !hitProfile) identities[row].otherEvents.push(index);
     });
+    for (const row of identities) if (row.maxLagSeconds !== null) row.maxLagSeconds = seconds(row.maxLagSeconds);
     return { identityCoverage: profile.coverage, eventCoverage: logins.coverage, ambiguousEvents, outsideWindow, identities,
       linkGaps: reviewLinks(profile, logins.events, inside, identities, ambiguousEvents) };
   },
@@ -641,13 +718,35 @@ function compareObjects(expected, observed, pairs) {
   const byIndex = { compared: indices.length, changed, omitted: changed - changes.length, shortageBytes, excessBytes, changes };
   return drift.missing || drift.added || drift.offsetWithinPartitionsBytes ? { byIndex, indexDrift: drift } : { byIndex };
 }
+const boundaries = z.array(amount).min(2).max(33).refine(a => a.every((n, i) => !i || n > a[i - 1]));
+const expectedInventory = objects.omit({ at: true }).extend({
+  bucketId: identifier, ordering: z.literal("object_id_sha256_52"), validFrom: time, validUntil: time,
+});
+async function storageMetadata(io, ref, bucket, bucketId, expected) {
+  check(expected.ref === ref && expected.bucket === bucket && expected.bucketId === bucketId &&
+    expected.validFrom <= io.now && io.now < expected.validUntil);
+  const row = await metadata(io, ref, "storage", bucketId, z.strictObject({
+    bucket: identifier, at: time, objects: z.array(z.strictObject({
+      key: digest, size: z.string().regex(/^(0|[1-9][0-9]{0,14})$/).nullable(),
+    })).max(4096),
+  }));
+  check(row.bucket === bucketId && expected.validFrom <= row.at && row.at < expected.validUntil);
+  return objects.parse({
+    ref, bucket, at: row.at, unit: "bytes", ordering: expected.ordering, coverage: "complete",
+    objects: row.objects.map(o => ({
+      index: Number.parseInt(o.key.slice(0, 13), 16), bytes: o.size === null ? null : Number(o.size),
+    })),
+  });
+}
 const storage = {
-  name: "supabase_reconcile_storage_partitions", kind: "local", evidenceFields: ["expected", "observed"],
+  name: "supabase_reconcile_storage_partitions", ...optionalApi, evidenceFields: ["expected", "observed"],
   description: "Which storage intervals have shortages or excess bytes? Overlap or incomplete comparisons suspend totals.",
   config: z.union([
     z.strictObject({ ref, bucket: alias, expected: storageManifest, observed: storageManifest }),
-    z.strictObject({ ref, bucket: alias, expected: objects, observed: objects,
-      boundaries: z.array(amount).min(2).max(33).refine(a => a.every((n, i) => !i || n > a[i - 1])) }),
+    z.strictObject({ ref, bucket: alias, expected: objects, observed: objects, boundaries }),
+    z.strictObject({ source: z.literal("storage_metadata"), ref, bucket: alias, bucketId: identifier,
+      expected: expectedInventory,
+      boundaries: boundaries.refine(a => a[0] === 0 && a.at(-1) === 2 ** 52) }),
   ]),
   answer: z.strictObject({ bucket: alias, at: time, ordering: alias, unit: z.literal("bytes"),
     coverage: z.tuple([coverage, coverage]), expectedOverlaps: z.array(amount).max(32),
@@ -665,8 +764,11 @@ const storage = {
       observedRow: amount.nullable(), expectedBytes: amount.nullable(), observedBytes: amount.nullable(),
       deltaBytes: z.int().nullable(), result: z.enum(["overlap", "unmatched", "missing_bytes", "equal", "shortage", "excess"]),
     })).max(64) }),
-  async collect({ ref, bucket, expected, observed, boundaries }, io) {
-    check([expected, observed].every(m => m.ref === ref && m.bucket === bucket) &&
+  async collect({ ref, bucket, expected, observed, boundaries, bucketId }, io) {
+    if (bucketId) {
+      observed = await storageMetadata(io, ref, bucket, bucketId, expected);
+      expected = { ...observed, coverage: expected.coverage, objects: expected.objects };
+    } else check([expected, observed].every(m => m.ref === ref && m.bucket === bucket) &&
       expected.at === observed.at && expected.at <= io.now && expected.ordering === observed.ordering);
     const expectedObjects = expected, observedObjects = observed;
     if (boundaries) {

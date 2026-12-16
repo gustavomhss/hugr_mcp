@@ -31,7 +31,54 @@ Set `maxPolicyAgeSeconds` in the host options alongside `functions` and `policie
 
 **Alert reviews.** Macie uses inclusive thresholds. The maximum assumes every unresolved eligible alert could belong to that bucket. These maxima are independent. For a complete list, `simultaneousMaximum` also counts how many buckets can reach their threshold together, including buckets already there. Each alias in `candidates` can contribute to one bucket at most. A null bucket allows any selected bucket, while a known bucket restricts the alert to that bucket. The upper bound assumes eligible unknown severities meet the minimum. An incomplete list has no known maximum. Missing records, severity or attribution are listed when they could affect a decision. GuardDuty compares selected IDs using one inclusive cutoff. Each finding must match the selected account and region, and its ARN must match the detector and finding ID. Cross-region global-service findings are outside this scope. A new entry means absent from a declared complete previous review. An update alone leaves its band unchanged. If the severities differ and the returned update predates the review, `temporal_conflict` takes precedence even within the same band. When update and review times coincide, `updatedSinceReview` is null because the order is unknown. A changed severity then yields `temporal_tie` even within the same band. Check `before`, `after` and `updatedAtMs` against the review time (`previousAt` in seconds). Missing prior severity or partial history cannot establish a crossing. Neither tool inventories other alerts.
 
-## Local evidence only
+## Optional AWS collection for ledgers and review queues
+
+For each example below, put the shown object in the source's `options` and set `connection` to your selected AWS scope, for example `{"accountId":"123456789012","region":"us-east-1"}`. The local alternatives below keep their empty connection. The [synthetic API tests](aws-records-api.test.mjs) exercise these collectors through the session and mocked CLI.
+
+### Lambda work balances from CloudWatch
+
+For `aws_lambda_work_boundary_review` grant [cloudwatch:GetMetricData](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-data.html). This mode works when your application already publishes five separate Count metrics for the same partition and period. Lambda invocation counts cannot supply the ledger. Select one custom namespace and the exact dimensions of the five series.
+
+```json
+{"scope":"west","readLedger":{"id":"Q","partition":"east","unit":"jobs","period":300,"end":"now","complete":true,
+ "namespace":"Shop/Worker","dimensions":[{"Name":"Partition","Value":"east"}],
+ "metrics":{"opening":"OpenJobs","admitted":"NewJobs","completed":"DoneJobs","otherTerminal":"CancelledJobs","closing":"RemainingJobs"}}}
+```
+
+Publish each metric once per bucket, including explicit zeroes. The opening and closing metrics must independently measure each boundary. The other three must be disjoint transition totals. One call requests [Sum and SampleCount](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Statistics-definitions.html) for two adjacent periods. Missing or duplicate samples, warnings, continuation tokens and partial responses abort the read. Set `complete` according to application coverage. A single sample alone cannot prove that every transition was recorded. This mode returns `totals_only` identity checks.
+
+Choose a period of 60–3,600 seconds in whole minutes. The two periods must start within the past 14 days. The exclusive end must align to a period boundary since the Unix epoch. Use `"now"` for the last closed boundary or choose an earlier aligned Unix timestamp if reporting lags.
+
+### Administrative case links in OpsCenter
+
+For `aws_detective_reference_changes`, use this mode when your team records investigation files as AWS Systems Manager OpsItems linked to known finding or group records. Grant [ssm:GetOpsItem](https://docs.aws.amazon.com/cli/latest/reference/ssm/get-ops-item.html) on the 2–5 selected case records. The collector compares the [RelatedOpsItems](https://docs.aws.amazon.com/systems-manager/latest/APIReference/API_OpsItem.html) links maintained by the team. It never reads linked records, discovers cases or queries Detective. Links need not match the entire investigation. Mark each case's coverage separately and use the outer `complete` for coverage of the case list.
+
+```json
+{"rememberReview":true,"readCaseLinks":{"scope":"west","map":"mapA","complete":false,
+ "cases":[{"id":"A","opsItemId":"oi-000000000001","complete":true},{"id":"B","opsItemId":"oi-000000000002","complete":false}],
+ "references":[{"id":"X","type":"finding","opsItemId":"oi-000000000003"},{"id":"X","type":"group","opsItemId":"oi-000000000004"}]}}
+```
+
+Configure [encrypted history](../history.md#start-with-a-baseline). The first read saves a baseline with aliases, typed references, coverage and OpsItem versions. Changes to the selected IDs or alias mappings start a separate baseline. A lower version, changed links at the same version, an unknown or duplicate link, a missing link array or more than six links per case abort collection. Alternatively replace `rememberReview` with the local `before` export described below, adding `accountId` and `region` to that export. Use the same scope and alias map for both observations.
+
+### Administrative ticket assignments in OpsCenter
+
+For `aws_inspector_ticket_handoff`, grant [ssm:GetOpsItem](https://docs.aws.amazon.com/cli/latest/reference/ssm/get-ops-item.html) on 1–24 specific tickets. Keep the authorized `alerts` snapshot and filters, add the account and region to `alerts` and replace the local roster with `readAssignments`. The collector reads the team's two named [OperationalData](https://docs.aws.amazon.com/systems-manager/latest/APIReference/API_GetOpsItem.html) keys. This mode requires a team convention for ownership and due dates. It makes no Inspector requests.
+
+```json
+{"filters":{"status":["ACTIVE"],"severity":["HIGH"],"fixAvailable":["YES"],"exploitAvailable":["NO"]},
+ "alerts":{"accountId":"123456789012","region":"us-east-1","scope":"west","map":"mapA","at":1699999940,"complete":true,
+ "rows":[{"id":"A","status":"ACTIVE","severity":"HIGH","fixAvailable":"YES","exploitAvailable":"NO"}]},
+ "readAssignments":{"scope":"west","map":"mapA","maxAlertAgeSeconds":3600,
+ "items":[{"id":"A","opsItemId":"oi-000000000001"}],"ownerKey":"team","dueKey":"deadline",
+ "owners":[{"value":"orders-queue","id":"blue"}]}}
+```
+
+Refresh the synthetic timestamp. The alert snapshot must be within `maxAlertAgeSeconds` (1 second to 30 days). Each OpsItem must map to a different included alert. Unmapped alerts remain unresolved. Use String or SearchableString values, with a known team label for the owner and decimal Unix seconds for the deadline. Use a literal dash (`-`) to declare either value absent. Missing keys, unknown labels and malformed timestamps fail. A ticket last modified before the known opening fails. The modification time cannot establish the assignment time. The result is a single roster snapshot with no change history.
+
+Both OpsCenter modes check the returned ID, [ARN](https://docs.aws.amazon.com/service-authorization/latest/reference/list_ssm.html), account, region and creation and modification times. Reads are sequential and use the collection start as the observation time. They cannot establish an atomic cross-ticket snapshot. The CLI receives the full item. Only select authorized records. Free text and raw ticket identifiers stay out of results.
+
+## Local evidence alternatives
 
 Use an empty connection and no AWS credentials. Keep messages, resource names and personal identifiers out of these exports.
 

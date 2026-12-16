@@ -338,15 +338,77 @@ function overdueTimeFor(transfers, cutoff, deadline, includeUnknown) {
   return { seconds, simultaneousSeconds, peak };
 }
 
+// Never collapse distinct events to a tied or earlier second.
+const timestamp = z.iso.datetime({ offset: true }).refine(t => !/\.\d*[1-9]/.test(t));
+function eventSecond(value, since, until) {
+  const at = epoch.parse(Date.parse(value) / 1000);
+  check(at >= since && at <= until);
+  return at;
+}
+
+const assignmentHandoffs = unique(obj({ incident: id, assignee: id, transfer: alias }),
+  r => r.incident, 24, 1).refine(rows => distinct(rows.map(r => r.transfer)));
+const userReference = z.object({ type: z.literal("user_reference"), id });
+const logRecord = z.object({
+  id, created_at: timestamp, incident: z.object({ type: z.literal("incident_reference"), id }),
+  agent: z.unknown().optional(), assignees: z.unknown().optional(),
+  type: z.enum(["assign_log_entry", "acknowledge_log_entry", "acknowledgement_log_entry",
+    "trigger_log_entry", "annotate_log_entry", "notify_log_entry", "resolve_log_entry"]),
+});
+const logPage = z.object({
+  ...terminal, more: z.literal(false), offset: z.literal(0), limit: z.literal(100),
+  total: z.int().nonnegative(), log_entries: list(logRecord, 100, 1),
+});
+
+// The host designates incidents where the sole assignment is the handoff.
+// No escalation, reassignment or other responder's receipt can stand in for it.
+async function assignmentLog(o, io) {
+  const cutoff = o.cutoff ?? io.now;
+  check(o.start < cutoff && cutoff <= io.now);
+  const events = [], seen = new Set();
+  for (const { incident, assignee, transfer } of o.assignmentHandoffs) {
+    const { body } = await io.get("/incidents/" + incident + "/log_entries", {
+      since: utc(o.start), until: utc(cutoff), is_overview: "false", offset: "0", limit: "100", total: "true",
+    });
+    const page = logPage.parse(body);
+    check(page.total === page.log_entries.length);
+    let request, ack;
+    const triggers = [], resolutions = [];
+    for (const row of page.log_entries) {
+      check(row.incident.id === incident && !seen.has(row.id));
+      seen.add(row.id);
+      const at = eventSecond(row.created_at, o.start, cutoff);
+      if (row.type === "assign_log_entry") {
+        const [target] = z.tuple([userReference]).parse(row.assignees);
+        check(request === undefined && target.id === assignee && at < o.end);
+        request = at;
+      } else if (row.type === "acknowledge_log_entry" || row.type === "acknowledgement_log_entry") {
+        check(ack === undefined && userReference.parse(row.agent).id === assignee);
+        ack = at;
+      } else if (row.type === "trigger_log_entry") triggers.push(at);
+      else if (row.type === "resolve_log_entry") resolutions.push(at);
+    }
+    check(request !== undefined && (ack === undefined || request < ack) &&
+      triggers.every(t => t <= request) && resolutions.every(t => ack !== undefined && t > ack));
+    events.push({ transfer, type: "request", at: request });
+    if (ack !== undefined) events.push({ transfer, type: "ack", at: ack });
+  }
+  return shiftLog.parse({ shift: o.shift, coverage: o.coverage, cutoff, events });
+}
+
 const handoff = {
   name: "pd_shift_ack_deadlines",
   kind: "local",
+  kinds: ["local", "hybrid"],
+  kindFor: o => o.assignmentHandoffs ? "hybrid" : "local",
   description: "Which handoff requests still lack acknowledgment after the shift deadline? Measures simultaneous delays and checks the effect of missing receipts. Supplied events only.",
   evidenceFields: ["log"],
   config: z.union([
     obj({ ...shiftScope, log: shiftLog }),
     obj({ ...shiftScope, journal, log: shiftLog.extend({ afterCutoff: epoch.nullable() }) }),
-  ]).refine((o) => o.shift === o.log.shift && o.start < o.end && o.log.cutoff >= o.start),
+    obj({ ...shiftScope, assignmentHandoffs, coverage, cutoff: epoch.optional() }),
+  ]).refine(o => o.start < o.end && (o.log ? o.shift === o.log.shift && o.log.cutoff >= o.start
+    : o.cutoff === undefined || o.cutoff > o.start)),
   historyKey: ({ journal, shift, start, end, deadlineMinutes }) =>
     journal ? { journal, shift, start, end, deadlineMinutes } : null,
   answer: obj({
@@ -372,7 +434,8 @@ const handoff = {
     ),
   }),
   async collect(o, io) {
-    const log = o.journal ? appendBatch(io, o.log, shiftLog, ["events"]) : o.log;
+    const log = o.assignmentHandoffs ? await assignmentLog(o, io)
+      : o.journal ? appendBatch(io, o.log, shiftLog, ["events"]) : o.log;
     const { cutoff, coverage, events } = log;
     check(log.shift === o.shift && cutoff <= io.now);
     const pairs = new Map();
@@ -442,17 +505,57 @@ function conflictReview(pending, pairs, coverage) {
   }).sort((a, b) => a.since - b.since || a.pendingIndex - b.pendingIndex);
 }
 
+const relationship = z.object({ type: z.enum(["machine_learning_inferred", "service_dependency"]) });
+const relationshipPage = z.object({
+  ...terminal, offset: z.literal(0).nullish(), total: z.int().nonnegative().nullish(),
+  related_incidents: unique(z.object({
+    incident: z.object({ id, created_at: timestamp }),
+    relationships: unique(relationship, r => r.type, 2, 1),
+  }), r => r.incident.id, 20),
+});
+
+// This endpoint has a 20-incident window and no relationship creation time.
+// Nominate at observation, never at incident creation or from feedback counts.
+async function nominateRelated({ relatedIncident: a, queue, journal }, io) {
+  if (journal) check(io.history);
+  const prior = journal && io.history.previous ? reviewQueue.parse(io.history.previous.value) : queue;
+  const nominations = [...(prior?.nominations ?? [])], decisions = prior?.decisions ?? [];
+  if (prior) check(prior.cutoff <= io.now && [...nominations, ...decisions].every(r =>
+    r.at <= prior.cutoff && r.a !== r.b && (r.a === a || r.b === a)));
+  const { body } = await io.get("/incidents/" + a + "/related_incidents");
+  const page = relationshipPage.parse(body);
+  check(page.total == null || page.total === page.related_incidents.length);
+  for (const { incident, relationships } of page.related_incidents) {
+    const b = incident.id;
+    check(a !== b);
+    const opened = eventSecond(incident.created_at, 0, io.now);
+    const key = pairKey({ a, b });
+    const previous = nominations.filter(row => pairKey(row) === key);
+    check(previous.every(row => row.at >= opened));
+    for (const { type: group } of relationships) {
+      if (!previous.some(row => row.group === group)) nominations.push({ a, b, group, at: io.now });
+    }
+  }
+  return reviewQueue.parse({ coverage: "partial", cutoff: io.now, nominations, decisions });
+}
+
 const related = {
   name: "pd_incident_pair_review_queue",
   kind: "local",
+  kinds: ["local", "direct", "hybrid"],
+  kindFor: o => !o.relatedIncident ? "local" : o.queue ? "hybrid" : "direct",
   description:
     "Which supplied incident pairs need review? Deduplicates reverse pairs and identifies surviving votes and missing references for each open conflict.",
   evidenceFields: ["queue"],
   config: z.union([
     obj({ queue: reviewQueue }),
     obj({ journal, queue: reviewQueue.extend({ afterCutoff: epoch.nullable() }) }),
-  ]).refine(({ queue }) => [...queue.nominations, ...queue.decisions].every((r) => r.a !== r.b)),
-  historyKey: (o) => o.journal ?? null,
+    obj({ relatedIncident: id, queue: reviewQueue.optional() }),
+    obj({ relatedIncident: id, journal }),
+  ]).refine(({ queue, relatedIncident }) => !queue || [...queue.nominations, ...queue.decisions].every(r =>
+    r.a !== r.b && (!relatedIncident || r.a === relatedIncident || r.b === relatedIncident))),
+  historyKey: o => o.journal && o.relatedIncident ? { journal: o.journal, relatedIncident: o.relatedIncident }
+    : o.journal ?? null,
   answer: obj({
     cutoff: epoch,
     coverage,
@@ -479,7 +582,8 @@ const related = {
     reviewed: list(obj({ ...pairIds, decision }), 40),
   }),
   async collect(o, io) {
-    const queue = o.journal ? appendBatch(io, o.queue, reviewQueue, ["nominations", "decisions"]) : o.queue;
+    const queue = o.relatedIncident ? await nominateRelated(o, io)
+      : o.journal ? appendBatch(io, o.queue, reviewQueue, ["nominations", "decisions"]) : o.queue;
     const { cutoff, coverage } = queue;
     check(cutoff <= io.now);
     const pairs = new Map();
@@ -594,9 +698,45 @@ function failureEpisode(current, reports) {
   };
 }
 
+const rehearsalStream = obj({
+  service: id, integration: id, workflow: alias, lookbackMinutes: z.int().min(1).max(10080),
+  stepNames: list(alias, 64, 1).refine(distinct), parameterKeys: list(alias, 160).refine(distinct),
+});
+const rehearsalPage = z.object({
+  ...terminal, offset: z.literal(0).nullish(), total: z.int().nonnegative().nullish(), limit: z.literal(9).optional(),
+  change_events: unique(z.object({
+    id, type: z.literal("change_event"), timestamp,
+    services: z.tuple([z.object({ type: z.literal("service_reference"), id })]),
+    integration: z.object({ type: z.literal("inbound_integration_reference"), id }),
+    custom_details: obj({ workflow: alias, steps: report.shape.steps }),
+  }), r => r.id, 8, 2),
+});
+
+// Only a dedicated integration can attest complete typed reports. The ninth
+// slot detects overflow even when the service omits pagination metadata.
+async function readRehearsals(scope, io) {
+  const since = Math.max(0, io.now - 60 * scope.lookbackMinutes);
+  const { body } = await io.get("/services/" + scope.service + "/change_events", {
+    "integration_ids[]": scope.integration, since: utc(since), until: utc(io.now), limit: "9", offset: "0", total: "true",
+  });
+  const page = rehearsalPage.parse(body);
+  check(page.total == null || page.total === page.change_events.length);
+  const reports = page.change_events.map(row => {
+    const { workflow, steps } = row.custom_details;
+    check(row.services[0].id === scope.service && row.integration.id === scope.integration && workflow === scope.workflow);
+    check(steps.length && steps.every(s => scope.stepNames.includes(s.step) &&
+      s.parameters.every(p => scope.parameterKeys.includes(p.key))));
+    return { workflow, steps, at: eventSecond(row.timestamp, since, io.now) };
+  }).sort(by(r => r.at));
+  check(distinct(reports.map(r => r.at)));
+  return { before: reports.at(-2), after: reports.at(-1), earlier: reports.slice(0, -2) };
+}
+
 const workflow = {
   name: "pd_rehearsal_regressions",
   kind: "local",
+  kinds: ["local", "hybrid"],
+  kindFor: o => o.rehearsalStream ? "hybrid" : "local",
   description:
     "Which supplied rehearsal steps changed from pass to fail under identical criteria and parameters? Shows consecutive failures and earlier failures before a comparable pass.",
   evidenceFields: ["before", "after", "earlier"],
@@ -606,6 +746,7 @@ const workflow = {
         (o.earlier ?? []).every((r, i, rows) => r.workflow === o.after.workflow && r.at < (rows[i + 1] ?? o.before).at),
     ),
     obj({ journal, after: report }),
+    obj({ rehearsalStream }),
   ]),
   historyKey: (o) => o.journal ? { journal: o.journal, workflow: o.after.workflow } : null,
   answer: obj({
@@ -634,7 +775,8 @@ const workflow = {
       64,
     ),
   }),
-  async collect({ journal, before, after, earlier = [] }, io) {
+  async collect(o, io) {
+    let { journal, before, after, earlier = [] } = o.rehearsalStream ? await readRehearsals(o.rehearsalStream, io) : o;
     let past = earlier.map(compact);
     check(after.at <= io.now);
     if (journal) {

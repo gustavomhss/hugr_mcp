@@ -163,11 +163,43 @@ const webpack = object({ ...release, stableNames: z.literal(true), assets, captu
   .transform(({ track, capturedAt, ...manifest }) => ({ track, capturedAt, project: manifest.project, revised: manifest }))
   .pipe(object({ project: alias, track, capturedAt: time, revised: webpackManifest }))
   .transform(o => ({ ...o, webpack: true }));
+// The cache API identifies an object by team and hash only. CI must bind
+// each object to the logical key and release before we read its size.
+const cacheManifest = object({ ...release, teamId, rows: keyed(object({
+  key: alias, label: alias, hash: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+}), "key", 16).refine(rows => unique(rows, "hash")) });
+const cachePair = object({ source: z.literal("remote_cache"), teamId, project: alias,
+  baseline: cacheManifest, revised: cacheManifest })
+  .refine(o => [o.baseline, o.revised].every(m => m.teamId === o.teamId && m.project === o.project) &&
+    o.baseline.release !== o.revised.release && o.baseline.rows.length + o.revised.rows.length > 0);
+async function measureCache(o, io) {
+  const sizes = new Map();
+  async function measure({ project, release, complete, rows }) {
+    const measured = [];
+    for (const { key, label, hash } of rows) {
+      if (!sizes.has(hash)) {
+        const { headers } = await io.head("/v8/artifacts/" + hash, { teamId: o.teamId });
+        const length = headers.get("content-length");
+        const mime = headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+        requireEvidence((mime === undefined || mime === "application/octet-stream") && /^(0|[1-9]\d{0,13})$/.test(length) && bytes.safeParse(Number(length)).success &&
+          [null, "identity"].includes(headers.get("content-encoding")) &&
+          !headers.has("content-range") && !headers.has("link") && !headers.has("transfer-encoding"));
+        sizes.set(hash, Number(length));
+      }
+      measured.push({ key, label, bytes: sizes.get(hash) });
+    }
+    return { project, release, complete, rows: measured };
+  }
+  return { project: o.project, baseline: await measure(o.baseline), revised: await measure(o.revised) };
+}
 const artifactOptions = { ...trackedArtifacts,
-  config: trackedArtifacts.config.or(pair(webpackManifest)).or(webpack),
+  kinds: ["local", "hybrid"], kindFor: o => o.source === "remote_cache" ? "hybrid" : "local",
+  config: trackedArtifacts.config.or(pair(webpackManifest)).or(webpack).or(cachePair),
   evidenceFields: [...trackedArtifacts.evidenceFields, "release", "complete", "assets"],
   historyKey: o => o.webpack ? { ...trackedArtifacts.historyKey(o), webpack: true } : trackedArtifacts.historyKey(o),
-  collect({ webpack, ...o }, io) { return trackedArtifacts.collect(o, io); },
+  async collect({ webpack, ...o }, io) {
+    return trackedArtifacts.collect(o.source === "remote_cache" ? await measureCache(o, io) : o, io);
+  },
 };
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
@@ -242,6 +274,46 @@ const edge = {
   },
 };
 
+// The metadata digest identifies a whole config, never an individual
+// key. Select a complete sanitized release by both digest and update time.
+const trackedEdge = withPrevious(edge, true);
+const configId = id.regex(/^[ie]cfg_.+/);
+const configVersion = object({ release: alias, digest: id, updatedAt: ms, complete: z.literal(true),
+  rows: edgeManifest.shape.rows });
+const edgeSelection = object({ source: z.literal("global_config"), teamId, project: alias, edgeConfigId: configId,
+  baselineRelease: alias.optional(), track: track.optional(), plan: edgePlan.optional(),
+  inventory: object({ teamId, project: alias, edgeConfigId: configId, convention: alias,
+    manifests: keyed(configVersion, "release", 32, 1).refine(rows => unique(rows, "updatedAt")) }),
+}).refine(o => o.inventory.teamId === o.teamId && o.inventory.project === o.project &&
+  o.inventory.edgeConfigId === o.edgeConfigId && Boolean(o.baselineRelease) !== Boolean(o.track) &&
+  (!o.baselineRelease || o.inventory.manifests.some(m => m.release === o.baselineRelease)));
+const edgeOptions = { ...trackedEdge,
+  kinds: ["local", "hybrid"], kindFor: o => o.source === "global_config" ? "hybrid" : "local",
+  config: trackedEdge.config.or(edgeSelection),
+  evidenceFields: [...trackedEdge.evidenceFields, "inventory"],
+  historyKey: o => o.source !== "global_config" ? trackedEdge.historyKey(o) : o.track ? {
+    teamId: o.teamId, edgeConfigId: o.edgeConfigId, project: o.project, track: o.track, convention: o.inventory.convention,
+  } : null,
+  async collect(o, io) {
+    if (o.source !== "global_config") return trackedEdge.collect(o, io);
+    const { project, inventory: { manifests, convention }, plan } = o;
+    const current = await read(io, o, "/v1/global-config/" + o.edgeConfigId, z.object({
+      ...noPages, ownerId: z.literal(o.teamId), id: z.literal(o.edgeConfigId), digest: id, itemCount: count.max(24),
+      createdAt: ms, updatedAt: ms,
+    }));
+    const selected = manifests.find(m => m.digest === current.digest && m.updatedAt === current.updatedAt);
+    const capturedAt = Math.floor(current.updatedAt / 1000);
+    requireEvidence(selected && selected.rows.length === current.itemCount && current.createdAt <= current.updatedAt &&
+      capturedAt <= io.now);
+    const manifest = ({ release, rows }) => ({ project, release, convention, complete: true, rows });
+    const fields = { project, revised: manifest(selected), ...(plan && { plan }) };
+    if (o.track) return trackedEdge.collect(trackedEdge.config.parse({ ...fields, track: o.track, capturedAt }), io);
+    const prior = manifests.find(m => m.release === o.baselineRelease);
+    requireEvidence(current.createdAt <= prior.updatedAt && prior.updatedAt < current.updatedAt);
+    return trackedEdge.collect(edge.config.parse({ ...fields, baseline: manifest(prior) }), io);
+  },
+};
+
 const stageLimit = 24, groupLimit = 88, flagLimit = 96;
 const groupStates = ["planned", "unexpected", "unverified", "not_applied", "difference"];
 const flagStates = ["planned", "unexpected", "unverified", "not_applied"];
@@ -289,10 +361,47 @@ function stageSensitivity(samples, seconds) {
   const maxDeltaSeconds = seconds - median(sorted.slice(0, -1));
   return { minDeltaSeconds, maxDeltaSeconds, alwaysSlower: minDeltaSeconds > 0 };
 }
+const selectedBuilds = object({ source: z.literal("deployments"), ...scope, project: alias,
+  deploymentId, compareIds: list(deploymentId, 31, 1) }).refine(o => distinct([o.deploymentId, ...o.compareIds]));
+const buildCommand = z.string().min(1).max(4096).refine(v => v.trim().length > 0);
+const buildRuntime = z.string().regex(/^\d{1,2}\.x$/);
+const elapsed = count.max(86400000);
+// Both native measurements begin at BUILDING. They can overlap and must
+// never be summed or substituted with the rounded billing duration.
+async function deploymentTimings(o, io) {
+  const records = [];
+  for (const key of [o.deploymentId, ...o.compareIds]) {
+    const d = await read(io, o, "/v13/deployments/" + key, z.object({
+      ...noPages, ...owner(o), id: z.literal(key), deletedAt: z.null().optional(), buildSkipped: z.literal(false),
+      readyState: z.literal("READY"), target: z.enum(["production", "staging"]).nullable(),
+      customEnvironment: z.null().optional(), gitSource: z.object({ sha }),
+      projectSettings: z.object({ buildCommand, installCommand: buildCommand.nullable(),
+        framework: id.nullable(), nodeVersion: buildRuntime }),
+      nodeVersion: buildRuntime.optional(), resourceConfig: z.object({ buildMachine: id }),
+      createdAt: ms, buildingAt: ms, ready: ms, buildContainerFinishedAt: ms.optional(), prebuilt: z.literal(false).optional(),
+      duration: z.object({ startTime: ms, endTime: ms, timeToReady: elapsed, timeToContainerExit: elapsed }),
+    }), { withGitRepoInfo: "true" });
+    const { startTime, endTime, timeToReady, timeToContainerExit } = d.duration;
+    const at = Math.floor(Math.max(endTime, d.ready) / 1000);
+    requireEvidence(d.createdAt <= startTime && startTime === d.buildingAt && startTime + timeToReady === d.ready &&
+      startTime + timeToContainerExit === endTime && at <= io.now &&
+      (d.buildContainerFinishedAt === undefined || d.buildContainerFinishedAt === endTime));
+    const settings = d.projectSettings;
+    records.push({ project: o.project, build: hash(key), revision: hash(d.gitSource.sha), at,
+      command: hash(JSON.stringify([settings.buildCommand, settings.installCommand])),
+      environment: d.target ?? "preview", cache: "unknown",
+      profile: hash(JSON.stringify([d.resourceConfig.buildMachine, settings.framework, d.nodeVersion ?? settings.nodeVersion])),
+      stages: [{ stage: "building_to_ready", seconds: Math.floor(timeToReady / 1000) },
+        { stage: "building_to_exit", seconds: Math.floor(timeToContainerExit / 1000) }],
+    });
+  }
+  return buildOptions.parse({ project: o.project, build: hash(o.deploymentId), records });
+}
 const builds = {
   name: "vercel_build_stage_regression", kind: "local",
+  kinds: ["local", "direct"], kindFor: o => o.source === "deployments" ? "direct" : "local",
   description: "Which timed stage slowed versus earlier comparable builds? Cache observations are independent.",
-  config: buildOptions.or(jobs.pipe(buildOptions)),
+  config: buildOptions.or(jobs.pipe(buildOptions)).or(selectedBuilds),
   evidenceFields: ["records", "jobs"],
   answer: object({ project: alias, revision: alias, build: alias, cache, excluded: count, rowSummary: rowSummary(),
     cohort: list(object({ build: alias, revision: alias, cache }), 31),
@@ -303,6 +412,7 @@ const builds = {
       medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable(),
       sameCache: object({ samples: count, medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable() }).optional() }), stageLimit) }),
   async collect(o, io) {
+    if (o.source === "deployments") o = await deploymentTimings(o, io);
     const current = o.records.find(b => b.build === o.build);
     requireEvidence(current && o.records.every(b => b.project === o.project && b.at <= io.now));
     const cohort = o.records.filter(b => b.at < current.at && b.command === current.command &&
@@ -538,7 +648,7 @@ function reportFit(o, left, right) {
 }
 const routes = {
   name: "vercel_route_manifest_history", kind: "local",
-  description: "Which route fields diverge and which routes fall outside the manifest? Offline configuration only.",
+  description: "Which route fields diverge and which routes fall outside the manifest? Configuration records only.",
   config: object({ project: alias, manifest: alias, approved: keyed(route, "route", 24, 1),
     baseline: report, revised: report }),
   evidenceFields: ["approved", "baseline", "revised"],
@@ -586,6 +696,114 @@ async function deployment(o, io, key) {
     customEnvironment: z.null().optional(), gitSource: z.object({ sha: sha.optional() }).optional(),
   }), { withGitRepoInfo: "true" });
 }
+
+// These reads describe the deployment record at creation. READY is a build
+// state, not proof that this release was promoted or served any traffic.
+const releaseScope = { ...scope, project: alias, target: z.enum(["production", "staging"]).nullable() };
+const releaseModes = { kinds: ["local", "hybrid"], kindFor: o => o.projectId ? "hybrid" : "local" };
+async function releaseRecord(o, io, key, fields) {
+  const record = await read(io, o, "/v13/deployments/" + key, z.object({
+    ...owner(o), id: z.literal(key), target: z.literal(o.target), customEnvironment: z.null().optional(),
+    readyState: z.literal("READY"), createdAt: ms, ready: ms.optional(), deletedAt: z.null().optional(),
+    ...noPages, ...fields,
+  }));
+  const at = Math.floor(record.createdAt / 1000);
+  requireEvidence(at <= io.now && (record.ready === undefined ||
+    (record.createdAt <= record.ready && Math.floor(record.ready / 1000) <= io.now)));
+  return { ...record, at };
+}
+
+// Deployment metadata is operator-authored. A missing register must never
+// become an empty list. Use aliases from the independent ledger only.
+const declaredExceptions = z.tuple([boolean, list(z.tuple([alias, alias.nullable(), exception.shape.reference]))]);
+const releaseExceptions = {
+  ...exceptions, ...releaseModes,
+  config: exceptions.config.or(object({ ...releaseScope, deploymentId,
+    approvals: exceptions.config.shape.approvals, approvalsComplete: boolean,
+  }).refine(o => o.approvals.every(a => a.project === o.project &&
+    !a.exception.startsWith("ref_") && !a.revision?.startsWith("ref_")))),
+  async collect(o, io) {
+    if (!o.deploymentId) return exceptions.collect(o, io);
+    const { at, meta } = await releaseRecord(o, io, o.deploymentId, {
+      meta: z.object({ releaseExceptionsV1: z.string().min(1).max(4096) }),
+    });
+    let declaration;
+    try { declaration = JSON.parse(meta.releaseExceptionsV1); }
+    catch { throw new Error("Invalid exception register"); }
+    const [complete, rows] = declaredExceptions.parse(declaration);
+    const capture = { project: o.project, at, complete, exceptions: rows.map(([key, revision, reference]) => {
+      const linked = o.approvals.filter(a => a.exception === key);
+      return { exception: linked[0]?.exception ?? hash(key), reference,
+        ...(revision && { revision: linked.find(a => a.revision === revision)?.revision ?? hash(revision) }) };
+    }) };
+    return exceptions.collect(exceptions.config.parse({
+      project: o.project, capture, approvals: o.approvals, approvalsComplete: o.approvalsComplete,
+    }), io);
+  },
+};
+
+// Reuse the local capture and checkpoint contracts. API histories are scoped
+// to the exact account, project, target and selected comparison fields.
+function releaseHistory(entry, selection, projectRecord) {
+  const local = withPrevious(entry);
+  const api = object({ ...releaseScope, ...selection, revisedId: deploymentId,
+    baselineId: deploymentId.optional(), track: track.optional(),
+  }).refine(o => !!o.baselineId !== !!o.track && o.baselineId !== o.revisedId);
+  return { ...local, ...releaseModes,
+    config: local.config.or(api),
+    historyKey(o) {
+      if (!o.projectId) return local.historyKey(o);
+      const { revisedId, policies, ...stream } = o;
+      return o.track ? stream : null;
+    },
+    async collect(o, io) {
+      if (!o.projectId) return local.collect(o, io);
+      const pair = { project: o.project, ...(o.policies ? { policies: o.policies } : {
+        manifest: o.manifest, approved: o.approved.map(({ route, methods, type, dest }) =>
+          ({ route, methods, type, destination: hash(dest) })),
+      }) };
+      if (o.track) pair.track = o.track;
+      else pair.baseline = await projectRecord(o, io, o.baselineId);
+      pair.revised = await projectRecord(o, io, o.revisedId);
+      return local.collect(local.config.parse(pair), io);
+    },
+  };
+}
+
+const releaseSwitch = z.enum(["prebuilt", "previewCommentsEnabled", "connectBuildsEnabled"]);
+const releaseControls = releaseHistory(controls, {
+  settings: list(releaseSwitch, 3, 1).refine(distinct), policies: controls.config.shape.policies,
+}, async (o, io, key) => {
+  const fields = Object.fromEntries(o.settings.map(name => [name, boolean.optional()]));
+  const record = await releaseRecord(o, io, key, fields);
+  return { project: o.project, at: record.at, controls: o.settings.map(control =>
+    ({ project: o.project, control, value: record[control] ?? null })) };
+});
+
+// A handler changes the phase of following Source records. Compare exact src
+// strings only, never evaluate a pattern or follow a destination.
+const handler = z.enum(["rewrite", "filesystem", "resource", "miss", "hit", "error"]);
+const expression = z.string().min(1).max(4096);
+const routingRule = z.union([
+  z.object({ handle: handler, src: expression.optional(), dest: expression.optional(), methods: z.never().optional() }),
+  z.object({ handle: z.never().optional(), src: expression, dest: expression.optional(), methods: methods.optional() }),
+]);
+const releaseRoutes = releaseHistory(routes, {
+  manifest: alias, approved: keyed(object({ route: alias.refine(s => !s.startsWith("ref_")),
+    src: expression, dest: expression, type: handler.or(z.literal("initial")), methods,
+  }), "route", 24, 1).refine(rows => unique(rows, "src")),
+}, async (o, io, key) => {
+  const record = await releaseRecord(o, io, key, { routes: list(routingRule, 128) });
+  const approved = index(o.approved, "src"), rows = [];
+  let type = "initial";
+  for (const rule of record.routes) {
+    if (rule.handle) { type = rule.handle; continue; }
+    rows.push({ route: approved.get(rule.src)?.route ?? hash(rule.src), type,
+      destination: rule.dest === undefined ? null : hash(rule.dest), methods: rule.methods ?? null });
+  }
+  // The REST schema does not promise a complete project route inventory.
+  return { project: o.project, manifest: o.manifest, at: record.at, complete: false, rows };
+});
 
 const roles = z.enum(["ADMIN", "PROJECT_DEVELOPER", "PROJECT_GUEST", "PROJECT_VIEWER"]);
 const teamRoles = z.enum(["BILLING", "CONTRIBUTOR", "DEVELOPER", "MEMBER", "OWNER", "SECURITY", "VIEWER", "VIEWER_FOR_PLUS"]);
@@ -1150,11 +1368,11 @@ export const collectors = {
   "vercel/build_cache_health": builds,
   "vercel/canary_rollback_context": rollback,
   "vercel/check_gated_promotion": checks,
-  "vercel/edge_config_investigation": withPrevious(edge, true),
+  "vercel/edge_config_investigation": edgeOptions,
   "vercel/feature_flag_deployment_state": flags,
-  "vercel/firewall_bypass_audit": exceptions,
-  "vercel/firewall_incident_state": withPrevious(controls),
-  "vercel/route_exposure_audit": withPrevious(routes),
+  "vercel/firewall_bypass_audit": releaseExceptions,
+  "vercel/firewall_incident_state": releaseControls,
+  "vercel/route_exposure_audit": releaseRoutes,
   "vercel/ssl_cert_health": certificates,
   "vercel/webhook_registration_check": webhooks,
 };

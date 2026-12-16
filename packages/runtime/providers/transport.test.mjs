@@ -185,3 +185,65 @@ test("EC2 inventory reads require verified STS identity and exactly the allowed 
     ["sts", "get-caller-identity", "--region", region], ["ec2", "describe-instances", "--region", region],
   ]);
 });
+
+test("only the two reviewed Supabase projections accept a single typed parameter", async () => {
+  const { supabaseQueries } = await import("./tasks/supabase-queries.mjs");
+  const ref = "a".repeat(20);
+  const calls = [];
+  const connect = name => prepareConnection("supabase/" + name, {}, {
+    env: { SUPABASE_ACCESS_TOKEN: "test_only" },
+    fetchImpl: (url, init) => { calls.push({ url, init }); return Response.json([{ observation: {} }]); },
+  })(now, signal);
+  for (const [tool, projection, value] of [
+    ["storage_compliance_snapshot", "storage", "reports"],
+    ["session_compromise_assessment", "login", "a232af3d-e2d1-4b64-88cd-0287645a890e"],
+  ]) {
+    const io = await connect(tool);
+    const result = await io.supabaseRead(ref, projection, [value]);
+    assert.deepEqual(result.body, [{ observation: {} }]);
+    const { url, init } = calls.pop();
+    assert.equal(url.href, "https://api.supabase.com/v1/projects/" + ref + "/database/query/read-only");
+    assert.equal(init.method, "POST");
+    assert.equal(init.headers["content-type"], "application/json");
+    assert.equal(init.redirect, "error");
+    assert.equal(init.credentials, "omit");
+    const payload = JSON.parse(init.body);
+    assert.deepEqual(payload, { query: supabaseQueries[projection], parameters: [value], disable_statement_timeout: false });
+    assert.match(payload.query, /^SELECT /);
+    assert.match(payload.query, /\$1::/);
+    for (const params of [[], [value, value], [{ value }], ["invalid value"]])
+      await assert.rejects(io.supabaseRead(ref, projection, params), code("invalid_request"));
+    for (const other of ["storage", "login", "query"].filter(key => key !== projection))
+      await assert.rejects(io.supabaseRead(ref, other, [value]), code("invalid_request"));
+    await assert.rejects(io.supabaseRead("unknown", projection, [value]), code("invalid_request"));
+    assert.equal(calls.length, 0);
+  }
+  assert.equal((await connect("test")).supabaseRead, undefined);
+});
+
+test("Vercel cache reads accept metadata larger than the body cap and share the read budget", async () => {
+  const path = "/v8/artifacts/cache_1", query = { teamId: "team_one" };
+  let calls = 0;
+  const connect = name => prepareConnection("vercel/" + name, {}, {
+    env: { VERCEL_TOKEN: "test_only" },
+    fetchImpl: (url, init) => {
+      calls++;
+      assert.equal(init.method, "HEAD");
+      assert.equal(url.href, "https://api.vercel.com" + path + "?teamId=team_one");
+      assert.equal(init.headers["accept-encoding"], "identity");
+      assert.equal(init.redirect, "error");
+      assert.equal(init.credentials, "omit");
+      return new Response(null, { status: calls === 1 ? 404 : 200, headers: { "content-length": "123456789" } });
+    },
+  })(now, signal);
+  const io = await connect("artifact_storage_audit");
+  await assert.rejects(io.head(path, query), code("not_found"));
+  for (let i = 1; i < 32; i++) assert.equal((await io.head(path, query)).headers.get("content-length"), "123456789");
+  await assert.rejects(io.head(path, query), code("read_limit"));
+  assert.equal((await connect("test")).head, undefined);
+  const fresh = await connect("artifact_storage_audit");
+  await assert.rejects(fresh.head("/v8/artifacts", query), code("invalid_request"));
+  await assert.rejects(fresh.head(path, {}), code("invalid_request"));
+  await assert.rejects(fresh.head(path, { ...query, extra: true }), code("invalid_request"));
+  assert.equal(calls, 32);
+});
