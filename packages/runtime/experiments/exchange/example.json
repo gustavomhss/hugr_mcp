@@ -1,0 +1,5 @@
+[
+  {"kind":"contract","id":"freight/scale@1","title":"Net cargo mass per container at gate","tags":["gate","cargo","weight"],"claims":{"basis":"net","unit":"kg","clock":"gate"},"fields":{"box":"id","mass":[0,90000]},"keys":[["box"]],"valid":[{"box":"one","mass":12},{"box":"two","mass":25}],"invalid":[{"box":"x","mass":-1}]},
+  {"kind":"offer","id":"port/scale@1","title":"Pier scale export","tags":["mass","port"],"claims":{"basis":"net","unit":"kg","clock":"gate"},"tool":"read_text_file","columns":{"B":"container","M":"net kilograms"},"samples":[{"B":"one","M":12},{"B":"two","M":25}]},
+  {"kind":"integration","id":"port/bridge@1","contract":"freight/scale@1","offer":"port/scale@1","map":{"box":"B","mass":"M"}}
+]

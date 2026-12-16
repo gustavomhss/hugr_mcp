@@ -1,0 +1,22 @@
+{
+  "../exchange/GUIDE.md": "64298fb4bd820ac318ffaf0a87d8e351d7111ce5c0ec58334cbe3f4e7922864a",
+  "../exchange/README.md": "c192b3ab9399b87afb2360af25c4488f6691578a906dcf578e128d110e5e6109",
+  "../exchange/cli.mjs": "544edc7617478a396003948cf1d3d1166107f32cffae3b057049842a5ee254fa",
+  "../exchange/example.json": "681201e476f214c7cc178581c378e10cb652e904818ebeb0221f043f5e51bc36",
+  "../exchange/registry.mjs": "3b8cea83029ca18564fe8411a3a486cee5b74ec1f4025928e03a258d5e8f8bcf",
+  "../exchange/registry.test.mjs": "8af0d86a4951c60e73b9c27824f79b417d47d4d91ed23a45117dd3d0c5f0555a",
+  "../exchange/runtime.mjs": "c58ca9fa5c66155854e30b25463eaf61e96c043901457760fc560cd52bd86b2e",
+  "../interop/bridge.mjs": "e779decaa3c0161dfaed72da86d1052b5155370fdae7cc34912af1bd218047ea",
+  "../modules/evidence/index.mjs": "baa11a078b2b07cad62680498f3e45712f4b69181cbb16db97e8bc6f32514a4f",
+  "../open-contract/tools.json": "f29daad36656443c3f86700442ae464e518d999b227a6abd604fa7e2032cfdba",
+  "../open-contract/v2/runtime.mjs": "052fa6d758a04d7e77acbfff0a9d01dbf3b8ece4c2744bbead608330e7fedeb3",
+  "../open-contract/v2/sdk.ts": "067992bb12af408e27add4c67d8a7036c512baf0fcd6ead8f54fd736b20b05cc",
+  "../open-contract/wire.mjs": "416f6e308ad2c6a9c475642c6ce076f32c3b49155ea2729a9b1e65a10eb48982",
+  "../open-trial/app.mjs": "95c4ab27d426748331ece757d5a76d5d44346043be37436122ecc322ee680079",
+  "../portable/contract.mjs": "e52148315fee4ca6076573b9f5e9694cee56082aeedccd85be05b5ae34a0271e",
+  "../real-trial/backend.mjs": "f5a6f5e14210138bca11f116f53250107a7de5544434c00074510daadaf81caa",
+  "../real-trial/scope.mjs": "922853d8ec58b4edaaf7c75c5731b48f8a55f5d100f5d3c21245f22136f7c757",
+  "../real-trial/setter.mjs": "f69cfa5e6b2e27fd2674d0d5c60c65951ad33b1d2f17d45f34075b3603e3b5f7",
+  "../real-trial/tap.mjs": "22a06f570e9b6ba71d2da670fb3349d10d641907882eb7637869757bf5bf0fdc",
+  "PLAN.md": "1dbd22ceeabb3a98a404a7e574d101c73bd7509186c8df100f07eea04a1f7880"
+}
