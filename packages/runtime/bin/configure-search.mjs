@@ -1,4 +1,6 @@
 // Render only trusted provider schemas. The adapter preflight remains authoritative.
+import { isAbsolute } from "node:path";
+import { loadFile } from "../providers/files.mjs";
 import { guidance, hostRequirement } from "./configure-guidance.mjs";
 import { providerFor } from "../providers/transport.mjs";
 import { providerSchemas } from "../providers/session.mjs";
@@ -110,8 +112,30 @@ async function fields(s, path, ask, print) {
       return tuple;
     }
     const min = s.minItems ?? 0, max = s.maxItems ?? 10000;
-    const count = Number(await ask(path + " item count (" + min + "–" + max + ")"));
-    if (!Number.isSafeInteger(count) || count < min || count > max) throw Error();
+    const input = await ask(path + " item count (" + min + "–" + max + ")"
+      + ", paste a one-line JSON array or import @/absolute/path.json (items: " + label(s.items) + ")");
+    if (input.startsWith("[") || input.startsWith("@")) {
+      let rows;
+      try {
+        if (input.startsWith("@")) {
+          const file = input.slice(1);
+          if (!isAbsolute(file) || /[\x00-\x1f]/.test(file)) throw Error();
+          rows = await loadFile(file);
+        } else {
+          if (Buffer.byteLength(input) > 1024 * 1024) throw Error();
+          rows = JSON.parse(input);
+        }
+      } catch {
+        throw new SetupHint("Could not read the list. Use a one-line JSON array or @ followed by an absolute path to a regular UTF-8 JSON file up to 1 MiB.");
+      }
+      if (!Array.isArray(rows) || rows.length < min || rows.length > max)
+        throw new SetupHint("Supply a JSON array with " + min + "–" + max + " items.");
+      print("Read " + rows.length + " items. Setup will validate and save a copy of the list.\n");
+      return rows;
+    }
+    const count = Number(input);
+    if (!Number.isSafeInteger(count) || count < min || count > max)
+      throw new SetupHint("Enter a valid item count, a one-line JSON array or @/absolute/path.json.");
     const rows = [];
     for (let i = 1; i <= count; i++) rows.push(await fields(s.items, path + "[" + i + "]", ask, print));
     return rows;
@@ -188,7 +212,7 @@ export async function selectDiagnostic(entry, ask, print, announced = false) {
     return { id, options: { ...await projectScope(ask), project: await ask("Project alias [app]", "app"),
       lookbackSeconds: Number(await ask("Lookback seconds [3600]", "3600")) } };
   }
-  print("Choose only authorized scopes. Automatic lookups run at startup. Use manual setup for history or external files.\n");
+  print("Choose only authorized scopes. Automatic lookups run at startup. Use manual setup for history or linked evidence files.\n");
   const options = await fields(entry.options, "options", ask, print);
   const connection = await fields(entry.connection, "connection", ask, print);
   if (await ask("Save these options and scope? (yes/no) [no]", "no") !== "yes")

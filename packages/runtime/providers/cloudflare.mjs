@@ -124,8 +124,15 @@ const worker = {
     let versionId = o.versionId;
     if (versionId === "latest") {
       const { result, result_info: info } = await read(io, versions, { page: "1", per_page: "1" });
-      check(Array.isArray(result.items) && result.items.length === 1 &&
-        (!info || (info.page === 1 && info.count === 1 && info.per_page === 1)));
+      check(Array.isArray(result.items) && result.items.length === 1);
+      if (info !== undefined) {
+        check(info?.page === 1 && info.count === 1 && info.per_page === 1 && !info.cursor);
+        // With one item per page, both totals describe the same positive count.
+        for (const total of [info.total_count, info.total_pages]) {
+          check(total === undefined || (Number.isSafeInteger(total) && total > 0));
+        }
+        check(info.total_count === undefined || info.total_pages === undefined || info.total_count === info.total_pages);
+      }
       versionId = uuid.parse(result.items[0].id);
     }
     const { result } = await read(io, versions + "/" + versionId);

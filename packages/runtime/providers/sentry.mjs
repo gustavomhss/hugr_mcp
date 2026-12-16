@@ -230,10 +230,11 @@ const alerts = {
 };
 const issueState = z.enum(["unknown","unseen","open","resolved"]);
 const issueStates = z.array(z.strictObject({issue:alias,state:issueState})).min(1).max(16);
+const issueIds = z.array(z.string().regex(/^[et][a-f0-9]{22}$/)).max(96);
 const issueCheckpoint = z.strictObject({
   start:time, end:time, before:issueStates, after:issueStates,
-  ids:z.array(z.string().regex(/^[et][a-f0-9]{22}$/)).max(96),
-}).refine(c=>valid(c) && unique(c.ids));
+  ids:issueIds, priorIds:issueIds.optional(),
+}).refine(c=>valid(c) && unique([...c.ids,...(c.priorIds ?? [])]));
 const aligned = (o, states) => states.length===o.issues.length &&
   unique(states.map(s=>s.issue)) && states.every(s=>o.issues.some(i=>i.alias===s.issue));
 
@@ -245,14 +246,18 @@ function issueBaseline(o,io) {
   if (last) check(last.end<=prior.at && aligned(o,last.before) && aligned(o,last.after) &&
     (last.end<=o.start || (last.start===o.start && last.end<=o.end)));
   const adjacent = last?.end===o.start;
-  const priorStates = adjacent ? last.after : last?.start===o.start ? last.before : [];
+  const repeat = last?.start===o.start;
+  // Legacy checkpoints can seed the next window, but lack the preceding
+  // references needed to validate a repeat or extension of their own window.
+  if (repeat) check(last.priorIds);
+  const priorStates = adjacent ? last.after : repeat ? last.before : [];
   const rows = o.issues.map(({alias:issue})=>{
     const carried = priorStates.find(s=>s.issue===issue)?.state ?? "unknown";
     const supplied = o.baseline?.rows.find(s=>s.issue===issue)?.state;
     check(!supplied || carried==="unknown" || supplied===carried || supplied==="unknown");
     return {issue,state:supplied ?? carried};
   });
-  return {rows,priorIds:adjacent ? last.ids : []};
+  return {rows,priorIds:adjacent ? last.ids : repeat ? last.priorIds : []};
 }
 
 function checkpointIssues(o,io,data,priorIds) {
@@ -273,7 +278,7 @@ function checkpointIssues(o,io,data,priorIds) {
     else if (state==="unseen") state="unknown";
     return {issue,state};
   });
-  io.history.save(issueCheckpoint.parse({start,end,before:baseline.rows,after,ids}));
+  io.history.save(issueCheckpoint.parse({start,end,before:baseline.rows,after,ids,priorIds}));
 }
 
 // A changing cohort cannot use the fixed-set history key. Only independent

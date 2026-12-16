@@ -789,3 +789,95 @@ test("executive defaults distinguish inconclusive observations from a measured a
   assert.match(flat.explanation, /changed by 0 minor units/);
   assert.notEqual(flat.evidenceSha256, (await ask(registry, "revenue_drop", {})).evidenceSha256);
 });
+
+test("equal weighted decimal means cannot create positive latency overlaps, even at different volumes", async () => {
+  const c = structuredClone(example);
+  delete c.finance;
+  const connection = { accountId: "123456789012", region: "us-east-1" };
+  const metric = { Namespace: "Demo/Checkout", MetricName: "Latency", Dimensions: [{ Name: "Stage", Value: "demo" }] };
+  const options = { metric, start, period: 60, periods: 4, source: "export" };
+  c.sources = [source(c, "latency"), source(c, "pool"), source(c, "interruptions"), { id: id.metric, connection, options }];
+  for (const h of source(c, "latency").data.histograms) Object.assign(h, { counts: [1, 0], durationsMs: [55] });
+  const read = async (samples, averages) => {
+    options.rows = samples.map((n, i) => ({ ...connection, metric, period: 60, at: start + i * 60,
+      unit: "Milliseconds", average: averages[i], samples: n }));
+    return investigate(c, { ...offline, clock: () => end * 1000 });
+  };
+  for (const samples of [[1,1,1,1], [1,1,3,3], [3,3,1,1], [1,3,7,1]]) {
+    const registry = await read(samples, [0.1,0.1,0.1,0.1]);
+    const f = await ask(registry, "latency_spike"), s = await ask(registry, "latency_spike", {});
+    assert.deepEqual(row(f, "metric").metrics, { before: 0.1, after: 0.1, deltaMs: 0 });
+    assert.equal(f.outcome, "not_observed");
+    assert.equal(f.coverage, "complete");
+    assert.equal(s.outcome, f.outcome);
+    assert.deepEqual(f.overlaps, []);
+    assert.deepEqual(f.hypotheses, []);
+    assert.equal(f.sensitivity, undefined);
+    assert.doesNotMatch(s.explanation, /overlapped/);
+  }
+  const equal = await ask(await read([1,1,3,3], [0.1,0.3,0.2,0.2]), "latency_spike");
+  assert.deepEqual(row(equal, "metric").metrics, { before: 0.2, after: 0.2, deltaMs: 0 });
+  const next = 0.10000000000000002;
+  const real = await ask(await read([1,1,3,3], [0.1,0.1,next,next]), "latency_spike");
+  assert.equal(real.outcome, "observed");
+  assert.deepEqual(row(real, "metric").metrics, { before: 0.1, after: next, deltaMs: 2e-17 });
+  assert.deepEqual(real.overlaps.map(o => o.totalSeconds).sort((a,b) => a-b), [35,120]);
+});
+
+test("a known rate decrease survives another unmatched route and missing external counts", async () => {
+  const c = structuredClone(example);
+  delete c.finance;
+  c.sources = [source(c, "release"), source(c, "deployment")];
+  const traffic = source(c, "release").data.traffic;
+  const [current, prior] = traffic.counters;
+  traffic.counters = [{ ...current, withError: 0 }, prior, { ...current, route: "new" }];
+  const registry = await investigate(c, offline);
+  for (const detail of ["summary", "evidence"]) {
+    const f = await ask(registry, "deployment_regression", { detail });
+    assert.equal(f.outcome, "inconclusive");
+    assert.equal(f.coverage, "partial");
+    assert.match(f.explanation, /0 of 1 matched route window had higher error rates.*1 unmatched route window/);
+    assert.doesNotMatch(f.explanation, /No comparable/);
+    if (detail === "evidence") {
+      assert.deepEqual(row(f, "release").metrics, { higher: 0, compared: 1, unmatched: 1, maxDeltaPoints: -1 });
+      assert.deepEqual(row(f, "release").unmatchedLabels, ["new"]);
+      assert.deepEqual(f.overlaps, []);
+    }
+  }
+  traffic.coverage = "partial";
+  const s = await ask(await investigate(c, offline), "deployment_regression", {});
+  assert.match(s.explanation, /No comparable release rates or error counts/);
+});
+
+test("post-cutoff PagerDuty points can confirm impact without adding interval support", async () => {
+  const c = historyCase();
+  c.end = start + 600;
+  const h = source(c, "impacts").data, cutoff = start + 300, observedAt = start + 480;
+  source(c, "impacts").query.minimumStableMinutes = 1;
+  Object.assign(h, { cutoff, services: [{ serviceId: "A" }], intervals: [],
+    current: { observedAt, rows: [{ serviceId: "A", status: "impacted" }] } });
+  for (const recovered of [false, true]) {
+    if (recovered) h.intervals = [{ serviceId: "A", start, end: start + 60, state: "impacted" },
+      { serviceId: "A", start: start + 60, end: cutoff, state: "operational" }];
+    const registry = await investigate(c, offline);
+    const f = await ask(registry, "incident_blast_radius"), s = await ask(registry, "incident_blast_radius", {});
+    assert.equal(f.outcome, "observed");
+    assert.equal(f.coverage, "partial");
+    assert.equal(s.outcome, f.outcome);
+    assert.match(s.explanation, new RegExp("at " + observedAt + ".*A.*impacted"));
+    if (recovered) assert.match(s.explanation, new RegExp("0 at cutoff " + cutoff + ".*differs from cutoff"));
+    else assert.doesNotMatch(s.explanation, /peaked at 0/);
+    assert.equal(row(f, "impacts").currentImpact.services[0].diverges, recovered ? true : null);
+    assert.deepEqual(f.review, { kind: "impact_duration", lowerBound: true, confirmedSeconds: recovered ? 60 : 0,
+      serviceSeconds: recovered ? 60 : 0, peakServices: recovered ? 1 : 0, simultaneousSeconds: 0 });
+    assert.deepEqual(f.overlaps, []);
+    assert.deepEqual(f.hypotheses, []);
+    assert(!f.timeline.some(t => t.source === id.impacts && t.end > cutoff));
+  }
+  h.intervals = [];
+  h.current.rows[0].status = "not_impacted";
+  assert.equal((await ask(await investigate(c, offline), "incident_blast_radius")).outcome, "inconclusive");
+  h.current.rows[0].status = "impacted";
+  h.current.observedAt = c.end;
+  assert.equal((await ask(await investigate(c, offline), "incident_blast_radius")).outcome, "inconclusive");
+});

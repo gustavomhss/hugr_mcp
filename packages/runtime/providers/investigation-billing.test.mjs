@@ -269,3 +269,40 @@ test("direct captures attribute change to count first and leave rounding in the 
   assert.equal(await read([],[90]),undefined);
   assert.equal(await read([1000000000000000],Array(10).fill(1)),undefined);
 });
+
+test("Vercel duplicates ignore JSON object order while retaining all charge dimensions", async () => {
+  const prior = focus(yesterday, today, 10, "sku");
+  const current = { ...focus(today, tomorrow, 6, "sku"), Tags: [{ region: "east", project: "demo" }] };
+  const reverse = value => Object.fromEntries(Object.entries(value).reverse());
+  const read = (...extra) => investigate(only("vercel"), {
+    clock, env, fetchImpl: () => lines(prior, current, ...extra),
+  });
+  for (const copy of [current, reverse(current), { ...current, Tags: current.Tags.map(reverse) }]) {
+    const registry = await read(copy);
+    for (const detail of ["summary", "evidence"]) {
+      const f = await ask(registry, cost, detail);
+      assert.equal(f.outcome, "inconclusive");
+      assert(f.gaps.some(g => g.source === "vercel/billing_charges" && g.reason === "duplicate_charge"));
+      if (detail === "evidence") assert.deepEqual(f.evidence, []);
+    }
+  }
+  for (const distinct of [{ ...current, SkuId: "other" }, { ...current, Tags: [{ region: "west", project: "demo" }] }]) {
+    const f = await ask(await read(distinct), cost);
+    assert.equal(f.outcome, "observed");
+    assert.equal(f.evidence[0].metrics.deltaMinor, 200);
+  }
+});
+
+test("single Vercel bill summary identifies Pacific days and the actual DST interval", async () => {
+  const registry = await investigate(only("vercel"), { env, clock,
+    fetchImpl: () => lines(focus(yesterday, today, 10, "sku"), focus(today, tomorrow, 6, "sku")) });
+  const s = await ask(registry, cost, "summary"), f = await ask(registry, cost);
+  const { calendar, currentStart, currentEnd, deltaMinor } = f.evidence[0].metrics;
+  assert.equal(calendar, "America/Los_Angeles");
+  assert.equal(currentEnd - currentStart, 23 * 3600);
+  assert.equal(deltaMinor, -400);
+  assert.equal(s.outcome, "not_observed");
+  assert.match(s.uncertainty, /Pacific days/);
+  assert.match(s.uncertainty, /One bill cannot establish a cross-provider ranking/);
+  for (const at of [currentStart, currentEnd]) assert(s.uncertainty.includes(new Date(at * 1000).toISOString()));
+});

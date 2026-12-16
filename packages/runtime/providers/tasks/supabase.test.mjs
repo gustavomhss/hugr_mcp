@@ -385,6 +385,29 @@ test("stable object indices expose offsetting changes within one storage partiti
   assert(Buffer.byteLength(JSON.stringify(many)) < 20000);
 });
 
+test("a fresh reserve deficit rules out scaling without an estimate of per-replica demand", async () => {
+  const edit = o => {
+    delete o.pools[0].perReplica;
+    o.readings.rows[0].used = 95;
+  };
+  const a = await run(scaling, edit);
+  assert.deepEqual([a.requested, a.pools[0].margin, a.demandLimits.pools[0].existingDeficit], [3, -5, 5]);
+  assert.deepEqual([a.plan, a.additional, a.pools[0].overBy], ["exceeds", null, null]);
+  assert.deepEqual(a.pools[0].gaps, ["missing_cost"]);
+  assert.equal((await run(scaling, o => { edit(o); o.maxAgeSeconds = 59; })).plan, "unknown");
+
+  const sampled = o => {
+    o.pools[0].perReplica = null;
+    const { ref, at, rows: [r] } = o.readings;
+    o.readings = { ref, samples: [{ ...r, at: at - 120, used: 95 }, { ...r, at }] };
+    o.peakWindow = { start: at - 120, end: at, cadenceSeconds: 60 };
+  };
+  const b = await run(scaling, sampled);
+  assert.deepEqual([b.plan, b.peak.plan, b.peak.pools[0].missingSamples, b.peak.pools[0].overBy],
+    ["unknown", "exceeds", 1, null]);
+  assert.equal((await run(scaling, o => { sampled(o); o.maxAgeSeconds = 59; })).peak.plan, "unknown");
+});
+
 test("requested-replica ceilings distinguish existing deficits, missing demand and integer rounding", async () => {
   const result = await run(scaling, o => {
     o.requested = 4;

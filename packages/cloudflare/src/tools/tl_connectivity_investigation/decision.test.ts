@@ -24,6 +24,17 @@ it("deduplicates censuses, isolates conflicting events and preserves partial evi
   d.samples[2]!.disconnected.push("d2");
   expect(analyze(query, d).sites[0]).toMatchObject({ last: "conflict", disconnected: null });
 });
+it("distinguishes an empty endpoint from a partial census with zero connected devices", () => {
+  const q = { fleet: "f", start: 0, end: 120 };
+  const d = source.parse({ fleet: "f", sites: ["A"], events: { rows: [], coverage: "complete" },
+    samples: [0, 60, 120].map(at => ({ at, site: "A", coverage: at === 120 ? "partial" : "complete",
+      connected: at === 120 ? [] : ["d"], disconnected: [] })) });
+  expect(analyze(q, d).sites[0]).toMatchObject({ last: "missing", connectedAfter: null, connectedChange: null,
+    disconnected: null, minutes: { missingMinutes: 1, partialMinutes: 0 } });
+  d.samples[2]!.disconnected.push("d");
+  expect(analyze(q, d).sites[0]).toMatchObject({ last: "partial", connectedAfter: 0, connectedChange: { observed: -1 },
+    disconnected: 1, minutes: { missingMinutes: 0, partialMinutes: 1 } });
+});
 it("rejects unknown sites and reversed windows", () => {
   expect(() => analyze({ ...query, end: 0 }, fixture())).toThrow();
   expect(() => analyze(query, { ...fixture(), sites: ["B"] })).toThrow();

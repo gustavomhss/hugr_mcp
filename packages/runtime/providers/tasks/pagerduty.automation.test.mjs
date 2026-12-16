@@ -22,6 +22,36 @@ async function run(key, options, { get, history } = {}) {
   return entry.answer.parse(await entry.collect(entry.config.parse(options), io));
 }
 
+test("deployment streams rank exact instants and only tie equal instants across offsets", async () => {
+  const { deployments, ...o } = sample("deployment_rca");
+  o.deploymentStreams = ["A", "B"].map(service => ({ service, integration: "DEP" + service, environment: o.environment }));
+  const read = (fraction, offset = "21:13:19.900000000Z") => run("deployment_rca", o, {
+    get(path) {
+      if (!path.endsWith("/change_events")) return;
+      const service = path.split("/")[2];
+      const rows = service === "A"
+        ? [["r100", "21:13:19.100Z"], ["r900", "21:13:19.900Z"], ["tie", offset]]
+        : [["dependency", "21:13:19." + fraction + "Z"], ["older", "21:13:19.200Z"]];
+      return { body: { change_events: rows.map(([id, time]) => ({
+        id, type: "change_event", timestamp: "2023-11-14T" + time,
+        services: [{ id: service }], integration: { id: "DEP" + service },
+      })) } };
+    },
+  });
+  const result = await read("900000001", "22:13:19.100+01:00");
+  assert.deepEqual(result.recency, { latestConfirmedInScope: ["r900"], couldTie: [],
+    couldLead: ["dependency"], conclusion: "partial_records" });
+  assert.deepEqual(result.candidates.map(r => [r.change, r.at, r.subsecondNanoseconds, r.beforeSeconds]), [
+    ["dependency", 1699996399, 900000001, 0], ["r900", 1699996399, 900000000, 0],
+    ["older", 1699996399, 200000000, 0], ["r100", 1699996399, 100000000, 0],
+    ["tie", 1699996399, 100000000, 0],
+  ]);
+  assert.deepEqual((await read("900", "22:13:19.9+01:00")).recency, {
+    latestConfirmedInScope: ["r900", "tie"], couldTie: ["dependency"], couldLead: [], conclusion: "partial_records",
+  });
+  await assert.rejects(read("9000000001"));
+});
+
 test("only scoped deployment integrations are read, within the incident window", async () => {
   const { deployments, ...o } = sample("deployment_rca");
   o.deploymentStreams = [{ service: "B", integration: "DEP", environment: "production" }];
@@ -297,6 +327,26 @@ test("automation queue and execution durations require a unique consistent termi
   assert.deepEqual(await read([...times.slice(0, 3), ["completed", 30]]), ["conflict", null, null]);
 });
 
+test("automation compares fractional transitions before deriving whole elapsed seconds", async () => {
+  const read = async second => {
+    const result = await run("incident_automation_triage", sample("incident_automation_triage"), {
+      get(path) {
+        if (!path.endsWith("/invocations")) return;
+        const times = ["20.000000", "21.000900", second + ".000100", "23.000000"];
+        const timing = ["created", "queued", "running", "completed"].map((state, i) => ({
+          state, creation_timestamp: "2023-11-14T21:13:" + times[i] + "Z",
+        }));
+        return { body: { invocations: [{ id: "RUN1", action_id: "B", state: "completed",
+          timing, metadata: { incident: { id: "I1" } } }] } };
+      },
+    });
+    const row = result.actions[1].records[0];
+    return [row.timingStatus, row.queueSeconds, row.executionSeconds];
+  };
+  assert.deepEqual(await read("22"), ["measured", 0, 0]);
+  assert.deepEqual(await read("21"), ["conflict", null, null]);
+});
+
 test("review resolution references all active votes and retains the encrypted journal trail", async () => {
   const history = checkpoint();
   const pair = { a: "A", b: "B" };
@@ -460,6 +510,8 @@ test("completed records must be created strictly after an error on the same vers
   assert.deepEqual(await read(), [{
     actionIndex: 0, recordIndex: 1, later: [2], uncertainOrder: [0, 4, 5], verifyVersion: [1],
   }]);
+  invocations[3].timing[0].timestamp = time("created", 500).timestamp.replace(".500Z", ".500001Z");
+  assert.deepEqual((await read())[0].later, [2]);
   invocations[0] = row("failed", 0, "aborted");
   invocations.reverse();
   assert.deepEqual(await read(), [{

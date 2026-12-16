@@ -195,5 +195,6 @@ assertions stay on the host. Each discovery runs during collection. Replay uses 
   Use `links: [{ historyId, trigger }]` and receipt rows `{ id, historyId, destination, at }`.
   The adapter assigns attempt aliases by exact ID. Missing links remain partial. Keep independent triggers and receipts.
 - **Worker** — Set `versionId: "latest"` to resolve the first [listed version](https://developers.cloudflare.com/api/workers/legacy/scripts/versions/methods/list/)
-  of the specified script (page 1, one result). The version detail must match that ID. Latest means newest
+  of the specified script (page 1, one result). Any reported page and record totals must be positive
+  and agree at this page size. The version detail must match that ID. Latest means newest
   at collection time, independent of deployment or approval. Use an explicit UUID for a fixed candidate.

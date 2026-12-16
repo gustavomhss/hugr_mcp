@@ -183,7 +183,7 @@
     "question": "Did error rates or counts rise around a deployment?",
     "outcome": "observed",
     "coverage": "partial",
-    "explanation": "Synthetic demo. Do not treat these figures as production observations. 1 of 1 matched route windows had higher error rates. The largest increase was 1 percentage point. Error counts changed from 0 to 3 in equal windows. Recorded requests included 1000 on the release, 1000 on its predecessor, 0 on other versions and 100 with unknown version (5 with errors). Rate comparisons cover assigned pairs only. Unknown traffic cannot implicate or clear the release. Positive measurement windows overlap across providers.",
+    "explanation": "Synthetic demo. Do not treat these figures as production observations. 1 of 1 matched route window had higher error rates. The largest increase was 1 percentage point. Error counts changed from 0 to 3 in equal windows. Recorded requests included 1000 on the release, 1000 on its predecessor, 0 on other versions and 100 with unknown version (5 with errors). Rate comparisons cover assigned pairs only. Unknown traffic cannot implicate or clear the release. Positive measurement windows overlap across providers.",
     "nextCheck": "Inspect the largest modeled excess on checkout. Compare errors with predecessor rates at current traffic. Exclude unmatched and below-threshold pairs. This does not prove release causality. Compare revision and rollout times. A failed build may never have served traffic.",
     "review": {
       "kind": "release_exposure",

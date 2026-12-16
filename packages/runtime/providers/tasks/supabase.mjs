@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { isIPv4 } from "node:net";
 import { z } from "zod";
+import { checkedResponse } from "../supabase.mjs";
 
 const ref = z.string().regex(/^[a-z]{20}$/);
 const alias = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/);
@@ -14,14 +15,6 @@ const check = condition => {
 };
 
 // Only static host options select targets. These reads have no pagination.
-function checkedResponse({ body, headers }, schema) {
-  check(!["link", "content-range", "x-next-page", "x-next-cursor"].some(h => headers.has(h)));
-  check(!body?.has_more && !body?.next_cursor && !body?.next && !body?.truncated && !body?.error);
-  const parsed = schema.safeParse(body);
-  check(parsed.success);
-  return parsed.data;
-}
-
 async function read(io, project, suffix, schema) {
   return checkedResponse(await io.get("/v1/projects/" + project + suffix, {}), schema);
 }
@@ -377,7 +370,7 @@ const scenario = {
 function summarize(pools) {
   const additional = pools.some(p => p.additional === null) ? null : Math.min(...pools.map(p => p.additional));
   const limiting = additional === null ? [] : pools.filter(p => p.additional === additional).map(p => p.pool);
-  const plan = pools.some(p => p.overBy > 0) ? "exceeds" : additional === null ? "unknown" : "fits";
+  const plan = pools.some(p => p.margin < 0 || p.overBy > 0) ? "exceeds" : additional === null ? "unknown" : "fits";
   return { additional, limiting, plan };
 }
 function budget(capacity, used, reserve, perReplica, requested, stale) {
@@ -396,11 +389,12 @@ function peakScenario(o, pools, now) {
       r.at >= start && r.at <= end && r.used !== null).map(r => r.used);
     const missingSamples = expectedSamples - values.length;
     const peakUsed = values.length ? Math.max(...values) : null;
-    const { additional, overBy } = budget(capacity, peakUsed, reserve, perReplica, o.requested, stale);
+    const { margin, additional, overBy } = budget(capacity, peakUsed, reserve, perReplica, o.requested, stale);
     // A sampled excess is already a witness, but a gap prevents claiming a fit.
-    return { pool, peakUsed, missingSamples, additional: missingSamples ? null : additional, overBy };
+    return { pool, peakUsed, missingSamples, margin, additional: missingSamples ? null : additional, overBy };
   });
-  return { start, end, cadenceSeconds, expectedSamples, stale, ...summarize(peaks), pools: peaks };
+  return { start, end, cadenceSeconds, expectedSamples, stale, ...summarize(peaks),
+    pools: peaks.map(({ margin, ...row }) => row) };
 }
 // Model all fully covered sampled peaks, not only the current instant. Even
 // without a demand estimate, a known margin bounds the cost per new worker.

@@ -1,6 +1,6 @@
 # HuGR MCP
 
-[Download the offline RC catalog](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-replay.html) · [HumanGR](https://humangr.com/tools/mcp) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
+[Download the offline RC catalog](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/hugr-replay.html) · [HumanGR](https://humangr.com/tools/mcp) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
 
 **Checkout is slower. Did traffic shift to slower routes, or did requests slow down on the same routes?** HuGR gives your AI agent read-only tools to compare the two periods, inspect the evidence and tell you what remains unknown.
 
@@ -12,13 +12,13 @@ HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diag
 
 ## Try the release candidate
 
-**2.0.0-rc.1** is a prerelease. Keep [1.4.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0) for Smart Queries and Studio. [Review the breaking changes](docs/upgrade.md) before switching clients. Use a separate server entry and a fresh configuration for the RC.
+**2.0.0-rc.2** is a prerelease. Keep [1.4.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0) for Smart Queries and Studio. [Review the breaking changes](docs/upgrade.md) before switching clients. Use a separate server entry and a fresh configuration for the RC.
 
 The command is `hugr-mcp`. Use the [client guide](docs/clients.md) for Codex, Claude Desktop and VS Code. To run the guided setup with a pinned npm version, use the following command from a terminal with Node.js 22.12+.
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts hugr-mcp@2.0.0-rc.1 --init "$HOME/.hugr-mcp/first.json"
+npx --yes --ignore-scripts hugr-mcp@2.0.0-rc.2 --init "$HOME/.hugr-mcp/first.json"
 ```
 
 Enter **shop**. Copy the printed settings into your client, reconnect and ask the following question. The six investigations use synthetic records and need no provider credentials.
@@ -39,7 +39,7 @@ Try a synthetic Stripe refund with **Node.js 22.12+**, `npx` and an MCP client t
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp-2.0.0-rc.1.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/hugr-mcp-2.0.0-rc.2.tgz",
         "hugr-mcp",
         "--demo"
       ]
@@ -60,7 +60,7 @@ Run the setup wizard in a terminal. Choose an unused filename in a private direc
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp-2.0.0-rc.1.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/hugr-mcp-2.0.0-rc.2.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
 ```
 
 Choose `investigate`, then `demo`, then `all`. Add the printed server to your client and reconnect. This synthetic case uses local records and needs no provider credentials.
@@ -76,6 +76,8 @@ Run the same wizard again, replacing `shop.json` with a fresh filename such as `
 1. Choose `search` to find a question by keyword or pick a provider preset. Select only the resources your agent may inspect. Press Enter after your last selection.
 2. Provide the listed read-only credentials through your MCP host's environment. Keep secrets out of the selection file and chat.
 3. Replace the demo configuration with the client snippet printed by the wizard. Reconnect to collect the first snapshot.
+
+For a long list, enter `@/absolute/path.json` at the item count prompt. The file should contain a JSON array. You can also paste a one-line array. The wizard copies the list into your private selection.
 
 | Ask your agent | Guide |
 | --- | --- |

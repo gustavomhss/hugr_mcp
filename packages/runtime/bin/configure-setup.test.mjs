@@ -6,6 +6,7 @@ import { Readable } from "node:stream";
 import test from "node:test";
 import { clientCommand, configure } from "./configure.mjs";
 import { archive, packageName } from "./release.mjs";
+import { tasks } from "../providers/tasks/stripe.examples.mjs";
 
 async function directory(t) {
   const dir = await realpath(await mkdtemp(join(tmpdir(), "hugr setup ")));
@@ -165,4 +166,73 @@ test("search and catalog explain independent evidence before selection, without 
     assert.match(result.stderr, /Tool number, name or ID.*Setup cancelled/);
     await assert.rejects(lstat(path), { code: "ENOENT" });
   }
+});
+
+const deliveryId = "stripe/webhook_delivery_lag_vs_edge";
+const delivery = tasks[deliveryId].options;
+const guidedDelivery = list => [
+  "stripe_destination_delivery_trend", "1", "no", delivery.destination, delivery.duration, delivery.followUp,
+  delivery.delayThreshold, delivery.completeThrough, "yes", delivery.baselineStart, list, "1", "yes", "", "",
+].join("\n");
+
+test("guided setup saves all 200 delivery attempts from a single answer or local file", async t => {
+  const dir = await directory(t);
+  const input = join(dir, "private attempts.json");
+  await writeFile(input, JSON.stringify(delivery.attempts, null, 2));
+  assert.equal(delivery.attempts.length, 200);
+  for (const [i, answer] of [JSON.stringify(delivery.attempts), "@" + input].entries()) {
+    const path = join(dir, "selection" + i + ".json");
+    const result = await run(path, [guidedDelivery(answer)]);
+    assert.ok(result.ok, result.stderr);
+    assert.match(result.stderr, /options.attempts item count.*one-line JSON array.*@\/absolute\/path.json.*delivery/);
+    assert.match(result.stderr, /Read 200 items/);
+    assert.doesNotMatch(result.stdout + result.stderr, /private attempts|options.attempts\[1\]|"delivery"/);
+    assert.deepEqual(JSON.parse(await readFile(path, "utf8")).sources, [{ id: deliveryId, options: delivery, connection: {} }]);
+  }
+});
+
+test("guided setup still accepts numeric list counts and nested lists", async t => {
+  const dir = await directory(t);
+  const path = join(dir, "single.json");
+  const row = delivery.attempts[0];
+  const single = await run(path, [guidedDelivery([1, row.destination, row.delivery, row.started, row.at, "yes"].join("\n"))]);
+  assert.ok(single.ok, single.stderr);
+  assert.deepEqual(JSON.parse(await readFile(path, "utf8")).sources[0].options.attempts, [row]);
+  const nested = join(dir, "nested.json");
+  const rows = [{ event: "evt_Sample", attempt: 1, at: delivery.completeThrough, status: 200 }];
+  const answers = ["stripe_destination_delivery_trend", "3", "no", delivery.destination, delivery.duration, delivery.followUp,
+    delivery.delayThreshold, delivery.completeThrough, "yes", "we_Sample", "we_Sample", "no", JSON.stringify(rows), "1", "yes", "", ""];
+  const result = await run(nested, [answers.join("\n")]);
+  assert.ok(result.ok, result.stderr);
+  assert.match(result.stderr, /options.attemptLog.rows item count/);
+  assert.deepEqual(JSON.parse(await readFile(nested, "utf8")).sources[0].options.attemptLog.rows, rows);
+});
+
+test("bad imports and invalid rows never save or echo the supplied data", async t => {
+  const dir = await directory(t);
+  const path = join(dir, "selection.json");
+  const file = join(dir, "private-list.json");
+  const link = join(dir, "private-link.json");
+  await writeFile(file, "[]");
+  await symlink(file, link);
+  async function reject(answer, hint) {
+    const result = await run(path, [guidedDelivery(answer)]);
+    assert.equal(result.ok, false);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, hint);
+    assert.doesNotMatch(result.stderr, /PRIVATE_VALUE|private-list|private-link/);
+    await assert.rejects(lstat(path), { code: "ENOENT" });
+  }
+  for (const bad of ['["PRIVATE_VALUE",]', "@private-list.json", "@" + dir, "@" + link])
+    await reject(bad, /Could not read the list/);
+  for (const malformed of ['["PRIVATE_VALUE"', Buffer.from([0xff]), "[]".padEnd(1024 * 1024 + 1)]) {
+    await writeFile(file, malformed);
+    await reject("@" + file, /Could not read the list/);
+  }
+  await writeFile(file, '{"PRIVATE_VALUE":true}');
+  await reject("@" + file, /Supply a JSON array/);
+  await reject(JSON.stringify(Array(1001).fill(null)), /Supply a JSON array/);
+  const invalid = JSON.stringify([{ ...delivery.attempts[0], success: "PRIVATE_VALUE" }]);
+  await writeFile(file, invalid);
+  for (const answer of [invalid, "@" + file]) await reject(answer, /Invalid preset, options or scope/);
 });

@@ -98,3 +98,20 @@ test("Latest Worker version is pinned before independent approval checks", async
   assert.deepEqual(await collect(worker, input, lookup([row])), await collect(worker, o));
   for (const rows of [[], [row, row], [{ id: "../unsafe" }]]) await assert.rejects(collect(worker, input, lookup(rows)));
 });
+
+test("Worker latest rejects contradictory pagination before reading the version or its targets", async () => {
+  const o = opts(worker);
+  const read = (patch, requests = []) => collect(worker, { ...o, versionId: "latest" }, path => {
+    requests.push(path);
+    if (!path.endsWith("/versions")) return;
+    return { result: { items: [{ id: o.versionId }] },
+      result_info: { page: 1, count: 1, per_page: 1, total_count: 3, total_pages: 3, ...patch } };
+  });
+  assert.deepEqual(await read({}), await collect(worker, o));
+  for (const patch of [{ total_count: 0, total_pages: 0 }, { total_count: 2 }, { total_pages: 1 },
+    { total_count: "3" }, { total_pages: 1.5 }, { cursor: "unexpected" }]) {
+    const requests = [];
+    await assert.rejects(read(patch, requests), /Invalid or incomplete Cloudflare evidence/);
+    assert.equal(requests.length, 1);
+  }
+});

@@ -18,12 +18,12 @@ const masked = (kind, value) => kind + "_" + createHash("sha256").update(value).
 
 // Project GETs have no documented pagination. Organization inventory checks totals separately.
 async function read(io, ref, suffix, schema, query) {
-  return checked(await io.get('/v1/projects/' + ref + suffix, query), schema);
+  return checkedResponse(await io.get('/v1/projects/' + ref + suffix, query), schema);
 }
 
-function checked({ body, headers }, schema) {
-  requireEvidence(!headers.has('link') && !headers.has('content-range') &&
-    !headers.has('x-next-page') && !body?.has_more && !body?.next_cursor);
+export function checkedResponse({ body, headers }, schema) {
+  requireEvidence(!["link", "content-range", "x-next-page", "x-next-cursor"].some(h => headers.has(h)));
+  requireEvidence(!body?.has_more && !body?.next_cursor && !body?.next && !body?.truncated && !body?.error);
   const parsed = schema.safeParse(body);
   requireEvidence(parsed.success);
   return parsed.data;
@@ -201,7 +201,7 @@ const referencedProjects = o => new Set([...(o.before?.rows ?? []), ...o.after.r
 
 async function organizationProjects(o, io) {
   // Never turn refs from evidence files into HTTP requests.
-  const page = checked(await io.get("/v1/organizations/" + o.organization + "/projects",
+  const page = checkedResponse(await io.get("/v1/organizations/" + o.organization + "/projects",
     { offset: "0", limit: "24" }), z.object({
     projects: z.array(z.object({ ref })).min(1).max(24),
     pagination: z.strictObject({ count: z.int().min(1).max(24), limit: z.literal(24), offset: z.literal(0) }),

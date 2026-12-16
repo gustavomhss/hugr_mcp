@@ -1,4 +1,4 @@
-# Moving from 1.4.0 to 2.0.0-rc.1
+# Moving from 1.4.0 to 2.0.0-rc.2
 
 The release candidate changes the CLI and the default investigation response. The last published 1.x package remains pinned at [1.4.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0). Keep a separate server entry for any workflows that still depend on it. There is no automatic translation of a saved plan into a diagnostic.
 
@@ -11,6 +11,10 @@ The release candidate changes the CLI and the default investigation response. Th
 | Offline v0.1.0 | Keep the existing offline launcher pinned separately. |
 
 The new launcher leaves old local profiles, plaintext query history and browser storage untouched. Back up any exports you need using the original client. The encrypted provider history below is separate. Refresh observations from the original sources to obtain new analysis fields. Older reports can lack them.
+
+## Upgrading from RC1
+
+Reconnect to refresh the [output schemas](public-contract.md) and collect fresh observations for corrected results. Existing version 1 selections still work. A Sentry recurrence checkpoint created by RC1 can seed the next window. RC1 did not save the preceding group IDs needed to repeat or extend the same window. For that case, rebuild the preceding window in separate history as described in the [Sentry guide](../packages/runtime/providers/sentry.md). Keep the original history for replay.
 
 ## Move a client safely
 

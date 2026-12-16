@@ -24,14 +24,24 @@ function revenue(f) {
       : "Compare the order cohorts and reconcile refunds separately.");
 }
 
+// Unknown overall status can coexist with valid pairs when a peer is missing.
+export function releaseComparison(rows) {
+  return rows.find(r => r.source === identifiers.release && r.metrics.compared > 0);
+}
+
+export function describeComparison(rates) {
+  return sentences(rates.higher + " of " + count(rates.compared, "matched route window") + " had higher error rates.",
+    rates.unmatched && count(rates.unmatched, "unmatched route window") + " excluded.");
+}
+
 function deployment(f) {
-  const release = signal(f, "release"), rates = release?.metrics, counts = signal(f, "errors")?.metrics;
+  const release = releaseComparison(f.evidence), rates = release?.metrics, counts = signal(f, "errors")?.metrics;
   const unassigned = f.evidence.find(r => r.attribution)?.attribution.unknownVersionRequests;
   const low = release?.routeWindows?.find(w => w.sufficientVolume === false);
   const leaders = f.review?.leadingRoutes;
   const opposite = signal(f, "errors")?.rates?.filter(r => r.diverges).length;
   return brief(sentences(
-    rates && rates.higher + " of " + count(rates.compared, "matched route window") + " had higher error rates.",
+    rates && describeComparison(rates),
     counts && "Error counts changed from " + counts.before + " to " + counts.after + ".",
     leaders?.length && "The largest modeled excess was on " + few(leaders) + ".")
       || "No comparable release rates or error counts.",
@@ -79,10 +89,19 @@ function impact(f) {
   const affected = row.labels.length ? " (" + few(row.labels) + ")" : "";
   if (!f.review) return brief(count(m.impacted, "service") + affected + " reported impact at " + m.observedAt + " UTC seconds.",
     "A single reading cannot establish duration or peak concurrency.", "Check service history before estimating downtime.");
-  return brief("Impact was confirmed on " + count(m.impactedInWindow, "service") + affected + " during the window"
-    + (m.unknownAtCutoff && !m.impactedAtCutoff ? "" : " and " + m.impactedAtCutoff + " at cutoff")
-    + ". Confirmed impact peaked at " + count(f.review.peakServices, "service") + ".",
-    sentences(m.unknownAtCutoff && "Status at cutoff is unknown for " + count(m.unknownAtCutoff, "service") + ".",
+  const current = row.currentImpact;
+  const readings = current?.services.filter(s => s.status !== "unobserved");
+  const impacted = readings?.filter(s => s.status === "impacted").map(s => s.serviceId);
+  return brief(sentences(
+    (m.impactedInWindow ? "History confirmed impact on " + count(m.impactedInWindow, "service") + affected
+      : "History contains no confirmed impact intervals")
+      + (m.unknownAtCutoff && !m.impactedAtCutoff ? " through cutoff " : " and " + m.impactedAtCutoff + " at cutoff ") + m.cutoff + ".",
+    f.review.peakServices && "Confirmed impact peaked at " + count(f.review.peakServices, "service") + ".",
+    readings?.length && "Separate reading at " + current.observedAt + " UTC seconds reported "
+      + (impacted.length ? few(impacted) + " impacted" : "no impact among the services read")
+      + (readings.some(s => s.diverges) ? ". This reading differs from cutoff." : ".")),
+    sentences(readings?.length && "A point reading cannot establish duration or peak concurrency.",
+      m.unknownAtCutoff && "Status at cutoff is unknown for " + count(m.unknownAtCutoff, "service") + ".",
       f.review.lowerBound && "Confirmed duration and peak are lower bounds.",
       "Dependency paths alone cannot establish impact."),
     f.sensitivity ? "Check the incident timeline at the first confirmed peak (" + f.sensitivity.start + " UTC seconds)."
@@ -97,8 +116,11 @@ function cost(f) {
     "Reconcile complete parent bills for matching periods in one currency.");
   if (bills.length === 1) {
     const [{provider, metrics}] = bills;
+    const iso = at => new Date(at * 1000).toISOString();
     return brief(provider + " cost changed by " + metrics.deltaMinor + " minor units of " + metrics.currency + ".",
-      "One bill cannot establish a cross-provider ranking.", "Reconcile line items for the selected billing scope.");
+      sentences(metrics.calendar === "America/Los_Angeles" && "Vercel bills on Pacific days. Current period ["
+        + iso(metrics.currentStart) + ", " + iso(metrics.currentEnd) + ").",
+        "One bill cannot establish a cross-provider ranking."), "Reconcile line items for the selected billing scope.");
   }
   const highest = Math.max(...bills.map(r => r.metrics.deltaMinor));
   const leaders = bills.filter(r => r.metrics.deltaMinor === highest).map(r => r.provider);

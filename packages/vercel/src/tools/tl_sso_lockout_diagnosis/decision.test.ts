@@ -27,6 +27,21 @@ it("preserves ambiguity and rejects direct identifiers", () => {
   expect(input.safeParse({ ...query, user: "user@example.test" }).success).toBe(false);
 });
 
+it("lets fresh evidence supersede an earlier disputed ID without erasing the conflict", () => {
+  const disputed = [{ ...change, at: 35500 }, { ...change, at: 35700, state: "absent" }];
+  const clear = { ...change, id: "clear", at: 35900 };
+  expect(run([clear, ...disputed])).toMatchObject({
+    conflictingChanges: ["m"], membershipAtAttempt: "confirmed", effectiveAt: 35900, basis: "effective_record",
+    historyCoverage: { confirmedSeconds: 1000, unknownSeconds: 0, firstSupportedConfirmationInSeconds: 0 },
+  });
+  for (const at of [35600, 35700]) {
+    expect(run([...disputed, { ...clear, at }])).toMatchObject({
+      basis: "conflict", membershipAtAttempt: "unknown", historyCoverage: { unknownSeconds: 1000 },
+    });
+  }
+  expect(run([...disputed, clear], "partial").membershipAtAttempt).toBe("unknown");
+});
+
 it("times uninterrupted evidence, including repeated confirmations, simultaneous conflicts and disputed IDs", () => {
   const rows = [
     { ...change, at: 36000, id: "initial" }, { ...change, at: 36020, id: "repeat" },

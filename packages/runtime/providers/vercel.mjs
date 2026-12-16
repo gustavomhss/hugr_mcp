@@ -231,12 +231,12 @@ const canary = {
     const { runs } = await read(io, o, `/v2/deployments/${canaryId}/check-runs`, z.object({
       ...unpaged, runs: z.array(z.object({
         ownerId: z.literal(o.teamId), projectId: z.literal(o.projectId).optional(), deploymentId: z.literal(canaryId),
-        id, status: z.enum(["completed", "queued", "running"]),
+        id, checkId: id, status: z.enum(["completed", "queued", "running"]),
         conclusion: z.enum(["canceled", "failed", "neutral", "skipped", "succeeded", "timeout"]).optional(),
       })).max(40),
     }));
     requireEvidence(unique(runs, "id"));
-    const checks = runs.map(r => ({ project, stage, deployment: "canary", check: mask("c_", r.id),
+    const checks = runs.map(r => ({ project, stage, deployment: "canary", check: mask("c_", r.checkId),
       state: r.status !== "completed" ? "pending" : r.conclusion === "succeeded" ? "passed"
         : r.conclusion === "failed" || r.conclusion === "skipped" ? r.conclusion : "unknown" }));
     if (checksOnly) return { mode: o.mode, project, stage, checks };

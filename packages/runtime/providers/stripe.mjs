@@ -41,7 +41,7 @@ async function list(io, path, query, fields, max) {
   }
 }
 
-const refundChargeId = z.union([native("ch"), native("py")]);
+const chargeId = z.union([native("ch"), native("py")]);
 const refundId = z.union([native("re"), native("pyr")]);
 const refundScope = {
   account: alias, charge: alias, live: z.boolean(), capturedAt: time,
@@ -54,13 +54,14 @@ const refundScope = {
 async function capturedCharge(o, io) {
   const fields = {
     object: z.literal("charge"), livemode: z.literal(o.live), amount_captured: amount, created: time, currency,
+    refunded: z.boolean().optional(), amount_refunded: amount.optional(),
   };
   if (o.id) return read(io, "/v1/charges/" + o.id, {
     ...fields, id: z.literal(o.id), captured: z.literal(true),
     ...(o.mode === "refunds_only" ? { status: z.literal("succeeded") } : {}),
   });
   const attempts = await list(io, "/v1/charges", { payment_intent: o.paymentIntent }, {
-    ...fields, id: refundChargeId, payment_intent: z.literal(o.paymentIntent),
+    ...fields, id: chargeId, payment_intent: z.literal(o.paymentIntent),
     status: z.enum(["failed", "succeeded"]), captured: z.boolean(),
   }, 64);
   check(attempts.every(c => c.created <= io.now &&
@@ -75,10 +76,23 @@ function refundState(status) {
   return ["pending", "failed", "canceled", "requires_action"].includes(status) ? status : "unknown";
 }
 
+// The charge and refund pages are separate reads. For a complete list,
+// allow unresolved refunds to contribute without presuming settlement.
+function chargeConflict(charge, rows) {
+  let confirmed = 0, possible = 0;
+  for (const { state, amountMinor } of rows) {
+    if (state === "confirmed") confirmed += amountMinor;
+    if (state !== "failed" && state !== "canceled") possible += amountMinor;
+  }
+  const { amount_refunded: total, amount_captured: captured, refunded } = charge;
+  return (total !== undefined && (total < confirmed || total > possible || total > captured)) ||
+    (refunded === true && (possible < captured || (total !== undefined && total !== captured)));
+}
+
 const refundPage = z.object({
   object: z.literal("list"), url: z.literal("/v1/refunds"), has_more: z.boolean(),
   data: z.array(z.object({
-    object: z.literal("refund"), id: refundId, charge: refundChargeId,
+    object: z.literal("refund"), id: refundId, charge: chargeId,
     currency, amount, created: time, status: z.string().min(1).nullable(),
   })).max(32),
 });
@@ -91,6 +105,7 @@ async function currentRefunds(charge, io) {
   const observation = interruption => ({
     mode: "refunds_only", chargeId: label("c", charge.id), observedAt: io.now,
     capturedMinor: charge.amount_captured, currency: charge.currency, rows, interruption,
+    ...(!interruption && chargeConflict(charge, rows) && { chargeConflict: true }),
   });
   let cursor;
   for (;;) {
@@ -124,9 +139,9 @@ const statusScope = { mode: z.literal("refunds_only"), live: z.boolean() };
 const refunds = {
   evidenceFields: ["requests", "capturedAt"],
   config: z.union([
-    z.strictObject({ ...statusScope, id: refundChargeId }),
+    z.strictObject({ ...statusScope, id: chargeId }),
     z.strictObject({ ...statusScope, paymentIntent: native("pi") }),
-    z.strictObject({ ...refundScope, id: refundChargeId }),
+    z.strictObject({ ...refundScope, id: chargeId }),
     z.strictObject({ ...refundScope, paymentIntent: native("pi") }),
   ]),
   scope: (o, now, data) => ({ chargeId: o.charge ?? data.chargeId, asOf: now }),
@@ -139,15 +154,16 @@ const refunds = {
       currency: z.literal(charge.currency), amount, created: time, status: z.string().min(1).nullable(),
     }, 32);
     const identity = { chargeId: o.charge, currency: charge.currency };
+    const observations = rows.map(r => {
+      check(o.capturedAt <= r.created && r.created <= io.now);
+      return { ...identity, id: label("r", r.id), at: io.now, amountMinor: r.amount, state: refundState(r.status) };
+    });
+    check(!chargeConflict(charge, observations));
     return {
       account: o.account, through: io.now,
       charges: complete([{ ...identity, at: o.capturedAt, capturedMinor: charge.amount_captured }]),
       requests: complete(o.requests.map(r => ({ ...r, chargeId: o.charge }))),
-      refunds: complete(rows.map(r => {
-        check(o.capturedAt <= r.created && r.created <= io.now);
-        const state = refundState(r.status);
-        return { ...identity, id: label("r", r.id), at: io.now, amountMinor: r.amount, state };
-      })),
+      refunds: complete(observations),
     };
   },
 };
@@ -211,7 +227,7 @@ const payments = {
       const { id, alias: order } = intent;
       orders.push({ order, createdAt: intent.created, commercialOrder: links.get(id) ?? null });
       const charges = await list(io, "/v1/charges", { payment_intent: id }, {
-        object: z.literal("charge"), id: native("ch"), payment_intent: z.literal(id),
+        object: z.literal("charge"), id: chargeId, payment_intent: z.literal(id),
         ...(o.customer ? { customer: z.literal(o.customer) } : {}),
         created: time, status: z.enum(["failed", "pending", "succeeded"]), livemode: z.literal(o.live),
       }, 64);

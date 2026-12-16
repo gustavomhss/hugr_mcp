@@ -170,6 +170,7 @@ const interruption = z.enum(["row_limit", "read_limit", "rate_limited", "timeout
 const currentSource = z.strictObject({
   mode: z.literal("refunds_only"), chargeId: alias, observedAt: time,
   currency, capturedMinor: minor, rows: currentRows, interruption: interruption.nullable(),
+  chargeConflict: z.literal(true).optional(),
 }).refine(s => new Set(s.rows.map(r => r.id)).size === s.rows.length &&
   (!s.interruption || s.rows.length > 0) && (s.interruption !== "row_limit" || s.rows.length === 32));
 
@@ -201,7 +202,8 @@ function summarizeCurrent(query: z.infer<typeof input>, data: z.infer<typeof cur
   const observedConfirmedMinor = sum("confirmed"), observedPendingMinor = sum("pending");
   const unknownIds = rows.filter(r => r.state === "unknown").map(r => r.id);
   const requiresActionIds = rows.filter(r => r.state === "requires_action").map(r => r.id);
-  const coverage = observedConfirmedMinor + observedPendingMinor + sum("requires_action") > data.capturedMinor ? "inconsistent"
+  const coverage = data.chargeConflict ||
+    observedConfirmedMinor + observedPendingMinor + sum("requires_action") > data.capturedMinor ? "inconsistent"
     : data.interruption || unknownIds.length ? "partial" : "complete";
   return currentAnswer.parse({
     ...(coverage === "complete" && { exposure: scenarios(data.capturedMinor, observedConfirmedMinor,

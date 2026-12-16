@@ -33,6 +33,8 @@ Read `GET /v7/deployments` (getDeployments) and getDeployment for errors. Set `f
 
 Read `GET /v1/projects/{projectId}/rolling-release` (getRollingRelease) and `GET /v2/deployments/{canaryId}/check-runs` (listDeploymentCheckRuns, up to 40 runs). The current ACTIVE stage index and both deployment IDs must match. Supply the stage alias, independently verified interval [start, end), matching canary and stable traffic counts, common error definition and coverage. The API verifies the current assignment only. Checks reflect the deployment at collection time and may predate the stage.
 
+Each run must have a unique run ID and a check ID. Multiple runs for the same `checkId` count as one unresolved check and make `canaryChecks.complete` false. This applies to both traffic comparisons and checks-only reads.
+
 `differencePoints` compares pooled request error rates. Each `windows` entry gives the aligned time bounds, request counts and canary minus stable percentage points. `adjustedDifferencePoints` averages those differences by elapsed duration, applying the same time weights to both deployments. `reversal` flags opposite signs between the pooled and adjusted comparisons. The adjustment requires complete aligned coverage, the minimum total volume on both sides and traffic on both sides in every window. An unavailable adjustment leaves the adjusted comparison inconclusive and the reversal flag null.
 
 ## vercel/log_drain_health_check – partial
@@ -61,7 +63,7 @@ Optional `idpResults` accepts up to 32 independent identity-provider records suc
 
 For a uniquely recorded attempt, `historyCoverage` splits elapsed time until the window end into confirmed, unconfirmed, absent and unknown seconds. `firstSupportedConfirmationInSeconds` is zero for confirmation at the attempt. `endingConfirmedSeconds` measures the uninterrupted confirmed interval at the end. It is zero for a first confirmation exactly at the endpoint and null without confirmation there.
 
-A repeated confirmation preserves continuity. A conflicting ID, a same-second disagreement or an explicit unknown breaks it. Each break from confirmed to any other state counts in `interruptedConfirmations`, even when the new state is uncertain. A later clear record can start a fresh interval. Partial change history leaves all elapsed time unknown even when `firstLaterConfirmation` reports an observed row. These durations concern membership records only and cannot explain the outcome of an attempt.
+A repeated confirmation preserves continuity. A conflicting ID, a same-second disagreement or an explicit unknown breaks it. Each break from confirmed to any other state counts in `interruptedConfirmations`, even when the new state is uncertain. A clear record strictly after the dispute can start a fresh interval, including before the attempt. Earlier conflicts remain in `conflictingChanges`. Partial change history leaves all elapsed time unknown even when `firstLaterConfirmation` reports an observed row. These durations concern membership records only and cannot explain the outcome of an attempt.
 
 ## Optional host lookups
 
