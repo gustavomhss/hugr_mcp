@@ -1,0 +1,4 @@
+["search","booking","theatre","guarantee","curtain"]
+["search","actor","ferry","sailing","departure","transit","availability"]
+["show","touring/theatre-bookings@1","touring/guest-availability@1","touring/truck-ferry@1"]
+["use","roles.json"]

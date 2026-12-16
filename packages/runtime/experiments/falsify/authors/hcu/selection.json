@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "roles": [
+    {
+      "role": "bookings",
+      "contract": "touring/theatre-bookings@1",
+      "pin": "14559bb2e568d9bc74e91c499287a605a3dcfe30b1a551a8c05469b4f3c8ceb7"
+    },
+    {
+      "role": "blocks",
+      "contract": "touring/guest-availability@1",
+      "pin": "693a742a7aea791bfd0669a5e09ef14fa1d31d63d5b5d262a5113f20157030d3"
+    },
+    {
+      "role": "sailings",
+      "contract": "touring/truck-ferry@1",
+      "pin": "a9cd6aa7e67a02d986719b682b046da844785f08186656eb6fc0b7327d63ab71"
+    }
+  ]
+}

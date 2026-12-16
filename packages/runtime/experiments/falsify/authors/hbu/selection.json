@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "roles": [
+    {
+      "role": "requests",
+      "contract": "crop-imagery/imagery-requests@1",
+      "pin": "9d94278dcc659d835cfa8ca799a838fbb3b2537bfa3b9e5933669ff67af55fb3"
+    },
+    {
+      "role": "passes",
+      "contract": "crop-imagery/pass-forecasts@1",
+      "pin": "3b74386e81ec61177be5cf8185053a096be4f45bd6cb200803a7d35a17feb531"
+    },
+    {
+      "role": "vouchers",
+      "contract": "crop-imagery/downlink-vouchers@1",
+      "pin": "e718b6ddaa2a075f7c19ebcc5f78b7ae57b0ec03ecad6703aa09a0b85bc3e829"
+    }
+  ]
+}

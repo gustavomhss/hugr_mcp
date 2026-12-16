@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "roles": [
+    {
+      "role": "papers",
+      "contract": "exams/start-windows@1",
+      "pin": "7b2042b7a117f8a52024d50d1b83f804a4e5b78af595f12969d2c5e3d95bd051"
+    },
+    {
+      "role": "batches",
+      "contract": "exams/candidate-batches@1",
+      "pin": "9541d4046dcf8393627f550d775b48879c51bb796debd1113d550c25f8159530"
+    },
+    {
+      "role": "rooms",
+      "contract": "exams/room-slots@1",
+      "pin": "8687ee6805b2ff97d2c87dcd9323f08eab4b0bdc76dfb3d3d69ffd72bde7dcdb"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+["search","university","exam","registrar","paper","candidate","batch","room"]
+["search","university","exam","registrar","paper","candidate","batch","room"]
+["show","exams/candidate-batches@1","exams/start-windows@1","exams/room-slots@1"]
+["use","roles.json"]
+["show","exams/start-windows@1","exams/candidate-batches@1","exams/room-slots@1"]

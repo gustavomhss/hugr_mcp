@@ -1,0 +1,5 @@
+{
+  "papers": "exams/windows@1",
+  "batches": "exams/registrations@1",
+  "rooms": "exams/slots@1"
+}

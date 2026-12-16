@@ -1,0 +1,5 @@
+{
+  "requests": "imagery/crop-request@1",
+  "passes": "imagery/pass-forecast@1",
+  "vouchers": "imagery/downlink-voucher@1"
+}

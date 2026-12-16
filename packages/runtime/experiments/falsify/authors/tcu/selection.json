@@ -1,0 +1,5 @@
+{
+  "shows": "tour/theatre-bookings@1",
+  "actors": "tour/guest-availability@1",
+  "ferries": "tour/truck-ferry@1"
+}

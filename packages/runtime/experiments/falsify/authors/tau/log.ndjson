@@ -1,0 +1,4 @@
+["search","registrar","paper","sittings","exams"]
+["show","exams/windows@1","exams/slots@1","exams/registrations@1","k6a262c89a/history@1","k6a262c89a/history@2","k6a262c89a/history@3"]
+["use","roles.json"]
+["show","exams/windows@1","exams/registrations@1","exams/slots@1"]

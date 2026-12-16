@@ -1,0 +1,8 @@
+["search","grower","outstanding","strips","deadline","cooperative","crop"]
+["search","grower","outstanding","strips","deadline","cooperative","crop"]
+["search","pass","forecast","cloud","capacity","strips","acquisition"]
+["search","voucher","pool","downlink","cancellations","cooperative","credit"]
+["show","imagery/crop-request@1","k7c513a52f/history@1","k7c513a52f/history@2","k7c513a52f/history@3"]
+["show","imagery/pass-forecast@1","imagery/downlink-voucher@1","k9a01c5b46/history@1","kae4586b8f/history@1"]
+["use","roles.json"]
+["show","imagery/crop-request@1","imagery/pass-forecast@1","imagery/downlink-voucher@1"]
