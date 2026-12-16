@@ -56,7 +56,7 @@ Registry publication requires a separate `registry` dispatch from main. It check
 
 ## Glama directory
 
-The [public listing](https://glama.ai/mcp/servers/gustavomhss/hugr_mcp) should start the same six read-only investigations as the desktop sample. The default case contains synthetic data. For real cases and individual provider diagnostics, [run the server locally](../docs/first-investigation.md#use-your-own-records) with your own scoped selection. Keep credentials and private cases out of directory settings.
+The [public listing](https://glama.ai/mcp/servers/gustavomhss/hugr_mcp) serves six read-only investigations plus `hugr_search`, `hugr_describe` and `hugr_run` for [all 108 synthetic diagnostics](../docs/clients.md#dynamic-discovery). For real cases and individual provider diagnostics, [run the server locally](../docs/first-investigation.md#use-your-own-records) with your own scoped selection. Keep credentials and private cases out of directory settings.
 
 The root [glama.json](../glama.json) names the maintainer. The maintainer configures the build separately in **Admin → Dockerfile**. With the checkout at `/app` and Node.js 24, use these build steps.
 
@@ -67,9 +67,9 @@ The root [glama.json](../glama.json) names the maintainer. The maintainer config
 Use this command with the directory's MCP proxy.
 
 ```json
-["mcp-proxy", "--", "node", "/app/dist/experimental/package/bin/hugr-mcp.mjs", "--investigate", "/app/packages/runtime/examples/investigation.json"]
+["mcp-proxy", "--", "node", "/app/dist/experimental/package/bin/hugr-mcp.mjs", "--discover"]
 ```
 
 Leave the environment and placeholder parameters empty. The root `pnpm start` command serves the older offline snapshot catalog. Keep it available for existing users.
 
-Before publishing a Glama release, compare the build revision with the reviewed GitHub commit. Confirm that discovery lists exactly six `investigate_*` tools. Call `investigate_latency_spike` with `{}` and then `{"detail":"evidence"}`. Check for `synthetic: true` and verify the evidence digest within that session. After publishing, check the public schema and scoring date separately. The [Glama release process](https://glama.ai/blog/2026-03-15-how-to-make-a-release) is independent of npm and GitHub releases.
+Before publishing a Glama release, compare the build revision with the reviewed GitHub commit. Confirm nine tools including the six `investigate_*` tools. Check that `hugr_search` with `{}` reports 108 results, then describe and run `stripe_refund_reconciliation` and verify synthetic mode. Call `investigate_latency_spike` with `{}` and then `{"detail":"evidence"}`. Check for `synthetic: true` and verify the evidence digest within that session. After publishing, check the public schema and scoring date separately. The [Glama release process](https://glama.ai/blog/2026-03-15-how-to-make-a-release) is independent of npm and GitHub releases.

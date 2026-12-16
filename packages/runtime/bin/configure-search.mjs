@@ -41,7 +41,7 @@ function phrases(tokens) {
   return tokens.slice(1).map((word, i) => tokens[i] + " " + word);
 }
 
-export function matches(query) {
+export function matches(query, examples) {
   const exact = query.trim().toLowerCase();
   const found = diagnostics().find(s => s.name === exact || s.id === exact);
   if (found) return [found];
@@ -52,7 +52,7 @@ export function matches(query) {
   // Prefer catalog identifiers and adjacent keywords over incidental mentions in the description.
   return diagnostics().map(entry => {
     const { name, id, question } = entry;
-    const fields = [name, id, question].map(keywords);
+    const fields = [name, id, question + " " + (examples?.get(name)?.question ?? "")].map(keywords);
     const [title, identifier, description] = fields;
     let score = 0;
     for (const term of terms) {

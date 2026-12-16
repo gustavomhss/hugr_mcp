@@ -1,4 +1,5 @@
 // Shared execution path for the checkout launcher and the release bundle.
+import { isAbsolute } from "node:path";
 import { loadFile, migrationManifest } from "../providers/files.mjs";
 import { packageName, version } from "./release.mjs";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -58,13 +59,15 @@ export async function runLocalDecisions(loadRuntime = async () => {}) {
     process.exitCode = 1;
     return;
   }
+  const discovery = args[0] === "--discover";
   const investigation = ["--investigation-plan", "--investigate"].includes(args[0]);
   const upgrade = args[0] === "--upgrade-plan";
-  const provider = upgrade || investigation || ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
+  const provider = (discovery && args.length === 2) || upgrade || investigation || ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
   let providerError;
   try {
     const fromSql = args[0] === "--migrations";
     const needsPath = args[0] === "--init" || (provider && args[0] !== "--provider-schemas");
+    if (discovery && args.length === 2 && !isAbsolute(args[1])) throw Error();
     if (args.length !== (fromSql ? 4 : needsPath ? 2 : 1) && !(upgrade && args.length === 3)) throw Error();
     if (args[0] === "--version") {
       process.stdout.write(version + "\n");
@@ -88,6 +91,8 @@ Review locally before launch. These checks do not test provider access.
   --evidence-templates /path/selection.json  Print evidence templates
 
 Launch through an MCP client. Stdio servers wait for requests.
+  --discover  Search and run all 108 synthetic diagnostics plus six investigations
+  --discover /path/selection.json  Search the catalog and run only host-selected diagnostics
   --demo  Serve a synthetic Stripe refund without credentials
   --providers /path/selection.json  Collect and serve selected diagnostics
   --investigate /path/case.json  Serve only the selected investigations
@@ -143,10 +148,14 @@ Supply read-only credentials through the host environment. API reads may incur c
       if (batch?.seeded?.length) {
         process.stderr.write("Baseline only. Collect again later for " + batch.seeded.join(", ") + ".\n");
       }
-      const tools = batch?.registry ?? (args[0] === "--demo" ? await demo(bindDecisions)
+      const directory = discovery ? await import("./discovery.mjs") : null;
+      if (discovery && provider && !(batch?.registry instanceof Map)) throw Error();
+      const tools = discovery ? await directory.discover(provider ? batch.registry : undefined)
+        : batch?.registry ?? (args[0] === "--demo" ? await demo(bindDecisions)
         : bindDecisions(fromSql ? await migrations(args[1], args[2], args[3]) : await loadFile(args[0])));
       const server = createLocalServer(tools, {
         serverInfo: { name: packageName, version },
+        ...(discovery && { instructions: directory.instructions(Boolean(batch)) }),
         ...(cases?.syntheticCase(caseFile) && { instructions: cases.demoWarning }),
         textMode: readResultTextMode(process.env.HUGR_MCP_TEXT_MODE),
       });

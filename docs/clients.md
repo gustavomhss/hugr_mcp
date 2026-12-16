@@ -2,6 +2,35 @@
 
 Try the synthetic Stripe refund with **2.0.0**, Node.js 22.12+ and a client that supports MCP over stdio. The demo needs no credentials. Keep a separate server entry for [1.4.0 workflows](upgrade.md).
 
+## Dynamic discovery
+
+Use the [source build](experimental-distribution.md) for this mode. The published 2.0.0 archive and npm package predate `--discover`. From the built checkout, configure your MCP client to run Node with an absolute path to the launcher.
+
+```json
+{
+  "mcpServers": {
+    "hugr": {
+      "command": "node",
+      "args": ["/absolute/checkout/dist/experimental/package/bin/hugr-mcp.mjs", "--discover"]
+    }
+  }
+}
+```
+
+With no selection this serves the six synthetic investigations and three tools covering all 108 diagnostics. No provider access is needed. Ask your agent to try this sequence.
+
+| Tool | Arguments | What to check |
+| --- | --- | --- |
+| `hugr_search` | `{"query":"refunds","provider":"stripe"}` | Pick a question. Omit the query to browse. Pass `nextOffset` as `offset` to continue. |
+| `hugr_describe` | `{"name":"stripe_refund_reconciliation"}` | Read the prerequisites, input schema and result schema. |
+| `hugr_run` | `{"name":"stripe_refund_reconciliation","arguments":{"chargeId":"ch1","asOf":100}}` | Check `mode` and inspect `result.findings` for the answer, query and source digest. |
+
+In synthetic mode you can omit `arguments` to use the example. The 38 parameterized diagnostics analyze bundled records. The other 70 return validated reports from simulated collections and take an empty object.
+
+For a local connection create and review a diagnostic selection using `--init` and `--preflight`. Append its absolute path after `--discover` in the client arguments and reconnect. This collects the selection at startup like `--providers`, including configured refresh behavior. API reads may incur charges. Keep credentials on the host.
+
+This connection exposes only the three discovery tools. All 108 names remain searchable. Use `{"availableOnly":true}` to find the diagnostics bound in this session. Only those accept calls. Unavailable entries give setup guidance and return `not_selected` on execution. Queries use the host-specific schema, with no synthetic defaults. Use a separate `--investigate` connection for your own investigations.
+
 ## Install a local copy
 
 Start with the [verified archive](experimental-package-readme.md#obtain-and-verify-the-package) or a [local build](experimental-distribution.md). From the directory containing the tarball, install it in a new private directory. This installation works offline.

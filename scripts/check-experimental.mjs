@@ -43,6 +43,7 @@ const entrySources = new Set([
   "packages/runtime/bin/configure-search.mjs", "packages/runtime/bin/configure-guidance.mjs",
   "packages/runtime/bin/configure-investigations.mjs",
   "packages/runtime/examples/investigation.json",
+  "packages/runtime/examples/directory.json", "packages/runtime/bin/discovery.mjs",
   "packages/runtime/bin/release.mjs",
   "packages/runtime/bin/local-decisions-main.mjs",
   "packages/runtime/bin/local-decisions-bundle.mjs",

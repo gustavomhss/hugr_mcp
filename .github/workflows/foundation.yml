@@ -90,7 +90,9 @@ jobs:
           node --import tsx --test bin/configure*.test.mjs providers/*.test.mjs providers/tasks/*.test.mjs
           node bin/local-decisions.mjs --provider-schemas > "$RUNNER_TEMP/provider-schemas.json"
           node --import tsx test/provider-decisions-smoke.mjs
-          node test/provider-tasks.mjs --all
+          node test/provider-tasks.mjs --all > "$RUNNER_TEMP/provider-examples.jsonl"
+          node ../../scripts/discovery-samples.mjs < "$RUNNER_TEMP/provider-examples.jsonl" > "$RUNNER_TEMP/directory.json"
+          diff -u examples/directory.json "$RUNNER_TEMP/directory.json"
           node --import tsx test/history-smoke.mjs
       - name: Verify the isolated PagerDuty observation candidate
         run: node packages/runtime/test/pagerduty-grouping-install-smoke.mjs
@@ -166,6 +168,7 @@ jobs:
           node packages/runtime/test/stable-diagnostics.mjs "$launcher"
           node packages/runtime/test/beta-smoke.mjs "$launcher"
           node packages/runtime/test/investigations-smoke.mjs "$launcher"
+          node packages/runtime/test/discovery-smoke.mjs "$launcher"
           node packages/runtime/test/rc2-smoke.mjs "$launcher"
           node packages/runtime/test/rc-upgrade-smoke.mjs "$launcher"
       - name: Check 1.4 migration and RC installation with a clean client
