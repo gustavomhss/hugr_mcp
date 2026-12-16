@@ -1,6 +1,6 @@
 # HuGR MCP
 
-[Download the offline catalog](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0/hugr-replay.html) · [HumanGR](https://humangr.com/tools/mcp) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
+[Download the offline catalog](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.1/hugr-replay.html) · [HumanGR](https://humangr.com/tools/mcp) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
 
 **Did checkout slow down, or did more shoppers take a slower route?** HuGR gives your AI agent read-only tools to compare the same mix of routes, check overlapping events and decide which traces to inspect first.
 
@@ -8,15 +8,15 @@
 
 HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diagnostics or investigate six questions across providers. You control the records and accounts each server can read.
 
-**Explore all 108 in [Glama](https://glama.ai/mcp/servers/gustavomhss/hugr_mcp)**. Ask your agent to find the Stripe refund diagnostic with `hugr_search`, check its inputs with `hugr_describe`, then try the example with `hugr_run`. The directory uses synthetic data. [Connect a local selection](docs/clients.md#dynamic-discovery) to run against your own records. This mode requires the new source build.
+**Explore all 108 in [Glama](https://glama.ai/mcp/servers/gustavomhss/hugr_mcp)**. Ask your agent to find the Stripe refund diagnostic with `hugr_search`, check its inputs with `hugr_describe`, then try the example with `hugr_run`. The directory uses synthetic data. [Connect a local selection](docs/clients.md#dynamic-discovery) to run against your own records. Use version 2.0.1 or later.
 
 ## Try HuGR MCP
 
-Use **Node.js 22.12+**, npm and an MCP client that supports stdio. In a macOS or Linux terminal, start the [stable 2.0.0 release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v2.0.0) with a fresh filename.
+Use **Node.js 22.12+**, npm and an MCP client that supports stdio. In a macOS or Linux terminal, start the [stable 2.0.1 release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v2.0.1) with a fresh filename.
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts hugr-mcp@2.0.0 --init "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts hugr-mcp@2.0.1 --init "$HOME/.hugr-mcp/shop.json"
 ```
 
 Type **`shop`**, add the printed server to your [MCP client](docs/clients.md) and reconnect. The six investigations use local synthetic records and need no provider credentials. Try this prompt.
@@ -47,7 +47,7 @@ For a separate synthetic Stripe refund, add the server below to your client's MC
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0/hugr-mcp-2.0.0.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.1/hugr-mcp-2.0.1.tgz",
         "hugr-mcp",
         "--demo"
       ]

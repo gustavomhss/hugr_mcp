@@ -1,10 +1,10 @@
 # HuGR MCP desktop extension
 
-Open [the checkout replay](https://humangr.com/tools/mcp) or try the same incident in a compatible MCPB client with Node.js 22.12+. This extension runs six read-only investigations. The [regular launcher](../docs/clients.md) also supports the 108 individual diagnostics.
+Open [the checkout replay](https://humangr.com/tools/mcp) or try the same incident in a compatible MCPB client with Node.js 22.12+. The default session offers six investigations plus `hugr_search`, `hugr_describe` and `hugr_run` over 108 synthetic diagnostics. Use the [regular launcher](../docs/clients.md#dynamic-discovery) for your own diagnostic selection.
 
 ## Try the desktop extension
 
-Build the extension below or use the [2.0.0 release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v2.0.0) to download both `hugr-mcp.mcpb` and `server.json`. Check the bundle before opening it. On Linux with jq, run this in the folder containing those two files.
+Build the extension below or use the [2.0.1 release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v2.0.1) to download both `hugr-mcp.mcpb` and `server.json`. Check the bundle before opening it. On Linux with jq, run this in the folder containing those two files.
 
 ```sh
 echo "$(jq -er '.packages[0].fileSha256' server.json)  hugr-mcp.mcpb" | sha256sum -c -
@@ -16,7 +16,7 @@ The extension is unsigned. The checksum checks file integrity. Obtain both files
 2. Ask the agent to call `investigate_latency_spike` with `{}` and explain whether the traffic mix accounts for the slowdown.
 3. Request `{"detail":"evidence"}` in the same session. Check `findings.sensitivity.windows` for 85 seconds with the queue alone and 35 seconds with both signals. Those overlaps cannot establish the cause.
 
-The extension passes an optional absolute path to the packaged launcher with `--investigate`. Only select a trusted [case](../docs/investigations.md). It can read configured providers at startup using credentials available to the host. Review the case with `--investigation-plan` first.
+Selecting a case replaces the demo and its discovery tools. The extension passes an optional absolute path to the packaged launcher with `--investigate`. Only select a trusted [case](../docs/investigations.md). It can read configured providers at startup using credentials available to the host. Review the case with `--investigation-plan` first.
 
 ## Build and verify locally
 
@@ -26,7 +26,7 @@ Use a prepared checkout with frozen dependencies, Node.js 22.12+, Python 3 and u
 set -e
 tmp=$(mktemp -d)
 node scripts/build-experimental.mjs --out-dir "$tmp/package"
-archive="$tmp/package/hugr-mcp-2.0.0.tgz"
+archive="$tmp/package/hugr-mcp-2.0.1.tgz"
 python3 distribution/bundle.py "$archive" "$tmp/hugr-mcp.mcpb" --write-registry
 python3 distribution/bundle.py "$archive" "$tmp/check.mcpb"
 cmp "$tmp/hugr-mcp.mcpb" "$tmp/check.mcpb"

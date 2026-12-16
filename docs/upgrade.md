@@ -1,4 +1,4 @@
-# Moving from 1.4.0 to 2.0.0
+# Moving from 1.4.0 to 2.0.1
 
 Version 2.0 changes the CLI and the default investigation response. The last published 1.x package remains pinned at [1.4.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0). Keep a separate server entry for any workflows that still depend on it. There is no automatic translation of a saved plan into a diagnostic.
 
@@ -12,9 +12,9 @@ Version 2.0 changes the CLI and the default investigation response. The last pub
 
 The new launcher leaves old local profiles, plaintext query history and browser storage untouched. Back up any exports you need using the original client. The encrypted provider history below is separate. Refresh observations from the original sources to obtain new analysis fields. Older reports can lack them.
 
-## Upgrading from RC2
+## Upgrading from 2.0.0 or RC2
 
-The CLI, provider behavior and MCP schemas are unchanged from RC2. Update pinned package and archive references to 2.0.0, then reconnect the client. No history conversion is required.
+Existing selections and cases still work. Add [dynamic discovery](clients.md#dynamic-discovery) with `--discover` or open the desktop extension without a case. Reconnect to refresh the investigation descriptions. Update pinned package and archive references to 2.0.1, then reconnect the client. No history conversion is required.
 
 ## Upgrading from RC1
 
@@ -22,7 +22,7 @@ Reconnect to refresh the [output schemas](public-contract.md) and collect fresh 
 
 ## Move a client safely
 
-1. [Install 2.0.0](clients.md) alongside the old launcher and verify `--version`. The commands below use `hugr-mcp` to mean the absolute path to the new launcher. Start with `--demo` to check discovery before adding credentials.
+1. [Install 2.0.1](clients.md) alongside the old launcher and verify `--version`. The commands below use `hugr-mcp` to mean the absolute path to the new launcher. Start with `--demo` to check discovery before adding credentials.
 2. Review the original selection with `--preflight` or the case with `--investigation-plan`. Check source IDs, collection modes and scope. The value `providerAccess: "not_checked"` leaves permissions and connectivity unverified. For encrypted snapshots, follow the offline checks below before collecting.
 3. Reconnect to refresh the MCP schemas. For the six investigations, `{}` and `{"detail":"summary"}` now give a concise decision, uncertainty and next check. Consumers reading `findings.evidence`, `timeline` or `overlaps` must ask for `{"detail":"evidence"}` in the same session. The summary's `findings.evidenceSha256` identifies the full observation by its exact UTF-8 JSON text. Reformatting the JSON can change the digest.
 
