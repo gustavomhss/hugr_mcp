@@ -155,7 +155,7 @@ function logConfig(extra, names) {
       z.literal("semantic").transform(()=>Object.fromEntries(names.map(n=>[n,n])))]),
   }).refine(o=>valid(o) && unique([o.marker,...Object.values(o.fields)]));
 }
-async function logs(o, io, limit, preserveFractions=false) {
+export async function logs(o, io, limit, preserveFractions=false) {
   const tag = a=>"tag["+a+", string]";
   const data = await rows(io,o,"events",{
     project:o.projectId,dataset:"logs",query:o.marker+':"'+o.value+'"',

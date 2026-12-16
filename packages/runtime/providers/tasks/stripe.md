@@ -18,9 +18,9 @@ Supply independent evidence inline or through the launcher's scoped import. Only
 * **stripe/payment_3ds_diagnosis** starts with one [charge](https://docs.stripe.com/api/charges/retrieve), reads its [PaymentIntent](https://docs.stripe.com/api/payment_intents/retrieve) and joins application `events` by charge ID. This requires an attempt already associated with a charge. Only a matching latest charge can contribute current intent status and action presence. The last observed event set is separate. An unrecorded return with incomplete logs stays unknown. Action presence alone cannot establish a 3DS challenge.
 * **stripe/terminal_fleet_audit** compares the dated `expected` deployment roster with up to 40 current [Terminal readers](https://docs.stripe.com/api/terminal/readers/list) across the account. Match native reader IDs to registered locations. Repeated expected IDs require roster review. If more pages remain, unseen readers are unconfirmed and the missing count is null. This checks registration only.
 
-## Local evidence only
+## Local evidence modes
 
-No provider key is needed for these decisions.
+No provider key is needed for the following forms. Optional API modes are listed below.
 
 * **stripe/balance_fund_flow_reconciliation** checks one currency and balance basis per run using up to 500 net entries and 64 checkpoints. Each interval excludes its opening instant and includes its closing instant. Compare each closing balance with the previous observation plus intervening net entries. In the example a difference of −5 is followed by +5, leaving zero overall.
 * **stripe/price_migration_verifier** checks up to 32 items and 96 lines. Use a fixed target unit amount and expected quantity, with comparable subtotals before taxes and discounts. The first regular line at or after the change controls. Earlier unknown types or tied candidates prevent a unique selection. Adjustment and later lines retain exclusion reasons.
@@ -50,7 +50,31 @@ Enable [private history](../history.md) for the following options. The first com
 
 * **stripe/price_migration_verifier** with `{"live":false,"currency":"usd","subscription":"sub_A","targetPrice":"price_A","unitMinor":10,"changeAt":1699999700,"expectedItems":[{"item":"si_A","quantity":2}]}` reads up to 24 [invoices](https://docs.stripe.com/api/invoices/list) for one subscription, including older drafts that may have finalized after the change. It checks up to 96 [lines](https://docs.stripe.com/api/invoice-line-item/retrieve) on non-void invoices finalized at or after the change. The time basis is finalization. Only selected subscription-item lines count. [Line details](https://docs.stripe.com/api/invoice-line-item/object) must expose parent, pricing and pre-discount, pre-tax subtotal. Prorations are adjustments. Expected quantities, target price, unit amount and effective date remain independent.
 * **stripe/transaction_dispute_evidence_chain** with `{"live":false,"since":1699913600}` lists up to 15 [Issuing disputes](https://docs.stripe.com/api/issuing/disputes/list) through collection start. It retrieves each linked [transaction](https://docs.stripe.com/api/issuing/transactions/retrieve) and [authorization](https://docs.stripe.com/api/issuing/authorizations/retrieve) once. A mismatched transaction stops traversal. HTTP 404 on a linked lookup is inconclusive. A timeout, rate limit or upstream failure on an individual lookup groups affected disputes under that reason in `pending` for later review. Other chains can still verify. List failures, access denial, malformed responses and mode mismatches abort the batch.
-* **stripe/webhook_delivery_lag_vs_edge** stays local. Use `{"live":false,"destination":"checkout","duration":100,"followUp":100,"delayThreshold":10,"completeThrough":1700000000,"complete":false,"httpLog":[{"destination":"checkout","event":"evt_A","created":1699999800,"at":1699999815,"status":204,"livemode":false}]}`. Supply up to 1,000 [webhook](https://docs.stripe.com/webhooks) receiver log rows including failed attempts. The collector groups retries by event ID for the selected destination, times from event creation to first HTTP 2xx response and ends the recent window one follow-up interval before the supplied watermark. Use `complete:false` when logs may miss deliveries, including failures upstream of your receiver. Stripe event creation alone cannot establish destination delivery.
+* **stripe/webhook_delivery_lag_vs_edge** accepts a local HTTP log. Use `{"live":false,"destination":"checkout","duration":100,"followUp":100,"delayThreshold":10,"completeThrough":1700000000,"complete":false,"httpLog":[{"destination":"checkout","event":"evt_A","created":1699999800,"at":1699999815,"status":204,"livemode":false}]}`. Supply up to 1,000 [webhook](https://docs.stripe.com/webhooks) receiver log rows including failed attempts. The collector groups retries by event ID for the selected destination, times from event creation to first HTTP 2xx response and ends the recent window one follow-up interval before the supplied watermark. Use `complete:false` when logs may miss deliveries, including failures upstream of your receiver. Stripe event creation alone cannot establish destination delivery.
+
+### Enrich receiver attempts from Stripe
+
+For `stripe/webhook_delivery_lag_vs_edge`, replace the local options with the following hybrid form. Replace the synthetic IDs and timestamps with your authorized records.
+
+```json
+{
+  "live": false, "destination": "checkout", "endpointId": "we_example",
+  "duration": 100, "followUp": 100, "delayThreshold": 10,
+  "completeThrough": 1700000000, "complete": false,
+  "attemptLog": {
+    "endpointId": "we_example", "livemode": false,
+    "rows": [
+      {"event":"evt_A","attempt":1,"at":1699999710,"status":200},
+      {"event":"evt_B","attempt":1,"at":1699999802,"status":500},
+      {"event":"evt_B","attempt":2,"at":1699999850,"status":204}
+    ]
+  }
+}
+```
+
+Grant read access to the [webhook endpoint](https://docs.stripe.com/api/webhook_endpoints/retrieve) and [Events](https://docs.stripe.com/api/events/retrieve) in the same account and mode. The collector verifies the endpoint existed by the start of both windows. It reads one creation timestamp per distinct event ID. The baseline begins at `completeThrough - followUp - 2 * duration`. The baseline and all events must be less than 30 days old. There is one endpoint read and up to 31 event reads. A missing event or a mode, identity or chronology conflict stops collection. A returned connected account must match `connection.connectedAccount`. Organization contexts are unsupported.
+
+The receiver must supply up to 1,000 attempts for that endpoint, including failures. Use a distinct positive `attempt` number per event and an HTTP status and time in Unix seconds for each row. The ledger associates each event with its destination. Neither Stripe's current endpoint settings nor the [event's pending webhook count](https://docs.stripe.com/api/events/object) establishes historical delivery to that endpoint. An event missing from the ledger is outside the observed cohort. Keep `complete` false unless independent evidence covers all deliveries and attempts through the stated watermark. The response contains hashed event references and no event payloads or endpoint URL.
 
 ### Interpreting comparisons
 

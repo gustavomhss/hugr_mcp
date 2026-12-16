@@ -68,3 +68,131 @@ to known totals after allowing for every missing value. `singleFieldCorrections`
 each individual total that could absorb the discrepancy and its nearest balancing value.
 An empty list requires checking multiple totals. Arithmetic cannot identify the erroneous
 record or determine when work finished.
+
+## Collect Cloudflare records
+
+The four selections below are examples of `sources` entries. Keep the API selector in
+the host configuration, use an empty connection object and supply `CLOUDFLARE_API_TOKEN`
+through the host environment. Use the narrowest read permission and account scope for
+each selection. Replace the illustrative identifiers and historical timestamps with your
+authorized values and periods. The MCP call still takes `{}`. The original local inputs
+remain available without a token. These API paths have synthetic tests only.
+
+### Routing notice dispatches
+
+```json
+{
+  "id": "cloudflare/bgp_anomaly_investigation",
+  "options": {
+    "account": "shop", "service": "checkout",
+    "window": { "start": 1735689600, "end": 1735693200 },
+    "api": {
+      "source": "notification_history", "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "singlePrefixPolicies": [
+        { "policyId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "prefix": "region" }
+      ]
+    },
+    "inventory": {
+      "account": "shop", "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "service": "checkout", "complete": true,
+      "assignments": [
+        { "prefix": "region", "active": { "start": 1735689600, "end": 1735689900 } }
+      ]
+    }
+  }
+}
+```
+
+Grant Notifications Read for the selected account. The collector reads account-wide
+[notification history](https://developers.cloudflare.com/api/alerting/history/methods/list/)
+for the requested period with one second of padding at the start. It retains only
+in-window dispatches for selected [BGP notification policies](https://developers.cloudflare.com/api/alerting/policies/methods/get/).
+Use only policies independently known to cover one prefix for the entire window.
+Provide the prefix alias and dated assignments. The adapter discards message text and
+destinations and hashes the normalized dispatch ID. Multiple deliveries can represent
+one event. Each `sent` timestamp is a point on the notice timeline. Event onset, duration
+and delivery to the recipient remain unknown, so `noticesComplete` stays false. Use
+the local mode for multi-prefix policies or retained duration evidence.
+
+The window must start within the past 30 days. The collector accepts up to 48 policies,
+48 selected dispatches and eight pages of up to 50 account records. Inconsistent pages,
+duplicate identities and a different alert type for a selected policy fail the read.
+
+### HTTP monitor availability
+
+```json
+{
+  "id": "cloudflare/incident_triage",
+  "options": {
+    "monitor": "checkout", "window": { "lastSeconds": 3600 },
+    "api": {
+      "source": "dex_http", "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "testId": "f174e90a-fafe-4643-bbbc-4a0ed4fc8415", "interval": "minute"
+    }
+  }
+}
+```
+
+Grant Cloudflare DEX Read. The collector reads the existing test's
+[aggregate HTTP results](https://developers.cloudflare.com/api/zero-trust/dex/test-results/http/methods/get/)
+for all reporting locations. It never runs a test. Use `minute` or `hour` for one hour
+through 64 buckets. Relative windows end at the last whole boundary. Absolute windows
+must align to the interval. Each reported availability slot needs a matching HTTP
+status slot with at least one response. Only 0% and 100% count as down and up buckets.
+Mixed, empty and missing observations stay gaps. A down minute means the monitor
+reported zero availability for that bucket. The measurement cannot establish a continuous
+outage or say which users experienced it. Completeness applies to classified buckets.
+
+### Change in estimated queue depth
+
+```json
+{
+  "id": "cloudflare/platform_incident_triage",
+  "options": {
+    "queue": "orders", "window": "checkpoint", "target": 90,
+    "api": {
+      "source": "queue_metrics", "accountId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "queueId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  }
+}
+```
+
+Grant Queues Metadata Read and configure [private history](../packages/runtime/providers/history.md).
+The first collection stores a baseline. Each later collection compares the latest two
+[queue metrics](https://developers.cloudflare.com/api/queues/metrics/methods/get/)
+readings for the same account, queue, alias and credential scope. The window uses the
+collection start times. A stale baseline starts a new pair. `backlog_count` estimates
+unacknowledged messages. Use `growth` as an approximate net change. Arrivals, completions,
+discards and target attainment remain unknown. This mode omits exact reconciliation.
+Use the local ledger when independent flow and balance measurements are available.
+
+### Share of global HTTP requests
+
+```json
+{
+  "id": "cloudflare/weekly_threat_landscape",
+  "options": {
+    "api": "radar_http_device_type", "series": "globalHttp", "category": "mobile",
+    "previous": { "window": { "start": 1735689600, "end": 1735693201 } },
+    "current": { "window": { "start": 1735696800, "end": 1735700401 } }
+  }
+}
+```
+
+Grant User Details Read for [Radar HTTP summaries](https://developers.cloudflare.com/api/radar/http/methods/summary/).
+The fixed series measures global HTTP requests grouped by
+[device type](https://developers.cloudflare.com/radar/investigate/http-requests/).
+Choose `mobile`, `desktop` or `other`. Cloudflare uses an inclusive end and rounds
+both query bounds down to 15 minutes. Set the exclusive host end one second after a
+quarter-hour boundary, for example 01:00:01 UTC to include 01:00:00 UTC. The periods
+must be equal, disjoint and already ended. The adapter checks both returned ranges,
+dataset update times, percentage totals, request units, absence of annotations and
+[confidence level 5](https://developers.cloudflare.com/radar/concepts/confidence-levels/).
+
+By default only the percentage point change is available. For volume attribution,
+include independent `counts` in both period objects only if they represent exactly
+the same global dataset, dimension and periods. For example,
+`"counts": {"category": 25, "total": 100}` agrees with 25%. A single zone's counts
+cannot supply the global denominator. Absent or inconsistent counts leave
+`changeOccurrences` and `volumeBridge` null.

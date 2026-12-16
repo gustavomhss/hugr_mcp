@@ -41,7 +41,11 @@ To compare prior webhook observations without any API request, omit `confirmedAb
 }
 ```
 
-## Local records only
+## Optional API collection
+
+Use the [artifact, build and configuration guide](../../../../docs/vercel-build-api.md) or the [release records guide](../../../../docs/vercel-release-api.md) to switch the relevant host selection to provider reads.
+
+## Local record formats
 
 These comparisons need independent historical evidence. They use no token, contact no service and perform no remediation. Each manifest or capture accepts up to 24 items unless specified.
 

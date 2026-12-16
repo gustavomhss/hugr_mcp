@@ -73,10 +73,60 @@ function countWork({id,partition,unit,before,after}) {
   return {id,before:first,after:second,duplicates:duplicates.sort(),carry};
 }
 const residual = w => w.complete ? w.opening + w.admitted - w.completed - w.otherTerminal - w.closing : null;
+// Only application ledger metrics have these semantics. Require one explicit
+// sample for every field, including zeroes. An extra publication is ambiguous.
+const ledgerFields = ["opening","admitted","completed","otherTerminal","closing"];
+const metricName = z.string().regex(/^[A-Za-z0-9_./-]{1,255}$/);
+const ledgerMetrics = obj({
+  id:alias,partition:alias,unit:alias,complete:z.boolean(),
+  end:z.union([epoch,z.literal("now")]),period:positive.max(3600).multipleOf(60),
+  namespace:metricName.refine(s => !s.startsWith("AWS/")),
+  dimensions:list(obj({Name:metricName,Value:z.string().regex(/^[!-~]{1,256}$/)}),10,1,["Name"]),
+  metrics:obj(Object.fromEntries(ledgerFields.map(k => [k,metricName])))
+    .refine(m => new Set(Object.values(m)).size === ledgerFields.length),
+});
+async function readLedger({id,partition,unit,complete,end,period,namespace,dimensions,metrics},io) {
+  if (end === "now") end = io.now - io.now % period;
+  const start = end - 2*period;
+  check(end % period === 0 && end <= io.now && start >= Math.max(0,io.now - 14*86400));
+  const iso = at => new Date(at*1000).toISOString();
+  const queries = ledgerFields.flatMap(key => ["Sum","SampleCount"].map(Stat => ({
+    Id:key+"_"+Stat,
+    MetricStat:{Metric:{Namespace:namespace,MetricName:metrics[key],Dimensions:dimensions},Period:period,Stat,Unit:"Count"},
+  })));
+  const page = await io.aws("cloudwatch","get-metric-data",{
+    StartTime:iso(start),EndTime:iso(end),MetricDataQueries:queries,
+  });
+  // Twenty data points fit one page. Refuse a continuation or warning.
+  const clean = row => row.Messages === undefined || (Array.isArray(row.Messages) && !row.Messages.length);
+  const results = page.MetricDataResults;
+  check(page.NextToken === undefined && clean(page) && Array.isArray(results) &&
+    results.length === queries.length && unique(results,r => r.Id));
+  const periods = [start,start+period].map(at => ({start:at,end:at+period,partition,unit,complete}));
+  for (const {Id} of queries) {
+    const result = results.find(r => r.Id === Id);
+    check(result?.StatusCode === "Complete" && clean(result));
+    const times = z.array(z.string()).length(2).parse(result.Timestamps).map(value => {
+      check(!/\.\d*[1-9]/.test(value));
+      return timestamp(value);
+    });
+    const values = z.array(count).length(2).parse(result.Values);
+    const [key,stat] = Id.split("_");
+    for (const w of periods) {
+      const index = times.indexOf(w.start*1000);
+      check(index >= 0);
+      if (stat === "SampleCount") check(values[index] === 1);
+      else w[key] = values[index];
+    }
+  }
+  return pair.parse({id,before:periods[0],after:periods[1]});
+}
 const balances = {
   name:"aws_lambda_work_boundary_review", kind:"local", evidenceFields:["sources"],
   description:"Do consecutive work ledgers reconcile internally and at the boundary? Differences do not establish loss.",
-  config:obj({ scope:alias, sources:list(z.union([pair,loggedPair]),20,1) }),
+  kinds:["local","direct"],kindFor:o => o.readLedger ? "direct" : "local",
+  config:z.union([obj({ scope:alias, sources:list(z.union([pair,loggedPair]),20,1) }),
+    obj({scope:alias,readLedger:ledgerMetrics})]),
   answer:obj({ scope:alias, rows:z.array(pair.extend({
     beforeResidual:z.int().nullable(), afterResidual:z.int().nullable(),
     boundaryDifference:z.int().nullable(),
@@ -87,7 +137,8 @@ const balances = {
     duplicateTerminalCount:count.max(500).nullable(),duplicateTerminalExamples:z.array(alias).max(4),
     gaps:z.array(z.enum(["partition","unit","gap","overlap","incomplete"])),
   })).max(20) }),
-  async collect({scope,sources},io) {
+  async collect({scope,sources,readLedger:ledger},io) {
+    if (ledger) sources = [await readLedger(ledger,io)];
     const rows = sources.map(source => {
       const {id,before,after,duplicates,carry=null} = source.partition ? countWork(source) : source;
       check(before.end <= io.now && after.end <= io.now);
@@ -487,11 +538,64 @@ function coverPairs(cases,includePossible) {
   const example = best[0], required = example.filter(id => best.every(c => c.includes(id)));
   return {pairs:edges.length,minimumFiles,choices:best.length,example,required};
 }
+// Read existing administrative records by exact ID. Never follow links to
+// other OpsItems. A version belongs to a single record, not to the whole set.
+const opsItemId = z.string().regex(/^oi-[0-9a-f]{12}$/);
+const selectedItem = obj({id:alias,opsItemId});
+async function readItem(io,id) {
+  const response = await io.aws("ssm","get-ops-item",{OpsItemId:id});
+  const item = response.OpsItem;
+  check(response.NextToken === undefined && item.OpsItemId === id &&
+    item.OpsItemArn === `arn:aws:ssm:${io.region}:${io.accountId}:opsitem/${id}`);
+  const created = timestamp(item.CreatedTime), modified = timestamp(item.LastModifiedTime);
+  check(created >= 0 && created <= modified && modified <= io.now*1000);
+  return item;
+}
+const caseLinks = obj({
+  scope:alias,map:alias,complete:z.boolean(),cases:list(selectedItem.extend({complete:z.boolean()}),5,2,["id","opsItemId"]),
+  references:list(ref.extend({opsItemId}),30,1,["opsItemId"]).refine(rs => unique(rs,token)),
+}).refine(o => !o.references.some(r => o.cases.some(c => c.opsItemId === r.opsItemId)));
+const caseVersions = list(obj({id:alias,version:z.string().regex(/^[1-9][0-9]{0,15}$/)}),5,2);
+async function readCases({scope,map,complete,cases,references},io) {
+  const rows = [], versions = [];
+  for (const {id,opsItemId:itemId,complete:covered} of cases) {
+    const item = await readItem(io,itemId);
+    const links = list(obj({OpsItemId:opsItemId}),6,0,["OpsItemId"]).parse(item.RelatedOpsItems);
+    const refs = links.map(link => {
+      const match = references.find(r => r.opsItemId === link.OpsItemId);
+      check(match);
+      return {id:match.id,type:match.type};
+    });
+    rows.push({id,complete:covered,refs});
+    versions.push({id,version:item.Version});
+  }
+  return {review:review.parse({scope,map,at:io.now,complete,cases:rows}),versions:caseVersions.parse(versions)};
+}
+function linkHistory(o) {
+  if (!o.rememberReview) return null;
+  if (!o.readCaseLinks) return {scope:o.after.scope,map:o.after.map};
+  const {scope,map,cases,references} = o.readCaseLinks;
+  const byItem = (a,b) => a.opsItemId < b.opsItemId ? -1 : 1;
+  return {scope,map,cases:cases.map(({id,opsItemId}) => ({id,opsItemId})).sort(byItem),references:[...references].sort(byItem)};
+}
+function validateVersions(previous,current) {
+  check(previous.versions.length === current.versions.length);
+  for (const {id,version} of current.versions) {
+    const prior = previous.versions.find(v => v.id === id);
+    check(prior && BigInt(prior.version) <= BigInt(version));
+    if (prior.version === version) {
+      const keys = state => state.review.cases.find(c => c.id === id).refs.map(token).sort().join(",");
+      check(keys(previous) === keys(current));
+    }
+  }
+}
 const overlap = {
   name:"aws_detective_reference_changes",kind:"local",evidenceFields:["before","after"],
   description:"Which investigation pairs now share typed references, and does prior coverage establish a change?",
-  config:z.union([obj({before:review,after:review}),obj({rememberReview:z.literal(true),after:review})]),
-  historyKey:o => o.rememberReview ? {scope:o.after.scope,map:o.after.map} : null,
+  kinds:["local","direct","hybrid"],kindFor:o => !o.readCaseLinks ? "local" : o.before ? "hybrid" : "direct",
+  config:z.union([obj({before:review,after:review}),obj({rememberReview:z.literal(true),after:review}),
+    obj({readCaseLinks:caseLinks,rememberReview:z.literal(true)}),obj({readCaseLinks:caseLinks,before:review.extend(scope)})]),
+  historyKey:linkHistory,
   answer:obj({
     scope:alias,map:alias,beforeAt:epoch,afterAt:epoch,priorComplete:z.boolean(),currentComplete:z.boolean(),
     priorPartial:z.array(alias),currentPartial:z.array(alias),priorOnly:z.array(alias),currentOnly:z.array(alias),
@@ -501,19 +605,32 @@ const overlap = {
     shared:z.array(obj({left:alias,right:alias,reference:ref,
       state:z.enum(["repeated","new_overlap","first_seen_history_uncertain"])})).max(60),
   }),
-  async collect({before,after,rememberReview},io) {
+  async collect({before,after,rememberReview,readCaseLinks},io) {
+    let captured;
+    if (readCaseLinks) {
+      if (before) {
+        checkScope(before,io);
+        check(before.scope === readCaseLinks.scope && before.map === readCaseLinks.map && before.at < io.now);
+      }
+      captured = await readCases(readCaseLinks,io);
+      after = captured.review;
+    }
     if (rememberReview) {
       check(io.history && after.at <= io.now);
       const prior = io.history.previous;
       if (!prior) {
-        io.history.save(after);
+        io.history.save(captured ?? after);
         return io.history.bootstrap();
       }
-      before = review.parse(prior.value);
+      if (captured) {
+        const previous = obj({review,versions:caseVersions}).parse(prior.value);
+        validateVersions(previous,captured);
+        before = previous.review;
+      } else before = review.parse(prior.value);
       check(before.at <= prior.at && prior.at < io.now);
     }
     check(before.scope === after.scope && before.map === after.map && before.at < after.at && after.at <= io.now);
-    if (rememberReview) io.history.save(after);
+    if (rememberReview) io.history.save(captured ?? after);
     const shared = [], lost = [];
     const cases = [...after.cases].sort(byId);
     for (const [i,a] of cases.entries()) {
@@ -816,11 +933,42 @@ function assignmentChanges({id,openedAt},changes) {
   return {id,snapshots:ordered.length,preOpening:matched.length-ordered.length,
     ownerChanges,reassignmentsAfterGap,extensions,extensionsPastDue,lastPastDueExtension};
 }
+const ticketAlerts = obj({...records,rows:list(alert,24)});
+const dataKey = z.string().regex(/^[A-Za-z][A-Za-z0-9_.-]{0,127}$/);
+const ownerLabel = z.string().regex(/^[!-~]{1,128}$/);
+const assignmentSource = obj({
+  scope:alias,map:alias,items:list(selectedItem,24,1,["id","opsItemId"]),
+  maxAlertAgeSeconds:positive.max(86400*30),ownerKey:dataKey,dueKey:dataKey,
+  owners:list(obj({id:alias,value:ownerLabel}),48,0,["id","value"]),
+}).refine(o => o.ownerKey !== o.dueKey && o.owners.every(r => r.value !== "-"));
+const dataValue = z.object({Type:z.enum(["String","SearchableString"]),Value:z.string().min(1).max(128)});
+async function readRoster(source,alerts,io) {
+  const {scope,map,items,ownerKey,dueKey,owners,maxAlertAgeSeconds} = source;
+  checkScope(alerts,io);
+  check(scope === alerts.scope && map === alerts.map && alerts.at <= io.now && io.now-alerts.at <= maxAlertAgeSeconds);
+  const selected = new Map(alerts.rows.map(a => [a.id,a]));
+  check(items.every(i => selected.has(i.id)) && alerts.rows.every(a => (a.openedAt ?? 0) <= alerts.at));
+  const rows = [];
+  for (const {id,opsItemId} of items) {
+    const item = await readItem(io,opsItemId);
+    // LastModifiedTime can concern unrelated fields. It is not an assignment time.
+    check(timestamp(item.LastModifiedTime) >= (selected.get(id).openedAt ?? 0)*1000);
+    const value = key => dataValue.parse(item.OperationalData[key]).Value;
+    const ownerValue = value(ownerKey), dueValue = value(dueKey);
+    const owner = ownerValue === "-" ? null : owners.find(o => o.value === ownerValue)?.id;
+    check(owner !== undefined && (dueValue === "-" || /^(0|[1-9][0-9]{0,9})$/.test(dueValue)));
+    const dueAt = dueValue === "-" ? null : epoch.parse(Number(dueValue));
+    rows.push({id,owner,dueAt});
+  }
+  return {scope,map,at:io.now,complete:rows.length === alerts.rows.length,rows};
+}
 const tickets = {
   name:"aws_inspector_ticket_handoff",kind:"local",evidenceFields:["alerts","roster"],
   description:"Which existing alerts match the team's review filter and need ownership, deadline or data follow-up? No scans or ticket writes.",
-  config:obj({filters,alerts:obj({...records,rows:list(alert,24)}),
+  kinds:["local","hybrid"],kindFor:o => o.readAssignments ? "hybrid" : "local",
+  config:z.union([obj({filters,alerts:ticketAlerts,
     roster:z.union([obj({...records,rows:list(assignment,48)}),updates])}),
+    obj({filters,alerts:ticketAlerts.extend(scope),readAssignments:assignmentSource})]),
   answer:obj({scope:alias,alertsAt:epoch,rosterAt:epoch,asOf:epoch,alertsComplete:z.boolean(),rosterComplete:z.boolean(),
     assignmentHistory:z.array(assignmentHistory).max(24).nullable().optional(),
     filters,unmatchedRoster:z.array(alias),rows:z.array(alert.extend({
@@ -830,7 +978,8 @@ const tickets = {
       state:z.enum(["excluded","missing_data","roster_unknown","unassigned","missing_deadline","overdue","scheduled"]),
     })).max(24),
   }),
-  async collect({filters,alerts,roster},io) {
+  async collect({filters,alerts,roster,readAssignments},io) {
+    if (readAssignments) roster = await readRoster(readAssignments,alerts,io);
     check(alerts.scope === roster.scope && alerts.map === roster.map && alerts.at <= io.now && roster.at <= io.now);
     const changes = roster.changes;
     if (changes) roster = latestAssignments(roster);

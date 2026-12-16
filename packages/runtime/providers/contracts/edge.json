@@ -12,17 +12,27 @@
   },
   {
     "id": "cloudflare/bgp_anomaly_investigation",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Host notices with prefix aliases and dated service assignments, including retained batches."
+    "status": "checked",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/alerting/v3/history"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/alerting/history/methods/list/",
+      "https://developers.cloudflare.com/api/alerting/policies/methods/get/"
+    ],
+    "note": "BGP dispatch points only. Host binds one prefix per selected policy for the entire period and supplies dated service assignments. Notification history cannot establish event duration or complete notice coverage."
   },
   {
     "id": "cloudflare/campaign_ioc_investigation",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Application event ledger, typed aliases and explicit case links. No provider enrichment."
+    "status": "checked",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/security-center/insights/{issue_id}/audit-log"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/security-insights/audit-logs/methods/get/",
+      "https://developers.cloudflare.com/api/resources/security_center/"
+    ],
+    "note": "Known issues only. The latest logged status supplies active or resolved. Missing, cleared or conflicting states stay unknown. Event aliases, explicit case links and coverage are independent host evidence."
   },
   {
     "id": "cloudflare/connectivity_investigation",
@@ -112,17 +122,26 @@
   },
   {
     "id": "cloudflare/incident_triage",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Host monitor coverage intervals or measured duration buckets. Unknown spans remain gaps."
+    "status": "checked",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/dex/http-tests/{test_id}"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/zero-trust/dex/test-results/http/methods/get/"
+    ],
+    "note": "DEX aggregate HTTP availability slots with status samples. Count only explicit 0 or 100 percent buckets. Other slots remain gaps. Scope comes from the test path."
   },
   {
     "id": "cloudflare/platform_incident_triage",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Host queue balances, flow counts and optional cumulative checkpoints. No analytics response."
+    "status": "checked",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/queues/{queue_id}/metrics"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/queues/metrics/methods/get/",
+      "https://developers.cloudflare.com/queues/observability/metrics/"
+    ],
+    "note": "Two queue-specific best-effort backlog_count readings via private history. Flow totals remain unknown. No average backlog, operation count or retry is taken as an exact completion."
   },
   {
     "id": "cloudflare/sre_alert_investigation",
@@ -137,10 +156,14 @@
   },
   {
     "id": "cloudflare/threat_triage",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Host message aliases and recorded verdicts, including retained batches. No URL lookup."
+    "status": "checked",
+    "operations": [
+      "GET /client/v4/accounts/{account_id}/workflows/{workflow_name}/instances/{instance_id}"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/workflows/instances/methods/get/"
+    ],
+    "note": "Host-selected completed Cloudflare Workflows reviews. Checked status, success, end time, string output and scoped params. The review labels and binding parameters are the operator workflow's contract. Findings and coverage remain host evidence."
   },
   {
     "id": "cloudflare/waf_incident_triage",
@@ -159,19 +182,34 @@
   },
   {
     "id": "cloudflare/waf_rule_investigation",
-    "status": "local",
-    "operations": [],
+    "status": "checked",
+    "operations": [
+      "GET /client/v4/zones/{zone_id}",
+      "GET /client/v4/zones/{zone_id}/rulesets/{ruleset_id}/versions/{ruleset_version}",
+      "GET /client/v4/zones/{zone_id}/rulesets/{ruleset_id}"
+    ],
     "sources": [
+      "https://developers.cloudflare.com/api/zones/methods/get/",
+      "https://developers.cloudflare.com/api/rulesets/versions/methods/get/",
+      "https://developers.cloudflare.com/api/rulesets/methods/get/",
+      "https://developers.cloudflare.com/ruleset-engine/managed-rulesets/override-examples/override-ruleset-tag-rule/",
+      "https://developers.cloudflare.com/waf/reference/legacy/old-waf-managed-rules/upgrade/",
       "https://developers.cloudflare.com/api/firewall/waf/packages/groups/methods/list/"
     ],
-    "note": "Local approved and current group modes. The legacy API documents on and off. The default_off review label is local."
+    "note": "Separate managedTags mode compares explicit category enabled fields in the same managed-phase execute rule at a host-approved version and latest. Legacy package comparisons remain local because the old API is unsupported. No mapping between group systems."
   },
   {
     "id": "cloudflare/weekly_threat_landscape",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Host percentages, volumes or declared disjoint partitions for two periods. No Radar response."
+    "status": "checked",
+    "operations": [
+      "GET /client/v4/radar/http/summary/DEVICE_TYPE"
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/api/radar/http/methods/summary/",
+      "https://developers.cloudflare.com/radar/investigate/http-requests/",
+      "https://developers.cloudflare.com/radar/concepts/confidence-levels/"
+    ],
+    "note": "Global device-type HTTP shares only, verified normalization, units, confidence and inclusive date range. Independent matching counts required for volume changes."
   },
   {
     "id": "cloudflare/worker_dependency_diagnosis",
@@ -275,10 +313,20 @@
   },
   {
     "id": "sentry/postmortem_builder",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Host incident transitions or timestamped summaries with independent provenance and potential conflicts."
+    "status": "checked",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/events/",
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/{issue_id}/",
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/{issue_id}/activities/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/explore/query-explore-events-in-table-format/",
+      "https://docs.sentry.io/concepts/search/searchable-properties/logs/",
+      "https://docs.sentry.io/api/pagination/",
+      "https://docs.sentry.io/api/events/retrieve-an-issue/",
+      "https://docs.sentry.io/api/events/list-an-issues-activity/"
+    ],
+    "note": "Direct mode reads explicit application milestone attributes from Sentry Logs. Hybrid mode reads the creation times of issue notes the host identifies as milestone markers. Issue state alone supplies no incident phase."
   },
   {
     "id": "sentry/pre_deploy_baseline_snapshot",
@@ -296,10 +344,15 @@
   },
   {
     "id": "sentry/prevent_security_context",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Host repository aliases and existing labels in batches or flattened rows. No scan or API response."
+    "status": "checked",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/repos/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/organizations/list-an-organizations-repositories/",
+      "https://docs.sentry.io/api/pagination/"
+    ],
+    "note": "Resolve one exact active repository name to a Sentry organization repository ID across complete pages. Only existing independent batch labels with the same ID namespace can be joined. No scanning or finding retrieval."
   },
   {
     "id": "sentry/release_regression_analysis",
@@ -319,9 +372,13 @@
   },
   {
     "id": "sentry/replay_evidence_harvest",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Synthetic lists or toy CI records only. No real replay or provider response."
+    "status": "checked",
+    "operations": [
+      "GET /api/0/organizations/{organization_id_or_slug}/issues/{issue_id}/"
+    ],
+    "sources": [
+      "https://docs.sentry.io/api/events/retrieve-an-issue/"
+    ],
+    "note": "Synthetic test project only. Verify selected issue IDs, project, error category, first and last seen times and current status against CI aliases. A 404 remains unknown. Associations come from synthetic CI. No replay or session access."
   }
 ]

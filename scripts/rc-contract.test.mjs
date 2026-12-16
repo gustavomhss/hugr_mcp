@@ -101,3 +101,28 @@ test("the decision guide points to a declared answer field and collection mode f
     assert.ok(readFileSync(new URL(path, guide), "utf8").includes(field), name + " guide omits " + field);
   }
 });
+
+test("the collection guide distinguishes direct reads from required host evidence", async () => {
+  const guide = new URL("../docs/automatic-collection.md", import.meta.url);
+  const text = readFileSync(guide, "utf8");
+  const rows = [...text.matchAll(/^\| \[(\w+)\]\(([^)]+)\) \| (Direct|Hybrid) \| `([^\x60]+)` \|/gm)];
+  assert.equal(rows.length, 26);
+  assert.equal(new Set(rows.map(row => row[1])).size, rows.length);
+  const entries = diagnostics();
+  for (const [, name, path, mode, field] of rows) {
+    const entry = entries.find(e => e.name === name);
+    assert.equal(entry.kind, "local", name);
+    assert(entry.modes.includes("local") && entry.modes.includes(mode.toLowerCase()), name);
+    assert.equal(entry.modes.includes("direct"), mode === "Direct", name);
+    const options = JSON.stringify(entry.options);
+    for (const part of field.split(/[.=]/)) assert(options.includes(JSON.stringify(part)), name + ' lacks ' + part);
+    assert.ok(readFileSync(new URL(path, guide), "utf8").length > 0, name);
+  }
+  const { preflight } = await import("../packages/runtime/providers/session.mjs");
+  const selection = JSON.parse(text.split("```json")[1].split("```")[0]);
+  const deny = () => assert.fail("preflight must not read any account");
+  const result = await preflight(selection, { env: { VERCEL_TOKEN: "synthetic" }, fetchImpl: deny, run: deny });
+  assert.equal(result.providerAccess, "not_checked");
+  assert.equal(result.sources[0].kind, "direct");
+  await assert.rejects(preflight(selection, { env: {}, fetchImpl: deny, run: deny }), { code: "not_configured" });
+});

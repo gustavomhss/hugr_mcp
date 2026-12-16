@@ -27,10 +27,14 @@
   },
   {
     "id": "pagerduty/escalation_resolver",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Shift requests, acknowledgments and incremental log checkpoints are host records."
+    "status": "checked",
+    "operations": [
+      "GET /incidents/{id}/log_entries"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Checked incident log scope, full pagination, assignment targets and acknowledgment agents. The host designates single-assignment handoffs, coverage and shift policy."
   },
   {
     "id": "pagerduty/incident_automation_triage",
@@ -83,10 +87,14 @@
   },
   {
     "id": "pagerduty/related_incident_audit",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Nominations, judgments and review queue deltas are independent host records."
+    "status": "checked",
+    "operations": [
+      "GET /incidents/{id}/related_incidents"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Checked both documented relationship types and the latest 20 cap. Nominate at observation, retaining partial coverage. Independent prior judgments only."
   },
   {
     "id": "pagerduty/required_field_audit",
@@ -124,10 +132,14 @@
   },
   {
     "id": "pagerduty/workflow_finder",
-    "status": "local",
-    "operations": [],
-    "sources": [],
-    "note": "Workflow rehearsal steps, criteria and saved comparisons are supplied locally."
+    "status": "checked",
+    "operations": [
+      "GET /services/{id}/change_events"
+    ],
+    "sources": [
+      "https://raw.githubusercontent.com/PagerDuty/api-schema/a46b03f8acd06df9db1cf873c6d1754b9bba175c/reference/REST/openapiv3.json"
+    ],
+    "note": "Checked integration_ids[], UTC bounds, service and integration references, timestamp and custom_details. The host authorizes a dedicated stream with complete typed step reports and approved labels."
   },
   {
     "id": "stripe/account_capability_inspector",
@@ -341,12 +353,17 @@
   },
   {
     "id": "stripe/webhook_delivery_lag_vs_edge",
-    "status": "local",
-    "operations": [],
+    "status": "checked",
+    "operations": [
+      "GET /v1/webhook_endpoints/{id}",
+      "GET /v1/events/{id}"
+    ],
     "sources": [
       "https://docs.stripe.com/webhooks",
-      "https://docs.stripe.com/api/events/object"
+      "https://docs.stripe.com/api/events/object",
+      "https://docs.stripe.com/api/events/retrieve",
+      "https://docs.stripe.com/api/webhook_endpoints/retrieve"
     ],
-    "note": "Host receiver logs use local destination, HTTP status and receipt timestamps. Event ID, created and livemode correspond to Stripe Event fields."
+    "note": "Endpoint and Event IDs, creation times, mode and applicable connected account are checked. Independent receiver logs supply endpoint association, attempt times, HTTP status and coverage. Event counts never establish delivery."
   }
 ]

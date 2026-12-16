@@ -37,6 +37,8 @@ Some questions need less evidence than a full investigation. For example, [RDS u
 
 ## Fixed questions
 
+All 70 fixed questions have a provider-backed option. The [26 added modes](../../../docs/automatic-collection.md) are opt-in. The table counts the included examples, including local fixtures that still work without credentials.
+
 The [original 38 decisions](../../../evidence/operational-decisions/README.md) and the 70 fixed questions below cover the same 108 IDs as the offline inventory. The fixed questions use a separate experimental name per ID. Select the ID and options at startup, then call the tool with `{}`. The host supplies any policy, threshold or independent evidence up front. Restart to change that selection.
 
 | Source in the example | Direct | Hybrid | Local |

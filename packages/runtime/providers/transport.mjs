@@ -2,6 +2,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { supabaseQueries } from "./tasks/supabase-queries.mjs";
 
 const exec = promisify(execFile);
 const byteLimit = 2 * 1024 * 1024;
@@ -31,7 +32,7 @@ const reads = new Set([
   "cloudwatch/get-metric-data", "ec2/describe-addresses", "ec2/describe-network-interfaces",
   "ec2/describe-security-groups", "iam/get-policy-version", "lambda/get-provisioned-concurrency-config",
   "lambda/get-function-url-config", "lambda/get-policy", "rds/describe-events", "macie2/get-findings", "guardduty/get-findings",
-  "ce/get-cost-and-usage", "iam/get-role", "iam/get-role-policy", "secretsmanager/describe-secret",
+  "ssm/get-ops-item", "ce/get-cost-and-usage", "iam/get-role", "iam/get-role-policy", "secretsmanager/describe-secret",
 ]);
 
 // No upstream text, URLs, tokens or CLI stderr in user-visible errors.
@@ -154,6 +155,13 @@ async function awsRead(run, env, region, service, operation, input, signal) {
   try { return JSON.parse(stdout); } catch { fail("invalid_response"); }
 }
 
+// Only these two collectors can use the Management API read-only query.
+// Neither the host selection nor MCP can supply a statement or endpoint.
+const projections = new Map([
+  ["supabase/storage_compliance_snapshot", ["storage", z.string().regex(/^[A-Za-z0-9_-]{1,100}$/)]],
+  ["supabase/session_compromise_assessment", ["login", z.uuid().lowercase()]],
+]);
+
 // Dependency injection is private to the host and tests. JSON configuration
 // never supplies an executable, a transport or an endpoint.
 export function prepareConnection(id, raw, { env = process.env, fetchImpl = fetch, run = exec } = {}) {
@@ -186,8 +194,42 @@ export function prepareConnection(id, raw, { env = process.env, fetchImpl = fetc
       if (identity?.Account !== accountId) fail("scope_mismatch");
       return { now, region, accountId, aws: call };
     }
+    const projection = projections.get(id);
     return {
       now,
+      ...(provider === "stripe" && connection.connectedAccount && { connectedAccount: connection.connectedAccount }),
+      ...(projection && {
+        supabaseRead: (ref, name, parameters) => request(async signal => {
+          const [key, parameter] = projection;
+          const values = z.tuple([parameter]).safeParse(parameters);
+          if (name !== key || !values.success || typeof ref !== "string" || !/^[a-z]{20}$/.test(ref))
+            fail("invalid_request");
+          const url = requestUrl(credentials.origin, "/v1/projects/" + ref + "/database/query/read-only", {});
+          const response = await fetchImpl(url, {
+            method: "POST", headers: { ...credentials.headers, "content-type": "application/json" },
+            body: JSON.stringify({ query: supabaseQueries[key], parameters: values.data, disable_statement_timeout: false }),
+            redirect: "error", signal, credentials: "omit",
+          });
+          return { body: await jsonBody(response), headers: response.headers };
+        }),
+      }),
+      ...(id === "vercel/artifact_storage_audit" && {
+        head: (path, query) => request(async signal => {
+          if (typeof path !== "string" || !/^\/v8\/artifacts\/[A-Za-z0-9_-]{1,128}$/.test(path)
+            || !z.strictObject({ teamId: z.string().regex(/^team_[A-Za-z0-9_-]{1,123}$/) }).safeParse(query).success)
+            fail("invalid_request");
+          const url = requestUrl(credentials.origin, path, query);
+          const response = await fetchImpl(url, {
+            method: "HEAD", headers: { ...credentials.headers, "accept-encoding": "identity" },
+            redirect: "error", signal, credentials: "omit",
+          });
+          // A HEAD length refers to the artifact, not the bytes read by this client.
+          if (!response.ok) await jsonBody(response);
+          await response.body?.cancel();
+          if (response.status !== 200) fail("invalid_response");
+          return { headers: response.headers };
+        }),
+      }),
       get: (path, query = {}) => request(async signal => {
         const url = requestUrl(credentials.origin, path, query);
         const jsonLines = provider === "vercel" && path === "/v1/billing/charges";

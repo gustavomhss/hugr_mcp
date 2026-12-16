@@ -95,7 +95,7 @@ const taskGroups = {
 const taskIds = Object.values(taskGroups).flat();
 const candidateIds = [...decisionIds, ...taskIds].sort();
 const taskFiles = new Set([
-  "artifacts.mjs", "tasks/index.mjs", "tasks/bind.mjs",
+  "artifacts.mjs", "tasks/index.mjs", "tasks/bind.mjs", "tasks/supabase-queries.mjs",
   ...Object.keys(taskGroups).map(name => `tasks/${name}.mjs`),
 ].map(path => `packages/runtime/providers/${path}`));
 const allowedRuntime = new Set([

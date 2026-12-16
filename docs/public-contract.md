@@ -44,6 +44,8 @@ Tool errors set `isError: true` with a text item containing JSON such as `{"erro
 
 ## Compatibility and review
 
+The [26 additional provider modes](automatic-collection.md) extend host options. A local selection keeps its original privileges. The reviewed input and output fingerprints include an entry per mode. Adding modes changes these fingerprints even though the MCP argument is still `{}` and the answer schema is unchanged. Inspect `findings.kind` to distinguish direct reads, hybrid results and local replay. A direct read may cover only one part of a question.
+
 The [diagnostic guide](diagnostics.md) now covers all 108 names. The final 37 reviews add optional answer fields without changing host options, tool inputs or provider reads. Near the 20,000-byte response limit, EC2 case and PagerDuty policy or queue reviews may omit an optional summary to keep the original evidence intact. The example latency and payment failure investigations now include an updated `sourceSha256` for the richer Cloudflare interruption record. Their measurements, conclusions and schemas are unchanged.
 
 The preceding 56 diagnostic reviews also add optional answer fields. Calls and collection scope stay the same. Two optional [Sentry host settings](../packages/runtime/providers/tasks/sentry.md) control follow-up age (`reviewAfterSeconds`) and the number of hypothetical issue resolutions (`resolutionBudget`). For fixed questions, the normalized answer contributes to `sourceSha256`. A fresh collection can have a different digest even if the underlying provider rows are identical. Replay preserves the saved answer without filling in absent fields. The [Stripe delivery sample](delivery-signals.md) now breaks equal-priority timestamp ties by delivery alias.
