@@ -147,6 +147,7 @@
     "name": "cloudflare_actor_history",
     "query": {"account": "acct", "start": 28800, "end": 43200},
     "expected": {
+      "gapReview": {"episodes": [], "episodesWithoutDisputedLinks": 0},
       "scopeMatches": true,
       "auditComplete": true,
       "historyComplete": false,
@@ -301,6 +302,7 @@
     "name": "pagerduty_policy_history",
     "query": {"incidentId": "I"},
     "expected": {
+      "jointDrift": {"confirmed": {"seconds": 0, "longest": null}, "includingUnknown": {"seconds": 600, "longest": {"start": 32400, "end": 33000}}, "atCapture": "unknown"},
       "summary": {"policy": {"differentSeconds": 0, "unknownSeconds": 600, "atCapture": "unknown"}, "teams": {"differentSeconds": 0, "unknownSeconds": 600, "atCapture": "unknown"}},
       "coverage": "partial",
       "opening": {
@@ -534,6 +536,17 @@
       "capturedAt": 700,
       "aboveLimit": [],
       "unmatchedStarts": [],
+      "limitSensitivity": {
+        "runningConsidered": 1,
+        "ageAboveLimit": 1,
+        "queueExplains": 0,
+        "minimumAboveLimit": 0,
+        "maximumAboveLimit": 1,
+        "unresolved": [{"row": 0, "basis": "creation_to_capture", "minimumSeconds": 0, "maximumSeconds": 600}],
+        "excludedConflictsOrClocks": [],
+        "nextTimedExcessInSeconds": null,
+        "nextTimedRows": []
+      },
       "attempts": [
         {
           "attempt": "a",
@@ -560,6 +573,16 @@
       "effectiveAt": 35999,
       "firstLaterConfirmation": 36300,
       "timeline": [{"id": "p", "at": 35999, "state": "absent"}, {"id": "m", "at": 36300, "state": "confirmed"}],
+      "historyCoverage": {
+        "elapsedSeconds": 1000,
+        "confirmedSeconds": 700,
+        "unconfirmedSeconds": 0,
+        "absentSeconds": 300,
+        "unknownSeconds": 0,
+        "firstSupportedConfirmationInSeconds": 300,
+        "interruptedConfirmations": 0,
+        "endingConfirmedSeconds": 700
+      },
       "conflictingChanges": []
     }
   }

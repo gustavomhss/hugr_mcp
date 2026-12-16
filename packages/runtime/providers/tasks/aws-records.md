@@ -120,3 +120,37 @@ For `aws_inspector_ticket_handoff`, retain the original `alerts` and `filters`. 
 
 - For comparable ledgers, `combinedResidual` sums both signed interval residuals and closing minus next opening. `offsettingDifferences` flags opposite signs even when the net is zero. For complete contiguous logs without duplicate terminals, `carry.minimum` counts distinct jobs required at handoff. It combines live admissions from the first window and terminals without admission in the second, counting matches once. If A was admitted and B completed, each snapshot needs at least two slots even if both report one. `missingClosing` and `missingOpening` measure those shortfalls independently. Ineligible logs and totals-only inputs leave `carry` null. Sufficient slots alone cannot prove job identity or delivery.
 - With unchanged allocation request, `followup` reports the prior deficit, signed allocation change and seconds between observations. `deficitAtDeadline` requires a sample at that exact second. `postGraceDeficits` counts short samples at or after the deadline. Before the deadline, `pace` asks if continuing the measured net change per second would cover an in-progress deficit by the deadline, including equality. Other cases leave pace null. Two points cannot predict future capacity or prove uninterrupted shortage. Changed requests leave the entire comparison null.
+
+## Questions about the records
+
+These optional answer fields use the same selected records. Older saved reports can omit them.
+
+### Can one export cover every recorded Lambda configuration time?
+
+`captureWindow.earliestKnownAt` gives the first whole second that satisfies the age limit and all available modification times. A change one millisecond after export pushes the boundary to the next second. `limitingConfigurations` lists aliases setting or tying that boundary. If a timestamp falls after collection started, the boundary is null and `afterObservation` identifies the affected aliases.
+
+`refresh` lists each alias with a timing gap once, even if both age and modification checks fail. `ageRemainingSeconds` is the age allowance left at collection, floored at zero. Check `incomplete`, `unknownTime` and `tiedAtCapture` separately. Missing modification times do not constrain the calculation and equal timestamps cannot establish read order. Direct reads use the same logical collection time for both records. The calculation cannot establish a consistent point-in-time snapshot across sequential reads.
+
+### Could repeated deliveries change the RDS trend?
+
+In `movement.deliveries`, compare `repeatsBefore` and `repeatsAfter`. With an aligned complete export, `directionChanged` compares the sign of the raw delivery change with the distinct-key change, including transitions to or from zero. Otherwise that comparison is null. After identical keys collapse, `excessApiRows` and `excessExportKeys` count unmatched rows on each side across **all** timestamp and category pairs, including disagreements beyond the first 80. The delivery block is null without an export.
+
+`movement.attribution` gives total category increases (`gains`), decreases as a positive magnitude (`losses`) and the amount they cancel (`offset`). In the example, six additional maintenance rows offset two fewer backup rows. Maintenance alone covers the net increase of four. `minimumCategories` is the fewest same-direction changes whose magnitudes sum to **at least** the absolute net. `firstContributors` shows up to five from one such selection, largest first with alphabetical ties. `requiredCount` and `firstRequired` identify categories without which even all other same-direction changes fall short, with up to five names. A flat net needs zero categories. A withheld delta leaves attribution null. Provider-only attribution describes rows, without deduplication.
+
+### Which Detective files could start all pair reviews?
+
+`pairReview.observed` finds the fewest files that include at least one endpoint of every current pair sharing a typed reference. For A–B and A–C, opening A starts both reviews. `minimumFiles` gives that size, `example` gives one selection, `choices` counts tied minimum selections and `required` lists aliases in all of them. Several shared references between A and B contribute one pair. With zero pairs the empty selection is the sole minimum.
+
+`includingPossible` also covers each pair that could share a reference omitted from partial lists. Two partial files could overlap, as could a partial file and a complete nonempty file. A complete empty file cannot. This plan covers possibilities individually among supplied current cases, even if the export omits other cases. Confirming a relationship may require both files.
+
+### Can GuardDuty review size stay flat while membership changes?
+
+`reviewWorkload` compares list membership at the inclusive cutoff for the selected IDs. `entering`, `leaving` and `net` bound changes between recorded endpoints. `replacementsIfFlat` bounds how many entrants could replace departing members if the net were exactly zero. Null rules out equal size. One ID with both endpoints unknown could enter or leave, but cannot replace itself.
+
+A missing current detail permits either membership. Absence from a complete prior review means outside the old list. A present prior record with unknown severity qualifies at a zero cutoff. `uncertainMembership` lists aliases with more than one possible assignment. Supplied endpoint values still count when updates are tied or out of order. `unorderedMoves` identifies apparent membership changes in those rows. Check each row's state before claiming a crossing since the review. Intermediate changes are unobserved.
+
+### Did a scheduled Inspector ticket already have its deadline extended after it elapsed?
+
+`assignmentHistory` is null for a single roster snapshot. With a change log, it covers tickets matching all filters. For each alias, `preOpening` counts discarded records before the known opening and `snapshots` counts the remaining observations. Without an opening date all records for the alias participate. `ownerChanges` counts adjacent switches between named owners. `reassignmentsAfterGap` counts returns to any named owner after an explicit unassigned interval following an assignment.
+
+`extensions` compares adjacent valid deadlines, including changes of owner. A missing deadline or one preceding opening breaks that comparison. `extensionsPastDue` counts later deadlines recorded strictly after the old deadline, excluding equality. `lastPastDueExtension` gives the previous deadline, change time and revised deadline for the latest such pair. A ticket due at 10, extended at 11 to 20, can be scheduled at 15 despite that elapsed deadline. Counts describe supplied snapshots only. Missing changes can alter the sequence, and deadline history alone cannot establish completion or a service violation.

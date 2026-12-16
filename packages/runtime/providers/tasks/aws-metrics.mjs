@@ -34,6 +34,33 @@ async function pages(io, service, operation, args, consume, stopAfterPage) {
 const levels = ["debug", "info", "warn", "error", "fatal"];
 const severity = z.enum(levels);
 const summaryBudget = obj({ maxPages: z.int().min(1).max(8), maxUnique: z.int().min(1).max(256) });
+// Events tied at one instant cannot demonstrate a later recurrence. Test the
+// same stream omission across groups, even when their individual weak points differ.
+function recurrenceSpread(byGroup) {
+  const simultaneousOnly = [], later = [], crossStream = [], survivesAnyOneStreamLoss = [];
+  const lost = new Map();
+  for (const [group, rows] of byGroup) {
+    if (rows.length < 2) continue;
+    if (rows.every(r => r.at === rows[0].at)) {
+      simultaneousOnly.push(group);
+      continue;
+    }
+    later.push(group);
+    const streams = new Set(rows.map(r => r.stream));
+    if (streams.size > 1) crossStream.push(group);
+    let robust = true;
+    for (const stream of streams) {
+      const retained = rows.filter(r => r.stream !== stream);
+      if (retained.some(r => r.at !== retained[0].at)) continue;
+      robust = false;
+      lost.set(stream, (lost.get(stream) ?? 0) + 1);
+    }
+    if (robust) survivesAnyOneStreamLoss.push(group);
+  }
+  return { simultaneousOnly, later, crossStream, survivesAnyOneStreamLoss,
+    minimumLaterAfterOneStreamLoss: later.length - Math.max(0, ...lost.values()) };
+}
+const repeatedGroups = z.array(count).max(128);
 const logs = {
   name: "aws_cloudwatch_select_recurring_errors",
   kind: "direct",
@@ -59,6 +86,10 @@ const logs = {
     duplicates: count,
     selected: count,
     pending: count,
+    recurrenceSpread: obj({
+      simultaneousOnly: repeatedGroups, later: repeatedGroups, crossStream: repeatedGroups,
+      survivesAnyOneStreamLoss: repeatedGroups, minimumLaterAfterOneStreamLoss: count,
+    }).optional(),
     summary: obj({
       budget: summaryBudget,
       coverage: z.enum(["complete", "partial"]),
@@ -80,7 +111,7 @@ const logs = {
   }),
   async collect({ logGroupName, filterPattern, start, end, minimum, summary }, io) {
     check(start < end && end <= io.now && end - start <= 86400);
-    const events = new Map(),
+    const byGroup = new Map(), events = new Map(),
       groups = new Map();
     let duplicates = 0, truncated = false;
     const total = await pages(
@@ -142,6 +173,8 @@ const logs = {
             const pair = JSON.stringify(signature.map((s) => s.trim()));
             if (!groups.has(pair)) groups.set(pair, groups.size + 1);
             group = groups.get(pair);
+            if (!byGroup.has(group)) byGroup.set(group, []);
+            byGroup.get(group).push({ at: timestamp, stream: logStreamName });
           }
           events.set(key, {
             event: events.size + 1,
@@ -166,6 +199,7 @@ const logs = {
       end,
       minimum,
       pages: total,
+      recurrenceSpread: recurrenceSpread(byGroup),
       ...(summary && { summary: {
         budget: summary, coverage: truncated ? "partial" : "complete",
         counts: truncated ? "lower_bounds" : "exact", unique: rows.length,
@@ -453,6 +487,63 @@ function latencyPeaks(used, period, limitMs) {
   }
   return { limitMs, worst, runs };
 }
+// Represent finite, nonnegative JSON decimals in a common unit. Even a
+// subnormal value has no digits below 10^-324 in its shortest decimal spelling.
+function latencyUnits(ms) {
+  const [coefficient, exponent = "0"] = String(ms).split("e");
+  const [whole, fraction = ""] = coefficient.split(".");
+  return BigInt(whole + fraction) * 10n ** BigInt(324 + Number(exponent) - fraction.length);
+}
+
+function meanSensitivity(times, candidates, limitMs) {
+  const periods = times.map(at => candidates.filter(r => r.at === at).map(r => ({
+    row: r.row, weight: BigInt(r.samples), sum: latencyUnits(r.average) * BigInt(r.samples),
+  }))).filter(rows => rows.length);
+  const duplicatePeriods = periods.filter(rows => rows.length > 1).length;
+  const unique = periods.filter(rows => rows.length === 1).flat();
+  const totals = rows => ({
+    weight: rows.reduce((n, r) => n + r.weight, 0n),
+    sum: rows.reduce((n, r) => n + r.sum, 0n),
+  });
+  const report = ({ sum, weight }) => ({
+    // Retain guard digits through the division, rounding only for display.
+    ms: Number(String(sum * 10n ** 20n / weight) + "e-344"), samples: Number(weight),
+    ...(limitMs !== undefined && { aboveLimit: sum > latencyUnits(limitMs) * weight }),
+  });
+  const compare = (a, b) => a.sum * b.weight - b.sum * a.weight;
+
+  function omitOne(direction) {
+    const all = totals(unique);
+    const alternatives = unique.map(r => ({
+      row: r.row, weight: all.weight - r.weight, sum: all.sum - r.sum,
+    }));
+    const best = alternatives.reduce((a, b) => direction * compare(a, b) >= 0n ? a : b);
+    return { ...report(best), omittedRows: alternatives.filter(a => compare(a, best) === 0n).map(a => a.row) };
+  }
+  function chooseOne(direction) {
+    // At a trial mean, each period independently maximizes (or minimizes)
+    // its weighted residual. A zero total residual certifies the optimum.
+    // Each strict step moves the mean monotonically across a piecewise linear
+    // envelope with at most one segment per candidate in each period.
+    let trial = totals(periods.map(rows => rows[0]));
+    for (let i = 0; i <= candidates.length; i++) {
+      const chosen = periods.map(rows => rows.reduce((a, b) =>
+        direction * (compare(a, trial) - compare(b, trial)) >= 0n ? a : b));
+      const next = totals(chosen);
+      if (compare(next, trial) === 0n) return { ...report(next), rows: chosen.map(r => r.row) };
+      trial = next;
+    }
+    throw Error("Unresolved latency bounds");
+  }
+  return {
+    duplicatePeriods, absentPeriods: times.length - periods.length,
+    omitOne: unique.length < 2 ? null : { low: omitOne(-1n), high: omitOne(1n) },
+    chooseOne: !duplicatePeriods ? null : { low: chooseOne(-1n), high: chooseOne(1n) },
+  };
+}
+const meanBound = { ms: z.number().nonnegative(), samples: z.int().positive(), aboveLimit: z.boolean().optional() };
+const omitBound = obj({ ...meanBound, omittedRows: z.array(count).min(1).max(48) });
+const choiceBound = obj({ ...meanBound, rows: z.array(count).min(1).max(48) });
 const latency = {
   name: "aws_cloudwatch_window_latency",
   kind: "direct",
@@ -469,6 +560,11 @@ const latency = {
   answer: obj({
     source: z.enum(["aws", "export"]),
     weightedMs: z.number().nullable(),
+    meanSensitivity: obj({
+      duplicatePeriods: count, absentPeriods: count,
+      omitOne: obj({ low: omitBound, high: omitBound }).nullable(),
+      chooseOne: obj({ low: choiceBound, high: choiceBound }).nullable(),
+    }).optional(),
     samples: z.int(),
     missingSeconds: count,
     missing: z.array(stamp),
@@ -531,6 +627,7 @@ const latency = {
       samples = used.reduce((s, r) => s + r.samples, 0);
     return {
       source: o.source,
+      meanSensitivity: meanSensitivity(times, candidates, o.limitMs),
       weightedMs: samples ? used.reduce((s, r) => s + r.average * r.samples, 0) / samples : null,
       samples,
       missing,
@@ -767,6 +864,40 @@ function serviceCases(manifest, id, io) {
       .flatMap(({ protocol, port, clients }) => clients.map((c) => ({ ...c, protocol, port }))),
   );
 }
+// A source allocation can explain only one planned slot, even with multiple
+// candidate rows. A slot may require a private address as well as the interface.
+function targetCoverage(targets, rows) {
+  const candidates = targets.map(t => rows.filter(r => r.AllocationId === t.allocation));
+  function fits(r, target, allowUnknown) {
+    if (r.NetworkInterfaceId === undefined ? !allowUnknown : r.NetworkInterfaceId !== target.expected)
+      return false;
+    if (!target.expectedPrivateIp) return true;
+    return ipv4.safeParse(r.PrivateIpAddress).success
+      ? r.PrivateIpAddress === target.expectedPrivateIp : allowUnknown;
+  }
+  function maximum(allowDuplicates, allowUnknown) {
+    const sources = new Map();
+    function assign(slot, seen) {
+      return candidates.some((observed, source) => {
+        if (seen.has(source) || (!allowDuplicates && observed.length > 1)) return false;
+        if (!observed.length ? !allowUnknown : !observed.some(r => fits(r, targets[slot], allowUnknown)))
+          return false;
+        seen.add(source);
+        if (sources.has(source) && !assign(sources.get(source), seen)) return false;
+        sources.set(source, slot);
+        return true;
+      });
+    }
+    for (const slot of targets.keys()) assign(slot, new Set());
+    return sources.size;
+  }
+  const sameAllocation = candidates.filter((rs, i) => rs.some(r => fits(r, targets[i], false))).length;
+  const uniqueOnly = maximum(false, false);
+  const choosingDuplicates = maximum(true, false);
+  const includingUnknowns = maximum(true, true);
+  return { sameAllocation, uniqueOnly, choosingDuplicates, includingUnknowns,
+    minimumUnaccounted: targets.length - includingUnknowns };
+}
 const bindings = {
   name: "aws_ec2_migration_bindings",
   kind: "hybrid",
@@ -788,6 +919,10 @@ const bindings = {
   answer: obj({
     revision: alias,
     observedAt: stamp,
+    targetCoverage: obj({
+      sameAllocation: count, uniqueOnly: count, choosingDuplicates: count,
+      includingUnknowns: count, minimumUnaccounted: count,
+    }).optional(),
     bindings: z.array(
       obj({
         allocation,
@@ -826,6 +961,7 @@ const bindings = {
     return {
       revision: plan.revision,
       observedAt: io.now,
+      targetCoverage: targetCoverage(targets, rows),
       bindings: targets.map((t) => {
         const found = rows.filter((r) => r.AllocationId === t.allocation);
         const actual = found.length === 1 ? (found[0].NetworkInterfaceId ?? null) : null;
@@ -877,6 +1013,35 @@ const fieldType = {
   VpcId: z.string().regex(/^vpc-(?:[0-9a-f]{8}|[0-9a-f]{17})$/),
   AvailabilityZone: z.string().regex(/^[a-z]{2}-[a-z]+-[1-9][a-z0-9-]{1,30}$/),
 };
+// Test the plan independently of the observations. Equivalence is transitive
+// within each field only. There are at most four rules, hence 15 nonempty subsets.
+function planConflicts(rules) {
+  const masks = Array.from({ length: (1 << rules.length) - 1 }, (_, i) => i + 1);
+  const subset = mask => rules.filter((_, i) => mask & (1 << i));
+  const names = mask => subset(mask).map(r => r.rule);
+  const conflicts = [];
+  for (const mask of masks) {
+    if (conflicts.some(smaller => (smaller & mask) === smaller)) continue;
+    const selected = subset(mask);
+    const parent = new Map();
+    const root = key => parent.has(key) ? root(parent.get(key)) : key;
+    for (const rule of selected) {
+      if (rule.relation !== "same") continue;
+      const ids = rule.interfaces.map(id => rule.field + "/" + id);
+      const first = root(ids[0]);
+      for (const id of ids.slice(1)) if (root(id) !== first) parent.set(root(id), first);
+    }
+    if (selected.some(r => r.relation === "distinct" &&
+      !distinct(r.interfaces.map(id => root(r.field + "/" + id))))) conflicts.push(mask);
+  }
+  const covers = masks.filter(mask => conflicts.every(core => mask & core));
+  const minimum = conflicts.length ? Math.min(...covers.map(mask => subset(mask).length)) : 0;
+  return {
+    minimalConflicts: conflicts.map(names), minimumRulesToReconcile: minimum,
+    minimumSets: covers.filter(mask => subset(mask).length === minimum).map(names),
+  };
+}
+const ruleSets = z.array(z.array(alias).min(1).max(4)).max(6);
 const network = {
   name: "aws_ec2_deployment_constraints",
   kind: "hybrid",
@@ -900,6 +1065,9 @@ const network = {
   }),
   answer: obj({
     revision: alias,
+    planConflicts: obj({
+      minimalConflicts: ruleSets, minimumRulesToReconcile: count, minimumSets: ruleSets,
+    }).optional(),
     divergent: count,
     inconclusive: count,
     pending: z.array(obj({
@@ -967,6 +1135,7 @@ const network = {
     return {
       revision: plan.revision,
       pairs,
+      planConflicts: planConflicts(rules),
       pending: [...pending.values()],
       divergent: pairs.filter((r) => r.status === "divergent").length,
       inconclusive: pairs.filter((r) => r.status === "inconclusive").length,
@@ -1056,6 +1225,32 @@ function exceedsApproval(rule, approval) {
       return Number(bits) < prefix || !contains(approval.cidr, base);
     });
 }
+// Count administrative references to the same source record across case files.
+// A missing comparison cannot establish agreement. Known disagreements persist.
+function reviewWorkload(cases) {
+  const records = new Map();
+  let references = 0;
+  for (const { matches } of cases) {
+    for (const { group, rules, excess } of matches) {
+      for (const ordinal of rules) {
+        const key = group + "/" + ordinal;
+        const labels = records.get(key) ?? [];
+        labels.push(excess?.includes(ordinal));
+        records.set(key, labels);
+        references++;
+      }
+    }
+  }
+  let single = 0, agree = 0, mixed = 0, incomplete = 0;
+  for (const labels of records.values()) {
+    if (labels.length === 1) single++;
+    else if (labels.includes(true) && labels.includes(false)) mixed++;
+    else if (labels.includes(undefined)) incomplete++;
+    else agree++;
+  }
+  return { references, distinctRecords: records.size, repeatReferences: references - records.size,
+    single, agree, mixed, incomplete };
+}
 const ingress = {
   name: "aws_ec2_review_ingress_cases",
   kind: "hybrid",
@@ -1074,6 +1269,10 @@ const ingress = {
     interface: eni,
     unresolved: z.array(sg),
     discarded: count,
+    reviewWorkload: obj({
+      references: count, distinctRecords: count, repeatReferences: count, single: count,
+      agree: count, mixed: count, incomplete: count,
+    }).optional(),
     cases: z.array(
       obj({
         id: alias,
@@ -1098,7 +1297,7 @@ const ingress = {
       if (rows.length !== 1 || !rows[0].complete) unresolved.push(id);
       if (rows.length === 1) usable.push(rows[0]);
     }
-    return {
+    const answer = {
       source: o.source,
       interface: o.interface,
       unresolved,
@@ -1123,6 +1322,10 @@ const ingress = {
         };
       }),
     };
+    // Preserve near-limit case files. Reserve 300 bytes for the fixed observation
+    // envelope. The runtime still validates the full report against its hard cap.
+    const enriched = { ...answer, reviewWorkload: reviewWorkload(answer.cases) };
+    return Buffer.byteLength(JSON.stringify(enriched)) <= 19700 ? enriched : answer;
   },
 };
 
@@ -1221,6 +1424,47 @@ function wildcardChanges(before, after) {
     return { effect, added: difference(right, left), removed: difference(left, right) };
   });
 }
+// Keep one copy per occurrence, so repeated text and regrouping remain
+// distinguishable. No wildcard expansion or condition comparison here.
+function clauseReview(before, after) {
+  const groups = new Map(), terms = new Map();
+  for (const [side, version] of [before, after].entries()) {
+    for (const { index, effect, patterns } of version.supported) {
+      const normalized = patterns.map((p) => p.toLowerCase()).sort();
+      const key = JSON.stringify([effect, normalized]);
+      if (!groups.has(key)) groups.set(key, [[], []]);
+      groups.get(key)[side].push(index);
+      for (const pattern of normalized) {
+        const term = effect + "/" + pattern;
+        if (!terms.has(term)) terms.set(term, [0, 0]);
+        terms.get(term)[side]++;
+      }
+    }
+  }
+  const unmatchedBefore = [], unmatchedAfter = [];
+  for (const [left, right] of groups.values()) {
+    // Pair identical projections first, in source order for interchangeable copies.
+    unmatchedBefore.push(...left.slice(right.length));
+    unmatchedAfter.push(...right.slice(left.length));
+  }
+  const minimumEdits = Math.max(unmatchedBefore.length, unmatchedAfter.length);
+  let addedTerms = 0, removedTerms = 0, extraCopies = 0, fewerCopies = 0;
+  for (const [left, right] of terms.values()) {
+    if (!left) addedTerms++;
+    if (!right) removedTerms++;
+    const copies = Math.max(0, right - 1) - Math.max(0, left - 1);
+    if (copies > 0) extraCopies += copies;
+    else fewerCopies -= copies;
+  }
+  const difference = !groups.size ? "no_supported_rows" : !minimumEdits ? "same" :
+    addedTerms || removedTerms ? "terms" : extraCopies || fewerCopies ? "copies" : "regrouped";
+  return {
+    difference, minimumEdits, unmatchedBefore: unmatchedBefore.sort((a,b) => a-b),
+    unmatchedAfter: unmatchedAfter.sort((a,b) => a-b), addedTerms, removedTerms, extraCopies, fewerCopies,
+  };
+}
+const clausePositions = z.array(z.int().min(1).max(32)).max(32);
+const termCount = count.max(32 * 64);
 const patternDifference = obj({ count, examples: z.array(actionPattern).max(4) });
 const policies = {
   name: "aws_iam_compare_action_clauses",
@@ -1241,6 +1485,11 @@ const policies = {
     before: review,
     after: review,
     concreteActions: count.optional(),
+    clauseReview: obj({
+      difference: z.enum(["no_supported_rows", "same", "terms", "copies", "regrouped"]),
+      minimumEdits: count.max(32), unmatchedBefore: clausePositions, unmatchedAfter: clausePositions,
+      addedTerms: termCount, removedTerms: termCount, extraCopies: termCount, fewerCopies: termCount,
+    }).optional(),
     catalogRequired: z.boolean().optional(),
     patternChanges: z.array(obj({ effect, added: patternDifference, removed: patternDifference })).length(2).optional(),
     matches: z.array(
@@ -1280,6 +1529,7 @@ const policies = {
       before: summary(before, a), after: summary(after, b), matches: rows,
       concreteActions: actions.length, catalogRequired: !actions.length,
       patternChanges: wildcardChanges(a, b),
+      clauseReview: clauseReview(a, b),
     };
   },
 };

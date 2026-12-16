@@ -311,10 +311,37 @@ function appendBatch(io, batch, schema, fields) {
 const shiftEvent = obj({ transfer: alias, type: z.enum(["request", "ack"]), at: epoch });
 const shiftScope = { shift: alias, start: epoch, end: epoch, deadlineMinutes: z.int().min(1).max(1440) };
 const shiftLog = obj({ shift: alias, coverage, cutoff: epoch, events: list(shiftEvent, 48) });
+const transferIndexes = list(z.int().min(0).max(47), 48);
+const overdueTime = obj({
+  seconds: epoch, simultaneousSeconds: epoch,
+  peak: obj({ start: epoch, end: epoch, transfers: transferIndexes }).nullable(),
+});
+// Sweep only positive-length intervals. Adjacent requests at a shared
+// boundary never count as simultaneous. Peak ties retain the earliest slice.
+function overdueTimeFor(transfers, cutoff, deadline, includeUnknown) {
+  const intervals = [];
+  for (const [index, row] of transfers.entries()) {
+    if (row.state !== "acknowledged" && row.state !== "overdue" &&
+        !(row.state === "unknown" && includeUnknown)) continue;
+    const start = row.requestedAt + deadline, end = row.acknowledgedAt ?? cutoff;
+    if (start < end) intervals.push({ index, start, end });
+  }
+  const bounds = [...new Set(intervals.flatMap(r => [r.start, r.end]))].sort(cmp);
+  let seconds = 0, simultaneousSeconds = 0, peak = null;
+  for (let i = 1; i < bounds.length; i++) {
+    const start = bounds[i - 1], end = bounds[i];
+    const active = intervals.filter(r => r.start <= start && start < r.end).map(r => r.index);
+    if (active.length) seconds += end - start;
+    if (active.length > 1) simultaneousSeconds += end - start;
+    if (active.length > (peak?.transfers.length ?? 0)) peak = { start, end, transfers: active };
+  }
+  return { seconds, simultaneousSeconds, peak };
+}
+
 const handoff = {
   name: "pd_shift_ack_deadlines",
   kind: "local",
-  description: "Which handoff requests still lack acknowledgment after the shift deadline? Uses supplied events only.",
+  description: "Which handoff requests still lack acknowledgment after the shift deadline? Measures simultaneous delays and checks the effect of missing receipts. Supplied events only.",
   evidenceFields: ["log"],
   config: z.union([
     obj({ ...shiftScope, log: shiftLog }),
@@ -328,6 +355,9 @@ const handoff = {
     deadlineMinutes: z.int(),
     coverage,
     openRequests: list(alias, 48).optional(),
+    overdueWindows: obj({
+      confirmed: overdueTime, includingUnknown: overdueTime, excluded: transferIndexes,
+    }).optional().describe("Elapsed time for recorded requests only. Zero-based transfer indexes. Invalid and unpaired records excluded."),
     transfers: list(
       obj({
         transfer: alias,
@@ -376,7 +406,12 @@ const handoff = {
       .sort((a, b) => (b.ageSeconds ?? -1) - (a.ageSeconds ?? -1) || cmp(a.transfer, b.transfer));
     if (o.journal) io.history.save(log);
     const openRequests = transfers.filter(t => ["pending", "overdue"].includes(t.state)).map(t => t.transfer);
-    return { shift: o.shift, cutoff, deadlineMinutes: o.deadlineMinutes, coverage, transfers, openRequests };
+    const overdueWindows = {
+      confirmed: overdueTimeFor(transfers, cutoff, o.deadlineMinutes * 60, false),
+      includingUnknown: overdueTimeFor(transfers, cutoff, o.deadlineMinutes * 60, true),
+      excluded: transfers.flatMap((t, i) => ["invalid_order", "unpaired_ack"].includes(t.state) ? [i] : []),
+    };
+    return { shift: o.shift, cutoff, deadlineMinutes: o.deadlineMinutes, coverage, transfers, openRequests, overdueWindows };
   },
 };
 
@@ -391,11 +426,27 @@ const reviewQueue = obj({
   nominations: list(obj({ ...pairIds, group: alias, at: epoch }), 40),
   decisions: list(z.union([vote, resolution]), 60),
 });
+// Repeated votes must all be cited. After an applied resolution, the
+// resolution itself is the only surviving vote from the old conflict.
+function conflictReview(pending, pairs, coverage) {
+  return pending.flatMap((pair, pendingIndex) => {
+    if (pair.reason !== "conflict") return [];
+    const { active } = pairs.get(pairKey(pair));
+    const since = active.find(r => r.decision !== active[0].decision).at;
+    const activeIds = active.flatMap(r => r.id ? [r.id] : []);
+    const anonymous = active.length - activeIds.length;
+    return [{
+      pendingIndex, since, lastVoteAt: active.at(-1).at, activeIds, anonymous,
+      canReferenceAll: coverage === "complete" && !anonymous,
+    }];
+  }).sort((a, b) => a.since - b.since || a.pendingIndex - b.pendingIndex);
+}
+
 const related = {
   name: "pd_incident_pair_review_queue",
   kind: "local",
   description:
-    "Which supplied incident pairs need review? Deduplicates reverse pairs and returns conflicts to the queue, oldest first.",
+    "Which supplied incident pairs need review? Deduplicates reverse pairs and identifies surviving votes and missing references for each open conflict.",
   evidenceFields: ["queue"],
   config: z.union([
     obj({ queue: reviewQueue }),
@@ -406,6 +457,10 @@ const related = {
     cutoff: epoch,
     coverage,
     unmatchedDecisions: z.int().nonnegative(),
+    conflictReview: list(obj({
+      pendingIndex: z.int().min(0).max(39), since: epoch, lastVoteAt: epoch,
+      activeIds: list(alias, 60), anonymous: z.int().min(0).max(60), canReferenceAll: z.boolean(),
+    }), 30).optional().describe("By observed conflict onset. Zero-based pending index. Complete references require full history and named active votes."),
     resolutions: list(obj({
       ...pairIds, id: alias, at: epoch, decision, applied: z.boolean(),
       replaced: list(obj({ id: alias, at: epoch, decision }), 59),
@@ -479,7 +534,12 @@ const related = {
         });
     }
     if (o.journal) io.history.save(queue);
-    return { cutoff, coverage, unmatchedDecisions, resolutions, pending: pending.sort(by((r) => r.since)), reviewed };
+    pending.sort(by((r) => r.since));
+    // Leave 300 bytes for the fixed observation envelope. Long decision IDs
+    // can fill the original report. Never publish a partial reference list.
+    const report = { cutoff, coverage, unmatchedDecisions, resolutions, pending, reviewed };
+    const enriched = { ...report, conflictReview: conflictReview(pending, pairs, coverage) };
+    return Buffer.byteLength(JSON.stringify(enriched)) <= 19700 ? enriched : report;
   },
 };
 
@@ -697,11 +757,45 @@ const actionCatalog = z.union([
   }).refine(({ versionAtCreation: windows }) => windows.every((a, i) =>
     windows.slice(i + 1).every((b) => a.action !== b.action || a.until <= b.from || b.until <= a.from))),
 ]);
+// Compare the end of an unsuccessful invocation with the creation of a
+// completed one. Sorting by creation alone would mistake overlaps for retries.
+function followUp(actions, unbound, invocations) {
+  const raw = new Map(invocations.map(r => [r.id, r]));
+  function stamp(record, state) {
+    const timing = raw.get(record.invocation).timing ?? [];
+    if (record.timingStatus === "conflict" || timing.some(t => t.state === "unknown")) return null;
+    const t = timing.find(t => t.state === state);
+    return t ? Date.parse(t.timestamp ?? t.creation_timestamp) : null;
+  }
+  const results = [];
+  for (const [actionIndex, { action, records }] of actions.entries()) {
+    for (const [recordIndex, record] of records.entries()) {
+      if (!["error", "aborted"].includes(record.state)) continue;
+      const ended = stamp(record, record.state);
+      const later = [], uncertainOrder = [], verifyVersion = [];
+      for (const [i, candidate] of records.entries()) {
+        if (candidate.state !== "completed") continue;
+        const created = stamp(candidate, "created");
+        if (ended === null || created === null || created === ended) uncertainOrder.push(i);
+        else if (created > ended) later.push(i);
+      }
+      for (const [i, candidate] of unbound.entries()) {
+        if (candidate.action !== action || candidate.state !== "completed") continue;
+        const created = stamp(candidate, "created");
+        if (ended === null || created === null || created >= ended) verifyVersion.push(i);
+      }
+      results.push({ actionIndex, recordIndex, later, uncertainOrder, verifyVersion });
+    }
+  }
+  return results;
+}
+
+const invocationIndex = z.int().min(0).max(24);
 const automation = {
   name: "pd_incident_action_records",
   kind: "hybrid",
   description:
-    "Which service action versions have recorded invocation states for this incident? Uses host version bindings and at most 25 recent invocations. Never starts an action.",
+    "Which service action versions have recorded invocation states for this incident? Checks for a later completion after an error or abort within 25 recent records. Never starts an action.",
   evidenceFields: ["catalog"],
   config: obj({ incident: id, catalog: actionCatalog }),
   answer: obj({
@@ -719,6 +813,11 @@ const automation = {
       24,
     ),
     unbound: list(invocation, 25),
+    followUp: list(obj({
+      actionIndex: z.int().min(0).max(23), recordIndex: invocationIndex,
+      later: list(invocationIndex, 24), uncertainOrder: list(invocationIndex, 24),
+      verifyVersion: list(invocationIndex, 24),
+    }), 25).optional().describe("Zero-based indexes. For each error or abort, later and uncertainOrder reference completed records of the same action version. verifyVersion references unbound rows. No retry or effect inferred."),
   }),
   async collect(o, io) {
     const incident = await readIncident(o.incident, io);
@@ -780,13 +879,15 @@ const automation = {
               : "association_only",
         };
       });
+    const unbound = current.filter((r) => !bound.has(r.invocation));
     return {
       ...incident,
       catalogCoverage: o.catalog.coverage,
       atLimit,
       otherIncidentCount,
       actions,
-      unbound: current.filter((r) => !bound.has(r.invocation)),
+      unbound,
+      followUp: followUp(actions, unbound, invocations),
     };
   },
 };
@@ -928,11 +1029,49 @@ const serviceValue = z.union([fieldValue, obj({ value: fieldValue }).transform(r
 const rule = obj({ rule: alias, class: alias, field: id });
 const policy = obj({ version: alias, rules: unique(rule, (r) => r.rule, 12, 1) })
   .refine(({ rules }) => distinct(rules.map((r) => r.class + "/" + r.field)));
+const teamIndexes = list(z.int().min(0).max(96), 12);
+const cover = obj({
+  teamIndexes, requiredInEveryMinimum: teamIndexes,
+  unassignedItems: list(z.int().min(0).max(23), 24),
+});
+// At most twelve services. All backlog items for one service have the
+// same team choices, so one bit per service suffices for exact set cover.
+function minimumCover(backlog, byTeam, missingOnly) {
+  const services = new Map(), unassignedItems = [];
+  for (const [i, row] of backlog.entries()) {
+    if (missingOnly && row.state !== "missing") continue;
+    if (!row.teams?.length) unassignedItems.push(i);
+    else if (!services.has(row.service)) services.set(row.service, 1 << services.size);
+  }
+  const masks = byTeam.map(({ items }) =>
+    items.reduce((mask, i) => mask | (services.get(backlog[i].service) ?? 0), 0));
+  const memo = new Map([[0, { teamIndexes: [], requiredInEveryMinimum: [] }]]);
+  function solve(remaining) {
+    if (memo.has(remaining)) return memo.get(remaining);
+    // Every solution needs a team covering the first remaining service.
+    const first = remaining & -remaining;
+    let best;
+    for (const [i, mask] of masks.entries()) {
+      if (!(mask & first)) continue;
+      const rest = solve(remaining & ~mask);
+      const teamIndexes = [i, ...rest.teamIndexes];
+      const requiredInEveryMinimum = [i, ...rest.requiredInEveryMinimum];
+      if (!best || teamIndexes.length < best.teamIndexes.length) best = { teamIndexes, requiredInEveryMinimum };
+      else if (teamIndexes.length === best.teamIndexes.length) {
+        best.requiredInEveryMinimum = best.requiredInEveryMinimum.filter(j => requiredInEveryMinimum.includes(j));
+      }
+    }
+    memo.set(remaining, best);
+    return best;
+  }
+  return { ...solve((1 << services.size) - 1), unassignedItems };
+}
+
 const required = {
   name: "pd_team_field_backlog",
   kind: "hybrid",
   description:
-    "Which required custom fields need attention per team under the selected service classes and rule version? Returns presence only.",
+    "Which required custom fields need attention per team under the selected service classes and rule version? Finds the fewest listed teams covering missing fields and unknowns. Presence only.",
   evidenceFields: ["policy", "services"],
   config: z.union([
     obj({
@@ -954,6 +1093,8 @@ const required = {
     presentCount: z.int().nonnegative(),
     backlog: list(rule.extend({ service: id, teams: ids(8).nullable(), state: z.enum(["missing", "unknown"]) }), 24),
     byTeam: list(obj({ team: id.nullable(), items: list(z.int().nonnegative(), 24) }), 97),
+    reviewCover: obj({ missing: cover, includingUnknown: cover }).optional()
+      .describe("Minimum team sets by zero-based byTeam index. Unassigned items index backlog. Unclassified services excluded."),
   }),
   async collect(o, io) {
     const needsClassification = [], backlog = [],
@@ -1011,7 +1152,13 @@ const required = {
     }
     const byTeam = [...groups].map(([team, items]) => ({ team, items })).sort(by((g) => g.team ?? ""));
     const classificationCoverage = needsClassification.length ? "partial" : "complete";
-    return { version: o.policy.version, classificationCoverage, needsClassification, notApplicable, presentCount, backlog, byTeam };
+    const reviewCover = {
+      missing: minimumCover(backlog, byTeam, true),
+      includingUnknown: minimumCover(backlog, byTeam, false),
+    };
+    const report = { version: o.policy.version, classificationCoverage, needsClassification, notApplicable, presentCount, backlog, byTeam };
+    const enriched = { ...report, reviewCover };
+    return Buffer.byteLength(JSON.stringify(enriched)) <= 19700 ? enriched : report;
   },
 };
 

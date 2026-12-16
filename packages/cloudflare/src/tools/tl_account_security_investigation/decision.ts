@@ -34,10 +34,44 @@ const gapGroup = z.strictObject({
     event: alias, previousLink: alias.nullable(), secondsSinceEnd: time.nullable(),
   })).max(48),
 });
+const gapEpisode = z.strictObject({
+  group: z.int().min(0).max(47), ...windowFields, eventCount: z.int().min(1).max(48),
+});
+const gapReview = z.strictObject({
+  episodes: z.array(gapEpisode).max(48), episodesWithoutDisputedLinks: z.int().min(0).max(48),
+});
 export const answer = z.strictObject({
   scopeMatches: z.boolean(), auditComplete: z.boolean(), historyComplete: z.boolean(),
   events: z.array(row).max(48), gapGroups: z.array(gapGroup).max(48).optional(),
+  gapReview: gapReview.optional(),
 });
+
+// Separate gaps even when an intervening link had no audit events. Removing every
+// disputed ID is a sensitivity check, not a choice between conflicting versions.
+function reviewGaps(groups: z.infer<typeof gapGroup>[], events: z.infer<typeof row>[],
+  history: z.infer<typeof source>["history"], disputed: Set<string>): z.infer<typeof gapReview> {
+  const times = new Map(events.map(e => [e.event, e.at]));
+  function episodes(links: typeof history.links) {
+    const result: z.infer<typeof gapEpisode>[] = [];
+    for (const [group, { actor, kind, gaps }] of groups.entries()) {
+      const matching = links.filter(l => l.actor === actor && l.kind === kind);
+      for (const gap of gaps) {
+        const at = times.get(gap.event)!;
+        const previous = result.at(-1);
+        if (previous?.group === group && at < previous.end) {
+          previous.eventCount++;
+          continue;
+        }
+        const start = Math.max(history.start, ...matching.filter(l => l.end !== null && l.end <= at).map(l => l.end!));
+        const end = Math.min(history.end, ...matching.filter(l => l.start > at).map(l => l.start));
+        result.push({ group, start, end, eventCount: 1 });
+      }
+    }
+    return result;
+  }
+  return { episodes: episodes(history.links),
+    episodesWithoutDisputedLinks: episodes(history.links.filter(l => !disputed.has(l.id))).length };
+}
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
   const { audit, history } = data;
@@ -45,6 +79,8 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     return { scopeMatches: false, auditComplete: false, historyComplete: false, events: [] };
   const covers = (s: typeof audit | typeof history) =>
     s.coverage === "complete" && s.start <= query.start && s.end >= query.end;
+  const disputed = new Set(history.links.filter(a => history.links.some(b => a.id === b.id &&
+    (a.actor !== b.actor || a.kind !== b.kind || a.start !== b.start || a.end !== b.end))).map(l => l.id));
   const selected = audit.events.filter(e => e.at >= query.start && e.at < query.end);
   const ids = [...new Set(selected.map(e => e.id))].sort();
   const events = ids.map<z.infer<typeof row>>(id => {
@@ -59,8 +95,7 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       l.start <= at && (l.end === null || at < l.end));
     const match = matches[0];
     if (!match) return { ...base, state: "gap" };
-    if (matches.some(l => l.id !== match.id) || history.links.some(l => l.id === match.id &&
-        (l.actor !== actor || l.kind !== kind || l.start !== match.start || l.end !== match.end)))
+    if (matches.some(l => l.id !== match.id) || disputed.has(match.id))
       return { ...base, state: "ambiguous" };
     return { ...base, link: match.id, state: "supported" };
   });
@@ -74,12 +109,12 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       l.end !== null && l.end >= history.start && l.end <= event.at).sort((a,b) => b.end! - a.end!);
     const nearest = prior[0];
     const reliable = nearest && !prior.some(l => l.end === nearest.end && l.id !== nearest.id) &&
-      !history.links.some(l => l.id === nearest.id &&
-        (l.actor !== actor || l.kind !== kind || l.start !== nearest.start || l.end !== nearest.end));
+      !disputed.has(nearest.id);
     group.gaps.push({ event: e.event, previousLink: reliable ? nearest.id : null,
       secondsSinceEnd: reliable ? event.at - nearest.end! : null });
     groups.set(key, group);
   }
+  const gapGroups = [...groups.values()];
   return { scopeMatches: true, auditComplete: covers(audit), historyComplete: covers(history), events,
-    ...(groups.size ? { gapGroups: [...groups.values()] } : {}) };
+    ...(groups.size ? { gapGroups } : {}), gapReview: reviewGaps(gapGroups, events, history, disputed) };
 }

@@ -20,6 +20,11 @@ export const source = z.strictObject({
   .refine(d => d.from <= d.through && [...d.attempts.rows, ...d.changes.rows].every(r => r.at >= d.from && r.at <= d.through));
 
 const change = z.strictObject({ id: alias, at: time, state });
+const historyCoverage = z.strictObject({
+  elapsedSeconds: time, confirmedSeconds: time, unconfirmedSeconds: time, absentSeconds: time, unknownSeconds: time,
+  firstSupportedConfirmationInSeconds: time.nullable(), endingConfirmedSeconds: time.nullable(),
+  interruptedConfirmations: z.int().min(0).max(32),
+}).describe("Elapsed time from a recorded attempt to the window end, split by supported membership state. Unknown intervals break continuity.");
 export const answer = z.strictObject({
   attempt: z.enum(["recorded", "not_found", "unknown", "ambiguous", "wrong_team", "outside_window"]),
   attemptIds: z.array(alias).max(32), outcome: outcome.nullable(),
@@ -27,7 +32,36 @@ export const answer = z.strictObject({
   basis: z.enum(["no_unique_attempt", "partial_history", "no_prior_record", "conflict", "effective_record"]),
   effectiveAt: time.nullable(), firstLaterConfirmation: time.nullable(),
   timeline: z.array(change).max(32), conflictingChanges: z.array(alias).max(32),
+  historyCoverage: historyCoverage.optional(),
 });
+
+function coverageAfterAttempt(q: z.infer<typeof input>, d: z.infer<typeof source>, out: z.infer<typeof answer>) {
+  const seconds = { confirmed: 0, unconfirmed: 0, absent: 0, unknown: 0 };
+  let current = out.membershipAtAttempt;
+  let since = q.at;
+  let first = current === "confirmed" ? 0 : null;
+  let interruptedConfirmations = 0;
+  if (d.changes.coverage === "complete") {
+    // Include every selected occurrence of a disputed ID, even if the
+    // canonical timeline omitted it. No ordering is assumed within a second.
+    const later = d.changes.rows.filter(r => r.team === q.team && r.user === q.user && r.at > q.at);
+    for (const at of [...new Set(later.map(r => r.at))].sort((a, b) => a - b)) {
+      const rows = later.filter(r => r.at === at);
+      const next = rows.some(r => out.conflictingChanges.includes(r.id)) ? "unknown" : rows[0]!.state;
+      if (current === next) continue;
+      seconds[current] += at - since;
+      if (current === "confirmed") interruptedConfirmations++;
+      if (next === "confirmed") first ??= at - q.at;
+      current = next;
+      since = at;
+    }
+  }
+  seconds[current] += d.through - since;
+  return { elapsedSeconds: d.through - q.at, confirmedSeconds: seconds.confirmed,
+    unconfirmedSeconds: seconds.unconfirmed, absentSeconds: seconds.absent, unknownSeconds: seconds.unknown,
+    firstSupportedConfirmationInSeconds: first, interruptedConfirmations,
+    endingConfirmedSeconds: current === "confirmed" ? d.through - since : null };
+}
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
   const q = input.parse(query);
@@ -78,5 +112,6 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     out.effectiveAt = prior.at;
     out.basis = "effective_record";
   }
+  out.historyCoverage = coverageAfterAttempt(q, d, out);
   return out;
 }

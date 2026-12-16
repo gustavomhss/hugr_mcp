@@ -88,7 +88,8 @@ export const tasks = {
     { project, baseline: { ...manifest("v1", [{ key: "A", fingerprint: "1".repeat(64) }, { key: "B", fingerprint: "2".repeat(64) }]),
       convention: "teamV1" }, revised: { ...manifest("v2", [{ key: "A", fingerprint: "1".repeat(64) },
         { key: "C", fingerprint: "3".repeat(64) }]), convention: "teamV1" } },
-    { netKeys: 0, "rows.1.state": "removed", "rows.2.state": "added" }),
+    { netKeys: 0, "rows.1.state": "removed", "rows.2.state": "added",
+      "contentBalance.sameMultiset": false, "contentBalance.unmatchedAfter": 1 }),
   "vercel/feature_flag_deployment_state": example(
     "Which discovered boolean default changes fell outside our production release plan?",
     "Supply the two deployment IDs and environment-specific plan. Discovery metadata cannot verify per-user behavior.",
@@ -109,7 +110,8 @@ export const tasks = {
       approvalsComplete: true, approvals: [
         { project, exception: "E", owner: "ops", approvedAt: now - 172800, expiresAt: now - 86400 },
         { project: "other", exception: "E", owner: "ops", approvedAt: now - 100, expiresAt: now + 86400 }] },
-    { review: ["E"], "rows.0.approval": "expired", "rows.0.reference": "known" }),
+    { review: ["E"], "rows.0.approval": "expired", "rows.0.reference": "known",
+      "approvalHistory.0.reviewIfTieResolved": true }),
   "vercel/firewall_incident_state": example(
     "Which control differences persisted through a policy revision?",
     "Supply two authorized captures and policies effective at both times. Control comparisons describe configuration only.",
@@ -118,13 +120,15 @@ export const tasks = {
       policies: [
         { project, revision: "v1", start: now - 200, end: now, controls: switches(false, true, true) },
         { project, revision: "v2", start: now, end: now + 100, controls: switches(true, true, true) }] },
-    { "rows.0.state": "planned_change", "rows.1.state": "persistent_deviation", "rows.2.state": "identity_mismatch" }),
+    { "rows.0.state": "planned_change", "rows.1.state": "persistent_deviation", "rows.2.state": "identity_mismatch",
+      "policyTimeline.minimumChanges": 1, "policyTimeline.gapSeconds": 0 }),
   "vercel/route_exposure_audit": example(
     "Which approved route fields diverged since the previous report?",
     "Supply two reports against one manifest. Missing destinations remain unknown. No traffic or reachability testing.",
     { project, manifest: "policyA", approved: [route], baseline: report(now - 60, ["POST", "GET"], "backend"),
       revised: report(now, ["GET"], null) },
-    { "rows.0.methods": "new", "rows.0.missing": ["POST"], "rows.0.destination": "unknown" }),
+    { "rows.0.methods": "new", "rows.0.missing": ["POST"], "rows.0.destination": "unknown",
+      "reportFit.oneReport": true, "reportFit.records.0.revised": "differs" }),
   "vercel/ssl_cert_health": example(
     "Which services had a certificate due before the next shift despite a registered replacement?",
     "Supply the service binding at observation time and certificate validity starts. The API supplies expiration only.",
