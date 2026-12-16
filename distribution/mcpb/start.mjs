@@ -8,5 +8,5 @@ if (process.argv.length > 3 || (selected && !isAbsolute(selected))) {
   process.exit(1);
 }
 process.argv = [process.execPath, fileURLToPath(new URL("./bin/hugr-mcp.mjs", import.meta.url)),
-  "--investigate", selected || fileURLToPath(new URL("./investigation.json", import.meta.url))];
+  ...(selected ? ["--investigate", selected] : ["--discover"])];
 await import("./bin/hugr-mcp.mjs");

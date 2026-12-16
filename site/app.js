@@ -126,7 +126,7 @@ const featured = [
     "120 arrived and 60 finished. Completions missed the target by 40. Use the arrival rate when estimating how much capacity would clear the queue."]
 ];
 const simulate = name => "node packages/runtime/test/provider-tasks.mjs " + name;
-const guide = "https://github.com/gustavomhss/hugr_mcp/blob/v2.0.0/";
+const guide = "https://github.com/gustavomhss/hugr_mcp/blob/v2.0.1/";
 function catalog(entries) {
   const examples = featured.map(([name, ...details]) => [entries.find(tool => tool.name === name), ...details]);
   function display(index) {
@@ -197,5 +197,5 @@ try{
   $("evidence").onclick=()=>detail(names[selected]+" evidence","Synthetic MCP findings · The time-dependent Cloudflare capture hash is omitted.",JSON.stringify(reports["investigate_"+ids[selected]],null,2));
   $("prompt").onclick=()=>copy('Call investigate_'+ids[selected]+' with {"detail":"evidence"}. '+questions[selected]+' Cite the measurements and explain the limits. Suggest the next check without making changes.');
 }catch{
-  $("case").innerHTML='<a href="https://github.com/gustavomhss/hugr_mcp/blob/v2.0.0/docs/showcase.md">Replay unavailable. Read the case on GitHub ↗</a>';
+  $("case").innerHTML='<a href="https://github.com/gustavomhss/hugr_mcp/blob/v2.0.1/docs/showcase.md">Replay unavailable. Read the case on GitHub ↗</a>';
 }

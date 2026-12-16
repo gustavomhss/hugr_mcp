@@ -1,6 +1,6 @@
-# Publish HuGR MCP v2.0.0 on GitHub
+# Publish HuGR MCP v2.0.1 on GitHub
 
-The operator script derives the tag, archive name and release channel from [the runtime version](../packages/runtime/bin/release.mjs). A numbered candidate such as `2.0.0-rc.2` becomes a GitHub prerelease. The publisher preserves the current stable `latest` release. A reviewed stable version such as `2.0.0` becomes `latest`. Development versions are ineligible.
+The operator script derives the tag, archive name and release channel from [the runtime version](../packages/runtime/bin/release.mjs). A numbered candidate such as `2.0.0-rc.2` becomes a GitHub prerelease. The publisher preserves the current stable `latest` release. A reviewed stable version such as `2.0.1` becomes `latest`. Development versions are ineligible.
 
 Use a clean checkout of the reviewed commit, Node.js 22.12+, Git, `tar`, `unzip` and GitHub CLI authenticated to github.com. The operator needs Actions, pull request and repository read access and permission to publish releases in `gustavomhss/hugr_mcp`. The script uses the active GitHub CLI login.
 
@@ -21,13 +21,13 @@ The publisher requires every job and step of the Foundation matrix to succeed on
 
 ## Publish after review
 
-Review the preview and [release notes](releases/v2.0.0.md). When authorized, use the same run and source.
+Review the preview and [release notes](releases/v2.0.1.md). When authorized, use the same run and source.
 
 ```sh
 node scripts/publish-stable.mjs --run "$RUN_ID" --sha "$SOURCE_SHA" --publish
 ```
 
-The script repeats the checks and creates a draft with the CI link and all six hashes. It uploads `hugr-mcp-2.0.0.tgz`, `SHA256SUMS`, `build-receipt.json` and `acceptance-receipt.json` from CI, plus `investigation.json` and `investigation-apis.json` from the release commit. It verifies the draft target, channel, notes, asset names, sizes and digests before publishing. It then checks the published metadata and tag target. For an RC, the stable release ID and tag must remain unchanged through publication. For a stable release, they must match the newly published release.
+The script repeats the checks and creates a draft with the CI link and all six hashes. It uploads `hugr-mcp-2.0.1.tgz`, `SHA256SUMS`, `build-receipt.json` and `acceptance-receipt.json` from CI, plus `investigation.json` and `investigation-apis.json` from the release commit. It verifies the draft target, channel, notes, asset names, sizes and digests before publishing. It then checks the published metadata and tag target. For an RC, the stable release ID and tag must remain unchanged through publication. For a stable release, they must match the newly published release.
 
 An existing tag, draft or release blocks publication. If a write or final check fails, inspect the draft, public release and tag before taking any recovery action. The script never replaces or deletes them. The offline v0.1.0 preview and npm registry are separate.
 
@@ -42,7 +42,7 @@ node packages/runtime/test/beta-smoke.mjs --published
 Only publish to npm with explicit authorization for this version and channel. Confirm the maintainer account, registry and unused version. Record the existing `latest` value. In a fresh directory, download the public assets, verify the checksums and compare the archive SHA-256 with the reviewed publisher output.
 
 ```sh
-gh release download v2.0.0 --repo gustavomhss/hugr_mcp
+gh release download v2.0.1 --repo gustavomhss/hugr_mcp
 shasum -a 256 --check SHA256SUMS
 npm whoami --registry=https://registry.npmjs.org/
 npm view hugr-mcp dist-tags --registry=https://registry.npmjs.org/
@@ -51,15 +51,15 @@ npm view hugr-mcp dist-tags --registry=https://registry.npmjs.org/
 Stop on any mismatch. Publish the verified tarball directly with the `latest` dist-tag. The workspace root is private.
 
 ```sh
-npm publish ./hugr-mcp-2.0.0.tgz --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org/
+npm publish ./hugr-mcp-2.0.1.tgz --ignore-scripts --access public --tag latest --registry=https://registry.npmjs.org/
 npm view hugr-mcp dist-tags --registry=https://registry.npmjs.org/
-npm view hugr-mcp@2.0.0 dist.integrity --registry=https://registry.npmjs.org/
+npm view hugr-mcp@2.0.1 dist.integrity --registry=https://registry.npmjs.org/
 ```
 
-Confirm `latest` points to `2.0.0` and `rc` is unchanged. Compare the returned integrity with the local tarball's SHA-512 in base64, prefixed with `sha512-`. After verification, use an empty cache to check the pinned consumer.
+Confirm `latest` points to `2.0.1` and `rc` is unchanged. Compare the returned integrity with the local tarball's SHA-512 in base64, prefixed with `sha512-`. After verification, use an empty cache to check the pinned consumer.
 
 ```sh
-npm_config_cache="$(mktemp -d)" npx --yes --ignore-scripts hugr-mcp@2.0.0 --version
+npm_config_cache="$(mktemp -d)" npx --yes --ignore-scripts hugr-mcp@2.0.1 --version
 ```
 
 A registry failure does not undo the GitHub release.

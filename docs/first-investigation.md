@@ -8,7 +8,7 @@ Use Node.js 22.12 or later, npm and an MCP client that supports stdio. In a macO
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts hugr-mcp@2.0.0 --init "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts hugr-mcp@2.0.1 --init "$HOME/.hugr-mcp/shop.json"
 ```
 
 1. Type **`shop`** at `Preset>` and press Enter. Setup saves a private file and prints a server entry. It refuses to overwrite files. If you already created this case, reuse it or choose a fresh filename.
@@ -25,7 +25,7 @@ Replace the example path with the **absolute** path of the file you just created
   "mcpServers": {
     "hugr": {
       "command": "npx",
-      "args": ["--yes", "--ignore-scripts", "hugr-mcp@2.0.0", "--investigate", "/absolute/path/to/shop.json"]
+      "args": ["--yes", "--ignore-scripts", "hugr-mcp@2.0.1", "--investigate", "/absolute/path/to/shop.json"]
     }
   }
 }
@@ -36,7 +36,7 @@ Replace the example path with the **absolute** path of the file you just created
 If a tool is missing, preview the saved selection locally.
 
 ```sh
-npx --yes --ignore-scripts hugr-mcp@2.0.0 --investigation-plan "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts hugr-mcp@2.0.1 --investigation-plan "$HOME/.hugr-mcp/shop.json"
 ```
 
 Expect `synthetic: true`, six questions and `providerAccess: "not_checked"`. The plan makes no provider requests. If you only see a refund tool, your client is running the separate `--demo` example. Check the command and reconnect.

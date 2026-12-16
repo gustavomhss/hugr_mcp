@@ -23,16 +23,34 @@ const start = resolve(base, manifest.server.entry_point);
 const cwd = await mkdtemp(resolve(tmpdir(), "hugr-consumer-"));
 const env = { HOME: cwd, PATH: "" };
 
-async function capture(args) {
+async function capture(args, discovery = false) {
   const client = new Client({ name: "hugr-demo", version: "1" });
   try {
     await client.connect(new StdioClientTransport({ command: process.execPath, args, cwd, env }));
     assert.deepEqual(client.getServerVersion(), { name, version });
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 6);
+    assert.equal(tools.length, discovery ? 9 : 6);
+    const investigations = tools.filter(t => t.name.startsWith("investigate_"));
+    assert.equal(investigations.length, 6);
+    if (discovery) {
+      const call = async (name, args) => {
+        const response = await client.callTool({ name, arguments: args });
+        assert(!response.isError, name);
+        return response.structuredContent;
+      };
+      assert(tools.every(t => t.annotations.readOnlyHint));
+      assert.equal((await call("hugr_search", {})).total, 108);
+      const diagnostic = "stripe_refund_reconciliation";
+      const info = await call("hugr_describe", { name: diagnostic });
+      assert.equal(info.mode, "synthetic");
+      const report = await call("hugr_run", info.example);
+      assert.equal(report.mode, "synthetic");
+      assert.equal(report.result.tool, diagnostic);
+      assert.match(report.result.findings.sourceSha256, /^[0-9a-f]{64}$/);
+    }
     const evidence = {}, summaries = {};
     let monitorHash;
-    for (const { name, annotations } of tools) {
+    for (const { name, annotations } of investigations) {
       assert(annotations.readOnlyHint);
       const brief = await client.callTool({ name, arguments: {} });
       const reply = await client.callTool({ name, arguments: { detail: "evidence" } });
@@ -67,7 +85,7 @@ async function capture(args) {
 
 try {
   const expected = await capture([resolve(base, "bin/hugr-mcp.mjs"), "--investigate", path]);
-  for (const args of [[], [""], [path]]) assert.deepEqual(await capture([start, ...args]), expected);
+  for (const args of [[], [""], [path]]) assert.deepEqual(await capture([start, ...args], !args[0]), expected);
   for (const args of [["relative.json"], [path, "--demo"]]) {
     const rejected = spawnSync(process.execPath, [start, ...args], { cwd, env, encoding: "utf8", timeout: 5000 });
     assert.equal(rejected.status, 1);
