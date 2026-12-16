@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "roles": [
+    {
+      "role": "proposals",
+      "contract": "xa056eb186/data@1",
+      "pin": "111782b7a6a38e71cb5c6ca809b39f04a2455f8f6cb713458fa8d925691c0499"
+    },
+    {
+      "role": "consents",
+      "contract": "xbbd2dc42d/data@1",
+      "pin": "df1bd67150db5893706535cd6290e6fd8ba80c6c6b8fec4fb2d35c04c633e8e8"
+    },
+    {
+      "role": "clearances",
+      "contract": "xbdc471663/data@1",
+      "pin": "b1602d1fff26ba2981af409d895cf109a8507861e5499eb0011e0369c1853c76"
+    },
+    {
+      "role": "galleries",
+      "contract": "museum/gallery-openings@1",
+      "pin": "a43cdab480974d6d08888a393c78524902694bbe20c814963edde7adcdbc296f"
+    }
+  ]
+}

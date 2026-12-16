@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "roles": [
+    {
+      "role": "lots",
+      "contract": "xc056fb44f/data@1",
+      "pin": "fa960be1ab6d2e1b8464e8e5e3cffd7ada11961e738e37bbb5675f090dcc24f6"
+    },
+    {
+      "role": "destruction",
+      "contract": "inventory/lot-destruction@1",
+      "pin": "1a67c41c697606636adf1832e8499051caf35a9b56f6c1728a3c90eaa879fb27"
+    },
+    {
+      "role": "orders",
+      "contract": "x43c877586/data@1",
+      "pin": "b24017940ec2f4e76ca2c7b20f4e0ac924318409e2b2cec3a3ca1574efea7c6e"
+    },
+    {
+      "role": "tickets",
+      "contract": "x63eb0354b/data@1",
+      "pin": "6be0433eea726e64ef8d9bab3ce09d3d7b8ce4e0e0babacf5d7b043d6484d95a"
+    }
+  ]
+}

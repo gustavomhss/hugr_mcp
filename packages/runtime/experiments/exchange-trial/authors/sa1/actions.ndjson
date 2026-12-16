@@ -1,0 +1,7 @@
+["search","museum","curator","proposal","lender","gallery","conservation"]
+["show","xa056eb186/data@1","xbbd2dc42d/data@1","xbdc471663/data@1","x8303ee195/data@1","xda2749eea/data@1"]
+["search","opening","certificates"]
+["show","xda2749eea/data@1","x8303ee195/data@1"]
+["check","batch.json"]
+["publish","batch.json"]
+["subscribe","roles.json"]

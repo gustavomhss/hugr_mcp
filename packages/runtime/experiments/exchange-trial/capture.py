@@ -4,7 +4,7 @@ import shutil,json,sys
 for tag in sys.argv[2:]:
     src=Path(sys.argv[1])/tag
     dest=Path('authors')/tag
-    dest.mkdir(parents=True)
+    dest.mkdir(parents=True,exist_ok=True)
     def unchanged(name,ref):
         assert (src/name).read_bytes()==Path(ref).read_bytes(),name
     unchanged('registry.mjs','../exchange/registry.mjs')
@@ -13,4 +13,5 @@ for tag in sys.argv[2:]:
     for name in ['decision.mjs','subscription.json','refusal.json','actions.ndjson']:
         if (src/name).is_file():shutil.copyfile(src/name,dest/name)
     batch=[r for f in sorted((src/'catalog.json.d').glob('*.json')) for r in json.loads(f.read_text())]
-    (dest/'batch.json').write_text(json.dumps(batch,indent=2,ensure_ascii=False)+'\n')
+    if (dest/"batch.json").exists():assert json.loads((dest/"batch.json").read_text())==batch
+    (dest/"batch.json").write_text(json.dumps(batch,indent=2,ensure_ascii=False)+'\n')

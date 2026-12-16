@@ -1,0 +1,140 @@
+[
+  {
+    "kind": "contract",
+    "id": "film/stage-release@1",
+    "title": "Soundstage access for live filming",
+    "tags": [
+      "stage",
+      "facilities",
+      "reset"
+    ],
+    "claims": {
+      "basis": "Facilities release for exclusive live filming on the soundstage",
+      "scope": "Codes are local to a studio lot",
+      "clock": "Integer minutes from festival epoch, end exclusive. Publication inclusive.",
+      "identity": "Unique event or unique (lot, stage, rev). Highest published revision governs."
+    },
+    "fields": {
+      "event": "id",
+      "lot": "id",
+      "stage": "id",
+      "posted": [
+        0,
+        5000
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "opens": [
+        0,
+        5000
+      ],
+      "closes": [
+        0,
+        5000
+      ],
+      "reset": [
+        0,
+        90
+      ],
+      "state": [
+        "open",
+        "shut"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "lot",
+        "stage",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "f1",
+        "lot": "Pine",
+        "stage": "East",
+        "posted": 20,
+        "rev": 1,
+        "opens": 90,
+        "closes": 210,
+        "reset": 9,
+        "state": "open"
+      },
+      {
+        "event": "f2",
+        "lot": "Pine",
+        "stage": "East",
+        "posted": 30,
+        "rev": 2,
+        "opens": 94,
+        "closes": 200,
+        "reset": 8,
+        "state": "shut"
+      },
+      {
+        "event": "f3",
+        "lot": "Bay",
+        "stage": "West",
+        "posted": 44,
+        "rev": 1,
+        "opens": 100,
+        "closes": 400,
+        "reset": 0,
+        "state": "open"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "bad",
+        "lot": "Pine",
+        "stage": "East",
+        "posted": 20,
+        "rev": 1,
+        "opens": 90,
+        "closes": 210,
+        "reset": 91,
+        "state": "open"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "film/stage-release-import@1",
+    "contract": "film/stage-release@1",
+    "offer": "xd846fe5ba/data@1",
+    "map": {
+      "event": "xc3f82c33b",
+      "lot": "xe47bfcf80",
+      "stage": "xda82aa872",
+      "posted": "xede39e6d4",
+      "rev": "x44f2e4716",
+      "opens": "xa3f38c090",
+      "closes": "x548a12c41",
+      "reset": "x3f78c0265",
+      "state": "x6cbac3e12"
+    }
+  },
+  {
+    "kind": "integration",
+    "id": "film/director-call-import@1",
+    "contract": "xed415642b/data@1",
+    "offer": "x5f530d8fc/data@1",
+    "map": {
+      "event": "xe3cdb6e56",
+      "lot": "x66ba90161",
+      "scene": "x4edcc8640",
+      "posted": "x8e50582e8",
+      "rev": "x462e3e1bb",
+      "stage": "x50ff90176",
+      "crew": "xb22e86e44",
+      "start": "x9799c79b1",
+      "duration": "x25406b471",
+      "points": "x41cebe535"
+    }
+  }
+]

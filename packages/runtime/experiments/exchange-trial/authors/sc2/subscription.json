@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "roles": [
+    {
+      "role": "requests",
+      "contract": "xed415642b/data@1",
+      "pin": "def2b8d66dce45678c202e1c59917ab30c7688df3fddd39ceefc34e864354a56"
+    },
+    {
+      "role": "stages",
+      "contract": "film/stage-release@1",
+      "pin": "65505e2e792e22820a9f5d6a0c0c9db8284e83ee00354d8bac365937f8b9a67d"
+    },
+    {
+      "role": "crews",
+      "contract": "x6fbf335f5/data@1",
+      "pin": "7f4061ef1bbb5fbd664b313d1a0deeb6b12baada7e5548d79cd23fb569fddf8e"
+    },
+    {
+      "role": "permits",
+      "contract": "xeb7e8e95a/data@1",
+      "pin": "120749d15f93a0eaebbccee8e5a06a260ce5a4eb2f60d766662ba953417fb9d7"
+    }
+  ]
+}

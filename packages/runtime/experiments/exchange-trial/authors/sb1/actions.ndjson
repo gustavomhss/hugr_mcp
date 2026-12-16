@@ -1,0 +1,6 @@
+["search","lot","spoilage","depot","orders","gate","exits"]
+["show","x63eb0354b/data@1","x0b620c3a5/data@1","x43c877586/data@1","xeab9faac9/data@1","xc056fb44f/data@1"]
+["search","destruction","spoilage","destroyed","tally"]
+["check","batch.json"]
+["publish","batch.json"]
+["subscribe","roles.json"]

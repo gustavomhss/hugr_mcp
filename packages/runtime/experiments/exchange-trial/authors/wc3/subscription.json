@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "roles": [
+    {
+      "role": "requests",
+      "contract": "xed415642b/data@1",
+      "pin": "def2b8d66dce45678c202e1c59917ab30c7688df3fddd39ceefc34e864354a56"
+    },
+    {
+      "role": "permits",
+      "contract": "xeb7e8e95a/data@1",
+      "pin": "120749d15f93a0eaebbccee8e5a06a260ce5a4eb2f60d766662ba953417fb9d7"
+    },
+    {
+      "role": "stages",
+      "contract": "studio/live-soundstage@1",
+      "pin": "443d2e8213f3e53f5fb900c3e183362ec62556321f7b88626aa87a87f6e745a1"
+    },
+    {
+      "role": "crews",
+      "contract": "x6fbf335f5/data@1",
+      "pin": "7f4061ef1bbb5fbd664b313d1a0deeb6b12baada7e5548d79cd23fb569fddf8e"
+    }
+  ]
+}

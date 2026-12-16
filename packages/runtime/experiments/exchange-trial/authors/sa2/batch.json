@@ -1,0 +1,133 @@
+[
+  {
+    "kind": "contract",
+    "id": "museum/gallery-opening-certificates@1",
+    "title": "Gallery opening certificates",
+    "tags": [
+      "museum",
+      "room",
+      "gallery",
+      "hall",
+      "lux",
+      "lighting",
+      "display"
+    ],
+    "claims": {
+      "basis": "Certified public opening window with constant illuminance measured at the object plane.",
+      "scope": "Museum-local object, gallery and proposal codes. Complete revision history including cancellations.",
+      "clock": "Integer hours since common campaign epoch. Windows include opening and exclude closing. Publication inclusive at snapshot.",
+      "identity": "Unique event. Also unique by site, hall, rev. Greatest published revision per site and hall supersedes the whole record."
+    },
+    "fields": {
+      "event": "id",
+      "site": "id",
+      "hall": "id",
+      "rev": [
+        1,
+        999
+      ],
+      "posted": "int",
+      "status": [
+        "open",
+        "closed"
+      ],
+      "opens": "int",
+      "closes": "int",
+      "lux": [
+        1,
+        500
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "site",
+        "hall",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "g1",
+        "site": "elm",
+        "hall": "bay",
+        "rev": 4,
+        "posted": 15,
+        "status": "open",
+        "opens": 100,
+        "closes": 119,
+        "lux": 40
+      },
+      {
+        "event": "g2",
+        "site": "ash",
+        "hall": "red",
+        "rev": 2,
+        "posted": 22,
+        "status": "open",
+        "opens": 110,
+        "closes": 125,
+        "lux": 80
+      },
+      {
+        "event": "g3",
+        "site": "elm",
+        "hall": "bay",
+        "rev": 5,
+        "posted": 24,
+        "status": "closed",
+        "opens": 94,
+        "closes": 109,
+        "lux": 30
+      }
+    ],
+    "invalid": [
+      {
+        "event": "g1",
+        "site": "elm",
+        "hall": "bay",
+        "rev": 4,
+        "posted": 15,
+        "status": "open",
+        "opens": 100,
+        "closes": 119,
+        "lux": 0
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "museum/gallery-opening-read-query@1",
+    "contract": "museum/gallery-opening-certificates@1",
+    "offer": "xda2749eea/data@1",
+    "map": {
+      "event": "xdeef34fe1",
+      "site": "xc3b28ac3e",
+      "hall": "xf171acdb5",
+      "rev": "x77e010021",
+      "posted": "x429246c2d",
+      "status": "x7bf0bfbcc",
+      "opens": "x72df247df",
+      "closes": "xef680b96e",
+      "lux": "x0ede8d743"
+    }
+  },
+  {
+    "kind": "integration",
+    "id": "museum/conservation-light-open-nodes@1",
+    "contract": "xbdc471663/data@1",
+    "offer": "x8303ee195/data@1",
+    "map": {
+      "event": "x91e61b97f",
+      "site": "xdaefb35e0",
+      "work": "x8fcd3b897",
+      "rev": "x64aca6e72",
+      "posted": "xf9d446353",
+      "status": "x1c0efa120",
+      "peak": "x9d2ab32ee",
+      "budget": "x5516e6510"
+    }
+  }
+]
