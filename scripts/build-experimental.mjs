@@ -99,6 +99,7 @@ const taskFiles = new Set([
   ...Object.keys(taskGroups).map(name => `tasks/${name}.mjs`),
 ].map(path => `packages/runtime/providers/${path}`));
 const allowedRuntime = new Set([
+  "bin/discovery.mjs", "examples/directory.json",
   "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs", "bin/configure.mjs", "bin/release.mjs",
   "bin/configure-search.mjs", "bin/configure-guidance.mjs", "bin/configure-investigations.mjs", "examples/investigation.json",
   "providers/refresh.mjs", "providers/isolation.mjs",

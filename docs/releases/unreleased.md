@@ -1,5 +1,9 @@
 # Changes since 2.0.0
 
+## Dynamic discovery
+
+Add [`--discover`](../clients.md#dynamic-discovery) for agents to search, inspect and run diagnostics through three tools. Glama uses the synthetic catalog alongside six investigations. A local selection limits execution to its own registry. Existing launcher modes and the 2.0.0 artifacts are unchanged.
+
 ## Investigation discovery
 
 This is a backwards-compatible documentation change to the MCP descriptors for

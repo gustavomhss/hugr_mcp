@@ -8,6 +8,8 @@
 
 HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diagnostics or investigate six questions across providers. You control the records and accounts each server can read.
 
+**Explore all 108 in [Glama](https://glama.ai/mcp/servers/gustavomhss/hugr_mcp)**. Ask your agent to find the Stripe refund diagnostic with `hugr_search`, check its inputs with `hugr_describe`, then try the example with `hugr_run`. The directory uses synthetic data. [Connect a local selection](docs/clients.md#dynamic-discovery) to run against your own records. This mode requires the new source build.
+
 ## Try HuGR MCP
 
 Use **Node.js 22.12+**, npm and an MCP client that supports stdio. In a macOS or Linux terminal, start the [stable 2.0.0 release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v2.0.0) with a fresh filename.
