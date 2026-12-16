@@ -182,14 +182,26 @@ async function apiCase(topic, question, ask, print, includeContext) {
   return c;
 }
 
-export async function investigation(ask, print, offline) {
-  const mode = await ask("Investigation data (demo/api)");
+const scope = {
+  revenue: "Stripe customer, mode and currency for gross captures",
+  cost: "AWS account and region (Cost Explorer charges), Vercel team or Supabase project prices",
+  deployment: "CloudWatch log group and Vercel production project",
+  latency: "Sentry project and CloudWatch metric with exact dimensions",
+  incident: "PagerDuty incident, service and current impacts plus a Sentry issue",
+  payment: "Stripe PaymentIntent and Sentry issue",
+};
+
+export async function investigation(ask, print, offline, shop = false) {
+  const mode = shop ? "demo" : await ask("Investigation data (demo/api)");
   if (!["demo", "api"].includes(mode)) throw new SetupHint("Choose demo for synthetic records or api for your resources.");
   const { questions } = await investigationPlan(example);
-  for (const q of questions) print(q.name.split("_")[1] + "  " + q.question + "\n");
+  if (!shop) for (const q of questions) {
+    const topic = q.name.split("_")[1];
+    print(topic + "  " + q.question + "\n" + (mode === "api" ? "  Direct reads for " + scope[topic] + ".\n" : ""));
+  }
   if (mode === "api") print("latency reads Sentry and CloudWatch only. It omits the demo's Supabase queue and Cloudflare monitor overlaps.\n"
     + "Choose latency+context to add either or both as inline local observations, without extra API reads.\n");
-  const choice = await ask(mode === "demo" ? "Question or all [all]" : "One question (first word or latency+context)", mode === "demo" ? "all" : undefined);
+  const choice = shop ? "all" : await ask(mode === "demo" ? "Question or all [all]" : "One question (first word or latency+context)", mode === "demo" ? "all" : undefined);
   const includeContext = mode === "api" && choice === "latency+context";
   const topic = includeContext ? "latency" : choice;
   const question = questions.find(q => q.name.split("_")[1] === topic);

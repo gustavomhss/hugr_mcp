@@ -5,15 +5,9 @@ import { createInterface } from "node:readline";
 import { preflight } from "../providers/session.mjs";
 import { providerFor } from "../providers/transport.mjs";
 import { archive, packageName } from "./release.mjs";
-import { diagnostics as catalogEntries, search, SetupHint, stripeLive } from "./configure-search.mjs";
+import { diagnostics as catalogEntries, search, selectDiagnostic, SetupHint, stripeLive } from "./configure-search.mjs";
 import { investigation } from "./configure-investigations.mjs";
-
-const variables = {
-  aws: ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"],
-  stripe: ["STRIPE_SECRET_KEY"], sentry: ["SENTRY_AUTH_TOKEN"],
-  cloudflare: ["CLOUDFLARE_API_TOKEN"], pagerduty: ["PAGERDUTY_API_TOKEN"],
-  supabase: ["SUPABASE_ACCESS_TOKEN"], vercel: ["VERCEL_TOKEN"],
-};
+import { guidance, hostRequirement, requirements, variables } from "./configure-guidance.mjs";
 
 // Validate through the same selection and adapter contracts as --preflight.
 // Supply only inert placeholders to the credential presence checks.
@@ -23,29 +17,35 @@ const offline = {
   run: blocked, fetchImpl: blocked,
 };
 const menu = `
-  search      Find a diagnostic by question, tool name or ID
+  shop        First run with synthetic records, six investigations, no credentials
+  search      Find a diagnostic by question (try Stripe refunds or slow checkout)
+              You can also type an exact tool name or ID at the preset prompt.
   investigate Build a separate case (choose this first, then demo or api)
   demo        Synthetic local queue balance (cf_queue_balance), no credentials
 
-Provider shortcuts
-  stripe      Refund reconciliation for a charge
+Provider shortcuts (direct reads at launch, read-only access required)
+  stripe      Refund status for one charge on the key's account
   supabase    Recovery point for a project
   pagerduty   Dependency paths between selected services
-  vercel      Deployment retries in the last hour
+  vercel      Production retries for one project in the last hour
   sentry      Latency by route over a fixed time window
-  cloudflare  Audit records over the last ten minutes
+  cloudflare  Account-wide audit records over the last ten minutes
   aws         Lambda reservation headroom (reads regional inventory)
 
 Advanced
   catalog     Choose a diagnostic by provider and supply inline JSON
+
+Direct uses provider records. Hybrid also needs independent evidence.
+Local uses your records without provider access. Only select authorized scopes.
 `;
 
 async function catalog(ask, print) {
   const provider = await ask("Provider (" + Object.keys(variables).join("/") + ")");
   const entries = catalogEntries().filter(s => providerFor(s.id) === provider);
   if (!entries.length) throw new SetupHint("Choose catalog again and enter one of the listed providers.");
+  print(hostRequirement(provider));
   for (const [i, s] of entries.entries()) {
-    print(`${i + 1}. ${s.name}  ${s.id}\n`);
+    print(`${i + 1}. ${s.name}  ${s.id}\n   ${guidance(s)}\n`);
   }
   const choice = await ask("Tool number, name or ID");
   const entry = entries.find((s, i) => choice === String(i + 1) || choice === s.id || choice === (s.name));
@@ -58,6 +58,10 @@ async function catalog(ask, print) {
 }
 
 async function preset(key, ask, print) {
+  if (Object.hasOwn(variables, key)) {
+    print("Use only authorized resources. At launch, set " + requirements(key)
+      + " in the host environment. Never enter credentials here.\n");
+  }
   switch (key) {
     case "demo": {
       const queue = "demo", window = { start: 1699999940, end: 1700000000 };
@@ -99,7 +103,14 @@ async function preset(key, ask, print) {
           regionalTarget: { name: await ask("Target function name") } } };
     case "search": return search(ask, print);
     case "catalog": return catalog(ask, print);
-    default: throw new SetupHint("Invalid preset. Type search to find a question, demo for a local example or help for the menu.");
+    default: {
+      const entry = catalogEntries().find(s => s.id === key || s.name === key);
+      if (entry) {
+        print(entry.question + "\n" + guidance(entry) + "\n");
+        return selectDiagnostic(entry, ask, print);
+      }
+      throw new SetupHint("Invalid preset. Type search to find a question, demo for a local example or help for the menu.");
+    }
   }
 }
 
@@ -173,19 +184,21 @@ export async function configure(path, { input = process.stdin, output = process.
     print("Use only authorized resources. Never enter credentials. Setup makes no provider requests.\n"
       + "Type a preset name below. At the preset prompt, type help to repeat this menu.\n" + menu);
     while (selection.sources.length < 38) {
-      const key = (await ask(selection.sources.length ? "Add another preset or press Enter to save" : "Preset", "")).toLowerCase();
+      const next = providers.size ? "Add another preset or press Enter to save authorized startup reads"
+        : "Add another preset or press Enter to save";
+      const key = (await ask(selection.sources.length ? next : "Preset", "")).toLowerCase();
       if (!key && selection.sources.length) break;
       if (key === "help") {
         print(menu);
         continue;
       }
       try {
-        if (key === "investigate") {
+        if (key === "investigate" || key === "shop") {
           if (selection.sources.length) {
             print("Start a separate --init for investigations. Your diagnostic selection is unchanged.\n");
             continue;
           }
-          ({ selection, providers } = await investigation(ask, print, offline));
+          ({ selection, providers } = await investigation(ask, print, offline, key === "shop"));
           launch = "--investigate";
           break;
         }
@@ -198,8 +211,9 @@ export async function configure(path, { input = process.stdin, output = process.
         const { name } = catalogEntries().find(entry => entry.id === source.id);
         if (status.kind !== "local") providers.add(providerFor(source.id));
         selection.sources.push(source);
-        print("Added " + name + " (" + source.id + "). "
-          + (status.kind === "local" ? "Local inputs only." : "Reads provider data at launch.") + "\n");
+        const access = status.kind === "local" ? "Local inputs only." : "Reads provider data at launch.";
+        print("Added " + name + " (" + source.id + "). " + access
+          + (status.kind === "hybrid" ? " Requires independent evidence." : "") + "\n");
       } catch (err) {
         if (err === cancelled) throw err;
         if (err instanceof SetupHint) print(err.message + "\n");
@@ -207,7 +221,7 @@ export async function configure(path, { input = process.stdin, output = process.
         else if (err?.code === "history_required") print("This mode needs private history. Use manual setup or choose a different mode.\n");
         else if (key === "catalog" && err instanceof SyntaxError) print("Choose catalog again. Supply each JSON object on one line with double-quoted keys.\n");
         else print("Invalid preset, options or scope. Choose a preset again or use catalog for the schema.\n");
-        if (key === "investigate") {
+        if (key === "investigate" || key === "shop") {
           print("No case saved. Run --init again to start a new case.\n");
           return false;
         }
@@ -237,6 +251,17 @@ export async function configure(path, { input = process.stdin, output = process.
   print(hugr.command === "npx"
     ? "This client uses npx and may download the pinned release. For offline setup, rerun --init with the installed or extracted launcher and a new path.\n"
     : "This client uses the local Node executable and launcher. Keep both at the printed paths.\n");
+  if (launch === "--investigate") {
+    const name = selection.questions?.[0] ?? "investigate_latency_spike";
+    print('Ask your agent to call ' + name + ' with {"detail":"evidence"}. '
+      + (name === "investigate_latency_spike" ? "Did a shift in traffic explain the slowdown?" : "What evidence is missing?") + "\n");
+  } else {
+    const first = selection.sources[0];
+    const entry = catalogEntries().find(s => s.id === first.id);
+    const empty = entry.kind || first.options.mode === "refunds_only";
+    print("Ask your agent to call " + entry.name + (empty ? " with {}." : " using the arguments shown in tools/list.")
+      + " " + entry.question.split(/(?<=[?.]) /)[0] + "\n");
+  }
   output.write(JSON.stringify({ mcpServers: { hugr } }, null, 2) + "\n");
   return true;
 }

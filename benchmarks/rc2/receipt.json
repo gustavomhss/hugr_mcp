@@ -1,0 +1,965 @@
+[
+  {
+    "id": "boundaries",
+    "count": 12,
+    "threshold": 500,
+    "sourceSha256": "c93c971a87ec1ada91552eab76e5efa3a84f131bb398b6d75568ad71774b304f",
+    "expected": {
+      "decision": "threshold_met",
+      "baseline": [
+        10,
+        1
+      ],
+      "recent": [
+        9,
+        2
+      ],
+      "needed": 2,
+      "robust": false
+    },
+    "stripe": {
+      "grade": "correct",
+      "answer": {
+        "decision": "threshold_met",
+        "baseline": [
+          10,
+          1
+        ],
+        "recent": [
+          9,
+          2
+        ],
+        "needed": 2,
+        "robust": false
+      },
+      "calls": [
+        {
+          "params": {
+            "price": "price_A",
+            "status": "all",
+            "limit": 100
+          },
+          "bytes": 5077,
+          "sha256": "bcd05032887f7ba9021d62c181d5640d9dd2593b9a291486dad958af951ff73e"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 100,
+          "offset": 0,
+          "count": 12,
+          "has_more": false
+        }
+      ]
+    },
+    "hugr": {
+      "grade": "correct",
+      "answer": {
+        "decision": "threshold_met",
+        "baseline": [
+          10,
+          1
+        ],
+        "recent": [
+          9,
+          2
+        ],
+        "needed": 2,
+        "robust": false
+      },
+      "calls": [
+        {
+          "params": {},
+          "bytes": 1240,
+          "sha256": "174655cef098e16c95c9c3f82177c248cf42a6c5b5fcbe7d02cd0c99815b3a48"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 0,
+          "count": 12,
+          "has_more": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "rounding",
+    "count": 21,
+    "threshold": 524,
+    "sourceSha256": "4973cbae945b3b717e9e372c7fdc02009fdf7a7a83c6754eb214f31b802b4176",
+    "expected": {
+      "decision": "below_threshold",
+      "baseline": [
+        21,
+        1
+      ],
+      "recent": [
+        20,
+        2
+      ],
+      "needed": 3,
+      "robust": false
+    },
+    "stripe": {
+      "grade": "correct",
+      "answer": {
+        "decision": "below_threshold",
+        "baseline": [
+          21,
+          1
+        ],
+        "recent": [
+          20,
+          2
+        ],
+        "needed": 3,
+        "robust": false
+      },
+      "calls": [
+        {
+          "params": {
+            "price": "price_A",
+            "status": "all",
+            "limit": 100
+          },
+          "bytes": 8480,
+          "sha256": "398292e03094def9760d4bbd778840d0ab6526b1a00569138d8abf68c10478b8"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 100,
+          "offset": 0,
+          "count": 21,
+          "has_more": false
+        }
+      ]
+    },
+    "hugr": {
+      "grade": "correct",
+      "answer": {
+        "decision": "below_threshold",
+        "baseline": [
+          21,
+          1
+        ],
+        "recent": [
+          20,
+          2
+        ],
+        "needed": 3,
+        "robust": false
+      },
+      "calls": [
+        {
+          "params": {},
+          "bytes": 1643,
+          "sha256": "715d93915fa4f0f09c18e1b90b89e1e1cb26f79450e34b8a9fe3bc1012b97714"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 0,
+          "count": 21,
+          "has_more": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "sample-floor",
+    "count": 6,
+    "threshold": 500,
+    "sourceSha256": "064bbe55eccacab9a3a3884b6b922e5c74af4316093809987345abd2ffd8200d",
+    "expected": {
+      "decision": "too_small",
+      "baseline": [
+        6,
+        2
+      ],
+      "recent": [
+        4,
+        2
+      ],
+      "needed": null,
+      "robust": null
+    },
+    "stripe": {
+      "grade": "correct",
+      "answer": {
+        "decision": "too_small",
+        "baseline": [
+          6,
+          2
+        ],
+        "recent": [
+          4,
+          2
+        ],
+        "needed": null,
+        "robust": null
+      },
+      "calls": [
+        {
+          "params": {
+            "price": "price_A",
+            "status": "all",
+            "limit": 100
+          },
+          "bytes": 2433,
+          "sha256": "a061cf3480f0fa932e1264ea3ff76a005b91b69f2db0e4b93ed56e9bace3fdcd"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 100,
+          "offset": 0,
+          "count": 6,
+          "has_more": false
+        }
+      ]
+    },
+    "hugr": {
+      "grade": "correct",
+      "answer": {
+        "decision": "too_small",
+        "baseline": [
+          6,
+          2
+        ],
+        "recent": [
+          4,
+          2
+        ],
+        "needed": null,
+        "robust": null
+      },
+      "calls": [
+        {
+          "params": {},
+          "bytes": 867,
+          "sha256": "57f1fe294895e6d6c0ede8bade44c0ca7e840d9fa0af14b4531112e17f024bb7"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 0,
+          "count": 6,
+          "has_more": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "exact-threshold",
+    "count": 100,
+    "threshold": 500,
+    "sourceSha256": "dc6d3e943b1ae43b4fcb37d578b435f273f5d471bd9e8bd96b48fd36d47b4c4d",
+    "expected": {
+      "decision": "threshold_met",
+      "baseline": [
+        100,
+        0
+      ],
+      "recent": [
+        100,
+        5
+      ],
+      "needed": 5,
+      "robust": true
+    },
+    "stripe": {
+      "grade": "correct",
+      "answer": {
+        "decision": "threshold_met",
+        "baseline": [
+          100,
+          0
+        ],
+        "recent": [
+          100,
+          5
+        ],
+        "needed": 5,
+        "robust": true
+      },
+      "calls": [
+        {
+          "params": {
+            "price": "price_A",
+            "status": "all",
+            "limit": 100
+          },
+          "bytes": 40491,
+          "sha256": "ae235034d548078854fa226d257a196becc77cf1fd53f99f7650d4ab66fc888b"
+        },
+        {
+          "params": {
+            "price": "price_A",
+            "status": "active",
+            "limit": 100
+          },
+          "bytes": 38451,
+          "sha256": "9d6f4b48b439e174a37338c2d7e32a2259b6dc3d2395ff5f8a660347cbc4ea9f"
+        },
+        {
+          "params": {
+            "price": "price_A",
+            "status": "canceled",
+            "limit": 100
+          },
+          "bytes": 2041,
+          "sha256": "e0375f5d392f9cde4f8392ee50a703523f7a0e4dd5df4b3f7680a01723053e14"
+        },
+        {
+          "params": {
+            "price": "price_A",
+            "status": "incomplete_expired",
+            "limit": 100
+          },
+          "bytes": 2,
+          "sha256": "b3283bf184bb082f364b8537776bc6b15fce2ff9f9acb3fb11ae87da394bfd4b"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 100,
+          "offset": 0,
+          "count": 100,
+          "has_more": false
+        },
+        {
+          "status": "active",
+          "limit": 100,
+          "offset": 0,
+          "count": 95,
+          "has_more": false
+        },
+        {
+          "status": "canceled",
+          "limit": 100,
+          "offset": 0,
+          "count": 5,
+          "has_more": false
+        },
+        {
+          "status": "incomplete_expired",
+          "limit": 100,
+          "offset": 0,
+          "count": 0,
+          "has_more": false
+        }
+      ]
+    },
+    "hugr": {
+      "grade": "correct",
+      "answer": {
+        "decision": "threshold_met",
+        "baseline": [
+          100,
+          0
+        ],
+        "recent": [
+          100,
+          5
+        ],
+        "needed": 5,
+        "robust": true
+      },
+      "calls": [
+        {
+          "params": {},
+          "bytes": 4672,
+          "sha256": "5e99e5e917468ddbf0442b2ac6f441dd062ba94f7a8de8ef9c38e73f136342d6"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 0,
+          "count": 50,
+          "has_more": true
+        },
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 50,
+          "count": 50,
+          "has_more": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "three-pages",
+    "count": 128,
+    "threshold": 500,
+    "sourceSha256": "9bf307483cbffa495967affa5d81a45080af9c8fac52132c5ce043a29410af02",
+    "expected": {
+      "decision": "below_threshold",
+      "baseline": [
+        128,
+        10
+      ],
+      "recent": [
+        118,
+        13
+      ],
+      "needed": 16,
+      "robust": false
+    },
+    "stripe": {
+      "grade": "unanswered",
+      "answer": {
+        "decision": "withhold"
+      },
+      "reason": "partition incomplete",
+      "calls": [
+        {
+          "params": {
+            "price": "price_A",
+            "status": "all",
+            "limit": 100
+          },
+          "bytes": 40635,
+          "sha256": "86f53c7dccdc65a76d7adb620bfd1c56b9758e1b8ed72f0bf70892a1b38d2203"
+        },
+        {
+          "params": {
+            "price": "price_A",
+            "status": "active",
+            "limit": 100
+          },
+          "bytes": 40616,
+          "sha256": "96b8643a3eb8bcb61263a9cd1e54b03465347604299ca3f1073effdbca62fd5e"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 100,
+          "offset": 0,
+          "count": 100,
+          "has_more": true
+        },
+        {
+          "status": "active",
+          "limit": 100,
+          "offset": 0,
+          "count": 100,
+          "has_more": true
+        }
+      ]
+    },
+    "hugr": {
+      "grade": "correct",
+      "answer": {
+        "decision": "below_threshold",
+        "baseline": [
+          128,
+          10
+        ],
+        "recent": [
+          118,
+          13
+        ],
+        "needed": 16,
+        "robust": false
+      },
+      "calls": [
+        {
+          "params": {},
+          "bytes": 5930,
+          "sha256": "68849fd223ccd3bebfd71bd5ea6df98cb5f55d7946e81d36dc1a121b573f1d01"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 0,
+          "count": 50,
+          "has_more": true
+        },
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 50,
+          "count": 50,
+          "has_more": true
+        },
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 100,
+          "count": 28,
+          "has_more": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "over-cap",
+    "count": 129,
+    "threshold": 500,
+    "sourceSha256": "3b0106f86a59b47ac889abf47b482b793eb1a3a9d269f42cab37926dc272d58e",
+    "expected": {
+      "decision": "threshold_met",
+      "baseline": [
+        129,
+        10
+      ],
+      "recent": [
+        119,
+        21
+      ],
+      "needed": 16,
+      "robust": true
+    },
+    "stripe": {
+      "grade": "correct",
+      "answer": {
+        "decision": "threshold_met",
+        "baseline": [
+          129,
+          10
+        ],
+        "recent": [
+          119,
+          21
+        ],
+        "needed": 16,
+        "robust": true
+      },
+      "calls": [
+        {
+          "params": {
+            "price": "price_A",
+            "status": "all",
+            "limit": 100
+          },
+          "bytes": 40699,
+          "sha256": "2ecde9855616962953f4916f87bf34daf09d3ae89aa9b37b4d34d6b09b41558d"
+        },
+        {
+          "params": {
+            "price": "price_A",
+            "status": "active",
+            "limit": 100
+          },
+          "bytes": 39836,
+          "sha256": "539c5b8414b97bd37c264b2da0ea7235d157289c186245dee68e47dadc8c5e53"
+        },
+        {
+          "params": {
+            "price": "price_A",
+            "status": "canceled",
+            "limit": 100
+          },
+          "bytes": 12754,
+          "sha256": "85c7090d986c922b87713fd7d8c5257715bca47fd05c3f920317199bf0f11541"
+        },
+        {
+          "params": {
+            "price": "price_A",
+            "status": "incomplete_expired",
+            "limit": 100
+          },
+          "bytes": 2,
+          "sha256": "b3283bf184bb082f364b8537776bc6b15fce2ff9f9acb3fb11ae87da394bfd4b"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 100,
+          "offset": 0,
+          "count": 100,
+          "has_more": true
+        },
+        {
+          "status": "active",
+          "limit": 100,
+          "offset": 0,
+          "count": 98,
+          "has_more": false
+        },
+        {
+          "status": "canceled",
+          "limit": 100,
+          "offset": 0,
+          "count": 31,
+          "has_more": false
+        },
+        {
+          "status": "incomplete_expired",
+          "limit": 100,
+          "offset": 0,
+          "count": 0,
+          "has_more": false
+        }
+      ]
+    },
+    "hugr": {
+      "grade": "unanswered",
+      "answer": {
+        "decision": "withhold"
+      },
+      "reason": "invalid_observation",
+      "calls": [],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 0,
+          "count": 50,
+          "has_more": true
+        },
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 50,
+          "count": 50,
+          "has_more": true
+        },
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 100,
+          "count": 29,
+          "has_more": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "hidden-tail-a",
+    "count": 106,
+    "threshold": 500,
+    "sourceSha256": "6dbc98041049be885e702a22c8bb830c5344e3779b771e0c194d9f60a79a1145",
+    "expected": {
+      "decision": "threshold_met",
+      "baseline": [
+        106,
+        0
+      ],
+      "recent": [
+        106,
+        6
+      ],
+      "needed": 6,
+      "robust": true
+    },
+    "stripe": {
+      "grade": "unanswered",
+      "answer": {
+        "decision": "withhold"
+      },
+      "reason": "partition incomplete",
+      "calls": [
+        {
+          "params": {
+            "price": "price_A",
+            "status": "all",
+            "limit": 100
+          },
+          "bytes": 40451,
+          "sha256": "91130e135455bdf132901871ca011f866e6f636b76d4b02ed0efe50e8f198a6d"
+        },
+        {
+          "params": {
+            "price": "price_A",
+            "status": "active",
+            "limit": 100
+          },
+          "bytes": 40451,
+          "sha256": "91130e135455bdf132901871ca011f866e6f636b76d4b02ed0efe50e8f198a6d"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 100,
+          "offset": 0,
+          "count": 100,
+          "has_more": true
+        },
+        {
+          "status": "active",
+          "limit": 100,
+          "offset": 0,
+          "count": 100,
+          "has_more": false
+        }
+      ]
+    },
+    "hugr": {
+      "grade": "correct",
+      "answer": {
+        "decision": "threshold_met",
+        "baseline": [
+          106,
+          0
+        ],
+        "recent": [
+          106,
+          6
+        ],
+        "needed": 6,
+        "robust": true
+      },
+      "calls": [
+        {
+          "params": {},
+          "bytes": 4949,
+          "sha256": "22a6ab428b39f90b0c73edae275192192024fd9e4cfc69f6b4b13806d7450c25"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 0,
+          "count": 50,
+          "has_more": true
+        },
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 50,
+          "count": 50,
+          "has_more": true
+        },
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 100,
+          "count": 6,
+          "has_more": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "hidden-tail-b",
+    "count": 128,
+    "threshold": 500,
+    "sourceSha256": "e4c731a9301ca44cd82ecb08a7a275e7ae31b5380165f4ca2681bcc4f5efb9b7",
+    "expected": {
+      "decision": "below_threshold",
+      "baseline": [
+        128,
+        0
+      ],
+      "recent": [
+        128,
+        6
+      ],
+      "needed": 7,
+      "robust": false
+    },
+    "stripe": {
+      "grade": "unanswered",
+      "answer": {
+        "decision": "withhold"
+      },
+      "reason": "partition incomplete",
+      "calls": [
+        {
+          "params": {
+            "price": "price_A",
+            "status": "all",
+            "limit": 100
+          },
+          "bytes": 40451,
+          "sha256": "91130e135455bdf132901871ca011f866e6f636b76d4b02ed0efe50e8f198a6d"
+        },
+        {
+          "params": {
+            "price": "price_A",
+            "status": "active",
+            "limit": 100
+          },
+          "bytes": 40451,
+          "sha256": "91130e135455bdf132901871ca011f866e6f636b76d4b02ed0efe50e8f198a6d"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 100,
+          "offset": 0,
+          "count": 100,
+          "has_more": true
+        },
+        {
+          "status": "active",
+          "limit": 100,
+          "offset": 0,
+          "count": 100,
+          "has_more": true
+        }
+      ]
+    },
+    "hugr": {
+      "grade": "correct",
+      "answer": {
+        "decision": "below_threshold",
+        "baseline": [
+          128,
+          0
+        ],
+        "recent": [
+          128,
+          6
+        ],
+        "needed": 7,
+        "robust": false
+      },
+      "calls": [
+        {
+          "params": {},
+          "bytes": 5766,
+          "sha256": "26ca96614f18b19f5e356dae330b4212a399342d584744ed6f82911fa6be6485"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 0,
+          "count": 50,
+          "has_more": true
+        },
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 50,
+          "count": 50,
+          "has_more": true
+        },
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 100,
+          "count": 28,
+          "has_more": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "duplicate",
+    "count": 8,
+    "threshold": 500,
+    "sourceSha256": "40cf36cb9773c5b5259926252038658bb4e030c9ff831d0ac2883cb9484df4f0",
+    "expected": {
+      "decision": "withhold"
+    },
+    "stripe": {
+      "grade": "correct",
+      "answer": {
+        "decision": "withhold"
+      },
+      "reason": "duplicate",
+      "calls": [
+        {
+          "params": {
+            "price": "price_A",
+            "status": "all",
+            "limit": 100
+          },
+          "bytes": 3209,
+          "sha256": "ddc3674e3d47a1624126e658ed392a2bd8d0bcaae9b8a0fa92a99358d3e10a9d"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 100,
+          "offset": 0,
+          "count": 8,
+          "has_more": false
+        }
+      ]
+    },
+    "hugr": {
+      "grade": "correct",
+      "answer": {
+        "decision": "withhold"
+      },
+      "reason": "invalid_observation",
+      "calls": [],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 50,
+          "offset": 0,
+          "count": 8,
+          "has_more": false
+        }
+      ]
+    }
+  },
+  {
+    "id": "denied",
+    "count": 8,
+    "threshold": 500,
+    "sourceSha256": "d310aa570868bc55cc7063b8da8770e9b383a9f374dd146942bb57f5c62a57c5",
+    "expected": {
+      "decision": "withhold"
+    },
+    "stripe": {
+      "grade": "correct",
+      "answer": {
+        "decision": "withhold"
+      },
+      "reason": "list failed",
+      "calls": [
+        {
+          "params": {
+            "price": "price_A",
+            "status": "all",
+            "limit": 100
+          },
+          "bytes": 30,
+          "sha256": "127fec897b87bd31104e733e545769f124eb29700b76df168eaab8ff1d838301"
+        }
+      ],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 100,
+          "code": 403
+        }
+      ]
+    },
+    "hugr": {
+      "grade": "correct",
+      "answer": {
+        "decision": "withhold"
+      },
+      "reason": "access_denied",
+      "calls": [],
+      "reads": [
+        {
+          "status": "all",
+          "limit": 50,
+          "code": 403
+        }
+      ]
+    }
+  }
+]

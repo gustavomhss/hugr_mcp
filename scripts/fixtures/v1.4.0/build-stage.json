@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "kind": "composition",
+  "id": "build_stage",
+  "plan": {
+    "version": 2,
+    "match": "all",
+    "align": ["project"],
+    "steps": [
+      {
+        "id": "vercel/artifact_storage_audit",
+        "checks": [
+          { "field": "complete", "op": "eq", "value": true, "guard": true },
+          { "field": "netBytes", "op": "eq", "value": 0 },
+          { "field": "knownGrowth", "op": "gt", "value": 0 }
+        ]
+      },
+      {
+        "id": "vercel/build_cache_health",
+        "checks": [{
+          "rows": "rows",
+          "where": [
+            { "field": "stage", "op": "eq", "value": "compile" },
+            { "field": "deltaSeconds", "op": "gt", "value": 0 }
+          ],
+          "aggregate": "count", "op": "gt", "value": 0
+        }]
+      }
+    ]
+  }
+}

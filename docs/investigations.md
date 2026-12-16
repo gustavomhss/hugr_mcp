@@ -2,7 +2,7 @@
 
 These six opt-in questions run against one host-selected service and environment. Each case is a fixed snapshot. No new entry enters the qualified offline catalog. All six reuse the observation protocol, validated analyzers and the existing stdio server.
 
-**Version note.** The command examples pin the 1.4 release. The [sensitivity checks](#sensitivity-checks) require the development checkout. For the earlier behavior see the [beta 2 guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md).
+**Version note.** These instructions target 2.0.0-rc.1. Use the checkout until matching release assets are available. For the earlier behavior see the [beta 2 guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md).
 
 ## Decision rules
 
@@ -19,11 +19,11 @@ Time is UTC Unix seconds. A case covers `[start,end)`. Never count a touching bo
 
 ## Try the six questions without credentials
 
-With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v1.4.0/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
+With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
 
 ```sh
-curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.4.0/investigation.json -o investigation.json
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.4.0/hugr-mcp-1.4.0.tgz hugr-mcp --investigation-plan "$PWD/investigation.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/investigation.json -o investigation.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp-2.0.0-rc.1.tgz hugr-mcp --investigation-plan "$PWD/investigation.json"
 ```
 
 Add a server to your MCP client. Replace the case path with the absolute path to your download.
@@ -36,7 +36,7 @@ Add a server to your MCP client. Replace the case path with the absolute path to
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.4.0/hugr-mcp-1.4.0.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp-2.0.0-rc.1.tgz",
         "hugr-mcp",
         "--investigate",
         "/absolute/path/to/investigation.json"
@@ -52,6 +52,14 @@ Try asking the agent to run `investigate_latency_spike` with `{}`. Ask for `{"de
 
 The demo case, plan and findings carry `synthetic: true`. The MCP instructions and tool descriptions warn about simulated data. Unchanged 1.0.0 wizard demos are recognized too. Keep the marker on edited examples that still contain synthetic inputs. Start a fresh case for real observations.
 
+### Choose the level of detail
+
+Start with `{}` or `{"detail":"summary"}`. Both return an executive summary in `findings`. Read `outcome`, `explanation`, `uncertainty` and `nextCheck` together. The summary also includes the scope, time range, coverage, source IDs, gaps and causality limit. For example, the demo distinguishes a rise in the p95 bucket at fixed route mix from the unknown exact change. It suggests which request traces to check.
+
+Call the same tool with `{"detail":"evidence"}` for the measurements, normalized queries, timeline, overlaps, hypotheses and any supported review or sensitivity calculations. Clients that read these fields from earlier defaults must request evidence explicitly. Both calls use the same startup snapshot and check expiration. Neither call repeats provider collection.
+
+To verify a match, hash the exact UTF-8 JSON text of the full observation envelope in the evidence response with SHA-256. Compare its lowercase hex digest with `findings.evidenceSha256` from the summary. Reformatting or reordering JSON changes the digest. This links the two responses without authenticating the upstream data. The server validates the entire evidence envelope and its 20,000-byte limit before returning a summary. The summary also passes the observation protocol checks.
+
 ### Reading partial evidence
 
 - In a deployment check, compare assigned requests with `unknownVersionRequests` and `unknownVersionWithError`. A negative match only covers attributable traffic. The CloudWatch signal compares counts. Check `rates` for opposite movement, small denominators and omitted operations. A rate reversal makes coverage partial.
@@ -66,7 +74,7 @@ Compare `modeledP95Ms` with adjusted p95 and baseline p95. For histogram-only in
 
 ### Reading the optional review
 
-HuGR 1.1 can also return a typed `findings.review` in either detail mode. Read its `kind` before interpreting the values. The overall `outcome` still describes the original question. A missing review means that the extra calculation was unavailable. Never substitute zero.
+Evidence mode can return a typed `findings.review`. Read its `kind` before interpreting the values. The overall `outcome` still describes the original question. A missing review means that the extra calculation was unavailable. Never substitute zero.
 
 | Question | Additional decision | Limits |
 | --- | --- | --- |
@@ -81,7 +89,7 @@ For example, a failure rate that rose from 1% to 2.5% over 2,000 requests repres
 
 ### Sensitivity checks
 
-Would the conclusion hold if one assumption changed? The development checkout adds an optional, tool-specific `findings.sensitivity` in both detail modes. It uses the records already collected, before timeline and label truncation. The existing `review`, outcome and coverage retain their meanings. Missing sensitivity means the check does not apply or the available evidence cannot support it.
+Would the conclusion hold if one assumption changed? Evidence mode includes an optional, tool-specific `findings.sensitivity`. It uses the records already collected, before timeline and label truncation. The existing `review`, outcome and coverage retain their meanings. Missing sensitivity means the check does not apply or the available evidence cannot support it.
 
 For example, ask `investigate_latency_spike` how much of the slower measurement window had both queue pressure and an interruption. In the checkout example, 35 seconds had both and 85 had only observed queue pressure. Their sum covers the entire 120-second window. This cannot establish which requests waited for a connection.
 
@@ -138,8 +146,8 @@ The server collects once at startup and reuses the results across all questions.
 **Statements are optional.** Start with the [API-only example](../packages/runtime/examples/investigation-apis.json). Keep just the providers you authorize. The host sets `billing` on the case alongside any operational `sources`. No other selection implicitly enables billing reads. These four optional selectors run once during `--investigate`. Review them locally with
 
 ```sh
-curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.4.0/investigation-apis.json -o investigation-apis.json
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v1.4.0/hugr-mcp-1.4.0.tgz hugr-mcp --investigation-plan "$PWD/investigation-apis.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/investigation-apis.json -o investigation-apis.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp-2.0.0-rc.1.tgz hugr-mcp --investigation-plan "$PWD/investigation-apis.json"
 ```
 
 Replace the sample identifiers and dates before collection. Use the [existing provider environment variables](../packages/runtime/providers/README.md#select-sources) and read-only permissions. The sample dates intentionally span the US spring clock change. For AWS and Vercel, select closed dates with UTC midnight boundaries spanning up to 182 days. The launcher derives an equally long preceding baseline. Choose dates available under your provider's retention policy.
@@ -177,8 +185,8 @@ Each statement supplies `provider`, uppercase `currency`, `baselineStart`, `comp
 
 - `outcome` concerns the primary observation. `coverage` and `gaps` describe the remaining evidence. A partial result can contain a directly observed signal. The case excludes aggregates crossing a boundary rather than prorating them.
 - `timeline` orders measurement intervals and one-second event buckets. The first actual overlapping interval per positive cross-provider pair appears in `overlaps`. `hypotheses` gives follow-up checks and names the two sources behind each. The full tool never asserts causality.
-- `evidence` includes mode, metrics and source/query SHA-256 digests. They identify inputs, not authenticity. Summary shows up to six intervals and three labels per source. Evidence mode adds normalized queries and expands these caps to 24 and 12. Omitted counts remain explicit. The validated envelope retains the 20,000-byte limit.
+- `evidence` includes mode, metrics and source/query SHA-256 digests. They identify inputs, not authenticity. Evidence mode includes normalized queries, up to 24 timeline entries and up to 12 labels per source. Omitted counts remain explicit. The validated envelope retains the 20,000-byte limit.
 
 ### Verification
 
-Run `node packages/runtime/test/investigations-smoke.mjs` for the official SDK stdio check. In `packages/runtime`, run `node --import tsx --test providers/investigations.test.mjs providers/investigation-billing.test.mjs` for synthetic collector and decision tests. Foundation also checks the extracted Linux package. The tests cover every profile and all 13 projections, with scope errors, partial observations, disjoint intervals, denial, recovery, cost attribution and mixed currencies. They establish no live-account compatibility or comparative performance claim.
+Run `node packages/runtime/test/investigations-smoke.mjs` for the official SDK stdio check. In `packages/runtime`, run `node --import tsx --test providers/investigations.test.mjs providers/investigation-billing.test.mjs providers/investigation-review.test.mjs` for synthetic collector and decision tests. Foundation also checks the extracted Linux package. The tests cover every profile and all 13 projections, with scope errors, partial observations, disjoint intervals, denial, recovery, cost attribution and mixed currencies. They establish no live-account compatibility or comparative performance claim.

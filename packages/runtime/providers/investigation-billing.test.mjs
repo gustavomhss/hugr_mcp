@@ -10,8 +10,8 @@ const baseline = start - 86400;
 const signal = new AbortController().signal;
 const cost = "investigate_cost_anomaly", revenue = "investigate_revenue_drop";
 const only = name => ({ ...example, billing: { [name]: billing[name] } });
-async function ask(registry, name) {
-  const r = await registry.get(name).invoke({ detail: "evidence" }, signal);
+async function ask(registry, name, detail = "evidence") {
+  const r = await registry.get(name).invoke({ detail }, signal);
   assert.equal(r.isError, undefined, JSON.stringify(r.content));
   return r.structuredContent.findings;
 }
@@ -108,7 +108,16 @@ test("all four APIs without statements, exact read scopes, DST, sub-cent totals 
   assert.equal(project.metrics.ci_micro, 0.01);
   assert(!/private|team_example|cus_example|ch_A|123456789012/.test(JSON.stringify([a,b])));
   assert.deepEqual(await ask(map, revenue), a);
+  const gross = await ask(map, revenue, "summary"), costs = await ask(map, cost, "summary");
+  assert.match(gross.explanation, /Gross captures changed by USD -3.00/);
+  assert.match(gross.uncertainty, /exclude refunds, fees and settlement/);
+  assert.match(costs.uncertainty, /Pacific days/);
+  assert.doesNotMatch(costs.explanation, /Combined change/);
+  assert(!/private|team_example|cus_example|ch_A|123456789012/.test(JSON.stringify([gross,costs])));
   assert.equal(reads.length, 7);
+  const single = await ask(await investigate(only("aws"), host), cost, "summary");
+  assert.match(single.explanation, /aws cost changed by 401 minor units of USD/);
+  assert.match(single.uncertainty, /One bill cannot establish a cross-provider ranking/);
 });
 
 test("missing scope, mode mismatch, conflicting statements and AWS cost consent fail before reads", async () => {

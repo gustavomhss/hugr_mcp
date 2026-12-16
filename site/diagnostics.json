@@ -1,0 +1,866 @@
+[
+  {
+    "provider": "Stripe",
+    "name": "stripe_card_decline_mix",
+    "field": "commonAttribution",
+    "mode": "API mode",
+    "decision": "Separate the contribution of the mix from changes within brands. Check how many attempts were comparable.",
+    "path": "packages/runtime/providers/tasks/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_balance_first_difference",
+    "field": "excursions",
+    "mode": "API mode",
+    "decision": "Find the largest temporary divergence and where it closed. A balanced statement can hide offsetting discrepancies.",
+    "path": "packages/runtime/providers/tasks/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_first_regular_price",
+    "field": "subtotalExposure",
+    "mode": "API mode",
+    "decision": "Bound overcharges and undercharges separately when multiple first invoice lines are plausible.",
+    "path": "packages/runtime/providers/tasks/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_entitlement_gaps",
+    "field": "absenceBounds",
+    "mode": "API mode",
+    "decision": "See how unresolved lookups change the bounds on missing benefits among eligible customers. Application access is outside this check.",
+    "path": "packages/runtime/providers/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_dispute_prior_warnings",
+    "field": "firstDisputeWindows",
+    "mode": "API mode",
+    "decision": "Count distinct charges with enough lead time before the first selected dispute. Later disputes cannot make a warning earlier.",
+    "path": "packages/runtime/providers/tasks/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_order_recovery",
+    "field": "retryReview",
+    "mode": "API mode",
+    "decision": "Separate repeated failures from later recoveries across explicitly linked payment intents before contacting customers.",
+    "path": "packages/runtime/providers/stripe.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_latency_mix",
+    "field": "jointRecovery",
+    "mode": "API mode",
+    "decision": "Find the smallest simultaneous route changes that would restore p95 in the model, plus any routes common to every minimum set.",
+    "path": "packages/runtime/providers/sentry.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_release_comparison",
+    "field": "unassignedBounds",
+    "mode": "API mode",
+    "decision": "Could unknown build assignments flip the comparison? Optionally set the exact host marker unassignedVersion for instrumented logs.",
+    "path": "packages/runtime/providers/sentry.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pd_dependency_paths",
+    "field": "sensitivity",
+    "mode": "API mode",
+    "decision": "Which services occur on every observed path? Check whether a path survives removal of one-sided reports.",
+    "path": "packages/runtime/providers/tasks/pagerduty.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pagerduty_oncall_load",
+    "field": "staffing",
+    "mode": "API mode",
+    "decision": "Measure uncovered, solo and shared time after deduplicating overlapping shifts held by the same person.",
+    "path": "packages/runtime/providers/pagerduty.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "cloudwatch_alarm_explanation",
+    "field": "sensitivity",
+    "mode": "API mode",
+    "decision": "Find the threshold pivots and tied periods under opposite assumptions about missing samples.",
+    "path": "packages/runtime/providers/aws-metrics.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_cloudwatch_rollout_share",
+    "field": "exposure",
+    "mode": "API mode",
+    "decision": "How many requests would have to move to meet the approved tolerance? Some totals admit no integer allocation.",
+    "path": "packages/runtime/providers/tasks/aws-metrics.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "lambda_reservation_headroom",
+    "field": "alternatives",
+    "mode": "API mode",
+    "decision": "Compare a proposed reservation with the regional ceiling. Check the quota gap and the fewest peers that could cover it arithmetically.",
+    "path": "packages/runtime/providers/aws-metrics.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_replica_connection_limits",
+    "field": "demandLimits",
+    "mode": "API mode",
+    "decision": "Find the maximum per-worker demand each pool could support at the requested scale. Recheck under sampled peak load.",
+    "path": "packages/runtime/providers/tasks/supabase.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_canary_stable_references",
+    "field": "scenarios",
+    "mode": "API mode",
+    "decision": "Would changing only the alias or only the stable deployment resolve the mismatch with the approved version?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "cloudwatch_error_recurrence",
+    "field": "repeatTiming",
+    "mode": "API mode",
+    "decision": "How long after the first error did the same signature return?",
+    "path": "packages/runtime/providers/aws-metrics.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_cloudwatch_compare_reference_bands",
+    "field": "jointRuns",
+    "mode": "API mode",
+    "decision": "For how many consecutive periods did both reference bands flag a deviation? Did the directions agree?",
+    "path": "packages/runtime/providers/tasks/aws-metrics.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "ec2_check_history",
+    "field": "fleetPeak",
+    "mode": "API mode",
+    "decision": "How many instances failed checks at once, and how much higher could the peak be with missing observations?",
+    "path": "packages/runtime/providers/aws-metrics.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "iam_role_revision_review",
+    "field": "approval",
+    "mode": "API mode",
+    "decision": "Does today's revision agree with the approved document even if intermediate revisions differed?",
+    "path": "packages/runtime/providers/aws-records.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_lambda_work_boundary_review",
+    "field": "carry",
+    "mode": "API mode",
+    "decision": "Can two balanced snapshots account for the distinct jobs that had to cross the handoff?",
+    "path": "packages/runtime/providers/tasks/aws-records.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_lambda_allocation_followup",
+    "field": "followup",
+    "mode": "API mode",
+    "decision": "At the observed allocation pace, would the pending request meet its deadline?",
+    "path": "packages/runtime/providers/tasks/aws-records.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "rds_attributed_cost_review",
+    "field": "allocationSensitivity",
+    "mode": "API mode",
+    "decision": "Would the same database lead under every split of shared costs?",
+    "path": "packages/runtime/providers/aws-records.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "rds_storage_trend",
+    "field": "horizonBufferMiB",
+    "mode": "API mode",
+    "decision": "How much free space would keep the volume strictly above its limit at each observed decline rate?",
+    "path": "packages/runtime/providers/aws-records.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_macie_bucket_threshold_review",
+    "field": "selectedThresholds",
+    "mode": "API mode",
+    "decision": "How many buckets could cross their thresholds together if each ambiguous record counts only once?",
+    "path": "docs/incident-signals.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "secrets_rotation_deadlines",
+    "field": "deadlineOffsetSeconds",
+    "mode": "API mode",
+    "decision": "Did a later cycle finish while an earlier deadline remained outstanding?",
+    "path": "packages/runtime/providers/aws-records.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_cloudwatch_select_recurring_errors",
+    "field": "recurrenceSpread",
+    "mode": "API mode",
+    "decision": "Which error signatures recur even after removing any one log stream?",
+    "path": "packages/runtime/providers/tasks/aws-metrics.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_cloudwatch_window_latency",
+    "field": "meanSensitivity",
+    "mode": "API mode",
+    "decision": "Could duplicate readings or a single omitted period reverse the mean latency comparison? A mean cannot recover p95.",
+    "path": "packages/runtime/providers/tasks/aws-metrics.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_ec2_migration_bindings",
+    "field": "targetCoverage",
+    "mode": "API mode",
+    "decision": "Could a redistribution alone account for the planned targets even with ambiguous observations?",
+    "path": "packages/runtime/providers/tasks/aws-metrics.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_ec2_deployment_constraints",
+    "field": "planConflicts",
+    "mode": "API mode",
+    "decision": "Which combinations of placement rules contradict each other before checking the observed deployment?",
+    "path": "packages/runtime/providers/tasks/aws-metrics.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_ec2_review_ingress_cases",
+    "field": "reviewWorkload",
+    "mode": "API mode",
+    "decision": "How many distinct records underpin the selected case reviews, and how much work is repeated?",
+    "path": "packages/runtime/providers/tasks/aws-metrics.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_iam_compare_action_clauses",
+    "field": "clauseReview",
+    "mode": "API mode",
+    "decision": "Did the selected action text change or was it regrouped across statements? Effective permissions are outside scope.",
+    "path": "docs/clause-review.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_lambda_url_declaration_review",
+    "field": "captureWindow",
+    "mode": "API mode",
+    "decision": "Do the recorded revision times support a comparison at the selected instant?",
+    "path": "packages/runtime/providers/tasks/aws-records.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_rds_category_change",
+    "field": "movement",
+    "mode": "API mode",
+    "decision": "How much category turnover does the net change in event volume conceal?",
+    "path": "packages/runtime/providers/tasks/aws-records.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_detective_reference_changes",
+    "field": "pairReview",
+    "mode": "API mode",
+    "decision": "How few files could start every review of a linked pair, and does that set still suffice for possible links?",
+    "path": "packages/runtime/providers/tasks/aws-records.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_guardduty_review_changes",
+    "field": "reviewWorkload",
+    "mode": "API mode",
+    "decision": "How many entries could be replaced while the review list stays the same size?",
+    "path": "packages/runtime/providers/tasks/aws-records.md"
+  },
+  {
+    "provider": "AWS",
+    "name": "aws_inspector_ticket_handoff",
+    "field": "assignmentHistory",
+    "mode": "API mode",
+    "decision": "Which tickets changed owners or had their deadline extended after it passed?",
+    "path": "packages/runtime/providers/tasks/aws-records.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cloudflare_fleet_transitions",
+    "field": "dropOverlap",
+    "mode": "API mode",
+    "decision": "Did drops across sites coincide in the same minutes?",
+    "path": "packages/runtime/providers/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cloudflare_device_regressions",
+    "field": "pairedChange",
+    "mode": "API mode",
+    "decision": "Does the change in failures persist among devices with comparable evaluations in both periods?",
+    "path": "packages/runtime/providers/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cloudflare_dns_plan_diff",
+    "field": "targetGap",
+    "mode": "API mode",
+    "decision": "How many planned targets could still be missing under every feasible matching of ambiguous records?",
+    "path": "packages/runtime/providers/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_route_reference_changes",
+    "field": "reconciliation",
+    "mode": "API mode",
+    "decision": "Would changing just the route or just the tunnel inventory reproduce the observed reference change?",
+    "path": "packages/runtime/providers/tasks/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_missing_identity_references",
+    "field": "registrationImpact",
+    "mode": "API mode",
+    "decision": "How many application lists could gain their first or lose their last registered match?",
+    "path": "packages/runtime/providers/tasks/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cloudflare_notification_receipts",
+    "field": "deadlineStage",
+    "mode": "API mode",
+    "decision": "Where did the deadline slip between trigger, first send, confirming send and receipt?",
+    "path": "packages/runtime/providers/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_custom_rule_changes",
+    "field": "order",
+    "mode": "API mode",
+    "decision": "Did retained rules change their relative order or just shift after insertions?",
+    "path": "packages/runtime/providers/tasks/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cloudflare_worker_target_review",
+    "field": "targetReuse",
+    "mode": "API mode",
+    "decision": "Did bindings swap approved destinations or converge on a single target?",
+    "path": "docs/incident-signals.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cloudflare_actor_history",
+    "field": "gapReview",
+    "mode": "API mode",
+    "decision": "Which actor records could be clarified by the same missing interval of documentation?",
+    "path": "docs/continuity.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_service_notice_timeline",
+    "field": "durationCoverage",
+    "mode": "API mode",
+    "decision": "Which service notices uniquely account for time within the selected window?",
+    "path": "docs/continuity.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_campaign_issue_queue",
+    "field": "openCover",
+    "mode": "API mode",
+    "decision": "What is the smallest set of open issues covering all linked aliases, and which issues are unavoidable?",
+    "path": "packages/runtime/providers/tasks/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_profile_requirement_review",
+    "field": "evidenceGaps",
+    "mode": "API mode",
+    "decision": "Which independent records could resolve several pending requirements at once?",
+    "path": "packages/runtime/providers/tasks/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_observed_interruption_time",
+    "field": "continuity",
+    "mode": "API mode",
+    "decision": "Could interruptions have been continuous across gaps in monitoring?",
+    "path": "docs/continuity.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_queue_balance",
+    "field": "reconciliation",
+    "mode": "API mode",
+    "decision": "How many new arrivals must have finished, even if all older work finished first?",
+    "path": "docs/continuity.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_message_review_queue",
+    "field": "workload",
+    "mode": "API mode",
+    "decision": "What is the smallest batch covering half the pending findings, and which deadlines come next?",
+    "path": "packages/runtime/providers/tasks/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_package_mode_changes",
+    "field": "retainedMix",
+    "mode": "API mode",
+    "decision": "How many retained records changed mode even when the totals stayed level?",
+    "path": "packages/runtime/providers/tasks/cloudflare.md"
+  },
+  {
+    "provider": "Cloudflare",
+    "name": "cf_category_share_and_volume",
+    "field": "volumeBridge",
+    "mode": "API mode",
+    "decision": "Did a category gain share, or did its count simply rise with total volume?",
+    "path": "packages/runtime/providers/tasks/cloudflare.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pagerduty_group_mixing",
+    "field": "pairComparison",
+    "mode": "API mode",
+    "decision": "Could unresolved labels reverse the trend in pairs of unrelated alerts grouped together?",
+    "path": "docs/incident-signals.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pd_incident_deployment_candidates",
+    "field": "recency",
+    "mode": "API mode",
+    "decision": "Could missing opening dependencies change which deployment was most recent?",
+    "path": "docs/incident-signals.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pagerduty_recovery_stability",
+    "field": "jointRecovery",
+    "mode": "API mode",
+    "decision": "Which service limits the uninterrupted recovery period, and how long must it hold?",
+    "path": "docs/incident-signals.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pd_incident_update_deadlines",
+    "field": "commitmentDelays",
+    "mode": "API mode",
+    "decision": "Which update is most overdue across channels, and where could missing records change the ranking?",
+    "path": "docs/incident-signals.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pd_rehearsal_regressions",
+    "field": "failureEpisodes",
+    "mode": "API mode",
+    "decision": "Did this step fail again after a comparable pass?",
+    "path": "docs/incident-signals.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pd_shift_ack_deadlines",
+    "field": "overdueWindows",
+    "mode": "API mode",
+    "decision": "How long did overdue handoffs overlap, and what could partial logs hide?",
+    "path": "packages/runtime/providers/tasks/pagerduty.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pd_incident_action_records",
+    "field": "followUp",
+    "mode": "API mode",
+    "decision": "Did a later execution of the same action version complete after an error or abort?",
+    "path": "packages/runtime/providers/tasks/pagerduty.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pagerduty_policy_history",
+    "field": "jointDrift",
+    "mode": "API mode",
+    "decision": "How long could a policy or team mismatch have persisted without interruption?",
+    "path": "packages/runtime/providers/pagerduty.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pd_incident_pair_review_queue",
+    "field": "conflictReview",
+    "mode": "API mode",
+    "decision": "Which pair reviews disagree, and which records prevent a definitive reconciliation?",
+    "path": "packages/runtime/providers/tasks/pagerduty.md"
+  },
+  {
+    "provider": "PagerDuty",
+    "name": "pd_team_field_backlog",
+    "field": "reviewCover",
+    "mode": "API mode",
+    "decision": "What is the smallest group of teams covering the missing fields, and does it cover unresolved fields too?",
+    "path": "packages/runtime/providers/tasks/pagerduty.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_repeated_notifications",
+    "field": "cadenceReplay",
+    "mode": "API mode",
+    "decision": "Which minimum set of notifications would have to wait to respect the cadence?",
+    "path": "packages/runtime/providers/sentry.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_backlog_assignment_review",
+    "field": "postRemoval",
+    "mode": "API mode",
+    "decision": "How many events definitely occurred after assignment removal, even with a capped page?",
+    "path": "packages/runtime/providers/tasks/sentry.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_incident_phase_review",
+    "field": "verifyMilestones",
+    "mode": "API mode",
+    "decision": "Which timestamps would settle the longest phase across all feasible incident timelines?",
+    "path": "packages/runtime/providers/tasks/sentry.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_release_manifest_coverage",
+    "field": "budgetReview",
+    "mode": "API mode",
+    "decision": "How many projects could meet their issue limits under the available resolution budget?",
+    "path": "packages/runtime/providers/tasks/sentry.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_issue_recurrence",
+    "field": "lastRecurrences",
+    "mode": "API mode",
+    "decision": "Which releases served the last proven recurrence, and was the issue resolved again?",
+    "path": "packages/runtime/providers/sentry.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_rule_rechecks",
+    "field": "identityReview",
+    "mode": "API mode",
+    "decision": "Do mismatched rechecks form independent discrepancies, connected chains or loops?",
+    "path": "packages/runtime/providers/tasks/sentry.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_latest_verified_event",
+    "field": "clockReview",
+    "mode": "API mode",
+    "decision": "Would changing the timestamp tolerance change which event needs verification?",
+    "path": "packages/runtime/providers/tasks/sentry.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_prevent_batch_scope",
+    "field": "scopeBounds",
+    "mode": "API mode",
+    "decision": "Can pending and critical label counts reach their maxima together when unattributed batches share aliases?",
+    "path": "packages/runtime/providers/tasks/sentry.md"
+  },
+  {
+    "provider": "Sentry",
+    "name": "sentry_synthetic_replay_check",
+    "field": "fixtureReview",
+    "mode": "API mode",
+    "decision": "How many distinct records must the synthetic fixture check when links can share keys?",
+    "path": "packages/runtime/providers/tasks/sentry.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_requirement_deadlines",
+    "field": "workload",
+    "mode": "API mode",
+    "decision": "Which requirements are shared across deadlines, and which lack a dated commitment?",
+    "path": "packages/runtime/providers/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_cancellation_cohorts",
+    "field": "sensitivity",
+    "mode": "API mode",
+    "decision": "Would the cancellation cohort still cross the threshold without recent-only cancellations?",
+    "path": "packages/runtime/providers/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_canceled_card_holds",
+    "field": "afterExposure",
+    "mode": "API mode",
+    "decision": "What amount could have remained on hold after cancellation, and which references need review?",
+    "path": "packages/runtime/providers/tasks/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_dispute_loss_share",
+    "field": "openScenarios",
+    "mode": "API mode",
+    "decision": "Which open disputes would be enough for losses to exceed half of classified value?",
+    "path": "packages/runtime/providers/tasks/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_refund_reconciliation",
+    "field": "exposure",
+    "mode": "API mode",
+    "decision": "Which pending confirmations could put refunds over approval? Is capture also at risk of being exceeded?",
+    "path": "packages/runtime/providers/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_payment_action_progress",
+    "field": "handoff",
+    "mode": "API mode",
+    "decision": "What evidence should be checked next when payment milestones repeat?",
+    "path": "packages/runtime/providers/tasks/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_reader_assignments",
+    "field": "storeBalance",
+    "mode": "API mode",
+    "decision": "Do matching fleet totals conceal a shortage in a particular store?",
+    "path": "packages/runtime/providers/tasks/stripe.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_issuing_blocked_references",
+    "field": "lookupImpact",
+    "mode": "API mode",
+    "decision": "Which missing references block the most dispute chains?",
+    "path": "docs/delivery-signals.md"
+  },
+  {
+    "provider": "Stripe",
+    "name": "stripe_destination_delivery_trend",
+    "field": "deadlineTrend",
+    "mode": "API mode",
+    "decision": "Did deadline misses rise even though completed deliveries appeared faster?",
+    "path": "docs/delivery-signals.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_pool_pressure",
+    "field": "capacitySensitivity",
+    "mode": "API mode",
+    "decision": "What uniform increase would break all observed consecutive pressure pairs at fixed demand?",
+    "path": "packages/runtime/providers/supabase.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_compare_edge_builds",
+    "field": "payloads",
+    "mode": "API mode",
+    "decision": "Did file contents change, or did identical copies move between aliases?",
+    "path": "packages/runtime/providers/tasks/supabase.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_project_cost_change",
+    "field": "growthReview",
+    "mode": "API mode",
+    "decision": "Which category increases would have to reverse to offset net growth? How much remains unassigned?",
+    "path": "packages/runtime/providers/supabase.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_function_error_change",
+    "field": "errorBridge",
+    "mode": "API mode",
+    "decision": "How much of the error change came from total volume, traffic mix and within-function rates?",
+    "path": "packages/runtime/providers/supabase.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_compare_function_jwt_policy",
+    "field": "exceptionCalendar",
+    "mode": "API mode",
+    "decision": "When will exceptions expire together, and how many deviations would accumulate?",
+    "path": "packages/runtime/providers/tasks/supabase.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_recovery_point",
+    "field": "toleranceWindow",
+    "mode": "API mode",
+    "decision": "What recovery margin is feasible within the tolerance, and how far away is the nearest alternative?",
+    "path": "packages/runtime/providers/supabase.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_migration_integrity",
+    "field": "prefixReview",
+    "mode": "API mode",
+    "decision": "Where does verified migration order first break, and did later migrations already run?",
+    "path": "packages/runtime/providers/supabase.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_reconcile_storage_partitions",
+    "field": "partitionReview",
+    "mode": "API mode",
+    "decision": "Which partition deficits are hidden by surpluses elsewhere, even if total bytes agree?",
+    "path": "docs/delivery-signals.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_compare_ipv4_membership",
+    "field": "inventoryReconciliation",
+    "mode": "API mode",
+    "decision": "How much of the difference between the supplied sets does the selected inventory account for?",
+    "path": "packages/runtime/providers/tasks/supabase.md"
+  },
+  {
+    "provider": "Supabase",
+    "name": "supabase_reconcile_login_times",
+    "field": "linkGaps",
+    "mode": "API mode",
+    "decision": "How many event records are still missing even under the most favorable resolution of ambiguous links?",
+    "path": "packages/runtime/providers/tasks/supabase.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_group_assignment_plan",
+    "field": "assignmentImpact",
+    "mode": "API mode",
+    "decision": "How many member–project pairs would still differ after aligning only members or only projects?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_artifact_growth_by_label",
+    "field": "sizeScenarios",
+    "mode": "API mode",
+    "decision": "Which smallest set of artifact labels accounts for the net increase in bytes?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_build_env_history",
+    "field": "baselineReplay",
+    "mode": "API mode",
+    "decision": "Which policy violations would return or clear with the previous build's key set?",
+    "path": "docs/delivery-signals.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_build_stage_regression",
+    "field": "sensitivity",
+    "mode": "API mode",
+    "decision": "Would a build stage still look slower if any single comparable sample were removed?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_canary_comparison",
+    "field": "canaryLoad",
+    "mode": "API mode",
+    "decision": "Does the canary still show excess errors after excluding the largest contributing window?",
+    "path": "docs/delivery-signals.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_required_check_attempts",
+    "field": "unresolvedIfActiveSucceeded",
+    "mode": "API mode",
+    "decision": "Which required checks would remain unresolved if every active attempt succeeded?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_deployment_retries",
+    "field": "episodes",
+    "mode": "API mode",
+    "decision": "Did the same revision fail again after a successful retry?",
+    "path": "docs/delivery-signals.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_release_flag_plan",
+    "field": "defaultScenarios",
+    "mode": "API mode",
+    "decision": "Would reverting only unexpected flag changes restore the planned defaults?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_log_receipts",
+    "field": "backlog",
+    "mode": "API mode",
+    "decision": "How much overdue time accumulated across emitted events, including those still awaiting receipts?",
+    "path": "docs/delivery-signals.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_service_certificate_review",
+    "field": "registeredCoverage",
+    "mode": "API mode",
+    "decision": "Which registered certificate intervals cover the entire shift, and where are the gaps?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_project_webhook_events",
+    "field": "routingCoverage",
+    "mode": "API mode",
+    "decision": "Which events depend on a single destination or lack confirmed coverage?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_edge_config_release_diff",
+    "field": "contentBalance",
+    "mode": "API mode",
+    "decision": "Could the same contents have been redistributed among keys, or did the content counts change?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_exception_approval_review",
+    "field": "approvalHistory",
+    "mode": "API mode",
+    "decision": "Could resolving simultaneous approvals settle the review? Do superseded entries change the comparison?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_control_policy_history",
+    "field": "policyTimeline",
+    "mode": "API mode",
+    "decision": "Did a requirement change and revert between captures? Which intervals remain uncertain?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_route_manifest_history",
+    "field": "reportFit",
+    "mode": "API mode",
+    "decision": "Does a complete report match the approved manifest, or does agreement require mixing records or fields?",
+    "path": "packages/runtime/providers/tasks/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_command_timing",
+    "field": "limitSensitivity",
+    "mode": "API mode",
+    "decision": "Does including queue time change the limit comparison? Which disputed starts matter?",
+    "path": "packages/runtime/providers/vercel.md"
+  },
+  {
+    "provider": "Vercel",
+    "name": "vercel_sso_membership_history",
+    "field": "historyCoverage",
+    "mode": "API mode",
+    "decision": "For how long is membership documented, and where does the uninterrupted record stop?",
+    "path": "packages/runtime/providers/vercel.md"
+  }
+]

@@ -120,3 +120,49 @@ test("setup reuses the paired release launcher, including npm symlinks, but neve
     }
   }
 });
+
+test("one-word shop shortcut saves the same local case and prints a runnable first question", async t => {
+  const dir = await directory(t);
+  const path = join(dir, "shop.json");
+  const result = await run(path, ["shop\n"]);
+  assert.ok(result.ok, result.stderr);
+  assert.match(result.stderr, /call investigate_latency_spike with {"detail":"evidence"}/);
+  assert.doesNotMatch(result.stderr, /_TOKEN|_KEY|Investigation data/);
+  assert.deepEqual(JSON.parse(result.stdout).mcpServers.hugr.args.slice(-2), ["--investigate", path]);
+  const guided = join(dir, "guided.json");
+  assert.ok((await run(guided, ["investigate\ndemo\nall\n"])).ok);
+  assert.equal(await readFile(path, "utf8"), await readFile(guided, "utf8"));
+});
+
+test("exact tool and source shortcuts disclose launch requirements before private scope and keep it bound", async t => {
+  const dir = await directory(t);
+  for (const [i, key] of ["stripe_refund_reconciliation", "stripe/ops_charge_refund_resolver"].entries()) {
+    const path = join(dir, i + ".json");
+    const result = await run(path, [key + "\npi_Example\ntest\nacct_Example\n\n"]);
+    assert.ok(result.ok, result.stderr);
+    assert.match(result.stderr, /Direct refund status[\s\S]*STRIPE_SECRET_KEY[\s\S]*Charge ID or PaymentIntent/);
+    assert.match(result.stderr, /call stripe_refund_reconciliation with {}/);
+    assert.doesNotMatch(result.stdout + result.stderr, /pi_Example|acct_Example/);
+    assert.deepEqual(JSON.parse(await readFile(path, "utf8")), {
+      version: 1, bindScope: true, sources: [{ id: "stripe/ops_charge_refund_resolver",
+        options: { mode: "refunds_only", live: false, paymentIntent: "pi_Example" },
+        connection: { connectedAccount: "acct_Example" } }],
+    });
+  }
+});
+
+test("search and catalog explain independent evidence before selection, without saving on interruption", async t => {
+  const path = join(await directory(t), "selection.json");
+  for (const [input, hint] of [
+    ["search\nvercel_canary_stable_references\n", /hybrid.*approved revisions[\s\S]*VERCEL_TOKEN/],
+    ["catalog\ncloudflare\n", /CLOUDFLARE_API_TOKEN[\s\S]*Hybrid.*approved DNS record plan/],
+    ["search\nvercel\nmore\n", /more to see all[\s\S]*6\. vercel_/],
+  ]) {
+    const result = await run(path, [input]);
+    assert.equal(result.ok, false);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, hint);
+    assert.match(result.stderr, /Tool number, name or ID.*Setup cancelled/);
+    await assert.rejects(lstat(path), { code: "ENOENT" });
+  }
+});

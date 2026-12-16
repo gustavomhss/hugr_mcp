@@ -1,31 +1,55 @@
-# Desktop bundle and checkout replay
+# HuGR MCP desktop extension
 
-[Open the replay](https://humangr.com/tools/mcp) or [get the desktop bundle](https://github.com/gustavomhss/hugr_mcp/releases/tag/mcpb-v1.1.0). Open the MCPB file in a compatible client with Node.js 22.12 or newer. Leave the optional case file empty to use six synthetic investigations. Try asking which route would bring p95 back into its earlier range.
+Open [the checkout replay](https://humangr.com/tools/mcp) or try the same incident in a compatible MCPB client with Node.js 22.12+. This extension runs six read-only investigations. The [regular launcher](../docs/clients.md) also supports the 108 individual diagnostics.
 
-The extension runs the unchanged 1.1.0 launcher with `--investigate`. Only select a trusted [investigation case](../docs/investigations.md). A custom case may contact the selected providers at startup using credentials already available to the host. Never point it at someone else’s configuration. For the individual diagnostics, use the [regular launcher](../docs/clients.md).
+## Try the release candidate
 
-The public guide lives on [HumanGR](https://humangr.com/tools/mcp). The original GitHub Pages address forwards visitors from the published 1.1.0 registry entry and desktop bundle.
-
-## Verify locally
-
-Run from the checkout root with frozen dependencies, Node.js 22.12+, Python 3 and unzip. These commands build a reproducible ZIP from the verified release and compare the desktop and CLI responses without credentials.
+Build the extension below or, once attached to the [2.0.0-rc.1 prerelease](https://github.com/gustavomhss/hugr_mcp/releases/tag/v2.0.0-rc.1), download both `hugr-mcp.mcpb` and `server.json`. Check the bundle before opening it. On Linux with jq, run this in the folder containing those two files.
 
 ```sh
+echo "$(jq -er '.packages[0].fileSha256' server.json)  hugr-mcp.mcpb" | sha256sum -c -
+```
+
+The extension is unsigned. The checksum checks file integrity. Obtain both files from a trusted build or release.
+
+1. Open `hugr-mcp.mcpb` in your client. Leave the investigation file empty for the local synthetic shop. No provider credentials are needed.
+2. Ask the agent to call `investigate_latency_spike` with `{}` and explain whether the traffic mix accounts for the slowdown.
+3. Request `{"detail":"evidence"}` in the same session. Check `findings.sensitivity.windows` for 85 seconds with the queue alone and 35 seconds with both signals. Those overlaps cannot establish the cause.
+
+The extension passes an optional absolute path to the packaged launcher with `--investigate`. Only select a trusted [case](../docs/investigations.md). It can read configured providers at startup using credentials available to the host. Review the case with `--investigation-plan` first.
+
+## Build and verify locally
+
+Use a prepared checkout with frozen dependencies, Node.js 22.12+, Python 3 and unzip. These steps require no published release. Run from the checkout root.
+
+```sh
+set -e
 tmp=$(mktemp -d)
-curl -fsSL https://github.com/gustavomhss/hugr_mcp/releases/download/v1.1.0/hugr-mcp-1.1.0.tgz -o "$tmp/server.tgz"
-python3 distribution/bundle.py "$tmp/server.tgz" "$tmp/hugr-mcp.mcpb"
+node scripts/build-experimental.mjs --out-dir "$tmp/package"
+archive="$tmp/package/hugr-mcp-2.0.0-rc.1.tgz"
+python3 distribution/bundle.py "$archive" "$tmp/hugr-mcp.mcpb" --write-registry
+python3 distribution/bundle.py "$archive" "$tmp/check.mcpb"
+cmp "$tmp/hugr-mcp.mcpb" "$tmp/check.mcpb"
 unzip -q "$tmp/hugr-mcp.mcpb" -d "$tmp/extension"
 node distribution/capture.mjs "$tmp/extension" > "$tmp/findings.json"
 diff -u site/findings.json "$tmp/findings.json"
 node distribution/scores.mjs > "$tmp/scores.json"
 diff -u site/scores.json "$tmp/scores.json"
-python3 -m http.server 8080 --bind 127.0.0.1 --directory site
+node distribution/catalog.mjs > "$tmp/diagnostics.json"
+diff -u site/diagnostics.json "$tmp/diagnostics.json"
+echo "$tmp/hugr-mcp.mcpb"
 ```
 
-Open [the local replay](http://127.0.0.1:8080/replay.html). The extension is unsigned. Verify its digest against server.json before installation. The Cloudflare collector includes collection time in its digest. The replay checks that digest within each session and omits it between sessions. The site reads the files locally in the browser. It runs no models and sends no telemetry. See the [paired decisions](../benchmarks/decisions/README.md) and [latency trial](../benchmarks/latency/README.md) for methods, failures and limits.
+The builder checks the archive, build receipt and checksums together. It wraps the same seven package files with the desktop manifest, launcher and reviewed synthetic case. The repository’s [server.json](../server.json) supplies release metadata. Only the generated copy beside the extension contains its SHA-256 digest.
 
-## Distribution
+The official MCP client compares the packaged CLI and desktop entry point for all six summaries and evidence reports. Each summary must identify its exact evidence response. The Cloudflare monitor digest includes collection time. The test verifies it across tools within one session and omits it from the browser replay across launches. These tests exercise stdio. Desktop client installation and live provider access need separate verification.
 
-The [launch workflow](../.github/workflows/launch.yml) verifies pull requests and builds a desktop artifact. Publish that exact file as `hugr-mcp.mcpb` under the separate `mcpb-v1.1.0` release with latest disabled. Leave the stable CLI release intact. Dispatch `site` from main for the Pages redirect and `registry` for the official MCP Registry. Publication checks the public asset digest and uses GitHub OIDC. Do not commit a registry token. The identifier and digest live in [server.json](../server.json).
+To inspect the [local replay](http://127.0.0.1:8080/replay.html), run `python3 -m http.server 8080 --bind 127.0.0.1 --directory site`. The replay uses saved evidence and historical [paired decisions](../benchmarks/decisions/README.md) and [latency trial](../benchmarks/latency/README.md) results. It runs no model and sends no telemetry.
 
-For first-run feedback use the [public form](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml). Count self-reported outcomes by question and distinguish setup failures from unclear answers. Submissions are voluntary. They cannot measure conversion or active users.
+## Publication
+
+Linux Foundation builds `desktop-rc-<checkout SHA>` from its accepted CLI archive. The [launch workflow](../.github/workflows/launch.yml) independently builds the extension twice, checks the site files and validates the generated descriptor. Verify the source and compare both assets before attaching the Foundation copies as `hugr-mcp.mcpb` and `server.json` to the matching GitHub prerelease.
+
+Registry publication requires a separate `registry` dispatch from main. It checks the public descriptor against the rebuild and the downloaded extension against that descriptor before using GitHub OIDC. The separate `site` dispatch updates GitHub Pages. Neither runs on a pull request.
+
+[Report a first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml) if you choose. Keep private case data and provider credentials out of public reports.

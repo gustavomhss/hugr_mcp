@@ -3,13 +3,12 @@
   "name": "io.github.gustavomhss/hugr-mcp",
   "title": "HuGR MCP",
   "description": "Investigate latency, deploys, incidents, payments, revenue and costs with read-only evidence.",
-  "version": "1.1.0",
+  "version": "2.0.0-rc.1",
   "repository": {"url": "https://github.com/gustavomhss/hugr_mcp", "source": "github"},
-  "websiteUrl": "https://gustavomhss.github.io/hugr_mcp/",
+  "websiteUrl": "https://humangr.com/tools/mcp",
   "packages": [{
     "registryType": "mcpb",
-    "identifier": "https://github.com/gustavomhss/hugr_mcp/releases/download/mcpb-v1.1.0/hugr-mcp.mcpb",
-    "fileSha256": "3015ae8dce70110d560568816f851ce95890456869f3675293641db3c7f6e78a",
+    "identifier": "https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp.mcpb",
     "transport": {"type": "stdio"}
   }]
 }

@@ -3,6 +3,8 @@ import demo from "../examples/investigation.json" with { type: "json" };
 import { createHash } from "node:crypto";
 import { isAbsolute } from "node:path";
 import { z } from "zod";
+import { OBSERVATION_PROTOCOL, prepareObservationEnvelope } from "@hugr-datadog/shared/protocol/observation";
+import { executiveSummary } from "./investigation-summary.mjs";
 import { defineObservationTool } from "../src/observation-tool.ts";
 import { bindDecisions } from "../src/candidates/operational-decisions.ts";
 import { answer as latencyAnswer } from "../../sentry/src/tools/tl_latency_spike_investigation/decision.ts";
@@ -216,19 +218,31 @@ const evidence = obj({
   unmatchedLabels: z.array(alias).max(24).optional(),
   metrics: z.record(z.string(), scalar), labels: z.array(z.string()).max(12), omittedLabels: z.int().nonnegative(),
 });
-const findings = name => obj({
-  sensitivity: sensitivitySchemas[name].optional(),
+const decisionFields = {
   ...scope, synthetic: z.literal(true).optional(), target: z.enum(["production", "preview"]), question: z.string(),
   outcome: z.enum(["observed", "not_observed", "inconclusive"]),
-  coverage: z.enum(["partial", "complete"]), explanation: z.string(), nextCheck: z.string(), review: reviewSchema.optional(),
+  coverage: z.enum(["partial", "complete"]),
+};
+const gapsSchema = z.array(obj({ source: z.string(), reason: alias })).max(6);
+const causality = z.literal("not_established");
+const evidenceFindings = name => obj({
+  sensitivity: sensitivitySchemas[name].optional(),
+  ...decisionFields, explanation: z.string(), nextCheck: z.string(), review: reviewSchema.optional(),
   timeline: z.array(measurement.extend({ source: z.string(), reason: alias })).max(24),
   omittedIntervals: z.int().nonnegative(), evidence: z.array(evidence).max(6),
-  gaps: z.array(obj({ source: z.string(), reason: alias })).max(6),
+  gaps: gapsSchema,
   overlaps: z.array(measurement.extend({ primary: z.string(), related: z.string(),
     count: z.int().positive().optional(), totalSeconds: time.positive().optional(),
     longest: period.extend({ seconds: time.positive() }).optional() })).max(15),
   hypotheses: z.array(obj({ check: z.string(), basis: z.array(z.string()).length(2) })).max(15),
-  causality: z.literal("not_established"),
+  causality,
+});
+const summaryFindings = obj({
+  detail: z.literal("summary"), ...decisionFields, explanation: z.string().min(1).max(700),
+  uncertainty: z.string().min(1).max(420), nextCheck: z.string().min(1).max(360),
+  gaps: gapsSchema, causality, sources: z.array(z.string().min(1)).max(6),
+  evidenceSha256: z.string().regex(/^[a-f0-9]{64}$/)
+    .describe("SHA-256 of the full JSON observation returned by the same tool with detail=evidence."),
 });
 const compare = (a,b) => a.start - b.start || a.end - b.end;
 const intersect = (a,b) => {
@@ -385,7 +399,7 @@ function describe(name, usable) {
   ].filter(Boolean).join(" ");
 }
 
-function summarize(name, c, records, detail, origin) {
+function report(name, c, records, origin) {
   const p = profiles[name], gaps = [], timeline = [], usable = new Map(), rows = [];
   const warnings = [];
   for (const role of inputs(p)) {
@@ -436,8 +450,8 @@ function summarize(name, c, records, detail, origin) {
     }
     if (contextWindow) timeline.push({ ...contextWindow, source, reason: "order_creation_window" });
     for (const r of inside) timeline.push({ ...r, source, reason: role === "payments" ? "failed_attempt" : item.reason });
-    const visible = labels.slice(0, detail === "evidence" ? 12 : 3);
-    rows.push({ ...rest, ...(detail === "evidence" && query ? { query } : {}),
+    const visible = labels.slice(0, 12);
+    rows.push({ ...rest, ...(query ? { query } : {}),
       source, provider: provider(role), labels: visible, omittedLabels: labels.length - visible.length });
   }
   const positive = role => usable.get(role)?.state === "observed";
@@ -491,7 +505,7 @@ function summarize(name, c, records, detail, origin) {
   if (name === "investigate_latency_spike" && present.length) {
     explanation += " Measurement windows do not establish spike onset.";
   }
-  const limit = detail === "evidence" ? 24 : 6;
+  const limit = 24;
   const decision = reviewDecision(name, usable, records, p.primary, provider);
   if (decision?.review?.kind === "bill_scenarios") {
     const { currency, netDeltaMinor, scenarios } = decision.review;
@@ -557,17 +571,23 @@ export async function investigate(raw, dependencies = {}) {
   }
   const registry = new Map();
   for (const { name, question } of plan) {
+    const fullSchema = evidenceFindings(name);
     const tool = defineObservationTool({
       id: "investigations/" + name, name,
       description: (c.synthetic ? demoWarning + " " : "") + question + " Host selection " + c.service + " (" + c.environment + "), UTC [" + c.start + ", " + c.end
-        + "). Evidence view expands the timeline. Overlap is not causation."
+        + "). Default summary gives the decision and next check. Use detail=evidence for measurements, timeline and supporting calculations. Overlap is not causation."
         + (name === "investigate_incident_blast_radius"
           ? " For historical duration or concurrency, use only the impact_duration review. If absent, abstain from those estimates."
           : ""),
-      input: obj({ detail: z.enum(["summary", "evidence"]).default("summary") }), findings: findings(name),
+      input: obj({ detail: z.enum(["summary", "evidence"]).default("summary") }), findings: z.union([summaryFindings, fullSchema]),
       async run({ detail }) {
-        const result = summarize(name, c, records, detail, origin);
-        return c.synthetic ? { ...result, synthetic: true, explanation: demoWarning + " " + result.explanation } : result;
+        const result = report(name, c, records, origin);
+        const findings = c.synthetic ? { ...result, synthetic: true, explanation: demoWarning + " " + result.explanation } : result;
+        if (detail === "evidence") return findings;
+        // Never issue a summary for evidence that fails validation or exceeds the wire limit.
+        const full = prepareObservationEnvelope(name, { protocol: OBSERVATION_PROTOCOL, tool: name, findings }, fullSchema);
+        if (!full.ok) throw new Error(full.reason);
+        return executiveSummary(full.envelope.findings, name, demoWarning, createHash("sha256").update(full.json).digest("hex"));
       },
     });
     registry.set(name, { ...tool, async invoke(args, signal) {

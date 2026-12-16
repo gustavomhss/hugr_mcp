@@ -1,5 +1,6 @@
 // Verify discovery and calls through the extracted launcher, without provider credentials.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import { join, isAbsolute } from "node:path";
@@ -127,6 +128,12 @@ try {
   // Compare all other fields across captures and all fields on the wire.
   const comparable = value => {
     const copy = structuredClone(value);
+    if (copy.findings.detail === "summary") {
+      assert.match(copy.findings.evidenceSha256, /^[a-f0-9]{64}$/);
+      // Checked byte-for-byte against the full reply in this same capture below.
+      if (copy.findings.sources.includes("cloudflare/incident_triage")) copy.findings.evidenceSha256 = "independent_capture";
+      return copy;
+    }
     for (const row of copy.findings.evidence) {
       assert.match(row.sourceSha256, /^[a-f0-9]{64}$/);
       if (row.source === "cloudflare/incident_triage") row.sourceSha256 = "independent_capture";
@@ -153,6 +160,7 @@ try {
         assert(tool.annotations.readOnlyHint);
         assert.match(tool.description, /^Synthetic demo/);
         assert.deepEqual(Object.keys(tool.inputSchema.properties), ["detail"]);
+        let summary;
         for (const args of [{}, { detail: "evidence" }]) {
           const reply = await client.callTool({ name, arguments: args });
           assert(!reply.isError);
@@ -166,13 +174,27 @@ try {
           if (mode === "json") jsonReplies.set(key, comparable(reply.structuredContent));
           else assert.deepEqual(comparable(reply.structuredContent), jsonReplies.get(key));
           const f = reply.structuredContent.findings;
+          assert.equal(f.outcome, "observed");
+          assert.equal(f.causality, "not_established");
+          if (!args.detail) {
+            assert.equal(f.detail, "summary");
+            assert(f.uncertainty.length && f.nextCheck.length && f.sources.length);
+            for (const field of ["evidence", "hypotheses", "timeline", "overlaps", "sensitivity", "review"])
+              assert(!Object.hasOwn(f, field));
+            summary = reply;
+            continue;
+          }
+          const brief = summary.structuredContent.findings;
+          assert.equal(brief.evidenceSha256, createHash("sha256").update(reply.content[0].text).digest("hex"));
+          assert(Buffer.byteLength(summary.content[0].text) < Buffer.byteLength(reply.content[0].text));
+          for (const field of ["coverage", "outcome", "gaps", "question", "start", "end", "service", "environment", "target"])
+            assert.deepEqual(brief[field], f[field]);
+          assert.deepEqual(new Set(brief.sources), new Set(f.evidence.map(row => row.source)));
           for (const row of f.evidence) {
             if (captureHashes.has(row.source)) assert.equal(row.sourceSha256, captureHashes.get(row.source));
             else captureHashes.set(row.source, row.sourceSha256);
           }
-          assert.equal(f.outcome, "observed");
-          assert.equal(f.causality, "not_established");
-          assert(f.evidence.every(e => Boolean(e.query) === (args.detail === "evidence")));
+          assert(f.evidence.every(e => Boolean(e.query)));
           assert(f.hypotheses.length && f.overlaps.length);
           assert(f.timeline.every((e, i) => e.start < e.end && (!i || f.timeline[i-1].start <= e.start)));
           assert(f.hypotheses.every(h => h.basis.every(b => f.evidence.some(e => e.source === b))));

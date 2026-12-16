@@ -23,6 +23,13 @@ const command = (program, args, input) => execFileSync(program, args, {
 const git = (...args) => command("git", args).toString().trimEnd();
 const source = path => readFileSync(containedPath(root, path));
 
+export function releasePolicy(value) {
+  assert.match(value, /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:-rc\.[1-9]\d*)?$/,
+    "Publication requires a stable version or a numbered release candidate");
+  const prerelease = value.includes("-rc.");
+  return { prerelease, make_latest: prerelease ? "false" : "true" };
+}
+
 export function options(args) {
   const [runFlag, id, shaFlag, sha, flag] = args;
   assert(runFlag === "--run" && /^[1-9]\d*$/.test(id) && positive(Number(id)) && shaFlag === "--sha"
@@ -126,7 +133,7 @@ function unpack(zip, artifact, sha) {
 }
 
 function verifyRelease(release, metadata, files, draft) {
-  assert(positive(release.id) && release.draft === draft && release.prerelease === false
+  assert(positive(release.id) && release.draft === draft && release.prerelease === metadata.prerelease
     && release.tag_name === tag && release.target_commitish === metadata.target_commitish
     && release.name === metadata.name && release.body === metadata.body, "Release metadata mismatch");
   assert.deepEqual(release.assets.map(a => a.name).sort(), [...files.keys()].sort());
@@ -137,39 +144,60 @@ function verifyRelease(release, metadata, files, draft) {
   }
 }
 
+async function latestStable(api) {
+  const latest = await api.json("/releases/latest");
+  assert(positive(latest.id) && latest.prerelease === false && latest.draft === false
+    && typeof latest.tag_name === "string" && latest.tag_name.length > 0, "Expected a published stable release");
+  return { id: latest.id, tag: latest.tag_name };
+}
+
 async function preflight(api, run, tree) {
   const main = (await api.json("/git/ref/heads/main")).object.sha;
   if (run.event === "push") assert.equal(main, run.head_sha, "main advanced");
-  else if (main !== run.pull_requests[0].base.sha) {
-    assert.equal((await api.json("/git/commits/" + main)).tree.sha, tree, "main diverged from tested tree");
+  else {
+    const [pr] = run.pull_requests;
+    assert(positive(pr.number), "Missing pull request number");
+    const current = await api.json("/pulls/" + pr.number);
+    assert(current.base.ref === "main" && current.head.repo?.id === repoId && current.head.sha === run.head_sha
+      && (current.state === "open" || current.merged === true), "Pull request changed or closed without merge");
+    if (main !== pr.base.sha)
+      assert.equal((await api.json("/git/commits/" + main)).tree.sha, tree, "main diverged from tested tree");
   }
   assert.equal(await api.json("/git/ref/tags/" + tag, { missing: true }), null, "Tag already exists");
 }
 
 export async function promote(api, run, tree, files, body, publish) {
+  const policy = releasePolicy(version);
   assert.deepEqual([...files.keys()].sort(), [...artifactFiles, ...examples].sort());
   await preflight(api, run, tree);
   const releases = await api.json("/releases?per_page=100");
   assert(releases.length < 100 && !releases.some(r => r.tag_name === tag), "Release exists or listing incomplete");
+  const previous = policy.prerelease ? await latestStable(api) : null;
   if (!publish) return "dry-run";
-  const metadata = { tag_name: tag, target_commitish: run.head_sha, name: "HuGR MCP " + version, body };
-  const draft = await api.json("/releases", { method: "POST", body: { ...metadata, draft: true, prerelease: false } });
+  const metadata = { tag_name: tag, target_commitish: run.head_sha, name: "HuGR MCP " + version,
+    prerelease: policy.prerelease, body };
+  const draft = await api.json("/releases", { method: "POST", body: { ...metadata, draft: true, make_latest: "false" } });
   verifyRelease(draft, metadata, new Map(), true);
   for (const [name, bytes] of files) await api.upload(draft.id, name, bytes);
   const path = "/releases/" + draft.id;
   await preflight(api, run, tree);
-  verifyRelease(await api.json(path), metadata, files, true);
-  const published = await api.json(path, { method: "PATCH", body: { draft: false, make_latest: "true" } });
+  if (previous) assert.deepEqual(await latestStable(api), previous, "Latest stable release changed before publication");
+  const uploaded = await api.json(path);
+  assert.equal(uploaded.id, draft.id, "Draft ID mismatch");
+  verifyRelease(uploaded, metadata, files, true);
+  const published = await api.json(path, { method: "PATCH", body: { draft: false, ...policy } });
+  assert.equal(published.id, draft.id, "Published ID mismatch");
   verifyRelease(published, metadata, files, false);
   assert.equal((await api.json("/git/ref/tags/" + tag)).object.sha, run.head_sha);
-  assert.equal((await api.json("/releases/latest")).id, draft.id);
+  assert.deepEqual(await latestStable(api), previous ?? { id: draft.id, tag }, "Latest stable release mismatch");
   return "published";
 }
 
 async function main(request) {
-  if (request.publish) assert.match(version, /^\d+\.\d+\.\d+$/, "Stable publication requires a stable version");
-  assert.equal(tag, "v2.0.0-dev.0");
-  assert.equal(archiveName, "hugr-mcp-2.0.0-dev.0.tgz");
+  const policy = releasePolicy(version);
+  assert.equal(tag, "v" + version);
+  assert.equal(archiveName, "hugr-mcp-" + version + ".tgz");
+  assert.equal(releaseUrl, url + "/releases/download/" + tag + "/" + archiveName);
   assert.equal(git("rev-parse", "HEAD"), request.sha);
   assert.equal(git("status", "--porcelain"), "", "Require a clean checkout");
   const tree = git("rev-parse", "HEAD^{tree}");
@@ -196,7 +224,8 @@ async function main(request) {
     + " tested checkout `" + checkout + "` with the same tree as [the release commit](" + url + "/commit/" + request.sha
     + ").\n\n### SHA-256\n\n```text\n" + sums + "\n```";
   const status = await promote(api, run, tree, files, body, request.publish);
-  console.log(JSON.stringify({ status, tag, source: request.sha, tree, checkout, run: run.id, artifact: artifact.id }));
+  console.log(JSON.stringify({ status, tag, ...policy, source: request.sha, tree, checkout, run: run.id,
+    attempt: run.run_attempt, artifact: artifact.id, digest: artifact.digest }));
   console.log(sums);
 }
 

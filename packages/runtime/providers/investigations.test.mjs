@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHash } from "node:crypto";
 import { loadFile } from "./files.mjs";
 import { investigate, investigationPlan } from "./investigations.mjs";
 import { identifiers as id, project } from "./investigation-signals.mjs";
@@ -12,7 +13,7 @@ const offline = { env: {}, fetchImpl: assert.fail, run: assert.fail };
 const source = (c, role) => c.sources.find(row => row.id === id[role]);
 const row = (f, role) => f.evidence.find(s => s.source === id[role]);
 const signal = new AbortController().signal;
-async function ask(map, name, args = {}) {
+async function ask(map, name, args = { detail: "evidence" }) {
   const result = await map.get("investigate_" + name).invoke(args, signal);
   assert(!result.isError, JSON.stringify(result.content));
   return result.structuredContent.findings;
@@ -400,9 +401,16 @@ test("latency pairs count disjoint overlap and highlight the longest measurement
   assert.doesNotMatch(result.nextCheck, /pool|mean/);
   obs.interruptions.push(...Array.from({ length: 10 }, (_, i) => ({ start: split + 150 + i * 3, end: split + 151 + i * 3 })));
   const many = await review();
-  assert(many.omittedIntervals > 0);
+  assert.equal(many.timeline.length, 13);
+  assert.equal(many.omittedIntervals, 0);
   assert.equal(many.overlaps[0].totalSeconds, 105);
   assert.equal(many.overlaps[0].count, 12);
+  obs.interruptions.push(...Array.from({ length: 15 }, (_, i) => ({ start: split + 180 + i * 3, end: split + 181 + i * 3 })));
+  const capped = await review();
+  assert.equal(capped.timeline.length, 24);
+  assert.equal(capped.omittedIntervals, 4);
+  assert.equal(capped.overlaps[0].totalSeconds, 120);
+  assert.equal(capped.overlaps[0].count, 27);
   obs.coverage = [];
   const gap = await review();
   assert.deepEqual(gap.overlaps, []);
@@ -464,8 +472,13 @@ test("release route windows preserve insufficient volume alongside the measured 
     const f = await ask(registry, "deployment_regression", { detail });
     assert.equal(f.outcome, "observed");
     assert.equal(f.coverage, "partial");
-    assert.match(f.explanation, /Insufficient request volume.*50 requests/);
+    assert.match(detail === "summary" ? f.uncertainty : f.explanation, /Insufficient request volume.*50 requests/);
     assert.deepEqual(f.gaps, [{ source: id.release, reason: "insufficient_volume" }]);
+    if (detail === "summary") {
+      assert.match(f.nextCheck, /Collect enough requests/);
+      assert(!("evidence" in f));
+      continue;
+    }
     assert.deepEqual(row(f, "release").routeWindows, [{
       route: next.route, start: next.start, end: next.end, deltaPercentagePoints: 100,
       release: { requests: 1, withError: 1 }, previous: { requests: 1, withError: 0 },
@@ -501,6 +514,9 @@ test("historical impact distinguishes unknown cutoff status from earlier gaps", 
   assert.deepEqual(impact.cutoffLabels, []);
   assert.deepEqual(impact.unknownCutoffLabels, ["A"]);
   assert.match(f.explanation, /cutoff is unknown for 1 of 1/);
+  const summary = await ask(await investigate(c, offline), "incident_blast_radius", {});
+  assert.match(summary.uncertainty, /cutoff is unknown for 1 service.*lower bounds/);
+  assert.doesNotMatch(summary.explanation, /0 at cutoff/);
   history.intervals.push({ serviceId: "A", start: start + 540, end: c.end, state: "operational" });
   const known = await ask(await investigate(c, offline), "incident_blast_radius");
   assert.equal(row(known, "impacts").metrics.uncertainIntervals, 1);
@@ -523,6 +539,11 @@ test("unknown serving versions limit the release comparison even on a complete c
     assert.equal(f.outcome, "not_observed");
     assert.equal(f.coverage, "partial");
     assert.deepEqual(f.gaps, [{ source: id.release, reason: "unknown_version" }]);
+    if (detail === "summary") {
+      assert.match(f.uncertainty, /19980 requests had unknown versions.*sign of excess/);
+      assert.match(f.nextCheck, /Resolve missing versions/);
+      continue;
+    }
     assert.match(f.explanation, /10 on the release, 10 on its predecessor.*19980 with unknown version \(9000 with errors\)/);
     assert.match(f.explanation, /assigned pairs only/);
     const r = row(f, "release");
@@ -668,6 +689,11 @@ test("bounded evidence prioritizes every opposing rate at maximum event and rout
     assert(!result.isError, JSON.stringify(result.content));
     assert(Buffer.byteLength(result.content[0].text) <= 20_000);
     const findings = result.structuredContent.findings;
+    if (detail === "summary") {
+      assert(Buffer.byteLength(result.content[0].text) <= 2000);
+      assert.match(findings.uncertainty, /opposite directions for 13 operations/);
+      continue;
+    }
     const { rates, omittedRates } = row(findings, "errors");
     assert.equal(rates.length, 13);
     assert(rates.every(r => r.diverges));
@@ -685,7 +711,8 @@ test("latency carries the joint recovery witness into both incident modes withou
   const registry = await investigate(c, offline);
   for (const detail of ["summary", "evidence"]) {
     const f = await ask(registry, "latency_spike", { detail });
-    assert.deepEqual(row(f, "latency").jointRecovery, {
+    if (detail === "summary") assert.match(f.nextCheck, /at least 2 routes/);
+    else assert.deepEqual(row(f, "latency").jointRecovery, {
       targetMs: 100, basis: "bucket_ceiling", minimumRoutes: 2, minimalSetCount: 1,
       exampleRoutes: ["fast", "slow"], commonRoutes: ["fast", "slow"], modeledP95Ms: 100,
     });
@@ -695,4 +722,70 @@ test("latency carries the joint recovery witness into both incident modes withou
   histograms[2].counts = [45, 5];
   const single = await ask(await investigate(c, offline), "latency_spike");
   assert.equal(row(single, "latency").jointRecovery, undefined);
+});
+
+test("six executive defaults preserve decisions and pin the exact on-demand evidence", async () => {
+  const expected = {
+    investigate_revenue_drop: [/-12000 minor units of USD/, /refunds/, /largest adverse entry/],
+    investigate_deployment_regression: [/1 of 1.*checkout/, /100 requests had unknown versions/, /Resolve missing versions/],
+    investigate_latency_spike: [/original route mix.*100.*900.*120 s.*35 s/, /exact change.*unknown/, /traces/],
+    investigate_incident_blast_radius: [/2 services.*api, cart/, /cannot establish duration or peak/, /history/],
+    investigate_cost_anomaly: [/600 minor units of USD for aws.*625/, /disjoint/, /one bill flat cannot erase/],
+    investigate_payment_failure: [/1 order.*0 recovered.*1 of 1/, /Timing alone/, /retry outcomes/],
+  };
+  const registry = await investigate(example, offline);
+  for (const [name, [decision, caveat, check]] of Object.entries(expected)) {
+    const tool = registry.get(name);
+    assert.equal(tool.descriptor.outputSchema.type, "object");
+    assert.match(tool.descriptor.description, /detail=evidence/);
+    const result = await tool.invoke({}, signal);
+    assert(!result.isError, result.content[0].text);
+    assert.deepEqual(result, await tool.invoke({ detail: "summary" }, signal));
+    assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
+    const s = result.structuredContent.findings;
+    assert.equal(s.detail, "summary");
+    assert.match(s.explanation, /^Synthetic demo/);
+    assert.match(s.explanation, decision);
+    assert.match(s.uncertainty, caveat);
+    assert.match(s.nextCheck, check);
+    for (const key of ["timeline", "evidence", "overlaps", "review", "sensitivity", "hypotheses", "omittedIntervals"]) {
+      assert(!(key in s));
+    }
+    const full = await tool.invoke({ detail: "evidence" }, signal);
+    assert(!full.isError, full.content[0].text);
+    assert(Buffer.byteLength(result.content[0].text) < Buffer.byteLength(full.content[0].text) / 2);
+    assert(Buffer.byteLength(full.content[0].text) <= 20_000);
+    assert.deepEqual(JSON.parse(full.content[0].text), full.structuredContent);
+    const f = full.structuredContent.findings;
+    for (const key of ["service","environment","target","start","end","synthetic","question","outcome","coverage","gaps","causality"]) {
+      assert.deepEqual(s[key], f[key]);
+    }
+    assert.deepEqual(s.sources, f.evidence.map(row => row.source));
+    assert.equal(s.evidenceSha256, createHash("sha256").update(full.content[0].text).digest("hex"));
+    assert(f.evidence.every(r => r.query && r.sourceSha256 && r.querySha256));
+    assert((await tool.invoke({ detail: "raw" }, signal)).isError);
+  }
+});
+
+test("executive defaults distinguish inconclusive observations from a measured absence", async () => {
+  const c = structuredClone(example);
+  source(c, "payments").data.eventsComplete = false;
+  c.finance.statements.find(s => s.provider === "aws").currency = "EUR";
+  c.finance.statements.find(s => s.provider === "stripe").complete = false;
+  const registry = await investigate(c, offline);
+  for (const [name, caveat] of [["cost_anomaly", /different currencies/], ["payment_failure", /final count/],
+    ["revenue_drop", /cannot establish a revenue loss/]]) {
+    const s = await ask(registry, name, {});
+    assert.equal(s.outcome, "inconclusive");
+    assert.equal(s.coverage, "partial");
+    assert.match(s.uncertainty, caveat);
+    assert.deepEqual(s.gaps, (await ask(registry, name)).gaps);
+  }
+  const stripe = c.finance.statements.find(s => s.provider === "stripe");
+  stripe.complete = true;
+  for (const row of stripe.lines) row.minor = 0;
+  const flat = await ask(await investigate(c, offline), "revenue_drop", {});
+  assert.equal(flat.outcome, "not_observed");
+  assert.match(flat.explanation, /changed by 0 minor units/);
+  assert.notEqual(flat.evidenceSha256, (await ask(registry, "revenue_drop", {})).evidenceSha256);
 });

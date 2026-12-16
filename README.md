@@ -1,42 +1,33 @@
 # HuGR MCP
 
-[Replay six investigations in your browser](https://humangr.com/tools/mcp) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
+[Download the offline RC catalog](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-replay.html) · [HumanGR](https://humangr.com/tools/mcp) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
 
 **Checkout is slower. Did traffic shift to slower routes, or did requests slow down on the same routes?** HuGR gives your AI agent read-only tools to compare the two periods, inspect the evidence and tell you what remains unknown.
 
 In the [synthetic shop incident](docs/showcase.md), at the original route mix, p95 moved from **at most 100 ms** to **over 100 ms and at most 900 ms**. The histogram cannot tell a 1 ms increase from a much larger one. A database connection queue overlaps the whole two-minute measurement. A monitor interruption overlaps 35 seconds. Check request traces before blaming either one.
 
-[Development build](#try-the-development-build) · [Verify the package](docs/experimental-package-readme.md#obtain-and-verify-the-package) · [Guided setup](docs/setup.md) · [Migration guide](docs/upgrade.md) · [MIT license](LICENSE)
+[Try the RC](#try-the-release-candidate) · [Verify the package](docs/experimental-package-readme.md#obtain-and-verify-the-package) · [Guided setup](docs/setup.md) · [Migration guide](docs/upgrade.md) · [MIT license](LICENSE)
 
 HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diagnostics or investigate six questions across providers. You control the records and accounts each server can read.
 
-## Try the development build
+## Try the release candidate
 
-This checkout targets **2.0.0-dev.0**. It serves the 108 diagnostics and six investigations directly. The published [1.4.0 release](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0) remains available separately. Read the [migration guide](docs/upgrade.md) before switching clients.
-
-Use Node.js 22.12+ and pnpm 10.32.1. From the repository root, run a simulated check without credentials or create a private MCP configuration.
-
-```sh
-pnpm install --frozen-lockfile
-node packages/runtime/test/provider-tasks.mjs stripe_card_decline_mix
-mkdir -p -m 700 "$HOME/.hugr-mcp"
-node packages/runtime/bin/local-decisions.mjs --init "$HOME/.hugr-mcp/shop-dev.json"
-```
-
-Choose **investigate → demo → all** and copy the printed configuration into your client. Ask which routes to examine first if restoring one route alone would fail to bring latency back to baseline. Inspect the [diagnostic guide](docs/diagnostics.md) for more examples.
-
-## Release installation template
-
-The following pinned commands and download links are for use only once the matching release exists. Until then use the checkout above or install the locally built archive as described in [distribution](docs/experimental-distribution.md).
+**2.0.0-rc.1** is a prerelease. Keep [1.4.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0) for Smart Queries and Studio. [Review the breaking changes](docs/upgrade.md) before switching clients. Use a separate server entry and a fresh configuration for the RC.
 
 The command is `hugr-mcp`. Use the [client guide](docs/clients.md) for Codex, Claude Desktop and VS Code. To run the guided setup with a pinned npm version, use the following command from a terminal with Node.js 22.12+.
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts hugr-mcp@2.0.0-dev.0 --init "$HOME/.hugr-mcp/first.json"
+npx --yes --ignore-scripts hugr-mcp@2.0.0-rc.1 --init "$HOME/.hugr-mcp/first.json"
 ```
 
-Choose `investigate`, then `demo`, then `all`. Copy the printed server settings into your client. The demo uses local synthetic data. For one question, try the refund example below.
+Enter **shop**. Copy the printed settings into your client, reconnect and ask the following question. The six investigations use synthetic records and need no provider credentials.
+
+> Call `investigate_latency_spike` with `{}`. Did checkout slow down even after accounting for traffic mix? Which traces should I inspect first?
+
+Look for the decision, uncertainty and next check in `findings`. To verify the measurements, call the same tool with `{"detail":"evidence"}`. The [evidence digest](docs/public-contract.md#discovery-and-results) links the two replies in this session.
+
+## Try one diagnostic
 
 Try a synthetic Stripe refund with **Node.js 22.12+**, `npx` and an MCP client that supports stdio. No credentials or checkout required. Add this server to your client's MCP configuration, then reconnect.
 
@@ -48,7 +39,7 @@ Try a synthetic Stripe refund with **Node.js 22.12+**, `npx` and an MCP client t
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-dev.0/hugr-mcp-2.0.0-dev.0.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp-2.0.0-rc.1.tgz",
         "hugr-mcp",
         "--demo"
       ]
@@ -69,7 +60,7 @@ Run the setup wizard in a terminal. Choose an unused filename in a private direc
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-dev.0/hugr-mcp-2.0.0-dev.0.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp-2.0.0-rc.1.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
 ```
 
 Choose `investigate`, then `demo`, then `all`. Add the printed server to your client and reconnect. This synthetic case uses local records and needs no provider credentials.
@@ -109,6 +100,9 @@ HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR accou
 
 ## Explore and contribute
 
+- [Compare the Stripe integration with a local Stripe MCP](benchmarks/rc2/README.md) using synthetic API responses. The comparison measures work on fixed cases. It does not establish live provider compatibility.
+- [Browse 108 diagnostics](docs/diagnostics.md) or [explore the six investigations](docs/showcase.md).
+
 - [When do investigation results help an agent?](benchmarks/decisions/README.md) In a paired study with Muse Ember, both paths scored 13/15 on small synthetic decisions. On five larger follow-ups, HuGR scored 5/5 and raw MCP scored 3/5 under the same response limit.
 
 - [Which route would bring p95 back?](benchmarks/latency/README.md) The latency study uses 300 real Linux job timings and seven synthetic controls. The model answered all eight tasks correctly through either MCP. Token usage depended on the workload.
@@ -123,7 +117,7 @@ HuGR MCP is free and self-hosted. You can use it without Orchestra, a HuGR accou
 
 [Earlier reviews and CI records](docs/history-offline.md) preserve the offline qualification history and [provenance](docs/provenance.md). See the [foundation gates](docs/foundation-gates.md), [offline distribution](docs/distribution.md), [inventory reconciliation](docs/inventory-status.md), [protocol migration](docs/protocol-migration.md) and [unscored evidence](docs/unscored-evidence.md). The [seven paired offline tasks](benchmarks/utility48/RESULTS.md) showed equal accuracy and higher recorded costs with HuGR available. Those measurements do not establish an advantage for 1.0.
 
-## Development — foundation only
+## Development
 
 Use Node.js 22.12+ and pnpm 10.32.1.
 

@@ -100,9 +100,9 @@ const taskFiles = new Set([
 ].map(path => `packages/runtime/providers/${path}`));
 const allowedRuntime = new Set([
   "bin/local-decisions-bundle.mjs", "bin/local-decisions-main.mjs", "bin/configure.mjs", "bin/release.mjs",
-  "bin/configure-search.mjs", "bin/configure-investigations.mjs", "examples/investigation.json",
+  "bin/configure-search.mjs", "bin/configure-guidance.mjs", "bin/configure-investigations.mjs", "examples/investigation.json",
   "providers/refresh.mjs", "providers/isolation.mjs",
-  "providers/investigations.mjs", "providers/investigation-signals.mjs", "providers/investigation-billing.mjs", "providers/investigation-review.mjs",
+  "providers/investigations.mjs", "providers/investigation-signals.mjs", "providers/investigation-billing.mjs", "providers/investigation-review.mjs", "providers/investigation-summary.mjs",
   "src/candidates/operational-decisions.ts", "src/observation-tool.ts", "src/server.ts",
   "src/registry.ts", "src/result-text.ts", "src/output-schema.ts", "src/unscored-evidence.ts",
   "src/summary-observations.ts",
