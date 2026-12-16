@@ -1,0 +1,124 @@
+[
+  {
+    "kind": "contract",
+    "id": "inventory/lot-destruction@1",
+    "title": "Confirmed cumulative lot destruction by depot",
+    "tags": [
+      "inventory",
+      "waste",
+      "spoilage",
+      "loss",
+      "discard"
+    ],
+    "claims": {
+      "basis": "Cumulative confirmed spoilage destroyed at the depot",
+      "scope": "All depot histories including withdrawals and later publications",
+      "clock": "Integer business days on a shared calendar. Greatest revision posted by cutoff wins.",
+      "identity": "Unique event and unique depot + lot + rev"
+    },
+    "fields": {
+      "event": "id",
+      "depot": "id",
+      "lot": "id",
+      "cases": [
+        0,
+        999
+      ],
+      "rev": [
+        1,
+        99
+      ],
+      "posted": [
+        0,
+        9999
+      ],
+      "state": [
+        "live",
+        "void"
+      ]
+    },
+    "keys": [
+      [
+        "event"
+      ],
+      [
+        "depot",
+        "lot",
+        "rev"
+      ]
+    ],
+    "valid": [
+      {
+        "event": "w1",
+        "depot": "N",
+        "lot": "F",
+        "cases": 5,
+        "rev": 2,
+        "posted": 61,
+        "state": "live"
+      },
+      {
+        "event": "w2",
+        "depot": "S",
+        "lot": "C",
+        "cases": 3,
+        "rev": 1,
+        "posted": 62,
+        "state": "live"
+      },
+      {
+        "event": "w3",
+        "depot": "N",
+        "lot": "A",
+        "cases": 1,
+        "rev": 4,
+        "posted": 63,
+        "state": "void"
+      }
+    ],
+    "invalid": [
+      {
+        "event": "w1",
+        "depot": "N",
+        "lot": "F",
+        "cases": -1,
+        "rev": 2,
+        "posted": 61,
+        "state": "live"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "inventory/destruction-tally@1",
+    "contract": "inventory/lot-destruction@1",
+    "offer": "x0b620c3a5/data@1",
+    "map": {
+      "event": "x496aa7842",
+      "depot": "x9835c1338",
+      "lot": "x2321615ba",
+      "cases": "x0a630c6a1",
+      "rev": "xda4f81c58",
+      "posted": "x9dff0000e",
+      "state": "x12b25d55a"
+    }
+  },
+  {
+    "kind": "integration",
+    "id": "orders/store-commitments@1",
+    "contract": "x43c877586/data@1",
+    "offer": "xeab9faac9/data@1",
+    "map": {
+      "event": "x67ce880e6",
+      "depot": "x43ae34ff2",
+      "store": "xa12aaaede",
+      "sku": "xfb2f0fa0a",
+      "cases": "x4539ce1bd",
+      "life": "x033cd285b",
+      "points": "xbea21d542",
+      "rev": "x0f9b45eb3",
+      "posted": "x9705a4808",
+      "state": "x7806cffea"
+    }
+  }
+]
