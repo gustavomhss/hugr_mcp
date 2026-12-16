@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Compare charge outcomes by PaymentIntent created in [windowStart, windowEnd) through cutoff. Commercial recovery requires independent order links for all selected intents. No settlement or loss inference.";
+export const description = "Compare charge outcomes by PaymentIntent created in [windowStart, windowEnd) through cutoff. Commercial recovery requires independent order links for all selected intents. Check retry timing and repeated successes without inferring settlement or loss.";
 const time = z.number().int().min(0).max(253402300799);
 const alias = z.string().min(1).max(24).regex(/^[A-Za-z][A-Za-z0-9_-]*$/);
 
@@ -40,6 +40,14 @@ export const answer = z.strictObject({
   recovered: count, failedOnly: count, succeededWithoutPriorFailure: count, inconclusive: count,
   orders: z.array(summary.extend({ commercialOrder: alias.optional() })).max(24),
   intentCount: count.optional(), commercial: cohort.nullable().optional(),
+  retryReview: z.strictObject({
+    unit: z.enum(["intent", "commercialOrder"]),
+    repeatedSuccesses: z.array(alias).max(24),
+    recovered: z.array(z.strictObject({
+      order: alias, firstFailureAt: time, firstSuccessAt: time, elapsedSeconds: time,
+      failedOnlyIntents: z.array(alias).max(24),
+    })).max(24),
+  }).optional(),
 });
 
 type Event = z.infer<typeof event>;
@@ -155,12 +163,28 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     ? summarize(new Set([...links.values()].map(id => id!)),
       linked.map(e => ({ ...e, order: links.get(e.order!)! })), coverage)
     : null;
+  // Review only unambiguous recoveries. A failed intent can look actionable in
+  // isolation even though another intent recovered the same commercial order.
+  const units = (commercial ?? intents).orders;
+  const retryReview: Result["retryReview"] = coverage !== "complete" ? undefined : {
+    unit: commercial ? "commercialOrder" : "intent",
+    repeatedSuccesses: units.filter(row => row.succeeded > 1).map(row => row.order),
+    recovered: units.filter(row => row.outcome === "recovered").map(({ order }) => {
+      const matches = (intent: string) => (commercial ? links.get(intent) : intent) === order;
+      const events = linked.filter(e => matches(e.order!));
+      const firstFailureAt = Math.min(...events.filter(e => e.state === "failed").map(e => e.at));
+      const firstSuccessAt = Math.min(...events.filter(e => e.state === "succeeded").map(e => e.at));
+      const failedOnlyIntents = intents.orders
+        .filter(i => i.outcome === "failedOnly" && matches(i.order)).map(i => i.order);
+      return { order, firstFailureAt, firstSuccessAt, elapsedSeconds: firstSuccessAt - firstFailureAt, failedOnlyIntents };
+    }),
+  };
   const pendingAttempts = linked.filter(e => e.state === "pending").length;
   return {
     coverage, duplicateEvents, unlinkedAttempts, conflictingAttempts: conflicts.size,
     failedAttempts: linked.filter(e => e.state === "failed").length,
     resolvedAttempts: linked.length - pendingAttempts, pendingAttempts,
-    ...intents,
+    ...intents, ...(retryReview && { retryReview }),
     orders: intents.orders.map(row => {
       const commercialOrder = links.get(row.order);
       return commercialOrder ? { ...row, commercialOrder } : row;

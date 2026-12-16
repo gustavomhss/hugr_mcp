@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Which anonymous team members exceeded the assignment median multiplier after substitutions and overlapping shifts? Uses whole minutes and measures scheduled time only.";
+export const description = "Which anonymous team members exceeded the assignment median multiplier after substitutions and overlapping shifts? Shows gaps and sole coverage by distinct assignee. Scheduled minutes only.";
 const id = z.string().min(1).max(24).regex(/^[A-Za-z0-9_-]+$/);
 const minute = z.number().int().min(0).max(100000000);
 const window = { start: minute.describe("Inclusive Unix minute"), end: minute.describe("Exclusive Unix minute") };
@@ -25,6 +25,11 @@ const memberResult = z.strictObject({
 });
 export const answer = z.strictObject({
   status: z.enum(["scope_mismatch", "window_uncovered", "conflict", "missing_shift", "insufficient_coverage", "zero_median", "compared"]),
+  staffing: z.strictObject({
+    uncoveredMinutes: duration, longestGap: z.strictObject(window).nullable(),
+    soloMinutes: duration, sharedMinutes: duration,
+    soleAssignees: z.array(z.strictObject({ member: id, minutes: duration.positive() })).max(32),
+  }).optional().describe("Coverage by distinct assignees across selected schedules only, when every shift and substitution is known. A shared minute does not guarantee backup for a specific service."),
   medianMinutes: z.number().min(0).max(527040).nullable(), members: z.array(memberResult).max(32),
 });
 type Assignment = z.infer<typeof assignment>;
@@ -38,6 +43,35 @@ function merge(rows: Span[]) {
     last = Math.max(last, r.end);
   }
   return { uniqueMinutes: unique, overlapMinutes: raw - unique };
+}
+
+// Count people, not schedules. Replacements and clipping have already split
+// the shifts. Multiple simultaneous assignments to one member give no backup.
+function staffing(q: Span, pieces: Map<string, Span[]>) {
+  const cuts = new Set([q.start, q.end]);
+  for (const spans of pieces.values()) for (const { start, end } of spans) {
+    cuts.add(start);
+    cuts.add(end);
+  }
+  const points = [...cuts].sort((a, b) => a - b);
+  const solo = new Map<string, number>();
+  let uncoveredMinutes = 0, soloMinutes = 0, sharedMinutes = 0;
+  let longestGap: Span | null = null;
+  for (let i = 1; i < points.length; i++) {
+    const start = points[i - 1]!, end = points[i]!, minutes = end - start;
+    const active = [...pieces].filter(([, spans]) => spans.some(r => r.start <= start && r.end >= end));
+    if (!active.length) {
+      uncoveredMinutes += minutes;
+      if (!longestGap || minutes > longestGap.end - longestGap.start) longestGap = { start, end };
+    } else if (active.length === 1) {
+      const member = active[0]![0];
+      solo.set(member, (solo.get(member) ?? 0) + minutes);
+      soloMinutes += minutes;
+    } else sharedMinutes += minutes;
+  }
+  const soleAssignees = [...solo].map(([member, minutes]) => ({ member, minutes }))
+    .sort((a, b) => b.minutes - a.minutes || (a.member < b.member ? -1 : 1));
+  return { uncoveredMinutes, longestGap, soloMinutes, sharedMinutes, soleAssignees };
 }
 
 export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.infer<typeof answer> {
@@ -83,10 +117,12 @@ export function analyze(q: z.infer<typeof input>, d: z.infer<typeof source>): z.
   if (d.rosterComplete && n === members.length && total > 0) {
     for (const m of members) m.sharePercent = Math.round(10000 * m.uniqueMinutes! / total) / 100;
   }
+  const detail = d.rosterComplete && d.substitutionsComplete && n === members.length
+    ? { staffing: staffing(q, pieces) } : {};
   if (!d.rosterComplete || n < 5 || 5*n < 4*members.length)
-    return { status: "insufficient_coverage", medianMinutes: null, members };
+    return { status: "insufficient_coverage", medianMinutes: null, members, ...detail };
   const medianMinutes = (values[Math.floor((n-1)/2)]! + values[Math.floor(n/2)]!) / 2;
-  if (!medianMinutes) return { status: "zero_median", medianMinutes, members };
+  if (!medianMinutes) return { status: "zero_median", medianMinutes, members, ...detail };
   for (const m of members) if (m.uniqueMinutes !== null) m.above = m.uniqueMinutes > q.multiplier * medianMinutes;
-  return { status: "compared", medianMinutes, members };
+  return { status: "compared", medianMinutes, members, ...detail };
 }

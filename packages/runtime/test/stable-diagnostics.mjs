@@ -82,9 +82,11 @@ try {
   assert.equal(over.sourceSha256, limit.sourceSha256);
   const balance = { reason: "reconciled", current: 142, totalReserved: 1042 };
   assert.deepEqual(over.answer, {
+    alternatives: { maxReplacement: 220, gapAtZero: 0, quotaIncreaseForProposal: 1, minimumPeersToCover: 1 },
     ...balance, decision: "below_floor", change: 79, projectedUnreserved: 129, margin: -1,
   });
   assert.deepEqual(limit.answer, {
+    alternatives: { maxReplacement: 220, gapAtZero: 0, quotaIncreaseForProposal: 0, minimumPeersToCover: 0 },
     ...balance, decision: "within_floor", change: 78, projectedUnreserved: 130, margin: 0,
   });
 

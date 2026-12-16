@@ -249,3 +249,89 @@ test("HTTP delivery separates late initial attempts from recovery after failure"
   const incomplete = (await audit(false)).recent;
   assert.deepEqual([incomplete.initialDelays, incomplete.retryDelays, incomplete.unattributedDelays], [null,null,2]);
 });
+
+test("a safer brand mix masks an increase in declines on comparable attempts", async () => {
+  // Same ten recent common attempts. Old rates and mix predict five declines.
+  // Old rates at the current mix predict two. One brand now contributes one
+  // additional decline even though the observed common rate fell to 30%.
+  const charges = [];
+  function add(brand, recent, n, declines) {
+    for (let i = 0; i < n; i++) charges.push({ id: "ch_" + charges.length, object: "charge", currency: "usd",
+      created: now - (recent ? 10 : 120), payment_method_details: { type: "card", card: { brand } },
+      outcome: { network_status: i < declines ? "declined_by_network" : "approved_by_network" } });
+  }
+  add("visa", false, 5, 5);
+  add("mastercard", false, 5, 0);
+  add("visa", true, 2, 2);
+  add("mastercard", true, 8, 1);
+  add("amex", false, 1, 1);
+  add("jcb", true, 3, 3);
+  const audit = () => run("authorization_pattern_analysis", { ...money, baselineStart: now - 200, duration: 100 },
+    path => list(path, charges));
+  const result = await audit();
+  assert.equal(result.recentAtBaselineWeights, null);
+  assert.deepEqual(result.commonAttribution, {
+    recentAttempts: 10, observedDeclines: 3, expectedAtOldMix: 5, expectedAtRecentMix: 2,
+    mixEffect: -3, withinBrandEffect: 1,
+    rows: [{ brand: "mastercard", expectedDeclines: 0, excessDeclines: 1 },
+      { brand: "visa", expectedDeclines: 2, excessDeclines: 0 }],
+  });
+  charges.reverse();
+  assert.deepEqual(await audit(), result);
+  charges.length = 3;
+  assert.equal((await audit()).commonAttribution, null);
+});
+
+test("distinct-charge review windows ignore warnings too late for the first selected dispute", async () => {
+  const disputes = [["a", 10], ["a", 100], ["b", 30], ["c", 50], ["d", 20]];
+  const warningAges = { a: 100, b: 50, c: 70, d: 45 };
+  const reads = [];
+  const result = await run("fraud_coverage_gap_analysis", { ...money, since: now - 100, minimumReviewSeconds: 20 },
+    (path, q) => {
+      if (path === "/v1/disputes") return list(path, disputes.map(([c, age], i) =>
+        ({ object: "dispute", id: "du_" + i, charge: "ch_" + c, currency: "usd", created: now - age })));
+      reads.push(q.charge);
+      return list(path, [{ object: "radar.early_fraud_warning", id: "issfr_" + q.charge,
+        charge: q.charge, created: now - warningAges[q.charge.slice(3)] }]);
+    });
+  assert.equal(reads.length, 4);
+  assert.equal(result.withSufficientLead, 4);
+  assert.deepEqual(result.firstDisputeWindows, { charges: 4, withoutPrior: 1,
+    frontier: [{ seconds: 25, chargesAtLeast: 1 }, { seconds: 20, chargesAtLeast: 3 }] });
+});
+
+test("the opening residual persists through locally balanced rows and sign reversals", async () => {
+  const opening = { at: 100, balanceMinor: 120 };
+  const checkpoints = [112,112,130,110,120,118].map((balanceMinor,i) => ({ at: 110 + i, balanceMinor }));
+  const result = await run("balance_fund_flow_reconciliation", { ...money, opening,
+    checkpoints: checkpoints.reverse(), entries: [] });
+  assert.deepEqual(result.excursions, [
+    { firstAt: 110, peakAt: 112, peakMinor: 10, reconciledAt: 114 },
+    { firstAt: 115, peakAt: 115, peakMinor: -2, reconciledAt: null },
+  ]);
+  assert.equal(result.overallDifferenceMinor, -2);
+});
+
+test("opposing migration errors, possible earlier lines, missing items and ambiguous prices stay separate", async () => {
+  const options = { ...money, price: "new", unitMinor: 100, changeAt: 100,
+    items: ["A", "B", "C", "D", "E"].map(item => ({ item, quantity: 1 })),
+    lines: [["A", 90], ["B", 110], ["C", 90], ["C", 125], ["C", 70, "unknown", 100],
+      ["C", 20, "unknown", 102], ["D", 500, "unknown"]].map(([item, subtotalMinor, type = "regular", at = 101], i) =>
+      ({ item, line: "L" + i, at, subtotalMinor, type, price: "new" })) };
+  const audit = () => run("price_migration_verifier", options);
+  const expected = { bounded: 3, unbounded: 2, overMinor: { min: "10", max: "35" }, underMinor: { min: "10", max: "40" } };
+  assert.deepEqual((await audit()).subtotalExposure, expected);
+  options.lines.reverse();
+  assert.deepEqual((await audit()).subtotalExposure, expected);
+  options.lines.length = 0;
+  assert.deepEqual((await audit()).subtotalExposure, { bounded: 0, unbounded: 5, overMinor: null, underMinor: null });
+});
+
+test("migration sums preserve individual minor units beyond Number.MAX_SAFE_INTEGER", async () => {
+  const items = Array.from({ length: 32 }, (_, i) => ({ item: "I" + i, quantity: 1000 }));
+  const lines = items.map(({ item }, i) => ({ line: "L" + i, type: "regular", item,
+    at: now, price: null, subtotalMinor: i ? 0 : -1 }));
+  const result = await run("price_migration_verifier", { ...money, price: "target",
+    changeAt: now, unitMinor: 1e12, items, lines });
+  assert.deepEqual(result.subtotalExposure.underMinor, { min: "32000000000000001", max: "32000000000000001" });
+});

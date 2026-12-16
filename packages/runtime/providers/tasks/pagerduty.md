@@ -12,6 +12,10 @@ Use opaque, non-personal identifiers for the same account. Answers can include r
 
 For each pair of selected technical services the graph includes links seen at either endpoint. When the reads disagree, `oneSidedEdges` identifies each link and which endpoint reported it (`observedAt` is `dependent` or `supporting`). For example, if only D reports A → D, the path from A to D remains visible with A in `partialLists`. Reads can span changes. Whether all links in a path existed at the same instant remains unknown.
 
+Read `sensitivity` to distinguish the displayed shortest path from a necessary dependency. Every index points to a zero-based row in `paths`. For each service in `requiredIntermediates`, removing that service from the observed graph breaks **all** paths for each listed pair, including longer paths through other nodes. For example, A → B → D and A → C → D give A a choice. Neither B nor C is required for A to reach D.
+
+The separate `uncorroborated` list identifies pairs that lose every path when the tool omits all edges reported by only one endpoint. A one-sided shortcut may coexist with a longer corroborated path. Both checks reuse the original reads and stay within the selected graph. Missing services, stale edges and dependencies beyond the selected scope can change the answer. These graph scenarios cannot establish an outage.
+
 ## Incident reports combining provider and independent records
 
 - `pd_incident_deployment_candidates` reads the incident and its service's current dependencies. Supply the incident environment, lookback (1–10,080 minutes) and `deployments` (up to 48 rows). The window includes its start and excludes incident creation. A production dependency deployment ten minutes earlier qualifies ahead of a test deployment one minute earlier. Exclusions retain the reason. Creation is a time reference, not proof of outage onset or cause. Historical or indirect dependencies can differ.

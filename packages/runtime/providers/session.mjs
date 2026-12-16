@@ -277,9 +277,6 @@ export async function collectBatch(raw, dependencies = {}) {
           const data = tasks.has(id) ? await collectTask(item, io) : await entry.collect(options, io);
           const scope = entry.scope?.(options, now, data) ?? {};
           const tool = bindObservation(id, data);
-          // Private host-only projection for candidate compositions; never exposed in JSON or MCP.
-          // Only validated normalized records, not provider replies or credentials, are retained.
-          if (dependencies.onValidatedObservation) dependencies.onValidatedObservation(id, structuredClone(data));
           registry.set(tool.descriptor.name, restrict(tool, scope, now, {
             sourceKind: data.kind, bindScope: config.bindScope, validUntil: item.validUntil,
           }));

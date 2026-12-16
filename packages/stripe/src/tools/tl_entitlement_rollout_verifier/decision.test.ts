@@ -15,6 +15,8 @@ const data = source.parse({
 it("deduplicates recipients while preserving separate subscriptions and inconclusive lookups", () => {
   expect(analyze(query, data)).toEqual({
     status: "partial", issues: ["unresolved_recipient"], eligible: 3, confirmedAbsent: ["B"], unknown: ["C"],
+    absenceBounds: { minRecipients: 1, maxRecipients: 2, minSubscriptions: 1, maxSubscriptions: 2,
+      minPercentOfEligible: 100 / 3, maxPercentOfEligible: 200 / 3, recheckBySubscriptionCount: ["C"] },
     comparable: 2, absentPercentOfComparable: 50, recipients: [
       { recipient: "A", subscriptionIds: ["s0", "s1"], result: "present", reason: "observed" },
       { recipient: "B", subscriptionIds: ["s2"], result: "confirmed_absent", reason: "observed" },

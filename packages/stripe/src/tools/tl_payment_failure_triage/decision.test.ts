@@ -19,6 +19,9 @@ describe("payment recovery by order", () => {
       coverage: "complete", duplicateEvents: 1, unlinkedAttempts: 0, conflictingAttempts: 0,
       failedAttempts: 3, resolvedAttempts: 4, pendingAttempts: 1,
       recovered: 1, failedOnly: 0, succeededWithoutPriorFailure: 0, inconclusive: 1,
+      retryReview: { unit: "intent", repeatedSuccesses: [], recovered: [
+        { order: "A", firstFailureAt: 110, firstSuccessAt: 250, elapsedSeconds: 140, failedOnlyIntents: [] },
+      ] },
       orders: [
         { order: "A", outcome: "recovered", failed: 2, succeeded: 1, pending: 0 },
         { order: "B", outcome: "pending", failed: 1, succeeded: 0, pending: 1 },

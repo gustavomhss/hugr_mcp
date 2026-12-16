@@ -6,8 +6,8 @@
       "name": "cloudwatch_alarm_explanation",
       "host": "d64ae084e27118726e6b27ba24ef9a62d89a4ae268085bad2f4d05c0d8022fb5",
       "input": "1d5a362a88211f689e8cbdaa7ad5ea0b4c9377349352b4db62517e9329fb357d",
-      "output": "b2afb68da972bb513763668ae5603a96347567436013b714ab12e9c6eefe21ea",
-      "example": "f791697f10f30c172df559f81d6ffe53d4088e4634ceda72cd0b67728ad31903"
+      "output": "25b22e59a11d3bdb7dfe344f9ab0e2960f408be2f24d75353a1f8a0c3067b54a",
+      "example": "d240272eedb5577d425ce1e5423fbbb4c711f90a7cd2009dc7bcbffd6ff842e8"
     },
     {
       "id": "aws-cloudwatch/log_error_investigation",
@@ -30,8 +30,8 @@
       "name": "lambda_reservation_headroom",
       "host": "2c461fbb6723341c4b0b6364bf8e23da2512aee5c73ff200779f7767558c4a58",
       "input": "2b87d4a615f420e8ef0e85977cb1e3e13cf8d31a69c5e1f9f2b0e169258913b6",
-      "output": "3e80d867eaa37b78ad7ad7ccae07f529b71377bc86b847a632b88a0fdab3fb22",
-      "example": "c537035793c5b295b5f071a622f0a6ee0c32da3cd1ec6d6c544b8b399d2381b7"
+      "output": "6005f66775a3f871123580fb49910f243e390941e84aba8ddc8feb85d6ba4028",
+      "example": "7b07ccc10e1076d58c63b2b9405a124e371252200af7c58e70e25ed5e61e5c26"
     },
     {
       "id": "aws-rds/db_cost_optimizer",
@@ -134,8 +134,8 @@
       "name": "stripe_entitlement_gaps",
       "host": "aa9eb1768e114781d54c6dacdbd31694a589ca36848febb779114d161d8a6643",
       "input": "6bb455a55bc43d1a6ed303e5fe16aecad589897ba2cf47bd8149b059cacd403f",
-      "output": "bba69e3cb99a995b45587be5fc77b23c16e3ab1cc0fa6096cc0885dea540d95a",
-      "example": "1d7015af35de316b2e560cd847a5bc92a32ab58f94d4df68251dc3cade5538d5"
+      "output": "256f99144b14a413188cba7eed4a49405a82d711b09f8265fd5f548a22c21fce",
+      "example": "45c13ecc789aa7f339f8a4f3537c50a19561d666b50f8928b75ae93fb8db9ac5"
     },
     {
       "id": "stripe/ops_charge_refund_resolver",
@@ -150,8 +150,8 @@
       "name": "stripe_order_recovery",
       "host": "d037df7074ad23db3ee3d42fcbee47c4049dc62f37126f14ed11c80c80cf29bd",
       "input": "b321a59ea7e22b72c77abd1d4ef1b2d530536d9ce6ef6ae3176e63e8f1e25a1a",
-      "output": "e2bcd15348dea3ae3d174c1744695c0fa154b9beb1a504c9ce7cf6c1c996fa63",
-      "example": "44b51f325e86e62ca4a5c9f28ec2f9af93c9b52b3eb8a58ac3b25ea2b8ddfdc1"
+      "output": "d614424b42dbf402ffce774e281e4091a20100ef332339b00cf1694093f7325f",
+      "example": "fb12980b56c2b0a5a02709da4d062c10438498ac21877ee839a85fb067634b56"
     },
     {
       "id": "vercel/broken_env_recovery_check",
@@ -230,8 +230,8 @@
       "name": "pagerduty_oncall_load",
       "host": "bf77571df55f0b076f20f89821df0114f1167bad694650cffe041e7b8271318d",
       "input": "06b9ef5a2157b4131ea6bce91edc344a6f19f2598f450fcb4eb903369ff9b83f",
-      "output": "af8f4593a393e7c0bbb651cc9a9b4b2eb7df1107d4551ac28911a9fba68d5c88",
-      "example": "6b7229762af0ee8ed866b785ebd383091a8358bb856d53e56a16ecabb8c37b73"
+      "output": "2cc169496f63071c0c8437cc24fea6d0af446c8f488a47f4f0835e0beb362db6",
+      "example": "b3b1b47bcebf29bc028f408746de064e24da3e85394cf03bf2f272e73555422b"
     },
     {
       "id": "sentry/alert_noise_audit",
@@ -244,9 +244,9 @@
     {
       "id": "sentry/deploy_regression_report",
       "name": "sentry_release_comparison",
-      "host": "7ef1410dd97619ee333b3a013945457fe078d3e3d4822c02627d275b8e929904",
+      "host": "5e9fd5a098c95e4bd5fb7cc0b6bd44d3345d7af93f39a8be2d8dd7b27d27433d",
       "input": "a29442d3469c28a7e662b84f47f52aad97e701f3b7a8ca107f069ec986fd21dd",
-      "output": "7bed1e3e46cbc0b47beafbe5bedf1af0812df07600831b84f30e04512ba85b1c",
+      "output": "e3d7b5309f417581032af08f3423ef410822f4e85df6f0edc7bde867935cb257",
       "example": "b581016c4522217928e84e2a595e72304a5695e91acf9f79eb6f2541f3b872a1"
     },
     {
@@ -254,7 +254,7 @@
       "name": "sentry_latency_mix",
       "host": "7907840fe9462511be5af3610fabf22b2ee4bd4bb4b8131b371b799d00831b61",
       "input": "6649f0de484a621e9d22d6a066b27ae0ef9613fd8f3eacbccc3bfce64923c296",
-      "output": "94ca45520f81bb721a179a63087d0bd09fb7dba3f42883cdf8193482c229fedb",
+      "output": "52a1bdd4156a606547574705643d52cd4812e8d96512d343294ecd82af888382",
       "example": "384f1a6135fb7601fd38f1ed0a36d40973354db7d9add004f1a4bfd18115e3a7"
     },
     {
@@ -318,8 +318,8 @@
       "name": "aws_cloudwatch_rollout_share",
       "host": "40fae93c7e0c1f4fb0e0bfaf1c739163245bb49d2d6107c86edc382be16e5b62",
       "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
-      "output": "6fdd113d96e6dc9369467c946002e7f5009103f81f3b4b20fa653366efe8462f",
-      "example": "c61fc14d472c4af4ce7226ff7b68f098681728e8f1eff87fa32e54519fb9d979"
+      "output": "a2d285584bc59b30b827a33d06ea5c01564e076986a125610e9dfbf6601de69f",
+      "example": "e44e2852bb61ffaaa025a82785527c5d256a532f2bd4d7e205bebff4eb5d0c8e"
     },
     {
       "id": "aws-cloudwatch/get_metric_statistics",
@@ -564,10 +564,10 @@
     {
       "id": "pagerduty/service_topology_snapshot",
       "name": "pd_dependency_paths",
-      "host": "5f19a579dd4066047977d3e67efd01787130b308d68cd80d2035899ed562074a",
+      "host": "962b6dad5edc593cf404799c2b4116ecac3849a32a694fa63bcdff32d649add6",
       "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
-      "output": "45fe1486d23aa2224ca36cc205d72a52e80c0e3088324bd0d9e84ca7eb3323e2",
-      "example": "cc015352af030b801d301132f02e1ae18a334d101ad94588e7c7b434e3efb9cf"
+      "output": "e45c9d03c87795998286082e4da6816b5ad53c7068136e2a5c954e2c41c92078",
+      "example": "9073c0a4788667061151a9bd607909e10334f52425c0be752dff6651ff9e022f"
     },
     {
       "id": "pagerduty/status_post_ready",
@@ -644,18 +644,18 @@
     {
       "id": "stripe/authorization_pattern_analysis",
       "name": "stripe_card_decline_mix",
-      "host": "8f253968f83076ea878c817237d9c7c8acf1bad0fca215e65917bc848c61dcfb",
+      "host": "84047a51156ff6b69b3269a5b70e48b19739d1fd0625e76f3d765c8024243356",
       "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
-      "output": "90038d331221e1a9d255fee02886a87ebe7a7094086fe511e11bca1eb09f1125",
-      "example": "012a9dbd4c8a76436c4821ffb852657fe19d587ec26c29ac5da42109397b4dad"
+      "output": "fbd8790c4df2c71fe55f0cd49a94874a8f746454a8cf1ccea31b20818541b285",
+      "example": "b3558247e957cf7313a5c5de8aada199f86b22ec3e5d1433af574634692a7068"
     },
     {
       "id": "stripe/balance_fund_flow_reconciliation",
       "name": "stripe_balance_first_difference",
-      "host": "da35c5cb7f076f16fec6feacd8e4426f229cf170160d31febfd4ec3502aaade9",
+      "host": "de50db5d3f39f612586171ef1d33c9cb1d226edfc253c35d72c261e784342034",
       "input": "ca6985fd891a0bc805d22180e42d388ce0675a099330a60b7c3c4f6d1b5da570",
-      "output": "ccdc745302b2acc1b5a8e6ec57fdf8380f98f5a273e59ec69ef30c83c86e53ee",
-      "example": "b00d68ce5d606bd61db4bae3c130d35a34ba33267ce1c5af86463af6e8b2edf8"
+      "output": "1a30783bcb3683317612cc9003353cc2c7b23dad10325c6590327276456d50e5",
+      "example": "3db5ab4917c34e34cedee5b24d7fa20fb706de11272a2f3d22e120a11416a470"
     },
     {
       "id": "stripe/card_cancellation_verifier",
@@ -676,10 +676,10 @@
     {
       "id": "stripe/fraud_coverage_gap_analysis",
       "name": "stripe_dispute_prior_warnings",
-      "host": "89a2bf1b46ffcb8fbb29139b05a65a8120333d6d737ec22e4ec8a799c437f38c",
+      "host": "2788d66000cf85dd68927ef9e8bb9758556a8e99f202b6b0af902841a238995c",
       "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
-      "output": "55f606ba4d7b2d207240a53c7e53bbbcb724847234e7ea5a016ef3966a419d2e",
-      "example": "7a419a782a966a04fe7b64a7d8dbba20a5ac3631950434a401f36e45f33ee992"
+      "output": "fcc426936ebf83b45e36ebc5f9cc98ac74a4591bb11109680f7791efb8d71824",
+      "example": "bc6bd284c061a9cbde5175c908e078c34092a71ea1f543f72ac5de97556227b1"
     },
     {
       "id": "stripe/payment_3ds_diagnosis",
@@ -692,10 +692,10 @@
     {
       "id": "stripe/price_migration_verifier",
       "name": "stripe_first_regular_price",
-      "host": "797243a888169e271bbece9a4c26b4130be134ee968c441230f62b5a80987d6d",
+      "host": "742ab17a2c63c08efec6ec439e77aef4fc689aad4aaa2a382bf118617e25bf78",
       "input": "789f5ae91cf07c767d18781a68cc08efcc1b37d5b4ae58b47da9b8842e118f83",
-      "output": "3ecd0515d2d5223e676159df9b5a7b0c9ef3896d664841dfebd315d9641ba70f",
-      "example": "bf56d496e33d8d6c4be754da9e7222c7a3db18dace2f4167bef7af5b2ac9dd6e"
+      "output": "fc07f79d06dbc1b00929d352eb30de426d7626507cdd8ef7b8722aa1bbd5bb27",
+      "example": "02c35d2d144eec6f3d6de0814d08bf73c5431436b98b4b31b0f77cebf37226ff"
     },
     {
       "id": "stripe/terminal_fleet_audit",
@@ -750,8 +750,8 @@
       "name": "supabase_replica_connection_limits",
       "host": "747b13d64f2c38a11a59545f0f44da2dae3c2858a53f146688e774e9841dcc9d",
       "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
-      "output": "042341772f5d7d78b399c532edfccad50f45ba262d26b7fce3ec6eef519d3b1c",
-      "example": "069f012504edbe3eb311b58ded0ceaacec3a76c5d5e9e83446f049e15da77664"
+      "output": "d71bdf00d09bd3edab4fa443ae4cdd232d7d2f9048dcbe32be595a08c3e22e8d",
+      "example": "fc662d381044cbfdf8917929b5af6519a92404c173e68abb15fbbdb2b26b06ae"
     },
     {
       "id": "supabase/session_compromise_assessment",
@@ -798,8 +798,8 @@
       "name": "vercel_canary_stable_references",
       "host": "c4ff474a18637fafe0a9120796e40652b21b6a05392b5c36ef376fafce0fad7b",
       "input": "e3d8507466fc83faf0cbed257ad6ae6a5b3fd895a0d17aeac2cde5b487560d23",
-      "output": "967cfc8bea731caa12002b11082bf4aee821428ca408012454c588d5d0bb9bea",
-      "example": "0c3fc9b87509fe81fffa08c063144659034a748d55d2722754bfbd4953b7b289"
+      "output": "409283cbd1e786628e404a7f8effec01be0c88e02bfdfbebfc55a4c1fb503d94",
+      "example": "b23e6ac0d6fd07aaa297841cd610de149c2df03f3f2770988338773a67500bae"
     },
     {
       "id": "vercel/check_gated_promotion",
@@ -872,43 +872,43 @@
       "id": "investigations/investigate_revenue_drop",
       "name": "investigate_revenue_drop",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
-      "example": "9a69950d6f317a07c5126cf10ad0a3426192c5f60c7344e1fbbfeac62f4eb7e6"
+      "output": "49fa37b6a36fe20ea8f3d1cb5939a72d0e0f11319252d84044c8218f11805660",
+      "example": "fce98e2ca73b49b41cfe18c05f678623f1bf8d2e2e0848995faf53a28d087d90"
     },
     {
       "id": "investigations/investigate_deployment_regression",
       "name": "investigate_deployment_regression",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
-      "example": "7102e9392ffbb0a796a002e66b7b86059858b30433745ed78baa61a59bb082b7"
+      "output": "e87ea7ea17578c32d0a9e83d23e343f895d6c5510c7b6779fff6d9aa4ff4b377",
+      "example": "ed64202e0c864f1973c316c1013ba22ce39a3d1d9399b172f25a35abe4e1f700"
     },
     {
       "id": "investigations/investigate_latency_spike",
       "name": "investigate_latency_spike",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
-      "example": "5a925a1c2c7dc27fe1cf6545f8cd5b92a4c7affbfb3a08a9d0a0efa62024bbf6"
+      "output": "3f025c784ae60b513ba71b3b2f5359def7488879af2719fb722260523d83585b",
+      "example": "5d430d15d06ace965be7501ebdbb395d75357725b5771100c65b1b2950ddb9c0"
     },
     {
       "id": "investigations/investigate_incident_blast_radius",
       "name": "investigate_incident_blast_radius",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
+      "output": "9ec9d4f858f359c3f31c59592fec58f4ae8b1d68edc114ab7c7705ee340a0e9a",
       "example": "adab46f01bb5ef13eac51a2c1f9c519117927a677d08ac546fc38b1e6f614fdc"
     },
     {
       "id": "investigations/investigate_cost_anomaly",
       "name": "investigate_cost_anomaly",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
-      "example": "35aafb8c7fa77b1cdbb1997f1ce731c312381be5a11d39d10d70cf250bcbcc5b"
+      "output": "d5c44a24d133cad3674f06575b5f123a94822ba0ac198871c651a13da51c1d82",
+      "example": "3f75e40ee9c6b8889fc131a6b27983566bb98ff8f6bd4ddd2e3242b6ce90f479"
     },
     {
       "id": "investigations/investigate_payment_failure",
       "name": "investigate_payment_failure",
       "input": "220e99c45a5fbecbf07eee8e5f9db2e7c42883543be100eff10623c9ac5ab15f",
-      "output": "3057a85cc37a9c28072ee6a25504c311792de392e890a361d00c32423b7e0ff9",
-      "example": "72a7d35535c743acbf0d8ab1277a3a769fe0d3b3f2e7542531a820a20b415d39"
+      "output": "01069f72fcf0d7da52553130c7cea4924d2e8fc2c3694a27de8b80830c61085a",
+      "example": "63b97b87760d669f469dc522d363b1c075349218f9d71d441b3d27af006fa0f9"
     }
   ]
 }

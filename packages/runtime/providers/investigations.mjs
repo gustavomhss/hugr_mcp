@@ -5,13 +5,14 @@ import { isAbsolute } from "node:path";
 import { z } from "zod";
 import { defineObservationTool } from "../src/observation-tool.ts";
 import { bindDecisions } from "../src/candidates/operational-decisions.ts";
+import { answer as latencyAnswer } from "../../sentry/src/tools/tl_latency_spike_investigation/decision.ts";
 import { errorResult } from "../src/registry.ts";
 import { loadFile } from "./files.mjs";
 import { collectBatch, interactiveSelection, evidenceTemplates } from "./session.mjs";
 import { collectIsolated } from "./isolation.mjs";
 import { providerFor, CollectionFailure } from "./transport.mjs";
 import { billingSchema, billingPlan, billingObservation } from "./investigation-billing.mjs";
-import { reviewDecision, reviewSchema } from "./investigation-review.mjs";
+import { reviewDecision, reviewSchema, sensitivitySchemas } from "./investigation-review.mjs";
 import { identifiers, project } from "./investigation-signals.mjs";
 
 const profile = (question, primary, context, check) => ({ question, primary, context, check });
@@ -77,7 +78,8 @@ function amount(row, c) {
   const revenue = row.provider === "stripe";
   const positive = rows => total(rows.filter(v => v>0));
   const positiveDeltaMinor = positive(current)-positive(baseline);
-  if (revenue) base.support = { positiveDeltaMinor, negativeDeltaMinor:deltaMinor-positiveDeltaMinor };
+  if (revenue) base.support = { positiveDeltaMinor, negativeDeltaMinor:deltaMinor-positiveDeltaMinor,
+    adverse: [...baseline.filter(v => v>0), ...current.filter(v => v<0).map(v => -v)] };
   return { ...base, state: (revenue ? deltaMinor < 0 : deltaMinor > 0) ? "observed" : "not_observed",
     reason: revenue ? "revenue_change" : "cost_change", metrics: { currency: row.currency, beforeMinor, afterMinor, deltaMinor } };
 }
@@ -201,6 +203,7 @@ const evidence = obj({
   })).max(13).optional(),
   omittedRates: events.optional(),
   histogramRanges: obj({ baseline: bucket, recent: bucket, reweighted: bucket }).optional(),
+  jointRecovery: latencyAnswer.shape.jointRecovery,
   routeScenarios: z.array(obj({
     route: alias, baselineSamples: z.int().min(1).max(32_000_000), recentSamples: z.int().min(1).max(32_000_000),
     modeledP95Ms: z.number().min(0).max(86_400_000), histogramRange: bucket.optional(),
@@ -213,7 +216,8 @@ const evidence = obj({
   unmatchedLabels: z.array(alias).max(24).optional(),
   metrics: z.record(z.string(), scalar), labels: z.array(z.string()).max(12), omittedLabels: z.int().nonnegative(),
 });
-const findings = obj({
+const findings = name => obj({
+  sensitivity: sensitivitySchemas[name].optional(),
   ...scope, synthetic: z.literal(true).optional(), target: z.enum(["production", "preview"]), question: z.string(),
   outcome: z.enum(["observed", "not_observed", "inconclusive"]),
   coverage: z.enum(["partial", "complete"]), explanation: z.string(), nextCheck: z.string(), review: reviewSchema.optional(),
@@ -248,6 +252,11 @@ function latencyCheck(usable) {
     } else {
       checks.push("No single route restored to its earlier distribution lowers the adjusted "
         + (mix.histogramRanges ? "p95 bucket ceiling." : "sample p95.") + " Inspect shared dependencies and joint changes.");
+    }
+    if (mix.jointRecovery) {
+      const { minimumRoutes, minimalSetCount, exampleRoutes } = mix.jointRecovery;
+      checks.push("At least " + minimumRoutes + " routes must return to their baseline distributions in this model. "
+        + "Inspect " + exampleRoutes.join(", ") + " together. Equally small sets including this one: " + minimalSetCount + ".");
     }
   } else if (mix) checks.push("Inspect route samples behind the adjusted p95.");
   if (usable.has("metric")) checks.push("Verify sample counts behind the weighted mean.");
@@ -484,7 +493,7 @@ function summarize(name, c, records, detail, origin) {
   }
   const limit = detail === "evidence" ? 24 : 6;
   const decision = reviewDecision(name, usable, records, p.primary, provider);
-  if (decision?.review.kind === "bill_scenarios") {
+  if (decision?.review?.kind === "bill_scenarios") {
     const { currency, netDeltaMinor, scenarios } = decision.review;
     explanation += " All " + scenarios.length + " selected bills are comparable. Combined change across these bills is "
       + netDeltaMinor + " minor units of " + currency + ". Unselected providers and component details are outside this calculation.";
@@ -493,7 +502,9 @@ function summarize(name, c, records, detail, origin) {
   return {
     service: c.service, environment: c.environment, target: c.target, start: c.start, end: c.end,
     question: p.question, outcome, coverage: gaps.length || outcome === "inconclusive" ? "partial" : "complete", explanation,
-    ...(decision && { review:decision.review }), nextCheck: decision ? decision.check + " " + nextCheck : nextCheck,
+    ...(decision?.review && { review:decision.review }),
+    ...(decision?.sensitivity && { sensitivity:decision.sensitivity }),
+    nextCheck: decision ? decision.check + " " + nextCheck : nextCheck,
     timeline: timeline.sort(compare).slice(0, limit), omittedIntervals: Math.max(0, timeline.length - limit),
     hypotheses: overlaps.map(pair => ({ check: hypothesis(pair, origin), basis: [pair.primary, pair.related] })),
     evidence: rows, gaps, overlaps, causality: "not_established",
@@ -553,7 +564,7 @@ export async function investigate(raw, dependencies = {}) {
         + (name === "investigate_incident_blast_radius"
           ? " For historical duration or concurrency, use only the impact_duration review. If absent, abstain from those estimates."
           : ""),
-      input: obj({ detail: z.enum(["summary", "evidence"]).default("summary") }), findings,
+      input: obj({ detail: z.enum(["summary", "evidence"]).default("summary") }), findings: findings(name),
       async run({ detail }) {
         const result = summarize(name, c, records, detail, origin);
         return c.synthetic ? { ...result, synthetic: true, explanation: demoWarning + " " + result.explanation } : result;

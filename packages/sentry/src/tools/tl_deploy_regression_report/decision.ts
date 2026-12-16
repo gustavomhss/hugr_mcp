@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const description =
-  "For the same route and rollout interval, was the observed request error rate higher on the selected release than its predecessor? Only assigned traffic is compared. No attribution of cause.";
+  "For the same route and rollout interval, was the observed request error rate higher on the selected release than its predecessor? Compares assigned traffic and tests if unassigned requests could change the direction. No attribution of cause.";
 
 const alias = z.string().min(1).max(24).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/);
 const interval = {
@@ -45,6 +45,11 @@ export const answer = z.strictObject({
     release: rate.nullable(), previous: rate.nullable(),
     unknownVersionRequests: volume,
     unknownVersionWithError: volume.optional(),
+    unassignedBounds: z.strictObject({
+      minDeltaPoints: z.number().min(-100).max(100),
+      maxDeltaPoints: z.number().min(-100).max(100),
+      direction: z.enum(["higher", "lower", "equal", "ambiguous"]),
+    }).optional().describe("Worst and best release-minus-previous error rate deltas in percentage points over all allocations of unknown-version traffic. Not a confidence interval."),
     otherVersionRequests: z.int().min(0).max(24_000_000),
     deltaPercentagePoints: z.number().min(-100).max(100).nullable(),
     minimumRequests: volume.min(1).optional(), sufficientVolume: z.boolean().nullable().optional(),
@@ -59,6 +64,20 @@ function summarize(row: Counter | undefined) {
   if (!row) return null;
   const { requests, withError } = row;
   return { requests, withError, ratePercent: requests ? 100 * withError / requests : null };
+}
+
+// Each extra error increases its assigned rate, each non-error decreases it.
+// Opposite allocations therefore realize both endpoints without guessing a mix.
+function sensitivity(release: z.infer<typeof rate>, previous: z.infer<typeof rate>, unknown: Counter) {
+  const errors = unknown.withError, healthy = unknown.requests - errors;
+  const delta = (a: number, n: number, b: number, m: number) => 100 * (a * m - b * n) / (n * m);
+  const minDeltaPoints = delta(release.withError, release.requests + healthy,
+    previous.withError + errors, previous.requests + errors);
+  const maxDeltaPoints = delta(release.withError + errors, release.requests + errors,
+    previous.withError, previous.requests + healthy);
+  const direction = minDeltaPoints > 0 ? "higher" : maxDeltaPoints < 0 ? "lower"
+    : minDeltaPoints === maxDeltaPoints ? "equal" : "ambiguous";
+  return { minDeltaPoints, maxDeltaPoints, direction } as const;
 }
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): Result {
@@ -111,6 +130,9 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       route, start, end, release, previous, otherVersionRequests,
       unknownVersionRequests: unknown?.requests ?? 0,
       ...(unknown && { unknownVersionWithError: unknown.withError }),
+      ...(deltaPercentagePoints !== null && unknown?.requests && release && previous &&
+        Math.min(release.requests, previous.requests) >= (data.minimumRequests ?? 1)
+        ? { unassignedBounds: sensitivity(release, previous, unknown) } : {}),
       deltaPercentagePoints,
       ...(data.minimumRequests === undefined ? {} : {
         minimumRequests: data.minimumRequests,

@@ -12,6 +12,18 @@ For both Logs collectors, supply the project slug, a custom attribute name in `m
 
 **sentry/release_regression_analysis** uses `event:read` to [verify each issue](https://docs.sentry.io/api/events/retrieve-an-issue/) and [list its events](https://docs.sentry.io/api/events/list-an-issues-events/) in the configured environment. Supply up to 16 issue IDs with aliases and state immediately before deployment, plus independently recorded status transitions and coverage. Use `unknown` for uncertain history, `unseen` only after a negative lifetime lookup, and `unavailable` with empty rows for absent transition records. Current status cannot reconstruct historical state. The release alias labels the host start time. Results cover only those issues after deployment, across serving versions, up to 48 occurrences and 48 transitions.
 
+### When a single route cannot explain recovery
+
+In `sentry_latency_mix`, check `jointRecovery` when adjusted p95 rises and every single-route replacement still exceeds the baseline. The tool keeps the original traffic weights, computes how much probability mass each replacement restores at the baseline threshold, and finds the minimum number of replacements needed to put at least 95% of that mass at or below the threshold. It counts all smallest sets and returns the alphabetically first as `exampleRoutes`. Start trace review with `commonRoutes`, the routes shared by all those sets. A missing field means the joint test did not apply.
+
+For example, if the adjusted tail above the old p95 contains 8, 5 and 5 percentage points on A, B and C, and the old tail was empty, restoring A+B or A+C leaves exactly 5%. Both qualify. A is common to both. With `basis: "bucket_ceiling"`, the target is the previous bucket ceiling. Reaching that ceiling leaves the exact latency uncertain. With `basis: "samples"`, the target is the original sampled p95. This is a distribution model and cannot predict the effects of a rollback.
+
+### Could unknown builds reverse a regression?
+
+In `sentry_release_comparison`, set the optional host field `"unassignedVersion":"unknown"` if your sender uses that exact string for requests whose build is unknown. The marker must be distinct from all configured build values. Missing or unmapped labels still reject the read. For a local export, use a counter with `version: null`.
+
+For complete paired windows with unassigned traffic that meet the configured sample minimum, `unassignedBounds` gives the full range of possible release-minus-predecessor rate differences in percentage points. The low end gives every unknown error to the predecessor and every unknown non-error to the release. The high end reverses that split. Other identified versions stay separate. If the direction is `ambiguous`, resolve those build labels before relying on the assigned-only trend. These bounds account for label allocation alone. Sampling error and causal attribution remain outside the model.
+
 ### Start with observed data
 
 The [four simulated tasks](./sentry.tasks.mjs) show host options, synthetic provider responses and expected answers. With `bindScope: true`, each MCP call takes `{}`. All options below preserve the selected organization, project, environment and interval.

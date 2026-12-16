@@ -91,3 +91,34 @@ it("preserves ties, exact sub-bucket shifts and cases where a single restoration
   const joint = run(pair(11),"complete",[100]);
   expect(joint.routeScenarios?.map(r=>r.modeledP95Ms)).toEqual([2.5,2.5]);
 });
+
+it("finds the smallest simultaneous restorations with unequal denominators and a shared critical route", () => {
+  // Exactly five slow requests in 100 baseline-weighted requests are allowed.
+  // Today's weighted tails are 8, 5 and 5. Only A+B and A+C reach that bound.
+  const h = ["A", "B", "C"].flatMap((route, i) => [
+    { ...fast, route, counts: [i === 0 ? 40 : 30, 0] },
+    { route, start: 200, end: 300, counts: i === 0 ? [4, 1] : [5, 1] },
+  ]);
+  const expected = { targetMs: 100, modeledP95Ms: 100, basis: "bucket_ceiling", minimumRoutes: 2,
+    minimalSetCount: 2, commonRoutes: ["A"], exampleRoutes: ["A", "B"] };
+  expect(run(h).jointRecovery).toEqual(expected);
+  expect(run([...h].reverse()).jointRecovery).toEqual(expected);
+  expect(run(h, "partial").jointRecovery).toBeUndefined();
+  expect(run(h.slice(0,-1)).jointRecovery).toBeUndefined();
+
+  const exact = h.map(r => ({ ...r, counts: [r.counts[0]! + r.counts[1]!],
+    durationsMs: [...Array(r.counts[0]!).fill(1.5), ...Array(r.counts[1]!).fill(1.6)] }));
+  expect(run(exact, "complete", [5]).jointRecovery).toEqual({
+    ...expected, basis: "samples", targetMs: 1.5, modeledP95Ms: 1.5,
+  });
+});
+
+it("counts all 12,870 tied minimum sets at the 16-route limit in a bounded answer", () => {
+  const h = Array.from("ABCDEFGHIJKLMNOP").flatMap(route => [
+    { ...fast, route, counts: [10, 0] }, { route, start: 200, end: 300, counts: [9, 1] },
+  ]);
+  const result = run(h);
+  expect(result.jointRecovery).toMatchObject({ minimumRoutes: 8, minimalSetCount: 12870, commonRoutes: [],
+    exampleRoutes: Array.from("ABCDEFGH"), modeledP95Ms: 100 });
+  expect(JSON.stringify(result).length).toBeLessThan(15000);
+});

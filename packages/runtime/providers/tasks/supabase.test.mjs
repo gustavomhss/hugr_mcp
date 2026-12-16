@@ -384,3 +384,38 @@ test("stable object indices expose offsetting changes within one storage partiti
   assert.deepEqual([many.byIndex.excessBytes, many.byIndex.changes.length, many.byIndex.omitted], [4096, 64, 4032]);
   assert(Buffer.byteLength(JSON.stringify(many)) < 20000);
 });
+
+test("requested-replica ceilings distinguish existing deficits, missing demand and integer rounding", async () => {
+  const result = await run(scaling, o => {
+    o.requested = 4;
+    o.pools.push({ ...o.pools[0], pool: "db", side: "server", reserve: 5, perReplica: null });
+    o.readings.rows.unshift({ ...o.readings.rows[0], side: "server", used: 12 });
+  });
+  assert.deepEqual(result.demandLimits, { basis: "latest", pools: [
+    { pool: "app", maxPerReplica: 7, reductionPerReplica: 8, existingDeficit: 0 },
+    { pool: "db", maxPerReplica: null, reductionPerReplica: null, existingDeficit: 2 },
+  ] });
+  const missing = await run(scaling, o => { delete o.pools[0].perReplica; });
+  assert.equal(missing.plan, "unknown");
+  assert.equal(missing.demandLimits.pools[0].maxPerReplica, 10);
+  assert.equal(missing.demandLimits.pools[0].reductionPerReplica, null);
+  const stale = await run(scaling, o => { o.maxAgeSeconds = 59; });
+  assert.deepEqual(stale.demandLimits.pools, [
+    { pool: "app", maxPerReplica: null, reductionPerReplica: null, existingDeficit: null },
+  ]);
+});
+
+test("peak demand planning never substitutes the latest sample for incomplete history", async () => {
+  const edit = o => {
+    const { ref, at, rows: [r] } = o.readings;
+    o.readings = { ref, samples: [{ ...r, at: at - 60, used: 85 }, { ...r, at }] };
+    o.peakWindow = { start: at - 60, end: at, cadenceSeconds: 60 };
+  };
+  const full = await run(scaling, edit);
+  assert.deepEqual(full.demandLimits, { basis: "peak", pools: [
+    { pool: "app", maxPerReplica: 1, reductionPerReplica: 14, existingDeficit: 0 },
+  ] });
+  const gap = await run(scaling, o => { edit(o); o.readings.samples.shift(); });
+  assert.equal(gap.peak.plan, "exceeds");
+  assert.equal(gap.demandLimits.pools[0].maxPerReplica, null);
+});

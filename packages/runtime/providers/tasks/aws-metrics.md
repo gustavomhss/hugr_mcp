@@ -16,6 +16,18 @@ Use Unix seconds and half-open windows. Metric windows start on a period boundar
 - **aws_cloudwatch_rollout_share** uses [cloudwatch:GetMetricData](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-data.html) for two Count sums differing only by version dimension. Confirm that A and B partition the same traffic. Supply an increasing `schedule` of period starts and B targets, with targets and tolerance in percentage points to two decimals. The latest applicable target holds until changed. A 20% share against a 10% target is +10 points. Only an absolute difference strictly over tolerance counts. Missing pairs, zero traffic and no applicable target remain distinct.
 
   Set `reconcileTotal: true` only when an independent Count sum for the same traffic is published under the same metric and base dimensions without the version dimension. This requests the third series in the same call, on the same grid. `shareB`, `status` and `deviations` always describe the pair. Each period adds `reconciliation`, with `total`, signed `unaccounted` (total minus A and B) and `globalStatus`. A missing value or any difference makes the global result inconclusive. For A = 90 and B = 10, both 100 and 125 give a 10% pair share. Only 100 supports a global comparison. Equal volumes alone cannot verify the source population.
+  The optional `exposure` models whole requests at fixed volume per period.
+  `moveToB` and `moveFromB` are the fewest reassignments to reach the tolerance
+  band, summed separately so opposite deviations never cancel. For 20 of 100
+  requests at a 10% target with ±5 percentage points allowed, five would need
+  to move away from B. `largestAt` lists all timestamps tied for the largest
+  positive move. `basis: "reconciled"` excludes periods without an exact total
+  match. Otherwise only the observed pair is modeled. Gaps, missing targets and
+  zero traffic also increment `excludedPeriods`. `infeasibleAt` separately lists
+  periods where no whole-request allocation fits, such as 20% of three requests
+  with zero tolerance. Neither group contributes to `comparableTraffic` or moves.
+  These estimates describe past exposure and never reroute traffic.
+
 - **aws_cloudwatch_window_latency** with `source: "aws"` uses [cloudwatch:GetMetricStatistics](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-statistics.html) for Average and SampleCount in milliseconds. With `source: "export"` supply up to 96 `rows` containing `accountId`, `region`, `metric`, `period`, `at`, `unit`, `average`, and `samples`. Only matching Milliseconds rows with positive integer counts and nonnegative averages contribute. Rejections identify one-based row numbers. Duplicate eligible periods discard both readings. The weighted mean is null without usable samples. Missing seconds measure whole unobserved periods.
 - **aws_cloudwatch_compare_reference_bands** uses the same GetMetricStatistics permission. Supply 2–24 recent periods and 2–6 ordered, disjoint earlier `equivalentStarts` chosen from the operational calendar. Each recent average is compared with the preceding window's minimum and maximum and separately with the range across corresponding historical offsets. An incomplete reference leaves that comparison unknown. Calendar equivalence is operator supplied. These bounds are descriptive.
 

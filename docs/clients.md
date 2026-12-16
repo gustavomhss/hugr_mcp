@@ -1,5 +1,7 @@
 # Connect HuGR MCP to your client
 
+These client examples use the published 1.4.0 package. For the development version, use the [checkout launcher](../README.md#try-the-development-build) with the same diagnostic commands.
+
 Try the synthetic refund first. It needs Node.js 22.12+ and no credentials. Use a terminal to check that the launcher prints `1.4.0`.
 
 ```sh

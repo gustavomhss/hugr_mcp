@@ -107,8 +107,13 @@ const occupied = "The selection file already exists. Choose another path.\n";
 const inaccessible = "Could not create the selection file. Check the parent directory and permissions.\n";
 
 // A checkout also contains bin/hugr-mcp.mjs, but that launches the offline registry.
-// Only reuse the actual release entry point paired with the running bundle.
+// Reuse only the matching source launcher or the executable paired with the running bundle.
 export async function clientCommand(launch, path, bundle = import.meta.filename, entry = process.argv[1]) {
+  if (entry && bundle.endsWith(sep + join("bin", "configure.mjs"))) {
+    const source = join(dirname(bundle), "local-decisions.mjs");
+    if (await realpath(entry).catch(() => null) === source)
+      return { command: process.execPath, args: [source, launch, path] };
+  }
   if (bundle.endsWith(sep + join("lib", "local-decisions.mjs")) && entry) {
     const launcher = await realpath(entry).catch(() => null);
     const temporary = file => file.split(sep).some(part => ["_npx", "dlx"].includes(part));

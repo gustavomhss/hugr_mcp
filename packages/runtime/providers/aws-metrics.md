@@ -59,6 +59,22 @@ Use the AWS unit spelling in both current and historical rules. For example,
 a `Bytes/Second` alarm requests `Bytes/Second` and requires that unit on every
 returned point. The local series uses `BytesPerSecond` without rescaling values.
 
+### Would a nearby threshold have changed the alarm?
+
+With complete, conflict-free observations, `sensitivity` evaluates the same
+M-of-N rule twice. Read `missingAsWithin` and `missingAsBreach` as alternative
+assumptions about absent periods. Compare the reported `pivot` to any candidate
+threshold using the exact `comparison` operator. The result is whether the
+rule would be met at that threshold. `pivotEnds` identifies all tied periods
+in UTC seconds. When missing periods determine the result at every threshold,
+`fixedByMissing` is true and the pivot is null.
+
+For a 2-of-3 rule above 100 ms, observations of 120 and 90 ms plus one missing
+period give pivots of 90 and 120 ms. At 100 ms the rule depends on how the gap
+is treated. At 120 ms neither scenario breaches a strict greater-than rule.
+The original agreement still requires evidence of the actual missing policy
+when the scenarios differ. No rule is modified.
+
 ### An earlier version of the same alarm
 
 When the rule changed after the transition, add this host option. Supply up to eight closed, whole-second revisions from a trusted history of that single alarm incarnation. The host certifies the creation time, alias and completeness. A reused name or ARN alone cannot certify continuity.
@@ -183,6 +199,21 @@ more than 64 listed functions fails collection. An empty successful reservation 
 means unconfigured, zero remains zero. The analyzer requires the totals to reconcile.
 These sequential reads provide reserved-only arithmetic, without a transactional snapshot,
 forecast, provisioned concurrency analysis or approval to change capacity.
+
+### How close is the proposal to a feasible reservation?
+
+After accounting reconciles, `alternatives.maxReplacement` is the largest total
+reservation that preserves the floor with all peers unchanged. Zero is a
+feasible numeric ceiling. Null means even zero would leave `gapAtZero` slots
+missing. `quotaIncreaseForProposal` is the minimum extra regional capacity
+needed to keep the proposal and all peers fixed.
+
+Alternatively, `minimumPeersToCover` counts the fewest other functions whose
+entire reservations could arithmetically cover the shortfall. Null means even
+all peers combined would be insufficient. This is a lower bound assuming
+freely transferable slots. It says nothing about spare demand or service
+safety. In the demo, only 60 slots fit, while a proposal of 70 would need
+10 extra slots. The tool never changes a reservation.
 
 ### Check a single Lambda proposal without maintaining a function list
 

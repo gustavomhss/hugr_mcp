@@ -23,6 +23,7 @@ it("compares simultaneous served versions without assigning unknown requests by 
       previous: { requests: 1000, withError: 10, ratePercent: 1 },
       unknownVersionRequests: 100, unknownVersionWithError: 5, otherVersionRequests: 0,
       deltaPercentagePoints: 1, assignedRate: "higher",
+      unassignedBounds: { minDeltaPoints: 367500 / 1100475, maxDeltaPoints: 1732500 / 1100475, direction: "higher" },
     }],
   });
   expect(run(rows.reverse())).toEqual(result);
@@ -74,4 +75,27 @@ it("bounds host records, enforces valid counts and forbids caller-supplied evide
   expect(() => run([old], "unavailable")).toThrow();
   for (const changes of [{ withError: 1001 }, { start: 200 }, { requests: 1000001 }, { withError: 0.5 }])
     expect(() => run([{ ...old, ...changes }])).toThrow();
+});
+
+it("bounds every split of unknown successes and errors, including reversals and equality", () => {
+  for (const errors of [0, 1, 2, 3, 4]) {
+    const target = { ...current, requests: 7, withError: 2 };
+    const previous = { ...old, requests: 9, withError: 2 };
+    const unknown = { ...unassigned, requests: 4, withError: errors };
+    const w = run([target, previous, unknown, unknown, { ...old, version: "other" }]).windows[0]!;
+    const outcomes = [];
+    for (let e = 0; e <= errors; e++) for (let h = 0; h <= 4 - errors; h++) {
+      outcomes.push(100 * ((2 + e) / (7 + e + h) - (2 + errors - e) / (13 - e - h)));
+    }
+    expect(w.assignedRate).toBe("higher");
+    expect(w.unassignedBounds?.minDeltaPoints).toBeCloseTo(Math.min(...outcomes), 10);
+    expect(w.unassignedBounds?.maxDeltaPoints).toBeCloseTo(Math.max(...outcomes), 10);
+    expect(w.unassignedBounds?.direction).toBe("ambiguous");
+  }
+  const zero = [current, old, unassigned].map(r => ({ ...r, withError: 0 }));
+  expect(run(zero).windows[0]?.unassignedBounds?.direction).toBe("equal");
+  expect(run([old, current, unassigned], "partial").windows[0]?.unassignedBounds).toBeUndefined();
+  const thin = source.parse({ deployment, minimumRequests: 1001,
+    traffic: { environment: "prod", coverage: "complete", counters: [current, old, unassigned] } });
+  expect(analyze(query, thin).windows[0]?.unassignedBounds).toBeUndefined();
 });

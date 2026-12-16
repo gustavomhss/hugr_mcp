@@ -56,6 +56,8 @@ export const tasks = {
     expected: {
       status: "compared", medianMinutes: 30, "members.4.member": "member5",
       "members.4.uniqueMinutes": 120, "members.4.above": true,
+      "staffing.soloMinutes": 240, "staffing.uncoveredMinutes": 0,
+      "staffing.soleAssignees.0": { member: "member5", minutes: 120 },
     },
   },
 };

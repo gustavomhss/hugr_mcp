@@ -279,3 +279,40 @@ test("dependency paths reconcile one-sided endpoint reads without reversing edge
   assert.deepEqual(absent.noObservedPath, ["A"]);
   assert.deepEqual(absent.paths, []);
 });
+
+test("path sensitivity checks longer alternatives, shared bottlenecks, cycles and one-sided shortcuts", async () => {
+  // A-B-D and A-C-B-D lose B together. Only D reports C-D. Adding C-A
+  // closes a cycle, but cannot replace B on an independently reported path.
+  async function run(extra, reverse = false) {
+    const topology = collectors["pagerduty/service_topology_snapshot"];
+    const services = ["A", "B", "C", "D", "E"];
+    const ref = id => ({ id, type: "technical_service_reference" });
+    const o = topology.config.parse({ services: reverse ? services.reverse() : services, focus: ["D"] });
+    return topology.answer.parse(await topology.collect(o, { async get(path) {
+      const service = path.split("/").at(-1);
+      const edges = ["AB", "AC", "CA", "CB", "BD", "EA", ...extra];
+      const relationships = edges.filter(e => e.includes(service) && !(e === "CD" && service === "C"))
+        .map(([a, b]) => ({ dependent_service: ref(a), supporting_service: ref(b) }));
+      return { body: { relationships: reverse ? relationships.reverse() : relationships } };
+    } }));
+  }
+  const base = await run([]);
+  assert.deepEqual(base.paths.map(p => p.service), ["A", "B", "C", "E"]);
+  assert.deepEqual(base.sensitivity, { requiredIntermediates: [
+    { service: "B", pathIndexes: [0, 2, 3] }, { service: "A", pathIndexes: [3] },
+  ], uncorroborated: [] });
+  const shortcut = await run(["CD"]);
+  assert.deepEqual(shortcut.paths[2].path, ["C", "D"]);
+  assert.deepEqual(shortcut.sensitivity, {
+    requiredIntermediates: [{ service: "A", pathIndexes: [3] }], uncorroborated: [],
+  });
+  assert.deepEqual(await run(["CD"], true), shortcut);
+  const oneSided = await execute("service_topology_snapshot", o => {
+    o.services = ["A", "B", "D"];
+  }, (body, path) => {
+    if (path.endsWith("/D")) body.relationships = [];
+  });
+  assert.deepEqual(oneSided.sensitivity, {
+    requiredIntermediates: [{ service: "B", pathIndexes: [0] }], uncorroborated: [0, 1],
+  });
+});

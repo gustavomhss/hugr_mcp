@@ -56,7 +56,7 @@ export const tasks = {
     requires: "Customer, price and feature IDs. Application access needs a separate check.",
     options: { account: "shop", live: false, price: "price_A", product: "from_price", featureId: "feat_A", customers: "cus_A" },
     query: { feature: "ff2c33177cd9e733", asOf: now },
-    expected: { status: "complete", eligible: 1, comparable: 1, confirmedAbsent: ["c99491d32c7bcfab"], unknown: [] },
+    expected: { status: "complete", eligible: 1, comparable: 1, "absenceBounds.minPercentOfEligible": 100, confirmedAbsent: ["c99491d32c7bcfab"], unknown: [] },
   },
   [payment]: {
     ...examples[payment],
@@ -64,7 +64,7 @@ export const tasks = {
     requires: "One PaymentIntent ID. Charge attempts do not establish settlement.",
     options: { live: false, paymentIntent: "pi_A" },
     query: { windowStart: 1699999930, windowEnd: now, cutoff: now },
-    expected: { coverage: "complete", recovered: 1, failedAttempts: 1, resolvedAttempts: 2,
+    expected: { coverage: "complete", "retryReview.recovered.0.elapsedSeconds": 30, recovered: 1, failedAttempts: 1, resolvedAttempts: 2,
       orders: [{ order: "of38785f0924a051", outcome: "recovered", failed: 1, succeeded: 1, pending: 0 }] },
   },
 };

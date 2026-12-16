@@ -50,7 +50,8 @@ export const tasks = {
       pools: [{ ...pool, pool: "app", reserve: 10, perReplica: 15 }],
       readings: { ref, at, rows: [{ ...pool, used: 60 }] } },
     mock: read("/config/database/pooler", [poolerConfig()]),
-    expected: { additional: 2, limiting: ["app"], plan: "exceeds", "pools.0.overBy": 15 },
+    expected: { additional: 2, limiting: ["app"], plan: "exceeds", "pools.0.overBy": 15,
+      "demandLimits.pools.0.maxPerReplica": 10, "demandLimits.pools.0.reductionPerReplica": 5 },
   },
   "supabase/session_compromise_assessment": {
     now, query: {}, question: "Which identity login has an explicit event reference despite equal identity timestamps?",

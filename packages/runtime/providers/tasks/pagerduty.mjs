@@ -176,13 +176,13 @@ const deployment = {
 };
 
 // Work only inside the selected induced graph. A shortest witness is relative to that graph.
-function shortest(start, focus, graph) {
+function shortest(start, focus, graph, allow = () => true) {
   const paths = [];
   const queue = [[start]],
     seen = new Set([start]);
   for (const path of queue) {
     for (const next of graph.get(path.at(-1)).dependsOn) {
-      if (seen.has(next)) continue;
+      if (seen.has(next) || !allow(path.at(-1), next)) continue;
       seen.add(next);
       if (focus.includes(next)) paths.push([...path, next]);
       queue.push([...path, next]);
@@ -190,17 +190,41 @@ function shortest(start, focus, graph) {
   }
   return paths;
 }
+// Check every alternative, including longer paths around a cycle. Any
+// mandatory intermediate must occur on the shortest witness as well.
+// Reference rows by index to avoid re-serializing each pair up to ten times.
+function pathSensitivity(paths, graph, reads) {
+  const uncorroborated = [], cuts = new Map();
+  const bothEndpoints = (a, b) => reads.get(a).targets.includes(b) && reads.get(b).dependents.has(a);
+  for (const [index, { service, focus, path }] of paths.entries()) {
+    if (!shortest(service, [focus], graph, bothEndpoints).length) uncorroborated.push(index);
+    for (const node of path.slice(1, -1)) {
+      if (shortest(service, [focus], graph, (_, next) => next !== node).length) continue;
+      if (!cuts.has(node)) cuts.set(node, []);
+      cuts.get(node).push(index);
+    }
+  }
+  const requiredIntermediates = [...cuts].map(([service, pathIndexes]) => ({ service, pathIndexes }))
+    .sort((a, b) => b.pathIndexes.length - a.pathIndexes.length || cmp(a.service, b.service));
+  return { requiredIntermediates, uncorroborated };
+}
+
+const pathIndexes = list(z.int().min(0).max(43), 44);
 const topology = {
   name: "pd_dependency_paths",
   kind: "direct",
   description:
-    "Which selected technical services depend on a focus? Shortest observed path to each other reachable focus, with scope gaps and cycle edges.",
+    "Which selected technical services depend on a focus? Tests which intermediates are on every observed path and which pairs rely on one-sided links. Selected graph only.",
   config: obj({ services: ids(12, 1), focus: ids(4, 1) }).refine((o) => o.focus.every((s) => o.services.includes(s))),
   answer: obj({
     focus: ids(4),
     graph: list(obj({ service: id, dependsOn: ids(12), outsideSelection: z.int().nonnegative() }), 12),
     paths: list(obj({ service: id, focus: id.optional(), path: ids(12), partialLists: ids(12) }), 44),
     noObservedPath: ids(12),
+    sensitivity: obj({
+      requiredIntermediates: list(obj({ service: id, pathIndexes }), 12),
+      uncorroborated: pathIndexes,
+    }).optional().describe("Zero-based paths indexes. Required intermediates break the selected pair when omitted from the observed graph. Uncorroborated pairs lose all paths if one-sided edges are omitted. Neither implies an outage."),
     oneSidedEdges: list(obj({
       dependent: id, supporting: id, observedAt: z.enum(["dependent", "supporting"]),
     }), 12 * 11, 1).optional(),
@@ -236,6 +260,7 @@ const topology = {
       }
     }
     return { focus: [...o.focus].sort(), graph: [...graph.values()], paths, noObservedPath,
+      sensitivity: pathSensitivity(paths, graph, reads),
       ...(oneSidedEdges.length ? { oneSidedEdges } : {}) };
   },
 };

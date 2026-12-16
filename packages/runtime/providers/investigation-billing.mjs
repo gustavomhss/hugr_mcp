@@ -93,6 +93,7 @@ async function stripeCharges(io, { options, baseline, start, end }) {
   const { currency, customer, live } = options;
   const seen = new Set();
   const before = { minor: 0, captures: 0, pending: 0 }, after = { ...before };
+  const adverse = [];
   let cursor, previous = end, excluded = 0;
   do {
     const { body } = await io.get("/v1/charges", {
@@ -111,6 +112,7 @@ async function stripeCharges(io, { options, baseline, start, end }) {
       if (row.status === "pending") period.pending++;
       if (row.status !== "succeeded") { requireThat(!row.amount_captured); continue; }
       if (row.amount_captured > 0) {
+        if (period === before) adverse.push(row.amount_captured);
         period.captures++;
         period.minor += row.amount_captured;
       }
@@ -119,7 +121,7 @@ async function stripeCharges(io, { options, baseline, start, end }) {
   } while (cursor);
   requireThat(seen.size > excluded, "no_data");
   const code = currency.toUpperCase();
-  return comparison("gross_captured", code, before.minor, after.minor, {
+  const observed = comparison("gross_captured", code, before.minor, after.minor, {
     charges: seen.size - excluded, excludedCurrency: excluded, live, scope: customer ? "customer" : "account",
     pending: before.pending + after.pending, beforePending: before.pending, afterPending: after.pending,
     beforeCaptures: before.captures, afterCaptures: after.captures,
@@ -127,6 +129,7 @@ async function stripeCharges(io, { options, baseline, start, end }) {
     afterAverageMinor: after.captures ? after.minor / after.captures : null,
     deltaDisplay: displayDelta(code, after.minor - before.minor),
   });
+  return { ...observed, support:{ adverse } };
 }
 
 // Accumulate decimal USD at fixed high precision. Round only each complete

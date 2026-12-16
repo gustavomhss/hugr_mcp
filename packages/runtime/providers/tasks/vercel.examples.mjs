@@ -57,7 +57,8 @@ export const tasks = {
     "Select the active canary and alias ID. Provide the approved stable record, including its revision and environment.",
     { ...scope, canaryId: "dpl_canary", aliasId: "alias_live",
       approved: { projectId, deploymentId: "dpl_a", revision, environment: "production" } },
-    { configuredPercent: 0, conflicts: ["alias"], "rows.0.state": "matches" },
+    { configuredPercent: 0, conflicts: ["alias"], "rows.0.state": "matches",
+      "scenarios.ifAliasMatched": true, "scenarios.differentBuildSameRevision": ["alias"] },
     async ({ path }) => {
       if (path.endsWith("/rolling-release")) return response({ rollingRelease: rollingRelease("dpl_canary", "dpl_a", 0) });
       if (path.includes("/aliases/")) return response({ uid: "alias_live", projectId, deploymentId: "dpl_b",

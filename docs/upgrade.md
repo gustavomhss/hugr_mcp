@@ -1,17 +1,18 @@
-# Upgrade to HuGR MCP 1.4
+# Moving from 1.x to the 2.0 development build
 
-## Choose the right launcher
+This is a breaking CLI change. The last published 1.x package remains pinned at [1.4.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0). Keep a separate server entry for any workflows that still depend on it. There is no automatic translation of a saved plan into a diagnostic.
 
-- **1.3.0.** Pin 1.4.0 and reconnect. Existing profiles and version 1 plans keep their semantics. Copy the MCP configuration again if the launcher path changed. For comparisons on the same row, [edit a version 2 plan](smart-queries/engine-v2.md). Studio accepts earlier recipes and can export the original recipe format for older clients. The new [demand server](smart-queries/1.4.md) requires an explicit launcher change. Existing snapshot servers still collect at startup.
+| Previous entry | Migration |
+| --- | --- |
+| `--providers`, `--preflight`, `--collect-once`, `--replay` | Keep the same version 1 selection. Check history as described below before writing another batch. |
+| Standard `--investigate` cases | Use `--investigation-plan` first. The original six names and summary/evidence modes remain available. |
+| Smart Queries Studio, `--query-*`, `--compose`, `--compose-demand` | Stop scheduled runs. Keep old profiles and exports private. Create a new selection with `--init` and choose search or investigate. Review read scope before reconnecting. |
+| `--ops-*`, `--release-*`, `--investigate-ops`, `--investigate-release`, revenue plans with `kind: "revenue"` | These optional query packs are retired. Use [the six investigations](investigations.md) where they cover the decision. Otherwise keep 1.4 pinned until you replace that use case. |
+| Offline v0.1.0 | Keep the existing offline launcher pinned separately. |
 
-- **1.2.0.** Pin 1.4.0 and reconnect. Existing selections and recipes still work. To carry a browser-only recipe forward, export it from the original browser origin while available, import it in 1.4 Studio and save it again. Private profiles and query history use owner-only plaintext files under `~/.hugr-mcp`. These files are separate from encrypted provider replay. See [profile storage](smart-queries/saved.md).
+The new launcher leaves old local profiles, plaintext query history and browser storage untouched. Back up any exports you need using the original client. The encrypted provider history below is separate. Refresh observations from the original sources to obtain new analysis fields. Older reports can lack them.
 
-- **1.1.0.** Pin 1.4.0 in your client and restart. Keep existing selections. To try [Smart Queries Studio](smart-queries/README.md), run `npx --yes --ignore-scripts hugr-mcp@1.4.0 studio` separately in a terminal.
-- **1.0.1.** Pin 1.4.0 and restart. Keep your selection and permissions. Recompute investigations from the original observations to see the [new analysis](releases/v1.1.0.md). Saved answers do not gain fields on replay.
-- **1.0.0.** Pin 1.4.0 and restart. Recreate guided incident cases with an exclusive end after launch for a current PagerDuty reading. Keep historical cases for replay. See the [patch notes](releases/v1.0.1.md) for synthetic markers and new coverage gaps.
-- **RC2, RC1 or beta 2.** Update both the archive URL and the executable name. Replace `hugr-mcp-experimental` with `hugr-mcp`. Preserve the original mode and absolute path. Use [client examples](clients.md) for the new prefix. Check `--version` for `1.4.0` before connecting.
-- **Offline v0.1.0.** Keep that archive pinned or use its extracted launcher. A global install can shadow the command. Its tool names and observation format differ from 1.4. Use a new server entry for operational questions.
-- **Investigation cases.** Recheck existing cases with `--investigation-plan`. The plan now rejects invalid local query fields before contacting any remote provider.
+To try the [checkout](../README.md#try-the-development-build), use `node packages/runtime/bin/local-decisions.mjs` as the launcher. A durable local installation of the development tarball also works. Temporary package caches can yield a configuration that points at a future release URL.
 
 ## Upgrade encrypted provider snapshots
 
@@ -19,13 +20,13 @@ Keep the original launcher, selection, history directory and key together. Stop 
 
 ## Coming from an earlier release
 
-Use the 1.4 launcher for the plan. Even `replay_ready` means only that the saved answers remain readable. Replay preserves the original decisions. To use the [corrected analyses](releases/v1.0.0-rc.2.md), collect again into a separate store as described below. If the new launcher rejects an old selection, make changes in a private copy with a fresh history directory. Keep the original for rollback.
+Use the new launcher for the plan. Even `replay_ready` means only that the saved answers remain readable. Replay preserves the original decisions. To use the [corrected analyses](releases/v1.0.0-rc.2.md), collect again into a separate store as described below. If the new launcher rejects an old selection, make changes in a private copy with a fresh history directory. Keep the original for rollback.
 
 For investigation files with Vercel deployments, check the intended target explicitly. Remote collection supports production only. To analyze preview, use [local records](investigations.md#one-case-one-authorized-selection). Do not switch targets to bypass a validation error.
 
 ## Check a saved batch offline
 
-Use the [verified 1.4 launcher](experimental-package-readme.md) with the original `HUGR_MCP_HISTORY_KEY` supplied through the host environment. Omit provider credentials. Substitute the absolute path of your original selection.
+Use the [verified operational launcher](experimental-package-readme.md) with the original `HUGR_MCP_HISTORY_KEY` supplied through the host environment. Omit provider credentials. Substitute the absolute path of your original selection.
 
 ```sh
 old="$HOME/.hugr-mcp/selection.json"

@@ -80,13 +80,36 @@ function summarize(a) {
   return { attempts: a.length, declines, declineRate: rate(declines, a.length) };
 }
 const windows = { baselineStart: time, duration: z.int().min(1).max(31536000) };
+// Hold recent volume fixed. A positive excess means more declines than the
+// historical brand-specific rates would predict on those same attempts.
+// Restrict both sides to the common set, even when one period has new brands.
+function declineAttribution(common) {
+  if (!common.length) return null;
+  const earlier = sum(common, g => g.baseline.attempts);
+  const later = sum(common, g => g.recent.attempts);
+  const expectedAtOldMix = later * sum(common, g => g.baseline.declines) / earlier;
+  const rows = common.map(({ brand, baseline: b, recent: r }) => {
+    const expected = r.attempts * b.declines / b.attempts;
+    // Subtract integer cross-products before division to preserve equal rates.
+    return { brand, expectedDeclines: expected,
+      excessDeclines: (r.declines * b.attempts - r.attempts * b.declines) / b.attempts };
+  }).sort((a, b) => b.excessDeclines - a.excessDeclines || a.brand.localeCompare(b.brand, "en"));
+  const expectedAtRecentMix = sum(rows, r => r.expectedDeclines);
+  return { recentAttempts: later, observedDeclines: sum(common, g => g.recent.declines),
+    expectedAtOldMix, expectedAtRecentMix, mixEffect: expectedAtRecentMix - expectedAtOldMix,
+    withinBrandEffect: sum(rows, r => r.excessDeclines), rows };
+}
 const cohorts = {
   name: "stripe_card_decline_mix", kind: "direct",
-  description: "Did card network decline rates change within brands or did the mix shift? Counts only known network decisions.",
+  description: "Did card network decline rates change within brands or did the mix shift? Split expected excess declines by brand at recent volume. Only known network decisions count.",
   config: obj({ ...money, ...windows }),
   answer: obj({ ...money, ...windows, baseline: summary, recent: summary, recentAtBaselineWeights: ratio,
     commonBrands: obj({ baselineCoverage: ratio, recentCoverage: ratio, baselineRate: ratio,
       recentAtBaselineWeights: ratio, deltaPercentagePoints: z.number().min(-100).max(100).nullable() }),
+    commonAttribution: obj({ recentAttempts: count, observedDeclines: count,
+      expectedAtOldMix: z.number(), expectedAtRecentMix: z.number(), mixEffect: z.number(), withinBrandEffect: z.number(),
+      rows: rows({ brand: networkBrand, expectedDeclines: z.number(), excessDeclines: z.number() }, 10),
+    }).nullable().optional(),
     excludedCurrency: count, excludedDecisionOrBrand: count,
     groups: rows({ brand: networkBrand, presence: z.enum(["new", "missing", "both"]), baseline: summary, recent: summary }),
   }),
@@ -128,7 +151,7 @@ const cohorts = {
       baselineRate, recentAtBaselineWeights: adjusted,
       deltaPercentagePoints: n ? (adjusted - baselineRate) * 100 : null };
     return { ...o, baseline: summarize(baseline), recent: summarize(recent), recentAtBaselineWeights, commonBrands,
-      excludedCurrency, excludedDecisionOrBrand, groups };
+      commonAttribution: declineAttribution(common), excludedCurrency, excludedDecisionOrBrand, groups };
   },
 };
 
@@ -251,17 +274,28 @@ const portfolio = {
   },
 };
 
+// A single warning can precede many disputes for the same charge.
+// Count the opportunity only once at the first selected dispute, even if
+// an additional warning would have qualified for a later dispute.
+function reviewWindows(firstByCharge) {
+  const leads = [...firstByCharge.values()].map(r => r.leadSeconds).filter(v => v !== null);
+  const thresholds = [...new Set(leads)].sort((a, b) => b - a);
+  return { charges: firstByCharge.size, withoutPrior: firstByCharge.size - leads.length,
+    frontier: thresholds.map(seconds => ({ seconds, chargesAtLeast: leads.filter(v => v >= seconds).length })) };
+}
 const warnings = {
   name: "stripe_dispute_prior_warnings", kind: "direct",
-  description: "Which disputes have an earlier Radar warning on the same charge? Association cannot establish prevention.",
+  description: "Which disputes have an earlier Radar warning on the same charge? See review windows per distinct charge. Association cannot establish prevention.",
   config: obj({ ...money, since: time, minimumReviewSeconds: time.optional() }),
   answer: obj({ ...money, since: time, excludedCurrency: count, withPrior: count, observedShare: ratio,
     minimumReviewSeconds: time.optional(), withSufficientLead: count.nullable(), sufficientShare: ratio,
+    firstDisputeWindows: obj({ charges: count, withoutPrior: count,
+      frontier: rows({ seconds: time, chargesAtLeast: count }, 15) }).optional(),
     disputes: rows({ dispute: alias, opened: time, firstPrior: time.nullable(), leadSeconds: count.nullable(),
       before: count, simultaneous: count, after: count }, 15) }),
   async collect(o, io) {
     const batch = await disputes(o, io, io.now, { charge: native("ch") }, 15);
-    const byCharge = new Map(), outcomes = [];
+    const byCharge = new Map(), firstByCharge = new Map(), outcomes = [];
     for (const d of batch.filter(d => d.currency === o.currency)) {
       if (!byCharge.has(d.charge)) {
         const { out } = await list(io, o, "/v1/radar/early_fraud_warnings", { charge: d.charge }, {
@@ -272,15 +306,19 @@ const warnings = {
       }
       const times = byCharge.get(d.charge), prior = times.filter(t => t < d.created);
       const firstPrior = prior.length ? Math.min(...prior) : null;
-      outcomes.push({ dispute: token(d.id), opened: d.created, firstPrior,
+      const outcome = { dispute: token(d.id), opened: d.created, firstPrior,
         leadSeconds: firstPrior === null ? null : d.created - firstPrior, before: prior.length,
-        simultaneous: times.filter(t => t === d.created).length, after: times.filter(t => t > d.created).length });
+        simultaneous: times.filter(t => t === d.created).length, after: times.filter(t => t > d.created).length };
+      outcomes.push(outcome);
+      if (!firstByCharge.has(d.charge) || d.created < firstByCharge.get(d.charge).opened)
+        firstByCharge.set(d.charge, outcome);
     }
     const withPrior = outcomes.filter(d => d.before).length;
     const withSufficientLead = o.minimumReviewSeconds === undefined ? null
       : outcomes.filter(d => d.leadSeconds !== null && d.leadSeconds >= o.minimumReviewSeconds).length;
     return { ...o, excludedCurrency: batch.length - outcomes.length, withPrior, withSufficientLead,
       sufficientShare: withSufficientLead === null ? null : rate(withSufficientLead, outcomes.length),
+      firstDisputeWindows: reviewWindows(firstByCharge),
       observedShare: rate(withPrior, outcomes.length), disputes: outcomes };
   },
 };
@@ -442,9 +480,31 @@ async function statementFromStripe(o, io) {
   return { ...o, entries: out.filter(t => t.balance_type === "payments")
     .map(t => ({ entry: token(t.id), at: t.created, netMinor: t.net })) };
 }
+// Track the residual against the original opening rather than resetting to
+// each observed checkpoint. An offset can persist through locally clean rows.
+function balanceExcursions(intervals) {
+  let cumulative = 0, current;
+  const episodes = [];
+  for (const { at, differenceMinor } of intervals) {
+    cumulative += differenceMinor;
+    if (!current && cumulative) {
+      current = { firstAt: at, peakAt: at, peakMinor: cumulative, reconciledAt: null };
+      episodes.push(current);
+    }
+    if (current && Math.abs(cumulative) > Math.abs(current.peakMinor)) {
+      current.peakMinor = cumulative;
+      current.peakAt = at;
+    }
+    if (current && !cumulative) {
+      current.reconciledAt = at;
+      current = undefined;
+    }
+  }
+  return episodes;
+}
 const balance = {
   name: "stripe_balance_first_difference", kind: "local", evidenceFields: ["opening", "checkpoints", "entries"],
-  description: "Does the statement reconcile, and when did it first diverge? Each interval starts at the prior observed balance.",
+  description: "Does the statement reconcile, and when did it first diverge? Trace peak discrepancies and returns to balance relative to the opening.",
   kinds: ["local", "hybrid", "direct"],
   kindFor: o => o.trackBalances ? "direct" : o.balanceTransactions ? "hybrid" : "local",
   historyKey: o => o.trackBalances ? { ...scope(o), trackBalances: o.trackBalances, basis: "payments" } : null,
@@ -454,6 +514,7 @@ const balance = {
   answer: obj({ ...money, opening: obj(checkpoint), firstDifferenceAt: time.nullable(), overallDifferenceMinor: z.int(),
     boundaryHypotheses: rows({ at: time, nextAt: time, entry: alias, netMinor: signed }, 24),
     additionalHypotheses: count,
+    excursions: rows({ firstAt: time, peakAt: time, peakMinor: z.int(), reconciledAt: time.nullable() }, 32).optional(),
     intervals: rows({ ...checkpoint, entries: count, netMinor: z.int(), differenceMinor: z.int() }) }),
   async collect(o, io) {
     if (o.trackBalances || o.balanceTransactions) o = await statementFromStripe(o, io);
@@ -477,7 +538,7 @@ const balance = {
     return { ...scope(o), opening: o.opening,
       boundaryHypotheses: candidates.slice(0, 24), additionalHypotheses: Math.max(candidates.length - 24, 0),
       firstDifferenceAt: intervals.find(p => p.differenceMinor)?.at ?? null,
-      overallDifferenceMinor: sum(intervals, p => p.differenceMinor), intervals };
+      overallDifferenceMinor: sum(intervals, p => p.differenceMinor), excursions: balanceExcursions(intervals), intervals };
   },
 };
 
@@ -544,9 +605,31 @@ async function billedLines(o, io) {
     ...(o.resumeInvoices && { scan: { through, invoices: seen.length, complete: !partial } }),
     items: o.expectedItems.map(i => ({ item: token(i.item), quantity: i.quantity })) };
 }
+// Aggregate first regular lines independently. A tied first timestamp
+// can still bound the subtotal even if no one line can be selected.
+// Up to 32 x 1000 x 10^12 minor units can exceed JS safe integer range.
+function migrationExposure(items, lines) {
+  let bounded = 0, overMin = 0n, overMax = 0n, underMin = 0n, underMax = 0n;
+  const byId = new Map(lines.map(l => [l.line, l]));
+  for (const item of items) {
+    const choices = item.candidates.map(id => byId.get(id));
+    if (!choices.some(l => l.type === "regular")) continue;
+    bounded++;
+    const deltas = choices.map(l => l.subtotalMinor - item.expectedMinor);
+    const low = Math.min(...deltas), high = Math.max(...deltas);
+    overMin += BigInt(Math.max(low, 0));
+    overMax += BigInt(Math.max(high, 0));
+    underMin += BigInt(Math.max(-high, 0));
+    underMax += BigInt(Math.max(-low, 0));
+  }
+  return { bounded, unbounded: items.length - bounded,
+    overMinor: bounded ? { min: String(overMin), max: String(overMax) } : null,
+    underMinor: bounded ? { min: String(underMin), max: String(underMax) } : null };
+}
+const totalRange = obj({ min: z.string().regex(/^[0-9]{1,17}$/), max: z.string().regex(/^[0-9]{1,17}$/) }).nullable();
 const migration = {
   name: "stripe_first_regular_price", kind: "local", evidenceFields: ["items", "lines"],
-  description: "Did each selected item use the target price and expected subtotal on its first regular line? Equal-time candidates stay ambiguous.",
+  description: "Did each selected item use the target price and expected subtotal on its first regular line? Bound excess and shortfall separately even when candidate lines tie.",
   kinds: ["local", "hybrid"], kindFor: o => o.subscription ? "hybrid" : "local",
   historyKey: o => o.resumeInvoices ? o : null,
   config: z.union([obj({ ...money, changeAt: time, price: alias, unitMinor: amount,
@@ -556,6 +639,7 @@ const migration = {
       resumeInvoices: z.literal(true).optional(), expectedItems: rows({ item: native("si"), quantity }, 32).min(1) })]),
   answer: obj({ ...money, changeAt: time, price: alias,
     scan: obj({ through: time, invoices: count, complete: flag }).optional(),
+    subtotalExposure: obj({ bounded: count, unbounded: count, overMinor: totalRange, underMinor: totalRange }).optional(),
     items: rows({ item: alias, at: time.nullable(), candidates: z.array(alias).max(96), expectedMinor: count,
       observedPrice: alias.nullable(), differenceMinor: z.int().nullable(),
       result: z.enum(["missing", "ambiguous", "unknown_price", "wrong_price", "wrong_subtotal", "matched"]) }, 32),
@@ -585,7 +669,7 @@ const migration = {
         result: !candidates.length ? "missing" : !target ? "ambiguous" : !target.price ? "unknown_price"
           : target.price !== o.price ? "wrong_price" : differenceMinor ? "wrong_subtotal" : "matched" };
     });
-    return { ...header, items, excluded };
+    return { ...header, items, excluded, subtotalExposure: migrationExposure(items, o.lines) };
   },
 };
 

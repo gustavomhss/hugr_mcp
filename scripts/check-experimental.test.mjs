@@ -21,17 +21,16 @@ const manifest = {
   files: expectedFiles.filter(path => path !== "package.json"),
 };
 
-test("accepts only the eight declared files with safe archive modes", () => {
-  assert.equal(expectedFiles.length, 8);
-  assert(expectedFiles.includes("lib/studio.html"));
-  assert.throws(() => checkManifest({ ...manifest, files: manifest.files.filter(p => p !== "lib/studio.html") }));
+test("accepts only the seven declared files with safe archive modes", () => {
+  assert.equal(expectedFiles.length, 7);
+  assert.throws(() => checkManifest({ ...manifest, files: [...manifest.files, "lib/studio.html"] }));
   checkArchiveListing(entries.join("\n"), metadata.join("\n"));
   checkManifest(manifest);
 });
 
 test("binds the operational package and GitHub asset to a single release", () => {
   assert.equal(packageName, "hugr-mcp");
-  assert.equal(version, "1.4.0");
+  assert.equal(version, "2.0.0-dev.0");
   assert.equal(tag, "v" + version);
   assert.equal(archiveName, packageName + "-" + version + ".tgz");
   assert.equal(archive, "https://github.com/gustavomhss/hugr_mcp/releases/download/" + tag + "/" + archiveName);
@@ -94,27 +93,22 @@ test("rejects source loaders, production registry, legacy handlers and fixture i
   const decisions = new Set(["packages/stripe/src/tools/tl_ops_charge_refund_resolver/decision.ts"]);
   checkProjectInput([...decisions][0], decisions);
   checkProjectInput("packages/runtime/bin/local-decisions-bundle.mjs", decisions);
-  for(const path of ["catalog/release-intelligence.json","packages/runtime/examples/release-intelligence.json",...["release-intelligence","release-collection","release-mcp"].map(x=>"packages/runtime/providers/"+x+".mjs")])checkProjectInput(path,decisions);
-  for(const path of ["catalog/ops-intelligence.json","packages/runtime/examples/ops-intelligence.json","packages/runtime/providers/ops-mcp.mjs",
-    ...["01","04","10","11","12"].flatMap(id=>["analyze","collect"].map(file=>`packages/runtime/experiments/ops-${id}/${file}.mjs`))])checkProjectInput(path,decisions);
-  for(const path of ["packages/runtime/experiments/ops-01/analyze.test.mjs","packages/runtime/experiments/ops-99/collect.mjs",
-    "packages/runtime/experiments/ops-04/unreviewed.mjs"])assert.throws(()=>checkProjectInput(path,decisions));
   checkProjectInput("packages/runtime/bin/configure.mjs", decisions);
   checkProjectInput("packages/runtime/bin/release.mjs", decisions);
-  for (const name of ["refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "investigation-review", "revenue", "revenue-collector", "revenue-decisions", "artifacts", "sentry.pagination", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",
+  for (const name of ["refresh", "isolation", "investigations", "investigation-signals", "investigation-billing", "investigation-review", "artifacts", "sentry.pagination", "tasks/index", "tasks/bind", "tasks/aws-metrics", "tasks/aws-records",
     "tasks/cloudflare", "tasks/pagerduty", "tasks/sentry", "tasks/stripe", "tasks/supabase", "tasks/vercel"]) {
     checkProjectInput("packages/runtime/providers/" + name + ".mjs", decisions);
   }
   for (const path of [
-    "packages/runtime/studio/local.mjs", "packages/runtime/studio/bundle.mjs", "packages/runtime/studio/samples.mjs",
-    "packages/runtime/test/studio-api-preload.mjs", "packages/runtime/examples/recipes/checkout.host.json",
+    "packages/runtime/studio/model.mjs", "packages/runtime/providers/composition/index.mjs",
+    "packages/runtime/providers/recipes.mjs", "packages/runtime/providers/ops-mcp.mjs",
+    "packages/runtime/providers/release-mcp.mjs", "packages/runtime/providers/revenue.mjs",
+    "packages/runtime/bin/query-commands.mjs", "packages/runtime/studio/server.mjs",
     "packages/runtime/bin/local-decisions.mjs", "packages/runtime/src/qualified.ts",
     "packages/stripe/src/tools/tl_ops_charge_refund_resolver/index.ts",
     "packages/runtime/providers/sentry.mock.mjs",
     "packages/runtime/providers/stripe.examples.mjs", "packages/runtime/test/refund-status-preload.mjs",
     "packages/runtime/providers/stripe.tasks.mjs", "packages/runtime/providers/tasks/stripe.examples.mjs",
-    "packages/runtime/providers/revenue-unreviewed.mjs", "packages/runtime/providers/revenue.test.mjs",
-    "packages/runtime/test/revenue-fixtures.mjs", "packages/runtime/test/revenue-preload.mjs",
     "packages/runtime/providers/tasks/unreviewed.mjs", "packages/runtime/providers/tasks/supabase-build-manifest.mjs",
     "packages/shared/src/protocol/unreviewed-loader.ts", "../elsewhere.ts",
   ]) assert.throws(() => checkProjectInput(path, decisions));

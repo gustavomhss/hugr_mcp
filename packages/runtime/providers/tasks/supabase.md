@@ -97,6 +97,22 @@ The current scenario uses the newest instant. A missing pool at that instant sta
 
 To compare against sampled peaks, add `"peakWindow":{"start":1699999880,"end":1699999940,"cadenceSeconds":60}` beside `readings`. Supply 2–576 expected instants including both endpoints with a positive whole-second step. The end must have passed or equal collection time. In-window samples must align to that grid. The end uses the same freshness limit as the latest reading. Confirm that current capacity, reserves and demand apply throughout. Each pool uses its highest observed usage independently. A missing or null sample counts toward `missingSamples` and withholds a fit or exact additional budget. A known excess still rules out the request. With gaps, `overBy` measures the observed excess only.
 
+### Can the requested fleet fit with a smaller per-worker budget?
+
+`demandLimits` holds worker count and reserve fixed. For each pool,
+`maxPerReplica` is the largest whole additional connection count per worker
+compatible with the budget. A margin of 30 across three workers allows ten
+each. With a declared demand of 15, `reductionPerReplica` is five. Check every
+pool independently. Zero means no positive allowance fits, and a positive
+`existingDeficit` means the reserve was already breached before the expansion.
+Missing demand leaves the required reduction unknown but can still yield a
+ceiling.
+
+When a peak window is configured the calculation uses each pool's observed
+peak, even if the latest snapshot looks healthy. Gaps, stale readings and
+unknown capacities suppress that pool's ceiling. The model assumes unchanged
+capacity and cannot predict unsampled peaks or validate application performance.
+
 ### Login records in a sliding window
 
 Replace `start` and `end` with `"lastSeconds":180` for the 180 seconds before collection, excluding collection time. Profile and identity login times, event times and explicit window bounds also accept whole-second UTC timestamps such as `"2023-11-14T22:12:20Z"`. Fractional times fail to avoid introducing false matches through rounding. Keep independent authorized profile and event exports, explicit coverage for the intended window and consistent opaque owner and identity references.
