@@ -1,0 +1,258 @@
+[
+  {
+    "kind": "offer",
+    "id": "kbf656875e/export@1",
+    "title": "Bookable exam room slots",
+    "tags": [
+      "facilities",
+      "room availability",
+      "exam scheduling",
+      "seat capacity",
+      "reader stations"
+    ],
+    "claims": {
+      "scope": "One bookable exam start per teaching site, room and start minute. Room labels are local to each site.",
+      "clock": "Publication, offered start and latest permitted finish are minutes from midnight.",
+      "revisions": "Each facilities notice replaces the previous offer for that slot. Revision numbers increase within the slot.",
+      "capacity": "Usable seats include functioning reader stations. Zero usable seats retracts the slot."
+    },
+    "tool": "read_query",
+    "columns": {
+      "k3e8c75bd1": "Final permitted exam finish minute",
+      "k5ad839b4b": "Usable seating capacity, zero for retraction",
+      "k7dd83abb6": "Replacement sequence number, increasing within the notice series",
+      "k86fd8fd90": "Teaching site code",
+      "k900694449": "Unique facilities notice identifier",
+      "k984eb946a": "Offered commencement minute",
+      "k9bea97a85": "Room label within site",
+      "kf67972145": "Count of functioning reader stations",
+      "kfac147a22": "Minute the notice became visible after midnight"
+    },
+    "samples": [
+      {
+        "k3e8c75bd1": 570,
+        "kf67972145": 4,
+        "kfac147a22": 330,
+        "k9bea97a85": "R5",
+        "k900694449": "Z1",
+        "k5ad839b4b": 24,
+        "k86fd8fd90": "W",
+        "k984eb946a": 480,
+        "k7dd83abb6": 1
+      },
+      {
+        "k3e8c75bd1": 660,
+        "kf67972145": 8,
+        "kfac147a22": 370,
+        "k9bea97a85": "T6",
+        "k900694449": "Z2",
+        "k5ad839b4b": 30,
+        "k86fd8fd90": "S",
+        "k984eb946a": 530,
+        "k7dd83abb6": 3
+      },
+      {
+        "k3e8c75bd1": 580,
+        "kf67972145": 0,
+        "kfac147a22": 395,
+        "k9bea97a85": "R5",
+        "k900694449": "Z3",
+        "k5ad839b4b": 0,
+        "k86fd8fd90": "W",
+        "k984eb946a": 480,
+        "k7dd83abb6": 2
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "kbf656875e/room-slots@1",
+    "contract": "exams/room-slots@1",
+    "offer": "kbf656875e/export@1",
+    "map": {
+      "latestFinishMinute": "k3e8c75bd1",
+      "workingReaderStations": "kf67972145",
+      "publishedMinute": "kfac147a22",
+      "roomLabel": "k9bea97a85",
+      "noticeId": "k900694449",
+      "usableSeats": "k5ad839b4b",
+      "siteCode": "k86fd8fd90",
+      "startMinute": "k984eb946a",
+      "revision": "k7dd83abb6"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "ka8423df85/export@1",
+    "title": "Authorized exam start windows",
+    "tags": [
+      "registrar",
+      "exam scheduling",
+      "commencement",
+      "priority",
+      "conflict groups",
+      "writing time"
+    ],
+    "claims": {
+      "scope": "One day of university exam authorizations. Each exam has a required teaching site and a university conflict group.",
+      "clock": "Publication and both start limits are minutes from midnight. The earliest and latest permitted starts are inclusive.",
+      "duration": "Standard writing time is in minutes.",
+      "revisions": "Each registrar notice replaces the previous authorization for the exam. Revision numbers increase within each exam.",
+      "priority": "Priority points apply per attending candidate. Zero points revoke authorization."
+    },
+    "tool": "git_show",
+    "columns": {
+      "k0f1a16694": "Last allowed commencement minute",
+      "k345609909": "Priority points per attending candidate, zero for withdrawal",
+      "k4f9d5b83d": "University conflict group code",
+      "k525d66d30": "Replacement sequence number, increasing within the notice series",
+      "k6b4e3bded": "University examination code",
+      "k8c63a07ac": "Minute the notice became visible after midnight",
+      "k97c113afb": "Standard writing time in minutes",
+      "k99148974e": "First allowed commencement minute",
+      "kc39e65fc6": "Required teaching site code",
+      "kf38cd98a7": "Unique registrar notice identifier"
+    },
+    "samples": [
+      {
+        "k6b4e3bded": "BIO",
+        "kc39e65fc6": "W",
+        "k345609909": 4,
+        "k8c63a07ac": 380,
+        "kf38cd98a7": "X1",
+        "k525d66d30": 2,
+        "k99148974e": 480,
+        "k97c113afb": 60,
+        "k0f1a16694": 510,
+        "k4f9d5b83d": "BIO1"
+      },
+      {
+        "k6b4e3bded": "ART",
+        "kc39e65fc6": "S",
+        "k345609909": 6,
+        "k8c63a07ac": 390,
+        "kf38cd98a7": "X2",
+        "k525d66d30": 3,
+        "k99148974e": 520,
+        "k97c113afb": 70,
+        "k0f1a16694": 540,
+        "k4f9d5b83d": "ART2"
+      },
+      {
+        "k6b4e3bded": "BIO",
+        "kc39e65fc6": "W",
+        "k345609909": 3,
+        "k8c63a07ac": 200,
+        "kf38cd98a7": "X3",
+        "k525d66d30": 1,
+        "k99148974e": 580,
+        "k97c113afb": 45,
+        "k0f1a16694": 620,
+        "k4f9d5b83d": "A"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "ka8423df85/start-windows@1",
+    "contract": "exams/start-windows@1",
+    "offer": "ka8423df85/export@1",
+    "map": {
+      "examCode": "k6b4e3bded",
+      "siteCode": "kc39e65fc6",
+      "priorityPointsPerAttendee": "k345609909",
+      "publishedMinute": "k8c63a07ac",
+      "noticeId": "kf38cd98a7",
+      "revision": "k525d66d30",
+      "earliestStartMinute": "k99148974e",
+      "standardWritingMinutes": "k97c113afb",
+      "latestStartMinute": "k0f1a16694",
+      "conflictGroupCode": "k4f9d5b83d"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "ka6796797a/export@1",
+    "title": "Exam registrations by candidate batch",
+    "tags": [
+      "enrollment",
+      "cancellations",
+      "exam scheduling",
+      "accommodations",
+      "reader stations",
+      "time extensions"
+    ],
+    "claims": {
+      "scope": "Disjoint candidate batches within each university exam. Batch codes are local to the exam.",
+      "clock": "Publication time is in minutes from midnight.",
+      "revisions": "Each registration notice replaces the previous snapshot for the exam and batch. Revision numbers increase within that pair.",
+      "counts": "Gross registrations count candidates before cancellations. Cancellations count all candidates cancelled to date.",
+      "stations": "All candidates in the batch require the same station type, ordinary or reader.",
+      "extension": "Approved extra writing time is a percentage of standard writing minutes."
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "k0bf19dccb": "Unique registration notice identifier",
+      "k236e281a3": "Candidate batch code local to this examination",
+      "k4592972a7": "Number of candidates cancelled to date",
+      "k76a076f3e": "Total candidates before cancellations",
+      "k8d5d55ba9": "Minute the notice became visible after midnight",
+      "k913be3459": "Replacement sequence number, increasing within the notice series",
+      "ka3c6d695a": "University examination code",
+      "kc5196b041": "Station requirement shared by all members of this batch",
+      "ke5b19f4de": "Extra writing time as a percentage of standard minutes"
+    },
+    "samples": [
+      {
+        "k8d5d55ba9": 160,
+        "k236e281a3": "A",
+        "kc5196b041": "reader",
+        "k0bf19dccb": "Y1",
+        "k4592972a7": 4,
+        "ke5b19f4de": 20,
+        "k913be3459": 1,
+        "k76a076f3e": 12,
+        "ka3c6d695a": "BIO"
+      },
+      {
+        "k8d5d55ba9": 210,
+        "k236e281a3": "A",
+        "kc5196b041": "reader",
+        "k0bf19dccb": "Y2",
+        "k4592972a7": 5,
+        "ke5b19f4de": 25,
+        "k913be3459": 2,
+        "k76a076f3e": 14,
+        "ka3c6d695a": "BIO"
+      },
+      {
+        "k8d5d55ba9": 300,
+        "k236e281a3": "B",
+        "kc5196b041": "ordinary",
+        "k0bf19dccb": "Y3",
+        "k4592972a7": 0,
+        "ke5b19f4de": 0,
+        "k913be3459": 1,
+        "k76a076f3e": 22,
+        "ka3c6d695a": "ART"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "ka6796797a/candidate-batches@1",
+    "contract": "exams/candidate-batches@1",
+    "offer": "ka6796797a/export@1",
+    "map": {
+      "publishedMinute": "k8d5d55ba9",
+      "batchCode": "k236e281a3",
+      "stationType": "kc5196b041",
+      "noticeId": "k0bf19dccb",
+      "cumulativeCancellations": "k4592972a7",
+      "extraTimePercent": "ke5b19f4de",
+      "revision": "k913be3459",
+      "grossRegistrations": "k76a076f3e",
+      "examCode": "ka3c6d695a"
+    }
+  }
+]

@@ -1,0 +1,275 @@
+[
+  {
+    "kind": "offer",
+    "id": "k9ae15cb08/export@1",
+    "title": "Crop imagery pass forecasts",
+    "tags": [
+      "agriculture",
+      "opportunities",
+      "passes",
+      "strip capacity",
+      "cloud cover",
+      "downlink"
+    ],
+    "claims": {
+      "scope": "One forecast revision per global pass code and revision number",
+      "coverage": "Agricultural district and scheduled acquisition minute on the absolute clock",
+      "capacity": "Maximum whole strips available for this pass",
+      "cloud": "Forecast cloud coverage in percent",
+      "downlink": "MiB consumed per strip from the named downlink pool",
+      "publication": "Unique publication ID and absolute minute when the revision became known",
+      "revision": "Higher revision numbers replace prior values in full"
+    },
+    "tool": "read_query",
+    "columns": {
+      "k1a8191205": "Global pass code",
+      "k1a8cea46c": "Unique publication identifier",
+      "k334930567": "Minute this revision became known on the absolute clock",
+      "k5c658f0d9": "Forecast cloud coverage percentage",
+      "k65e766118": "Scheduled acquisition minute on the absolute clock",
+      "k939874cc7": "Downlink pool code",
+      "kaeeada7bd": "Agricultural district code",
+      "kb01e2f065": "Maximum whole strips available",
+      "kbe247a1d1": "Replacement revision number, higher takes precedence",
+      "kfb3a0157a": "Downlink consumption in MiB for one strip"
+    },
+    "samples": [
+      {
+        "k65e766118": 60,
+        "k1a8191205": "C4",
+        "k334930567": 7,
+        "k1a8cea46c": "F2",
+        "kb01e2f065": 4,
+        "kbe247a1d1": 1,
+        "kaeeada7bd": "Tea",
+        "k939874cc7": "Blue",
+        "kfb3a0157a": 2,
+        "k5c658f0d9": 32
+      },
+      {
+        "k65e766118": 58,
+        "k1a8191205": "C4",
+        "k334930567": 10,
+        "k1a8cea46c": "F7",
+        "kb01e2f065": 0,
+        "kbe247a1d1": 2,
+        "kaeeada7bd": "Tea",
+        "k939874cc7": "Blue",
+        "kfb3a0157a": 2,
+        "k5c658f0d9": 41
+      },
+      {
+        "k65e766118": 81,
+        "k1a8191205": "B1",
+        "k334930567": 11,
+        "k1a8cea46c": "F8",
+        "kb01e2f065": 2,
+        "kbe247a1d1": 1,
+        "kaeeada7bd": "Corn",
+        "k939874cc7": "Gold",
+        "kfb3a0157a": 3,
+        "k5c658f0d9": 12
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "k9ae15cb08/pass-forecasts@1",
+    "contract": "crop-imagery/pass-forecasts@1",
+    "offer": "k9ae15cb08/export@1",
+    "map": {
+      "acquisition_minute": "k65e766118",
+      "pass_id": "k1a8191205",
+      "known_minute": "k334930567",
+      "publication_id": "k1a8cea46c",
+      "max_strips": "kb01e2f065",
+      "revision": "kbe247a1d1",
+      "district_id": "kaeeada7bd",
+      "downlink_pool_id": "k939874cc7",
+      "mib_per_strip": "kfb3a0157a",
+      "cloud_percent": "k5c658f0d9"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "k1384700e4/export@1",
+    "title": "Cooperative crop imagery requests",
+    "tags": [
+      "agriculture",
+      "demand",
+      "outstanding strips",
+      "deadline",
+      "points",
+      "completion bonus"
+    ],
+    "claims": {
+      "scope": "One request revision per cooperative, local request code and revision number",
+      "demand": "Outstanding strips after the revision for the agricultural district",
+      "deadline": "Latest acceptable acquisition minute, inclusive, on the absolute planning clock",
+      "value": "Points per strip before cloud adjustment",
+      "bonus": "Completion bonus in points",
+      "publication": "Unique publication ID and absolute minute when the revision became known",
+      "revision": "Higher revision numbers replace prior values in full"
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "k3d105821c": "Latest acceptable acquisition minute",
+      "k409905a28": "Agricultural district code",
+      "k48a8bcda4": "Replacement revision number, higher takes precedence",
+      "k492d9330e": "Unique publication identifier",
+      "k5881fb997": "Completion bonus in points",
+      "k7063e0a24": "Points per strip before cloud adjustment",
+      "k9608b9d0c": "Local request code within this cooperative",
+      "kb467b070c": "Cooperative code",
+      "kb50e35bfd": "Minute this revision became known on the absolute clock",
+      "kcb7e5ee84": "Strips outstanding following this revision"
+    },
+    "samples": [
+      {
+        "kcb7e5ee84": 3,
+        "k9608b9d0c": "01",
+        "kb50e35bfd": 8,
+        "k409905a28": "Corn",
+        "kb467b070c": "North",
+        "k492d9330e": "A5",
+        "k7063e0a24": 12,
+        "k5881fb997": 9,
+        "k3d105821c": 85,
+        "k48a8bcda4": 1
+      },
+      {
+        "kcb7e5ee84": 1,
+        "k9608b9d0c": "01",
+        "kb50e35bfd": 10,
+        "k409905a28": "Corn",
+        "kb467b070c": "North",
+        "k492d9330e": "A6",
+        "k7063e0a24": 13,
+        "k5881fb997": 0,
+        "k3d105821c": 90,
+        "k48a8bcda4": 2
+      },
+      {
+        "kcb7e5ee84": 2,
+        "k9608b9d0c": "02",
+        "kb50e35bfd": 13,
+        "k409905a28": "Tea",
+        "kb467b070c": "Lake",
+        "k492d9330e": "A9",
+        "k7063e0a24": 12,
+        "k5881fb997": 5,
+        "k3d105821c": 70,
+        "k48a8bcda4": 1
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "k1384700e4/imagery-requests@1",
+    "contract": "crop-imagery/imagery-requests@1",
+    "offer": "k1384700e4/export@1",
+    "map": {
+      "outstanding_strips": "kcb7e5ee84",
+      "local_request_id": "k9608b9d0c",
+      "known_minute": "kb50e35bfd",
+      "district_id": "k409905a28",
+      "cooperative_id": "kb467b070c",
+      "publication_id": "k492d9330e",
+      "base_points_per_strip": "k7063e0a24",
+      "completion_bonus_points": "k5881fb997",
+      "deadline_minute": "k3d105821c",
+      "revision": "k48a8bcda4"
+    }
+  },
+  {
+    "kind": "offer",
+    "id": "kccb1aa611/export@1",
+    "title": "Cooperative downlink voucher revisions",
+    "tags": [
+      "crop imagery",
+      "vouchers",
+      "downlink pool",
+      "grants",
+      "cancellations",
+      "MiB",
+      "validity"
+    ],
+    "claims": {
+      "scope": "One voucher revision per cooperative, downlink pool, local voucher code and revision number",
+      "grant": "Total MiB granted before cancellations",
+      "cancellation": "Cumulative MiB cancelled on the voucher through publication",
+      "validity": "Absolute minutes from the first valid minute inclusive to the first minute after expiry exclusive",
+      "publication": "Unique publication ID and absolute minute when the revision became known",
+      "revision": "Higher revision numbers replace prior values in full"
+    },
+    "tool": "read_text_file",
+    "columns": {
+      "k19b36a771": "Voucher code local to a cooperative and downlink pool",
+      "k2cac817bb": "Total MiB cancelled to date on this voucher",
+      "k3862fe9d7": "First minute of validity",
+      "k39c3047d1": "Downlink pool code",
+      "k3cf0cf430": "First minute after expiry",
+      "k562152aee": "Granted MiB before cancellations",
+      "k5b4ac2602": "Cooperative code",
+      "k8077eb546": "Minute this revision became known on the absolute clock",
+      "kb3e4cec49": "Replacement revision number, higher takes precedence",
+      "kfa31a5290": "Unique publication identifier"
+    },
+    "samples": [
+      {
+        "kfa31a5290": "U1",
+        "k3cf0cf430": 80,
+        "k8077eb546": 5,
+        "k39c3047d1": "Blue",
+        "k562152aee": 40,
+        "k5b4ac2602": "Lake",
+        "k3862fe9d7": 20,
+        "k2cac817bb": 4,
+        "kb3e4cec49": 1,
+        "k19b36a771": "D4"
+      },
+      {
+        "kfa31a5290": "U3",
+        "k3cf0cf430": 80,
+        "k8077eb546": 9,
+        "k39c3047d1": "Blue",
+        "k562152aee": 40,
+        "k5b4ac2602": "Lake",
+        "k3862fe9d7": 20,
+        "k2cac817bb": 11,
+        "kb3e4cec49": 2,
+        "k19b36a771": "D4"
+      },
+      {
+        "kfa31a5290": "U9",
+        "k3cf0cf430": 95,
+        "k8077eb546": 7,
+        "k39c3047d1": "Gold",
+        "k562152aee": 35,
+        "k5b4ac2602": "North",
+        "k3862fe9d7": 18,
+        "k2cac817bb": 0,
+        "kb3e4cec49": 1,
+        "k19b36a771": "D4"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "kccb1aa611/downlink-vouchers@1",
+    "contract": "crop-imagery/downlink-vouchers@1",
+    "offer": "kccb1aa611/export@1",
+    "map": {
+      "publication_id": "kfa31a5290",
+      "expiry_minute_exclusive": "k3cf0cf430",
+      "known_minute": "k8077eb546",
+      "downlink_pool_id": "k39c3047d1",
+      "granted_mib": "k562152aee",
+      "cooperative_id": "k5b4ac2602",
+      "valid_from_minute": "k3862fe9d7",
+      "cancelled_mib_to_date": "k2cac817bb",
+      "revision": "kb3e4cec49",
+      "local_voucher_id": "k19b36a771"
+    }
+  }
+]
