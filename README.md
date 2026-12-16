@@ -1,24 +1,24 @@
 # HuGR MCP
 
-[Download the offline RC catalog](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/hugr-replay.html) · [HumanGR](https://humangr.com/tools/mcp) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
+[Download the offline catalog](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0/hugr-replay.html) · [HumanGR](https://humangr.com/tools/mcp) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
 
 **Checkout is slower. Did traffic shift to slower routes, or did requests slow down on the same routes?** HuGR gives your AI agent read-only tools to compare the two periods, inspect the evidence and tell you what remains unknown.
 
 In the [synthetic shop incident](docs/showcase.md), at the original route mix, p95 moved from **at most 100 ms** to **over 100 ms and at most 900 ms**. The histogram cannot tell a 1 ms increase from a much larger one. A database connection queue overlaps the whole two-minute measurement. A monitor interruption overlaps 35 seconds. Check request traces before blaming either one.
 
-[Try the RC](#try-the-release-candidate) · [Verify the package](docs/experimental-package-readme.md#obtain-and-verify-the-package) · [Guided setup](docs/setup.md) · [Migration guide](docs/upgrade.md) · [MIT license](LICENSE)
+[Try HuGR MCP](#try-hugr-mcp) · [Verify the package](docs/experimental-package-readme.md#obtain-and-verify-the-package) · [Guided setup](docs/setup.md) · [Migration guide](docs/upgrade.md) · [MIT license](LICENSE)
 
 HuGR runs locally as a Model Context Protocol (MCP) server. Choose from 108 diagnostics or investigate six questions across providers. You control the records and accounts each server can read.
 
-## Try the release candidate
+## Try HuGR MCP
 
-**2.0.0-rc.2** is a prerelease. Keep [1.4.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0) for Smart Queries and Studio. [Review the breaking changes](docs/upgrade.md) before switching clients. Use a separate server entry and a fresh configuration for the RC.
+**[2.0.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v2.0.0)** is the stable release. Keep [1.4.0](https://github.com/gustavomhss/hugr_mcp/releases/tag/v1.4.0) for Smart Queries and Studio. [Review the breaking changes](docs/upgrade.md) before switching clients. Use a separate server entry and a fresh configuration for the RC.
 
 The command is `hugr-mcp`. Use the [client guide](docs/clients.md) for Codex, Claude Desktop and VS Code. To run the guided setup with a pinned npm version, use the following command from a terminal with Node.js 22.12+.
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts hugr-mcp@2.0.0-rc.2 --init "$HOME/.hugr-mcp/first.json"
+npx --yes --ignore-scripts hugr-mcp@2.0.0 --init "$HOME/.hugr-mcp/first.json"
 ```
 
 Enter **shop**. Copy the printed settings into your client, reconnect and ask the following question. The six investigations use synthetic records and need no provider credentials.
@@ -39,7 +39,7 @@ Try a synthetic Stripe refund with **Node.js 22.12+**, `npx` and an MCP client t
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/hugr-mcp-2.0.0-rc.2.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0/hugr-mcp-2.0.0.tgz",
         "hugr-mcp",
         "--demo"
       ]
@@ -60,7 +60,7 @@ Run the setup wizard in a terminal. Choose an unused filename in a private direc
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/hugr-mcp-2.0.0-rc.2.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0/hugr-mcp-2.0.0.tgz hugr-mcp --init "$HOME/.hugr-mcp/shop.json"
 ```
 
 Choose `investigate`, then `demo`, then `all`. Add the printed server to your client and reconnect. This synthetic case uses local records and needs no provider credentials.
