@@ -1,0 +1,899 @@
+[
+  {
+    "kind": "contract",
+    "id": "touring/guest-availability@1",
+    "title": "Firm guest actor availability and performance fees",
+    "tags": [
+      "theatre",
+      "guest actors",
+      "availability blocks",
+      "firm commitments",
+      "performance fees",
+      "release time",
+      "revision history",
+      "receipt times"
+    ],
+    "claims": {
+      "scope": "Firm guest actor availability blocks",
+      "item": "Actor and block together identify an item. Block codes are local to each guest actor.",
+      "interval": "A performance may start at availableFromMinute and must finish by releaseMinute. The actor is released at the end of the interval.",
+      "fee": "Fee in cents for one performance in this block",
+      "history": "Replacement history with a unique filing ID for each record. The highest revision ordinal for each item takes precedence.",
+      "clock": "Times are minutes of the day. receivedMinute records when the desk received the filing, independently of revision order.",
+      "status": "live confirms the item and void cancels only that item."
+    },
+    "fields": {
+      "revision": [
+        1,
+        99
+      ],
+      "actorId": "id",
+      "blockId": "id",
+      "status": [
+        "live",
+        "void"
+      ],
+      "feePerPerformanceCents": [
+        0,
+        99999
+      ],
+      "availableFromMinute": [
+        0,
+        1439
+      ],
+      "releaseMinute": [
+        1,
+        1440
+      ],
+      "receivedMinute": [
+        0,
+        1439
+      ],
+      "filingId": "id"
+    },
+    "keys": [
+      [
+        "filingId"
+      ],
+      [
+        "actorId",
+        "blockId",
+        "revision"
+      ]
+    ],
+    "valid": [
+      {
+        "revision": 1,
+        "actorId": "Jo",
+        "blockId": "X",
+        "status": "live",
+        "feePerPerformanceCents": 800,
+        "availableFromMinute": 440,
+        "releaseMinute": 740,
+        "receivedMinute": 100,
+        "filingId": "A1"
+      },
+      {
+        "revision": 2,
+        "actorId": "Jo",
+        "blockId": "X",
+        "status": "void",
+        "feePerPerformanceCents": 740,
+        "availableFromMinute": 490,
+        "releaseMinute": 610,
+        "receivedMinute": 89,
+        "filingId": "A2"
+      },
+      {
+        "revision": 1,
+        "actorId": "Bo",
+        "blockId": "Y",
+        "status": "live",
+        "feePerPerformanceCents": 820,
+        "availableFromMinute": 520,
+        "releaseMinute": 590,
+        "receivedMinute": 65,
+        "filingId": "A3"
+      }
+    ],
+    "invalid": [
+      {
+        "revision": 100,
+        "actorId": "Jo",
+        "blockId": "X",
+        "status": "live",
+        "feePerPerformanceCents": 800,
+        "availableFromMinute": 440,
+        "releaseMinute": 740,
+        "receivedMinute": 100,
+        "filingId": "A1"
+      },
+      {
+        "revision": 1,
+        "actorId": " ",
+        "blockId": "X",
+        "status": "live",
+        "feePerPerformanceCents": 800,
+        "availableFromMinute": 440,
+        "releaseMinute": 740,
+        "receivedMinute": 100,
+        "filingId": "A1"
+      },
+      {
+        "revision": 1,
+        "actorId": "Jo",
+        "blockId": " ",
+        "status": "live",
+        "feePerPerformanceCents": 800,
+        "availableFromMinute": 440,
+        "releaseMinute": 740,
+        "receivedMinute": 100,
+        "filingId": "A1"
+      },
+      {
+        "revision": 1,
+        "actorId": "Jo",
+        "blockId": "X",
+        "status": "pending",
+        "feePerPerformanceCents": 800,
+        "availableFromMinute": 440,
+        "releaseMinute": 740,
+        "receivedMinute": 100,
+        "filingId": "A1"
+      },
+      {
+        "revision": 1,
+        "actorId": "Jo",
+        "blockId": "X",
+        "status": "live",
+        "feePerPerformanceCents": 100000,
+        "availableFromMinute": 440,
+        "releaseMinute": 740,
+        "receivedMinute": 100,
+        "filingId": "A1"
+      },
+      {
+        "revision": 1,
+        "actorId": "Jo",
+        "blockId": "X",
+        "status": "live",
+        "feePerPerformanceCents": 800,
+        "availableFromMinute": 1440,
+        "releaseMinute": 740,
+        "receivedMinute": 100,
+        "filingId": "A1"
+      },
+      {
+        "revision": 1,
+        "actorId": "Jo",
+        "blockId": "X",
+        "status": "live",
+        "feePerPerformanceCents": 800,
+        "availableFromMinute": 440,
+        "releaseMinute": 1441,
+        "receivedMinute": 100,
+        "filingId": "A1"
+      },
+      {
+        "revision": 1,
+        "actorId": "Jo",
+        "blockId": "X",
+        "status": "live",
+        "feePerPerformanceCents": 800,
+        "availableFromMinute": 440,
+        "releaseMinute": 740,
+        "receivedMinute": 1440,
+        "filingId": "A1"
+      },
+      {
+        "revision": 1,
+        "actorId": "Jo",
+        "blockId": "X",
+        "status": "live",
+        "feePerPerformanceCents": 800,
+        "availableFromMinute": 440,
+        "releaseMinute": 740,
+        "receivedMinute": 100,
+        "filingId": " "
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "ke674e3862/export@1",
+    "title": "Firm guest actor availability and performance fees",
+    "tags": [
+      "theatre",
+      "guest actors",
+      "availability blocks",
+      "firm commitments",
+      "performance fees",
+      "release time",
+      "revision history",
+      "receipt times"
+    ],
+    "claims": {
+      "scope": "Firm guest actor availability blocks",
+      "item": "Actor and block together identify an item. Block codes are local to each guest actor.",
+      "interval": "A performance may start at availableFromMinute and must finish by releaseMinute. The actor is released at the end of the interval.",
+      "fee": "Fee in cents for one performance in this block",
+      "history": "Replacement history with a unique filing ID for each record. The highest revision ordinal for each item takes precedence.",
+      "clock": "Times are minutes of the day. receivedMinute records when the desk received the filing, independently of revision order.",
+      "status": "live confirms the item and void cancels only that item."
+    },
+    "tool": "read_query",
+    "columns": {
+      "k0aa07d098": "Ordinal of the replacement, larger wins",
+      "k2945c4deb": "Guest actor code",
+      "k672991e7f": "Block code local to one guest",
+      "k684d79895": "Live confirms the item and void cancels only this item",
+      "k7e04e0059": "Cents charged for one performance in this interval",
+      "k80f9cd166": "Minute the guest becomes available",
+      "kbf6e1fdf9": "Minute by which the performance must finish",
+      "kc33ba904d": "Minute the desk received the filing",
+      "kf1a8df144": "Unique availability filing identifier"
+    },
+    "samples": [
+      {
+        "k0aa07d098": 1,
+        "k2945c4deb": "Jo",
+        "k672991e7f": "X",
+        "k684d79895": "live",
+        "k7e04e0059": 800,
+        "k80f9cd166": 440,
+        "kbf6e1fdf9": 740,
+        "kc33ba904d": 100,
+        "kf1a8df144": "A1"
+      },
+      {
+        "k0aa07d098": 2,
+        "k2945c4deb": "Jo",
+        "k672991e7f": "X",
+        "k684d79895": "void",
+        "k7e04e0059": 740,
+        "k80f9cd166": 490,
+        "kbf6e1fdf9": 610,
+        "kc33ba904d": 89,
+        "kf1a8df144": "A2"
+      },
+      {
+        "k0aa07d098": 1,
+        "k2945c4deb": "Bo",
+        "k672991e7f": "Y",
+        "k684d79895": "live",
+        "k7e04e0059": 820,
+        "k80f9cd166": 520,
+        "kbf6e1fdf9": 590,
+        "kc33ba904d": 65,
+        "kf1a8df144": "A3"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "ke674e3862/guest-availability@1",
+    "contract": "touring/guest-availability@1",
+    "offer": "ke674e3862/export@1",
+    "map": {
+      "revision": "k0aa07d098",
+      "actorId": "k2945c4deb",
+      "blockId": "k672991e7f",
+      "status": "k684d79895",
+      "feePerPerformanceCents": "k7e04e0059",
+      "availableFromMinute": "k80f9cd166",
+      "releaseMinute": "kbf6e1fdf9",
+      "receivedMinute": "kc33ba904d",
+      "filingId": "kf1a8df144"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "touring/truck-ferry@1",
+    "title": "Direct truck ferry departures, transit times and fares",
+    "tags": [
+      "direct ferry",
+      "truck transport",
+      "sailings",
+      "ports",
+      "routes",
+      "departure schedule",
+      "transit duration",
+      "fares",
+      "revision history",
+      "receipt times"
+    ],
+    "claims": {
+      "scope": "Direct ferry sailings for the set truck from a theatre or depot to a theatre",
+      "item": "Origin, destination and sailing number identify an item. Sailing numbers are local to each directed route (ordered port pair).",
+      "departure": "Scheduled departure in minutes of the day",
+      "transit": "Crossing duration in minutes",
+      "fare": "Fare in cents for the entire set truck per sailing",
+      "history": "Replacement history with a unique filing ID for each record. The highest revision ordinal for each item takes precedence.",
+      "clock": "Times are minutes of the day. receivedMinute records when the desk received the filing, independently of revision order.",
+      "status": "live confirms the item and void cancels only that item."
+    },
+    "fields": {
+      "revision": [
+        1,
+        99
+      ],
+      "departureMinute": [
+        0,
+        1439
+      ],
+      "sailingNumber": "id",
+      "status": [
+        "live",
+        "void"
+      ],
+      "destinationTheatreId": "id",
+      "originTheatreOrDepotId": "id",
+      "receivedMinute": [
+        0,
+        1439
+      ],
+      "filingId": "id",
+      "wholeTruckFareCents": [
+        0,
+        99999
+      ],
+      "transitMinutes": [
+        1,
+        1440
+      ]
+    },
+    "keys": [
+      [
+        "filingId"
+      ],
+      [
+        "originTheatreOrDepotId",
+        "destinationTheatreId",
+        "sailingNumber",
+        "revision"
+      ]
+    ],
+    "valid": [
+      {
+        "revision": 1,
+        "departureMinute": 420,
+        "sailingNumber": "1",
+        "status": "live",
+        "destinationTheatreId": "West",
+        "originTheatreOrDepotId": "Yard",
+        "receivedMinute": 110,
+        "filingId": "F1",
+        "wholeTruckFareCents": 500,
+        "transitMinutes": 45
+      },
+      {
+        "revision": 1,
+        "departureMinute": 580,
+        "sailingNumber": "1",
+        "status": "void",
+        "destinationTheatreId": "East",
+        "originTheatreOrDepotId": "West",
+        "receivedMinute": 215,
+        "filingId": "F2",
+        "wholeTruckFareCents": 730,
+        "transitMinutes": 35
+      },
+      {
+        "revision": 2,
+        "departureMinute": 620,
+        "sailingNumber": "1",
+        "status": "live",
+        "destinationTheatreId": "East",
+        "originTheatreOrDepotId": "West",
+        "receivedMinute": 120,
+        "filingId": "F3",
+        "wholeTruckFareCents": 670,
+        "transitMinutes": 30
+      }
+    ],
+    "invalid": [
+      {
+        "revision": 100,
+        "departureMinute": 420,
+        "sailingNumber": "1",
+        "status": "live",
+        "destinationTheatreId": "West",
+        "originTheatreOrDepotId": "Yard",
+        "receivedMinute": 110,
+        "filingId": "F1",
+        "wholeTruckFareCents": 500,
+        "transitMinutes": 45
+      },
+      {
+        "revision": 1,
+        "departureMinute": 1440,
+        "sailingNumber": "1",
+        "status": "live",
+        "destinationTheatreId": "West",
+        "originTheatreOrDepotId": "Yard",
+        "receivedMinute": 110,
+        "filingId": "F1",
+        "wholeTruckFareCents": 500,
+        "transitMinutes": 45
+      },
+      {
+        "revision": 1,
+        "departureMinute": 420,
+        "sailingNumber": " ",
+        "status": "live",
+        "destinationTheatreId": "West",
+        "originTheatreOrDepotId": "Yard",
+        "receivedMinute": 110,
+        "filingId": "F1",
+        "wholeTruckFareCents": 500,
+        "transitMinutes": 45
+      },
+      {
+        "revision": 1,
+        "departureMinute": 420,
+        "sailingNumber": "1",
+        "status": "pending",
+        "destinationTheatreId": "West",
+        "originTheatreOrDepotId": "Yard",
+        "receivedMinute": 110,
+        "filingId": "F1",
+        "wholeTruckFareCents": 500,
+        "transitMinutes": 45
+      },
+      {
+        "revision": 1,
+        "departureMinute": 420,
+        "sailingNumber": "1",
+        "status": "live",
+        "destinationTheatreId": " ",
+        "originTheatreOrDepotId": "Yard",
+        "receivedMinute": 110,
+        "filingId": "F1",
+        "wholeTruckFareCents": 500,
+        "transitMinutes": 45
+      },
+      {
+        "revision": 1,
+        "departureMinute": 420,
+        "sailingNumber": "1",
+        "status": "live",
+        "destinationTheatreId": "West",
+        "originTheatreOrDepotId": " ",
+        "receivedMinute": 110,
+        "filingId": "F1",
+        "wholeTruckFareCents": 500,
+        "transitMinutes": 45
+      },
+      {
+        "revision": 1,
+        "departureMinute": 420,
+        "sailingNumber": "1",
+        "status": "live",
+        "destinationTheatreId": "West",
+        "originTheatreOrDepotId": "Yard",
+        "receivedMinute": 1440,
+        "filingId": "F1",
+        "wholeTruckFareCents": 500,
+        "transitMinutes": 45
+      },
+      {
+        "revision": 1,
+        "departureMinute": 420,
+        "sailingNumber": "1",
+        "status": "live",
+        "destinationTheatreId": "West",
+        "originTheatreOrDepotId": "Yard",
+        "receivedMinute": 110,
+        "filingId": " ",
+        "wholeTruckFareCents": 500,
+        "transitMinutes": 45
+      },
+      {
+        "revision": 1,
+        "departureMinute": 420,
+        "sailingNumber": "1",
+        "status": "live",
+        "destinationTheatreId": "West",
+        "originTheatreOrDepotId": "Yard",
+        "receivedMinute": 110,
+        "filingId": "F1",
+        "wholeTruckFareCents": 100000,
+        "transitMinutes": 45
+      },
+      {
+        "revision": 1,
+        "departureMinute": 420,
+        "sailingNumber": "1",
+        "status": "live",
+        "destinationTheatreId": "West",
+        "originTheatreOrDepotId": "Yard",
+        "receivedMinute": 110,
+        "filingId": "F1",
+        "wholeTruckFareCents": 500,
+        "transitMinutes": 1441
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "kf2974b603/export@1",
+    "title": "Direct truck ferry departures, transit times and fares",
+    "tags": [
+      "direct ferry",
+      "truck transport",
+      "sailings",
+      "ports",
+      "routes",
+      "departure schedule",
+      "transit duration",
+      "fares",
+      "revision history",
+      "receipt times"
+    ],
+    "claims": {
+      "scope": "Direct ferry sailings for the set truck from a theatre or depot to a theatre",
+      "item": "Origin, destination and sailing number identify an item. Sailing numbers are local to each directed route (ordered port pair).",
+      "departure": "Scheduled departure in minutes of the day",
+      "transit": "Crossing duration in minutes",
+      "fare": "Fare in cents for the entire set truck per sailing",
+      "history": "Replacement history with a unique filing ID for each record. The highest revision ordinal for each item takes precedence.",
+      "clock": "Times are minutes of the day. receivedMinute records when the desk received the filing, independently of revision order.",
+      "status": "live confirms the item and void cancels only that item."
+    },
+    "tool": "read_text_file",
+    "columns": {
+      "k325f5ec95": "Ordinal of the replacement, larger wins",
+      "k3fe6cb906": "Scheduled departure minute",
+      "k5c4e4c118": "Sailing number local to the ordered pair of ports",
+      "k72ee1c15a": "Live confirms the item and void cancels only this item",
+      "k78bfe5d1f": "Arrival theatre code",
+      "k8326d410b": "Departure theatre or depot code",
+      "kb56844f51": "Minute the desk received the filing",
+      "kc923a9fd3": "Unique ferry filing identifier",
+      "kcc4922a13": "Cents for the entire set truck",
+      "kdf64d5d56": "Transit length in minutes"
+    },
+    "samples": [
+      {
+        "k325f5ec95": 1,
+        "k3fe6cb906": 420,
+        "k5c4e4c118": "1",
+        "k72ee1c15a": "live",
+        "k78bfe5d1f": "West",
+        "k8326d410b": "Yard",
+        "kb56844f51": 110,
+        "kc923a9fd3": "F1",
+        "kcc4922a13": 500,
+        "kdf64d5d56": 45
+      },
+      {
+        "k325f5ec95": 1,
+        "k3fe6cb906": 580,
+        "k5c4e4c118": "1",
+        "k72ee1c15a": "void",
+        "k78bfe5d1f": "East",
+        "k8326d410b": "West",
+        "kb56844f51": 215,
+        "kc923a9fd3": "F2",
+        "kcc4922a13": 730,
+        "kdf64d5d56": 35
+      },
+      {
+        "k325f5ec95": 2,
+        "k3fe6cb906": 620,
+        "k5c4e4c118": "1",
+        "k72ee1c15a": "live",
+        "k78bfe5d1f": "East",
+        "k8326d410b": "West",
+        "kb56844f51": 120,
+        "kc923a9fd3": "F3",
+        "kcc4922a13": 670,
+        "kdf64d5d56": 30
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "kf2974b603/truck-ferry@1",
+    "contract": "touring/truck-ferry@1",
+    "offer": "kf2974b603/export@1",
+    "map": {
+      "revision": "k325f5ec95",
+      "departureMinute": "k3fe6cb906",
+      "sailingNumber": "k5c4e4c118",
+      "status": "k72ee1c15a",
+      "destinationTheatreId": "k78bfe5d1f",
+      "originTheatreOrDepotId": "k8326d410b",
+      "receivedMinute": "kb56844f51",
+      "filingId": "kc923a9fd3",
+      "wholeTruckFareCents": "kcc4922a13",
+      "transitMinutes": "kdf64d5d56"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "touring/theatre-bookings@1",
+    "title": "Theatre booking guarantees and curtain start windows",
+    "tags": [
+      "theatres",
+      "venue bookings",
+      "gross guarantees",
+      "curtain times",
+      "start windows",
+      "company bookings",
+      "revision history",
+      "receipt times"
+    ],
+    "claims": {
+      "scope": "Theatre bookings with host venue, guaranteed revenue and permitted curtain starts",
+      "item": "Company booking code alone identifies an item across all venues, even if the host theatre changes.",
+      "window": "Earliest and latest permitted curtain start minutes are both inclusive.",
+      "guarantee": "Gross guaranteed amount in cents before all costs",
+      "history": "Replacement history with a unique filing ID for each record. The highest revision ordinal for each item takes precedence.",
+      "clock": "Times are minutes of the day. receivedMinute records when the desk received the filing, independently of revision order.",
+      "status": "live confirms the item and void cancels only that item."
+    },
+    "fields": {
+      "revision": [
+        1,
+        99
+      ],
+      "earliestCurtainMinute": [
+        0,
+        1439
+      ],
+      "filingId": "id",
+      "latestCurtainMinute": [
+        0,
+        1439
+      ],
+      "grossGuaranteeCents": [
+        0,
+        99999
+      ],
+      "hostTheatreId": "id",
+      "receivedMinute": [
+        0,
+        1439
+      ],
+      "bookingId": "id",
+      "status": [
+        "live",
+        "void"
+      ]
+    },
+    "keys": [
+      [
+        "filingId"
+      ],
+      [
+        "bookingId",
+        "revision"
+      ]
+    ],
+    "valid": [
+      {
+        "revision": 1,
+        "earliestCurtainMinute": 540,
+        "filingId": "T11",
+        "latestCurtainMinute": 555,
+        "grossGuaranteeCents": 5300,
+        "hostTheatreId": "Isle",
+        "receivedMinute": 10,
+        "bookingId": "B9",
+        "status": "live"
+      },
+      {
+        "revision": 2,
+        "earliestCurtainMinute": 610,
+        "filingId": "T12",
+        "latestCurtainMinute": 620,
+        "grossGuaranteeCents": 6700,
+        "hostTheatreId": "Pier",
+        "receivedMinute": 30,
+        "bookingId": "B9",
+        "status": "void"
+      },
+      {
+        "revision": 1,
+        "earliestCurtainMinute": 690,
+        "filingId": "T13",
+        "latestCurtainMinute": 715,
+        "grossGuaranteeCents": 4900,
+        "hostTheatreId": "Pier",
+        "receivedMinute": 22,
+        "bookingId": "B7",
+        "status": "live"
+      }
+    ],
+    "invalid": [
+      {
+        "revision": 100,
+        "earliestCurtainMinute": 540,
+        "filingId": "T11",
+        "latestCurtainMinute": 555,
+        "grossGuaranteeCents": 5300,
+        "hostTheatreId": "Isle",
+        "receivedMinute": 10,
+        "bookingId": "B9",
+        "status": "live"
+      },
+      {
+        "revision": 1,
+        "earliestCurtainMinute": 1440,
+        "filingId": "T11",
+        "latestCurtainMinute": 555,
+        "grossGuaranteeCents": 5300,
+        "hostTheatreId": "Isle",
+        "receivedMinute": 10,
+        "bookingId": "B9",
+        "status": "live"
+      },
+      {
+        "revision": 1,
+        "earliestCurtainMinute": 540,
+        "filingId": " ",
+        "latestCurtainMinute": 555,
+        "grossGuaranteeCents": 5300,
+        "hostTheatreId": "Isle",
+        "receivedMinute": 10,
+        "bookingId": "B9",
+        "status": "live"
+      },
+      {
+        "revision": 1,
+        "earliestCurtainMinute": 540,
+        "filingId": "T11",
+        "latestCurtainMinute": 1440,
+        "grossGuaranteeCents": 5300,
+        "hostTheatreId": "Isle",
+        "receivedMinute": 10,
+        "bookingId": "B9",
+        "status": "live"
+      },
+      {
+        "revision": 1,
+        "earliestCurtainMinute": 540,
+        "filingId": "T11",
+        "latestCurtainMinute": 555,
+        "grossGuaranteeCents": 100000,
+        "hostTheatreId": "Isle",
+        "receivedMinute": 10,
+        "bookingId": "B9",
+        "status": "live"
+      },
+      {
+        "revision": 1,
+        "earliestCurtainMinute": 540,
+        "filingId": "T11",
+        "latestCurtainMinute": 555,
+        "grossGuaranteeCents": 5300,
+        "hostTheatreId": " ",
+        "receivedMinute": 10,
+        "bookingId": "B9",
+        "status": "live"
+      },
+      {
+        "revision": 1,
+        "earliestCurtainMinute": 540,
+        "filingId": "T11",
+        "latestCurtainMinute": 555,
+        "grossGuaranteeCents": 5300,
+        "hostTheatreId": "Isle",
+        "receivedMinute": 1440,
+        "bookingId": "B9",
+        "status": "live"
+      },
+      {
+        "revision": 1,
+        "earliestCurtainMinute": 540,
+        "filingId": "T11",
+        "latestCurtainMinute": 555,
+        "grossGuaranteeCents": 5300,
+        "hostTheatreId": "Isle",
+        "receivedMinute": 10,
+        "bookingId": " ",
+        "status": "live"
+      },
+      {
+        "revision": 1,
+        "earliestCurtainMinute": 540,
+        "filingId": "T11",
+        "latestCurtainMinute": 555,
+        "grossGuaranteeCents": 5300,
+        "hostTheatreId": "Isle",
+        "receivedMinute": 10,
+        "bookingId": "B9",
+        "status": "pending"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "kebef7ead4/export@1",
+    "title": "Theatre booking guarantees and curtain start windows",
+    "tags": [
+      "theatres",
+      "venue bookings",
+      "gross guarantees",
+      "curtain times",
+      "start windows",
+      "company bookings",
+      "revision history",
+      "receipt times"
+    ],
+    "claims": {
+      "scope": "Theatre bookings with host venue, guaranteed revenue and permitted curtain starts",
+      "item": "Company booking code alone identifies an item across all venues, even if the host theatre changes.",
+      "window": "Earliest and latest permitted curtain start minutes are both inclusive.",
+      "guarantee": "Gross guaranteed amount in cents before all costs",
+      "history": "Replacement history with a unique filing ID for each record. The highest revision ordinal for each item takes precedence.",
+      "clock": "Times are minutes of the day. receivedMinute records when the desk received the filing, independently of revision order.",
+      "status": "live confirms the item and void cancels only that item."
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "k18aae3c1b": "Ordinal of the replacement, larger wins",
+      "k576754f82": "First permitted curtain minute",
+      "k5d86d9e99": "Unique theatre filing identifier",
+      "k7d148d5e7": "Last permitted curtain minute",
+      "ka49f5215f": "Guaranteed cents before all costs",
+      "ka6962974e": "Host theatre code",
+      "kacfc0a18a": "Minute the desk received the filing",
+      "kc36150310": "Company booking code across all theatres",
+      "kdf6212d78": "Live confirms the item and void cancels only this item"
+    },
+    "samples": [
+      {
+        "k18aae3c1b": 1,
+        "k576754f82": 540,
+        "k5d86d9e99": "T11",
+        "k7d148d5e7": 555,
+        "ka49f5215f": 5300,
+        "ka6962974e": "Isle",
+        "kacfc0a18a": 10,
+        "kc36150310": "B9",
+        "kdf6212d78": "live"
+      },
+      {
+        "k18aae3c1b": 2,
+        "k576754f82": 610,
+        "k5d86d9e99": "T12",
+        "k7d148d5e7": 620,
+        "ka49f5215f": 6700,
+        "ka6962974e": "Pier",
+        "kacfc0a18a": 30,
+        "kc36150310": "B9",
+        "kdf6212d78": "void"
+      },
+      {
+        "k18aae3c1b": 1,
+        "k576754f82": 690,
+        "k5d86d9e99": "T13",
+        "k7d148d5e7": 715,
+        "ka49f5215f": 4900,
+        "ka6962974e": "Pier",
+        "kacfc0a18a": 22,
+        "kc36150310": "B7",
+        "kdf6212d78": "live"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "kebef7ead4/theatre-bookings@1",
+    "contract": "touring/theatre-bookings@1",
+    "offer": "kebef7ead4/export@1",
+    "map": {
+      "revision": "k18aae3c1b",
+      "earliestCurtainMinute": "k576754f82",
+      "filingId": "k5d86d9e99",
+      "latestCurtainMinute": "k7d148d5e7",
+      "grossGuaranteeCents": "ka49f5215f",
+      "hostTheatreId": "ka6962974e",
+      "receivedMinute": "kacfc0a18a",
+      "bookingId": "kc36150310",
+      "status": "kdf6212d78"
+    }
+  }
+]

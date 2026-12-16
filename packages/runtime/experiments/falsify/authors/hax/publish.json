@@ -1,0 +1,617 @@
+[
+  {
+    "kind": "contract",
+    "id": "exams/room-slots@1",
+    "title": "Bookable exam room slots",
+    "tags": [
+      "facilities",
+      "room availability",
+      "exam scheduling",
+      "seat capacity",
+      "reader stations"
+    ],
+    "claims": {
+      "scope": "One bookable exam start per teaching site, room and start minute. Room labels are local to each site.",
+      "clock": "Publication, offered start and latest permitted finish are minutes from midnight.",
+      "revisions": "Each facilities notice replaces the previous offer for that slot. Revision numbers increase within the slot.",
+      "capacity": "Usable seats include functioning reader stations. Zero usable seats retracts the slot."
+    },
+    "fields": {
+      "latestFinishMinute": [
+        1,
+        1440
+      ],
+      "workingReaderStations": [
+        0,
+        999
+      ],
+      "publishedMinute": [
+        0,
+        1439
+      ],
+      "roomLabel": "id",
+      "noticeId": "id",
+      "usableSeats": [
+        0,
+        999
+      ],
+      "siteCode": "id",
+      "startMinute": [
+        0,
+        1439
+      ],
+      "revision": [
+        1,
+        999
+      ]
+    },
+    "keys": [
+      [
+        "noticeId"
+      ],
+      [
+        "siteCode",
+        "roomLabel",
+        "startMinute",
+        "revision"
+      ]
+    ],
+    "valid": [
+      {
+        "latestFinishMinute": 570,
+        "workingReaderStations": 4,
+        "publishedMinute": 330,
+        "roomLabel": "R5",
+        "noticeId": "Z1",
+        "usableSeats": 24,
+        "siteCode": "W",
+        "startMinute": 480,
+        "revision": 1
+      },
+      {
+        "latestFinishMinute": 660,
+        "workingReaderStations": 8,
+        "publishedMinute": 370,
+        "roomLabel": "T6",
+        "noticeId": "Z2",
+        "usableSeats": 30,
+        "siteCode": "S",
+        "startMinute": 530,
+        "revision": 3
+      },
+      {
+        "latestFinishMinute": 580,
+        "workingReaderStations": 0,
+        "publishedMinute": 395,
+        "roomLabel": "R5",
+        "noticeId": "Z3",
+        "usableSeats": 0,
+        "siteCode": "W",
+        "startMinute": 480,
+        "revision": 2
+      }
+    ],
+    "invalid": [
+      {
+        "latestFinishMinute": 1441,
+        "workingReaderStations": 4,
+        "publishedMinute": 330,
+        "roomLabel": "R5",
+        "noticeId": "Z1",
+        "usableSeats": 24,
+        "siteCode": "W",
+        "startMinute": 480,
+        "revision": 1
+      },
+      {
+        "latestFinishMinute": 570,
+        "workingReaderStations": 4,
+        "publishedMinute": 330,
+        "roomLabel": "R5",
+        "noticeId": "Z1",
+        "usableSeats": -1,
+        "siteCode": "W",
+        "startMinute": 480,
+        "revision": 1
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "k040cfed09/export@1",
+    "title": "Bookable exam room slots",
+    "tags": [
+      "facilities",
+      "room availability",
+      "exam scheduling",
+      "seat capacity",
+      "reader stations"
+    ],
+    "claims": {
+      "scope": "One bookable exam start per teaching site, room and start minute. Room labels are local to each site.",
+      "clock": "Publication, offered start and latest permitted finish are minutes from midnight.",
+      "revisions": "Each facilities notice replaces the previous offer for that slot. Revision numbers increase within the slot.",
+      "capacity": "Usable seats include functioning reader stations. Zero usable seats retracts the slot."
+    },
+    "tool": "open_nodes",
+    "columns": {
+      "k2e559122a": "Final permitted exam finish minute",
+      "k3dfcd6624": "Count of functioning reader stations",
+      "k683904289": "Minute the notice became visible after midnight",
+      "k8ea69f91d": "Room label within site",
+      "k950b7c330": "Unique facilities notice identifier",
+      "kc13144f5b": "Usable seating capacity, zero for retraction",
+      "kc19e9edb7": "Teaching site code",
+      "kd9dab63d3": "Offered commencement minute",
+      "ke2b9e9720": "Replacement sequence number, increasing within the notice series"
+    },
+    "samples": [
+      {
+        "k2e559122a": 570,
+        "k3dfcd6624": 4,
+        "k683904289": 330,
+        "k8ea69f91d": "R5",
+        "k950b7c330": "Z1",
+        "kc13144f5b": 24,
+        "kc19e9edb7": "W",
+        "kd9dab63d3": 480,
+        "ke2b9e9720": 1
+      },
+      {
+        "k2e559122a": 660,
+        "k3dfcd6624": 8,
+        "k683904289": 370,
+        "k8ea69f91d": "T6",
+        "k950b7c330": "Z2",
+        "kc13144f5b": 30,
+        "kc19e9edb7": "S",
+        "kd9dab63d3": 530,
+        "ke2b9e9720": 3
+      },
+      {
+        "k2e559122a": 580,
+        "k3dfcd6624": 0,
+        "k683904289": 395,
+        "k8ea69f91d": "R5",
+        "k950b7c330": "Z3",
+        "kc13144f5b": 0,
+        "kc19e9edb7": "W",
+        "kd9dab63d3": 480,
+        "ke2b9e9720": 2
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "exam-sources/room-slots@1",
+    "contract": "exams/room-slots@1",
+    "offer": "k040cfed09/export@1",
+    "map": {
+      "latestFinishMinute": "k2e559122a",
+      "workingReaderStations": "k3dfcd6624",
+      "publishedMinute": "k683904289",
+      "roomLabel": "k8ea69f91d",
+      "noticeId": "k950b7c330",
+      "usableSeats": "kc13144f5b",
+      "siteCode": "kc19e9edb7",
+      "startMinute": "kd9dab63d3",
+      "revision": "ke2b9e9720"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "exams/start-windows@1",
+    "title": "Authorized exam start windows",
+    "tags": [
+      "registrar",
+      "exam scheduling",
+      "commencement",
+      "priority",
+      "conflict groups",
+      "writing time"
+    ],
+    "claims": {
+      "scope": "One day of university exam authorizations. Each exam has a required teaching site and a university conflict group.",
+      "clock": "Publication and both start limits are minutes from midnight. The earliest and latest permitted starts are inclusive.",
+      "duration": "Standard writing time is in minutes.",
+      "revisions": "Each registrar notice replaces the previous authorization for the exam. Revision numbers increase within each exam.",
+      "priority": "Priority points apply per attending candidate. Zero points revoke authorization."
+    },
+    "fields": {
+      "examCode": "id",
+      "siteCode": "id",
+      "priorityPointsPerAttendee": [
+        0,
+        99
+      ],
+      "publishedMinute": [
+        0,
+        1439
+      ],
+      "noticeId": "id",
+      "revision": [
+        1,
+        999
+      ],
+      "earliestStartMinute": [
+        0,
+        1439
+      ],
+      "standardWritingMinutes": [
+        1,
+        360
+      ],
+      "latestStartMinute": [
+        0,
+        1439
+      ],
+      "conflictGroupCode": "id"
+    },
+    "keys": [
+      [
+        "noticeId"
+      ],
+      [
+        "examCode",
+        "revision"
+      ]
+    ],
+    "valid": [
+      {
+        "examCode": "BIO",
+        "siteCode": "W",
+        "priorityPointsPerAttendee": 4,
+        "publishedMinute": 380,
+        "noticeId": "X1",
+        "revision": 2,
+        "earliestStartMinute": 480,
+        "standardWritingMinutes": 60,
+        "latestStartMinute": 510,
+        "conflictGroupCode": "BIO1"
+      },
+      {
+        "examCode": "ART",
+        "siteCode": "S",
+        "priorityPointsPerAttendee": 6,
+        "publishedMinute": 390,
+        "noticeId": "X2",
+        "revision": 3,
+        "earliestStartMinute": 520,
+        "standardWritingMinutes": 70,
+        "latestStartMinute": 540,
+        "conflictGroupCode": "ART2"
+      },
+      {
+        "examCode": "BIO",
+        "siteCode": "W",
+        "priorityPointsPerAttendee": 3,
+        "publishedMinute": 200,
+        "noticeId": "X3",
+        "revision": 1,
+        "earliestStartMinute": 580,
+        "standardWritingMinutes": 45,
+        "latestStartMinute": 620,
+        "conflictGroupCode": "A"
+      }
+    ],
+    "invalid": [
+      {
+        "examCode": "BIO",
+        "siteCode": "W",
+        "priorityPointsPerAttendee": 4,
+        "publishedMinute": 380,
+        "noticeId": "X1",
+        "revision": 2,
+        "earliestStartMinute": -1,
+        "standardWritingMinutes": 60,
+        "latestStartMinute": 510,
+        "conflictGroupCode": "BIO1"
+      },
+      {
+        "examCode": "BIO",
+        "siteCode": "W",
+        "priorityPointsPerAttendee": 4,
+        "publishedMinute": 380,
+        "noticeId": "X1",
+        "revision": 2,
+        "earliestStartMinute": 480,
+        "standardWritingMinutes": 361,
+        "latestStartMinute": 510,
+        "conflictGroupCode": "BIO1"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "k74101dca3/export@1",
+    "title": "Authorized exam start windows",
+    "tags": [
+      "registrar",
+      "exam scheduling",
+      "commencement",
+      "priority",
+      "conflict groups",
+      "writing time"
+    ],
+    "claims": {
+      "scope": "One day of university exam authorizations. Each exam has a required teaching site and a university conflict group.",
+      "clock": "Publication and both start limits are minutes from midnight. The earliest and latest permitted starts are inclusive.",
+      "duration": "Standard writing time is in minutes.",
+      "revisions": "Each registrar notice replaces the previous authorization for the exam. Revision numbers increase within each exam.",
+      "priority": "Priority points apply per attending candidate. Zero points revoke authorization."
+    },
+    "tool": "read_text_file",
+    "columns": {
+      "k03fbe7866": "University examination code",
+      "k1410d8d2b": "Required teaching site code",
+      "k17bb05c6d": "Priority points per attending candidate, zero for withdrawal",
+      "k491d7bd09": "Minute the notice became visible after midnight",
+      "k91cd631f2": "Unique registrar notice identifier",
+      "ka0920f832": "Replacement sequence number, increasing within the notice series",
+      "kb09ca9843": "First allowed commencement minute",
+      "kc0f6d2a8e": "Standard writing time in minutes",
+      "kcac199b53": "Last allowed commencement minute",
+      "kda3c870f7": "University conflict group code"
+    },
+    "samples": [
+      {
+        "k03fbe7866": "BIO",
+        "k1410d8d2b": "W",
+        "k17bb05c6d": 4,
+        "k491d7bd09": 380,
+        "k91cd631f2": "X1",
+        "ka0920f832": 2,
+        "kb09ca9843": 480,
+        "kc0f6d2a8e": 60,
+        "kcac199b53": 510,
+        "kda3c870f7": "BIO1"
+      },
+      {
+        "k03fbe7866": "ART",
+        "k1410d8d2b": "S",
+        "k17bb05c6d": 6,
+        "k491d7bd09": 390,
+        "k91cd631f2": "X2",
+        "ka0920f832": 3,
+        "kb09ca9843": 520,
+        "kc0f6d2a8e": 70,
+        "kcac199b53": 540,
+        "kda3c870f7": "ART2"
+      },
+      {
+        "k03fbe7866": "BIO",
+        "k1410d8d2b": "W",
+        "k17bb05c6d": 3,
+        "k491d7bd09": 200,
+        "k91cd631f2": "X3",
+        "ka0920f832": 1,
+        "kb09ca9843": 580,
+        "kc0f6d2a8e": 45,
+        "kcac199b53": 620,
+        "kda3c870f7": "A"
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "exam-sources/start-windows@1",
+    "contract": "exams/start-windows@1",
+    "offer": "k74101dca3/export@1",
+    "map": {
+      "examCode": "k03fbe7866",
+      "siteCode": "k1410d8d2b",
+      "priorityPointsPerAttendee": "k17bb05c6d",
+      "publishedMinute": "k491d7bd09",
+      "noticeId": "k91cd631f2",
+      "revision": "ka0920f832",
+      "earliestStartMinute": "kb09ca9843",
+      "standardWritingMinutes": "kc0f6d2a8e",
+      "latestStartMinute": "kcac199b53",
+      "conflictGroupCode": "kda3c870f7"
+    }
+  },
+  {
+    "kind": "contract",
+    "id": "exams/candidate-batches@1",
+    "title": "Exam registrations by candidate batch",
+    "tags": [
+      "enrollment",
+      "cancellations",
+      "exam scheduling",
+      "accommodations",
+      "reader stations",
+      "time extensions"
+    ],
+    "claims": {
+      "scope": "Disjoint candidate batches within each university exam. Batch codes are local to the exam.",
+      "clock": "Publication time is in minutes from midnight.",
+      "revisions": "Each registration notice replaces the previous snapshot for the exam and batch. Revision numbers increase within that pair.",
+      "counts": "Gross registrations count candidates before cancellations. Cancellations count all candidates cancelled to date.",
+      "stations": "All candidates in the batch require the same station type, ordinary or reader.",
+      "extension": "Approved extra writing time is a percentage of standard writing minutes."
+    },
+    "fields": {
+      "publishedMinute": [
+        0,
+        1439
+      ],
+      "batchCode": "id",
+      "stationType": [
+        "ordinary",
+        "reader"
+      ],
+      "noticeId": "id",
+      "cumulativeCancellations": [
+        0,
+        999
+      ],
+      "extraTimePercent": [
+        0,
+        100
+      ],
+      "revision": [
+        1,
+        999
+      ],
+      "grossRegistrations": [
+        1,
+        999
+      ],
+      "examCode": "id"
+    },
+    "keys": [
+      [
+        "noticeId"
+      ],
+      [
+        "examCode",
+        "batchCode",
+        "revision"
+      ]
+    ],
+    "valid": [
+      {
+        "publishedMinute": 160,
+        "batchCode": "A",
+        "stationType": "reader",
+        "noticeId": "Y1",
+        "cumulativeCancellations": 4,
+        "extraTimePercent": 20,
+        "revision": 1,
+        "grossRegistrations": 12,
+        "examCode": "BIO"
+      },
+      {
+        "publishedMinute": 210,
+        "batchCode": "A",
+        "stationType": "reader",
+        "noticeId": "Y2",
+        "cumulativeCancellations": 5,
+        "extraTimePercent": 25,
+        "revision": 2,
+        "grossRegistrations": 14,
+        "examCode": "BIO"
+      },
+      {
+        "publishedMinute": 300,
+        "batchCode": "B",
+        "stationType": "ordinary",
+        "noticeId": "Y3",
+        "cumulativeCancellations": 0,
+        "extraTimePercent": 0,
+        "revision": 1,
+        "grossRegistrations": 22,
+        "examCode": "ART"
+      }
+    ],
+    "invalid": [
+      {
+        "publishedMinute": 160,
+        "batchCode": "A",
+        "stationType": "unknown",
+        "noticeId": "Y1",
+        "cumulativeCancellations": 4,
+        "extraTimePercent": 20,
+        "revision": 1,
+        "grossRegistrations": 12,
+        "examCode": "BIO"
+      },
+      {
+        "publishedMinute": 160,
+        "batchCode": "A",
+        "stationType": "reader",
+        "noticeId": "Y1",
+        "cumulativeCancellations": 4,
+        "extraTimePercent": 101,
+        "revision": 1,
+        "grossRegistrations": 12,
+        "examCode": "BIO"
+      }
+    ]
+  },
+  {
+    "kind": "offer",
+    "id": "k802b9b396/export@1",
+    "title": "Exam registrations by candidate batch",
+    "tags": [
+      "enrollment",
+      "cancellations",
+      "exam scheduling",
+      "accommodations",
+      "reader stations",
+      "time extensions"
+    ],
+    "claims": {
+      "scope": "Disjoint candidate batches within each university exam. Batch codes are local to the exam.",
+      "clock": "Publication time is in minutes from midnight.",
+      "revisions": "Each registration notice replaces the previous snapshot for the exam and batch. Revision numbers increase within that pair.",
+      "counts": "Gross registrations count candidates before cancellations. Cancellations count all candidates cancelled to date.",
+      "stations": "All candidates in the batch require the same station type, ordinary or reader.",
+      "extension": "Approved extra writing time is a percentage of standard writing minutes."
+    },
+    "tool": "git_show",
+    "columns": {
+      "k06e60efd7": "Minute the notice became visible after midnight",
+      "k0c6b8d1d8": "Candidate batch code local to this examination",
+      "k1d01fe34b": "Station requirement shared by all members of this batch",
+      "k1fb437f59": "Unique registration notice identifier",
+      "k275cc746e": "Number of candidates cancelled to date",
+      "k730439b00": "Extra writing time as a percentage of standard minutes",
+      "kc4aa17f9f": "Total candidates before cancellations",
+      "kd275f7e46": "University examination code",
+      "kf88c371ed": "Replacement sequence number, increasing within the notice series"
+    },
+    "samples": [
+      {
+        "k06e60efd7": 160,
+        "k0c6b8d1d8": "A",
+        "k1d01fe34b": "reader",
+        "k1fb437f59": "Y1",
+        "k275cc746e": 4,
+        "k730439b00": 20,
+        "kc4aa17f9f": 12,
+        "kd275f7e46": "BIO",
+        "kf88c371ed": 1
+      },
+      {
+        "k06e60efd7": 210,
+        "k0c6b8d1d8": "A",
+        "k1d01fe34b": "reader",
+        "k1fb437f59": "Y2",
+        "k275cc746e": 5,
+        "k730439b00": 25,
+        "kc4aa17f9f": 14,
+        "kd275f7e46": "BIO",
+        "kf88c371ed": 2
+      },
+      {
+        "k06e60efd7": 300,
+        "k0c6b8d1d8": "B",
+        "k1d01fe34b": "ordinary",
+        "k1fb437f59": "Y3",
+        "k275cc746e": 0,
+        "k730439b00": 0,
+        "kc4aa17f9f": 22,
+        "kd275f7e46": "ART",
+        "kf88c371ed": 1
+      }
+    ]
+  },
+  {
+    "kind": "integration",
+    "id": "exam-sources/candidate-batches@1",
+    "contract": "exams/candidate-batches@1",
+    "offer": "k802b9b396/export@1",
+    "map": {
+      "publishedMinute": "k06e60efd7",
+      "batchCode": "k0c6b8d1d8",
+      "stationType": "k1d01fe34b",
+      "noticeId": "k1fb437f59",
+      "cumulativeCancellations": "k275cc746e",
+      "extraTimePercent": "k730439b00",
+      "revision": "kf88c371ed",
+      "grossRegistrations": "kc4aa17f9f",
+      "examCode": "kd275f7e46"
+    }
+  }
+]
