@@ -1,3 +1,5 @@
+import { latencyUnits } from "./tasks/aws-metrics.mjs";
+
 // Only normalized observations from the existing typed adapters reach these projections.
 // An interval describes the measurement support, never an inferred onset.
 const span = (start, end) => ({ start, end });
@@ -134,10 +136,20 @@ export const project = {
     const { start, period, periods } = source.options;
     if (a.missingSeconds || a.rejected.length || periods % 2 || a.used.length !== periods) return gap("unpaired_periods");
     const split = start + period * periods / 2;
-    const mean = rows => sum(rows, r => r.average * r.samples) / sum(rows, r => r.samples);
-    const before = mean(a.used.filter(r => r.at < split)), after = mean(a.used.filter(r => r.at >= split));
-    if (![before, after].every(Number.isFinite)) return gap("no_samples");
-    return comparison(after > before, "sample_weighted_mean_ms", { before, after, deltaMs: after - before },
+    // Compare the supplied decimal means exactly in the adapter's units
+    // (10^-324 ms). Divide only for presentation, with 20 guard digits.
+    const totals = rows => ({
+      units: rows.reduce((n, r) => n + latencyUnits(r.average) * BigInt(r.samples), 0n),
+      samples: BigInt(sum(rows, r => r.samples)),
+    });
+    const left = totals(a.used.filter(r => r.at < split)), right = totals(a.used.filter(r => r.at >= split));
+    if (!left.samples || !right.samples) return gap("no_samples");
+    const difference = right.units * left.samples - left.units * right.samples;
+    const ms = (units, samples) => Number(String(units * 10n ** 20n / samples) + "e-344");
+    return comparison(difference > 0n, "sample_weighted_mean_ms", {
+      before: ms(left.units, left.samples), after: ms(right.units, right.samples),
+      deltaMs: ms(difference, left.samples * right.samples),
+    },
       [span(split, start + periods * period)]);
   },
   pool(a, q) {
@@ -184,8 +196,9 @@ export const project = {
       observedAt, services: a.services.map(({ serviceId, currentImpact: { status, diverges } }) =>
         ({ serviceId, status, diverges })),
     };
+    const observed = affected.length > 0 || (currentImpact && currentImpact.services.some(s => s.status === "impacted"));
     return {
-      ...signal(affected.length ? "observed" : complete ? "not_observed" : "unknown",
+      ...signal(observed ? "observed" : complete ? "not_observed" : "unknown",
         "historical_impacts", { impacted: cutoffLabels.length, impactedAtCutoff: cutoffLabels.length,
           impactedInWindow: affected.length, unknownAtCutoff: unknownCutoffLabels.length, cutoff, services: a.services.length, complete,
           uncertainIntervals: sum(a.services, s => s.uncertainIntervals.filter(r => r.end > c.start).length) },

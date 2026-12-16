@@ -489,7 +489,7 @@ function latencyPeaks(used, period, limitMs) {
 }
 // Represent finite, nonnegative JSON decimals in a common unit. Even a
 // subnormal value has no digits below 10^-324 in its shortest decimal spelling.
-function latencyUnits(ms) {
+export function latencyUnits(ms) {
   const [coefficient, exponent = "0"] = String(ms).split("e");
   const [whole, fraction = ""] = coefficient.split(".");
   return BigInt(whole + fraction) * 10n ** BigInt(324 + Number(exponent) - fraction.length);

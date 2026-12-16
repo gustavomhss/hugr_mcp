@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { isAbsolute } from "node:path";
 import { z } from "zod";
 import { OBSERVATION_PROTOCOL, prepareObservationEnvelope } from "@hugr-datadog/shared/protocol/observation";
-import { executiveSummary } from "./investigation-summary.mjs";
+import { describeComparison, executiveSummary, releaseComparison } from "./investigation-summary.mjs";
 import { defineObservationTool } from "../src/observation-tool.ts";
 import { bindDecisions } from "../src/candidates/operational-decisions.ts";
 import { answer as latencyAnswer } from "../../sentry/src/tools/tl_latency_spike_investigation/decision.ts";
@@ -352,7 +352,7 @@ function describeLatency({ metrics, histogramRanges }) {
     + " ms. The " + metrics.deltaMs + " ms difference compares bucket ceilings. The exact change is unknown.";
 }
 
-function describe(name, usable) {
+function describe(name, usable, rows) {
   const metrics = role => usable.get(role)?.metrics;
   const payments = metrics("payments"), revenue = metrics("revenue"), impacts = metrics("impacts");
   const paymentUnit = payments?.unit === "payment_intent" ? "payment intents"
@@ -384,12 +384,11 @@ function describe(name, usable) {
   if (impacts) return impacts.impacted + (impacts.impacted === 1 ? " service" : " services") + " reported impacted at the observation point."
     + " Duration, service-seconds, peak concurrency and simultaneous duration are unknown."
     + " A one-second timeline marker locates a snapshot. Neither that marker nor a log window measures impact duration.";
-  const rates = metrics("release"), counts = metrics("errors");
+  const rates = releaseComparison(rows)?.metrics, counts = metrics("errors");
   if (name === "investigate_deployment_regression") return [
-    rates && rates.higher + " of " + rates.compared + " matched route windows had higher error rates."
+    rates && describeComparison(rates)
       + (rates.higher ? " The largest increase was " + rates.maxDeltaPoints
-        + (rates.maxDeltaPoints === 1 ? " percentage point." : " percentage points.") : "")
-      + (rates.unmatched ? " Missing peers affected " + rates.unmatched + " route windows." : ""),
+        + (rates.maxDeltaPoints === 1 ? " percentage point." : " percentage points.") : ""),
     counts && "Error counts changed from " + counts.before + " to " + counts.after + " in equal windows.",
   ].filter(Boolean).join(" ");
   const mix = metrics("latency"), mean = metrics("metric");
@@ -469,7 +468,7 @@ function report(name, c, records, origin) {
   const present = p.primary.filter(role => usable.has(role));
   const up = present.filter(positive);
   let outcome = up.length ? "observed" : present.length === p.primary.length ? "not_observed" : "inconclusive";
-  let explanation = describe(name, usable) || (outcome === "inconclusive"
+  let explanation = describe(name, usable, rows) || (outcome === "inconclusive"
     ? "Insufficient comparable primary observations." : "No primary signal in the measured selection.");
   if (name === "investigate_cost_anomaly") {
     const currencies = new Set(present.map(r => usable.get(r).metrics.currency));

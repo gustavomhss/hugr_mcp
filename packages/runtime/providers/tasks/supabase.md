@@ -182,8 +182,12 @@ compatible with the budget. A margin of 30 across three workers allows ten
 each. With a declared demand of 15, `reductionPerReplica` is five. Check every
 pool independently. Zero means no positive allowance fits, and a positive
 `existingDeficit` means the reserve was already breached before the expansion.
-Missing demand leaves the required reduction unknown but can still yield a
-ceiling.
+With a fresh reading, a negative margin rules out expansion even if demand
+per replica is missing. For example, 95 connections in use and a reserve of
+10 against a limit of 100 already exceed the budget by five. The plan is
+`exceeds`, while the exact excess after expansion (`overBy`) and required
+reduction remain unknown. A sampled deficit also rules out a peak plan
+when other samples are missing.
 
 When a peak window is configured the calculation uses each pool's observed
 peak, even if the latest snapshot looks healthy. Gaps, stale readings and

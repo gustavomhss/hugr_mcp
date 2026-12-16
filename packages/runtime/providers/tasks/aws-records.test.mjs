@@ -567,3 +567,53 @@ test("large AWS record reports fit the observation envelope and legacy answers r
     o.roster.changes = entries(500,i=>({at:at-500+i,id:alias(i%48),owner:alias(i),dueAt:at-499+i}));
   }),"assignmentHistory");
 });
+
+test("disjoint work windows in reverse order never imply overlap or a handoff",async()=>{
+  for (const [end,reason] of [[500,"reversed"],[900,"reversed"],[901,"overlap"]]) {
+    const {rows:[row]} = await run(work,o=>{
+      Object.assign(o.sources[0].before,{start:900,end:1000});
+      Object.assign(o.sources[0].after,{start:400,end});
+    });
+    assert.deepEqual(row.gaps,[reason]);
+    assert.equal(row.boundaryDifference,null);
+    assert.equal(row.combinedResidual,null);
+  }
+});
+
+test("URL capture uses sub-millisecond ordering at export and observation",async()=>{
+  const {now,options:{policies:{at}}} = tasks[urls];
+  const review = (second,fraction) => run(urls,o=>{
+    o.functions.length=o.policies.functions.length=1;
+  },r=>{
+    r.LastModifiedTime=new Date(second*1000).toISOString().replace(".000Z","."+fraction+"+0000");
+  });
+  const {rows:[row],captureWindow} = await review(at,"000001");
+  assert.equal(row.state,"inconclusive");
+  assert.deepEqual(row.freshnessGaps,["configuration_changed"]);
+  assert.equal(row.configurationModifiedAtMs,at*1000);
+  assert.equal(row.subMillisecond,true);
+  assert.deepEqual(captureWindow.refresh,["A"]);
+  assert.deepEqual(captureWindow.tiedAtCapture,[]);
+  assert.equal(captureWindow.earliestKnownAt,at+1);
+  assert.deepEqual((await review(at,"000000")).captureWindow.tiedAtCapture,["A"]);
+  assert.deepEqual((await review(at-1,"999999")).captureWindow.tiedAtCapture,[]);
+  const future = await review(now,"000000001");
+  assert.deepEqual(future.captureWindow.afterObservation,["A"]);
+  assert.equal(future.captureWindow.earliestKnownAt,null);
+});
+
+test("GuardDuty distinguishes sub-millisecond updates on either side of the review",async()=>{
+  const {now,options:{previous:{at}}} = tasks[guard];
+  const review = (second,fraction) => run(guard,null,r=>{
+    r.Findings[0].UpdatedAt=new Date(second*1000).toISOString().replace(".000Z","."+fraction+"Z");
+  });
+  const {rows:[row],reviewWorkload} = await review(at,"000001");
+  assert.equal(row.state,"crossed_up");
+  assert.equal(row.updatedSinceReview,true);
+  assert.equal(row.updatedAtMs,at*1000);
+  assert.equal(row.subMillisecond,true);
+  assert.deepEqual(reviewWorkload.unorderedMoves,[]);
+  assert.equal((await review(at,"000000")).rows[0].state,"temporal_tie");
+  assert.equal((await review(at-1,"999999")).rows[0].state,"temporal_conflict");
+  await assert.rejects(review(now,"000001"),/Inconsistent/);
+});

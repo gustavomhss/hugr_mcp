@@ -173,3 +173,56 @@ test("RDS brackets uneven declines and stops at missing minutes",async()=>{
   assert.equal(review(91).state,"gap");
   assert.equal(review(91).scenarioSeconds,undefined);
 });
+
+test("RDS keeps a Cost Explorer refusal visible regardless of the order of missing tags",async()=>{
+  const e=examples[cost], c=collectors[cost];
+  const store=e.options.databases[0];
+  const other={...store,name:"other-db",resourceId:"db-OTHER",id:"other",tagValue:"Other"};
+  for (const databases of [[store,other],[other,store]]) {
+    const options=c.config.parse({...e.options,trackConfiguration:true,databases});
+    let denied=0;
+    const data=await c.collect(options,{...e,history:{save(){}},async aws(service,operation,input){
+      if (service==="ce") {
+        denied++;
+        throw new CollectionFailure("access_denied");
+      }
+      const r=await e.mock({service,operation,input});
+      if (service==="rds") {
+        const db=databases.find(d=>d.name===input.DBInstanceIdentifier);
+        Object.assign(r.DBInstances[0],{DBInstanceIdentifier:db.name,DbiResourceId:db.resourceId,
+          DBInstanceArn:"arn:aws:rds:"+e.region+":"+e.accountId+":db:"+db.name,
+          TagList:db===store?[{Key:"Allocation",Value:db.tagValue}]:[]});
+      }
+      return r;
+    }});
+    assert.equal(denied,1);
+    assert.deepEqual(data.charges,[]);
+    const tool=await import("@hugr/aws-rds/decision/db_cost_optimizer");
+    const answer=tool.answer.parse(tool.analyze(e.query,tool.source.parse(data)));
+    assert.equal(answer.billing,"unavailable");
+    assert.equal(answer.inventory,"partial");
+    assert.deepEqual(answer.instances.map(i=>[i.id,i.rank,i.meanCpuBps]),[["other",null,null],["store",null,2000]]);
+  }
+});
+
+test("RDS daily CPU means round half up once independently of hourly point order",async()=>{
+  for (const reverse of [false,true]) {
+    for (const [last,expected] of [[1.6199999999999999,150],[1.62,151],[1.6200000000000003,151]]) {
+      const answer=await analyze(cost,r=>{
+        if (!r.Datapoints) return;
+        r.Datapoints.forEach((p,i)=>{p.Average=i===23?last:1.5;});
+        if (reverse) r.Datapoints.reverse();
+      });
+      assert.equal(answer.instances[0].meanCpuBps,expected);
+    }
+  }
+});
+
+test("an absent RDS charge has no amount or rank even when billing coverage is complete",async()=>{
+  const e=examples[cost], c=collectors[cost];
+  const data=await c.collect(c.config.parse(e.options),{...e,aws:(service,operation,input)=>e.mock({service,operation,input})});
+  const tool=await import("@hugr/aws-rds/decision/db_cost_optimizer");
+  const report=tool.answer.parse(tool.analyze(e.query,tool.source.parse({...data,charges:[]})));
+  const [row]=report.instances;
+  assert.deepEqual([row.state,row.directMinor,row.rank],["no_charge",null,null]);
+});

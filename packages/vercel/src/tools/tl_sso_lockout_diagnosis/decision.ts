@@ -86,25 +86,29 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
 
   const changes = d.changes.rows.filter(r => r.team === q.team);
   const ids = new Set(changes.filter(r => r.user === q.user).map(r => r.id));
-  let priorConflict = false;
+  const disputedTimes = new Set<number>();
   for (const id of [...ids].sort()) {
     const rows = changes.filter(r => r.id === id);
     const { at, state } = rows[0]!;
     if (rows.some(r => r.user !== q.user || r.at !== at || r.state !== state)) {
       out.conflictingChanges.push(id);
-      if (rows.some(r => r.at <= q.at)) priorConflict = true;
+      for (const r of rows) if (r.user === q.user) disputedTimes.add(r.at);
     } else out.timeline.push({ id, at, state });
   }
   out.timeline.sort((a, b) => a.at - b.at);
-  const disputed = (at: number) => new Set(out.timeline.filter(r => r.at === at).map(r => r.state)).size > 1;
   for (const r of out.timeline) {
-    if (disputed(r.at)) out.conflictingChanges.push(r.id);
-    else if (r.at > q.at && r.state === "confirmed" && out.firstLaterConfirmation === null) out.firstLaterConfirmation = r.at;
+    if (out.timeline.some(other => other.at === r.at && other.state !== r.state)) {
+      disputedTimes.add(r.at);
+      out.conflictingChanges.push(r.id);
+    } else if (!disputedTimes.has(r.at) && r.at > q.at && r.state === "confirmed" && out.firstLaterConfirmation === null) {
+      out.firstLaterConfirmation = r.at;
+    }
   }
   out.conflictingChanges.sort();
   if (out.attempt !== "recorded") return out;
   const prior = out.timeline.filter(r => r.at <= q.at).at(-1);
-  if (priorConflict || (prior && disputed(prior.at))) out.basis = "conflict";
+  // A clear effective record supersedes strictly earlier disputes, never a simultaneous one.
+  if ([...disputedTimes].some(at => at <= q.at && (!prior || at >= prior.at))) out.basis = "conflict";
   else if (d.changes.coverage !== "complete") out.basis = "partial_history";
   else if (!prior) out.basis = "no_prior_record";
   else {

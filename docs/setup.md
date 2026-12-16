@@ -2,7 +2,7 @@
 
 ## Try an incident without credentials
 
-Use **Node.js 22.12+**. From the [extracted 2.0.0-rc.1 package](experimental-package-readme.md#obtain-and-verify-the-package), run the following commands. From a [prepared source checkout](../README.md), substitute `node packages/runtime/bin/local-decisions.mjs` for `node bin/hugr-mcp.mjs` throughout.
+Use **Node.js 22.12+**. From the [extracted 2.0.0-rc.2 package](experimental-package-readme.md#obtain-and-verify-the-package), run the following commands. From a [prepared source checkout](../README.md), substitute `node packages/runtime/bin/local-decisions.mjs` for `node bin/hugr-mcp.mjs` throughout.
 
 ```sh
 mkdir -p -m 700 "$HOME/.hugr-mcp"
@@ -45,7 +45,17 @@ A result can list several modes. Choose the variant that fits the evidence you h
 
 - For `stripe_refund_reconciliation`, enter an authorized charge ID or PaymentIntent ID. Choose test or live mode, then specify a connected account or press Enter for the key's own account. A PaymentIntent authorizes [finding its single captured charge](../packages/runtime/providers/stripe.md#single-captured-charge-by-paymentintent) at collection.
 - For `vercel/deployment_failure_triage`, supply the team ID, choose `id` or `name`, and give the exact project identifier or name. Name lookup requires project access. Names can be reassigned. Use an ID to pin the project.
-- Other diagnostics guide you through their provider schema. Select a variant by number, supply list lengths before items and answer yes or no for booleans. Review any automatic, inventory or account scope before confirming. Some options require independent evidence. Use [manual setup](../packages/runtime/providers/README.md#select-sources) for external files, history or complex imports.
+- Other diagnostics guide you through their provider schema. Select a variant by number, answer yes or no for booleans and choose how to enter each list. Review any automatic, inventory or account scope before confirming. Some options require independent evidence. Use [manual setup](../packages/runtime/providers/README.md#select-sources) for external files, history or complex imports.
+
+At an **item count** prompt, enter a number to answer one item at a time, paste a JSON array on one line or type `@/absolute/path.json` to import a list. These options also work for lists inside other fields. For large lists, use a file to avoid terminal line limits.
+
+For example, select `stripe_destination_delivery_trend` and the first variant. At `options.attempts`, enter `@/home/me/private/attempts.json`. The file contains the array itself. Use JSON booleans such as `true` in the array.
+
+```json
+[{"destination":"shop","delivery":"order1","started":1699999800,"at":1699999803,"success":true}]
+```
+
+Use a trusted regular UTF-8 file up to 1 MiB. Setup checks the list against the same provider rules as individual answers and saves a copy inside your private selection. It does not save the import path or reread that file at launch. Keep credentials out of the list. The saved selection must also fit within 1 MiB.
 
 At the preset prompt, type `help` to see the seven provider shortcuts or choose `catalog` to browse a provider and supply inline JSON. After each addition the wizard shows the MCP tool name, source ID and whether launch reads provider data. Press Enter at the preset prompt to save up to 38 distinct diagnostics. To monitor a second Stripe charge, rerun setup with a fresh private file and the other authorized charge. Give the second server a different name in your client. For a local `refunds_only` export use its charge alias and set `asOf` to its exact `observedAt` second.
 

@@ -112,3 +112,33 @@ test("rotation never fills a schedule gap or treats missing metadata as evidence
     r=>r.LastRotatedDate=new Date((first.now-2)*1000).toISOString()));
   await assert.rejects(observe(rotation,second,a.saved,r=>r.LastRotatedDate=new Date((first.now-300000)*1000).toISOString()));
 });
+
+test("a delayed last rotation corrects the adjacent cycle even after a stale or missing rollover read",async()=>{
+  const {first,second} = histories[rotation];
+  const {startsAt,dueAt} = first.options.calendar[0];
+  const capture = (e,now,last,previous) => observe(rotation,{...e,now,query:{asOf:now}},previous,r=>{
+    if (last===null) delete r.LastRotatedDate;
+    else r.LastRotatedDate = new Date(last*1000).toISOString();
+  });
+  const initial = await capture(first,dueAt-30,startsAt-30);
+  const direct = await capture(second,dueAt+60,dueAt-5,initial.saved);
+  for (const stale of [startsAt-30,null]) {
+    const interim = await capture(second,dueAt+5,stale,initial.saved);
+    assert.equal(interim.answer.cycles[0].state,stale===null?"insufficient":"overdue_missing");
+    const corrected = await capture(second,dueAt+60,dueAt-5,interim.saved);
+    assert.deepEqual(corrected,direct);
+    assert.equal(corrected.answer.cycles[0].state,"on_time");
+    assert.equal(corrected.saved.value[0].prior.last,dueAt-5);
+    await assert.rejects(capture(second,dueAt+61,dueAt,corrected.saved),/Invalid or incomplete/);
+    const next = await capture(second,dueAt+62,dueAt+1,corrected.saved);
+    assert.deepEqual(next.answer.cycles.map(r=>r.state),["on_time","on_time"]);
+    // RC1 saved the confirmation in current.last but left prior unchanged.
+    const legacy = structuredClone(corrected.saved);
+    legacy.value[0].prior = interim.saved.value[0].prior;
+    assert.deepEqual(await capture(second,dueAt+62,dueAt+1,legacy),next);
+    if (stale===null) {
+      const missing = await capture(second,dueAt+60,null,interim.saved);
+      assert.equal(missing.answer.cycles[0].state,"insufficient");
+    }
+  }
+});

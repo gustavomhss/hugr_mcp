@@ -656,6 +656,24 @@ test("Retries separate cumulative work from latest budget and never infer recove
   assert.deepEqual([partial.priorUnsettledOrUndated, partial.complete, partial.combinedExceedsOneBudget], [1, false, null]);
 });
 
+test("a running retry adds its minimum execution time to known work without claiming final duration", async () => {
+  const read = async elapsed => (await run("check_gated_promotion", undefined, body => {
+    if (!body.runs) return;
+    const startedAt = tasks["vercel/check_gated_promotion"].now * 1000 - elapsed;
+    body.runs.push({ ...body.runs[1], id: "retry", createdAt: startedAt, startedAt,
+      status: "running", completedAt: undefined, conclusion: undefined });
+  })).rows[1];
+  const late = await read(90000);
+  assert.equal(late.minimumElapsedMs, 90000);
+  assert.equal(late.overBudget, true);
+  assert.equal(late.elapsedMs, null);
+  assert.equal(late.history.knownExecutionMs, 95000);
+  assert.equal(late.history.complete, false);
+  assert.equal(late.history.combinedExceedsOneBudget, true);
+  assert.equal((await read(55001)).history.combinedExceedsOneBudget, true);
+  assert.equal((await read(55000)).history.combinedExceedsOneBudget, null);
+});
+
 test("Reverting an unexpected transition can undo the approved target, or leave persistent drift", async () => {
   const compare = (before, after, partial = false) => run("feature_flag_deployment_state", o => {
     const defaults = defaultValue => ({ complete: true, defaults: [{ slug: "PRIVATE", defaultValue }] });

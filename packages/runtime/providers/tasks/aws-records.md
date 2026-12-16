@@ -7,7 +7,7 @@ node packages/runtime/test/provider-tasks.mjs aws_rds_category_change
 node packages/runtime/test/provider-tasks.mjs aws_guardduty_review_changes
 ```
 
-All [examples](aws-records.examples.mjs) use synthetic data. Replace identifiers, times and evidence before real use. The host configures scope and thresholds. MCP calls take `{}`. Times are Unix seconds except RDS `atMs` (milliseconds). Keep credentials outside JSON. Use non-sensitive aliases, stable across exports. The host is responsible for authorization, record accuracy, capture freshness, identity stability and coverage. The named evidence fields below can be supplied inline or via a [private producer file](../history.md). Imported evidence cannot redirect a read to another AWS target.
+All [examples](aws-records.examples.mjs) use synthetic data. Replace identifiers, times and evidence before real use. The host configures scope and thresholds. MCP calls take `{}`. Times are Unix seconds except fields ending in `Ms`, which give whole milliseconds. For Lambda URL and GuardDuty rows, `subMillisecond: true` means the update occurred strictly after the reported millisecond and before the next one. Comparisons with whole-second cutoffs retain this distinction. RDS event matching uses whole milliseconds. Keep credentials outside JSON. Use non-sensitive aliases, stable across exports. The host is responsible for authorization, record accuracy, capture freshness, identity stability and coverage. The named evidence fields below can be supplied inline or via a [private producer file](../history.md). Imported evidence cannot redirect a read to another AWS target.
 
 ## Selected AWS records
 
@@ -82,7 +82,7 @@ Both OpsCenter modes check the returned ID, [ARN](https://docs.aws.amazon.com/se
 
 Use an empty connection and no AWS credentials. Keep messages, resource names and personal identifiers out of these exports.
 
-- `aws_lambda_work_boundary_review` accepts `sources` for up to 20 paired work ledgers. Each residual is opening plus admitted minus completed, other terminal and closing. Compare prior closing minus next opening only for contiguous complete windows with matching partition and unit. A difference of three warrants reconciliation and cannot establish loss.
+- `aws_lambda_work_boundary_review` accepts `sources` for up to 20 paired work ledgers. Each residual is opening plus admitted minus completed, other terminal and closing. Compare prior closing minus next opening only for contiguous complete windows with matching partition and unit. The intervals are half-open. When `after.end <= before.start`, `gaps` includes `reversed` and the boundary difference stays null. Only intervals sharing time count as an overlap. A difference of three warrants reconciliation and cannot establish loss.
 - `aws_detective_reference_changes` compares `before` and `after` exports with matching scope and alias map. Include up to five investigations and six typed references each. Finding X and group X are distinct. A first overlap needs both previous reference lists complete to be labeled new. For pairs present in both exports, `lost` records previously shared references missing today. One complete list excluding a reference confirms loss. Omissions only from partial lists remain uncertain. A shared reference alone cannot establish a common cause.
 - `aws_inspector_ticket_handoff` joins up to 24 existing `alerts` and 48 `roster` entries by alias and common map. Each selected status, severity and availability criterion must match. A known exclusion takes precedence over missing fields. Matching alerts receive one queue state. Missing links in partial rosters stay unresolved. An assigned ticket is overdue strictly after its due time. Duplicate aliases fail. This reads only existing review records.
 
@@ -174,7 +174,7 @@ These optional answer fields use the same selected records. Older saved reports 
 
 ### Can one export cover every recorded Lambda configuration time?
 
-`captureWindow.earliestKnownAt` gives the first whole second that satisfies the age limit and all available modification times. A change one millisecond after export pushes the boundary to the next second. `limitingConfigurations` lists aliases setting or tying that boundary. If a timestamp falls after collection started, the boundary is null and `afterObservation` identifies the affected aliases.
+`captureWindow.earliestKnownAt` gives the first whole second that satisfies the age limit and all available modification times. Even a change one microsecond after export pushes the boundary to the next second. `limitingConfigurations` lists aliases setting or tying that boundary. If a timestamp falls after collection started, the boundary is null and `afterObservation` identifies the affected aliases.
 
 `refresh` lists each alias with a timing gap once, even if both age and modification checks fail. `ageRemainingSeconds` is the age allowance left at collection, floored at zero. Check `incomplete`, `unknownTime` and `tiedAtCapture` separately. Missing modification times do not constrain the calculation and equal timestamps cannot establish read order. Direct reads use the same logical collection time for both records. The calculation cannot establish a consistent point-in-time snapshot across sequential reads.
 

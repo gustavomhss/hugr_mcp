@@ -1009,14 +1009,17 @@ const required = keyed(object({ checkId: id, check: alias, budgetSeconds: count.
   .refine(rows => unique(rows, "check"));
 // A result that completed after the latest creation cannot establish the
 // outcome that was available when that attempt was created.
-function attemptHistory(matches, latest, result, budgetMs) {
+function attemptHistory(matches, latest, result, budgetMs, age) {
   if (!latest || matches.length < 2) return null;
   const prior = matches.slice(1);
   const settled = prior.filter(r => r.completedAt !== undefined && r.completedAt <= latest.createdAt);
   const earlierSuccess = settled.some(r => r.conclusion === "succeeded");
   const earlierFailure = settled.some(r => ["failed", "timeout"].includes(r.conclusion));
-  const knownExecutionMs = matches.reduce((sum, r) =>
-    sum + (r.startedAt && r.completedAt ? r.completedAt - r.startedAt : 0), 0);
+  const knownExecutionMs = matches.reduce((sum, r) => {
+    if (r.startedAt === undefined) return sum;
+    if (r.completedAt !== undefined) return sum + r.completedAt - r.startedAt;
+    return r.status === "running" ? sum + age(r.startedAt) : sum;
+  }, 0);
   const complete = matches.every(r => r.startedAt && r.completedAt);
   return {
     priorUnsettledOrUndated: prior.length - settled.length,
@@ -1059,6 +1062,8 @@ const checks = {
         (r.completedAt ?? r.createdAt) <= io.now * 1000 + 999 &&
         (r.status === "completed" || (!r.completedAt && !r.conclusion)));
     }
+    // The host clock has second precision. Never round up to infer a breach.
+    const age = at => Math.max(0, io.now * 1000 - at);
     const rows = o.policy.required.map(({ checkId, check, budgetSeconds }) => {
       const matches = runs.filter(r => r.checkId === checkId).sort((a, b) => b.createdAt - a.createdAt);
       const tied = matches.length > 1 && matches[0].createdAt === matches[1].createdAt;
@@ -1068,9 +1073,7 @@ const checks = {
       const budgetMs = budgetSeconds * 1000;
       const row = { check, attempts: matches.length, latest: r ? hash(r.id) : null, result, budgetSeconds, elapsedMs,
         overBudget: elapsedMs === null ? null : elapsedMs > budgetMs,
-        history: attemptHistory(matches, r, result, budgetMs) };
-      // The host clock has second precision. Never round up to infer a breach.
-      const age = at => Math.max(0, io.now * 1000 - at);
+        history: attemptHistory(matches, r, result, budgetMs, age) };
       if (result === "queued") row.minimumQueueMs = age(r.createdAt);
       if (result === "running" && r.startedAt !== undefined) {
         row.minimumElapsedMs = age(r.startedAt);

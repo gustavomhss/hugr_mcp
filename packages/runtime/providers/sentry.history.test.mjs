@@ -70,3 +70,33 @@ test("a previous unseen state cannot certify lifetime absence across windows",as
   assert.deepEqual(a.result.newIssues,["bug"]);
   assert.deepEqual((await run(second,a.saved)).result.insufficientHistory,["bug"]);
 });
+
+test("a repeated or extended window still excludes event and change IDs from its predecessor",async()=>{
+  const a = await run(first);
+  const withEvents = transform => ({...second, async mock(request) {
+    const result = await second.mock(request);
+    if (Array.isArray(result.body)) result.body = transform(result.body);
+    return result;
+  }});
+  const reused = withEvents(([event])=>[{...event,eventID:"a".repeat(32)}]);
+  const invalid = /invalid_or_incomplete_sentry_evidence/;
+  await assert.rejects(run(reused,a.saved),invalid);
+  const empty = await run(withEvents(()=>[]),a.saved);
+  assert.equal(empty.result.state,"no_activity");
+  const repeated = await run(second,empty.saved);
+  assert.deepEqual(repeated.result.recurring,["bug"]);
+  assert.deepEqual((await run(second,repeated.saved)).result,repeated.result);
+  for (const {saved} of [empty,repeated]) {
+    for (const extra of [0,60]) {
+      const options = {end:second.options.end+extra};
+      const now = second.now+extra;
+      await assert.rejects(run({...reused,now},saved,options),invalid);
+      await assert.rejects(run({...second,now},saved,{...options,transitions:{coverage:"complete",rows:[
+        {...first.options.transitions.rows[0],at:second.options.start+1}]}}),invalid);
+    }
+  }
+  const legacy = structuredClone(a.saved);
+  delete legacy.value.priorIds;
+  assert.deepEqual((await run(second,legacy)).result,repeated.result);
+  await assert.rejects(run(first,legacy),invalid);
+});

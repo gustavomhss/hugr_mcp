@@ -65,6 +65,7 @@ function census(rows: z.infer<typeof sample>[]): { state: z.infer<typeof state>,
       [...current].some(([id, value]) => devices.get(id) !== value))) return { state: "conflict" };
     for (const [id, value] of current) devices.set(id, value);
   }
+  if (!devices.size) return { state: "missing" };
   return { state: rows.some(r => r.coverage === "partial") ? "partial" : "complete", devices };
 }
 

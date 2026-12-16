@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { latencyUnits as decimalUnits } from "./tasks/aws-metrics.mjs";
 import { CollectionFailure } from "./transport.mjs";
 
 const alias = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,23}$/);
@@ -176,6 +177,14 @@ const storage = {
   },
 };
 
+// All 24 hours have equal weight. Sum decimal percentages before rounding to
+// basis points so even an exact half survives any CloudWatch response order.
+function meanCpuBps(points) {
+  const sum = points.reduce((n,p)=>n+decimalUnits(p.value),0n);
+  const divisor = BigInt(points.length)*decimalUnits(1);
+  return Number((sum*100n+divisor/2n)/divisor);
+}
+
 const costWindow = {
   ...tracking,account:alias,start:time.multipleOf(day).optional(),lagDays:z.int().min(1).max(61).optional(),
 };
@@ -198,10 +207,10 @@ const cost = {
     check(end <= io.now && start >= io.now-62*day);
     const TimePeriod = {Start:iso(start).slice(0,10),End:iso(end).slice(0,10)};
     const instances = [], charges = [], cpu = [];
-    let billing = "complete", usage = "complete", billingUnavailable = false;
+    let usage = "complete", estimated = false, billingUnavailable = usageOnly;
     for await (const [row,r] of instancesFor(io,databases,start,o.resolveByName)) {
       if (!history.observe(row,r)) {
-        inventory = billing = usage = "partial";
+        inventory = usage = "partial";
         instances.push({id:row.id,storage:null,family:null});
         continue;
       }
@@ -210,9 +219,9 @@ const cost = {
       instances.push({id:row.id,storage:r.StorageType,family});
       const data = await points(io,row.name,"CPUUtilization",start,end,3600);
       if (data.length === 24 && data.every(p=>p.samples === 60))
-        cpu.push({id:row.id,meanBps:Math.round(data.reduce((s,p)=>s+p.value,0)*100/24)});
+        cpu.push({id:row.id,meanBps:meanCpuBps(data)});
       else usage = "partial";
-      if (usageOnly || billingUnavailable) continue;
+      if (billingUnavailable) continue;
       check(o.acceptCostExplorerCharges===true);
       try {
         const dimension = (Key,value) => ({Dimensions:{Key,Values:[value]}});
@@ -227,14 +236,13 @@ const cost = {
         check(period.TimePeriod?.Start === TimePeriod.Start && period.TimePeriod.End === TimePeriod.End &&
           typeof period.Estimated === "boolean" && amount?.Unit === "USD" &&
           typeof amount.Amount === "string" && /^\d{1,11}(?:\.\d{1,32})?$/.test(amount.Amount));
-        if (period.Estimated) billing = "partial";
+        if (period.Estimated) estimated = true;
         const [whole, fraction=""] = amount.Amount.split(".");
         const mills = Number(fraction.padEnd(3,"0").slice(0,3));
         // Zero is an observed value; absence of a line is not equivalent to zero spend.
         charges.push({id:row.id,members:[row.id],minor:Number(whole)*100+Math.round(mills/10)});
       } catch (error) {
         if (error instanceof CollectionFailure) {
-          billing = "unavailable";
           billingUnavailable = true;
           continue;
         }
@@ -242,7 +250,8 @@ const cost = {
       }
     }
     history.save();
-    return {account,start,end,currency:"USD",inventory,billing:usageOnly?"unavailable":billing,usage,instances,charges,cpu,
+    const billing = billingUnavailable ? "unavailable" : estimated ? "partial" : inventory;
+    return {account,start,end,currency:"USD",inventory,billing,usage,instances,charges,cpu,
       ...(usage==="partial" ? {completeCpuIds:cpu.map(r=>r.id)} : {})};
   },
 };
@@ -262,6 +271,13 @@ const savedRotation = z.strictObject({
   item:alias,identity,current:savedCycle,prior:savedCycle.nullable(),
 }).refine(r=>!r.prior || (r.prior.cycle!==r.current.cycle && r.prior.startsAt<r.current.startsAt &&
   r.prior.dueAt<r.current.startsAt && (r.prior.last===null || r.prior.last<r.current.startsAt)));
+// A later DescribeSecret can still report a completion in the adjacent cycle.
+// Only a fresh read can establish coverage when the rollover read was missing.
+function reconcilePrior(prior,last) {
+  if (!prior || last===null || last>prior.dueAt) return prior;
+  if (prior.last!==null && prior.last>=prior.startsAt) check(prior.last===last);
+  return {...prior,last};
+}
 function advance(old,current,at) {
   if (!old) return {current,prior:null};
   const prev = old.current;
@@ -269,20 +285,23 @@ function advance(old,current,at) {
   if (current.last!==null && prev.last!==null) check(current.last>=prev.last);
   if (current.startsAt===prev.startsAt) {
     check(current.cycle===prev.cycle && current.dueAt===prev.dueAt);
+    // Older checkpoints could retain a delayed completion only in current.last.
+    // A carried date before the prior start is only a lower bound.
+    let prior = old.prior;
+    if (prior && prev.last!==null && prev.last>=prior.startsAt) prior = reconcilePrior(prior,prev.last);
+    prior = reconcilePrior(prior,current.last);
     // Missing metadata never erases the last witnessed completion.
     current.last ??= prev.last;
     if (prev.last!==null && prev.last>=prev.startsAt) check(current.last===prev.last);
-    return {current,prior:old.prior};
+    return {current,prior};
   }
   check(current.startsAt>at && current.cycle!==prev.cycle && current.cycle!==old.prior?.cycle &&
     prev.dueAt<current.startsAt);
   // Keep adjacent schedules even when a newer rotation obscures the earlier cycle.
   let prior = null;
   if (prev.dueAt+1===current.startsAt) {
-    if (current.last!==null && current.last<current.startsAt) {
-      if (prev.last!==null && prev.last>=prev.startsAt) check(prev.last===current.last);
-      prior = {...prev,last:current.last};
-    } else prior = prev.last!==null && prev.last>=prev.startsAt ? prev : {...prev,last:null};
+    const witnessed = prev.last!==null && prev.last>=prev.startsAt;
+    prior = reconcilePrior(witnessed ? prev : {...prev,last:null},current.last);
   }
   // Preserve the last known lower bound across unavailable rollover reads.
   current.last ??= prev.last;

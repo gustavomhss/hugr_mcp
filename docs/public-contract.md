@@ -48,6 +48,14 @@ Tool errors set `isError: true` with a text item containing JSON such as `{"erro
 
 ## Compatibility and review
 
+**2.0.0-rc.2** keeps all 108 diagnostic and six investigation names, MCP inputs and the case plan. Reconnect to refresh output schemas before collecting. Strict readers must allow the following additions.
+
+- `aws_lambda_work_boundary_review` can report `reversed` in `gaps` for disjoint windows supplied in reverse order. Treat this as a failed handoff comparison.
+- `aws_lambda_url_declaration_review` and `aws_guardduty_review_changes` can mark a timestamp with `subMillisecond: true` when the integer millisecond omits a nonzero fraction. Prefer the reported comparison when checking a tie.
+- `pd_incident_deployment_candidates` can return `subsecondNanoseconds` on candidate and excluded rows. Add this fraction of a second to `at` when ordering changes. Earlier snapshots may have lost precision.
+
+The host source for `stripe_refund_reconciliation` accepts an optional `chargeConflict: true` in refunds-only observations. Contradictory evidence can yield inconsistent coverage and no exposure estimate. Two example fingerprints change. `vercel_canary_comparison` now aliases the logical check ID so that retries share an identity. `investigate_deployment_regression` reports matched and unmatched windows with corrected wording. Read structured values instead of matching display text. See [upgrade notes](upgrade.md#upgrading-from-rc1) for Sentry checkpoint compatibility.
+
 **2.0.0-rc.1** changes the default result for all six investigations. Clients that read `evidence`, `timeline`, `overlaps`, `hypotheses`, `review` or `sensitivity` must request evidence explicitly. The output schema accepts the executive and detailed shapes. The default and expanded replies use the same authorized snapshot. This change updates the six output and example fingerprints. The 108 diagnostic contracts, investigation input schemas and case plan are unchanged from the preceding development build. See [migration](upgrade.md) for retired commands.
 
 The [26 additional provider modes](automatic-collection.md) extend host options. A local selection keeps its original privileges. The reviewed input and output fingerprints include an entry per mode. Adding modes changes these fingerprints even though the MCP argument is still `{}` and the answer schema is unchanged. Inspect `findings.kind` to distinguish direct reads, hybrid results and local replay. A direct read may cover only one part of a question.

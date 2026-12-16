@@ -75,6 +75,15 @@ test("rolling release must match current pair, stage and check scope", async () 
   await assert.rejects(analyze(canary, b => { if (b.rollingRelease) b.rollingRelease.activeStage.index++; }));
   await assert.rejects(analyze(canary, b => { if (b.runs) b.runs[0].deploymentId = "dpl_first"; }));
 });
+test("canary runs must have distinct run IDs and repeated check IDs count once as unresolved", async () => {
+  const count = async patch => (await analyze(canary, b => {
+    if (b.runs) b.runs.push({ ...b.runs[0], id: "retry", conclusion: "failed", ...patch });
+  })).canaryChecks;
+  assert.deepEqual(await count({}), { passed: 0, failed: 0, unresolved: 1, complete: false });
+  assert.deepEqual(await count({ checkId: "other" }), { passed: 1, failed: 1, unresolved: 0, complete: true });
+  await assert.rejects(count({ id: "run_demo" }), /out of scope/);
+  await assert.rejects(count({ checkId: undefined }), /out of scope/);
+});
 test("delivery health is independent of per-event matching", async () => {
   const result = await analyze(drain, (b, path, q) => { assert.equal(q.includeDeliveryStats, "true"); });
   assert.equal(result.decision, "gaps");

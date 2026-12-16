@@ -181,3 +181,61 @@ test("encrypted replay keeps py_ and pyr_ evidence without provider reads or cre
   await assert.rejects(replayBatch(changedAccount, offline), error => error.code === "snapshot_mismatch");
   assert.equal(host.calls(), 3);
 });
+
+test("order recovery accepts the same ch_ and py_ charges and keeps PaymentIntent scope", async () => {
+  const payment = "stripe/payment_failure_triage";
+  const options = { live: false, paymentIntent: "pi_scope" };
+  const request = config(options);
+  request.sources[0].id = payment;
+  const intent = { path: "/v1/payment_intents/pi_scope", query: {},
+    body: { object: "payment_intent", id: "pi_scope", created: now - 100, livemode: false } };
+  for (const id of ["ch_scope", "py_scope"]) {
+    const host = script([intent, lookup(options, { ...charge, id })]);
+    const batch = await collectBatch(request, host.dependencies);
+    const result = await batch.registry.get("stripe_order_recovery").invoke({}, new AbortController().signal);
+    assert.equal(result.structuredContent.findings.answer.orders.length, 1);
+    assert.doesNotMatch(JSON.stringify(result), /py_scope|ch_scope|pi_scope/);
+    assert.equal(host.calls(), 2);
+  }
+  for (const change of [{ id: "pyr_scope" }, { id: "py_" }, { payment_intent: "pi_other" }, { livemode: true }]) {
+    const host = script([intent, lookup(options, { ...charge, ...change })]);
+    await assert.rejects(collectBatch(request, host.dependencies), { code: "invalid_observation", id: payment });
+  }
+});
+
+test("a charge contradicting its complete refund list withholds definitive totals and exposure", async () => {
+  for (const options of [current, { mode: "refunds_only", live: false, paymentIntent: "pi_scope" }]) {
+    for (const [fields, rows] of [
+      [{ refunded: true, amount_refunded: 1000 }, []], [{ refunded: true }, []], [{ amount_refunded: 1 }, []],
+      [{ refunded: true }, [confirmed, failed]], [{ amount_refunded: 0 }, [confirmed]],
+      [{ amount_refunded: 551 }, [confirmed, pending, failed]],
+    ]) {
+      const host = script([lookup(options, { ...charge, ...fields }), firstPage(page(rows))]);
+      const { answer } = await findings(await collectBatch(config(options), host.dependencies));
+      assert.equal(answer.coverage, "inconsistent");
+      assert.equal(answer.confirmedMinor, null);
+      assert.equal(answer.pendingMinor, null);
+      assert.equal(answer.exposure, undefined);
+      assert.equal(answer.rows.length, rows.length);
+      assert.equal(answer.observedConfirmedMinor, rows.length ? 350 : 0);
+    }
+  }
+  const host = script([lookup(reconciliation, { ...charge, refunded: true }), firstPage(page([]))]);
+  await assert.rejects(collectBatch(config(reconciliation), host.dependencies), matches("invalid_observation"));
+});
+
+test("charge totals permit unresolved refunds, complete paging and partial observations", async () => {
+  for (const total of [350, 550]) {
+    const reads = steps(current);
+    reads[0] = lookup(current, { ...charge, refunded: false, amount_refunded: total });
+    const { answer } = await findings(await collectBatch(config(), script(reads).dependencies));
+    assert.deepEqual(answer, currentAnswer);
+  }
+  const full = lookup(current, { ...charge, refunded: true, amount_refunded: 1000 });
+  const success = script([full, firstPage(page([{ ...confirmed, amount: 1000 }]))]);
+  const { answer } = await findings(await collectBatch(config(), success.dependencies));
+  assert.equal(answer.coverage, "complete");
+  assert.equal(answer.exposure.remainingCaptureMinor, 0);
+  const interrupted = script([full, firstPage(page([pending, failed], true)), { ...secondPage(current, {}), status: 429 }]);
+  assert.equal((await findings(await collectBatch(config(), interrupted.dependencies))).answer.coverage, "partial");
+});

@@ -45,7 +45,13 @@ test("Relative DEX uses closed buckets only and missing observations stay uncert
     assert.deepEqual(q, { from: "2023-11-14T22:05:00.000Z", to: "2023-11-14T22:08:00.000Z", interval: "minute" });
     b.result.over_time.status.pop();
   });
-  assert.equal(a.sites[0].last, "partial");
+  assert.equal(a.sites[0].last, "missing");
+  assert.equal(a.sites[0].connectedBefore, 1);
+  assert.equal(a.sites[0].connectedAfter, null);
+  assert.equal(a.sites[0].connectedChange, null);
+  assert.equal(a.sites[0].leftSample, null);
+  assert.equal(a.sites[0].minutes.netDisconnected, null);
+  assert.equal(a.sites[0].minutes.missingMinutes, 2);
   assert.equal(a.decision, "inconclusive");
 });
 

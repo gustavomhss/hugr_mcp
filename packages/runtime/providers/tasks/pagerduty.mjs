@@ -15,13 +15,23 @@ const by = (key) => (a, b) => cmp(key(a), key(b));
 const check = (ok) => {
   if (!ok) throw Error("inconsistent_pagerduty_evidence");
 };
+const second = 1_000_000_000n;
+// Date.parse handles the UTC offset, but would truncate the fractional second.
+function instant(timestamp) {
+  const fraction = /\.(\d+)/.exec(timestamp)?.[1] ?? "";
+  check(fraction.length <= 9);
+  const seconds = Date.parse(timestamp.replace(/\.\d+/, "")) / 1000;
+  return BigInt(seconds) * second + BigInt(fraction.padEnd(9, "0"));
+}
 const incidentFields = { incident: id, service: id, openedAt: epoch };
 async function readIncident(incident, io) {
   const { body } = await io.get("/incidents/" + incident);
   const row = z
     .object({ id: z.literal(incident), service: z.object({ id }), created_at: z.iso.datetime({ offset: true }) })
     .parse(body.incident);
-  const openedAt = epoch.parse(Date.parse(row.created_at) / 1000);
+  const opened = instant(row.created_at);
+  check(opened % second === 0n);
+  const openedAt = epoch.parse(Number(opened / second));
   check(openedAt <= io.now);
   return { incident, service: row.service.id, openedAt };
 }
@@ -56,6 +66,10 @@ async function dependencies(service, io) {
 }
 
 const change = obj({ change: alias, service: id, environment: alias, at: epoch });
+const observedChange = change.extend({
+  subsecondNanoseconds: z.int().min(1).max(999_999_999).optional().describe("Fraction added to Unix second at, omitted when zero"),
+});
+const changeTime = row => BigInt(row.at) * second + BigInt(row.subsecondNanoseconds ?? 0);
 const deploymentScope = {
   incident: id,
   environment: alias,
@@ -86,30 +100,33 @@ async function deploymentEvents(streams, incident, targets, since, io) {
     }).parse(body);
     check(page.total == null || page.total === page.change_events.length);
     for (const row of page.change_events) {
-      const at = Math.floor(Date.parse(row.timestamp) / 1000);
-      check(at >= since && at <= incident.openedAt);
-      records.push({ change: row.id, service, environment, at });
+      const timestamp = instant(row.timestamp);
+      check(timestamp >= BigInt(since) * second && timestamp <= BigInt(incident.openedAt) * second);
+      const fraction = Number(timestamp % second);
+      records.push({ change: row.id, service, environment, at: Number(timestamp / second),
+        ...(fraction && { subsecondNanoseconds: fraction }) });
     }
   }
-  return deployments.parse({ coverage: "partial", records });
+  return deployments.extend({ records: unique(observedChange, r => r.change, 48) }).parse({ coverage: "partial", records });
 }
 // The service's membership at opening applies to all its changes. A newer
 // change for that same service always outranks an older one, even if the
 // service itself might be out of scope.
 function openingRecency(candidates, excluded, opening, coverage) {
   const definite = candidates.filter(r => r.link === "affected" || opening);
-  const latest = definite[0]?.at ?? null;
+  const latest = definite.length ? changeTime(definite[0]) : null;
   const uncertain = opening ? excluded.filter(r => r.reason === "opening_unknown") : [
     ...candidates.filter(r => r.link === "direct_dependency"),
     ...excluded.filter(r => r.reason === "outside_direct_scope"),
   ];
   const contenders = uncertain.filter(r =>
-    (latest === null || r.at >= latest) && !uncertain.some(s => s.service === r.service && s.at > r.at));
+    (latest === null || changeTime(r) >= latest) &&
+    !uncertain.some(s => s.service === r.service && changeTime(s) > changeTime(r)));
   const changes = rows => rows.map(r => r.change).sort();
   return {
-    latestConfirmedInScope: changes(definite.filter(r => r.at === latest)),
-    couldTie: changes(contenders.filter(r => r.at === latest)),
-    couldLead: changes(contenders.filter(r => latest === null || r.at > latest)),
+    latestConfirmedInScope: changes(definite.filter(r => changeTime(r) === latest)),
+    couldTie: changes(contenders.filter(r => changeTime(r) === latest)),
+    couldLead: changes(contenders.filter(r => latest === null || changeTime(r) > latest)),
     conclusion: coverage === "partial" ? "partial_records" : contenders.length ? "needs_opening_links"
       : latest === null ? "none_in_window" : "settled",
   };
@@ -143,9 +160,9 @@ const deployment = {
       conclusion: z.enum(["partial_records", "needs_opening_links", "none_in_window", "settled"]),
     }).optional(),
     excludedBusiness: z.int().nonnegative(),
-    candidates: list(change.extend({ beforeSeconds: epoch, link: z.enum(["affected", "direct_dependency"]) }), 48),
+    candidates: list(observedChange.extend({ beforeSeconds: epoch, link: z.enum(["affected", "direct_dependency"]) }), 48),
     excluded: list(
-      change.extend({ reason: z.enum(["environment", "not_prior", "before_window", "outside_direct_scope", "linked_later", "opening_unknown"]) }),
+      observedChange.extend({ reason: z.enum(["environment", "not_prior", "before_window", "outside_direct_scope", "linked_later", "opening_unknown"]) }),
       48,
     ),
   }),
@@ -161,7 +178,7 @@ const deployment = {
     const source = o.deployments ?? await deploymentEvents(o.deploymentStreams, incident, [...targets, ...eligible], since, io);
     const candidates = [],
       excluded = [];
-    for (const row of [...source.records].sort((a, b) => b.at - a.at || cmp(a.change, b.change))) {
+    for (const row of [...source.records].sort((a, b) => cmp(changeTime(b), changeTime(a)) || cmp(a.change, b.change))) {
       const affected = row.service === incident.service;
       const reason =
         row.environment !== o.environment
@@ -178,7 +195,7 @@ const deployment = {
       else
         candidates.push({
           ...row,
-          beforeSeconds: incident.openedAt - row.at,
+          beforeSeconds: Number((BigInt(incident.openedAt) * second - changeTime(row)) / second),
           link: affected ? "affected" : "direct_dependency",
         });
     }
@@ -853,7 +870,8 @@ const transition = z
     (t) =>
       Boolean(t.timestamp || t.creation_timestamp) &&
       (!t.timestamp || !t.creation_timestamp || t.timestamp === t.creation_timestamp),
-  );
+  )
+  .transform(t => ({ state: t.state, at: instant(t.timestamp ?? t.creation_timestamp) }));
 const invocation = obj({
   invocation: id, action: id, state: invocationState, createdAt: epoch.nullable(),
   timingStatus: z.enum(["measured", "missing", "conflict"]).optional(),
@@ -864,15 +882,14 @@ function invocationTiming(row, openedAt, now) {
   const conflict = { ...missing, timingStatus: "conflict" };
   const terminalStates = ["completed", "aborted", "error"];
   const times = new Map();
-  for (const t of row.timing ?? []) {
-    const at = Date.parse(t.timestamp ?? t.creation_timestamp);
-    if (times.has(t.state) || at < openedAt * 1000 || Math.floor(at / 1000) > now ||
-      (terminalStates.includes(t.state) && row.state !== t.state)) return conflict;
-    times.set(t.state, at);
+  for (const { state, at } of row.timing ?? []) {
+    if (times.has(state) || at < BigInt(openedAt) * second || at >= BigInt(now + 1) * second ||
+      (terminalStates.includes(state) && row.state !== state)) return conflict;
+    times.set(state, at);
   }
   if (times.has("unknown")) return missing;
   const order = ["created", "prepared", "sent", "queued", "running", ...terminalStates];
-  let last = -1;
+  let last = -1n;
   for (const state of order) {
     if (!times.has(state)) continue;
     if (times.get(state) < last || (row.state !== "unknown" && order.indexOf(state) > order.indexOf(row.state))) return conflict;
@@ -881,8 +898,8 @@ function invocationTiming(row, openedAt, now) {
   if (!terminalStates.includes(row.state) || !["created", "queued", "running", row.state].every(s => times.has(s))) return missing;
   return {
     timingStatus: "measured",
-    queueSeconds: Math.floor((times.get("running") - times.get("queued")) / 1000),
-    executionSeconds: Math.floor((times.get(row.state) - times.get("running")) / 1000),
+    queueSeconds: Number((times.get("running") - times.get("queued")) / second),
+    executionSeconds: Number((times.get(row.state) - times.get("running")) / second),
   };
 }
 const versionKey = (r) => r.action + "/" + r.version;
@@ -906,8 +923,7 @@ function followUp(actions, unbound, invocations) {
   function stamp(record, state) {
     const timing = raw.get(record.invocation).timing ?? [];
     if (record.timingStatus === "conflict" || timing.some(t => t.state === "unknown")) return null;
-    const t = timing.find(t => t.state === state);
-    return t ? Date.parse(t.timestamp ?? t.creation_timestamp) : null;
+    return timing.find(t => t.state === state)?.at ?? null;
   }
   const results = [];
   for (const [actionIndex, { action, records }] of actions.entries()) {
@@ -986,9 +1002,7 @@ const automation = {
       .filter((r) => r.metadata.incident.id === o.incident)
       .map((r) => {
         const created = r.timing?.filter((t) => t.state === "created") ?? [];
-        const createdAt = created.length === 1
-          ? Math.floor(Date.parse(created[0].timestamp ?? created[0].creation_timestamp) / 1000)
-          : null;
+        const createdAt = created.length === 1 ? Number(created[0].at / second) : null;
         check(createdAt === null || (createdAt >= incident.openedAt && createdAt <= io.now));
         return { invocation: r.id, action: r.action_id, state: r.state, createdAt, ...invocationTiming(r, incident.openedAt, io.now) };
       })

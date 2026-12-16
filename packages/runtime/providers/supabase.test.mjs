@@ -31,6 +31,10 @@ for (const id of Object.keys(examples)) {
   });
 }
 
+test("migration history rejects a next cursor even when the returned versions match", async () => {
+  await assert.rejects(run(migration, r => { r.headers.set("X-Next-Cursor", "page-two"); }), /inconsistent/);
+});
+
 test("migration versions give application evidence only", async () => {
   const answer = await run(migration, r => { r.body[0].name = "sensitive"; });
   assert.equal(answer.verifiedPrefix, 1);

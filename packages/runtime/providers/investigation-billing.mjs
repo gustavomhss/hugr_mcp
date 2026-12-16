@@ -1,6 +1,7 @@
 // Host-only billing selectors. No client-provided credentials, destinations or files.
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { canonical } from "./history.mjs";
 import { CollectionFailure, connectionSchema, prepareConnection } from "./transport.mjs";
 
 const day = 86400;
@@ -215,7 +216,8 @@ async function vercelCosts(io, { options, baseline, start, end }) {
     requireThat(period && period.end === Date.parse(row.ChargePeriodEnd) / 1000);
     requireThat(!confirmed.has(period.date), "conflicting_zero_day");
     covered.add(at);
-    const key = hash(raw);
+    // Retain SKU, tags and other dimensions outside the parsed cost fields.
+    const key = hash(canonical(raw));
     requireThat(!seen.has(key), "duplicate_charge");
     seen.add(key);
     if (at < split) before += dollars(row.BilledCost);

@@ -2,7 +2,7 @@
 
 These six opt-in questions run against one host-selected service and environment. Each case is a fixed snapshot. No new entry enters the qualified offline catalog. All six reuse the observation protocol, validated analyzers and the existing stdio server.
 
-**Version note.** These instructions target 2.0.0-rc.1. Use the checkout until matching release assets are available. For the earlier behavior see the [beta 2 guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md).
+**Version note.** These instructions target 2.0.0-rc.2. Use the checkout until matching release assets are available. For the earlier behavior see the [beta 2 guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md).
 
 ## Decision rules
 
@@ -19,11 +19,11 @@ Time is UTC Unix seconds. A case covers `[start,end)`. Never count a touching bo
 
 ## Try the six questions without credentials
 
-With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
+With Node.js 22.12+ and `npx`, download the [synthetic case](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/investigation.json) into a new directory and preview it. The plan reads the case and any selected finance file locally. It lists eligible questions, missing sources and the collectors selected for startup without contacting providers or testing account permissions.
 
 ```sh
-curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/investigation.json -o investigation.json
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp-2.0.0-rc.1.tgz hugr-mcp --investigation-plan "$PWD/investigation.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/investigation.json -o investigation.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/hugr-mcp-2.0.0-rc.2.tgz hugr-mcp --investigation-plan "$PWD/investigation.json"
 ```
 
 Add a server to your MCP client. Replace the case path with the absolute path to your download.
@@ -36,7 +36,7 @@ Add a server to your MCP client. Replace the case path with the absolute path to
       "args": [
         "--yes",
         "--ignore-scripts",
-        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp-2.0.0-rc.1.tgz",
+        "--package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/hugr-mcp-2.0.0-rc.2.tgz",
         "hugr-mcp",
         "--investigate",
         "/absolute/path/to/investigation.json"
@@ -146,8 +146,8 @@ The server collects once at startup and reuses the results across all questions.
 **Statements are optional.** Start with the [API-only example](../packages/runtime/examples/investigation-apis.json). Keep just the providers you authorize. The host sets `billing` on the case alongside any operational `sources`. No other selection implicitly enables billing reads. These four optional selectors run once during `--investigate`. Review them locally with
 
 ```sh
-curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/investigation-apis.json -o investigation-apis.json
-npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.1/hugr-mcp-2.0.0-rc.1.tgz hugr-mcp --investigation-plan "$PWD/investigation-apis.json"
+curl -fL https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/investigation-apis.json -o investigation-apis.json
+npx --yes --ignore-scripts --package=https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.0-rc.2/hugr-mcp-2.0.0-rc.2.tgz hugr-mcp --investigation-plan "$PWD/investigation-apis.json"
 ```
 
 Replace the sample identifiers and dates before collection. Use the [existing provider environment variables](../packages/runtime/providers/README.md#select-sources) and read-only permissions. The sample dates intentionally span the US spring clock change. For AWS and Vercel, select closed dates with UTC midnight boundaries spanning up to 182 days. The launcher derives an equally long preceding baseline. Choose dates available under your provider's retention policy.
@@ -171,17 +171,17 @@ Each statement supplies `provider`, uppercase `currency`, `baselineStart`, `comp
 
 ### Reading results
 
-**Deployments.** With complete traffic data, a new route lacking a baseline no longer hides a regression on another route. For example, if checkout errors rise from 10 to 20 per 1,000 requests and search only has the new version, the report retains the one percentage point rise and marks search as unmatched. Incomplete traffic data cannot establish a rate change. In evidence view, check `routeWindows` for requests and errors on each side. When a minimum is supplied, check `minimumRequests` and `sufficientVolume` before acting on a small sample.
+**Deployments.** With complete traffic data, a new route lacking a baseline no longer hides a regression on another route. For example, if checkout errors rise from 10 to 20 per 1,000 requests and search only has the new version, the report retains the one percentage point rise and marks search as unmatched. If checkout improves and search remains unmatched, the summary still counts the matched window. The release signal remains unknown for the full selection. Incomplete traffic data cannot establish a rate change. In evidence view, check `routeWindows` for requests and errors on each side. When a minimum is supplied, check `minimumRequests` and `sufficientVolume` before acting on a small sample.
 
-**Incident impact.** Historical evidence separates `impactedInWindow` from `impactedAtCutoff`. A service that recovered before the cutoff can still have overlapped a measured error window. Only confirmed portions of impact intervals support these comparisons. Check `unknownAtCutoff` and `unknownCutoffLabels` for gaps in historical coverage. An isolated current reading cannot establish history.
+**Incident impact.** Historical evidence separates `impactedInWindow` from `impactedAtCutoff`. A service that recovered before the cutoff can still have overlapped a measured error window. Only confirmed portions of impact intervals support these comparisons. Check `unknownAtCutoff` and `unknownCutoffLabels` for gaps in historical coverage. A separate positive reading at or after the cutoff and before case end also establishes observed impact. Check its time and service IDs in `currentImpact`. The historical counts, duration, peak and overlaps still use only confirmed intervals.
 
 **Revenue.** With direct Stripe collection, use `beforeCaptures` and `afterCaptures` together with `beforeAverageMinor` and `afterAverageMinor`. Starting from ten USD 1.00 captures, five USD 1.00 captures and ten USD 0.50 captures both yield `deltaDisplay` of `USD -5.00`. Only the second case shows a lower average. Counts include positive successful captures in the chosen currency. Pending charges remain separate. The average is null for a window without eligible captures. Statement totals alone cannot provide these breakdowns.
 
-**Latency.** For Sentry, `p95Method` distinguishes samples from histogram estimates. The follow-up uses the available latency sources. Each positive pair keeps the first intersection in `start` and `end`. Before truncating the timeline, the report merges overlapping or adjacent intersections and returns their `count`, `totalSeconds` and `longest` interval. For example, a five-second and a separate ninety-second interruption give 95 seconds of overlap. The gap between them contributes nothing.
+**Latency.** For Sentry, `p95Method` distinguishes samples from histogram estimates. CloudWatch compares sample-weighted means using the decimal values of the supplied averages. The comparison uses exact cross-products before rounding the displayed means and delta. Changing sample counts alone cannot produce a spike when every average is the same. Each positive pair keeps the first intersection in `start` and `end`. Before truncating the timeline, the report merges overlapping or adjacent intersections and returns their `count`, `totalSeconds` and `longest` interval. For example, a five-second and a separate ninety-second interruption give 95 seconds of overlap. The gap between them contributes nothing.
 
 **Payments.** A payment intent is not necessarily a commercial order. Use the [Stripe guide](../packages/runtime/providers/stripe.md) to supply explicit order links. The creation window provides context. Only timed failures of unrecovered orders can support an overlap with another provider. Missing timestamps do not justify substituting the whole window.
 
-**Daily costs.** Each Pacific billing date in both Vercel periods needs charge rows or independent confirmation of zero cost. If you have verified a zero for the selected team, list that date in `billing.vercel.confirmedZeroDays`, for example `["2025-03-08"]`. Dates must be unique and inside the comparison. A date with both a confirmation and charge rows is a conflict. An unconfirmed gap excludes the incomplete comparison from the ranking. This option requires no statement file.
+**Daily costs.** The Vercel API uses Pacific billing days. A single-bill summary gives the actual UTC boundaries of the current period, which may span a daylight saving change. Repeated charge rows produce `duplicate_charge` even if the JSON fields appear in another order. Other dimensions such as SKU and tags distinguish charges. Each Pacific billing date in both periods needs charge rows or independent confirmation of zero cost. If you have verified a zero for the selected team, list that date in `billing.vercel.confirmedZeroDays`, for example `["2025-03-08"]`. Dates must be unique and inside the comparison. A date with both a confirmation and charge rows is a conflict. An unconfirmed gap excludes the incomplete comparison from the ranking. This option requires no statement file.
 
 - `outcome` concerns the primary observation. `coverage` and `gaps` describe the remaining evidence. A partial result can contain a directly observed signal. The case excludes aggregates crossing a boundary rather than prorating them.
 - `timeline` orders measurement intervals and one-second event buckets. The first actual overlapping interval per positive cross-provider pair appears in `overlaps`. `hypotheses` gives follow-up checks and names the two sources behind each. The full tool never asserts causality.

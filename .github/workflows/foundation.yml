@@ -157,7 +157,7 @@ jobs:
           mkdir "$target"
           npm install --prefix "$target" --offline --ignore-scripts --no-fund --no-audit "$PWD/dist/experimental/$archive"
           launcher="$target/node_modules/hugr-mcp/bin/hugr-mcp.mjs"
-          test "$("$target/node_modules/.bin/hugr-mcp" --version)" = "2.0.0-rc.1"
+          test "$("$target/node_modules/.bin/hugr-mcp" --version)" = "2.0.0-rc.2"
           node benchmarks/latency/score.mjs
           node benchmarks/latency/compare.mjs "$launcher"
           node benchmarks/decisions/score.mjs
@@ -166,6 +166,7 @@ jobs:
           node packages/runtime/test/stable-diagnostics.mjs "$launcher"
           node packages/runtime/test/beta-smoke.mjs "$launcher"
           node packages/runtime/test/investigations-smoke.mjs "$launcher"
+          node packages/runtime/test/rc2-smoke.mjs "$launcher"
           node packages/runtime/test/rc-upgrade-smoke.mjs "$launcher"
       - name: Check 1.4 migration and RC installation with a clean client
         run: node scripts/check-rc-consumer.mjs
