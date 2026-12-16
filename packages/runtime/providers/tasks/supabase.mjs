@@ -284,6 +284,22 @@ function peakScenario(o, pools, now) {
   });
   return { start, end, cadenceSeconds, expectedSamples, stale, ...summarize(peaks), pools: peaks };
 }
+// Model all fully covered sampled peaks, not only the current instant. Even
+// without a demand estimate, a known margin bounds the cost per new worker.
+// A missing sample permits ruling out plans but never establishes a safe cap.
+function demandLimits(requested, pools, peak) {
+  return pools.map(({ pool, capacity, reserve, margin, perReplica }, i) => {
+    const observed = peak?.pools[i];
+    const headroom = !observed ? margin : peak.stale || observed.missingSamples || capacity === null
+      ? null : capacity - reserve - observed.peakUsed;
+    const ceiling = headroom === null || headroom < 0 ? null : Math.floor(headroom / requested);
+    return {
+      pool, maxPerReplica: ceiling,
+      reductionPerReplica: ceiling === null || perReplica === null ? null : Math.max(0, perReplica - ceiling),
+      existingDeficit: headroom === null ? null : Math.max(0, -headroom),
+    };
+  });
+}
 const scaling = {
   name: "supabase_replica_connection_limits", kind: "hybrid", evidenceFields: ["readings"],
   description: "How many extra application replicas fit across selected pool limits, given current usage, reserves and per-replica demand?",
@@ -299,6 +315,13 @@ const scaling = {
   }),
   answer: z.strictObject({ requested: amount, measuredAt: time, checkedAt: time, maxAgeSeconds: amount,
     ...scenario,
+    demandLimits: z.strictObject({
+      basis: z.enum(["latest", "peak"]),
+      pools: z.array(z.strictObject({
+        pool: alias, maxPerReplica: count.nullable(), reductionPerReplica: count.nullable(),
+        existingDeficit: amount.nullable(),
+      })).max(24),
+    }).optional(),
     peak: z.strictObject({ ...peakWindow.shape, ...scenario, expectedSamples: amount.max(576), stale: z.boolean(),
       pools: z.array(z.strictObject({ pool: alias, peakUsed: count.nullable(), missingSamples: amount.max(576),
         additional: amount.nullable(), overBy: amount.nullable() })).max(24),
@@ -333,8 +356,10 @@ const scaling = {
       if (perReplica === null) gaps.push("missing_cost");
       return { pool, side, mode, capacity, used, reserve, perReplica, margin, additional, overBy, gaps };
     });
+    const peak = o.peakWindow && peakScenario(o, pools, io.now);
     return { requested, measuredAt: readings.at, checkedAt: io.now, maxAgeSeconds, ...summarize(pools), pools,
-      ...(o.peakWindow && { peak: peakScenario(o, pools, io.now) }) };
+      demandLimits: { basis: peak ? "peak" : "latest", pools: demandLimits(requested, pools, peak) },
+      ...(peak && { peak }) };
   },
 };
 

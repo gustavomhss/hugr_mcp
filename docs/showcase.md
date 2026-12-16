@@ -1,5 +1,7 @@
 # A checkout incident in six questions
 
+These client examples use the published 1.4.0 package. For the development version, use the [checkout launcher](../README.md#try-the-development-build) with the same diagnostic commands.
+
 A release is rolling out, shoppers report slow checkout and a payment fails. What belongs in the incident update? The [sample case](../packages/runtime/examples/investigation.json) contains synthetic records for ten minutes of `shop` in `prod`. All timestamps are UTC Unix seconds. You can run the whole case without an account or provider credentials.
 
 ## Run the case

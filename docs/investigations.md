@@ -2,9 +2,7 @@
 
 These six opt-in questions run against one host-selected service and environment. Each case is a fixed snapshot. No new entry enters the qualified offline catalog. All six reuse the observation protocol, validated analyzers and the existing stdio server.
 
-**Version note.** These instructions use the stable 1.4 release. For the earlier behavior see the [beta 2 guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md).
-
-**Additional opt-in questions.** The [four Revenue Smart Queries](smart-queries/01-revenue/IMPLEMENTATION.md) use the 1.4 investigation launcher with `kind: "revenue"`. This guide covers the six original investigations.
+**Version note.** The command examples pin the 1.4 release. The [sensitivity checks](#sensitivity-checks) require the development checkout. For the earlier behavior see the [beta 2 guide](https://github.com/gustavomhss/hugr_mcp/blob/v0.2.0-beta.2/docs/investigations.md).
 
 ## Decision rules
 
@@ -81,7 +79,24 @@ HuGR 1.1 can also return a typed `findings.review` in either detail mode. Read i
 
 For example, a failure rate that rose from 1% to 2.5% over 2,000 requests represents 30 errors above the predecessor-rate estimate. A larger jump from 10% to 20% over 50 requests represents five. Start the trace review with the first route while retaining both estimates. See the [paired decision study](../benchmarks/decisions/README.md) for the underlying case.
 
-### One case, one authorized selection
+### Sensitivity checks
+
+Would the conclusion hold if one assumption changed? The development checkout adds an optional, tool-specific `findings.sensitivity` in both detail modes. It uses the records already collected, before timeline and label truncation. The existing `review`, outcome and coverage retain their meanings. Missing sensitivity means the check does not apply or the available evidence cannot support it.
+
+For example, ask `investigate_latency_spike` how much of the slower measurement window had both queue pressure and an interruption. In the checkout example, 35 seconds had both and 85 had only observed queue pressure. Their sum covers the entire 120-second window. This cannot establish which requests waited for a connection.
+
+| Investigation | What to check | Interpretation |
+| --- | --- | --- |
+| Revenue | Could a single large entry erase the recorded decline? | `drop_concentration` removes earlier positive entries and later negative entries in descending magnitude. `deltaWithoutLargestMinor` is the new signed delta after removing one. `minimumEntriesToEraseDrop` counts the smallest number needed to reach a nonnegative delta. Direct Stripe reads use earlier positive captures only. Pending charges have no assigned value. This tests sensitivity to individual records, without treating any entry as an error. |
+| Deployment | Could missing serving versions reverse the sign of the excess errors? | `unassigned_exposure` varies the assignment of unknown-version traffic within the same eligible route windows. Assigning all unassigned failures to the predecessor and successes to the release minimizes total excess. The reverse maximizes it. Windows excluded for low volume or missing peers stay excluded. `uncertain` includes the possibility of zero. These are arithmetic bounds, independent of the identity of the deployed code. |
+| Latency | How many seconds did the two signals actually share? | `latency_context` partitions each rising measurement into seconds with observed queue pressure alone, monitor interruption alone, both or neither. It unions concurrent queues. Check `incompleteContext` before reading the exclusive bins. Missing signals may reflect missing coverage. Never add p95 and mean windows together. |
+| Incident | Which services were involved at the first confirmed peak? | `confirmed_peak` identifies the first constant group at peak concurrency. `totalPeakSeconds` includes later groups at the same peak. `duringRisingErrorWindowSeconds` counts peak seconds inside the CloudWatch window of increased error counts and stays null without that window. A point reading alone produces no peak. Gaps can hide a higher peak. |
+| Costs | Would holding just one bill flat erase the net increase? | `offsets` separates gross increases from the magnitude of decreases. For comparable selected bills, `minimumFlatSets` lists every smallest set of rising providers whose combined return to baseline would make the remaining change nonpositive. An empty list means there was no net rise. The same currency, period and disjoint scope assumptions as `bill_scenarios` apply. |
+| Payment | Did any units keep failing after an interrupted attempt? | `failure_sequence` counts failed-only units with covered failures outside interruptions before their first observed hit and after their last. One unit may satisfy both. `interruptedOnly` requires every attempt to be timed and interrupted. `hitWithUnknownAttempts` identifies units with a hit and incomplete timing or coverage. The possible overlap count ranges from known hits through hits plus unresolved units in this failed-only cohort. A failed attempt at an interruption’s exclusive end falls outside it. |
+
+The [paired scenario tests](../packages/runtime/providers/investigation-review.test.mjs) exercise independent assignment enumeration, coincident queues, changing service groups, offsetting bills and incomplete histories. The [stdio checks](../packages/runtime/test/investigations-smoke.mjs) use synthetic observations. They do not establish live account compatibility.
+
+## One case, one authorized selection
 
 Use `version: 1` and choose one non-sensitive `service` alias, `environment`, `start` and `end`. Choose the Vercel `target` independently of the environment. It defaults to `production`. For `preview`, supply local deployment records with `data` and `query`. The wizard, plan and server reject preview with a remote Vercel deployment source before collection. Bind the same service, environment, account set and time basis across inputs. You own this mapping. The launcher checks explicit service and environment fields and rejects Stripe test mode for prod/production. It cannot verify aliases against organizations, join customers to errors or infer which revision received traffic. Sentry issue events may span environments and are marked incomplete.
 

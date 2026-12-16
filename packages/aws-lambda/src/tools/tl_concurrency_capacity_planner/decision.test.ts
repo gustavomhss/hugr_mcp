@@ -31,3 +31,21 @@ describe("replacement of a reconciled reservation", () => {
     expect(source.safeParse({ ...data, quota: 0.5 }).success).toBe(false);
   });
 });
+
+describe("independent capacity scenarios", () => {
+  it("finds the smallest peer count, coalesces repeated IDs and distinguishes impossible floors", () => {
+    const peer = { id: "third", reserved: 190 };
+    const d = { ...data, functions: [target, { ...other, reserved: 150 }, peer, peer] };
+    expect(analyze({ ...query, proposed: 251 }, d).alternatives).toEqual({
+      maxReplacement: 60, gapAtZero: 0, quotaIncreaseForProposal: 191, minimumPeersToCover: 2,
+    });
+    expect(analyze({ ...query, floor: 160, proposed: 0 }, d).alternatives).toEqual({
+      maxReplacement: 0, gapAtZero: 0, quotaIncreaseForProposal: 0, minimumPeersToCover: 0,
+    });
+    expect(analyze({ ...query, floor: 431 }, d).alternatives).toEqual({
+      maxReplacement: null, gapAtZero: 271, quotaIncreaseForProposal: 341, minimumPeersToCover: null,
+    });
+    expect(analyze(query, { ...d, unreserved: 121 }).alternatives).toBeUndefined();
+    expect(analyze(query, { ...d, coverage: "partial" }).alternatives).toBeUndefined();
+  });
+});

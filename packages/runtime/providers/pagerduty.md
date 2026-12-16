@@ -43,6 +43,10 @@ Direct for the current team roster and explicitly selected schedules. Set `team`
 
 Each member's `sharePercent` uses their distinct scheduled minutes divided by the sum of all members' distinct minutes, rounded to two decimal places. It requires a complete roster, complete shifts and substitutions and a positive total. Otherwise all shares are null. A zero median leaves `above` unknown even when shares are available.
 
+When all selected shifts, substitutions and roster entries are known, `staffing` partitions the window into `uncoveredMinutes`, `soloMinutes` and `sharedMinutes`. An assignee covering two rotations at the same instant counts once. `soleAssignees` ranks people by the additional minutes that would go uncovered without them, holding other assignments fixed. `longestGap` gives the earliest longest uncovered interval in Unix minutes, or null for full coverage.
+
+For example, with five people in the first hour, one person covering two overlapping rotations in the second hour and nobody in the third, the team has 60 shared, 60 solo and 60 uncovered minutes. Small teams can have exact staffing counts even when the roster is too small for a median comparison. A missing staffing field leaves coverage unresolved. This describes the selected program as a whole. Concurrent assignments may cover different services.
+
 ## Optional host discovery
 
 Use these alternatives only when the credential and operator authorize the entire selected scope. Keep the original explicit IDs to pin a service or select a subset of schedules. All other inputs, aliases and client query fields stay the same.

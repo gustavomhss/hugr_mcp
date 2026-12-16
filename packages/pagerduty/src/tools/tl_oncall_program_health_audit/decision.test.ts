@@ -32,3 +32,26 @@ it("keeps zeroes and gates on coverage", () => {
   expect(() => run({ members: [...members, ...members] })).toThrow();
   expect(() => input.parse({ ...q, end: 540 })).toThrow();
 });
+
+it("distinguishes solo time on overlapping rotations from actual concurrent staffing", () => {
+  expect(run().staffing).toEqual({
+    uncoveredMinutes: 60, longestGap: { start: 660, end: 720 }, soloMinutes: 60, sharedMinutes: 60,
+    soleAssignees: [{ member: "e", minutes: 60 }],
+  });
+  const handoff = { shift: "y", member: "b", start: 610, end: 620 };
+  const moved = run({ substitutions: [handoff, handoff] });
+  expect(moved.staffing).toMatchObject({ soloMinutes: 50, sharedMinutes: 70,
+    soleAssignees: [{ member: "e", minutes: 50 }] });
+  expect(run({ members: [...members, { member: "x", shiftsComplete: false }] }).staffing).toBeUndefined();
+  expect(run({ substitutionsComplete: false }).staffing).toBeUndefined();
+  expect(run({ rosterComplete: false }).staffing).toBeUndefined();
+});
+
+it("covers short rosters without claiming a median and keeps the earliest tied gap", () => {
+  const shifts = [{ ...ordinary[0]!, start: 570, end: 630 }, { ...ordinary[1]!, start: 660, end: 720 }];
+  const r = run({ members: members.slice(0, 2), shifts });
+  expect(r.status).toBe("insufficient_coverage");
+  expect(r.staffing).toEqual({ uncoveredMinutes: 60, longestGap: { start: 540, end: 570 },
+    soloMinutes: 120, sharedMinutes: 0, soleAssignees: [{ member: "a", minutes: 60 }, { member: "b", minutes: 60 }] });
+  expect(run({ shifts: [] }).staffing).toMatchObject({ uncoveredMinutes: 180, longestGap: { start: 540, end: 720 } });
+});

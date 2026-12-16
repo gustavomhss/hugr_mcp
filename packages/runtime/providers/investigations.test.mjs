@@ -676,3 +676,23 @@ test("bounded evidence prioritizes every opposing rate at maximum event and rout
     assert.match(findings.explanation, /opposite directions for 13 operations/);
   }
 });
+
+test("latency carries the joint recovery witness into both incident modes without assuming a cause", async () => {
+  const c = structuredClone(example);
+  const { histograms } = source(c, "latency").data;
+  // With 100 requests a single restored route still leaves six slow requests.
+  for (const h of histograms) h.counts = h.start === start ? [50, 0] : [44, 6];
+  const registry = await investigate(c, offline);
+  for (const detail of ["summary", "evidence"]) {
+    const f = await ask(registry, "latency_spike", { detail });
+    assert.deepEqual(row(f, "latency").jointRecovery, {
+      targetMs: 100, basis: "bucket_ceiling", minimumRoutes: 2, minimalSetCount: 1,
+      exampleRoutes: ["fast", "slow"], commonRoutes: ["fast", "slow"], modeledP95Ms: 100,
+    });
+    assert.match(f.nextCheck, /Inspect fast, slow together/);
+    assert.equal(f.causality, "not_established");
+  }
+  histograms[2].counts = [45, 5];
+  const single = await ask(await investigate(c, offline), "latency_spike");
+  assert.equal(row(single, "latency").jointRecovery, undefined);
+});

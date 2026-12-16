@@ -64,11 +64,6 @@ export function candidate<Q extends z.ZodType, D extends z.ZodType, A extends z.
   return {
     id, name, description: diagnostic.description,
     schema: () => z.toJSONSchema(source, { io: "input" }),
-    contract: () => ({
-      name,
-      input: z.toJSONSchema(diagnostic.input, { io: "input" }),
-      answer: z.toJSONSchema(answer, { io: "output" }),
-    }),
     bind(raw: unknown): BoundDecision {
       const data = source.parse(raw);
       if (!isDeepStrictEqual(data, raw)) throw Error("lossy_source");
@@ -143,11 +138,6 @@ const config = z.strictObject({
   version: z.literal(1),
   sources: z.array(z.strictObject({ id: z.string(), data: z.unknown() })).min(1).max(candidates.length),
 });
-
-// Public, unbound fields only. Snapshot-specific restrictions still apply at runtime.
-export function decisionContracts() {
-  return new Map(candidates.map(c => [c.id, c.contract()] as const));
-}
 
 export function sourceSchemas() {
   return candidates.map(c => ({ id: c.id, name: c.name, data: c.schema() }));

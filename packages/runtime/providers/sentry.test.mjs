@@ -224,3 +224,44 @@ test("notification cadence preserves fractions before ordering and subtracting s
   assert.equal((await read([first,["first",0,"900001"]])).state,"conflict");
   await assert.rejects(read([first,["later",0,"9000000001"]]));
 });
+
+test("explicit unknown builds stay separate from a real alias named null and can reverse the observed regression", async () => {
+  const add = response => {
+    const table = response.body.data;
+    for (const [i, label] of ["unknown", "unknown", "unknown", "unknown", "3.0"].entries()) {
+      table.push({ ...table[0], "tag[request_ref, string]": "unassigned" + i,
+        "tag[build_name, string]": label, "tag[had_error, string]": String(i < 2) });
+    }
+  };
+  const options = { unassignedVersion: "unknown",
+    versions: [...examples[deploy].options.versions, { value: "3.0", alias: "null" }] };
+  const [w] = (await run(deploy, add, options)).windows;
+  assert.equal(w.otherVersionRequests, 1);
+  assert.equal(w.unknownVersionRequests, 4);
+  assert.equal(w.unknownVersionWithError, 2);
+  assert.equal(w.assignedRate, "higher");
+  assert.deepEqual(w.unassignedBounds, { minDeltaPoints: -100 / 3, maxDeltaPoints: 100, direction: "ambiguous" });
+  const partial = await run(deploy, add, { ...options, coverage: "partial" });
+  assert.equal(partial.windows[0].unassignedBounds, undefined);
+  await assert.rejects(run(deploy, r => delete r.body.data[0]["tag[build_name, string]"], options));
+  await assert.rejects(run(deploy, add, { ...options, unassignedVersion: "typo" }));
+  for (const patch of [{ unassignedVersion: "1.0" }, { unassignedVersion: "v1", versions: "aliases" },
+    { unassignedVersion: "  " }]) {
+    assert.equal(collectors[deploy].config.safeParse({ ...examples[deploy].options, ...patch }).success, false);
+  }
+});
+
+test("span collection detects a joint regression hidden in a single histogram bucket", async () => {
+  const review = await run(latency, (response, q) => {
+    const recent = Date.parse(q.start) === examples[latency].options.split * 1000;
+    response.body.data = Array.from({ length: 40 }, (_, i) => ({
+      ...response.body.data[0], transaction: i < 20 ? "GET /cart" : "GET /pay",
+      "transaction.span_id": String((recent ? 41 : 1) + i).padStart(16, "0"),
+      "span.duration": recent && i % 20 < 3 ? 93 : 79,
+    }));
+  }, { routes: [{ value: "GET /cart", alias: "cart" }, { value: "GET /pay", alias: "pay" }] });
+  assert.equal(review.reweightedP95Ms, review.baselineP95Ms);
+  assert.equal(review.exact.deltaMs, 14);
+  assert.deepEqual(review.jointRecovery, { targetMs: 79, basis: "samples", minimumRoutes: 2, minimalSetCount: 1,
+    exampleRoutes: ["cart", "pay"], commonRoutes: ["cart", "pay"], modeledP95Ms: 79 });
+});

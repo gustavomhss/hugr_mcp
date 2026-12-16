@@ -61,6 +61,22 @@ These comparisons need independent historical evidence. They use no token, conta
 - **Checks.** For a running attempt with a known start, `minimumElapsedMs` and `minimumOverrunMs` use the beginning of the host capture second. At 90 seconds of execution against a 60-second budget it appears in both `unresolved` and `late`, with at least 30,000 ms of overrun. Until an overrun is proven, active `overBudget` stays null. Queued attempts report `minimumQueueMs` from creation and stay unresolved. Time waiting never counts toward execution.
 - **Routes.** Set `"complete": true` independently in each report only when it covers the entire route inventory. Omitted coverage and `false` are both treated as partial. In `outsideManifest`, a revised-only route is `new` after a complete baseline and `without_history` otherwise. A baseline-only route is `resolved` after a complete revised report and `unknown` otherwise. A route in both is `persistent`. These labels describe configuration observations only. No external access is inferred.
 
+### Would one corrected reference be enough?
+
+For `vercel_canary_stable_references`, `scenarios.topology` distinguishes a
+shared stable target, a split between deployments, an alias to the active
+canary and an unassigned alias. `differentBuildSameRevision` lists references
+whose revision and environment agree with the approval despite a different
+deployment ID. In the demo, the alias points to another deployment of the
+same revision.
+
+`ifAliasMatched` asks whether agreement would hold if only the alias were
+fully verified against the approval. `ifStageMatched` does the same for the
+stage. Both keep the other observed reference fixed. Unknown evidence on that
+other reference leaves the scenario null. Any change on reread makes both
+null and yields `changed_during_read`. These are identity comparisons only.
+They neither establish serving health nor execute a rollback.
+
 ## Optional preparation from existing records
 
 These examples replace the indicated options in the [simulated selections](./vercel.examples.mjs). Keep all other fields. The [automation tests](./vercel.automation.test.mjs) exercise all twelve alternatives. Only authorized, trusted producers can supply evidence. None of these modes adds a provider call.

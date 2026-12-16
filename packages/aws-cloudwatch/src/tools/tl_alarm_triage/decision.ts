@@ -49,6 +49,12 @@ const slot = z.strictObject({
   status: z.enum(["breach", "within", "missing", "unresolved", "conflict"]),
 });
 const total = z.int().min(0).max(12).nullable();
+const thresholdCase = z.strictObject({
+  condition: z.enum(["met", "not_met"]),
+  pivot: quantity.nullable(),
+  pivotEnds: z.array(time).max(12),
+  fixedByMissing: z.boolean(),
+});
 export const answer = z.strictObject({
   revision: alias.nullable(), reportedState: state.nullable(),
   condition: z.enum(["met", "not_met", "unknown"]),
@@ -61,6 +67,11 @@ export const answer = z.strictObject({
   ]),
   observedBreaches: total, observedWithin: total, missing: total, unresolved: total, conflicts: total,
   slots: z.array(slot).max(12),
+  sensitivity: z.strictObject({
+    required: count, comparison: configuration.shape.comparison, threshold: quantity, unit: alias,
+    missingPolicy: configuration.shape.missingPolicy,
+    missingAsWithin: thresholdCase, missingAsBreach: thresholdCase,
+  }).optional(),
 });
 
 type Result = z.infer<typeof answer>;
@@ -104,10 +115,12 @@ export function analyze(query: z.infer<typeof input>, data: Data): Result {
       case "lte": return v <= rule.threshold;
     }
   };
+  const observed: { end: number; value: number }[] = [];
   for (let i = rule.periods - 1; i >= 0; i--) {
     const at = end - i * rule.periodSeconds;
     const values = new Set(points.filter(p => p.end === at).map(p => p.value));
     const value = values.values().next().value;
+    if (values.size === 1 && value !== undefined) observed.push({ end: at, value });
     result.slots.push({
       end: at,
       status: values.size > 1 ? "conflict" : value === undefined
@@ -123,6 +136,26 @@ export function analyze(query: z.infer<typeof input>, data: Data): Result {
   result.conflicts = tally("conflict");
   if (result.conflicts) return finish("point_conflict");
   if (data.pointCoverage === "partial") return finish("points_partial");
+
+  // Under each imputation the k-th most extreme observation controls the M-of-N
+  // condition at ANY threshold. Preserve tied timestamps, including equal values
+  // from different periods, without counting replayed measurements twice.
+  const high = rule.comparison === "gt" || rule.comparison === "gte";
+  observed.sort((a, b) => (high ? b.value - a.value : a.value - b.value) || a.end - b.end);
+  function scenario(imputed: number): z.infer<typeof thresholdCase> {
+    const rank = required - imputed;
+    const pivot = observed[rank - 1]?.value ?? null;
+    return {
+      condition: rank <= 0 || (pivot !== null && breaches(pivot)) ? "met" : "not_met",
+      pivot, pivotEnds: observed.filter(p => p.value === pivot).map(p => p.end),
+      fixedByMissing: pivot === null,
+    };
+  }
+  const { required, comparison, threshold, unit, missingPolicy } = rule;
+  result.sensitivity = {
+    required, comparison, threshold, unit, missingPolicy,
+    missingAsWithin: scenario(0), missingAsBreach: scenario(result.missing),
+  };
 
   // Only an ambiguous interval [observed breaches, observed breaches + missing] needs imputation.
   const met = result.observedBreaches >= rule.required;

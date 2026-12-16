@@ -67,6 +67,8 @@ export const tasks = {
     },
     expected: {
       deviations: 1,
+      "exposure.moveFromB": 5,
+      "exposure.comparableTraffic": 200,
       "periods.0.deltaPoints": 0,
       "periods.1.deltaPoints": 10,
       "periods.2.shareB": null,

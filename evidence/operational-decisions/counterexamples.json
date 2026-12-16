@@ -308,6 +308,7 @@
     "expected": {
       "status": "compared",
       "medianMinutes": 60,
+      "staffing": {"uncoveredMinutes": 0, "longestGap": null, "soloMinutes": 120, "sharedMinutes": 60, "soleAssignees": [{"member": "e", "minutes": 120}]},
       "members": [
         {"sharePercent": 8.33, "member": "a", "uniqueMinutes": 30, "overlapMinutes": 0, "above": false},
         {"sharePercent": 16.67, "member": "b", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},

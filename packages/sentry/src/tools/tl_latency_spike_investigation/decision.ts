@@ -4,7 +4,7 @@ const alias = z.string().min(1).max(24).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.int().min(0).max(4_102_444_799);
 const coverage = z.enum(["complete", "partial", "unavailable", "access_denied", "timeout", "rate_limited"]);
 
-export const description = "Does the recent p95 still rise under baseline route weights? Compares nearest-rank histogram ranges and exact sampled durations when available. No causal attribution.";
+export const description = "Does the recent p95 still rise under baseline route weights? Models individual and joint route restorations using exact samples or histogram ceilings. No causal attribution.";
 export const input = z.strictObject({
   service: alias.describe("Service alias"),
   start: time.describe("Inclusive baseline start in Unix seconds"),
@@ -57,6 +57,12 @@ export const answer = z.strictObject({
     route: alias, baselineSamples: samples.positive(), recentSamples: samples.positive(),
     modeledP95Ms: duration, histogramRange: range.optional(),
   })).min(1).max(16).optional().describe("One baseline distribution restored at a time, holding route weights fixed. Histogram values are bucket ceilings. Effects cannot be added."),
+  jointRecovery: z.strictObject({
+    targetMs: duration, basis: z.enum(["samples", "bucket_ceiling"]),
+    minimumRoutes: z.int().min(2).max(16), minimalSetCount: z.int().min(1).max(12870),
+    exampleRoutes: z.array(alias).min(2).max(16), commonRoutes: z.array(alias).max(16),
+    modeledP95Ms: duration,
+  }).optional().describe("Fewest simultaneous baseline restorations reaching the original p95 or bucket ceiling, when no single restoration works. Common routes occur in every smallest set."),
   addedRoutes: z.array(z.strictObject({route:alias, recentSamples:samples.positive()})).min(1).max(32).optional(),
   worsenedRoutes: z.array(alias).max(32), duplicates: z.int().min(0).max(32),
 });
@@ -85,6 +91,49 @@ function p95(bounds: number[] | null, rows: Hist[], weights: number[]): number {
     if (20n * cumulative >= 19n * mass) return upper;
   }
   throw Error("Invalid histogram mass");
+}
+
+// A p95 at or below target requires 95% of fixed traffic mass at or below
+// target. Sum changes to that mass, never changes to quantiles. Exact integer
+// arithmetic handles the inclusive boundary even for unequal sample counts.
+function jointRecovery(original: Hist[], paired: Hist[], weights: number[], bounds: number[] | null,
+  targetMs: number): NonNullable<Result["jointRecovery"]> {
+  const through = (h: Hist) => bounds
+    ? h.counts.reduce((n, count, i) => n + (bounds[i]! <= targetMs ? count : 0), 0)
+    : h.durationsMs!.filter(ms => ms <= targetMs).length;
+  const totals = paired.map(sum);
+  const scale = totals.reduce((n, total) => n * BigInt(total), 1n);
+  let gap = 19n * scale * BigInt(weights.reduce((a, b) => a + b, 0));
+  const gains = paired.map((h, i) => {
+    const mass = 20n * BigInt(through(h)) * BigInt(weights[i]!) * scale / BigInt(totals[i]!);
+    gap -= mass;
+    return 20n * BigInt(through(original[i]!)) * scale - mass;
+  });
+  // At most 16 pairs. Track a witness and intersection instead of emitting
+  // thousands of equally small alternatives. Nonpositive gains cannot help.
+  let best = original.length + 1, count = 0, witness = 0, common = 0;
+  function visit(i: number, remaining: bigint, size: number, mask: number) {
+    if (remaining <= 0n) {
+      if (size < best) {
+        best = size;
+        count = 0;
+        witness = common = mask;
+      }
+      count++;
+      common &= mask;
+      return;
+    }
+    if (size >= best || i === gains.length) return;
+    if (gains[i]! > 0n) visit(i + 1, remaining - gains[i]!, size + 1, mask | (1 << i));
+    visit(i + 1, remaining, size, mask);
+  }
+  visit(0, gap, 0, 0);
+  const aliases = (mask: number) => original.filter((_, i) => mask & (1 << i)).map(h => h.route);
+  const restored = paired.map((h, i) => witness & (1 << i) ? original[i]! : h);
+  return {
+    targetMs, basis: bounds ? "bucket_ceiling" : "samples", minimumRoutes: best, minimalSetCount: count,
+    exampleRoutes: aliases(witness), commonRoutes: aliases(common), modeledP95Ms: p95(bounds, restored, weights),
+  };
 }
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): Result {
@@ -156,6 +205,9 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
         modeledP95Ms, ...(!raw && { histogramRange: interval(modeledP95Ms) }) };
     }).sort((a, b) => a.modeledP95Ms - b.modeledP95Ms ||
       (a.route < b.route ? -1 : a.route > b.route ? 1 : 0));
+    if (result.routeScenarios[0]!.modeledP95Ms > measured.baselineP95Ms) {
+      result.jointRecovery = jointRecovery(original, paired, weights, raw ? null : data.upperMs, measured.baselineP95Ms);
+    }
   }
   return {...result,state:"compared",...histogram,histogramRanges:{baseline:interval(histogram.baselineP95Ms),
     recent:interval(histogram.recentP95Ms),reweighted:interval(histogram.reweightedP95Ms)}};

@@ -40,6 +40,13 @@
       "duplicateEvents": 1,
       "unlinkedAttempts": 0,
       "conflictingAttempts": 0,
+      "retryReview": {
+        "unit": "intent",
+        "repeatedSuccesses": [],
+        "recovered": [
+          {"order": "A", "firstFailureAt": 110, "firstSuccessAt": 230, "elapsedSeconds": 120, "failedOnlyIntents": []}
+        ]
+      },
       "failedAttempts": 3,
       "resolvedAttempts": 4,
       "pendingAttempts": 1,
@@ -136,6 +143,11 @@
           },
           "unknownVersionRequests": 100,
           "unknownVersionWithError": 5,
+          "unassignedBounds": {
+            "minDeltaPoints": 0.33394670483200434,
+            "maxDeltaPoints": 1.5743201799223063,
+            "direction": "higher"
+          },
           "otherVersionRequests": 0,
           "deltaPercentagePoints": 1,
           "assignedRate": "higher"
@@ -282,6 +294,11 @@
       "condition": "unknown",
       "agreement": "unknown",
       "reason": "missing_policy_unknown",
+      "sensitivity": {
+        "required": 2, "comparison": "gt", "threshold": 100, "unit": "ms", "missingPolicy": null,
+        "missingAsWithin": {"condition": "not_met", "pivot": 90, "pivotEnds": [1700000040], "fixedByMissing": false},
+        "missingAsBreach": {"condition": "met", "pivot": 120, "pivotEnds": [1699999980], "fixedByMissing": false}
+      },
       "observedBreaches": 1,
       "observedWithin": 1,
       "missing": 1,
@@ -363,7 +380,8 @@
       "totalReserved": 380,
       "change": 30,
       "projectedUnreserved": 90,
-      "margin": -10
+      "margin": -10,
+      "alternatives": {"maxReplacement": 60, "gapAtZero": 0, "quotaIncreaseForProposal": 10, "minimumPeersToCover": 1}
     }
   },
   {
@@ -657,6 +675,7 @@
     "expected": {
       "status": "compared",
       "medianMinutes": 60,
+      "staffing": {"uncoveredMinutes": 60, "longestGap": {"start": 660, "end": 720}, "soloMinutes": 60, "sharedMinutes": 60, "soleAssignees": [{"member": "e", "minutes": 60}]},
       "members": [
         {"sharePercent": 16.67, "member": "a", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
         {"sharePercent": 16.67, "member": "b", "uniqueMinutes": 60, "overlapMinutes": 0, "above": false},
@@ -996,6 +1015,11 @@
       "confirmedAbsent": ["B"],
       "unknown": ["C"],
       "absentPercentOfComparable": 50,
+      "absenceBounds": {
+        "minRecipients": 1, "maxRecipients": 2, "minSubscriptions": 1, "maxSubscriptions": 2,
+        "minPercentOfEligible": 33.333333333333336, "maxPercentOfEligible": 66.66666666666667,
+        "recheckBySubscriptionCount": ["C"]
+      },
       "recipients": [
         {"recipient": "A", "subscriptionIds": ["s0", "s1"], "result": "present", "reason": "observed"},
         {"recipient": "B", "subscriptionIds": ["s2"], "result": "confirmed_absent", "reason": "observed"},

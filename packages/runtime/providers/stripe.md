@@ -21,6 +21,16 @@ Use the following host `options` with `bindScope: true` and call the selected to
 | `stripe_entitlement_gaps` | `{"account":"shop","live":false,"price":"price_A","product":"from_price","featureId":"feat_A","customers":"cus_A"}` | Authorizes reading the product linked to this price and checks its feature attachment and the customer's matching active subscriptions. An ineligible customer yields no entitlement lookup. The same mode accepts ID/alias pairs or explicit `"active_for_price"`. No application access test. |
 | `stripe_order_recovery` | `{"live":false,"paymentIntent":"pi_A"}` | One PaymentIntent, using the intent's creation second through startup. Creation must precede startup because the creation window excludes its end. Pending charges and same-second first successes and failures leave recovery inconclusive. |
 
+## Reading retry and entitlement evidence
+
+With complete attempt coverage, `stripe_order_recovery` adds `retryReview`. Check `unit` first. The unit is a commercial order only when the independent mapping is complete and consistent. Otherwise it is a PaymentIntent. For each recovery, `firstFailureAt`, `firstSuccessAt` and `elapsedSeconds` compare the first observed failed and successful attempts. Stripe timestamps reflect charge creation with the current status. They cannot date a status transition or settlement. Pending attempts and tied first outcomes do not establish recovery.
+
+When the same purchase failed under intent A and succeeded under B, the commercial recovery lists A in `failedOnlyIntents`. Verify the purchase before treating A as a separate unpaid order. `repeatedSuccesses` lists units with more than one distinct successful attempt after deduplicating evidence. Multiple successes warrant checking the payment ledger. They do not establish duplicate billing. The entire review is absent for conflicted, unlinked or incomplete attempt coverage.
+
+For `stripe_entitlement_gaps`, examine `absenceBounds` before extrapolating the comparable rate. If one of three eligible customers has a confirmed gap, one has access recorded in Stripe and one lookup times out, the comparable rate is 50%. The full eligible rate is between 33⅓% and 66⅔%. Minimum counts assume that every unresolved lookup would return present and maxima assume absent. These are logical bounds, independent of any sampling assumption. Active subscription counts can exceed recipient counts. `recheckBySubscriptionCount` ranks unresolved recipients by the number of subscription records one lookup could clarify, with ties by alias. Percentages are null for zero eligible recipients. The bounds are absent when eligibility itself is unknown.
+
+For card mix, dispute lead times, balance and price migration, see the [fixed-question analyses](tasks/stripe.md#interpreting-the-additional-evidence).
+
 ## Current refund status
 
 To see how much Stripe reports as successful and pending for one [charge](https://docs.stripe.com/api/charges/object), select the existing refund tool with `mode: "refunds_only"`. This mode has no approval ledger or historical cutoff. The host needs a restricted key with read access to the charge and [its refunds](https://docs.stripe.com/api/refunds/list). Replace the example ID and set `live` to the expected account mode.

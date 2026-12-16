@@ -80,9 +80,7 @@ export function verifyReceipts(files) {
     && checked.operatorExamples.producerImports === 60 && checked.operatorExamples.mappedExports === 60
     && checked.operatorExamples.completeResultReplay === true && checked.operatorExamples.unexpectedProviderReads === 0,
   "Incomplete package acceptance");
-  assert.deepEqual(checked.studio, { offlineInstall: true, npxStudio: true, sourceParity: true,
-    missingCredentialsBlocked: true, simulatedChange: -17, reviewConsumed: true,
-      persistedMcp: true, agentTemplates: 24, deepTemplates: 15, demand: true, fixedPlan: true, history: true });
+  assert.equal(checked.retiredCommandsRejected, 9);
   assert.deepEqual(checked.npxConsumer, { version, published: false, offline: true, demo: true, wizard: true,
     isolation: true, refreshPolicy: true });
   assert.deepEqual(checked.schemaParity, { local: 38, provider: 108 });
@@ -169,8 +167,9 @@ export async function promote(api, run, tree, files, body, publish) {
 }
 
 async function main(request) {
-  assert.equal(tag, "v1.4.0");
-  assert.equal(archiveName, "hugr-mcp-1.4.0.tgz");
+  if (request.publish) assert.match(version, /^\d+\.\d+\.\d+$/, "Stable publication requires a stable version");
+  assert.equal(tag, "v2.0.0-dev.0");
+  assert.equal(archiveName, "hugr-mcp-2.0.0-dev.0.tgz");
   assert.equal(git("rev-parse", "HEAD"), request.sha);
   assert.equal(git("status", "--porcelain"), "", "Require a clean checkout");
   const tree = git("rev-parse", "HEAD^{tree}");

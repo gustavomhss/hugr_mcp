@@ -241,6 +241,43 @@ function exceeds(a, b, target, tolerance) {
   const diff = BigInt(b) * 10000n - total * BigInt(Math.round(target * 100));
   return (diff < 0n ? -diff : diff) > total * BigInt(Math.round(tolerance * 100));
 }
+// Keep the traffic volume of each period fixed. Opposite deviations in two
+// periods cannot cancel. A fractional band may contain no feasible integer.
+function trafficExposure(periods, tolerancePoints, reconcileTotal) {
+  const tolerance = Math.round(tolerancePoints * 100);
+  const result = {
+    basis: reconcileTotal ? "reconciled" : "pair",
+    excludedPeriods: 0, infeasibleAt: [], comparableTraffic: 0, moveToB: 0, moveFromB: 0,
+    largestMove: 0, largestAt: [],
+  };
+  for (const row of periods) {
+    const status = row.reconciliation?.globalStatus ?? row.status;
+    if (status !== "within" && status !== "outside") {
+      result.excludedPeriods++;
+      continue;
+    }
+    const target = Math.round(row.targetB * 100);
+    const total = BigInt(row.a + row.b);
+    const lower = Number((total * BigInt(Math.max(0, target - tolerance)) + 9999n) / 10000n);
+    const upper = Number(total * BigInt(Math.min(10000, target + tolerance)) / 10000n);
+    if (lower > upper) {
+      result.infeasibleAt.push(row.at);
+      continue;
+    }
+    result.comparableTraffic += Number(total);
+    const delta = Math.max(lower, Math.min(upper, row.b)) - row.b;
+    if (!delta) continue;
+    result.moveToB += Math.max(0, delta);
+    result.moveFromB += Math.max(0, -delta);
+    if (Math.abs(delta) > result.largestMove) {
+      result.largestMove = Math.abs(delta);
+      result.largestAt = [];
+    }
+    if (Math.abs(delta) === result.largestMove) result.largestAt.push(row.at);
+  }
+  return result;
+}
+const volume = z.int().nonnegative();
 const rollout = {
   name: "aws_cloudwatch_rollout_share",
   kind: "hybrid",
@@ -266,6 +303,11 @@ const rollout = {
     tolerancePoints: basisPoints,
     pages: count,
     deviations: count,
+    exposure: obj({
+      basis: z.enum(["pair", "reconciled"]), excludedPeriods: count,
+      infeasibleAt: z.array(stamp).max(48), comparableTraffic: volume, moveToB: volume,
+      moveFromB: volume, largestMove: volume, largestAt: z.array(stamp).max(48),
+    }).optional(),
     periods: z.array(
       obj({
         at: stamp,
@@ -365,6 +407,7 @@ const rollout = {
       pages: pageCount,
       tolerancePoints,
       periods,
+      exposure: trafficExposure(periods, tolerancePoints, o.reconcileTotal),
       deviations: periods.filter((r) => r.status === "outside").length,
     };
   },

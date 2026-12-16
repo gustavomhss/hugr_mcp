@@ -89,6 +89,9 @@ test("all four APIs without statements, exact read scopes, DST, sub-cent totals 
   const map = await investigate(example, host);
   assert.equal(reads.length, 7);
   const a = await ask(map, revenue), b = await ask(map, cost);
+  assert.equal(b.sensitivity,undefined);
+  assert.deepEqual(a.sensitivity,{kind:"drop_concentration",currency:"USD",basis:"gross_captures",
+    largestAdverseMinor:1000,deltaWithoutLargestMinor:700,minimumEntriesToEraseDrop:1});
   assert.equal(b.review, undefined, "Pacific and UTC day totals do not share an interval");
   assert.deepEqual(a.review, {kind:"capture_mix",currency:"USD",atBaselineAverageMinor:1000,
     volumeDeltaMinor:0,averageDeltaMinor:-300,pending:0});

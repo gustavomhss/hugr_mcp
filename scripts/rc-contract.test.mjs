@@ -65,8 +65,9 @@ test("the documented CLI still exposes its command forms and release version", (
   const run = flag => execFileSync(process.execPath, [launcher, flag], { encoding: "utf8", env: {} });
   assert.equal(run("--version"), version + "\n");
   const help = run("--help").split("\n").map(line => line.trim().split(/\s{2,}/)[0]);
+  assert.doesNotMatch(run("--help"), /studio|--compose|--query-|--ops-|--release-|--investigate-(ops|release)/i);
   for (const form of [
-    "studio", "--version", "--investigation-plan /path/case.json", "--investigate /path/case.json",
+    "--version", "--investigation-plan /path/case.json", "--investigate /path/case.json",
     "--demo", "--migrations DIR REVISION HISTORY_PATH", "--init /path/selection.json", "--provider-schemas", "--preflight /path/selection.json",
     "--providers /path/selection.json", "--schemas", "/path/sources.json",
     "--evidence-templates /path/selection.json", "--collect-once /path/selection.json",

@@ -71,19 +71,26 @@ async function checkPartialEvidence() {
     assert.equal(release.metrics.compared, 1);
     assert.equal(release.metrics.unmatched, 1);
     assert.equal(release.metrics.maxDeltaPoints, 1);
+    assert.equal(deploy.sensitivity.direction, "always_positive");
+    assert.equal(deploy.sensitivity.unassignedRequests, 100);
     const failure = await ask("payment_failure");
     assert.equal(failure.outcome, "observed");
     assert.deepEqual(failure.overlaps, []);
     assert.deepEqual(failure.hypotheses, []);
+    assert.equal(failure.sensitivity.maximumPossibleHits, 0);
     const impact = await ask("incident_blast_radius");
     const reported = impact.evidence.find(r => r.source === incident.id);
     assert.equal(reported.metrics.impactedInWindow, 2);
     assert.equal(reported.metrics.impactedAtCutoff, 1);
     assert.deepEqual(reported.cutoffLabels, ["cart"]);
+    assert.deepEqual(impact.sensitivity.services, ["api","cart"]);
+    assert.equal(impact.sensitivity.totalPeakSeconds, 180);
     const latency = await ask("latency_spike");
     const pair = latency.overlaps.find(r => r.related === "cloudflare/incident_triage");
     assert.equal(pair.count, 2);
     assert.equal(pair.totalSeconds, 95);
+    assert.equal(latency.sensitivity.windows[0].bothSeconds, 95);
+    assert.equal(latency.sensitivity.windows[0].queueAloneSeconds, 25);
     assert.deepEqual(pair.longest, { start: start + 140, end: start + 230, seconds: 90 });
     const revenue = await ask("revenue_drop");
     const captures = revenue.evidence.find(r => r.source === "stripe/charges");
@@ -94,6 +101,11 @@ async function checkPartialEvidence() {
     assert.equal(captures.metrics.beforeAverageMinor, 100);
     assert.equal(captures.metrics.afterAverageMinor, 100);
     assert.equal(captures.metrics.afterPending, 1);
+    assert.equal(revenue.sensitivity.minimumEntriesToEraseDrop, 5);
+    const cost = await ask("cost_anomaly");
+    assert.deepEqual(cost.sensitivity.minimumFlatSets, [
+      {providers:["aws","supabase"],remainingDeltaMinor:0},
+    ]);
     assert.equal(logs, "");
   } finally { await client.close(); }
 }

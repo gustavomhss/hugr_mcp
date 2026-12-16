@@ -516,6 +516,20 @@ async function references(o, io) {
   return { stage: roll.activeStage.index, configuredPercent: roll.activeStage.targetPercentage,
     canary: roll.canaryDeployment.id, stable: roll.currentDeployment.id, alias: record.deploymentId };
 }
+// Replacing one reference with a fully verified approval leaves the other
+// reference as the only remaining constraint. An unknown is never a pass.
+function referenceScenarios(first, changed, rows) {
+  if (changed.length) return { topology: "changed_during_read", ifStageMatched: null, ifAliasMatched: null,
+    differentBuildSameRevision: [] };
+  const topology = !first.alias ? "alias_unassigned" : first.alias === first.canary ? "alias_to_canary"
+    : first.alias === first.stable ? "shared_stable" : "split";
+  const outcome = ({ state }) => state === "inconclusive" ? null : state === "matches";
+  return {
+    topology, ifStageMatched: outcome(rows[1]), ifAliasMatched: outcome(rows[0]),
+    differentBuildSameRevision: rows.filter(r => r.sameDeployment === false &&
+      r.sameRevision && r.sameEnvironment).map(r => r.target),
+  };
+}
 const rollback = {
   name: "vercel_canary_stable_references", kind: "hybrid",
   description: "Do the active rollout and alias still reference the approved stable deployment? No rollback is performed.",
@@ -526,6 +540,11 @@ const rollback = {
   answer: object({ stage: count, configuredPercent: z.number().min(0).max(100), conflicts: list(target, 2).nullable(),
     stability: z.enum(["stable", "unstable"]), changed: list(z.enum(["stage", "configuredPercent", "canary", "stable", "alias"]), 5),
     agreement: boolean.nullable(), initialCanary: alias,
+    scenarios: object({
+      topology: z.enum(["changed_during_read", "alias_unassigned", "alias_to_canary", "shared_stable", "split"]),
+      ifStageMatched: boolean.nullable(), ifAliasMatched: boolean.nullable(),
+      differentBuildSameRevision: list(target, 2),
+    }).optional(),
     final: object({ stage: count, configuredPercent: z.number().min(0).max(100),
       canary: alias, stable: alias, alias: alias.nullable() }),
     rows: list(object({ target, deployment: alias.nullable(), sameDeployment: boolean.nullable(),
@@ -550,6 +569,7 @@ const rollback = {
     const changed = Object.keys(first).filter(k => first[k] !== last[k]);
     const conflicts = rows.filter(r => r.state === "conflict").map(r => r.target);
     return { stage: first.stage, configuredPercent: first.configuredPercent, rows, changed,
+      scenarios: referenceScenarios(first, changed, rows),
       initialCanary: hash(first.canary), final: { stage: last.stage, configuredPercent: last.configuredPercent,
         canary: hash(last.canary), stable: hash(last.stable), alias: last.alias && hash(last.alias) },
       stability: changed.length ? "unstable" : "stable", conflicts: changed.length ? null : conflicts,

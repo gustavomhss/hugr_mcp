@@ -1,5 +1,7 @@
 # Set up HuGR MCP by question
 
+These client examples use the published 1.4.0 package. For the development version, use the [checkout launcher](../README.md#try-the-development-build) with the same diagnostic commands.
+
 Start in a terminal with Node.js 22.12+, `npx` and a private directory. Choose a new absolute filename for each run. This command downloads v1.4.0 from GitHub Releases. You can also [verify and extract the package](experimental-package-readme.md#obtain-and-verify-the-package) and run its launcher with the same arguments.
 
 ```sh

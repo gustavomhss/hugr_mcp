@@ -122,6 +122,7 @@ export const project = {
       [span(q.split, q.end)], worsenedRoutes);
     if (!a.exact) mix.histogramRanges = a.histogramRanges;
     if (a.routeScenarios) mix.routeScenarios = a.routeScenarios;
+    if (a.jointRecovery) mix.jointRecovery = a.jointRecovery;
     if (a.addedRoutes?.length) {
       mix.addedRoutes = a.addedRoutes;
       mix.metrics.addedRouteSamples = sum(a.addedRoutes, r => r.recentSamples);

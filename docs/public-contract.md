@@ -1,6 +1,6 @@
-# Operational interface for 1.x
+# Operational interface for 2.0 development
 
-**1.0.0 is the first stable operational release.** Pin the archive and verify its checksum before deployment. The [review baseline](../catalog/rc-contract.json) maps each of the 108 operational IDs to its exact MCP name and lists the six opt-in investigations separately. The [inventory](../catalog/inventory.json) remains authoritative for lifecycle status. The separately pinned v0.1.0 offline command, its names and the `hugr/1` protocol keep their own release history.
+**The 2.0 development branch removes the optional composition interface.** See [migration](upgrade.md) and [diagnostic changes](diagnostics.md). The 108 tool names, six investigation names, read scopes and host selection format carry forward. Pin the archive and verify its checksum before deployment. The [review baseline](../catalog/rc-contract.json) maps each of the 108 operational IDs to its exact MCP name and lists the six opt-in investigations separately. The [inventory](../catalog/inventory.json) remains authoritative for lifecycle status. The separately pinned v0.1.0 offline command, its names and the `hugr/1` protocol keep their own release history.
 
 ## Which version matters?
 
@@ -10,22 +10,11 @@
 
 ## Command line
 
-Invoke one form per process. Use absolute paths. Stdio servers reserve stdout for MCP. Studio stays open until stopped. Other non-server commands exit after producing their output. Check the exit status before parsing output. A failed startup exits nonzero with a diagnostic on stderr. Human-readable messages and wizard prompts may change.
+Invoke one form per process. Use absolute paths. Stdio servers reserve stdout for MCP. Other non-server commands exit after producing their output. Check the exit status before parsing output. A failed startup exits nonzero with a diagnostic on stderr. Human-readable messages and wizard prompts may change.
 
 | Arguments | Behavior |
 | --- | --- |
 | `--help`, `--version` | Print usage or the installed version |
-| `studio` | Start [Smart Queries Studio](smart-queries/README.md) on loopback. Keep the printed link private and stop with Ctrl+C |
-| `--query-catalog`, `--query-demo ID` | Inspect the 47 questions or replay a synthetic Studio template |
-| `--query-suggest SELECTION [KEYWORDS]`, `--query-plan SELECTION TEMPLATE_OR_REQUEST_PATH` | Rank or validate diagnostic plans offline |
-| `--query-execute QUESTION [HOST_OR_SELECTION]` | Run a portable recipe or a composition with a host selection |
-| `--compose-demand SELECTION [MAX_READS]` | Serve [on-demand queries](smart-queries/1.4.md) with a per-session limit of 0–192 reads, default 64 |
-| `--ops-catalog`, `--ops-schema`, `--ops-plan PLAN`, `--ops-demo ID`, `--investigate-ops PLAN` | Inspect, validate or serve [incident and operations queries](smart-queries/04-incidents/INTEGRATION.md) |
-| `--query-list`, `--query-run ID [SELECTION]`, `--query-serve ID [SHA256 [SELECTION]]` | List [private profiles](smart-queries/saved.md), run one or expose it through stdio |
-| `--query-watch ID SECONDS COUNT [--rolling or SELECTION]`, `--query-history ID` | Record finite foreground runs or inspect [local history](smart-queries/history.md) |
-| `--compose SELECTION [TEMPLATE_OR_REQUEST_PATH]` | Serve [interactive composition](smart-queries/composition.md) or one fixed plan over a host-selected snapshot |
-| `--release-catalog`, `--release-schema`, `--release-plan PLAN` | Inspect [Release Intelligence](smart-queries/03-releases/QUALIFICATION.md) without contacting providers |
-| `--release-demo ID`, `--investigate-release PLAN` | Serve one synthetic or explicitly selected release question over stdio |
 | `--init SELECTION` | Interactively create a private selection or investigation case and print setup instructions |
 | `--schemas`, `--provider-schemas` | Print JSON arrays of local data schemas or provider connection and option schemas |
 | `--preflight SELECTION`, `--evidence-templates SELECTION` | Print local validation status or JSON templates for selected evidence. Preflight reports `providerAccess: "not_checked"` |
@@ -35,8 +24,6 @@ Invoke one form per process. Use absolute paths. Stdio servers reserve stdout fo
 | `--demo`, `SOURCES`, `--migrations DIR REVISION HISTORY_PATH` | Serve synthetic refunds, supplied local data or a local Supabase migration comparison |
 | `--providers SELECTION`, `--replay SELECTION` | Serve selected snapshots from collection or from matching unexpired encrypted history |
 | `--investigate CASE` | Serve only eligible [investigations](investigations.md) |
-
-The 1.4 launcher also accepts [Revenue cases](smart-queries/01-revenue/IMPLEMENTATION.md) through `--investigation-plan` and `--investigate`. Studio runs separately from stdio. Studio recipe versions describe question formats and are independent of the CLI release number.
 
 ## Discovery and results
 

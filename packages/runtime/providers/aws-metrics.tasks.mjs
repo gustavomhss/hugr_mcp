@@ -12,7 +12,8 @@ export const tasks = {
     options: { scopeAlias: "west", alarmName: "DemoCPU", alarmAlias: "load", transitionAt: "latest" },
     question: "Did the observed CPU samples support the latest alarm transition?",
     requires: "Select one alarm. Incomplete evaluation history leaves the window unknown.",
-    expected: { reportedState: "ALARM", agreement: "consistent", observedBreaches: 2, unresolved: 0 },
+    expected: { reportedState: "ALARM", agreement: "consistent", observedBreaches: 2, unresolved: 0,
+      "sensitivity.missingAsWithin.pivot": 80, "sensitivity.missingAsBreach.pivotEnds": [1699999560] },
     async mock(call) {
       const result = await examples[alarm].mock(call);
       if (result.MetricAlarms) Object.assign(result.MetricAlarms[0], {
@@ -70,7 +71,8 @@ export const tasks = {
     question: "Would reserving 70 slots for the target leave 100 unreserved?",
     requires: "Select a target and authorize regional inventory reads. Choose the proposed reservation and floor.",
     expected: { decision: "below_floor", reason: "reconciled", current: 40, change: 30,
-      projectedUnreserved: 90, margin: -10 },
+      projectedUnreserved: 90, margin: -10,
+      "alternatives.maxReplacement": 60, "alternatives.minimumPeersToCover": 1 },
     async mock(call) {
       const result = await examples[lambda].mock(call);
       for (const row of result.Functions ?? [])

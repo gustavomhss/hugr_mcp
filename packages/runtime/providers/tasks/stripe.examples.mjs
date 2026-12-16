@@ -27,7 +27,8 @@ export const tasks = {
     ...base, question: "Did declines rise because brand mix changed?",
     requires: "Choose currency and adjacent windows. Only known card network decisions are compared.",
     options: { ...scope, baselineStart: now - 200, duration: 100 },
-    expected: { "baseline.declineRate": 0.1, "recent.declineRate": 0.4, recentAtBaselineWeights: 0.1 },
+    expected: { "baseline.declineRate": 0.1, "recent.declineRate": 0.4, recentAtBaselineWeights: 0.1,
+      "commonAttribution.mixEffect": 3, "commonAttribution.withinBrandEffect": 0 },
     async mock({ path }) {
       if (path !== "/v1/charges") throw Error("unexpected");
       return list(path, [...charges(true), ...charges(false)]);
@@ -39,7 +40,8 @@ export const tasks = {
     options: { ...scope, opening: { at: now - 300, balanceMinor: 100 },
       checkpoints: [{ at: now - 200, balanceMinor: 115 }, { at: now, balanceMinor: 150 }],
       entries: [{ entry: "E1", at: now - 200, netMinor: 20 }, { entry: "E2", at: now, netMinor: 30 }] },
-    expected: { overallDifferenceMinor: 0, firstDifferenceAt: 1699999800, "intervals.0.differenceMinor": -5 },
+    expected: { overallDifferenceMinor: 0, firstDifferenceAt: 1699999800, "intervals.0.differenceMinor": -5,
+      "excursions.0.peakMinor": -5, "excursions.0.reconciledAt": now },
   },
   "stripe/card_cancellation_verifier": {
     ...base, question: "Which pending authorizations came before or after the cancellation?",
@@ -70,7 +72,8 @@ export const tasks = {
   "stripe/fraud_coverage_gap_analysis": {
     ...base, question: "Which disputes had an earlier warning for the same charge?",
     requires: "Choose currency and dispute creation start. Earlier warnings do not prove prevention.",
-    options: { ...range }, expected: { withPrior: 1, "disputes.0.leadSeconds": 10800, "disputes.0.after": 1 },
+    options: { ...range }, expected: { withPrior: 1, "disputes.0.leadSeconds": 10800, "disputes.0.after": 1,
+      "firstDisputeWindows.frontier.0.seconds": 10800 },
     async mock({ path }) {
       if (path === "/v1/disputes") return list(path, [dispute("du_A", 60, "lost")]);
       if (path !== "/v1/radar/early_fraud_warnings") throw Error("unexpected");
@@ -100,7 +103,8 @@ export const tasks = {
     options: { ...scope, price: "new", unitMinor: 10, changeAt: now - 300, items: [{ item: "A", quantity: 2 }],
       lines: [5, 19, 20].map((subtotalMinor, i) => ({ line: "L" + i, item: "A", at: now - 200 + i,
         type: i ? "regular" : "adjustment", price: "new", subtotalMinor })) },
-    expected: { "items.0.differenceMinor": -1, "items.0.result": "wrong_subtotal", "excluded.0.reason": "adjustment" },
+    expected: { "items.0.differenceMinor": -1, "items.0.result": "wrong_subtotal", "excluded.0.reason": "adjustment",
+      "subtotalExposure.underMinor.min": "1" },
   },
   "stripe/terminal_fleet_audit": {
     ...base, question: "Are any readers assigned to the wrong store despite matching totals?",

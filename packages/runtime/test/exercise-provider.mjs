@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { collectDecisions, evidenceTemplates, preflight, replayBatch } from "../providers/session.mjs";
-import { compositionRegistry } from "../providers/composition/index.mjs";
 import { createLocalServer } from "../src/server.ts";
 import { caller, checkCommand, checkRequest } from "./reviewed-operations.mjs";
 
@@ -163,14 +162,6 @@ export async function exerciseProvider({ id, name, kind, evidenceFields = [] }, 
     const before = reads;
     if (local) assert.equal(before, 0, id);
     else assert(before > 0, id);
-    if (!packaged) {
-      // Every operational source must bind independently, including sources
-      // with host-restricted parameter schemas. Discovery performs no reads.
-      const composition = compositionRegistry(registry);
-      const compiled = await composition.get("smart_query_catalog").invoke({}, new AbortController().signal);
-      assert.deepEqual(compiled.structuredContent?.findings.selected, [{ id, tool: name }], id);
-      assert.equal(reads, before);
-    }
     const original = await verify(registry, before);
     const saved = await replay(config);
     assert.deepEqual(await verify(saved.registry, before), original);

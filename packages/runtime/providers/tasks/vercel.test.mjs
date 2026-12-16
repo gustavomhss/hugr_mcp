@@ -538,3 +538,40 @@ test("Omitted webhook events require current independent confirmation of absence
     { destination: "email", observed: false, shared: [], extra: [], missing: ["deployment.error"], pending: [] },
   ]);
 });
+
+test("canary scenarios distinguish a same-revision rebuild from an alias to the canary", async () => {
+  const key = "canary_rollback_context";
+  assert.deepEqual((await run(key)).scenarios, {
+    topology: "split", ifStageMatched: false, ifAliasMatched: true, differentBuildSameRevision: ["alias"],
+  });
+  const aliased = await run(key, undefined, (r, p) => {
+    if (p.includes("/aliases/")) r.deploymentId = "dpl_canary";
+    if (p.endsWith("/dpl_canary")) r.gitSource.sha = "b".repeat(40);
+    if (p.endsWith("/dpl_a")) delete r.gitSource.sha;
+  });
+  assert.deepEqual(aliased.scenarios, {
+    topology: "alias_to_canary", ifStageMatched: false, ifAliasMatched: null, differentBuildSameRevision: [],
+  });
+  const unset = await run(key, undefined, (r, p) => { if (p.includes("/aliases/")) r.deploymentId = null; });
+  assert.deepEqual(unset.scenarios, {
+    topology: "alias_unassigned", ifStageMatched: null, ifAliasMatched: true, differentBuildSameRevision: [],
+  });
+});
+
+test("two matching unapproved references do not establish an approved deployment, and drift cancels simulations", async () => {
+  const key = "canary_rollback_context";
+  const mismatch = await run(key, undefined, r => {
+    if (r.rollingRelease) r.rollingRelease.currentDeployment.id = "dpl_b";
+  });
+  assert.deepEqual(mismatch.scenarios, {
+    topology: "shared_stable", ifStageMatched: false, ifAliasMatched: false,
+    differentBuildSameRevision: ["stage", "alias"],
+  });
+  let reads = 0;
+  const drift = await run(key, undefined, (r, p) => {
+    if (p.includes("/aliases/") && ++reads === 2) r.deploymentId = "dpl_a";
+  });
+  assert.deepEqual(drift.scenarios, {
+    topology: "changed_during_read", ifStageMatched: null, ifAliasMatched: null, differentBuildSameRevision: [],
+  });
+});

@@ -160,3 +160,36 @@ test("missing, conflicting or out-of-scope links cannot group similar charges", 
   assert.throws(() => payments([...links, { ...links[0], commercialOrder: "Y" }]));
   await assert.rejects(payments([{ paymentIntent: "pi_other", commercialOrder: "X" }]), /inconsistent/);
 });
+
+test("a retry through another intent is separated from multiple successful attempts", async () => {
+  const data = await payments(links);
+  const success = data.events.find(e => e.state === "succeeded");
+  data.events.push(success, { ...success, event: "e3", attempt: "a3", at: now - 1 });
+  const result = recovery(data);
+  assert.deepEqual(result.retryReview, { unit: "commercialOrder", repeatedSuccesses: ["X"],
+    recovered: [{ order: "X", firstFailureAt: now - 30, firstSuccessAt: now - 10,
+      elapsedSeconds: 20, failedOnlyIntents: ["A"] }] });
+  assert.equal(result.duplicateEvents, 1);
+  assert.equal(recovery({ ...data, eventsComplete: false }).retryReview, undefined);
+  assert.deepEqual(recovery(await payments(links, now - 30)).retryReview.recovered, []);
+  assert.deepEqual(recovery(await payments(links.slice(0, 1))).retryReview,
+    { unit: "intent", repeatedSuccesses: [], recovered: [] });
+});
+
+test("rechecking a subscriber with two subscriptions can narrow the subscription bounds first", async () => {
+  const data = await cohort(new CollectionFailure("timeout"));
+  const q = examples[entitlement].query;
+  const [a, b, c] = data.subscriptions.rows;
+  data.subscriptions.rows.push({ ...c, id: "alsoC" });
+  data.observations.rows.find(r => r.recipient === c.recipient).result = "unknown";
+  assert.deepEqual(access(q, data).absenceBounds, {
+    minRecipients: 0, maxRecipients: 2, minSubscriptions: 0, maxSubscriptions: 3,
+    minPercentOfEligible: 0, maxPercentOfEligible: 200 / 3,
+    recheckBySubscriptionCount: [c.recipient, b.recipient],
+  });
+  data.observations.rows.push({ feature: q.feature, recipient: a.recipient, at: q.asOf, result: "confirmed_absent" });
+  assert.equal(access(q, data).absenceBounds.maxPercentOfEligible, 100);
+  assert.equal(access(q, data).absenceBounds.minPercentOfEligible, 0);
+  data.subscriptions.coverage = "partial";
+  assert.equal(access(q, data).absenceBounds, undefined);
+});

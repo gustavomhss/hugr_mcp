@@ -2,7 +2,6 @@
 import { loadFile, migrationManifest } from "../providers/files.mjs";
 import { packageName, version } from "./release.mjs";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { isAbsolute } from "node:path";
 
 async function migrations(dir, revision, historyPath) {
   const manifest = await migrationManifest(dir, revision);
@@ -51,88 +50,19 @@ function recoveryHint(flag, code) {
   return "See --provider-schemas.";
 }
 
-export async function runLocalDecisions(loadRuntime = async () => {}, loadStudio) {
+export async function runLocalDecisions(loadRuntime = async () => {}) {
   const args = process.argv.slice(2);
+  // Retired forms must never fall through to loading an operand as a source file.
+  if (args[0] === "studio" || /^--(?:query-|compose(?:$|-)|ops-|release-|investigate-(?:ops|release|performance|efficiency)$|performance-plan$|efficiency-plan$)/.test(args[0] ?? "")) {
+    process.stderr.write("This command was retired in HuGR MCP 2. Use --init to select diagnostics or --investigate for an incident. See docs/upgrade.md.\n");
+    process.exitCode = 1;
+    return;
+  }
   const investigation = ["--investigation-plan", "--investigate"].includes(args[0]);
-  const opsMode = ["--ops-catalog","--ops-schema","--ops-plan","--investigate-ops","--ops-demo"].includes(args[0]);
-  const releaseMode = ["--release-catalog","--release-schema","--release-plan","--investigate-release","--release-demo"].includes(args[0]);
   const upgrade = args[0] === "--upgrade-plan";
   const provider = upgrade || investigation || ["--preflight", "--replay", "--providers", "--provider-schemas", "--collect-once", "--evidence-templates"].includes(args[0]);
   let providerError;
   try {
-    if (args[0] === "--compose" || args[0] === "--compose-demand" || args[0]?.startsWith("--query-")) {
-      await loadRuntime();
-      const { queryCommand, queryError } = await import("./query-commands.mjs");
-      try {
-        await queryCommand(args);
-      } catch (error) {
-        process.stderr.write(queryError(error));
-        process.exitCode = 1;
-      }
-      return;
-    }
-    if (args[0] === "studio") {
-      if (args.length !== 1) throw Error("invalid_setup");
-      await loadRuntime();
-      const { launchStudio } = await import("../studio/server.mjs");
-      await launchStudio(await loadStudio());
-      return;
-    }
-    if (opsMode) {
-      const flag=args[0], noArg=["--ops-catalog","--ops-schema"].includes(flag);
-      if(args.length!==(noArg?1:2))throw Error("invalid_setup");
-      if(["--ops-plan","--investigate-ops"].includes(flag)&&!isAbsolute(args[1]))throw Error("invalid_setup");
-      await loadRuntime();
-      const {opsCatalog,opsPlanSchema,opsPlan,collectOps,namedOpsDemo,opsRegistry}=await import("../providers/ops-mcp.mjs");
-      if(flag==="--ops-catalog"){process.stdout.write(JSON.stringify(opsCatalog(),null,2)+"\n");return;}
-      if(flag==="--ops-schema"){
-        const {z}=await import("zod");
-        process.stdout.write(JSON.stringify(z.toJSONSchema(opsPlanSchema,{io:"input"}),null,2)+"\n");return;
-      }
-      if(flag==="--ops-plan"){process.stdout.write(JSON.stringify(opsPlan(await loadFile(args[1])),null,2)+"\n");return;}
-      const report=flag==="--ops-demo"?namedOpsDemo(args[1]):await collectOps(await loadFile(args[1]));
-      const {createLocalServer}=await import("../src/server.ts");
-      const {readResultTextMode}=await import("../src/result-text.ts");
-      const server=createLocalServer(opsRegistry(report),{
-        serverInfo:{name:packageName,version},
-        textMode:readResultTextMode(process.env.HUGR_MCP_TEXT_MODE),
-        instructions:report.synthetic?"Synthetic OPS demo. No provider access.":"Host-bound read-only OPS evidence; no automated operational actions."
-      });
-      await server.connect(new StdioServerTransport());
-      return;
-    }
-    if (releaseMode) {
-      const flag=args[0], noArg=["--release-catalog","--release-schema"].includes(flag);
-      if(args.length!==(noArg?1:2))throw Error("invalid_setup");
-      if(["--release-plan","--investigate-release"].includes(flag)&&!isAbsolute(args[1]))throw Error("invalid_setup");
-      await loadRuntime();
-      providerError=(await import("../providers/transport.mjs")).CollectionFailure;
-      const {releaseCatalog,namedReleaseDemo,releaseRegistry}=await import("../providers/release-mcp.mjs");
-      if(flag==="--release-catalog"){
-        process.stdout.write(JSON.stringify(releaseCatalog(),null,2)+"\n");
-        return;
-      }
-      const {releasePlanSchema,releasePlan,collectRelease}=await import("../providers/release-collection.mjs");
-      if(flag==="--release-schema"){
-        const {z}=await import("zod");
-        process.stdout.write(JSON.stringify(z.toJSONSchema(releasePlanSchema),null,2)+"\n");
-        return;
-      }
-      if(flag==="--release-plan"){
-        process.stdout.write(JSON.stringify(releasePlan(await loadFile(args[1])),null,2)+"\n");
-        return;
-      }
-      const report=flag==="--release-demo"?namedReleaseDemo(args[1]):await collectRelease(await loadFile(args[1]));
-      const {createLocalServer}=await import("../src/server.ts");
-      const {readResultTextMode}=await import("../src/result-text.ts");
-      const server=createLocalServer(releaseRegistry(report),{
-        serverInfo:{name:packageName,version},
-        textMode:readResultTextMode(process.env.HUGR_MCP_TEXT_MODE),
-        instructions:report.synthetic?"Synthetic release demo. No provider access.":"Read-only release evidence. No automated approval or remediation."
-      });
-      await server.connect(new StdioServerTransport());
-      return;
-    }
     const fromSql = args[0] === "--migrations";
     const needsPath = args[0] === "--init" || (provider && args[0] !== "--provider-schemas");
     if (args.length !== (fromSql ? 4 : needsPath ? 2 : 1) && !(upgrade && args.length === 3)) throw Error();
@@ -145,47 +75,22 @@ export async function runLocalDecisions(loadRuntime = async () => {}, loadStudio
 Run ${packageName} with one command below. Use absolute paths.
 
 Start in a terminal
-  studio  Open Smart Queries Studio on a private loopback port. Keep the printed link private.
   --version  Print the installed release version
   --init /path/selection.json  Create a new private file and print MCP client JSON
        Choose search for a diagnostic or investigate for a case.
        Try investigate, demo, all for a synthetic incident without credentials.
 
-Smart Queries
-  --query-catalog  List Studio recipes and diagnostic compositions
-  --query-demo ID  Try a Studio template with synthetic data
-  --query-list  Show saved IDs and whether each uses live data
-  --query-suggest SELECTION [KEYWORDS]  Find investigations using authorized sources
-  --query-plan SELECTION TEMPLATE_OR_REQUEST_PATH  Preview sources and read limits
-  --query-execute QUESTION [HOST_OR_SELECTION]  Run a portable question
-  --query-run ID [SELECTION]  Run a saved profile once
-  --query-watch ID SECONDS COUNT [--rolling or SELECTION]  Record 1–1000 runs, 60–86400 seconds apart
-  --query-history ID  Read private history offline
-
 Review locally before launch. These checks do not test provider access.
   --preflight /path/selection.json  Validate a selection and its host configuration
   --investigation-plan /path/case.json  Preview questions and planned reads
   --provider-schemas  Print provider options and connection schemas
-  --ops-catalog  List opt-in incident and operations questions
-  --ops-schema  Print private OPS plan schema
-  --ops-plan /path/plan.json  Validate the OPS plan without provider access
-  --release-catalog  List opt-in Release Intelligence questions and qualification scope
-  --release-schema  Print the host-only Release Intelligence plan schema
-  --release-plan /path/plan.json  Validate the release plan; no provider access
   --schemas  Print local input schemas
   --evidence-templates /path/selection.json  Print evidence templates
 
 Launch through an MCP client. Stdio servers wait for requests.
   --demo  Serve a synthetic Stripe refund without credentials
-  --compose-demand SELECTION [MAX_READS]  Plan first, collect on execution (default 64 reads)
-  --query-serve ID [SHA256 [SELECTION]]  Serve a saved Studio query, optionally pinned
-  --compose /path/selection.json [TEMPLATE_ID|REQUEST_PATH]  Compose over a snapshot or serve one fixed plan
   --providers /path/selection.json  Collect and serve selected diagnostics
-  --investigate /path/case.json  Serve only the selected investigations (including opt-in revenue candidates)
-  --investigate-release /path/plan.json  Serve one scoped Release Intelligence question
-  --release-demo ID  Serve a synthetic release question (C01, R01, E01, G01)
-  --investigate-ops /path/plan.json  Collect and serve one host-bound OPS question
-  --ops-demo ID  Serve a synthetic OPS question (OPS-01, OPS-04, OPS-10, OPS-11, OPS-12)
+  --investigate /path/case.json  Serve only the selected investigations
   /path/sources.json  Analyze local records
   --migrations DIR REVISION HISTORY_PATH  Compare Supabase migrations with local history
   --replay /path/selection.json  Serve a saved encrypted batch
@@ -208,14 +113,12 @@ Supply read-only credentials through the host environment. API reads may incur c
     const { bindDecisions, sourceSchemas } = await import("../src/candidates/operational-decisions.ts");
     const remote = provider ? await import("../providers/session.mjs") : null;
     if (provider) providerError = (await import("../providers/transport.mjs")).CollectionFailure;
-    const caseFile = investigation ? await loadFile(args[1]) : null;
-    const revenue = caseFile?.kind === "revenue" ? await import("../providers/revenue.mjs") : null;
-    const cases = investigation && !revenue ? await import("../providers/investigations.mjs") : null;
+    const cases = investigation ? await import("../providers/investigations.mjs") : null;
     if (upgrade) {
       const plan = await remote.upgradePlan(await loadFile(args[1]), args[2]);
       process.stdout.write(JSON.stringify(plan) + "\n");
     } else if (args[0] === "--investigation-plan") {
-      const plan = revenue ? revenue.revenuePlan(caseFile) : await cases.investigationPlan(caseFile);
+      const plan = await cases.investigationPlan(await loadFile(args[1]));
       process.stdout.write(JSON.stringify(plan, null, 2) + "\n");
     } else if (args[0] === "--schemas" || args[0] === "--provider-schemas") {
       process.stdout.write(JSON.stringify(provider ? remote.providerSchemas() : sourceSchemas(), null, 2) + "\n");
@@ -233,8 +136,8 @@ Supply read-only credentials through the host environment. API reads may incur c
     } else {
       const { createLocalServer } = await import("../src/server.ts");
       const { readResultTextMode } = await import("../src/result-text.ts");
-      const batch = revenue ? { registry: await revenue.investigateRevenue(caseFile) }
-        : cases ? { registry: await cases.investigate(caseFile) }
+      const caseFile = cases ? await loadFile(args[1]) : null;
+      const batch = cases ? { registry: await cases.investigate(caseFile) }
         : args[0] === "--replay" ? await remote.replayBatch(await loadFile(args[1]))
         : provider ? await providerSession(remote, args[1]) : null;
       if (batch?.seeded?.length) {
@@ -250,14 +153,7 @@ Supply read-only credentials through the host environment. API reads may incur c
       await server.connect(new StdioServerTransport());
     }
   } catch (error) {
-    if (args[0] === "studio") {
-      process.stderr.write("Studio failed to start. Run hugr-mcp studio without extra arguments and verify the installation.\n");
-    } else if (opsMode) {
-      process.stderr.write("OPS Intelligence failed to start (invalid_setup). Use --ops-catalog, --ops-schema, --ops-plan or --investigate-ops. Verify the private absolute plan path and authorized read-only configuration.\n");
-    } else if (releaseMode) {
-      const code=providerError&&error instanceof providerError?error.code:"invalid_setup";
-      process.stderr.write("Release Intelligence failed to start ("+code+"). Use --release-catalog, --release-schema, --release-plan or --investigate-release. Verify the private absolute plan path and authorized read-only configuration.\n");
-    } else if (provider) {
+    if (provider) {
       const failure = providerError && error instanceof providerError ? error : { code: "invalid_setup" };
       const reason = [failure.id, failure.code].filter(Boolean).join(" ");
       const hint = recoveryHint(args[0], failure.code);

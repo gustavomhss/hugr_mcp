@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const description = "Which distinct subscribers eligible for a feature have confirmed absence at the cutoff? Joins active plan grants and subscriptions to exact-time entitlement observations. Missing lookups remain unknown. No access test.";
+export const description = "Which distinct subscribers eligible for a feature have confirmed absence at the cutoff? Joins active plan grants and subscriptions to exact-time entitlement observations. Bound the total exposed cohort despite missing lookups. No access test.";
 const alias = z.string().min(1).max(24).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.number().int().min(0).max(4_102_444_799);
 const coverage = z.enum(["complete", "partial", "unavailable"]);
@@ -38,6 +38,12 @@ export const answer = z.strictObject({
   recipients: z.array(recipient).max(64),
   eligible: n.nullable(), comparable: n, confirmedAbsent: ids, unknown: ids,
   absentPercentOfComparable: z.number().min(0).max(100).nullable(),
+  absenceBounds: z.strictObject({
+    minRecipients: n, maxRecipients: n, minSubscriptions: n, maxSubscriptions: n,
+    minPercentOfEligible: z.number().min(0).max(100).nullable(),
+    maxPercentOfEligible: z.number().min(0).max(100).nullable(),
+    recheckBySubscriptionCount: ids,
+  }).optional(),
 });
 
 type Data = z.infer<typeof source>;
@@ -94,7 +100,21 @@ export function analyze(query: z.infer<typeof input>, data: Data): z.infer<typeo
   const unknown = recipients.filter(r => r.result === "unknown").map(r => r.recipient);
   if (unknown.length) issues.add("unresolved_recipient");
   const comparable = recipients.length - unknown.length;
+  // Missing lookups need not be random. Bound the full eligible cohort
+  // with every unresolved lookup present vs absent. Preserve separate
+  // recipient and subscription denominators, including multi-plan grants.
+  const minRecipients = confirmedAbsent.length, maxRecipients = minRecipients + unknown.length;
+  const subscriptionsFor = (id: string) => eligible.get(id)!.length;
+  const subscribed = (ids: string[]) => ids.reduce((total, id) => total + subscriptionsFor(id), 0);
+  const minSubscriptions = subscribed(confirmedAbsent);
+  const absenceBounds = {
+    minRecipients, maxRecipients, minSubscriptions, maxSubscriptions: minSubscriptions + subscribed(unknown),
+    minPercentOfEligible: recipients.length ? 100 * minRecipients / recipients.length : null,
+    maxPercentOfEligible: recipients.length ? 100 * maxRecipients / recipients.length : null,
+    recheckBySubscriptionCount: [...unknown].sort((a, b) => subscriptionsFor(b) - subscriptionsFor(a)),
+  };
   return answer.parse({
+    absenceBounds,
     status: issues.size ? "partial" : "complete", issues: [...issues].sort(), recipients,
     eligible: recipients.length, comparable, confirmedAbsent, unknown,
     absentPercentOfComparable: comparable ? 100 * confirmedAbsent.length / comparable : null,

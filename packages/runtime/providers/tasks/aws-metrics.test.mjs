@@ -538,3 +538,37 @@ test("ingress flags wider matching IPv4 rules only for complete approved limits"
   assert.equal((await compare({ complete: false })).excess, null);
   await assert.rejects(compare({ cidr: "198.51.100.0/24" }));
 });
+
+test("rollout counts both directions, retains worst ties and withholds unbalanced global periods", async () => {
+  const { period } = tasks[share].options;
+  const start = tasks[share].options.start - period;
+  const series = {
+    a: [90, 70, 3, 0, 100, 1, 3],
+    b: [10, 30, 0, 0, 0, 4],
+    total: [100, 100, 3, 0, 130, 5, 3],
+  };
+  const mock = ({ input }) => ({
+    MetricDataResults: input.MetricDataQueries.map(({ Id }) => ({
+      Id, Values: series[Id], StatusCode: "Complete",
+      Timestamps: series[Id].map((_, i) => new Date((start + period * i) * 1000).toISOString()),
+    })),
+  });
+  const o = { start, schedule: [{ at: start, targetB: 20 }], tolerancePoints: 0, periods: 7 };
+  const pair = (await run(share, o, mock)).exposure;
+  assert.deepEqual(pair, { basis: "pair", excludedPeriods: 2, infeasibleAt: [start + 2 * period],
+    comparableTraffic: 305, moveToB: 30, moveFromB: 13, largestMove: 20, largestAt: [start + 4 * period] });
+  const global = (await run(share, { ...o, reconcileTotal: true }, mock)).exposure;
+  assert.deepEqual(global, { basis: "reconciled", excludedPeriods: 3, infeasibleAt: [start + 2 * period],
+    comparableTraffic: 205, moveToB: 10, moveFromB: 13, largestMove: 10, largestAt: [start, start + period] });
+});
+
+test("rollout integer bounds hold exactly beyond Number's safe intermediate multiplication", async () => {
+  const { start } = tasks[share].options;
+  const o = { schedule: [{ at: start, targetB: 50 }], tolerancePoints: 0.01, periods: 1 };
+  const mock = { MetricDataResults: ["a","b"].map(Id => ({ Id, StatusCode: "Complete",
+    Timestamps: [new Date(start * 1000).toISOString()], Values: [Id === "a" ? 1e12 : 999_000_000_001] })) };
+  const { exposure } = await run(share, o, () => mock);
+  // (1,999,000,000,001 * .4999) rounds up to 999,300,100,001.
+  assert.equal(exposure.moveToB, 300_100_000);
+  assert.deepEqual(exposure.largestAt, [start]);
+});

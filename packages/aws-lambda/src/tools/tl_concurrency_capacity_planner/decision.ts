@@ -24,6 +24,11 @@ export const answer = z.strictObject({
   current: z.union([units, z.literal("unconfigured"), z.null()]),
   totalReserved: z.int().min(0).max(64_000_000_000).nullable(),
   change: signed, projectedUnreserved: signed, margin: signed,
+  alternatives: z.strictObject({
+    maxReplacement: units.nullable(), gapAtZero: units,
+    quotaIncreaseForProposal: z.int().min(0).max(2_000_000_000),
+    minimumPeersToCover: z.int().min(0).max(63).nullable(),
+  }).optional(),
 });
 type Result = z.infer<typeof answer>;
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): Result {
@@ -51,7 +56,25 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const change = proposed - (result.current === "unconfigured" ? 0 : result.current);
   const projectedUnreserved = unreserved - change;
   const margin = projectedUnreserved - floor;
+  // Keep all peers fixed for the replacement bound. A negative bound means even
+  // reserving zero on the target cannot protect the floor. Separately bound the
+  // fewest peers that would have to change if all their slots were fungible.
+  const maximum = unreserved + (result.current === "unconfigured" ? 0 : result.current) - floor;
+  const peers = [...reservations].flatMap(([id, value]) =>
+    id !== functionAlias && typeof value === "number" && value > 0 ? [value] : []).sort((a, b) => b - a);
+  let remaining = -margin, changed = 0;
+  for (const value of peers) {
+    if (remaining <= 0) break;
+    remaining -= value;
+    changed++;
+  }
   return {
+    alternatives: {
+      maxReplacement: maximum < 0 ? null : maximum,
+      gapAtZero: Math.max(0, -maximum),
+      quotaIncreaseForProposal: Math.max(0, -margin),
+      minimumPeersToCover: remaining > 0 ? null : changed,
+    },
     ...result, reason: "reconciled", change, projectedUnreserved, margin,
     decision: projectedUnreserved < 0 ? "exceeds_quota" : margin < 0 ? "below_floor" : "within_floor",
   };

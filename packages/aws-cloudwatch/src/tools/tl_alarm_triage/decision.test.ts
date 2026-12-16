@@ -25,6 +25,11 @@ describe("reconstruction of a local M-of-N decision", () => {
       revision: "v1", reportedState: "ALARM", condition: "unknown", agreement: "unknown",
       reason: "missing_policy_unknown", observedBreaches: 1, observedWithin: 1,
       missing: 1, unresolved: 0, conflicts: 0,
+      sensitivity: {
+        required: 2, comparison: "gt", threshold: 100, unit: "ms", missingPolicy: null,
+        missingAsWithin: { condition: "not_met", pivot: 90, pivotEnds: [540], fixedByMissing: false },
+        missingAsBreach: { condition: "met", pivot: 120, pivotEnds: [480], fixedByMissing: false },
+      },
       slots: [{ end: 480, status: "breach" }, { end: 540, status: "within" }, { end: 600, status: "missing" }],
     });
   });
@@ -94,5 +99,25 @@ describe("reconstruction of a local M-of-N decision", () => {
     expect(source.safeParse({ ...data, history: [{ ...event, evaluationEnd: 606 }] }).success).toBe(false);
     expect(source.safeParse({ ...data, configurations: [{ ...rule, required: 4 }] }).success).toBe(false);
     expect(source.safeParse({ ...data, configurations: [{ ...rule, periods: 13 }] }).success).toBe(false);
+  });
+});
+
+describe("M-of-N threshold sensitivity", () => {
+  it("keeps tied periods, ignores duplicates and preserves strictness in either direction", () => {
+    const points = [high, low, low, { ...low, end: 600 }];
+    for (const comparison of ["gt", "gte", "lt", "lte"] as const) {
+      const sensitivity = review({ points, configurations: [{ ...rule, threshold: 90, comparison }] }).sensitivity!;
+      const expected = { condition: comparison.endsWith("e") ? "met" : "not_met",
+        pivot: 90, pivotEnds: [540, 600], fixedByMissing: false };
+      expect(sensitivity.missingAsBreach).toEqual(expected);
+      expect(sensitivity.missingAsWithin).toEqual(expected);
+    }
+  });
+  it("explains when no numeric threshold can change the outcome and withholds unreliable pivots", () => {
+    const sensitivity = review({ points: [low] }).sensitivity!;
+    expect(sensitivity.missingAsWithin).toEqual({ condition: "not_met", pivot: null, pivotEnds: [], fixedByMissing: true });
+    expect(sensitivity.missingAsBreach).toEqual({ condition: "met", pivot: null, pivotEnds: [], fixedByMissing: true });
+    expect(review({ pointCoverage: "partial" }).sensitivity).toBeUndefined();
+    expect(review({ points: [high, { ...high, value: 80 }] }).sensitivity).toBeUndefined();
   });
 });
