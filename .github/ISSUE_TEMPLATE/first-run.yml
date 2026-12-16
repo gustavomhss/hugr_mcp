@@ -1,4 +1,4 @@
-name: First investigation feedback
+name: Investigation feedback
 description: Tell us where HuGR helped or what still needed manual work.
 title: "[First run] "
 body:
@@ -26,6 +26,15 @@ body:
       placeholder: I knew which route to inspect. I still needed to find the related trace.
     validations:
       required: true
+  - type: dropdown
+    id: context
+    attributes:
+      label: When did you use HuGR? (optional)
+      options:
+        - During setup
+        - Trying a synthetic example
+        - Investigating a first real case
+        - Returning for another real case
   - type: input
     id: client
     attributes:

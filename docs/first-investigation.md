@@ -69,6 +69,12 @@ Check `histogramRanges` and `routeScenarios` on the Sentry row in `findings.evid
 
 All three shop results report partial coverage. Read `findings.uncertainty` and `findings.nextCheck` in the summary and `findings.gaps` in the evidence. Both calls use one startup snapshot. If your client exposes the raw response, compare the summary's `findings.evidenceSha256` with the [digest of the original evidence text](investigations.md#choose-the-level-of-detail) **in the same session**. A local source digest can change after restart.
 
+## Share what happened
+
+[What did you decide to check next?](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml) If you got stuck, tell us the step where you stopped. If you came back for another incident, tell us what you still had to do by hand. A sentence or two is enough.
+
+Reports are public. Use a synthetic example and leave out logs, screenshots, configuration files, account details and customer data. Follow the [security policy](../SECURITY.md) for private reports.
+
 ## Use your own records
 
 Create a fresh case with `--init` and a new filename. Choose `investigate`, then `api` for guided collection, or [prepare a case](investigations.md#one-case-one-authorized-selection) from authorized exports. Keep the synthetic file separate.
