@@ -1,0 +1,389 @@
+[
+  {
+    "d": "a",
+    "size": 100,
+    "bytes": 106296,
+    "buildH": 34.375,
+    "indexT": 14.21,
+    "growth": true,
+    "columns": [
+      {
+        "q": "Registrar sitting mandates examinations cohorts priority",
+        "ranks": [
+          0,
+          11,
+          0
+        ],
+        "hits": 27,
+        "h": 8.775,
+        "t": 0.068
+      },
+      {
+        "q": "Candidate accommodation rolls registration withdrawals reader extra time",
+        "ranks": [
+          17,
+          14,
+          11
+        ],
+        "hits": 54,
+        "h": 8.725,
+        "t": 0.14
+      },
+      {
+        "q": "Facilities exam offers rooms capacity reader availability",
+        "ranks": [
+          11,
+          26,
+          14
+        ],
+        "hits": 45,
+        "h": 8.628,
+        "t": 0.118
+      }
+    ]
+  },
+  {
+    "d": "a",
+    "size": 1000,
+    "bytes": 1051363,
+    "buildH": 320.405,
+    "indexT": 111.346,
+    "growth": true,
+    "columns": [
+      {
+        "q": "Registrar sitting mandates examinations cohorts priority",
+        "ranks": [
+          0,
+          11,
+          0
+        ],
+        "hits": 216,
+        "h": 74.015,
+        "t": 0.32
+      },
+      {
+        "q": "Candidate accommodation rolls registration withdrawals reader extra time",
+        "ranks": [
+          17,
+          14,
+          11
+        ],
+        "hits": 384,
+        "h": 70.799,
+        "t": 0.755
+      },
+      {
+        "q": "Facilities exam offers rooms capacity reader availability",
+        "ranks": [
+          11,
+          26,
+          14
+        ],
+        "hits": 195,
+        "h": 57.566,
+        "t": 0.24
+      }
+    ]
+  },
+  {
+    "d": "a",
+    "size": 5000,
+    "bytes": 5247685,
+    "buildH": 1343.786,
+    "indexT": 581.202,
+    "growth": false,
+    "columns": [
+      {
+        "q": "Registrar sitting mandates examinations cohorts priority",
+        "ranks": [
+          0,
+          11,
+          0
+        ],
+        "hits": 1047,
+        "h": 281.526,
+        "t": 2.269
+      },
+      {
+        "q": "Candidate accommodation rolls registration withdrawals reader extra time",
+        "ranks": [
+          17,
+          14,
+          11
+        ],
+        "hits": 1890,
+        "h": 406.654,
+        "t": 4.463
+      },
+      {
+        "q": "Facilities exam offers rooms capacity reader availability",
+        "ranks": [
+          11,
+          26,
+          14
+        ],
+        "hits": 861,
+        "h": 324.466,
+        "t": 2.074
+      }
+    ]
+  },
+  {
+    "d": "b",
+    "size": 100,
+    "bytes": 111411,
+    "buildH": 30.114,
+    "indexT": 12.354,
+    "growth": true,
+    "columns": [
+      {
+        "q": "Grower imagery requests crop imagery growers strips completion",
+        "ranks": [
+          13,
+          10,
+          16
+        ],
+        "hits": 36,
+        "h": 8.087,
+        "t": 0.048
+      },
+      {
+        "q": "Satellite acquisition forecast imagery acquisition passes forecast cloud strips",
+        "ranks": [
+          10,
+          13,
+          25
+        ],
+        "hits": 27,
+        "h": 7.458,
+        "t": 0.04
+      },
+      {
+        "q": "Downlink entitlement vouchers downlink credit vouchers cooperatives cancellations",
+        "ranks": [
+          13,
+          0,
+          10
+        ],
+        "hits": 43,
+        "h": 7.489,
+        "t": 0.055
+      }
+    ]
+  },
+  {
+    "d": "b",
+    "size": 1000,
+    "bytes": 1056478,
+    "buildH": 275.027,
+    "indexT": 117.933,
+    "growth": true,
+    "columns": [
+      {
+        "q": "Grower imagery requests crop imagery growers strips completion",
+        "ranks": [
+          13,
+          10,
+          16
+        ],
+        "hits": 147,
+        "h": 55.549,
+        "t": 0.171
+      },
+      {
+        "q": "Satellite acquisition forecast imagery acquisition passes forecast cloud strips",
+        "ranks": [
+          10,
+          13,
+          25
+        ],
+        "hits": 27,
+        "h": 56.366,
+        "t": 0.045
+      },
+      {
+        "q": "Downlink entitlement vouchers downlink credit vouchers cooperatives cancellations",
+        "ranks": [
+          13,
+          0,
+          10
+        ],
+        "hits": 349,
+        "h": 58.3,
+        "t": 0.499
+      }
+    ]
+  },
+  {
+    "d": "b",
+    "size": 5000,
+    "bytes": 5252800,
+    "buildH": 1270.497,
+    "indexT": 556.883,
+    "growth": false,
+    "columns": [
+      {
+        "q": "Grower imagery requests crop imagery growers strips completion",
+        "ranks": [
+          13,
+          10,
+          16
+        ],
+        "hits": 648,
+        "h": 323.713,
+        "t": 1.292
+      },
+      {
+        "q": "Satellite acquisition forecast imagery acquisition passes forecast cloud strips",
+        "ranks": [
+          10,
+          13,
+          25
+        ],
+        "hits": 27,
+        "h": 217.994,
+        "t": 0.043
+      },
+      {
+        "q": "Downlink entitlement vouchers downlink credit vouchers cooperatives cancellations",
+        "ranks": [
+          13,
+          0,
+          10
+        ],
+        "hits": 1679,
+        "h": 385.596,
+        "t": 3.284
+      }
+    ]
+  },
+  {
+    "d": "c",
+    "size": 100,
+    "bytes": 111102,
+    "buildH": 27.817,
+    "indexT": 13.792,
+    "growth": true,
+    "columns": [
+      {
+        "q": "Theatre booking guarantees theatre booking curtain guarantee",
+        "ranks": [
+          17,
+          18,
+          12
+        ],
+        "hits": 18,
+        "h": 7.763,
+        "t": 0.02
+      },
+      {
+        "q": "Guest actor availability actor availability performance charge",
+        "ranks": [
+          12,
+          0,
+          0
+        ],
+        "hits": 18,
+        "h": 8.815,
+        "t": 0.019
+      },
+      {
+        "q": "Set truck ferry timetable truck ferry sailing fare",
+        "ranks": [
+          0,
+          12,
+          0
+        ],
+        "hits": 12,
+        "h": 8.758,
+        "t": 0.013
+      }
+    ]
+  },
+  {
+    "d": "c",
+    "size": 1000,
+    "bytes": 1056169,
+    "buildH": 285.781,
+    "indexT": 123.034,
+    "growth": true,
+    "columns": [
+      {
+        "q": "Theatre booking guarantees theatre booking curtain guarantee",
+        "ranks": [
+          17,
+          18,
+          12
+        ],
+        "hits": 18,
+        "h": 74.098,
+        "t": 0.017
+      },
+      {
+        "q": "Guest actor availability actor availability performance charge",
+        "ranks": [
+          12,
+          0,
+          0
+        ],
+        "hits": 93,
+        "h": 79.136,
+        "t": 0.131
+      },
+      {
+        "q": "Set truck ferry timetable truck ferry sailing fare",
+        "ranks": [
+          0,
+          12,
+          0
+        ],
+        "hits": 51,
+        "h": 113.353,
+        "t": 0.041
+      }
+    ]
+  },
+  {
+    "d": "c",
+    "size": 5000,
+    "bytes": 5252491,
+    "buildH": 1338.766,
+    "indexT": 598.077,
+    "growth": false,
+    "columns": [
+      {
+        "q": "Theatre booking guarantees theatre booking curtain guarantee",
+        "ranks": [
+          17,
+          18,
+          12
+        ],
+        "hits": 18,
+        "h": 399.292,
+        "t": 0.03
+      },
+      {
+        "q": "Guest actor availability actor availability performance charge",
+        "ranks": [
+          12,
+          0,
+          0
+        ],
+        "hits": 426,
+        "h": 333.879,
+        "t": 1.648
+      },
+      {
+        "q": "Set truck ferry timetable truck ferry sailing fare",
+        "ranks": [
+          0,
+          12,
+          0
+        ],
+        "hits": 216,
+        "h": 342.005,
+        "t": 0.308
+      }
+    ]
+  }
+]
