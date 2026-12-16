@@ -25,6 +25,12 @@ export const answer = z.strictObject({
   decision: z.enum(["within", "exceeds", "no_reported_point", "unknown"]),
   candidateAt: time.nullable(), distanceSeconds: time.nullable(),
   merged: z.array(interval).max(32),
+  toleranceWindow: z.strictObject({
+    eligible: z.array(interval).max(32),
+    status: z.enum(["available", "margin_exceeds_tolerance", "before_epoch", "no_overlap"]),
+    extraToleranceSeconds: time.nullable(),
+    maxMarginSeconds: time.nullable(),
+  }).nullable().optional(),
   issues: z.array(z.enum(["scope", "stale", "partial", "unavailable", "conflict"])).max(4),
 });
 type Answer = z.infer<typeof answer>;
@@ -51,5 +57,16 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const distanceSeconds = candidateAt === null ? null : incidentAt - candidateAt;
   const decision = issues.length ? "unknown" : distanceSeconds === null ? "no_reported_point"
     : distanceSeconds <= toleranceSeconds ? "within" : "exceeds";
-  return answer.parse({ decision, candidateAt, distanceSeconds, merged, issues });
+  // Distance stays relative to the incident, even when the margin excludes the nearest seconds.
+  const eligible = merged.map(r => ({
+    start: Math.max(r.start, incidentAt - toleranceSeconds), end: Math.min(r.end, cutoff),
+  })).filter(r => r.start <= r.end);
+  const toleranceWindow = issues.length ? null : {
+    eligible,
+    status: marginSeconds > toleranceSeconds ? "margin_exceeds_tolerance"
+      : cutoff < 0 ? "before_epoch" : eligible.length ? "available" : "no_overlap",
+    extraToleranceSeconds: distanceSeconds === null ? null : Math.max(0, distanceSeconds - toleranceSeconds),
+    maxMarginSeconds: eligible.length ? incidentAt - eligible[0]!.start : null,
+  };
+  return answer.parse({ decision, candidateAt, distanceSeconds, merged, issues, toleranceWindow });
 }

@@ -18,6 +18,8 @@ describe("charge commitments at an inclusive cutoff", () => {
     expect(analyze(query, data)).toEqual({
       decision: "below", currency: "usd", capturedMinor: 150, approvedMinor: 100,
       confirmedMinor: 60, pendingMinor: 25, confirmedMinusApprovedMinor: -40, uncoveredMinor: 15,
+      exposure: { afterPendingMinor: 85, afterPendingAndActionMinor: 85, remainingCaptureMinor: 65,
+        aboveApprovalIfPendingMinor: 0, aboveApprovalIfAllMinor: 0, fewestToExceedApproval: null },
       approvedIds: ["ask1"], confirmedIds: ["r1"], pendingIds: ["r2"], issues: [],
     });
     expect(analyze({ ...query, asOf: 110 }, data)).toMatchObject({
@@ -108,4 +110,21 @@ describe("charge commitments at an inclusive cutoff", () => {
       expect(source.safeParse({ ...data, refunds: { coverage: "complete", rows } }).success).toBe(false);
     }
   });
+});
+
+it("finds a smallest over-approval witness including tied and action-required amounts", () => {
+  const rows: unknown[] = [confirmed, { ...pending, id: "B", amountMinor: 20 }, { ...pending, id: "A", amountMinor: 20 },
+    { ...pending, id: "C", state: "requires_action", amountMinor: 30 }];
+  const audit = () => analyze(query, { ...data, refunds: source.shape.refunds.parse({ coverage: "complete", rows }) });
+  const expected = { afterPendingMinor: 100, afterPendingAndActionMinor: 130, remainingCaptureMinor: 20,
+    aboveApprovalIfPendingMinor: 0, aboveApprovalIfAllMinor: 30, fewestToExceedApproval: ["C", "A"] };
+  expect(audit()).toMatchObject({ decision: "unknown", uncoveredMinor: null, exposure: expected });
+  rows.reverse();
+  expect(audit().exposure).toEqual(expected);
+  rows.push({ ...pending, id: "X", amountMinor: 21 });
+  expect(audit().exposure).toBeUndefined();
+  rows.pop();
+  rows[0] = { ...pending, id: "C", state: "requires_action", amountMinor: null };
+  expect(audit().exposure).toBeUndefined();
+  expect(analyze(query, { ...data, refunds: { ...data.refunds, coverage: "partial" } }).exposure).toBeUndefined();
 });

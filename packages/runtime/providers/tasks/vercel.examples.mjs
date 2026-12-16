@@ -30,7 +30,8 @@ export const tasks = {
     "Give both access-group IDs and optionally the exact planned role changes. Team roles describe membership context.",
     { teamId, sourceId: "ag_source", destinationId: "ag_target", plan: [
       { type: "projects", id: "prj_a", from: "PROJECT_VIEWER", to: "ADMIN" }] },
-    { "rows.0.state": "planned", "rows.1.state": "unexpected", "rows.2.state": "unverified" },
+    { "rows.0.state": "planned", "rows.1.state": "unexpected", "rows.2.state": "unverified",
+      "assignmentImpact.complete": false, "assignmentImpact.differencesIfMembersMatched": null },
     async ({ path }) => {
       const [, , , group, kind] = path.split("/");
       if (!kind) return response({ teamId, accessGroupId: group, name: group, createdAt, updatedAt: createdAt,
@@ -46,12 +47,14 @@ export const tasks = {
     "Export two same-scope build manifests with stable logical keys and labels. Physical deduplication is unknown.",
     { project, baseline: manifest("v1", [{ key: "A", label: "app", bytes: 100 }, { key: "B", label: "vendor", bytes: 30 }]),
       revised: manifest("v2", [{ key: "A", label: "app", bytes: 130 }]) },
-    { netBytes: 0, knownGrowth: 30, knownShrinkage: 30, "rows.1.state": "removed" }),
+    { netBytes: 0, knownGrowth: 30, knownShrinkage: 30, "rows.1.state": "removed",
+      "sizeScenarios.restoreLabels": [], "sizeScenarios.afterLargestLabelBytes": -30 }),
   "vercel/build_cache_health": example(
     "Which stage slowed versus the median of comparable builds?",
     "Export stage timings, command and profile aliases for earlier builds. Cache evidence is optional via unknown.",
     { project, build: "job4", records: [build(1, 40), build(2, 40), build(3, 40), build(4, 90)] },
-    { "rows.0.stage": "compile", "rows.0.deltaSeconds": 50, "rows.1.deltaSeconds": 0, cache: "unknown" }),
+    { "rows.0.stage": "compile", "rows.0.deltaSeconds": 50, "rows.1.deltaSeconds": 0, cache: "unknown",
+      "sensitivity.0.samples": 3, "sensitivity.0.leaveOneOut": null }),
   "vercel/canary_rollback_context": example(
     "Does either release reference disagree with the last approved stable deployment?",
     "Select the active canary and alias ID. Provide the approved stable record, including its revision and environment.",
@@ -70,7 +73,8 @@ export const tasks = {
     "Bind the deployment and Git revision to a policy mapping native check IDs to aliases and budgets.",
     { ...scope, deploymentId: "dpl_a", revision, policy: { projectId, revision, required: [
       { check: "A", checkId: "check_a", budgetSeconds: 60 }, { check: "B", checkId: "check_b", budgetSeconds: 60 }] } },
-    { unresolved: ["B"], late: ["A"], "rows.0.elapsedMs": 80000, "rows.1.result": "failed" },
+    { unresolved: ["B"], late: ["A"], "rows.0.elapsedMs": 80000, "rows.1.result": "failed",
+      unresolvedIfActiveSucceeded: ["B"] },
     async ({ path }) => {
       if (!path.endsWith("/check-runs")) return detail(path);
       return response({ runs: [
@@ -89,7 +93,8 @@ export const tasks = {
     "Which discovered boolean default changes fell outside our production release plan?",
     "Supply the two deployment IDs and environment-specific plan. Discovery metadata cannot verify per-user behavior.",
     { ...scope, ...pair, plan: { ...pair, changes: [{ slug: "old_ui", from: "on", to: "off" }] } },
-    { "rows.0.state": "unexpected", "rows.0.before": "absent", "rows.1.state": "planned" },
+    { "rows.0.state": "unexpected", "rows.0.before": "absent", "rows.1.state": "planned",
+      "defaultScenarios.revised.matches": false, "defaultScenarios.ifUnexpectedReverted.matches": true },
     async ({ path }) => {
       if (!path.endsWith("/feature-flags")) return detail(path);
       const deploymentId = path.split("/")[3], first = deploymentId === "dpl_a";
@@ -125,7 +130,8 @@ export const tasks = {
     "Supply the service binding at observation time and certificate validity starts. The API supplies expiration only.",
     { teamId, by: now + 86400, inventory: { teamId, at: now, services: [{ service: "checkout", boundId: "cert_a",
       certificates: [{ id: "cert_a", validFrom: now - 10000 }, { id: "cert_b", validFrom: now - 100 }] }] } },
-    { review: ["checkout"], "rows.0.state": "expired", "rows.0.expiresAtMs": 1700000000000 },
+    { review: ["checkout"], "rows.0.state": "expired", "rows.0.expiresAtMs": 1700000000000,
+      "rows.0.registeredCoverage.covers": true },
     async ({ path }) => response({ id: path.split("/").at(-1), autoRenew: true, cns: ["store.example.com"],
       createdAt: (now - 10000) * 1000, expiresAt: (path.endsWith("cert_a") ? now : now + 604800) * 1000 })),
   "vercel/webhook_registration_check": example(
@@ -133,7 +139,8 @@ export const tasks = {
     "Select project webhook IDs and event expectations. Confirm absence separately for omissions. Delivery is untested.",
     { ...scope, destinations: [{ webhookId: "hook_a", destination: "chat", expected: ["deployment.ready", "deployment.error"],
       confirmedAbsent: { validSeconds: 3600, checks: [{ event: "deployment.error", checkedAt: now - 60 }] } }] },
-    { "rows.0.missing": ["deployment.error"], "rows.0.extra": ["deployment.created"], "rows.0.pending": [] },
+    { "rows.0.missing": ["deployment.error"], "rows.0.extra": ["deployment.created"], "rows.0.pending": [],
+      "routingCoverage.confirmedGaps": 1, "routingCoverage.singleDestination.0.wouldLose": 1 },
     async () => response([{ id: "hook_a", ownerId: teamId, projectIds: [projectId], url: "https://hooks.invalid",
       createdAt: (now - 200) * 1000, updatedAt: (now - 100) * 1000, events: ["deployment.ready", "deployment.created"] }])),
 };

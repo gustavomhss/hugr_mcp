@@ -68,12 +68,16 @@ function checkEvent(row,projectId,issueId,start,end) {
 }
 
 const assignment = z.enum(["assigned","unassigned"]);
+const reviewAfterSeconds=z.int().min(1).max(90*86400);
 const backlog = {
   name:"sentry_backlog_assignment_review",kind:"direct",
   description:"Which sampled unresolved errors need an owner? Check recent events and assignment history across the project.",
-  config:obj({organization,projectId:id,days:z.int().min(1).max(90)}),
+  config:obj({organization,projectId:id,days:z.int().min(1).max(90),reviewAfterSeconds:reviewAfterSeconds.optional()}),
   answer:obj({start:time,end:time,moreIssues:z.boolean(),issues:list(obj({
     issue:alias,lastSeen:time.nullable(),owner:assignment,recentEvents:n,moreEvents:z.boolean(),
+    postRemoval:obj({activity:z.enum(["later","earlier","tied","unknown"]),
+      latestOffsetUs:z.int().min(-4102444800e6).max(4102444800e6).nullable(),minimumEvents:n.max(101).nullable(),reviewAfterSeconds:reviewAfterSeconds.nullable(),
+      reachedReviewAge:z.boolean().nullable()}).optional(),
     eventsSinceRemoval:n.nullable(),removalCountBasis:z.enum(["exact","at_least","unknown"]),
     latestChange:assignment.nullable(),changedAt:time.nullable(),
     history:z.enum(["first_seen_present","partial","conflict"]),
@@ -120,7 +124,16 @@ const backlog = {
       const eventsSinceRemoval=removal===null ? null : times.filter(t=>t>removal).length;
       const removalCountBasis=removal===null ? "unknown" :
         events.more || removal<start*1e6 || times.includes(removal) ? "at_least" : "exact";
-      issues.push({eventsSinceRemoval,removalCountBasis,issue:ref("g",row.id),lastSeen:lastSeenUs===null ? null : Math.floor(lastSeenUs/1e6),
+      // lastSeen can witness an additional event beyond the capped event page.
+      // Only a strictly newer timestamp guarantees a distinct observation.
+      const latestOffsetUs=removal===null ? null : lastSeenUs-removal;
+      const activity=latestOffsetUs===null ? "unknown" : latestOffsetUs>0 ? "later" :
+        latestOffsetUs===0 ? "tied" : "earlier";
+      const minimumEvents=removal===null ? null :
+        eventsSinceRemoval+Number(activity==="later" && (newest===null || lastSeenUs>newest));
+      const postRemoval={activity,latestOffsetUs,minimumEvents,reviewAfterSeconds:o.reviewAfterSeconds ?? null,
+        reachedReviewAge:!o.reviewAfterSeconds || latestOffsetUs===null ? null : latestOffsetUs>=o.reviewAfterSeconds*1e6};
+      issues.push({postRemoval,eventsSinceRemoval,removalCountBasis,issue:ref("g",row.id),lastSeen:lastSeenUs===null ? null : Math.floor(lastSeenUs/1e6),
         owner,recentEvents:times.length,moreEvents:events.more,latestChange:last?.type ?? null,
         changedAt:last ? Math.floor(last.at/1e6) : null,history,action});
     }
@@ -171,7 +184,8 @@ const forensic = {
   },
 };
 
-const deployment={organization,release:alias,environment:alias,limit:n};
+const resolutionBudget=n.max(1_000_000_000);
+const deployment={organization,release:alias,environment:alias,limit:n,resolutionBudget:resolutionBudget.optional()};
 const manifest=list(obj({project:alias,projectId:id.nullable()}),16).min(1)
   .refine(rows=>unique(rows.map(r=>r.project)) && unique(rows.map(r=>r.projectId).filter(Boolean)));
 // Release membership supplies IDs, never the scope of the subsequent issue reads.
@@ -193,6 +207,28 @@ async function resolveManifest({organization,releaseProjects:{version,slugs}},io
   const selected=manifest.parse(slugs.map(project=>({project,projectId:projectIds.get(project) ?? null})));
   return {selected,excludedProjects:projectIds.size-selected.filter(p=>p.projectId!==null).length};
 }
+// With a fixed number of hypothetical resolutions, buying smaller excesses
+// first maximizes the number of projects within limit. Unknown costs are
+// excluded from the guaranteed set and minimized for the optimistic bound.
+function assessBudget(projects,limit,budget) {
+  const costs=projects.map(({project,count,basis})=>({project,basis,cost:Math.max(0,(count ?? 0)-limit)}))
+    .sort((a,b)=>a.cost-b.cost || compare(a.project,b.project));
+  function fit(candidates) {
+    let remaining=budget;
+    const selected=[];
+    for (const {project,cost} of candidates) {
+      if (cost>remaining) break;
+      selected.push(project);
+      remaining-=cost;
+    }
+    return selected;
+  }
+  const guaranteed=fit(costs.filter(row=>row.basis==="exact"));
+  const optimistic=fit(costs);
+  return {budget,guaranteed,optimistic,
+    allProjects:guaranteed.length===projects.length ? "within_budget" :
+      optimistic.length<projects.length ? "insufficient" : "unknown"};
+}
 const baseline = {
   name:"sentry_release_manifest_coverage",kind:"hybrid",evidenceFields:["manifest"],
   kinds:["hybrid","direct"],kindFor:o=>o.releaseProjects ? "direct" : "hybrid",
@@ -200,6 +236,9 @@ const baseline = {
   config:z.union([obj({...deployment,manifest}),obj({...deployment,releaseProjects})]),
   answer:obj({release:alias,environment:alias,observedAt:time,limit:n,minimumTotal:n,exactTotal:n.nullable(),
     excludedProjects:n.nullable(),releaseExactTotal:n.nullable(),
+    minimumExcess:n.max(3200).optional(),exactExcess:n.max(3200).nullable().optional(),
+    budgetReview:obj({budget:resolutionBudget,guaranteed:list(alias,16),optimistic:list(alias,16),
+      allProjects:z.enum(["within_budget","insufficient","unknown"])}).optional(),
     missing:list(alias,16),aboveLimit:list(alias,16),projects:list(obj({
       project:alias,count:n.nullable(),basis:z.enum(["exact","at_least","unmapped"]),
       comparison:z.enum(["above","within","unknown"]),
@@ -221,7 +260,10 @@ const baseline = {
         comparison:count>limit ? "above" : more ? "unknown" : "within"});
     }
     const exactTotal=projects.every(p=>p.basis==="exact") ? minimumTotal : null;
+    const minimumExcess=projects.reduce((sum,p)=>sum+Math.max(0,(p.count ?? 0)-limit),0);
     return {release,environment,observedAt:io.now,limit,minimumTotal,projects,exactTotal,
+      minimumExcess,exactExcess:exactTotal===null ? null : minimumExcess,
+      ...(o.resolutionBudget===undefined ? {} : {budgetReview:assessBudget(projects,limit,o.resolutionBudget)}),
       excludedProjects,releaseExactTotal:excludedProjects===0 ? exactTotal : null,
       missing:projects.filter(p=>p.count===null).map(p=>p.project),
       aboveLimit:projects.filter(p=>p.comparison==="above").map(p=>p.project)};
@@ -313,12 +355,37 @@ const wideTimeline=obj({incident:alias,summaries:keyed(incidentSummary,"record")
       return {record:row.record+"-"+milestone[0],source:row.source,incident:row.incident,milestone,
         at:typeof value==="number" ? value : Date.parse(value)/1000};
     }))})).pipe(timeline);
+// A recheck is sufficient when equal values of the checked milestones imply
+// identical longest phases, including ties, across every feasible timeline.
+function rechecks(timelines) {
+  if (!timelines.length) return {possibleLongest:[],verifyMilestones:null};
+  const masks=[...new Set(timelines.map(t=>t.winners))].sort((a,b)=>a-b);
+  const subset=(values,mask)=>values.filter((_,i)=>mask & (1<<i));
+  const possibleLongest=masks.map(mask=>subset(phases,mask));
+  const verifyMilestones=[];
+  if (masks.length>1) {
+    for (let size=1;size<=steps.length && !verifyMilestones.length;size++) {
+      for (let mask=1;mask<16;mask++) {
+        const check=subset(steps,mask);
+        if (check.length!==size) continue;
+        const outcomes=new Map();
+        if (timelines.every(({times,winners})=>{
+          const key=subset(times,mask).join(",");
+          if (outcomes.has(key)) return outcomes.get(key)===winners;
+          outcomes.set(key,winners);
+          return true;
+        })) verifyMilestones.push(check);
+      }
+    }
+  }
+  return {possibleLongest,verifyMilestones};
+}
 // At most 8^4 choices under the 32-record cap. Keep correlated durations
 // together so a phase must win strictly on every feasible timeline.
 function phaseRanges(milestones,now) {
   const choices=milestones.map(m=>[...new Set(m.records.filter(r=>r.at<=now).map(r=>r.at))]);
   const ranges=phases.map(phase=>({phase,minSeconds:null,maxSeconds:null}));
-  let validTimelines=0,dominant=null;
+  const timelines=[];
   for (const a of choices[0]) for (const b of choices[1])
     for (const c of choices[2]) for (const d of choices[3]) {
       if (a>b || b>c || c>d) continue;
@@ -329,12 +396,13 @@ function phaseRanges(milestones,now) {
         r.maxSeconds=Math.max(r.maxSeconds ?? value,value);
       }
       const peak=Math.max(...seconds);
-      const winner=seconds.indexOf(peak)===seconds.lastIndexOf(peak) ? phases[seconds.indexOf(peak)] : null;
-      if (!validTimelines) dominant=winner;
-      else if (dominant!==winner) dominant=null;
-      validTimelines++;
+      const winners=seconds.reduce((mask,t,i)=>t===peak ? mask | (1<<i) : mask,0);
+      timelines.push({times:[a,b,c,d],winners});
     }
-  return {ranges,validTimelines,dominant};
+  const review=rechecks(timelines);
+  const [first]=review.possibleLongest;
+  const dominant=review.possibleLongest.length===1 && first.length===1 ? first[0] : null;
+  return {ranges,validTimelines:timelines.length,dominant,...review};
 }
 const postmortem={
   name:"sentry_incident_phase_review",kind:"local",
@@ -344,6 +412,8 @@ const postmortem={
   answer:obj({incident:alias,excludedRecords:list(alias),totalSeconds:n.nullable(),
     milestones:list(obj({milestone:z.enum(steps),at:time.nullable(),state:z.enum(["missing","conflict","future","known"]),
       records:list(transition)}),4),outOfOrder:z.boolean(),
+    possibleLongest:list(list(z.enum(phases),3).min(1),7).optional(),
+    verifyMilestones:list(list(z.enum(steps),4).min(1),6).nullable().optional(),
     validTimelines:n,dominant:z.enum(phases).nullable(),
     ranges:list(obj({phase:z.enum(phases),minSeconds:n.nullable(),maxSeconds:n.nullable()}),3),
     durations:list(obj({phase:z.enum(phases),seconds:n.nullable()}),3),longest:list(z.enum(phases),3)}),

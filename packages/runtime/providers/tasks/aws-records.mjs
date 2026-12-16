@@ -58,8 +58,19 @@ function countWork({id,partition,unit,before,after}) {
     return {counts:window.parse({...interval,partition,unit,...totals}),jobs};
   }
   const {counts:first,jobs} = summarize(before);
-  const {counts:second} = summarize(after,before.end === after.start ? jobs : undefined);
-  return {id,before:first,after:second,duplicates:duplicates.sort()};
+  const {counts:second,jobs:later} = summarize(after,before.end === after.start ? jobs : undefined);
+  let carry=null;
+  if (before.complete && after.complete && before.end===after.start && !duplicates.length) {
+    // Jobs admitted before and still live must cross. A later terminal without
+    // a new admission also requires a slot. A matched pair uses just one.
+    const live=new Set([...jobs].filter(([,e])=>e.terminal===undefined).map(([job])=>job));
+    const inherited=[...later].filter(([,e])=>e.arrival===undefined).map(([job])=>job);
+    const matched=inherited.filter(job=>live.has(job)).length;
+    const minimum=live.size+inherited.length-matched;
+    carry={liveAdmissions:live.size,inheritedTerminals:inherited.length,matched,minimum,
+      missingClosing:Math.max(0,minimum-before.closing),missingOpening:Math.max(0,minimum-after.opening)};
+  }
+  return {id,before:first,after:second,duplicates:duplicates.sort(),carry};
 }
 const residual = w => w.complete ? w.opening + w.admitted - w.completed - w.otherTerminal - w.closing : null;
 const balances = {
@@ -69,13 +80,16 @@ const balances = {
   answer:obj({ scope:alias, rows:z.array(pair.extend({
     beforeResidual:z.int().nullable(), afterResidual:z.int().nullable(),
     boundaryDifference:z.int().nullable(),
+    combinedResidual:z.int().min(-5e12).max(3e12).nullable().optional(),offsettingDifferences:z.boolean().nullable().optional(),
+    carry:obj({liveAdmissions:count.max(500),inheritedTerminals:count.max(500),matched:count.max(500),
+      minimum:count.max(1000),missingClosing:count.max(1000),missingOpening:count.max(1000)}).nullable().optional(),
     identityCheck:z.enum(["checked","partial","totals_only","non_contiguous"]),
     duplicateTerminalCount:count.max(500).nullable(),duplicateTerminalExamples:z.array(alias).max(4),
     gaps:z.array(z.enum(["partition","unit","gap","overlap","incomplete"])),
   })).max(20) }),
   async collect({scope,sources},io) {
     const rows = sources.map(source => {
-      const {id,before,after,duplicates} = source.partition ? countWork(source) : source;
+      const {id,before,after,duplicates,carry=null} = source.partition ? countWork(source) : source;
       check(before.end <= io.now && after.end <= io.now);
       const gaps = ["partition","unit"].filter(k => before[k] !== after[k]);
       if (before.end !== after.start) gaps.push(before.end < after.start ? "gap" : "overlap");
@@ -83,10 +97,14 @@ const balances = {
       const matches = before.end === after.start ? duplicates : undefined;
       const identityCheck = !duplicates ? "totals_only" : !matches ? "non_contiguous"
         : gaps.length ? "partial" : "checked";
-      return { id,before,after,gaps,identityCheck,
+      const beforeResidual=residual(before),afterResidual=residual(after);
+      const boundaryDifference=gaps.length ? null : before.closing-after.opening;
+      const parts=[beforeResidual,boundaryDifference,afterResidual];
+      return { id,before,after,gaps,identityCheck,carry,
         duplicateTerminalCount:matches?.length ?? null,duplicateTerminalExamples:matches?.slice(0,4) ?? [],
-        beforeResidual:residual(before),afterResidual:residual(after),
-        boundaryDifference:gaps.length ? null : before.closing - after.opening };
+        beforeResidual,afterResidual,boundaryDifference,
+        combinedResidual:gaps.length ? null : beforeResidual+boundaryDifference+afterResidual,
+        offsettingDifferences:gaps.length ? null : Math.min(...parts)<0 && Math.max(...parts)>0 };
     }).sort(byId);
     return {scope,rows};
   },
@@ -107,6 +125,9 @@ const provisioned = {
   answer:obj({ id:alias, version, requested:positive, completedAt:epoch, deadline:epoch,
     sampledAt:epoch, priorAllocated:count, observedAt:epoch, allocated:count, deficit:count,
     status:allocationStatus,previousRequested:positive.optional(),
+    followup:obj({priorDeficit:count,allocationChange:z.int().min(-1e12).max(1e12),sampleSeconds:epoch.min(1),
+      deficitAtDeadline:count.nullable(),postGraceDeficits:z.int().min(0).max(2),
+      pace:z.enum(["meets","short"]).nullable()}).nullable().optional(),
     state:z.enum(["ready","failed","pending","within_grace","persistent_deficit","new_deficit","above_request","request_changed"]),
   }),
   async collect({id,functionName,version,graceSeconds,deployment:d,trackAllocation},io) {
@@ -135,14 +156,25 @@ const provisioned = {
     const observation = {id,version,requested,completedAt:d.completedAt,deadline,
       sampledAt:d.sampledAt,priorAllocated:d.allocated,observedAt:io.now,allocated,deficit,status};
     if (requested !== d.requested) {
-      return {...observation,previousRequested:d.requested,state:"request_changed"};
+      return {...observation,previousRequested:d.requested,state:"request_changed",followup:null};
     }
     const state = status === "FAILED" ? "failed"
       : allocated > d.requested ? "above_request"
       : !deficit ? (status === "READY" ? "ready" : "pending")
       : io.now < deadline ? "within_grace"
       : d.allocated < d.requested ? "persistent_deficit" : "new_deficit";
-    return {...observation,state};
+    const priorDeficit=Math.max(0,requested-d.allocated);
+    const allocationChange=allocated-d.allocated;
+    const sampleSeconds=io.now-d.sampledAt;
+    // Two-point scenario only. Compare products exactly even at the count cap.
+    let pace=null;
+    if (status==="IN_PROGRESS" && deficit>0 && io.now<deadline) {
+      pace=BigInt(allocationChange)*BigInt(deadline-io.now)>=BigInt(deficit)*BigInt(sampleSeconds) ? "meets" : "short";
+    }
+    const followup={priorDeficit,allocationChange,sampleSeconds,pace,
+      deficitAtDeadline:io.now===deadline ? deficit : d.sampledAt===deadline ? priorDeficit : null,
+      postGraceDeficits:Number(d.sampledAt>=deadline && priorDeficit>0)+Number(io.now>=deadline && deficit>0)};
+    return {...observation,state,followup};
   },
 };
 
@@ -437,15 +469,44 @@ const macieRecord = z.object({
   severity:z.object({description:levels.optional()}).optional(),
   resourcesAffected:z.object({s3Bucket:z.object({name:bucketName.optional()}).optional()}).optional(),
 });
+// For each attainable number of additional thresholds, minimize how many
+// selected uncertain records would have to qualify. At most 2^8 subsets.
+// Restricted records can pay only their own deficit. A shared record pays once.
+function thresholdBounds(results,candidates) {
+  const shared = candidates.filter(c => c.bucket === null).length;
+  const open = results.filter(b => b.state !== "reached").map(b => {
+    const need = b.threshold - b.confirmed.length;
+    return {need,sharedNeed:Math.max(0,need - candidates.filter(c => c.bucket === b.id).length)};
+  });
+  const costs = new Map();
+  for (let mask = 1; mask < 2 ** open.length; mask++) {
+    let additional = 0, records = 0, sharedNeed = 0;
+    for (const [i,b] of open.entries()) {
+      if (!(mask & (1 << i))) continue;
+      additional++;
+      records += b.need;
+      sharedNeed += b.sharedNeed;
+    }
+    if (sharedNeed <= shared && records < (costs.get(additional) ?? Infinity))
+      costs.set(additional,records);
+  }
+  const reached = results.length - open.length;
+  return {reached,possible:reached + costs.size,
+    minimumResolutions:[...costs].sort(([a],[b]) => a-b).map(([additional,records]) => ({additional,records}))};
+}
 const thresholds = {
   name:"aws_macie_bucket_threshold_review",kind:"direct",
-  description:"Which buckets reach the chosen threshold among selected existing alerts, and what missing evidence could change it?",
+  description:"Which buckets reach the chosen threshold among selected existing alerts, and how many uncertain records would need to qualify for more to reach it?",
   config:obj({ complete:z.boolean(),minimum:levels,selected:selection,
     buckets:list(obj({id:alias,name:bucketName,threshold:positive}),8,1,["id","name"]),
   }),
   answer:obj({ observedAt:epoch,minimum:levels,complete:z.boolean(),notReturned:z.array(alias),
     candidates:z.array(obj({id:alias,bucket:alias.nullable()})).max(24),
     simultaneousMaximum:count.max(8).nullable(),
+    selectedThresholds:obj({
+      reached:count.max(8),possible:count.max(8),
+      minimumResolutions:z.array(obj({additional:positive.max(8),records:positive.max(24)})).max(8),
+    }).optional(),
     buckets:z.array(obj({
       id:alias,threshold:positive,confirmed:z.array(alias),maximum:count.nullable(),
       state:z.enum(["reached","below","indeterminate"]),needsList:z.boolean(),
@@ -482,19 +543,10 @@ const thresholds = {
       return {id,threshold,confirmed,maximum,state,needsList:!complete && state === "indeterminate",
         review:state === "indeterminate" ? candidates : []};
     }).sort(byId);
-    // Every candidate is either restricted to one bucket or usable once anywhere.
-    // Allocate restricted candidates first, then fund the cheapest remaining deficits.
     const candidates = [...byAlert].map(([id,bucket]) => ({id,bucket})).sort(byId);
-    let remaining = candidates.filter(c => c.bucket === null).length;
-    const deficits = results.map(b => Math.max(0,b.threshold - b.confirmed.length -
-      candidates.filter(c => c.bucket === b.id).length)).sort((a,b) => a-b);
-    let maximum = 0;
-    for (const need of deficits) {
-      if (need > remaining) break;
-      maximum++;
-      remaining -= need;
-    }
-    return {observedAt:io.now,minimum,complete,candidates,simultaneousMaximum:complete ? maximum : null,
+    const selectedThresholds = thresholdBounds(results,candidates);
+    return {observedAt:io.now,minimum,complete,candidates,selectedThresholds,
+      simultaneousMaximum:complete ? selectedThresholds.possible : null,
       notReturned:ids(alerts.filter(a => !a.row)),buckets:results};
   },
 };

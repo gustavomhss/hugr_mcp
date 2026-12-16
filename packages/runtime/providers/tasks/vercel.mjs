@@ -13,6 +13,7 @@ const ms = z.int().min(1000000000000).max(4102444799999);
 const boolean = z.boolean(), count = z.int().nonnegative();
 const hash = value => "ref_" + createHash("sha256").update(value).digest("hex").slice(0, 24);
 const distinct = values => new Set(values).size === values.length;
+const byName = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const unique = (rows, field) => distinct(rows.map(r => r[field]));
 const list = (schema, max = 24, min = 0) => z.array(schema).min(min).max(max);
 const keyed = (schema, field, max, min) => list(schema, max, min).refine(rows => unique(rows, field));
@@ -90,6 +91,21 @@ function compare(o, evaluate) {
     complete: o.baseline.complete && o.revised.complete, rows };
 }
 const changes = z.enum(["added", "removed", "changed", "unchanged", "unknown_origin", "unknown_destination"]);
+// Reset an entire label, including the savings it contains. The largest
+// signed deltas first give a minimum-cardinality set for a nonpositive net.
+function sizeScenarios(summary, byLabel, netBytes) {
+  if (!summary.complete) return null;
+  const restoreLabels = [];
+  let residualBytes = netBytes;
+  for (const group of byLabel) {
+    if (residualBytes <= 0) break;
+    restoreLabels.push(group.label);
+    residualBytes -= group.knownDelta;
+  }
+  const addedBytes = summary.rows.reduce((sum, r) => sum + (r.state === "added" ? r.delta : 0), 0);
+  return { restoreLabels, residualBytes, withoutAdditionsBytes: netBytes - addedBytes,
+    afterLargestLabelBytes: netBytes - Math.max(0, byLabel[0]?.knownDelta ?? 0) };
+}
 const artifact = {
   name: "vercel_artifact_growth_by_label", kind: "local",
   description: "Which logical artifacts explain a release size change? Only comparable, supplied manifests count.",
@@ -97,6 +113,8 @@ const artifact = {
   evidenceFields: ["baseline", "revised"],
   answer: object({ ...versions, complete: boolean, netBytes: z.int().nullable(),
     knownGrowth: count, knownShrinkage: count,
+    sizeScenarios: object({ restoreLabels: list(alias, 48), residualBytes: z.int().nonpositive(),
+      withoutAdditionsBytes: z.int(), afterLargestLabelBytes: z.int() }).nullable().optional(),
     byLabel: list(object({ label: alias, knownDelta: z.int(), knownGrowth: count, knownShrinkage: count }), 48),
     remainder: object({ files: count, unknown: count, knownDelta: z.int(), netBytes: z.int().nullable() }).optional(),
     rows: list(object({ key: alias, state: changes, label: alias, beforeBytes: count.nullable(),
@@ -123,6 +141,7 @@ const artifact = {
     }
     requireEvidence(labels.size <= 48);
     const byLabel = [...labels.values()].sort((a, b) => b.knownDelta - a.knownDelta);
+    const size = sizeScenarios(summary, byLabel, knownGrowth - knownShrinkage);
     if (summary.rows.length > 48) {
       // Stable sort preserves key order on ties. Unknowns never outrank measured deltas.
       const magnitude = row => row.delta === null ? -1 : Math.abs(row.delta);
@@ -131,7 +150,7 @@ const artifact = {
       summary.remainder = { files: rest.length, unknown: rest.filter(r => r.delta === null).length,
         knownDelta, netBytes: summary.complete ? knownDelta : null };
     }
-    return { ...summary, byLabel, knownGrowth, knownShrinkage,
+    return { ...summary, byLabel, knownGrowth, knownShrinkage, sizeScenarios: size,
       netBytes: summary.complete ? knownGrowth - knownShrinkage : null };
   },
 };
@@ -229,6 +248,14 @@ function median(values) {
   const n = values.length;
   return (values[Math.floor((n-1)/2)] + values[Math.floor(n/2)]) / 2;
 }
+// Removing the fastest or slowest sample bounds every single omission.
+function stageSensitivity(samples, seconds) {
+  if (samples.length < 4) return null;
+  const sorted = [...samples].sort((a, b) => a - b);
+  const minDeltaSeconds = seconds - median(sorted.slice(1));
+  const maxDeltaSeconds = seconds - median(sorted.slice(0, -1));
+  return { minDeltaSeconds, maxDeltaSeconds, alwaysSlower: minDeltaSeconds > 0 };
+}
 const builds = {
   name: "vercel_build_stage_regression", kind: "local",
   description: "Which timed stage slowed versus earlier comparable builds? Cache observations are independent.",
@@ -236,6 +263,9 @@ const builds = {
   evidenceFields: ["records", "jobs"],
   answer: object({ project: alias, revision: alias, build: alias, cache, excluded: count, rowSummary: rowSummary(),
     cohort: list(object({ build: alias, revision: alias, cache }), 31),
+    sensitivity: list(object({ stage: alias, basis: z.enum(["same_cache", "all"]),
+      samples: count.max(31), leaveOneOut: object({ minDeltaSeconds: z.number().min(-86400).max(86400),
+        maxDeltaSeconds: z.number().min(-86400).max(86400), alwaysSlower: boolean }).nullable() }), 12).optional(),
     rows: list(object({ stage: alias, seconds: count.nullable(), samples: count,
       medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable(),
       sameCache: object({ samples: count, medianSeconds: z.number().nullable(), deltaSeconds: z.number().nullable() }).optional() }), stageLimit) }),
@@ -245,6 +275,7 @@ const builds = {
     const cohort = o.records.filter(b => b.at < current.at && b.command === current.command &&
       b.profile === current.profile && b.environment === current.environment);
     const stages = union(...[current, ...cohort].map(b => b.stages.map(s => s.stage)));
+    const sensitivity = [];
     const rows = stages.map(stage => {
       const value = b => b.stages.find(s => s.stage === stage)?.seconds;
       const samples = cohort.map(value).filter(n => n !== undefined);
@@ -252,6 +283,12 @@ const builds = {
       const seconds = value(current) ?? null;
       const matched = cohort.filter(b => b.cache === current.cache).map(value).filter(n => n !== undefined);
       const typical = matched.length >= 3 ? median(matched) : null;
+      if (seconds !== null) {
+        const sameCache = current.cache !== "unknown";
+        const baseline = sameCache ? matched : samples;
+        sensitivity.push({ stage, basis: sameCache ? "same_cache" : "all", samples: baseline.length,
+          leaveOneOut: stageSensitivity(baseline, seconds) });
+      }
       return { stage, seconds, samples: samples.length, medianSeconds,
         ...(current.cache !== "unknown" && { sameCache: { samples: matched.length, medianSeconds: typical,
           deltaSeconds: typical === null || seconds === null ? null : seconds - typical } }),
@@ -261,6 +298,8 @@ const builds = {
     if (rows.length > stageLimit) rows.sort((a, b) => Number(a.seconds === null) - Number(b.seconds === null));
     return { project: o.project, revision: current.revision, build: current.build, cache: current.cache,
       excluded: o.records.length - 1 - cohort.length,
+      sensitivity: sensitivity.sort((a, b) => (b.leaveOneOut?.minDeltaSeconds ?? -Infinity) -
+        (a.leaveOneOut?.minDeltaSeconds ?? -Infinity)),
       cohort: cohort.map(({ revision, build, cache }) => ({ revision, build, cache })), ...boundedRows(rows, stageLimit) };
   },
 };
@@ -458,6 +497,33 @@ const groupState = object({ complete: z.literal(true),
   projects: keyed(object({ id: projectId, role: roles }), "id", 30) });
 const groupPlan = list(planItem, 32);
 const approvedGroups = object({ teamId, sourceId: id, destinationId: id, before: groupState, after: groupState });
+// Model only the member × project rows contributed by each group. A team
+// role is not a project role and other sources of access are out of scope.
+function assignmentImpact(a, b) {
+  const complete = [a, b].every(g => g.members.complete && g.projects.complete);
+  const members = union([...a.members.items.keys()], [...b.members.items.keys()]);
+  const projects = union([...a.projects.items.keys()], [...b.projects.items.keys()]);
+  const result = { complete, added: 0, removed: 0, roleChanged: 0, examples: [],
+    differencesIfMembersMatched: null, differencesIfProjectsMatched: null };
+  for (const member of members) for (const project of projects) {
+    function assignment(g) {
+      if ((!g.members.items.has(member) && g.members.complete) ||
+          (!g.projects.items.has(project) && g.projects.complete)) return null;
+      return g.members.items.has(member) ? g.projects.items.get(project) : undefined;
+    }
+    const from = assignment(a), to = assignment(b);
+    if (from === undefined || to === undefined || from === to) continue;
+    result[from === null ? "added" : to === null ? "removed" : "roleChanged"]++;
+    if (result.examples.length < 3) result.examples.push({ member: hash(member), project: hash(project), from, to });
+  }
+  if (complete) {
+    result.differencesIfMembersMatched = a.members.items.size *
+      projects.filter(k => a.projects.items.get(k) !== b.projects.items.get(k)).length;
+    result.differencesIfProjectsMatched = a.projects.items.size *
+      members.filter(k => a.members.items.has(k) !== b.members.items.has(k)).length;
+  }
+  return result;
+}
 const groups = {
   name: "vercel_group_assignment_plan", kind: "hybrid", evidenceFields: ["plan", "approvedGroups"],
   description: "Which assignments differ between groups or from each complete approved inventory?",
@@ -471,6 +537,10 @@ const groups = {
   answer: object({ coverage: list(object({ type: category, sourceComplete: boolean, destinationComplete: boolean }), 2),
     stateDifferences: list(object({ group: z.enum(["source", "destination"]), type: category, subject: alias,
       expected: role.nullable(), observed: role.nullable().or(z.literal("unknown")) }), 240).optional(),
+    assignmentImpact: object({ complete: boolean, added: count.max(900), removed: count.max(900),
+      roleChanged: count.max(900), differencesIfMembersMatched: count.max(1800).nullable(),
+      differencesIfProjectsMatched: count.max(1800).nullable(),
+      examples: list(object({ member: alias, project: alias, from: roles.nullable(), to: roles.nullable() }), 3) }).optional(),
     rowSummary: rowSummary(groupStates),
     rows: list(object({ type: category, subject: alias, from: role.nullable(), to: role.nullable(),
       state: z.enum(groupStates) }), groupLimit) }),
@@ -500,7 +570,8 @@ const groups = {
         rows.push({ type, subject: hash(key), from, to, state });
       }
     }
-    return { coverage, ...boundedRows(rows, groupLimit, groupStates), ...(o.approvedGroups && { stateDifferences }) };
+    return { coverage, assignmentImpact: assignmentImpact(a, b), ...boundedRows(rows, groupLimit, groupStates),
+      ...(o.approvedGroups && { stateDifferences }) };
   },
 };
 
@@ -580,6 +651,28 @@ const rollback = {
 const conclusion = z.enum(["canceled", "failed", "neutral", "skipped", "succeeded", "timeout"]);
 const required = keyed(object({ checkId: id, check: alias, budgetSeconds: count.max(86400) }), "checkId", 24, 1)
   .refine(rows => unique(rows, "check"));
+// A result that completed after the latest creation cannot establish the
+// outcome that was available when that attempt was created.
+function attemptHistory(matches, latest, result, budgetMs) {
+  if (!latest || matches.length < 2) return null;
+  const prior = matches.slice(1);
+  const settled = prior.filter(r => r.completedAt !== undefined && r.completedAt <= latest.createdAt);
+  const earlierSuccess = settled.some(r => r.conclusion === "succeeded");
+  const earlierFailure = settled.some(r => ["failed", "timeout"].includes(r.conclusion));
+  const knownExecutionMs = matches.reduce((sum, r) =>
+    sum + (r.startedAt && r.completedAt ? r.completedAt - r.startedAt : 0), 0);
+  const complete = matches.every(r => r.startedAt && r.completedAt);
+  return {
+    priorUnsettledOrUndated: prior.length - settled.length,
+    outcome: result === "succeeded" && earlierFailure ? "recovered"
+      : ["failed", "timeout"].includes(result) && earlierSuccess ? "regressed"
+      : ["failed", "timeout"].includes(result) && earlierFailure ? "repeated_failure"
+      : "no_proven_reversal",
+    beforeLatestMs: latest.createdAt - matches.at(-1).createdAt,
+    knownExecutionMs, complete,
+    combinedExceedsOneBudget: knownExecutionMs > budgetMs ? true : complete ? false : null,
+  };
+}
 const checks = {
   name: "vercel_required_check_attempts", kind: "hybrid",
   description: "Which required checks failed, are missing or exceeded budget on this deployment revision? No promotion.",
@@ -588,9 +681,13 @@ const checks = {
       o.policy.projectId === o.projectId && (o.policy.revision === "all" || o.policy.revision === o.revision)),
   evidenceFields: ["policy"],
   answer: object({ unresolved: list(alias), late: list(alias),
+    unresolvedIfActiveSucceeded: list(alias).optional(),
     rows: list(object({ check: alias, attempts: count, latest: alias.nullable(),
       result: z.union([conclusion, z.enum(["queued", "running", "ambiguous", "missing", "unknown"])]),
       budgetSeconds: count, elapsedMs: count.nullable(), overBudget: boolean.nullable(),
+      history: object({ priorUnsettledOrUndated: count.max(127), beforeLatestMs: count,
+        outcome: z.enum(["recovered", "regressed", "repeated_failure", "no_proven_reversal"]),
+        knownExecutionMs: count, complete: boolean, combinedExceedsOneBudget: boolean.nullable() }).nullable().optional(),
       minimumQueueMs: count.optional(), minimumElapsedMs: count.optional(), minimumOverrunMs: count.optional() })) }),
   async collect(o, io) {
     const d = await deployment(o, io, o.deploymentId);
@@ -614,7 +711,8 @@ const checks = {
       const elapsedMs = r?.startedAt && r.completedAt ? r.completedAt - r.startedAt : null;
       const budgetMs = budgetSeconds * 1000;
       const row = { check, attempts: matches.length, latest: r ? hash(r.id) : null, result, budgetSeconds, elapsedMs,
-        overBudget: elapsedMs === null ? null : elapsedMs > budgetMs };
+        overBudget: elapsedMs === null ? null : elapsedMs > budgetMs,
+        history: attemptHistory(matches, r, result, budgetMs) };
       // The host clock has second precision. Never round up to infer a breach.
       const age = at => Math.max(0, io.now * 1000 - at);
       if (result === "queued") row.minimumQueueMs = age(r.createdAt);
@@ -626,6 +724,7 @@ const checks = {
       return row;
     });
     return { rows, unresolved: rows.filter(r => r.result !== "succeeded").map(r => r.check),
+      unresolvedIfActiveSucceeded: rows.filter(r => !["succeeded", "queued", "running"].includes(r.result)).map(r => r.check),
       late: rows.filter(r => r.overBudget).map(r => r.check) };
   },
 };
@@ -656,6 +755,29 @@ const approvedDefaults = object({ before: flagState, after: flagState }).transfo
   before, after, changes: transitions(before.defaults, after.defaults, "slug", defaultSetting, "absent"),
 })).pipe(object({ before: flagState, after: flagState, changes: changesPlan }));
 const observedSetting = setting.or(z.literal("unknown"));
+// Compare destinations independently of transition provenance. A plan of
+// changes holds unlisted defaults at their observed baseline. Full snapshots
+// instead give a fixed target even where baseline discovery is incomplete.
+function defaultScenarios(keys, a, b, plan, approved, rows) {
+  const unexpected = new Set(rows.filter(r => r.state === "unexpected").map(r => r.flag));
+  const incomplete = !b.complete || (!approved && !a.complete);
+  function compare(revert) {
+    const conflicts = [];
+    let unknown = incomplete;
+    for (const key of keys) {
+      const before = a.lookup(key);
+      const target = approved ? (approved.has(key) ? defaultSetting(approved.get(key)) : "absent")
+        : plan.get(key)?.to ?? before;
+      const actual = revert && unexpected.has(hash(key)) ? before : b.lookup(key);
+      if (target === "unknown" || actual === "unknown") unknown = true;
+      else if (actual !== target) conflicts.push(hash(key));
+    }
+    return { matches: conflicts.length ? false : unknown ? null : true,
+      conflicts: conflicts.length, examples: conflicts.slice(0, 4) };
+  }
+  return { revised: compare(false), ifUnexpectedReverted: compare(true) };
+}
+const defaultScenario = object({ matches: boolean.nullable(), conflicts: count.max(192), examples: list(alias, 4) });
 const flags = {
   name: "vercel_release_flag_plan", kind: "hybrid",
   description: "Which boolean defaults changed unexpectedly or diverged from approved release snapshots? No runtime evaluation.",
@@ -669,6 +791,7 @@ const flags = {
   answer: object({ environment: alias, baselineComplete: boolean, revisedComplete: boolean,
     stateDifferences: list(object({ flag: alias, expectedBefore: setting, expectedAfter: setting,
       before: observedSetting, after: observedSetting, state: z.enum(["persistent", "new", "resolved", "unverified"]) }), 192).optional(),
+    defaultScenarios: object({ revised: defaultScenario, ifUnexpectedReverted: defaultScenario }).optional(),
     rowSummary: rowSummary(flagStates),
     unexpected: list(alias, flagLimit), rows: list(object({ flag: alias,
       before: observedSetting, after: observedSetting,
@@ -679,7 +802,8 @@ const flags = {
     const plan = index(approved?.changes ?? o.plan.changes, "slug"), rows = [], stateDifferences = [];
     const left = index(approved?.before.defaults ?? [], "slug"), right = index(approved?.after.defaults ?? [], "slug");
     const expected = (map, key) => map.has(key) ? defaultSetting(map.get(key)) : "absent";
-    for (const key of union([...a.flags.keys()], [...b.flags.keys()], [...plan.keys()], [...left.keys()], [...right.keys()])) {
+    const keys = union([...a.flags.keys()], [...b.flags.keys()], [...plan.keys()], [...left.keys()], [...right.keys()]);
+    for (const key of keys) {
       const before = a.lookup(key), after = b.lookup(key), change = plan.get(key);
       if (approved) {
         const expectedBefore = expected(left, key), expectedAfter = expected(right, key);
@@ -696,6 +820,7 @@ const flags = {
     }
     return { environment: o.environment, baselineComplete: a.complete, revisedComplete: b.complete,
       ...boundedRows(rows, flagLimit, flagStates),
+      defaultScenarios: defaultScenarios(keys, a, b, plan, approved && right, rows),
       ...(approved && { stateDifferences }),
       unexpected: rows.filter(r => r.state === "unexpected").map(r => r.flag) };
   },
@@ -712,6 +837,28 @@ const bindings = object({ teamId, at: time, certificates: keyed(certificate, "id
       ...service, certificates: registered.map(id => byId.get(id)),
     })) };
   }).pipe(inventory);
+// Half-open validity windows may touch. Advancing to the furthest
+// reachable expiry gives a shortest continuous cover of the shift.
+function shiftCoverage(candidates, start, by) {
+  const chain = [];
+  let cursor = start;
+  while (cursor <= by) {
+    const next = candidates.filter(c => c.validFrom !== null && c.validFrom * 1000 <= cursor && c.expiresAt > cursor)
+      .sort((a, b) => b.expiresAt - a.expiresAt || byName(a.ref, b.ref))[0];
+    if (!next) break;
+    chain.push(next.ref);
+    cursor = next.expiresAt;
+  }
+  if (cursor > by) return { covers: true, chain, firstUnverifiedMs: null };
+  // An unknown start could bridge the first hole but still fall short of
+  // the cutoff. Retry with every such window available from capture.
+  let best = cursor;
+  for (const c of candidates) if (c.validFrom === null) best = Math.max(best, c.expiresAt);
+  for (const c of candidates.filter(c => c.validFrom !== null).sort((a, b) => a.validFrom - b.validFrom)) {
+    if (c.validFrom * 1000 <= best) best = Math.max(best, c.expiresAt);
+  }
+  return { covers: best > by ? null : false, chain, firstUnverifiedMs: cursor };
+}
 const certificates = {
   name: "vercel_service_certificate_review", kind: "hybrid",
   description: "Which services had a bound certificate due by the next shift? Requires independent binding and start times.",
@@ -723,6 +870,8 @@ const certificates = {
   evidenceFields: ["inventory"],
   answer: object({ at: time, by: time, review: list(alias, 16),
     rows: list(object({ service: alias, bound: alias.nullable(), registeredOnly: list(alias, 8),
+      registeredCoverage: object({ covers: boolean.nullable(), chain: list(alias, 8),
+        firstUnverifiedMs: count.max(4102444799999).nullable() }).nullable().optional(),
       alternatives: list(object({ gapMs: count.nullable(), overlap: boolean.nullable(),
         expiresAfterShift: boolean, coversThroughShift: boolean.nullable() }), 8),
       expiresAtMs: ms.nullable(), validFrom: time.nullable(),
@@ -760,7 +909,9 @@ const certificates = {
           : start <= Math.min(handoff, o.by * 1000);
         return { gapMs, overlap, expiresAfterShift: end > o.by * 1000, coversThroughShift };
       });
-      rows.push({ service, state, bound: boundId && hash(boundId), validFrom, expiresAtMs,
+      const registeredCoverage = !boundId ? null : shiftCoverage(certificates.map(c =>
+        ({ ...certs.get(c.id), ref: hash(c.id) })), at * 1000, o.by * 1000);
+      rows.push({ service, state, bound: boundId && hash(boundId), validFrom, expiresAtMs, registeredCoverage,
         registeredOnly: others.map(c => hash(c.id)), alternatives });
     }
     return { at, by: o.by, rows, review: rows.filter(r => r.state !== "valid_through_shift").map(r => r.service) };
@@ -777,6 +928,37 @@ const eventProfiles = object({ profiles: keyed(object({ profile: alias, expected
   .transform(({ profiles, hooks }) => hooks.map(({ profile, ...row }) => ({
     ...row, expected: profiles.find(p => p.profile === profile)?.expected,
   }))).pipe(destinations);
+// Only destinations expecting the event can back one another up. A
+// subscription on an unrelated destination is visible separately.
+function routingCoverage(rows) {
+  const events = union(...rows.map(row => [...row.shared, ...row.missing, ...row.pending]));
+  const single = new Map();
+  const gaps = [], uncertain = [];
+  let redundant = 0;
+  for (const event of events) {
+    const confirmed = rows.filter(r => r.shared.includes(event));
+    const pending = rows.some(r => r.pending.includes(event));
+    if (confirmed.length >= 2) redundant++;
+    else if (confirmed.length === 1) {
+      const { destination } = confirmed[0];
+      const loss = single.get(destination) ?? { destination, wouldLose: 0, wouldNeedVerification: 0,
+        lossExamples: [], pendingExamples: [] };
+      const examples = pending ? loss.pendingExamples : loss.lossExamples;
+      if (examples.length < 3) examples.push(event);
+      if (pending) loss.wouldNeedVerification++;
+      else loss.wouldLose++;
+      single.set(destination, loss);
+    } else {
+      const extra = rows.filter(r => r.extra.includes(event)).map(r => r.destination).sort();
+      (pending ? uncertain : gaps).push({ event, extra });
+    }
+  }
+  const byRisk = [...single.values()].sort((a, b) => b.wouldLose - a.wouldLose ||
+    b.wouldNeedVerification - a.wouldNeedVerification || byName(a.destination, b.destination));
+  return { redundant, singleDestination: byRisk, confirmedGaps: gaps.length, uncertain: uncertain.length,
+    gapExamples: gaps.slice(0, 4), uncertainExamples: uncertain.slice(0, 4) };
+}
+const eventExamples = list(object({ event, extra: list(alias, 12) }), 4);
 const webhooks = {
   name: "vercel_project_webhook_events", kind: "hybrid",
   kindFor: o => o.snapshot ? "local" : "hybrid",
@@ -787,8 +969,13 @@ const webhooks = {
   }), "webhookId", 64) }).optional(),
     destinations: destinations.or(eventProfiles) }).refine(o => !o.snapshot ||
       (o.snapshot.projectId === o.projectId && o.snapshot.teamId === o.teamId && o.destinations.every(d => !d.confirmedAbsent))),
-  answer: object({ at: time, unselected: count, rows: list(object({ destination: alias, observed: boolean,
-    shared: events, missing: events, extra: events, pending: events }), 12) }),
+  answer: object({ at: time, unselected: count,
+    routingCoverage: object({ redundant: count.max(192), confirmedGaps: count.max(384), uncertain: count.max(384),
+      singleDestination: list(object({ destination: alias, wouldLose: count.max(32),
+        wouldNeedVerification: count.max(32), lossExamples: list(event, 3), pendingExamples: list(event, 3) }), 12),
+      gapExamples: eventExamples, uncertainExamples: eventExamples }).optional(),
+    rows: list(object({ destination: alias, observed: boolean,
+      shared: events, missing: events, extra: events, pending: events }), 12) }),
   async collect(o, io) {
     requireEvidence(!o.snapshot || o.snapshot.at <= io.now);
     const hooks = o.snapshot ? o.snapshot.subscriptions.map(s => ({
@@ -814,7 +1001,8 @@ const webhooks = {
         missing: d.expected.filter(e => absent.includes(e)), extra: present.filter(e => !d.expected.includes(e)),
         pending: d.expected.filter(e => !present.includes(e) && !absent.includes(e)) };
     });
-    return { at: o.snapshot?.at ?? io.now, rows, unselected: hooks.filter(h => !o.destinations.some(d => d.webhookId === h.id)).length };
+    return { at: o.snapshot?.at ?? io.now, rows, routingCoverage: routingCoverage(rows),
+      unselected: hooks.filter(h => !o.destinations.some(d => d.webhookId === h.id)).length };
   },
 };
 

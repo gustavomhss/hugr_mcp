@@ -4,7 +4,7 @@ const alias = z.string().min(1).max(24).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.int().min(0).max(4_102_444_799);
 const coverage = z.enum(["complete", "partial"]);
 
-export const description = "Which devices regressed on the same rule version? Compares the latest two distinct evaluation times through the host cutoff, with inclusive age limits. No compliance inference.";
+export const description = "Which devices regressed on the same rule version? Balances regressions against recoveries per version using the latest two distinct times through cutoff, with inclusive age limits. No compliance inference.";
 export const input = z.strictObject({
   group: alias.describe("Device group alias"), rule: alias.describe("Rule alias"),
   maxAgeSeconds: z.int().min(1).max(31_536_000).describe("Maximum age of each evaluation in seconds"),
@@ -54,8 +54,14 @@ const deviceResult = z.strictObject({
   device: alias, status: classification, latest: reading.nullable(), previous: reading.nullable(),
   conflictTimes: z.array(time).max(2), failureRun: run.optional(),
 });
+const devicesCount = z.int().min(0).max(32);
+const balance = z.strictObject({
+  version: alias, paired: devicesCount.positive(), regressions: devicesCount, recoveries: devicesCount,
+  failuresBefore: devicesCount, failuresAfter: devicesCount, change: z.int().min(-32).max(32),
+});
 export const answer = z.strictObject({
   decision: z.enum(["regressions_observed", "no_regressions_observed", "inconclusive"]),
+  pairedChange: z.strictObject({ unpaired: devicesCount, versions: z.array(balance).max(32) }).optional(),
   through: time, rosterCoverage: coverage, historyCoverage: coverage, devices: z.array(deviceResult).max(32),
 });
 
@@ -90,9 +96,18 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     const { since, count, lastPassAt } = advancePosture(device, rule, rows, prefix)!;
     return { ...result, failureRun: { since: since!, count, lastPassAt } };
   });
-  const unresolved = rosterCoverage === "partial" || !results.length ||
-    results.some(r => !["stable_pass", "recovered", "persistent_failure", "regression"].includes(r.status));
+  const paired = results.filter(r => ["stable_pass", "recovered", "persistent_failure", "regression"].includes(r.status));
+  const unpaired = results.length - paired.length;
+  const versions = [...new Set(paired.map(r => r.latest!.version))].sort().map(version => {
+    const group = paired.filter(r => r.latest!.version === version);
+    const regressions = group.filter(r => r.status === "regression").length;
+    const recoveries = group.filter(r => r.status === "recovered").length;
+    const persistent = group.filter(r => r.status === "persistent_failure").length;
+    return { version, paired: group.length, regressions, recoveries,
+      failuresBefore: persistent + recoveries, failuresAfter: persistent + regressions, change: regressions - recoveries };
+  });
+  const unresolved = rosterCoverage === "partial" || !results.length || unpaired > 0;
   return { decision: results.some(r => r.status === "regression") ? "regressions_observed"
     : unresolved ? "inconclusive" : "no_regressions_observed",
-    through, rosterCoverage, historyCoverage: evaluations.coverage, devices: results };
+    through, rosterCoverage, historyCoverage: evaluations.coverage, pairedChange: { unpaired, versions }, devices: results };
 }

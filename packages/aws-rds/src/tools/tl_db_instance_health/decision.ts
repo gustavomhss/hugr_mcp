@@ -24,6 +24,10 @@ const row = z.strictObject({
   capacityMiB: size.nullable(), freeMiB: size.nullable(),
   declineMiBPerInterval: size.nullable(),
   secondsToThreshold: duration.nullable(),
+  horizonBufferMiB: z.strictObject({
+    slowest: z.int().min(0).max(3_153_600_100_000_001),
+    fastest: z.int().min(0).max(3_153_600_100_000_001),
+  }).optional().describe("Extra whole MiB free now needed to stay strictly above threshold through the horizon at fixed capacity"),
   scenarioSeconds: z.strictObject({ earliest: duration, latest: duration }).optional(),
   state: z.enum(["within", "beyond", "already_low", "partial", "missing", "stale",
     "conflict", "resized", "gap", "insufficient", "inconsistent", "inconclusive"]),
@@ -66,6 +70,13 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     const declines = unique.slice(1, result.samples).map((r,i) => r.freeMiB! - unique[i]!.freeMiB!);
     const decline = Math.min(...declines), fastest = Math.max(...declines);
     if (decline <= 0) return { ...result, state: "inconsistent" };
+    // Strict inequality at the inclusive horizon. Use integer arithmetic:
+    // maximum decline times maximum horizon times 100 exceeds safe integers.
+    const buffer = (rate: number) => {
+      const deficit = BigInt(rate) * BigInt(horizonSeconds) * 100n - BigInt(margin) * BigInt(intervalSeconds);
+      return deficit < 0n ? 0 : Number(deficit / (100n * BigInt(intervalSeconds)) + 1n);
+    };
+    result.horizonBufferMiB = { slowest: buffer(decline), fastest: buffer(fastest) };
     const seconds = Math.ceil(margin * intervalSeconds / (100 * decline));
     if (fastest !== decline) {
       const earliest = Math.ceil(margin * intervalSeconds / (100 * fastest));

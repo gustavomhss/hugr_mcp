@@ -26,6 +26,9 @@ export const answer = z.strictObject({
   rules:z.array(z.strictObject({rule:alias, linkedSends:count, candidateRepeats:count})).max(48),
   repetitions:z.array(z.strictObject({rule:alias, incident:alias, channel:alias, stage,
     intervalSeconds:z.array(time).min(1).max(47),
+    tightestGap:z.strictObject({from:alias,to:alias,seconds:time,nanos:z.int().min(0).max(999_999_999)}).optional(),
+    cadenceReplay:z.strictObject({minimumHeld:count,held:z.array(alias).max(47),
+      basis:z.enum(["window","observed_subset"])}).optional(),
     cadence:z.strictObject({minimumSeconds:time.min(1),earlyCount:count,
       earlySends:z.array(z.strictObject({send:alias,at:time})).max(47)}).optional(),
     firstSend:alias, laterSends:z.array(alias).min(1).max(47)})).max(24),
@@ -69,6 +72,7 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
     group.sends.push(s);
     groups.set(key,group);
   }
+  const partial = data.incidents.coverage !== "complete" || data.sends.coverage !== "complete" || unmatchedSendIds.length > 0;
   const byRule = new Map<string,Result["rules"][number]>();
   const repetitions:Result["repetitions"] = [];
   for (const {rule,incident,channel,stage,sends} of groups.values()) {
@@ -79,21 +83,33 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
     if (sends.length < 2) continue;
     const policy=data.cadences?.find(c=>c.rule===rule && c.channel===channel && c.stage===stage);
     const later=sends.slice(1);
-    // Borrow one second before dropping the remainder. This also preserves
-    // strict comparison against a whole-second cadence without epoch floats.
-    const intervalSeconds=later.map((s,i)=>{
-      const previous=sends[i]!;
-      return s.at-previous.at-Number((s.subsecondNanos ?? 0)<(previous.subsecondNanos ?? 0));
-    });
+    // Compare exact instants without multiplying epoch seconds by 1e9.
+    function gap(from:Send,to:Send) {
+      const fraction=(to.subsecondNanos ?? 0)-(from.subsecondNanos ?? 0);
+      return {from:from.id,to:to.id,seconds:to.at-from.at-Number(fraction<0),
+        nanos:fraction<0 ? fraction+1_000_000_000 : fraction};
+    }
+    const gaps=later.map((s,i)=>gap(sends[i]!,s));
+    const intervalSeconds=gaps.map(g=>g.seconds);
+    const tightestGap=gaps.reduce((a,b)=>b.seconds<a.seconds ||
+      (b.seconds===a.seconds && b.nanos<a.nanos) ? b : a);
     const repetition:Result["repetitions"][number]={rule,incident,channel,stage,firstSend:sends[0]!.id,
-      laterSends:later.map(s=>s.id),intervalSeconds};
+      laterSends:later.map(s=>s.id),intervalSeconds,tightestGap};
     if (policy) {
       const earlySends=later.filter((_,i)=>intervalSeconds[i]!<policy.minimumSeconds).map(s=>({send:s.id,at:s.at}));
+      // Keeping the earliest eligible send never delays the next eligibility
+      // relative to a later choice. This maximizes the subset left in place.
+      let kept=sends[0]!;
+      const held:string[]=[];
+      for (const s of later) {
+        if (gap(kept,s).seconds<policy.minimumSeconds) held.push(s.id);
+        else kept=s;
+      }
+      repetition.cadenceReplay={minimumHeld:held.length,held,basis:partial ? "observed_subset" : "window"};
       repetition.cadence={minimumSeconds:policy.minimumSeconds,earlyCount:earlySends.length,earlySends};
     }
     repetitions.push(repetition);
   }
-  const partial = data.incidents.coverage !== "complete" || data.sends.coverage !== "complete" || unmatchedSendIds.length > 0;
   const rules = [...byRule.values()].sort((a,b) => b.candidateRepeats-a.candidateRepeats || (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0));
   return {state:partial ? "partial" : selected.length ? "observed" : "no_sends",duplicateSends,unmatchedSendIds,rules,repetitions};
 }

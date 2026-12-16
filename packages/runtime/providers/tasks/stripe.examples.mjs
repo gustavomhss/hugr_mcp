@@ -47,7 +47,8 @@ export const tasks = {
     ...base, question: "Which pending authorizations came before or after the cancellation?",
     requires: "Supply dated card state changes. Creation times cannot establish when settlement occurred.",
     options: { ...range, card: "ic_A", history: [{ card: "ic_A", at: now - 7200, state: "canceled" }] },
-    expected: { "pending.0.relation": "after", "pending.1.relation": "after", "pending.2.relation": "before" },
+    expected: { "pending.0.relation": "after", "pending.1.relation": "after", "pending.2.relation": "before",
+      "afterExposure.minCount": 2, "afterExposure.firstCertainDelaySeconds": 3600, "afterExposure.maxMinor": null },
     async mock({ path, query }) {
       if (path !== "/v1/issuing/authorizations" || query.card !== "ic_A") throw Error("unexpected");
       return list(path, [0, 3600, 10800].map(offset => ({ id: "iauth_" + offset, object: "issuing.authorization",
@@ -63,7 +64,8 @@ export const tasks = {
       { dispute: "du_A", at: now - 300, currency: "usd", amountMinor: 60, status: "lost" },
       { dispute: "du_B", at: now - 500, currency: "usd", amountMinor: 40, status: "won" },
     ] },
-    expected: { decidedMinor: 100, lossShare: 0.6, openMinor: 0 },
+    expected: { decidedMinor: 100, lossShare: 0.6, openMinor: 0,
+      "openScenarios.lossShareIfAllWon": 0.6, "openScenarios.majorityLossWitness": [] },
     async mock({ path }) {
       if (path !== "/v1/disputes") throw Error("unexpected");
       return list(path, [dispute("du_A", 60, "lost"), dispute("du_B", 40, "won")]);
@@ -88,7 +90,8 @@ export const tasks = {
       { attempt: "ch_A", at: now - 100, stage: "required" }, { attempt: "ch_A", at: now - 90, stage: "opened" },
       { attempt: "ch_B", at: now - 30, stage: "succeeded" },
     ] },
-    expected: { lastStages: ["opened"], returnEvidence: "unknown", currentActionPresent: true, excludedAttempts: 1 },
+    expected: { lastStages: ["opened"], returnEvidence: "unknown", currentActionPresent: true, excludedAttempts: 1,
+      "handoff.review": "check_return_coverage", "handoff.requirementToOpen.maxSeconds": 10 },
     async mock({ path }) {
       if (path === "/v1/charges/ch_A") return response({ object: "charge", id: "ch_A", currency: "usd",
         livemode: false, payment_intent: "pi_A", created: now - 200 });
@@ -110,7 +113,8 @@ export const tasks = {
     ...base, question: "Are any readers assigned to the wrong store despite matching totals?",
     requires: "Provide dated expected reader and location IDs. Registration does not establish physical presence.",
     options: { live: false, expectedAt: now - 100, expected: [{ reader: "tmr_X", store: "tml_A" }, { reader: "tmr_Y", store: "tml_B" }] },
-    expected: { missing: 0, "readers.0.result": "moved", "readers.1.result": "moved" },
+    expected: { missing: 0, "readers.0.result": "moved", "readers.1.result": "moved",
+      "storeBalance.maskedMismatches": 2, "storeBalance.shortfall": 0 },
     async mock({ path }) {
       if (path !== "/v1/terminal/readers") throw Error("unexpected");
       return list(path, [{ object: "terminal.reader", id: "tmr_X", location: "tml_B" },

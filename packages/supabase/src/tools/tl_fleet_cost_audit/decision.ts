@@ -24,6 +24,10 @@ const change = z.strictObject({
   project: alias, beforeMinor: total.nullable(), afterMinor: total.nullable(),
   deltaMinor: delta.nullable(),
 });
+const reversal = z.strictObject({
+  categoryRows: z.array(z.int().min(0).max(47)).max(24),
+  residualOverMinor: total, minimumCategories: z.int().min(0).max(24).nullable(),
+});
 export const answer = z.strictObject({
   decision: z.enum(["compared", "partial", "empty", "unknown"]),
   issue: z.enum(["scope", "currency", "period", "line_conflict", "budget_conflict", "coverage"]).nullable(),
@@ -37,6 +41,8 @@ export const answer = z.strictObject({
   }).nullable(),
   projects: z.array(change.extend({ budgetMinor: minor.nullable(), overMinor: total.nullable() })).max(72),
   categories: z.array(change.extend({ category: alias })).max(48),
+  growthReview: reversal.extend({ assignedIncreasesMinor: total, assignedDecreasesMinor: total }).nullable().optional(),
+  budgetScenarios: z.array(reversal.extend({ project: alias })).max(24).nullable().optional(),
 });
 type Answer = z.infer<typeof answer>;
 type Line = z.infer<typeof line>;
@@ -109,11 +115,34 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
       }).sort((a, b) => b.deltaMinor - a.deltaMinor),
   } : null;
   const complete = comparable && budgets.coverage === "complete";
+  categories.sort(descending);
+  ranked.sort(descending);
+  // Keep reductions and unassigned charges fixed. Largest increases first give a
+  // minimum-cardinality witness, with ties resolved by category alias.
+  function reverseIncreases(overMinor: number, project?: string) {
+    let residualOverMinor = overMinor;
+    const categoryRows: number[] = [];
+    for (const [index, row] of categories.entries()) {
+      if (!residualOverMinor) break;
+      if (project !== undefined && row.project !== project) continue;
+      if (row.deltaMinor === null || row.deltaMinor <= 0) continue;
+      categoryRows.push(index);
+      residualOverMinor = Math.max(0, residualOverMinor - row.deltaMinor);
+    }
+    return { categoryRows, residualOverMinor, minimumCategories: residualOverMinor ? null : categoryRows.length };
+  }
+  const growthReview = reconciliation ? {
+    ...reverseIncreases(Math.max(0, reconciliation.totalDeltaMinor)),
+    assignedIncreasesMinor: categories.reduce((n, r) => n + Math.max(0, r.deltaMinor!), 0),
+    assignedDecreasesMinor: categories.reduce((n, r) => n + Math.max(0, -r.deltaMinor!), 0),
+  } : null;
+  const budgetScenarios = complete ? ranked.flatMap(({ project, overMinor }) =>
+    overMinor ? [{ project, ...reverseIncreases(overMinor, project) }] : []) : null;
   return answer.parse({
     decision: !complete ? "partial" : all.length ? "compared" : "empty", issue: complete ? null : "coverage",
     currency: after.currency, duplicateLines, reconciliation,
     unassignedBeforeMinor: before.coverage === "complete" ? sum(prior, null) : null,
     unassignedAfterMinor: after.coverage === "complete" ? sum(current, null) : null,
-    projects: ranked.sort(descending), categories: categories.sort(descending),
+    projects: ranked, categories, growthReview, budgetScenarios,
   });
 }

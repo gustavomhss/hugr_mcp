@@ -44,6 +44,8 @@ Tool errors set `isError: true` with a text item containing JSON such as `{"erro
 
 ## Compatibility and review
 
+The [additional 56 diagnostic reviews](diagnostics.md#more-decisions-by-provider) add optional answer fields. Calls and collection scope stay the same. Two optional [Sentry host settings](../packages/runtime/providers/tasks/sentry.md) control follow-up age (`reviewAfterSeconds`) and the number of hypothetical issue resolutions (`resolutionBudget`). For fixed questions, the normalized answer contributes to `sourceSha256`. A fresh collection can have a different digest even if the underlying provider rows are identical. Replay preserves the saved answer without filling in absent fields. The [Stripe delivery sample](delivery-signals.md) now breaks equal-priority timestamp ties by delivery alias.
+
 The [1.0.1 patch](releases/v1.0.1.md) corrects coverage and surfaces optional evidence, synthetic demo markers and field hints on local refund scope errors. Existing tool names, request fields and error codes are preserved.
 
 From stable 1.0.0 onward, patches may fix defects within documented semantics. Minor releases may add opt-in commands, tools or optional fields that preserve existing valid calls, meanings and defaults. Consumers should tolerate additional output fields. Removing or renaming an interface, narrowing accepted input, changing required output, units, enum meanings, default access or evidence interpretation requires a new major version and migration instructions. Deprecations must identify a replacement and remain usable through 1.x. Document security corrections and provider-imposed limitations explicitly. Never silently widen account access.

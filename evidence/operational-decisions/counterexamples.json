@@ -12,7 +12,8 @@
       "conflicts": [],
       "unresolved": [],
       "groups": [
-        {"code": "E7", "operation": "save", "distinctAfterAliases": 2, "before": 0, "after": 2, "examples": ["a", "b"], "recurrence": "unknown"},
+        {"code": "E7", "operation": "save", "distinctAfterAliases": 2, "before": 0, "after": 2, "examples": ["a", "b"],
+         "repeatTiming": {"firstAt": 100, "secondAt": 110, "lastAt": 110, "longestGapSeconds": 10}, "recurrence": "unknown"},
         {"code": "E8", "operation": "save", "distinctAfterAliases": 1, "before": 0, "after": 1, "examples": ["c"], "recurrence": "unknown"}
       ]
     }
@@ -24,6 +25,7 @@
     "expected": {
       "status": "conflict",
       "periodSeconds": 10,
+      "fleetPeak": {"firstAt": 100, "instances": ["node1"], "possiblePeak": 1},
       "lines": [
         {
           "instance": "node1",
@@ -44,6 +46,7 @@
     "expected": {
       "comparison": "matched",
       "currentRevision": "r2",
+      "approval": {"current": {"id": "r2", "permissions": "same", "trust": "same"}, "intervening": []},
       "permissions": {"state": "unchanged", "changes": []},
       "trust": {"state": "unchanged", "changes": []}
     }
@@ -72,6 +75,10 @@
       "inventory": "complete",
       "billing": "complete",
       "periodMatches": true,
+      "allocationSensitivity": {
+        "ranges": [{"id": "A", "minMinor": 30000, "maxMinor": 30000}, {"id": "B", "minMinor": 60000, "maxMinor": 60000}],
+        "soleLeader": "B"
+      },
       "sharedMinor": 0,
       "unattributedMinor": 0,
       "sharedIds": [],
@@ -131,7 +138,7 @@
       "conflictingIds": [],
       "cycles": [
         {"item": "Key", "cycle": "A", "dueAt": 864000, "firstCompletionAt": null, "state": "insufficient"},
-        {"item": "Key", "cycle": "B", "dueAt": 1036800, "firstCompletionAt": 950400, "state": "on_time"}
+        {"item": "Key", "cycle": "B", "dueAt": 1036800, "firstCompletionAt": 950400, "state": "on_time", "deadlineOffsetSeconds": -86400}
       ]
     }
   },
@@ -158,6 +165,7 @@
       "sites": [
         {
           "site": "A",
+          "connectedChange": null,
           "first": "complete",
           "last": "missing",
           "connectedBefore": 100,
@@ -183,6 +191,7 @@
       "through": 108000,
       "rosterCoverage": "complete",
       "historyCoverage": "complete",
+      "pairedChange": {"unpaired": 1, "versions": []},
       "devices": [
         {
           "device": "A",
@@ -201,6 +210,7 @@
     "expected": {
       "decision": "difference",
       "coverage": "partial",
+      "targetGap": {"verdict": "uncertain", "minimumMissing": 0, "maximumMissing": 1},
       "sets": [
         {
           "owner": "web",
@@ -222,7 +232,7 @@
       "decision": "inconclusive",
       "through": 15,
       "confirmedDestinations": 0,
-      "traces": [{"firstSendSeconds": 5, "firstReceiptSeconds": null, "trigger": "t", "destination": "A", "stage": "attempted", "attempts": ["a2"], "confirmations": []}],
+      "traces": [{"firstConfirmation": null, "firstSendSeconds": 5, "firstReceiptSeconds": null, "trigger": "t", "destination": "A", "stage": "attempted", "attempts": ["a2"], "confirmations": []}],
       "issues": ["invalid_receipt"]
     }
   },
@@ -231,6 +241,7 @@
     "name": "cloudflare_worker_target_review",
     "query": {"worker": "api", "version": "v3", "environment": "prod"},
     "expected": {
+      "targetReuse": {"fullyMapped": true, "cycles": [], "collapsed": [], "unresolvedBindings": []},
       "decision": "inconclusive",
       "complete": false,
       "bindings": [
@@ -250,6 +261,11 @@
     "name": "pagerduty_group_mixing",
     "query": {"service": "s", "start": 0, "end": 8},
     "expected": {
+      "pairComparison": {
+        "before": {"pairs": 0, "minimumDifferent": 0, "maximumDifferent": 0},
+        "after": {"pairs": 1, "minimumDifferent": 0, "maximumDifferent": 1},
+        "direction": "no_pairs"
+      },
       "status": "partial",
       "crossPeriod": {"groupCount": 0, "mixed": [], "homogeneous": [], "unresolved": []},
       "before": {
@@ -418,6 +434,7 @@
     "name": "supabase_function_error_change",
     "query": {"project": "p", "release": "r"},
     "expected": {
+      "errorBridge": null,
       "decision": "unknown",
       "issue": "incomplete",
       "leaders": [],
@@ -439,6 +456,7 @@
     "name": "supabase_recovery_point",
     "query": {"project": "p", "incidentAt": 37080, "toleranceSeconds": 300},
     "expected": {
+      "toleranceWindow": null,
       "decision": "unknown",
       "candidateAt": 36600,
       "distanceSeconds": 480,
@@ -453,6 +471,7 @@
     "expected": {
       "decision": "unknown",
       "target": "prod",
+      "baselineReplay": {"result": "deviations_remain", "wouldClear": [], "wouldReintroduce": [], "wouldPersist": [], "unresolved": ["A"]},
       "rows": [
         {
           "key": "A",
@@ -483,7 +502,8 @@
           "failedAttempts": ["a"],
           "latestAt": 10,
           "latestAttempts": ["a"],
-          "status": "unknown"
+          "status": "unknown",
+          "episodes": null
         }
       ]
     }
@@ -494,6 +514,7 @@
     "query": {"project": "shop", "drain": "logs", "start": 0, "end": 30, "graceSeconds": 5},
     "expected": {
       "deliveredCount": 0,
+      "backlog": null,
       "deadline": {"status": "inconclusive", "lateCount": 0, "firstLateEvent": null, "maxExcessSeconds": null},
       "decision": "inconclusive",
       "originComplete": true,

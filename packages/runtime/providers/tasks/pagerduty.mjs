@@ -93,11 +93,33 @@ async function deploymentEvents(streams, incident, targets, since, io) {
   }
   return deployments.parse({ coverage: "partial", records });
 }
+// The service's membership at opening applies to all its changes. A newer
+// change for that same service always outranks an older one, even if the
+// service itself might be out of scope.
+function openingRecency(candidates, excluded, opening, coverage) {
+  const definite = candidates.filter(r => r.link === "affected" || opening);
+  const latest = definite[0]?.at ?? null;
+  const uncertain = opening ? excluded.filter(r => r.reason === "opening_unknown") : [
+    ...candidates.filter(r => r.link === "direct_dependency"),
+    ...excluded.filter(r => r.reason === "outside_direct_scope"),
+  ];
+  const contenders = uncertain.filter(r =>
+    (latest === null || r.at >= latest) && !uncertain.some(s => s.service === r.service && s.at > r.at));
+  const changes = rows => rows.map(r => r.change).sort();
+  return {
+    latestConfirmedInScope: changes(definite.filter(r => r.at === latest)),
+    couldTie: changes(contenders.filter(r => r.at === latest)),
+    couldLead: changes(contenders.filter(r => latest === null || r.at > latest)),
+    conclusion: coverage === "partial" ? "partial_records" : contenders.length ? "needs_opening_links"
+      : latest === null ? "none_in_window" : "settled",
+  };
+}
+
 const deployment = {
   name: "pd_incident_deployment_candidates",
   kind: "hybrid",
   description:
-    "Which supplied deployments preceded incident creation on the affected service or a direct technical dependency at opening (current graph if omitted)? Timing cannot establish cause.",
+    "Which supplied deployments preceded incident creation on the affected service or a direct technical dependency at opening (current graph if omitted)? Shows which opening links could change the latest set. Timing cannot establish cause.",
   evidenceFields: ["deployments"],
   config: z.union([
     obj({ ...deploymentScope, deployments }),
@@ -116,6 +138,10 @@ const deployment = {
     currentOnly: ids(48).optional(),
     omittedCurrentOnly: z.int().nonnegative().optional(),
     deploymentCoverage: coverage,
+    recency: obj({
+      latestConfirmedInScope: list(alias, 48), couldTie: list(alias, 48), couldLead: list(alias, 48),
+      conclusion: z.enum(["partial_records", "needs_opening_links", "none_in_window", "settled"]),
+    }).optional(),
     excludedBusiness: z.int().nonnegative(),
     candidates: list(change.extend({ beforeSeconds: epoch, link: z.enum(["affected", "direct_dependency"]) }), 48),
     excluded: list(
@@ -168,6 +194,7 @@ const deployment = {
         omittedCurrentOnly: Math.max(0, currentOnly.length - 48),
       }),
       deploymentCoverage: source.coverage,
+      recency: openingRecency(candidates, excluded, opening, source.coverage),
       excludedBusiness,
       candidates,
       excluded,
@@ -489,11 +516,29 @@ function seriesFor(current, reports) {
     known: results.filter(r => r !== "unknown").length,
   };
 }
+// A missing or incomparable report breaks a consecutive failure run.
+// A new regression after a recorded pass may still be a recurrence.
+function failureEpisode(current, reports) {
+  const key = conditionKey(current);
+  const results = reports.map(r => r.samples.find(s => s.key === key)?.result);
+  let start = results.length - 1;
+  while (start > 0 && results[start - 1] === "fail") start--;
+  const lastPass = results.lastIndexOf("pass");
+  return {
+    step: current.step,
+    runStartAt: reports[start].at,
+    runLength: results.length - start,
+    lastPassAt: reports[lastPass]?.at ?? null,
+    onset: start === 0 ? "left_censored" : results[start - 1] === "pass" ? "after_pass" : "after_gap",
+    failedBeforePass: lastPass < 0 ? null : results.slice(0, lastPass).includes("fail"),
+  };
+}
+
 const workflow = {
   name: "pd_rehearsal_regressions",
   kind: "local",
   description:
-    "Which supplied rehearsal steps changed from pass to fail under identical criteria and parameters? Separates unpaired and incomparable steps.",
+    "Which supplied rehearsal steps changed from pass to fail under identical criteria and parameters? Shows consecutive failures and earlier failures before a comparable pass.",
   evidenceFields: ["before", "after", "earlier"],
   config: z.union([
     obj({ before: report, after: report, earlier: list(report, 6).optional() }).refine(
@@ -508,6 +553,11 @@ const workflow = {
     beforeAt: epoch,
     afterAt: epoch,
     regressions: list(alias, 32),
+    failureEpisodes: list(obj({
+      step: alias, runStartAt: epoch, runLength: z.int().min(1).max(8),
+      lastPassAt: epoch.nullable(), onset: z.enum(["left_censored", "after_pass", "after_gap"]),
+      failedBeforePass: z.boolean().nullable(),
+    }), 32).optional(),
     series: list(obj({
       step: alias, results: list(step.shape.result, 8, 1), alternations: z.int().min(0).max(7),
       failures: z.int().min(0).max(8), known: z.int().min(0).max(8),
@@ -572,6 +622,7 @@ const workflow = {
       beforeAt: before.at,
       afterAt: after.at,
       series: [...after.steps].sort(by(r => r.step)).map(r => seriesFor(r, reports)),
+      failureEpisodes: after.steps.filter(r => r.result === "fail").sort(by(r => r.step)).map(r => failureEpisode(r, reports)),
       regressions: keys(comparison.filter((c) => c.state === "regressed")),
       comparison,
     };
@@ -776,11 +827,25 @@ function nextDeadline(updates, cutoff, state) {
   const channels = [...new Set(candidates.filter(u => u.due === due).map(u => u.channel))].sort();
   return { due, channels };
 }
+// Count missed promises once even when several channels breach. For an
+// incomplete channel a late receipt caps elapsed delay but cannot prove it.
+function commitmentDelays(updates, cutoff) {
+  return [...new Set(updates.map(r => r.commitment))].map(commitment => {
+    const rows = updates.filter(r => r.commitment === commitment);
+    const elapsed = r => Math.max(0, (r.firstPublished ?? cutoff) - r.due);
+    const minimumSeconds = Math.max(...rows.map(r => r.state === "unknown" ? 0 : elapsed(r)));
+    const maximumSeconds = Math.max(...rows.map(elapsed));
+    const overdue = rows.filter(r => r.state === "overdue").map(r => r.channel);
+    const verify = rows.filter(r => r.state === "unknown" && elapsed(r) > 0).map(r => r.channel);
+    return { commitment, minimumSeconds, maximumSeconds, overdue, verify };
+  }).sort((a, b) => b.minimumSeconds - a.minimumSeconds || b.maximumSeconds - a.maximumSeconds || cmp(a.commitment, b.commitment));
+}
+
 const communication = {
   name: "pd_incident_update_deadlines",
   kind: "hybrid",
   description:
-    "Which scheduled incident updates are overdue by channel, and which are due next? Requires channel publication records, never sends updates.",
+    "Which scheduled incident updates are overdue by channel, and which are due next? Bounds the worst delay per commitment using channel publication records. Never sends updates.",
   evidenceFields: ["schedule", "publications"],
   config: obj({
     incident: id,
@@ -797,6 +862,10 @@ const communication = {
     nextDueChannels: list(alias, 40),
     nextVerificationDue: epoch.nullable(),
     nextVerificationChannels: list(alias, 40),
+    commitmentDelays: list(obj({
+      commitment: alias, minimumSeconds: epoch, maximumSeconds: epoch,
+      overdue: list(alias, 40), verify: list(alias, 40),
+    }), 40).optional(),
   }), deadlineReport]),
   async collect(o, io) {
     const incident = await readIncident(o.incident, io);
@@ -844,6 +913,7 @@ const communication = {
       nextDueChannels: pending.channels,
       nextVerificationDue: verify.due,
       nextVerificationChannels: verify.channels,
+      commitmentDelays: commitmentDelays(updates, cutoff),
       uncovered: [...uncovered].sort(),
       unusedRecords: records.length - used,
       updates,

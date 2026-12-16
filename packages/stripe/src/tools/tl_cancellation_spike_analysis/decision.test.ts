@@ -40,3 +40,19 @@ it("rejects invalid and overlapping windows", () => {
   expect(analyze({ ...query, duration: 11 }, data).issues).toEqual(["invalid_windows"]);
   expect(input.safeParse({ ...query, thresholdBps: 0 }).success).toBe(false);
 });
+
+it("solves the integer trigger at unequal populations and isolates recent-only cancellations", () => {
+  const d = source.parse({ account: "shop", through: 29,
+    subscriptions: { coverage: "complete", rows: [1, 1, 1, 20, 20].map((startedAt, id) => ({ id: String(id), plan: "p", startedAt })) },
+    terminations: { coverage: "complete", rows: [10, 20, 21].map((at, i) => ({
+      event: String(i), subscription: ["0", "1", "3"][i], reason: "cancelled", at })) },
+  });
+  const audit = (thresholdBps: number) => analyze({ ...query, minimumPopulation: 1, thresholdBps }, d);
+  expect(audit(1666).sensitivity).toEqual({ recentNeeded: 2, fewerToFallBelow: 1, moreToReach: null, bothStarts: 2,
+    cancelledFromBoth: 1, cancelledFromRecentOnly: 1, stillMetWithoutRecentOnlyCancellations: false });
+  expect(audit(1667).sensitivity).toMatchObject({ recentNeeded: 3, fewerToFallBelow: null, moreToReach: 1 });
+  expect(audit(6667).sensitivity).toMatchObject({ recentNeeded: null, moreToReach: null });
+  expect(analyze(query, d).sensitivity).toBeUndefined();
+  d.terminations.coverage = "partial";
+  expect(audit(1666).sensitivity).toBeUndefined();
+});

@@ -4,7 +4,7 @@ const alias = z.string().min(1).max(24).regex(/^[A-Za-z0-9_-]+$/);
 const time = z.int().min(0).max(4_102_444_799);
 const coverage = z.enum(["complete", "partial"]);
 
-export const description = "Which policy triggers have destination receipts? Counts each trigger and destination once. Reports receipt latency from each confirmed attempt through the host cutoff, not human acknowledgement.";
+export const description = "Which policy triggers have destination receipts? Splits first receipt time into wait for the confirming send and transit, including retries. No human acknowledgement.";
 export const input = z.strictObject({
   policy: alias.describe("Notification policy alias"), start: time.describe("Inclusive trigger start in Unix seconds"),
   end: time.describe("Inclusive trigger end in Unix seconds"),
@@ -24,6 +24,11 @@ const confirmation = z.strictObject({ attempt: alias, receipt: alias, latencySec
 const trace = z.strictObject({
   trigger: alias, destination: alias, stage: z.enum(["triggered", "attempted", "received"]),
   firstSendSeconds: time.nullable(), firstReceiptSeconds: time.nullable(),
+  firstConfirmation: z.strictObject({
+    attempt: alias, earlierSends: z.int().min(0).max(31), sendSeconds: time, transitSeconds: time,
+  }).nullable().optional(),
+  deadlineStage: z.enum(["met", "before_first_send", "before_confirming_send", "after_confirming_send",
+    "window_open", "elapsed_unconfirmed", "unknown"]).optional(),
   deadline: z.strictObject({ seconds: time, state: z.enum(["met", "late", "unknown"]),
     overBySeconds: time.nullable() }).optional(),
   attempts: z.array(alias).max(32), confirmations: z.array(confirmation).max(32),
@@ -88,12 +93,24 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     });
     const first = receipts.find(r => sends.some(a => a.id === r.attempt));
     const firstReceiptSeconds = first ? first.at - t.at : null;
+    const winner = sends.find(a => a.id === first?.attempt);
+    const firstConfirmation = first && winner ? {
+      attempt: winner.id, earlierSends: sends.filter(a => a.at < winner.at).length,
+      sendSeconds: winner.at - t.at, transitSeconds: first.at - winner.at,
+    } : null;
     const seconds = d.deadlineSeconds;
     const deadline: z.infer<typeof trace>["deadline"] = seconds === undefined ? undefined
       : firstReceiptSeconds === null || issues.size ? { seconds, state: "unknown", overBySeconds: null }
       : { seconds, state: firstReceiptSeconds <= seconds ? "met" : "late",
         overBySeconds: Math.max(0, firstReceiptSeconds - seconds) };
-    traces.push({ trigger: t.id, destination,
+    const deadlineStage: z.infer<typeof trace>["deadlineStage"] = seconds === undefined ? undefined
+      : issues.size ? "unknown"
+      : !firstConfirmation ? d.through - t.at < seconds ? "window_open" : "elapsed_unconfirmed"
+      : firstReceiptSeconds! <= seconds ? "met"
+      : sends[0]!.at - t.at > seconds ? "before_first_send"
+      : firstConfirmation.sendSeconds > seconds ? "before_confirming_send" : "after_confirming_send";
+    traces.push({ trigger: t.id, destination, firstConfirmation,
+      ...(deadlineStage ? { deadlineStage } : {}),
       firstSendSeconds: sends.length ? sends[0]!.at - t.at : null, firstReceiptSeconds,
       ...(deadline ? { deadline } : {}),
       stage: confirmations.length ? "received" : sends.length ? "attempted" : "triggered",

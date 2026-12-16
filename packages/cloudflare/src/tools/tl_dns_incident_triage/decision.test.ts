@@ -27,3 +27,20 @@ it("distinguishes an empty inventory from an unknown target and validates scope"
   expect(() => analyze({ ...query, zone: "other" }, d)).toThrow();
   expect(() => analyze(query, { ...d, desired: [] })).toThrow();
 });
+it("proves a plan shortfall without naming a missing target or spending the same ID twice", () => {
+  const d = fixture();
+  d.desired[1]!.owner = "api";
+  d.records.rows = d.desired.map(r => ({ ...r, id: "one", target: null }));
+  const result = answer.parse(analyze(query, d));
+  expect(result.decision).toBe("inconclusive");
+  expect(result.sets.map(s => s.missing)).toEqual([[], []]);
+  expect(result.targetGap).toEqual({ verdict: "missing_proven", minimumMissing: 1, maximumMissing: 2 });
+  d.records.coverage = "partial";
+  expect(analyze(query, d).targetGap).toEqual({ verdict: "uncertain", minimumMissing: 0, maximumMissing: 2 });
+  d.records.coverage = "complete";
+  // First lexical match for api would consume web's sole candidate. Reassign api to the second ID.
+  d.records.rows.push({ ...d.records.rows[1]!, id: "two" });
+  expect(analyze(query, d).targetGap).toEqual({ verdict: "uncertain", minimumMissing: 0, maximumMissing: 2 });
+  d.records.rows.reverse();
+  expect(analyze(query, d).targetGap?.minimumMissing).toBe(0);
+});

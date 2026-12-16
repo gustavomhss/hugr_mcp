@@ -65,6 +65,17 @@ observed aliases and is null for local exports exceeding 24 distinct site/device
 Event aliases identify rows within this snapshot. Up to eight pages of 50 account events and 32 selected events.
 Results describe the configured cohort and aggregate buckets. They do not prove continuous connectivity.
 
+Use each site's `connectedChange` to explain a change in connected counts. Its `observed` delta equals
+`matched` (reconnections minus disconnections) plus `enteredConnected` minus `leftConnected`. For example,
+a drop from 100 to 80 with 20 connected devices leaving the sample and zero matched change shows a
+sampling change. Missing or conflicting endpoints yield null. Partial counts cover observed aliases only.
+
+For whole-minute windows, `dropOverlap.multiSiteMinutes` counts minutes with new drops at two or more
+sites. The `peak` is the minute with the most affected sites, then the most device drops, then the
+earliest time. It is null without observed drops. A drop needs adjacent samples of the same device at
+the same site. Two sites affected within a window may have zero shared drop minutes. Gaps can hide
+coincidence, and a shared minute cannot identify a common cause.
+
 ## cloudflare/device_posture_triage — partial
 
 Use account-scoped Zero Trust read access to the [posture rule](https://developers.cloudflare.com/api/zero-trust/devices/posture/rules/methods/get/)
@@ -92,6 +103,12 @@ The run can extend earlier within continuous evidence. A compact summary per dev
 across batches. A change of version, unknown outcome or conflicting timestamp breaks the run. An overlap
 reaching into compacted history rebuilds from the overlap. The history contains aliases, timestamps and outcomes. Each collection still verifies the device and rule IDs.
 
+Read `pairedChange.versions` to compare failure counts among devices with two usable evaluations of
+the same version. A new failure and a recovery in the same version yield zero net change while the
+regression remains visible. Each device contributes its own latest pair, so the two counts need not
+refer to common times. `unpaired` counts listed devices excluded by age, evidence quality or version
+changes. Partial history yields no pairs. A partial roster limits the result to listed devices.
+
 ## cloudflare/dns_incident_triage — direct
 
 DNS Read covers [zone verification](https://developers.cloudflare.com/api/zones/methods/get/) and
@@ -102,6 +119,14 @@ get generated aliases beginning with `_extra`. Add a boolean `proxied` to any de
 that proxy state for its owner, type and target. The set's `proxy` array compares matching destinations
 separately from missing or extra targets. Missing or conflicting flags leave the proxy state unknown.
 Omit `proxied` for address-only comparison. This compares configured records, independent of public resolution.
+
+Use `targetGap` for the number of missing distinct owner/type/target combinations. The maximum is
+the number still unobserved. With complete records, the minimum assigns each unresolved record ID
+to at most one gap in a set where that ID appeared, covering as many gaps as possible. For example,
+one conflicting ID shared across two unmatched sets leaves at least one target missing. The aggregate
+verdict is `missing_proven` even when neither set can name the missing target and the individual
+comparison remains `inconclusive`. Partial coverage allows additional records, so the minimum is zero.
+`all_observed` covers planned targets only. Check extras and proxy requirements separately.
 
 ## cloudflare/sre_alert_investigation — partial
 
@@ -116,6 +141,17 @@ Each trace reports seconds from the trigger to the first observed send and first
 attempts. Set host option `deadlineSeconds` (0–31536000) for an inclusive deadline measured from the
 trigger. Missing receipts and incomplete or inconsistent evidence leave deadline status unknown.
 A late confirmation still counts as received. A send alone never confirms receipt. Use partial receipt coverage if destination records are unavailable.
+
+For each trace, `firstConfirmation` identifies the send linked to the earliest valid observed receipt
+(ties use receipt ID). `sendSeconds` from the trigger plus `transitSeconds` from that send equals
+`firstReceiptSeconds`. `earlierSends` counts strictly earlier observed sends. For example, when sends
+occur at +1s and +5s and the second receives the first receipt at +7s, the split is 5s plus 2s.
+This measures timestamps in the ledger, including any recording delays.
+
+With a deadline, `deadlineStage` locates an overrun before the first send, before the confirming send
+or after that send. If no receipt was observed, `window_open` means the cutoff precedes the deadline
+and `elapsed_unconfirmed` means the export covers the inclusive deadline. Both leave receipt status
+unconfirmed. Any coverage or integrity issue makes the stage unknown.
 
 For unattended runs, `source.evidence.fields` can import `["triggers","links","receipts"]`. Keep the
 policy, destination map, window and cutoff in host options. Import triggers from the event ledger and receipts

@@ -20,3 +20,21 @@ it("withholds extrapolation for gaps, partial records or conflicts", () => {
   expect(check({ ...d, readings: [] })?.state).toBe("missing");
   expect(input.safeParse({ ...q, thresholdPercent: 101 }).success).toBe(false);
 });
+
+it("resolves strict whole-MiB headroom at a fractional threshold and varying rates", () => {
+  const varied = { ...d, readings: [190,160,140].map((freeMiB,i) => ({ ...readings[i]!, freeMiB })) };
+  expect(check()?.horizonBufferMiB).toEqual({ slowest: 1, fastest: 1 });
+  const project = (horizonSeconds: number) => answer.parse(analyze({ ...q, horizonSeconds }, varied)).volumes[0];
+  expect(project(7199)).toMatchObject({ state: "inconclusive", horizonBufferMiB: { slowest: 0, fastest: 20 } });
+  expect(project(7200)?.horizonBufferMiB).toEqual({ slowest: 1, fastest: 21 });
+  expect(check({ ...varied, readings: varied.readings.map(r => ({ ...r, capacityMiB: 1011 })) })
+    ?.horizonBufferMiB).toEqual({ slowest: 2, fastest: 22 });
+  expect(check({ ...varied, coverage: "partial" })?.horizonBufferMiB).toBeUndefined();
+  expect(check({ ...d, readings: readings.slice(1) })?.horizonBufferMiB).toBeUndefined();
+});
+it("keeps very large hypothetical deficits exact even when more than the capacity", () => {
+  const large = { ...d, intervalSeconds: 1, readings: [100000000,30000001,20000000]
+    .map((freeMiB, i) => ({ volume: "V", at: 7198 + i, capacityMiB: 100000000, freeMiB })) };
+  const result = answer.parse(analyze({ ...q, horizonSeconds: 31536000 }, large));
+  expect(result.volumes[0]?.horizonBufferMiB?.fastest).toBe(69999999 * 31536000 - 10000000 + 1);
+});

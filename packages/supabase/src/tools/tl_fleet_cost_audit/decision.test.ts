@@ -36,3 +36,40 @@ it("ranks increases regardless of input order", () => {
   expect(analyze(query, d).projects.map(p => p.project)).toEqual(["B", "A"]);
   expect(analyze(query, d).categories.map(r => r.category)).toEqual(["disk", "net"]);
 });
+
+it("finds a minimum budget witness and exposes overages no increase reversal can close", () => {
+  const d = fixture();
+  d.after.rows.push({ id: "disk", project: "A", category: "disk", minor: 30 },
+    { id: "b", project: "B", category: "io", minor: 100 });
+  d.before.rows.push({ id: "old", project: "B", category: "io", minor: 90 });
+  d.budgets.rows.push({ project: "B", minor: 20 });
+  const result = analyze(query, d);
+  expect(result.categories.map(r => r.category)).toEqual(["disk", "net", "io"]);
+  expect(result.budgetScenarios).toEqual([
+    { project: "A", categoryRows: [0, 1], minimumCategories: 2, residualOverMinor: 0 },
+    { project: "B", categoryRows: [2], minimumCategories: null, residualOverMinor: 70 },
+  ]);
+  d.after.rows.reverse();
+  expect(analyze(query, d)).toEqual(result);
+  d.budgets.rows[0]!.minor = 110;
+  expect(analyze(query, d).budgetScenarios?.[0]?.categoryRows).toEqual([0]);
+  d.before.coverage = "partial";
+  expect(analyze(query, d).budgetScenarios).toBeNull();
+});
+
+it("preserves unassigned growth and offsets under complete statements without budgets", () => {
+  const d = fixture();
+  d.budgets = { ...d.budgets, coverage: "unavailable", rows: [] };
+  expect(analyze(query, d)).toMatchObject({ budgetScenarios: null, growthReview: {
+    assignedIncreasesMinor: 30, assignedDecreasesMinor: 0, residualOverMinor: 5, minimumCategories: null,
+  } });
+  d.before.rows.push({ id: "io", category: "disk", project: "B", minor: 12 });
+  expect(analyze(query, d).growthReview).toEqual({
+    assignedIncreasesMinor: 30, assignedDecreasesMinor: 12,
+    minimumCategories: 1, categoryRows: [0], residualOverMinor: 0,
+  });
+  d.before.rows[1]!.minor = 40;
+  expect(analyze(query, d).growthReview).toMatchObject({ minimumCategories: 0, categoryRows: [] });
+  d.before.coverage = "partial";
+  expect(analyze(query, d).growthReview).toBeNull();
+});

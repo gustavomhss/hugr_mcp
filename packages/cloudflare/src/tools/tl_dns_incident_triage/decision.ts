@@ -3,7 +3,7 @@ import { z } from "zod";
 const alias = z.string().min(1).max(24).regex(/^[A-Za-z0-9_-]+$/);
 const coverage = z.enum(["complete", "partial"]);
 
-export const description = "Which planned DNS targets are missing, extra or uncertain by owner and type? Compares canonical aliases for planned keys only, not live resolution.";
+export const description = "Which planned DNS targets are missing, extra or uncertain by owner and type? Bounds total missing targets across planned keys even when individual gaps are uncertain. No live resolution.";
 export const input = z.strictObject({
   zone: alias.describe("Zone alias"), plan: alias.describe("Approved migration plan alias"),
 });
@@ -23,6 +23,10 @@ const result = key.extend({
 });
 export const answer = z.strictObject({
   decision: z.enum(["difference", "matches", "inconclusive"]), coverage,
+  targetGap: z.strictObject({
+    verdict: z.enum(["missing_proven", "all_observed", "uncertain"]),
+    minimumMissing: z.int().min(0).max(24), maximumMissing: z.int().min(0).max(24),
+  }).optional(),
   sets: z.array(result).max(24),
 });
 
@@ -30,6 +34,30 @@ function normalize<T extends z.infer<typeof key> & { target: string | null }>(ro
   return { ...row, owner: row.owner.toLowerCase(), target: row.target?.toLowerCase() ?? null };
 }
 const group = (r: z.infer<typeof key>) => r.owner + "/" + r.type;
+
+// Each unresolved ID can account for at most one distinct planned target, even if
+// conflicting copies place it in multiple sets. Find a maximum one-to-one assignment.
+function targetGap(sets: z.infer<typeof result>[], complete: boolean) {
+  const gaps = sets.flatMap(s => [...s.missing, ...s.uncertain].map(() => s.unresolvedRecords));
+  const assigned = new Map<string, number>();
+  function assign(gap: number, seen: Set<string>): boolean {
+    for (const id of gaps[gap]!) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const prior = assigned.get(id);
+      if (prior === undefined || assign(prior, seen)) {
+        assigned.set(id, gap);
+        return true;
+      }
+    }
+    return false;
+  }
+  if (complete) gaps.forEach((_, i) => assign(i, new Set()));
+  const minimumMissing = complete ? gaps.length - assigned.size : 0;
+  const maximumMissing = gaps.length;
+  const verdict = minimumMissing ? "missing_proven" : maximumMissing ? "uncertain" : "all_observed";
+  return { minimumMissing, maximumMissing, verdict } as const;
+}
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
   const { zone, plan } = input.parse(query);
@@ -71,5 +99,5 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   });
   return { decision: sets.some(s => s.extra.length || s.missing.length || s.proxy?.some(p => p.state === "difference")) ? "difference"
     : d.records.coverage === "partial" || sets.some(s => s.unresolvedRecords.length || s.proxy?.some(p => p.state === "unknown")) ? "inconclusive"
-    : "matches", coverage: d.records.coverage, sets };
+    : "matches", coverage: d.records.coverage, targetGap: targetGap(sets, d.records.coverage === "complete"), sets };
 }

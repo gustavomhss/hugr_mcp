@@ -575,3 +575,168 @@ test("two matching unapproved references do not establish an approved deployment
     topology: "changed_during_read", ifStageMatched: null, ifAliasMatched: null, differentBuildSameRevision: [],
   });
 });
+
+test("Group pair impact separates membership and role effects, including the hidden cross term", async () => {
+  const compare = partial => run("access_group_restructure_audit", undefined, (body, path) => {
+    const target = path.includes("ag_target");
+    if (body.accessGroupId) {
+      body.membersCount = target ? 2 : partial ? 2 : 1;
+      body.projectsCount = target ? 2 : 1;
+    }
+    if (body.members) body.members = target ? [{ uid: "who", teamRole: "MEMBER" }, { uid: "PRIVATE", teamRole: "OWNER" }]
+      : [{ uid: "who", teamRole: "BILLING" }];
+    if (body.projects) body.projects = target ? [{ projectId: "prj_a", role: "ADMIN" }, { projectId: "prj_b", role: "ADMIN" }]
+      : [{ projectId: "prj_a", role: "PROJECT_VIEWER" }];
+    if (body.pagination) body.pagination.count = (body.members ?? body.projects).length;
+  });
+  const { examples, ...impact } = (await compare(false)).assignmentImpact;
+  assert.deepEqual(impact, { complete: true, added: 3, removed: 0, roleChanged: 1,
+    differencesIfMembersMatched: 2, differencesIfProjectsMatched: 1 });
+  assert.equal(examples.length, 3);
+  // Even if the omitted member was already in the source, project B was not.
+  const partial = (await compare(true)).assignmentImpact;
+  assert.deepEqual([partial.complete, partial.added, partial.roleChanged, partial.differencesIfMembersMatched,
+    partial.differencesIfProjectsMatched], [false, 2, 1, null, null]);
+});
+
+test("Restoring a label loses its own savings, and new files alone may not explain the increase", async () => {
+  const compare = complete => run("artifact_storage_audit", o => {
+    const file = (key, bytes) => ({ key, label: key[0], bytes });
+    o.baseline.complete = complete;
+    o.baseline.rows = [file("a1", 0), file("a2", 90), file("b1", 0), file("c1", 5)];
+    o.revised.rows = [file("a1", 100), file("a2", 0), file("b1", 30), file("d1", 3)];
+  });
+  assert.deepEqual((await compare(true)).sizeScenarios, { restoreLabels: ["b", "a"], residualBytes: -2,
+    withoutAdditionsBytes: 35, afterLargestLabelBytes: 8 });
+  assert.equal((await compare(false)).sizeScenarios, null);
+  const wide = await run("artifact_storage_audit", o => {
+    o.baseline.rows = [];
+    o.revised.rows = Array.from({ length: 512 }, (_, i) => ({ key: "a" + i, label: "app", bytes: 10 ** 13 }));
+  });
+  assert.deepEqual(wide.sizeScenarios, { restoreLabels: ["app"], residualBytes: 0,
+    withoutAdditionsBytes: 0, afterLargestLabelBytes: 0 });
+});
+
+test("Matched-cache leave-one-out bounds reverse a mixed-cache ranking and withhold sparse results", async () => {
+  const compare = sparse => run("build_cache_health", o => {
+    o.build = "job9";
+    o.records = Array.from({ length: 10 }, (_, i) => ({ ...o.records[0], build: "job" + i, at: o.records[0].at + i,
+      cache: i < 5 || (sparse && i === 5) ? "hit" : "miss", stages: [
+        { stage: "compile", seconds: i < 5 ? 0 : [10, 20, 60, 100, 60][i - 5] },
+        { stage: "install", seconds: i === 9 ? 25 : 15 },
+      ] }));
+  });
+  const result = await compare(false);
+  assert.equal(result.rows[0].stage, "compile");
+  assert.deepEqual(result.sensitivity, [
+    { stage: "install", basis: "same_cache", samples: 4, leaveOneOut: { minDeltaSeconds: 10, maxDeltaSeconds: 10, alwaysSlower: true } },
+    { stage: "compile", basis: "same_cache", samples: 4, leaveOneOut: { minDeltaSeconds: 0, maxDeltaSeconds: 40, alwaysSlower: false } },
+  ]);
+  assert.ok((await compare(true)).sensitivity.every(s => s.leaveOneOut === null));
+});
+
+test("Retries separate cumulative work from latest budget and never infer recovery from overlapping runs", async () => {
+  const compare = (offset, undated = false) => run("check_gated_promotion", undefined, body => {
+    if (!body.runs) return;
+    const [a, b] = body.runs;
+    const retry = { ...b, id: "PRIVATE", createdAt: b.createdAt + offset, startedAt: b.createdAt + offset,
+      completedAt: b.createdAt + offset + 60000, conclusion: "succeeded" };
+    if (undated) delete b.completedAt;
+    body.runs = [retry, b, { ...a, status: "running", completedAt: undefined, conclusion: undefined }];
+  });
+  const result = await compare(5000);
+  assert.deepEqual(result.unresolved, ["A"]);
+  assert.deepEqual(result.unresolvedIfActiveSucceeded, []);
+  assert.equal(result.rows[1].overBudget, false);
+  assert.deepEqual(result.rows[1].history, { outcome: "recovered", priorUnsettledOrUndated: 0,
+    beforeLatestMs: 5000, knownExecutionMs: 65000, complete: true, combinedExceedsOneBudget: true });
+  assert.equal((await compare(4999)).rows[1].history.outcome, "no_proven_reversal");
+  assert.equal((await compare(0)).rows[1].history, null);
+  const partial = (await compare(5000, true)).rows[1].history;
+  assert.deepEqual([partial.priorUnsettledOrUndated, partial.complete, partial.combinedExceedsOneBudget], [1, false, null]);
+});
+
+test("Reverting an unexpected transition can undo the approved target, or leave persistent drift", async () => {
+  const compare = (before, after, partial = false) => run("feature_flag_deployment_state", o => {
+    const defaults = defaultValue => ({ complete: true, defaults: [{ slug: "PRIVATE", defaultValue }] });
+    o.plan.changes = { before: defaults(false), after: defaults(after) };
+  }, r => {
+    if (!r.flags) return;
+    const baseline = r.status.deploymentId === "dpl_a";
+    r.flags = baseline && before === null ? [] : [{ slug: "PRIVATE", defaultValue: baseline ? before : true }];
+    r.status.flagCount = baseline && partial ? 1 : r.flags.length;
+  });
+  const reversal = (await compare(null, true)).defaultScenarios;
+  assert.equal(reversal.revised.matches, true);
+  assert.equal(reversal.ifUnexpectedReverted.matches, false);
+  const persistent = (await compare(true, false)).defaultScenarios;
+  assert.equal(persistent.revised.conflicts, 1);
+  assert.deepEqual(persistent.revised, persistent.ifUnexpectedReverted);
+  assert.equal((await compare(null, true, true)).defaultScenarios.revised.matches, true);
+  const incomplete = await run("feature_flag_deployment_state", undefined, r => {
+    if (r.status?.deploymentId === "dpl_b") r.status.flagCount++;
+  });
+  assert.equal(incomplete.defaultScenarios.revised.matches, false);
+  assert.equal(incomplete.defaultScenarios.ifUnexpectedReverted.matches, null);
+});
+
+test("Certificate interval cover needs two exact handoffs and treats cutoff equality as uncovered", async () => {
+  const key = "ssl_cert_health", now = tasks["vercel/" + key].now;
+  const compare = (middle, end) => run(key, o => {
+    o.by = now + 90;
+    o.inventory.services[0].certificates = [
+      { id: "cert_a", validFrom: now - 1 }, { id: "cert_b", validFrom: middle }, { id: "cert_c", validFrom: now + 60 },
+    ];
+  }, r => { r.expiresAt = (now + ({ cert_a: 30, cert_b: 60, cert_c: end })[r.id]) * 1000; });
+  const result = await compare(now + 30, 91), [row] = result.rows;
+  assert.deepEqual(result.review, ["checkout"]);
+  assert.deepEqual(row.registeredCoverage, { covers: true, chain: [row.bound, ...row.registeredOnly], firstUnverifiedMs: null });
+  const gap = (await compare(now + 31, 91)).rows[0].registeredCoverage;
+  assert.deepEqual(gap, { covers: false, chain: [row.bound], firstUnverifiedMs: (now + 30) * 1000 });
+  assert.equal((await compare(null, 91)).rows[0].registeredCoverage.covers, null);
+  assert.equal((await compare(null, 90)).rows[0].registeredCoverage.covers, false);
+  assert.equal((await compare(now + 30, 90)).rows[0].registeredCoverage.firstUnverifiedMs, (now + 90) * 1000);
+});
+
+test("Webhook routing distinguishes absent, pending and redundant events without crediting an extra subscription", async () => {
+  const result = await run("webhook_registration_check", o => {
+    o.destinations = [
+      { destination: "chat", webhookId: "hook_a", expected: ["missing", "unknown", "both", "one", "maybe"] },
+      { destination: "mail", webhookId: "hook_b", expected: ["both", "maybe", "one"] },
+    ];
+    const present = event => ({ event, status: "present" });
+    const absent = event => ({ event, status: "confirmed_absent" });
+    o.snapshot = { teamId: o.teamId, projectId: o.projectId, at: 1700000000, subscriptions: [
+      { webhookId: "hook_a", events: [present("both"), present("one"), present("maybe"), absent("missing")] },
+      { webhookId: "hook_b", events: [present("both"), present("missing"), absent("one")] },
+      { webhookId: "other", events: [present("unknown")] },
+    ] };
+  });
+  assert.deepEqual(result.routingCoverage, { redundant: 1, confirmedGaps: 1, uncertain: 1,
+    singleDestination: [{ destination: "chat", wouldLose: 1, wouldNeedVerification: 1,
+      lossExamples: ["one"], pendingExamples: ["maybe"] }],
+    gapExamples: [{ event: "missing", extra: ["mail"] }], uncertainExamples: [{ event: "unknown", extra: [] }] });
+});
+
+test("Decision fields accept older snapshots but reject malformed or oversized analyses", async () => {
+  for (const [key, field, bad] of [
+    ["access_group_restructure_audit", "assignmentImpact", { added: 901 }],
+    ["artifact_storage_audit", "sizeScenarios", { restoreLabels: Array(49).fill("a") }],
+    ["build_cache_health", "sensitivity", null],
+    ["check_gated_promotion", "unresolvedIfActiveSucceeded", Array(25).fill("A")],
+    ["feature_flag_deployment_state", "defaultScenarios", { unexpected: true }],
+    ["ssl_cert_health", "registeredCoverage", { chain: Array(9).fill("a") }],
+    ["webhook_registration_check", "routingCoverage", { redundant: 193 }],
+  ]) {
+    const { answer } = collectors["vercel/" + key];
+    const result = await run(key);
+    const owner = key === "ssl_cert_health" ? result.rows[0] : result;
+    const value = owner[field];
+    assert.ok(value);
+    delete owner[field];
+    if (key === "check_gated_promotion") for (const row of result.rows) delete row.history;
+    assert.deepEqual(answer.parse(result), result);
+    owner[field] = bad === null ? Array(13).fill(value[0]) : Array.isArray(bad) ? bad : { ...value, ...bad };
+    assert.equal(answer.safeParse(result).success, false, field);
+  }
+});

@@ -23,6 +23,8 @@ describe("pool minute decisions", () => {
     ];
     expect(answer.parse(analyze(query, data()))).toEqual({
       decision: "inconclusive",
+      capacitySensitivity: [{ ...client, observedLowerBound: 0, minimumAddedSlots: null,
+        bindingPairStart: null, queuedBelowThreshold: [] }],
       series: [{ ...client, highUtilization: runs, highWithQueue: runs,
         gaps: [{ minute: 660, utilization: "missing", queue: "missing" }] }],
     });
@@ -100,4 +102,24 @@ describe("pool minute decisions", () => {
       expect(source.safeParse({ ...data(), queues: { coverage: "complete", rows: [row] } }).success).toBe(false);
     }
   });
+});
+
+it("finds the smallest uniform increment breaking every adjacent pair, including ties", () => {
+  const d = data();
+  // Individual increments at 90% are 1, 11, 6, 6, 0. The peak alone is too conservative.
+  d.utilization.rows = [use(600), use(660, 99), use(720, 95), use(780, 95), use(840, 89)];
+  d.queues.rows = d.utilization.rows.map(r => queue(r.minute));
+  const q = { ...query, minutes: 5 };
+  const observed = analyze(q, d);
+  expect(observed.capacitySensitivity).toEqual([{ ...client, observedLowerBound: 6, minimumAddedSlots: 6,
+    bindingPairStart: 660, queuedBelowThreshold: [840] }]);
+  for (const extra of [5, 6]) {
+    const replay = structuredClone(d);
+    replay.utilization.rows.forEach(r => { r.capacity += extra; });
+    expect(analyze(q, replay).decision).toBe(extra === 5 ? "persistent_observed" : "no_persistence_observed");
+  }
+  d.queues.rows.pop();
+  expect(analyze(q, d).capacitySensitivity?.[0]).toMatchObject({ minimumAddedSlots: null, observedLowerBound: 6 });
+  d.queues.rows.push(queue(720, 0));
+  expect(analyze(q, d).capacitySensitivity?.[0]).toMatchObject({ bindingPairStart: 600, observedLowerBound: 1 });
 });

@@ -48,6 +48,10 @@ export const answer = z.strictObject({
   sharedMinor: amount.nullable(), unattributedMinor: amount.nullable(),
   sharedIds: z.array(alias).max(64), conflictIds: z.array(alias).max(64),
   instances: z.array(row).max(16),
+  allocationSensitivity: z.strictObject({
+    ranges: z.array(z.strictObject({ id: alias, minMinor: amount, maxMinor: amount })).min(1).max(16),
+    soleLeader: alias.nullable(),
+  }).optional().describe("Flagged spend bounds under all splits among named members and any strictly largest instance under every split"),
 });
 
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): z.infer<typeof answer> {
@@ -91,7 +95,18 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
   const ranked = instances.filter(i => i.state === "ranked");
   for (const item of ranked)
     item.rank = 1 + ranked.filter(other => other.directMinor! > item.directMinor!).length;
-  return { ...base, periodMatches: true, sharedMinor: complete ? sum(shared) : null,
+  // A single line can go entirely to any one member. These are independent
+  // extremes, never totals to add together or an actual allocation.
+  const comparable = complete && inventory === "complete" && !unknown.length &&
+    instances.every(i => i.state === "ranked" || i.state === "shared" || i.state === "no_flag");
+  const ranges = comparable ? instances.filter(i => i.flags.length).map(i => {
+    const minMinor = i.directMinor ?? 0;
+    return { id: i.id, minMinor, maxMinor: minMinor + sum(shared.filter(l => l.members.includes(i.id))) };
+  }) : [];
+  const soleLeader = ranges.find(r => ranges.every(other => r.id === other.id || r.minMinor > other.maxMinor));
+  return { ...base, periodMatches: true,
+    ...(ranges.length ? { allocationSensitivity: { ranges, soleLeader: soleLeader?.id ?? null } } : {}),
+    sharedMinor: complete ? sum(shared) : null,
     unattributedMinor: complete ? sum(unknown.filter(l => l.members.length <= 1)) : null,
     sharedIds: shared.map(l => l.id), conflictIds, instances };
 }

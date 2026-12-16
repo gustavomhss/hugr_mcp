@@ -97,6 +97,8 @@ The current ARN and configuration update second must match AWS. The old namespac
 
 ## aws-cloudwatch/log_error_investigation — direct, structured errors
 
+For a repeated signature, `repeatTiming` gives the first, second and last event times after the change and the largest gap between consecutive events in seconds. A same-second repeat followed by a later return differs from one burst. Distinct event IDs count separately. A gap in after-window coverage suppresses timing. A gap only before the change leaves timing available while novelty stays unknown.
+
 For local exports, `distinctAfterAliases` counts distinct order aliases per operation and error code after the change. One order can appear in several groups. The count is null for incomplete coverage of that window or a missing alias. The direct collector omits order identifiers, so any group with matching events after the change has a null count in that mode.
 
 Grant [logs:FilterLogEvents](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_FilterLogEvents.html)
@@ -167,6 +169,8 @@ selection regardless of state, including recently terminated instances AWS may
 still return. This selection cannot reconstruct lifecycle or past tag membership.
 Aliases `node1` through `node6` follow ascending instance ID order within the
 snapshot. Use explicit IDs and aliases for a stable membership across sessions.
+
+Use `fleetPeak` to distinguish simultaneous failures from failures on different minutes. It names the instances at the first largest observed failure set, counting each instance once across checks. With no observed failures, `firstAt` is null. The upper bound `possiblePeak` includes unresolved samples in each slot and excludes stopped and out-of-group instances. It stays null for a partial or unavailable export. These are sampled checks only.
 
 ### Historical membership
 

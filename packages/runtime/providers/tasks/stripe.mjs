@@ -158,13 +158,31 @@ const cohorts = {
 const holdTotal = obj({ knownMinor: count, missingAmounts: count });
 const cardState = z.enum(["active", "inactive", "canceled"]);
 const cardScope = { ...money, card: native("ic"), since: time };
+// Unlinked rows can widen the upper bound only if their timestamp also
+// permits a post-cancellation hold. An unknown amount has no defensible cap.
+function afterExposure(pending, canceledAt) {
+  if (canceledAt === null) return null;
+  const certain = pending.filter(r => r.relation === "after");
+  const possible = pending.filter(r => r.at === null || r.at >= canceledAt);
+  const missing = possible.filter(r => r.amountMinor === null);
+  const first = certain.length ? Math.min(...certain.map(r => r.at)) : null;
+  return { minCount: certain.length, maxCount: possible.length,
+    minMinor: sum(certain, r => r.amountMinor ?? 0),
+    maxMinor: missing.length ? null : sum(possible, r => r.amountMinor),
+    firstCertainDelaySeconds: first === null ? null : first - canceledAt,
+    checkAmount: missing.map(r => r.authorization).sort(),
+    checkTimingOrLink: possible.filter(r => r.relation !== "after").map(r => r.authorization).sort() };
+}
 const card = {
   name: "stripe_canceled_card_holds", kind: "hybrid", evidenceFields: ["history"],
-  description: "Which pending Issuing authorizations predate or follow a recorded card cancellation? Ties and missing links remain unresolved.",
+  description: "Which pending Issuing authorizations predate or follow a recorded card cancellation? Bound post-cancellation exposure and identify the amounts, timestamps or links to verify.",
   kinds: ["hybrid", "direct"], kindFor: eventsKind,
   config: z.union([obj({ ...cardScope, stripeEvents }),
     obj({ ...cardScope, history: rows({ card: native("ic"), at: time, state: cardState }).min(1) })]),
   answer: obj({ ...money, since: time, canceledAt: time.nullable(), excludedCurrency: count, notPending: count,
+    afterExposure: obj({ minCount: count, maxCount: count, minMinor: count, maxMinor: count.nullable(),
+      firstCertainDelaySeconds: time.nullable(), checkAmount: z.array(alias).max(64),
+      checkTimingOrLink: z.array(alias).max(64) }).nullable().optional(),
     pendingAmounts: obj({ before: holdTotal, after: holdTotal, unknown_time: holdTotal, unlinked: holdTotal }),
     pending: rows({ authorization: alias, amountMinor: amount.nullable(), at: time.nullable(), relation: z.enum(["before", "after", "unknown_time", "unlinked"]) }) }),
   async collect(o, io) {
@@ -207,7 +225,8 @@ const card = {
       return [relation, { knownMinor: sum(group, r => r.amountMinor ?? 0),
         missingAmounts: group.filter(r => r.amountMinor === null).length }];
     }));
-    return { ...scope(o), since: o.since, canceledAt, excludedCurrency, notPending, pending, pendingAmounts };
+    return { ...scope(o), since: o.since, canceledAt, excludedCurrency, notPending, pending, pendingAmounts,
+      afterExposure: afterExposure(pending, canceledAt) };
   },
 };
 
@@ -219,14 +238,37 @@ async function disputes(o, io, cutoff, fields, max) {
   return out;
 }
 const state = z.enum(["won", "lost", "needs_response", "under_review", "other"]);
+// Resolve every known open dispute at its dated amount, holding won and lost
+// fixed. Largest first gives one minimum-cardinality witness for a strict majority.
+function openScenarios(decisions, lost, decided) {
+  const open = decisions.filter(d => d.result === "open")
+    .sort((a, b) => b.amountMinor - a.amountMinor || (a.dispute < b.dispute ? -1 : 1));
+  const openMinor = sum(open, d => d.amountMinor);
+  const denominator = decided + openMinor;
+  const excluded = decisions.filter(d => !["won", "lost", "open"].includes(d.result)).length;
+  let majorityLossWitness = null;
+  if (2 * (lost + openMinor) > denominator) {
+    majorityLossWitness = [];
+    let running = lost;
+    for (const d of open) {
+      if (2 * running > denominator) break;
+      majorityLossWitness.push(d.dispute);
+      running += d.amountMinor;
+    }
+  }
+  return { excluded, denominatorMinor: denominator, lossShareIfAllWon: rate(lost, denominator),
+    lossShareIfAllLost: rate(lost + openMinor, denominator), majorityLossWitness };
+}
 const portfolio = {
   name: "stripe_dispute_loss_share", kind: "hybrid", evidenceFields: ["revisions"],
-  description: "What share of decided dispute value was lost? Historical cutoffs require dated evidence. Unknown or conflicting outcomes stay separate.",
+  description: "What share of decided dispute value was lost? Historical cutoffs require dated evidence. Test whether known open cases could tip losses above half of classified value.",
   kinds: ["hybrid", "direct"], kindFor: eventsKind,
   config: z.union([obj({ ...money, since: time, cutoff: time, stripeEvents }),
     obj({ ...money, since: time, cutoff: time.optional(),
       revisions: rows({ dispute: native("du"), currency, at: time, amountMinor: amount, status: state }, 500).optional() })]),
   answer: obj({ ...money, since: time, cutoff: time, current: flag, excludedCurrency: count, ignoredLater: count,
+    openScenarios: obj({ excluded: count, denominatorMinor: count, lossShareIfAllWon: ratio,
+      lossShareIfAllLost: ratio, majorityLossWitness: z.array(alias).max(64).nullable() }).optional(),
     unmatchedRevisions: count, wonMinor: count, lostMinor: count, openMinor: count, decidedMinor: count, lossShare: ratio,
     coverage: obj({ selected: count, decided: count, decidedShare: ratio, open: count,
       noHistory: count, conflict: count, other: count }),
@@ -270,6 +312,7 @@ const portfolio = {
     return { ...scope(o), since: o.since, cutoff, current, excludedCurrency: batch.length - selected.length,
       ignoredLater: revisions.filter(v => v.at > cutoff).length,
       unmatchedRevisions: revisions.filter(v => v.at <= cutoff && !selected.some(d => d.id === v.dispute)).length,
+      openScenarios: openScenarios(decisions, lostMinor, decidedMinor),
       wonMinor, lostMinor, openMinor: total("open"), decidedMinor, lossShare: rate(lostMinor, decidedMinor), coverage, decisions };
   },
 };
@@ -328,12 +371,37 @@ const intentStatus = z.enum(["requires_payment_method", "requires_confirmation",
   "requires_capture", "canceled", "succeeded"]);
 const actionLog = { returnsComplete: flag, events: rows({ attempt: native("ch"), at: time, stage }) };
 const actionScope = { ...money, attempt: native("ch") };
+const elapsed = obj({ minSeconds: time, maxSeconds: time }).nullable();
+// Repeated observations of one stage are not separate charge attempts. Use
+// their extrema to bound gaps instead of selecting an arbitrary pairing.
+function handoffReview(events, chronologyConflict, statusComparison, latest, intent, returnsComplete, now) {
+  const times = (...stages) => unique(events.filter(e => stages.includes(e.stage)).map(e => e.at));
+  const required = times("required"), opened = times("opened"), returned = times("returned");
+  const outcome = times("succeeded", "failed");
+  const gap = (left, right) => chronologyConflict || !left.length || !right.length ? null : {
+    minSeconds: Math.min(...right) - Math.max(...left), maxSeconds: Math.max(...right) - Math.min(...left) };
+  const review = chronologyConflict || statusComparison?.conflict ? "reconcile_conflict"
+    : outcome.length ? "outcome_recorded"
+    : !latest ? "check_selected_attempt"
+    : intent.status !== "requires_action" ? "check_intent_status"
+    : !intent.next_action ? "check_missing_action"
+    : returned.length ? "check_after_return"
+    : !opened.length ? "check_action_launch"
+    : returnsComplete ? "check_unrecorded_return" : "check_return_coverage";
+  return { review, secondsSinceLastMilestone: events.length ? now - events.at(-1).at : null,
+    requirementToOpen: gap(required, opened), openToReturn: gap(opened, returned),
+    returnToOutcome: gap(returned, outcome) };
+}
 const action = {
   name: "stripe_payment_action_progress", kind: "hybrid", evidenceFields: ["events", "returnsComplete"],
-  description: "Where did this charge attempt stop? Compare observed application milestones with the current PaymentIntent only if its latest charge matches.",
+  description: "Where did this charge attempt stop? Bound milestone gaps and locate the next check. Compare intent status only for the latest charge.",
   kinds: ["hybrid", "direct"], kindFor: o => o.events ? "hybrid" : "direct",
   config: z.union([obj({ ...actionScope, stripeEvents }), obj({ ...actionScope, ...actionLog, stripeEvents: stripeEvents.optional() })]),
   answer: obj({ ...money, latestAttempt: flag, currentStatus: intentStatus.nullable(),
+    handoff: obj({ review: z.enum(["reconcile_conflict", "outcome_recorded", "check_selected_attempt",
+      "check_intent_status", "check_missing_action", "check_after_return", "check_action_launch",
+      "check_unrecorded_return", "check_return_coverage"]), secondsSinceLastMilestone: time.nullable(),
+      requirementToOpen: elapsed, openToReturn: elapsed, returnToOutcome: elapsed }).optional(),
     milestones: rows({ source: z.enum(["application", "stripe"]), at: time, stage, statusConflict: flag.nullable() }),
     statusComparison: obj({ collectionStartedAt: time, conflict: flag, possibleReadSkew: z.literal(true) }).nullable(),
     currentActionPresent: flag.nullable(), excludedAttempts: count, lastAt: time.nullable(),
@@ -375,25 +443,49 @@ const action = {
     });
     const statusComparison = milestones.some(m => m.statusConflict !== null)
       ? { collectionStartedAt: io.now, possibleReadSkew: true, conflict: milestones.some(m => m.statusConflict) } : null;
+    const chronologyConflict = (first("failed") !== null && first("succeeded") !== null)
+      || events.some(e => events.some(f => f.at > e.at && rank[f.stage] < rank[e.stage]));
     return { ...scope(o), latestAttempt, milestones, statusComparison, currentStatus: latestAttempt ? intent.status : null,
       currentActionPresent: latestAttempt ? !!intent.next_action : null,
       excludedAttempts: o.events.length - events.length, lastAt,
       lastStages: unique(events.filter(e => e.at === lastAt).map(e => e.stage)), openedAt, returnedAt,
       returnEvidence: returnedAt !== null ? "observed" : o.returnsComplete ? "not_recorded" : "unknown",
-      chronologyConflict: (first("failed") !== null && first("succeeded") !== null)
-        || events.some(e => events.some(f => f.at > e.at && rank[f.stage] < rank[e.stage])) };
+      chronologyConflict, handoff: handoffReview(events, chronologyConflict, statusComparison,
+        latestAttempt, intent, o.returnsComplete, io.now) };
   },
 };
 
 const roster = rows({ reader: native("tmr"), store: native("tml") }, 40).min(1);
+// Each wrong registration can conceal one missing identity at that store.
+// Aggregate deficits before offsetting stores against one another.
+function storeBalance(readers, partial) {
+  if (partial || readers.some(r => r.result === "duplicate_roster")) return null;
+  const stores = unique(readers.flatMap(r => [...r.expectedStores, ...(r.observedStore ? [r.observedStore] : [])]));
+  const short = [], surplus = [], balancedButWrong = [];
+  let shortfall = 0, excess = 0, maskedMismatches = 0;
+  for (const store of stores) {
+    const expected = readers.filter(r => r.expectedStores[0] === store);
+    const observed = readers.filter(r => r.observedStore === store);
+    const matched = expected.filter(r => r.result === "matched").length;
+    const masked = Math.min(expected.length, observed.length) - matched;
+    maskedMismatches += masked;
+    const delta = observed.length - expected.length;
+    if (delta < 0) { short.push(store); shortfall -= delta; }
+    else if (delta > 0) { surplus.push(store); excess += delta; }
+    else if (masked) balancedButWrong.push(store);
+  }
+  return { short, surplus, balancedButWrong, shortfall, excess, maskedMismatches };
+}
 const fleet = {
   name: "stripe_reader_assignments", kind: "hybrid", evidenceFields: ["expected", "expectedAt"],
-  description: "Which Terminal reader assignments differ from the deployment roster? A partial scan cannot establish missing readers.",
+  description: "Which stores are short or have wrong reader identities hidden by matching registration counts? A partial scan cannot establish missing readers.",
   kinds: ["hybrid", "direct"], kindFor: o => o.comparePrevious && !o.expected ? "direct" : "hybrid",
   historyKey: o => o.comparePrevious ? (o.expected ? o : { live: o.live, basis: "previous-registration" }) : null,
   config: z.union([obj({ live: flag, expectedAt: time, expected: roster, comparePrevious: z.literal(true).optional() }),
     obj({ live: flag, comparePrevious: z.literal(true) })]),
   answer: obj({ live: flag, expectedAt: time, observedAt: time, partial: flag, missing: count.nullable(),
+    storeBalance: obj({ short: z.array(alias).max(40), surplus: z.array(alias).max(40),
+      balancedButWrong: z.array(alias).max(40), shortfall: count, excess: count, maskedMismatches: count }).nullable().optional(),
     previousAt: time.nullable().optional(), recentChanges: count.nullable().optional(),
     persistentMoves: count.optional(), confirmedDeviations: count.optional(),
     readers: rows({ reader: alias, previousStore: alias.nullable().optional(), persistentMove: flag.optional(), expectedStores: z.array(alias).max(40), observedStore: alias.nullable(),
@@ -444,6 +536,7 @@ const fleet = {
       ...(pinned && { previousAt: io.history.previous?.at ?? null, recentChanges,
         persistentMoves: readers.filter(r => r.persistentMove).length,
         confirmedDeviations: readers.filter(r => !["matched", "unconfirmed"].includes(r.result)).length }),
+      storeBalance: storeBalance(readers, partial),
       missing: partial ? null : readers.filter(r => r.result === "missing").length };
   },
 };
@@ -709,6 +802,41 @@ async function issuingLinks(o, io) {
   }
   return { ...o, disputes, transactions, authorizations, failures };
 }
+const disputeCount = count.max(48);
+const lookupImpact = obj({
+  blockedDisputes: disputeCount, needTransactionEvidence: disputeCount,
+  missingAuthorizationLink: disputeCount, oneAuthorizationAway: disputeCount,
+  minimumAuthorizationLookupsForMajority: disputeCount.nullable(),
+  priorities: rows({ kind: z.enum(["transaction", "authorization"]), reference: alias,
+    disputes: disputeCount, transactions: disputeCount,
+    nextCheck: z.enum(["collect_lookup", "check_identity", "inspect_transaction_link", "confirm_result", "retry_read"]),
+  }, 8), omitted: disputeCount,
+});
+function reviewLookups(pending, disputes) {
+  const transactionFor = new Map(disputes.map(d => [d.dispute, d.transaction]));
+  const ranked = pending.map(p => ({
+    kind: p.kind, reference: p.reference, disputes: p.disputes.length,
+    transactions: new Set(p.disputes.map(d => transactionFor.get(d))).size,
+    nextCheck: transient.includes(p.reason) ? "retry_read" : p.reason === "not_checked" ? "collect_lookup"
+      : p.reason === "wrong_reference" ? "check_identity" : p.reason === "no_authorization_reference"
+        ? "inspect_transaction_link" : "confirm_result",
+  })).sort((a, b) => b.disputes - a.disputes || b.transactions - a.transactions ||
+    (a.kind !== b.kind ? (a.kind === "authorization" ? -1 : 1) : a.reference < b.reference ? -1 : 1));
+  // First blockers are disjoint. Only an exact authorization lookup could
+  // finish the chain by itself, so never count a transaction as a closure.
+  const blockedDisputes = sum(ranked, r => r.disputes);
+  let oneAuthorizationAway = 0, lookups = 0, minimumAuthorizationLookupsForMajority = null;
+  for (const r of ranked) {
+    if (r.kind !== "authorization") continue;
+    oneAuthorizationAway += r.disputes;
+    lookups++;
+    if (2 * oneAuthorizationAway > blockedDisputes) minimumAuthorizationLookupsForMajority ??= lookups;
+  }
+  return { blockedDisputes, oneAuthorizationAway, minimumAuthorizationLookupsForMajority,
+    needTransactionEvidence: blockedDisputes - oneAuthorizationAway,
+    missingAuthorizationLink: sum(ranked, r => r.nextCheck === "inspect_transaction_link" ? r.disputes : 0),
+    priorities: ranked.slice(0, 8), omitted: Math.max(0, ranked.length - 8) };
+}
 const chain = {
   name: "stripe_issuing_blocked_references", kind: "local", evidenceFields: ["disputes", "transactions", "authorizations"],
   description: "Which Issuing disputes trace to an authorization? Group the first blocked lookups by requested reference.",
@@ -716,7 +844,7 @@ const chain = {
   config: z.union([obj({ live: flag, disputes: rows({ dispute: alias, transaction: alias }, 48),
     transactions: rows({ ...lookup, authorization: alias.nullable() }), authorizations: rows(lookup) }),
     obj({ live: flag, since: time })]),
-  answer: obj({ live: flag, verified: rows({ dispute: alias, transaction: alias, authorization: alias }),
+  answer: obj({ live: flag, lookupImpact: lookupImpact.optional(), verified: rows({ dispute: alias, transaction: alias, authorization: alias }),
     pending: rows({ kind: z.enum(["transaction", "authorization"]), reference: alias, returned: alias.nullable(),
       reason: z.enum([...transient, "not_checked", "inconclusive", "wrong_reference", "no_authorization_reference"]),
       disputes: z.array(alias).max(48) }), unusedTransactions: count, unusedAuthorizations: count }),
@@ -741,12 +869,37 @@ const chain = {
         verified.push({ dispute, transaction, authorization: tx.authorization });
       }
     }
-    return { live: o.live, verified, pending: [...blocked.values()],
+    const pending = [...blocked.values()];
+    return { live: o.live, verified, pending, lookupImpact: reviewLookups(pending, o.disputes),
       unusedTransactions: o.transactions.filter(t => !visited.has("transaction:" + t.requested)).length,
       unusedAuthorizations: o.authorizations.filter(a => !visited.has("authorization:" + a.requested)).length };
   },
 };
 
+const deliveryCount = count.max(1000);
+const deadlineCohort = obj({
+  onTime: deliveryCount, missed: deliveryCount, missedShare: ratio,
+  noAttemptByDeadline: deliveryCount, attemptedWithoutSuccessByDeadline: deliveryCount,
+});
+const deadlineTrend = obj({
+  result: z.enum(["higher_miss_rate", "lower_miss_rate", "equal", "partial", "empty_cohort"]),
+  baseline: deadlineCohort.nullable(), recent: deadlineCohort.nullable(),
+  excessMissesAtRecentVolume: z.number().min(-1000).max(1000).nullable(),
+  delayShareMasksIncrease: flag.nullable(),
+});
+function compareDeadlines(complete, baseline, recent, before, after) {
+  const out = { result: complete ? "empty_cohort" : "partial", baseline: before, recent: after,
+    excessMissesAtRecentVolume: null, delayShareMasksIncrease: null };
+  if (!complete || !baseline.deliveries || !recent.deliveries) return out;
+  const delta = after.missed * baseline.deliveries - before.missed * recent.deliveries;
+  out.result = delta > 0 ? "higher_miss_rate" : delta < 0 ? "lower_miss_rate" : "equal";
+  out.excessMissesAtRecentVolume = delta / baseline.deliveries;
+  if (baseline.completed && recent.completed) {
+    out.delayShareMasksIncrease = delta > 0 &&
+      recent.delayed * baseline.completed <= baseline.delayed * recent.completed;
+  }
+  return out;
+}
 const deliverySummary = obj({ deliveries: count, attempts: count, completed: count, delayed: count, delayedShare: ratio,
   pending: count.nullable(), unresolved: count,
   initialDelays: count.nullable(), retryDelays: count.nullable(), unattributedDelays: count,
@@ -764,7 +917,7 @@ const lag = {
     obj({ ...deliveryScope, httpLog: rows({ destination: alias, event: native("evt"), created: time,
       at: time, status: z.int().min(100).max(599), livemode: flag }, 1000) })]),
   answer: obj({ live: flag, destination: alias, ...windows, followUp: time, delayThreshold: time, complete: flag,
-    baseline: deliverySummary, recent: deliverySummary, excludedOtherDestination: count, excludedOutside: count,
+    baseline: deliverySummary, recent: deliverySummary, deadlineTrend: deadlineTrend.optional(), excludedOtherDestination: count, excludedOutside: count,
     excludedAfterFollowUp: count }),
   async collect(o, io) {
     if (o.httpLog) {
@@ -807,7 +960,8 @@ const lag = {
       const initialDelays = complete ? late.filter(d => d.firstAt - d.started > delayThreshold).length : null;
       const retryDelays = complete ? late.filter(d => d.firstAt - d.started <= delayThreshold).length : null;
       const observed = all.filter(d => d.firstAt !== null).sort((a,b) =>
-        Number(b.elapsed > delayThreshold) - Number(a.elapsed > delayThreshold) || a.firstAt - b.firstAt);
+        Number(b.elapsed > delayThreshold) - Number(a.elapsed > delayThreshold) || a.firstAt - b.firstAt ||
+        (a.delivery < b.delivery ? -1 : a.delivery > b.delivery ? 1 : 0));
       const firstAttempts = observed.slice(0, 24).map(d => {
         const firstSuccessAt = d.elapsed === null ? null : d.started + d.elapsed;
         return { delivery: d.delivery, firstAt: d.firstAt, firstDelaySeconds: d.firstAt - d.started,
@@ -815,13 +969,22 @@ const lag = {
           recoverySeconds: d.firstFailureAt !== null && firstSuccessAt !== null && d.firstFailureAt < firstSuccessAt
             ? firstSuccessAt - d.firstFailureAt : null };
       });
-      return { initialDelays, retryDelays, unattributedDelays: complete ? 0 : delayed,
+      // The completion-only denominator can make a deteriorating cohort look
+      // faster. Include open deliveries and those first attempted after follow-up.
+      const missed = delayed + unresolved;
+      const noAttemptByDeadline = all.filter(d => d.firstAt === null || d.firstAt - d.started > delayThreshold).length;
+      const deadline = complete ? { onTime: all.length - missed, missed, missedShare: rate(missed, all.length),
+        noAttemptByDeadline, attemptedWithoutSuccessByDeadline: missed - noAttemptByDeadline } : null;
+      const summary = { initialDelays, retryDelays, unattributedDelays: complete ? 0 : delayed,
         firstAttempts, additionalFirstAttempts: observed.length - firstAttempts.length,
         deliveries: all.length, attempts: sum(all, d => d.attempts), completed: completed.length, delayed,
         delayedShare: rate(delayed, completed.length), pending: complete ? unresolved : null, unresolved };
+      return { summary, deadline };
     }
+    const before = report(baselineStart), after = report(baselineStart + duration);
+    const baseline = before.summary, recent = after.summary;
     return { live, destination, baselineStart, duration, followUp, delayThreshold, complete,
-      baseline: report(baselineStart), recent: report(baselineStart + duration),
+      baseline, recent, deadlineTrend: compareDeadlines(complete, baseline, recent, before.deadline, after.deadline),
       excludedOtherDestination, excludedOutside, excludedAfterFollowUp };
   },
 };

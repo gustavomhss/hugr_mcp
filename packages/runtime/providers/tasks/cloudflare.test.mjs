@@ -408,3 +408,69 @@ test("Access binds 101 sole references and enforces independent page and byte li
   assert.throws(() => bind(oversized), { code: "response_too_large" });
   await assert.rejects(inventory(401), { code: "read_limit" });
 });
+
+test("route reconciliation crosses captures without disclosing endpoints or assuming a missing candidate", async () => {
+  const review = async (hop, before, edit) => {
+    const result = await run("emergency_network_triage", before, b => {
+      if (b.result.routes) b.result.routes[0].nexthop = "192.0.2." + hop;
+      edit?.(b.result);
+    });
+    assert.doesNotMatch(JSON.stringify(result), /192\.0\.2\./);
+    return result.routes[0].reconciliation;
+  };
+  assert.deepEqual(await review(1), { nextHopChanged: false, reproducesChange: "inventory_only" });
+  assert.deepEqual(await review(2), { nextHopChanged: true, reproducesChange: "route_only" });
+  assert.equal((await review(3)).reproducesChange, "both_required");
+  assert.equal((await review(9, undefined, r => {
+    if (r.gre_tunnels) r.gre_tunnels = [];
+    if (r.ipsec_tunnels) r.ipsec_tunnels = [];
+  })).reproducesChange, "either");
+  assert.equal((await review(1, undefined, r => { if (r.ipsec_tunnels) r.ipsec_tunnels = []; })).reproducesChange, "no_change");
+  assert.deepEqual(await review(2, o => { o.before.routes.rows[0].nextHop = null; }),
+    { nextHopChanged: null, reproducesChange: "pending" });
+  assert.equal(await review(1, o => { o.before.routes.rows = []; }), null);
+});
+
+test("registration impact excludes explicit alternatives, deduplicates IDs and bounds missing lists", async () => {
+  const id = "identity_incident_triage";
+  const A = tasks["cloudflare/" + id].options.providerId, B = A.slice(0, -1) + "2";
+  const review = providers => run(id, undefined, (body, path) => {
+    if (path.endsWith("/identity_providers")) {
+      body.result = providers.map(id => ({ id }));
+      body.result_info.total_count = body.result_info.count = providers.length;
+    } else body.result[0].allowed_idps = [A, A];
+  });
+  assert.deepEqual((await review([])).registrationImpact, {
+    direction: "gain_first_match", minimumApps: 2, maximumApps: 3, soleListed: 1, otherListedButAbsent: 1,
+  });
+  const present = await review([B, A]);
+  assert.deepEqual(present.registrationImpact, {
+    direction: "lose_last_match", minimumApps: 1, maximumApps: 2, soleListed: 1, otherListedButAbsent: 0,
+  });
+  assert.deepEqual(present.onlyReferenceMissing, []);
+  assert.equal(present.authentication, "unknown");
+});
+
+test("custom rule ordering separates insertions, reversals, rotations and a stationary crossed rule", async () => {
+  const review = (approved, current) => run("waf_incident_triage", undefined, ({ result }) => {
+    if (result.rules) result.rules = (result.version === "1" ? approved : current)
+      .map(i => ({ id: String(i).padStart(32, "0") }));
+  });
+  const inserted = await review([1, 2, 3], [4, 1, 2, 3]);
+  assert.deepEqual(inserted.order, { retained: 3, added: 1, removed: 0, inversions: 0, minimumMoves: 0 });
+  assert.deepEqual(inserted.rules.map(r => r.crossedPeers), [0, 0, 0, null]);
+  assert.equal(inserted.rules[0].position, "changed");
+  const reversed = await review([1, 2, 3], [3, 2, 1]);
+  assert.equal(reversed.rules[1].position, "same");
+  assert.equal(reversed.rules[1].crossedPeers, 2);
+  assert.deepEqual(reversed.order, { retained: 3, added: 0, removed: 0, inversions: 3, minimumMoves: 2 });
+  const rotation = await review([1, 2, 3, 4, 5], [5, 1, 2, 3]);
+  assert.deepEqual(rotation.order, { retained: 4, added: 0, removed: 1, inversions: 3, minimumMoves: 1 });
+  const all = Array.from({ length: 64 }, (_, i) => i);
+  const worst = await review(all, [...all].reverse());
+  assert.equal(worst.order.inversions, 2016);
+  assert.equal(worst.order.minimumMoves, 63);
+  assert.ok(worst.rules.every(r => r.crossedPeers === 63));
+  assert.doesNotThrow(() => bindTask("cloudflare/waf_incident_triage", collectors["cloudflare/waf_incident_triage"],
+    { query: {}, kind: "direct", answer: worst, sourceSha256: "a".repeat(64) }));
+});

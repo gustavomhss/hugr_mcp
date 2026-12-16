@@ -44,6 +44,12 @@ const gap = z.strictObject({
 });
 export const answer = z.strictObject({
   decision: z.enum(["persistent_observed", "no_persistence_observed", "inconclusive"]),
+  capacitySensitivity: z.array(series.extend({
+    observedLowerBound: z.int().min(0).max(100_000_000_000),
+    minimumAddedSlots: z.int().min(0).max(100_000_000_000).nullable(),
+    bindingPairStart: minute.nullable(),
+    queuedBelowThreshold: z.array(minute).max(10),
+  })).max(4).optional(),
   series: z.array(series.extend({
     highUtilization: z.array(episode).max(5),
     highWithQueue: z.array(episode).max(5),
@@ -69,11 +75,15 @@ function append(runs: z.infer<typeof episode>[], at: number, percent: number, wa
 type Result = z.infer<typeof answer>;
 export function analyze(query: z.infer<typeof input>, data: z.infer<typeof source>): Result {
   if (query.project !== data.project) throw new Error("Project outside host scope");
+  const capacitySensitivity: NonNullable<Result["capacitySensitivity"]> = [];
   const results = [...data.series].sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)
     .map<Result["series"][number]>(item => {
       const highUtilization: z.infer<typeof episode>[] = [];
       const highWithQueue: z.infer<typeof episode>[] = [];
       const gaps: z.infer<typeof gap>[] = [];
+      let previousSlots = 0, observedLowerBound = 0;
+      let bindingPairStart: number | null = null;
+      const queuedBelowThreshold: number[] = [];
       for (let i = 0; i < query.minutes; i++) {
         const at = query.start + i * 60;
         const matches = (row: z.infer<typeof sample>) => row.minute === at && key(row) === key(item);
@@ -86,13 +96,30 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
           : u.capacity === 0 ? "zero_capacity" : "known";
         const queue = !w ? "missing" : waits.some(r => r.waiting !== w.waiting) ? "conflict" : "known";
         if (utilization !== "known" || queue !== "known") gaps.push({ minute: at, utilization, queue });
+        let slots = 0;
         if (u && utilization === "known" && u.connections * 100 >= u.capacity * query.reviewAtPercent) {
           const percent = u.connections * 100 / u.capacity;
           const waiting = w && queue === "known" ? w.waiting : null;
           append(highUtilization, at, percent, waiting);
-          if (waiting !== null && waiting > 0) append(highWithQueue, at, percent, waiting);
+          if (waiting !== null && waiting > 0) {
+            append(highWithQueue, at, percent, waiting);
+            // Freeze both readings. Equality still qualifies, so go strictly below the threshold.
+            slots = Math.floor(u.connections * 100 / query.reviewAtPercent) + 1 - u.capacity;
+          }
+        } else if (utilization === "known" && queue === "known" && w && w.waiting > 0) {
+          queuedBelowThreshold.push(at);
         }
+        // Breaking either minute breaks a pair. A uniform increment must break every pair.
+        const pair = Math.min(previousSlots, slots);
+        if (pair > observedLowerBound) {
+          observedLowerBound = pair;
+          bindingPairStart = at - 60;
+        }
+        previousSlots = slots;
       }
+      const complete = !gaps.length && data.utilization.coverage === "complete" && data.queues.coverage === "complete";
+      capacitySensitivity.push({ ...item, observedLowerBound, bindingPairStart, queuedBelowThreshold,
+        minimumAddedSlots: complete ? observedLowerBound : null });
       return { ...item, highUtilization, highWithQueue, gaps };
     });
   const persistent = results.some(r => r.highWithQueue.some(e => e.minutes >= 2));
@@ -100,6 +127,6 @@ export function analyze(query: z.infer<typeof input>, data: z.infer<typeof sourc
     || results.some(r => r.gaps.length > 0);
   return {
     decision: persistent ? "persistent_observed" : incomplete ? "inconclusive" : "no_persistence_observed",
-    series: results,
+    series: results, capacitySensitivity,
   };
 }

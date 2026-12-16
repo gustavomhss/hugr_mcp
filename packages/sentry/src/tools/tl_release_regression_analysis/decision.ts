@@ -31,6 +31,11 @@ export const answer = z.strictObject({
   state:z.enum(["observed","partial","conflict","scope_mismatch","no_activity"]),
   newIssues:ids, resolvedInWindow:ids, transient:ids, recurring:ids, reopened:ids,
   continuing:ids, insufficientHistory:ids,
+  lastRecurrences:z.array(z.strictObject({
+    issue:alias,priorResolutionAt:time.nullable(),lastAt:time,
+    serving:z.array(z.enum(["release","previous","unknown"])).min(1).max(3),
+    subsequentResolutionAt:time.nullable(),followup:z.enum(["no_later_resolution","resolved_again","reopened_again"]),
+  })).min(1).max(32).optional(),
   recurringByVersion:z.strictObject({previousVersion:alias,release:ids,previous:ids,unknown:ids}).optional(),
   // 16 baseline-only conflicts (two rows each), plus up to 48 occurrence and 48 transition issues.
   conflictingIssues:z.array(alias).max(112),
@@ -74,6 +79,8 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
     }
     const timeline = events.filter(e => e.issue === issue);
     const serving=new Set<"release"|"previous"|"unknown">();
+    let resolution:number|null=null;
+    let latest:NonNullable<Result["lastRecurrences"]>[number]|undefined;
     let seen = initial !== "unseen";
     let previouslyResolved = initial === "resolved";
     let resolved = false, recurred = false, reopened = false, occurred = false;
@@ -90,7 +97,12 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
         if (previouslyResolved) {
           recurred = true;
           const version=versions?.rows.find(r=>r.event===e.id)?.version;
-          serving.add(version===undefined ? "unknown" : version===data.release ? "release" : "previous");
+          const cohort=version===undefined ? "unknown" : version===data.release ? "release" : "previous";
+          serving.add(cohort);
+          // Preserve all version ties, independent of the source row order.
+          if (latest?.lastAt!==e.at) latest={issue,priorResolutionAt:resolution,lastAt:e.at,
+            serving:[],subsequentResolutionAt:null,followup:"no_later_resolution"};
+          if (!latest.serving.includes(cohort)) latest.serving.push(cohort);
         }
       } else if (!seen || (e.action === "reopened" && !previouslyResolved)) {
         conflict.add(issue);
@@ -98,8 +110,14 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
       } else if (e.action === "resolved") {
         previouslyResolved = true;
         resolved = true;
+        resolution=e.at;
+        if (latest) {
+          latest.subsequentResolutionAt=e.at;
+          latest.followup="resolved_again";
+        }
       } else {
         reopened = true;
+        if (latest?.subsequentResolutionAt!=null) latest.followup="reopened_again";
       }
     }
     if (conflict.has(issue)) continue;
@@ -108,7 +126,11 @@ export function analyze(query:z.infer<typeof input>,data:z.infer<typeof source>)
       if (resolved && !recurred && !reopened) result.transient.push(issue);
     }
     if (resolved) result.resolvedInWindow.push(issue);
-    if (recurred) result.recurring.push(issue);
+    if (latest) {
+      result.recurring.push(issue);
+      latest.serving.sort();
+      (result.lastRecurrences ??= []).push(latest);
+    }
     for (const group of serving) result.recurringByVersion?.[group].push(issue);
     if (reopened) result.reopened.push(issue);
     if (initial === "open" && occurred && !recurred) result.continuing.push(issue);

@@ -9,7 +9,8 @@ export const refundTask = {
   query: { chargeId: "c5945c6c0b11437e", asOf: now },
   question: "How much was successfully refunded and how much remains pending?",
   requires: "Select a captured charge and account mode. Internal approval and bank credit are separate.",
-  expected: { coverage: "complete", confirmedMinor: 350, pendingMinor: 200, "rows.1.state": "failed" },
+  expected: { coverage: "complete", confirmedMinor: 350, pendingMinor: 200, "rows.1.state": "failed",
+    "exposure.remainingCaptureMinor": 450 },
   async mock({ path, query }) {
     if (path === "/v1/charges/" + charge) {
       assert.deepEqual(query, {});

@@ -11,12 +11,21 @@ describe("operation and error code recurrence", () => {
   it("ignores order aliases but preserves codes and the change boundary", () => {
     const result = analyze(query, data);
     expect(result.groups).toEqual([
-      { code: "E7", operation: "save", before: 0, after: 2, distinctAfterAliases: 2, examples: ["a", "b"], recurrence: "new" },
+      { code: "E7", operation: "save", before: 0, after: 2, distinctAfterAliases: 2, examples: ["a", "b"], recurrence: "new",
+        repeatTiming: { firstAt: 100, secondAt: 110, lastAt: 110, longestGapSeconds: 10 } },
       { code: "E8", operation: "save", before: 0, after: 1, distinctAfterAliases: 1, examples: ["c"], recurrence: "not_repeated" },
     ]);
     expect(analyze(query, { ...data, events: [a, b, c, a, { ...a, id: "d", at: 150 }] })).toEqual(result);
     expect(analyze(query, { ...data, events: [a, b, { ...a, id: "d", at: 50 }] }).groups[0]?.recurrence)
       .toBe("became_repeated");
+  });
+  it("distinguishes a same-second repeat from a later return without depending on ID order", () => {
+    const events = [b, { ...b, at: 148, id: "aa" }, a, a, { ...a, id: "z" }];
+    const result = analyze(query, { ...data, events, gaps: [{ start: 95, end: 100 }] });
+    expect(result.groups[0]).toMatchObject({ recurrence: "unknown", after: 4,
+      repeatTiming: { firstAt: 100, secondAt: 100, lastAt: 148, longestGapSeconds: 38 } });
+    expect(analyze(query, { ...data, events, gaps: [{ start: 120, end: 125 }] })
+      .groups[0]?.repeatTiming).toBeUndefined();
   });
   it("counts aliases once within a signature and withholds incomplete totals", () => {
     const repeated = { ...b, orderAlias: a.orderAlias };
