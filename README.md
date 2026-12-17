@@ -1,4 +1,6 @@
 # HuGR MCP
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-gustavomhss-hugr-mcp-890ad378/badge.svg)](https://www.tensorblock.co/mcp/servers/github-gustavomhss-hugr-mcp-890ad378)
+
 
 [Download the offline catalog](https://github.com/gustavomhss/hugr_mcp/releases/download/v2.0.1/hugr-replay.html) · [HumanGR](https://humangr.com/tools/mcp) · [Desktop extension](distribution/README.md) · [Report your first run](https://github.com/gustavomhss/hugr_mcp/issues/new?template=first-run.yml)
 
